@@ -9,7 +9,7 @@
     <!-- On click brings Keyguard app to the front -->
     <string name="show_keyguard">Keyguard'ı Göster</string>
     <!-- On click closes the Keyguard app -->
-    <string name="quit_keyguard">Quit Keyguard</string>
+    <string name="quit_keyguard">Keyguard'dan çık</string>
     <string name="loading">Yükleniyor…</string>
     <string name="select">Seç</string>
     <string name="open_action">Aç</string>
@@ -22,7 +22,7 @@
     <string name="server">Sunucu</string>
     <string name="confirm">Onayla</string>
     <!-- Returns to the previous step -->
-    <string name="back">Back</string>
+    <string name="back">Geri</string>
     <string name="change">Değiştir</string>
     <string name="website">Web sitesi</string>
     <string name="phone">Telefon</string>
@@ -72,10 +72,10 @@
     <string name="file_status_downloading_failed">İndirme başarısız</string>
     <string name="file_status_download_failed_auto_resuming">İndirme kesildi, kendiliğinden devam ediliyor</string>
     <string name="file_status_downloaded">İndirildi</string>
-    <string name="file_status_available_offline">Available offline</string>
-    <string name="file_status_saving_offline">Saving for offline use</string>
-    <string name="file_status_saving_offline_failed">Couldn't save for offline use</string>
-    <string name="file_status_waiting_for_unmetered_network">Waiting for an unmetered network</string>
+    <string name="file_status_available_offline">Çevrimdışı kullanılabilir</string>
+    <string name="file_status_saving_offline">Çevrimdışı kullanım için kaydediliyor</string>
+    <string name="file_status_saving_offline_failed">Çevrimdışı kullanım için kaydedilemedi</string>
+    <string name="file_status_waiting_for_unmetered_network">Ölçülmeyen ağ bekleniyor</string>
     <string name="email">E-posta</string>
     <string name="email_verified">Doğrulandı</string>
     <string name="email_not_verified">Doğrulanmadı</string>
@@ -120,7 +120,7 @@
     <string name="bank_account_name_on_account">Hesap sahibinin adı</string>
     <string name="bank_account_type">Hesap türü</string>
     <string name="bank_account_number">Hesap numarası</string>
-    <!-- The number that identifies a bank, such as the ABA routing number in the US -->
+    <!-- Use the local domestic bank code, such as sort code in the UK. Branch number has a separate field. -->
     <string name="bank_account_routing_number">Banka kodu</string>
     <string name="bank_account_branch_number">Şube kodu</string>
     <!-- Personal identification number of a bank account -->
@@ -131,7 +131,7 @@
     <string name="bank_account_iban">IBAN</string>
     <!-- The phone number to contact the bank -->
     <string name="bank_account_phone">Banka telefonu</string>
-    <!-- A type of a bank account -->
+    <!-- Use the local term for an everyday payment account, such as current account in the UK. -->
     <string name="bank_account_type_checking">Vadesiz hesap</string>
     <!-- A type of a bank account -->
     <string name="bank_account_type_savings">Tasarruf hesabı</string>
@@ -177,9 +177,10 @@
     <string name="visible">Görünür</string>
     <!-- Shows up instead of a value if a value is an empty text -->
     <string name="empty_value">Boş</string>
-    <!-- Social Security Number -->
+    <!-- Personal ID number. Use the local name, such as BSN in the Netherlands or CPR-nummer in Denmark. -->
     <string name="ssn">Kimlik / SSN No</string>
     <string name="city">Şehir</string>
+    <!-- Use the local address term for a state, province, county or region. -->
     <string name="state">Eyalet / İlçe</string>
     <string name="info">Bilgi</string>
     <string name="info_dialog_empty_text">Ek bilgi yok</string>
@@ -209,9 +210,9 @@
     <string name="item_incomplete_title">Eksik bilgi</string>
     <string name="item_incomplete_text">Bu öğede bazı önemli bilgiler eksik görünüyor.</string>
     <string name="item_content_missing_text">Sunucu bu öğeyi içeriği olmadan gönderdi. Keyguard mevcut kopyayı saklıyor.</string>
-    <string name="item_totp_unsupported_title">Unsupported one-time password</string>
-    <string name="item_totp_unsupported_text">Keyguard can't generate codes from this one-time password. The value is kept as is.</string>
-    <string name="item_totp_unsupported_badge">Unsupported</string>
+    <string name="item_totp_unsupported_title">Desteklenmeyen tek kullanımlık parola</string>
+    <string name="item_totp_unsupported_text">Keyguard bu tek kullanımlık paroladan kod üretemez. Değer olduğu gibi saklanır.</string>
+    <string name="item_totp_unsupported_badge">Desteklenmiyor</string>
     <string name="item">Öğe</string>
     <string name="items">Öğe</string>
     <string name="items_n"><xliff:g id="size" example="15">%1$s</xliff:g> öğe</string>
@@ -283,8 +284,8 @@
     <string name="select_linked_type">Bir tür seçin</string>
     <string name="select_file">Dosya seç</string>
     <string name="additem_attachments_drop_here">Eklemek istediğiniz dosyayı buraya sürükleyip bırakın</string>
-    <string name="file_drop_single_file_only">Drop one file at a time</string>
-    <string name="file_drop_here">Drop a file here</string>
+    <string name="file_drop_single_file_only">Dosyaları tek tek bırakın</string>
+    <string name="file_drop_here">Dosyayı buraya bırakın</string>
     <string name="addsend_drop_file_to_replace">Seçili dosyayı değiştirmek için yenisini buraya bırakın</string>
     <string name="autofill">Otomatik doldur</string>
     <string name="autofill_and_save_uri">Otomatik doldur ve giriş bilgilerini kaydet</string>
@@ -314,7 +315,7 @@
     <string name="passkey_discoverable">Cihazda saklanan</string>
     <string name="passkey_user_username">Kullanıcı adı</string>
     <string name="passkey_user_display_name">Görünen ad</string>
-    <string name="passkey_unknown_username">Unknown username</string>
+    <string name="passkey_unknown_username">Bilinmeyen kullanıcı adı</string>
     <string name="ignored_alerts">Göz ardı edilen uyarılar</string>
     <string name="api_key">API anahtarı</string>
     <string name="api_token">API belirteci</string>
@@ -322,7 +323,7 @@
     <string name="destination_email">Hedef e-posta</string>
     <string name="domain">Alan adı</string>
     <string name="add_to_home_screen">Ana ekrana ekle</string>
-    <string name="favorite">Favorite</string>
+    <string name="favorite">Favori</string>
     <string name="edit">Düzenle</string>
     <string name="delete">Sil</string>
     <string name="remove">Kaldır</string>
@@ -340,7 +341,7 @@
     <string name="passkey_available">Geçiş anahtarı kullanılabilir</string>
     <string name="passkey_credential_load_failed_title">Geçiş anahtarı yüklenemedi</string>
     <string name="passkey_credential_id_label">Kimlik bilgisi ID</string>
-    <string name="passkey_approval_sign_in_message">Sign in to <xliff:g id="site" example="example.com">%1$s</xliff:g> with a passkey:</string>
+    <string name="passkey_approval_sign_in_message"><xliff:g id="site" example="example.com">%1$s</xliff:g> için geçiş anahtarıyla oturum açın:</string>
     <string name="twofa_available">İki adımlı doğrulama mevcut</string>
     <string name="custom">Özel</string>
     <string name="grant_permission">İzin ver</string>
@@ -374,7 +375,7 @@
     <string name="encryption_hash">Özet (Hash)</string>
     <string name="encryption_salt">Tuz (Salt)</string>
     <!-- A key that encrypts another key, such as the key of the vault -->
-    <string name="encryption_key_encryption_key">Key-encryption key</string>
+    <string name="encryption_key_encryption_key">Anahtar şifreleme anahtarı</string>
     <string name="encryption_algorithm_256bit_aes">256-bit AES</string>
     <string name="encryption_random_bits_data">Rastgele <xliff:g id="length" example="64">%1$d</xliff:g> bitlik veri</string>
     <string name="none">Yok</string>
@@ -408,20 +409,20 @@
     <string name="filter_auth_reprompt_items">Yeniden doğrulama gerektirenler</string>
     <string name="filter_pending_items">Bekleyenler</string>
     <string name="filter_failed_items">Başarısız olanlar</string>
-    <string name="storage_title">Storage</string>
-    <string name="account_storage_personal">Personal files</string>
-    <string name="account_storage_unique">Unique files</string>
-    <string name="account_storage_kdbx">KDBX file</string>
-    <string name="account_storage_at_sync">Size at last sync</string>
-    <string name="account_storage_organization">Organization files</string>
-    <string name="account_storage_sends">File Sends</string>
-    <string name="account_storage_largest">Largest files</string>
-    <string name="account_storage_unknown_size">Size unknown</string>
-    <string name="account_storage_minimum">At least <xliff:g id="size" example="10 MB">%1$s</xliff:g></string>
+    <string name="storage_title">Depolama</string>
+    <string name="account_storage_personal">Kişisel dosyalar</string>
+    <string name="account_storage_unique">Benzersiz dosyalar</string>
+    <string name="account_storage_kdbx">KDBX dosyası</string>
+    <string name="account_storage_at_sync">Son eşitlemedeki boyut</string>
+    <string name="account_storage_organization">Kuruluş dosyaları</string>
+    <string name="account_storage_sends">Dosya paylaşımları</string>
+    <string name="account_storage_largest">En büyük dosyalar</string>
+    <string name="account_storage_unknown_size">Boyut bilinmiyor</string>
+    <string name="account_storage_minimum">En az <xliff:g id="size" example="10 MB">%1$s</xliff:g></string>
     <string name="account_storage_detail"><xliff:g id="first" example="Attachments">%1$s</xliff:g> · <xliff:g id="second" example="20">%2$s</xliff:g></string>
-    <string name="account_premium_organization">Through an organization</string>
-    <string name="account_premium_personal">Personal subscription</string>
-    <string name="account_created_date">Created on <xliff:g id="date" example="1 January 1970">%1$s</xliff:g></string>
+    <string name="account_premium_organization">Bir kuruluş aracılığıyla</string>
+    <string name="account_premium_personal">Kişisel abonelik</string>
+    <string name="account_created_date">Oluşturulma tarihi: <xliff:g id="date" example="1 January 1970">%1$s</xliff:g></string>
     <string name="bitwarden_premium">Bitwarden Premium</string>
     <string name="bitwarden_premium_required">Bitwarden Premium gerektirir</string>
     <string name="bitwarden_unofficial_server">Resmi olmayan Bitwarden sunucusu</string>
@@ -525,7 +526,7 @@
     <string name="ciphers_action_change_passwords_title">Parolaları değiştir</string>
     <string name="ciphers_action_view_password_history_title">Parola geçmişini gör</string>
     <string name="ciphers_action_view_ssh_agent_history_title">SSH istemci geçmişini gör</string>
-    <string name="ciphers_action_view_request_log_title">View request log</string>
+    <string name="ciphers_action_view_request_log_title">İstek günlüğünü gör</string>
     <string name="ciphers_action_upload_gpg_public_key_title">GPG açık anahtarını yükle</string>
     <string name="ciphers_action_upload_gpg_public_key_confirmation_title">Açık anahtar sunucuya yüklensin mi?</string>
     <string name="ciphers_action_upload_gpg_public_key_confirmation_text">Keyguard, bu öğenin zırhlı GPG açık anahtarını kayıtlı anahtar sunucunuza iletecektir. Açık anahtar; parmak izlerini, ad ve e-posta gibi kullanıcı kimliklerini, alt anahtarları, tarihleri ve iptal durumunu içerebilir. Bu veriler anahtar sunucusu tarafından saklanabilir ve dağıtılabilir.</string>
@@ -578,8 +579,8 @@
     <string name="file_action_open_in_file_manager_title">Dosya yöneticisinde göster</string>
     <string name="file_action_delete_local_title">Cihazdaki kopyayı sil</string>
     <string name="file_action_delete_local_many_title">Cihazdaki kopyaları sil</string>
-    <string name="file_action_make_available_offline_title">Make available offline</string>
-    <string name="file_action_remove_offline_copy_title">Remove offline copy</string>
+    <string name="file_action_make_available_offline_title">Çevrimdışı kullanıma sun</string>
+    <string name="file_action_remove_offline_copy_title">Çevrimdışı kopyayı kaldır</string>
     <string name="file_action_view_cipher_title">Ait olduğu kaydı gör</string>
     <string name="file_action_reveal_title">Dosyayı göster</string>
     <string name="attachment_preview_error_unsupported_file">Bu dosya türü önizlenemiyor.</string>
@@ -683,12 +684,14 @@
     <string name="field_linked_to_identity_address2">Adres satırı 2 alanına bağlı: <xliff:g id="name" example="usernameField">%1$s</xliff:g></string>
     <string name="field_linked_to_identity_address3">Adres satırı 3 alanına bağlı: <xliff:g id="name" example="usernameField">%1$s</xliff:g></string>
     <string name="field_linked_to_identity_city">Şehir alanına bağlı: <xliff:g id="name" example="usernameField">%1$s</xliff:g></string>
+    <!-- Match the local address label in state. -->
     <string name="field_linked_to_identity_state">Eyalet/İlçe alanına bağlı: <xliff:g id="name" example="usernameField">%1$s</xliff:g></string>
     <string name="field_linked_to_identity_postalcode">Posta kodu alanına bağlı: <xliff:g id="name" example="usernameField">%1$s</xliff:g></string>
     <string name="field_linked_to_identity_country">Ülke alanına bağlı: <xliff:g id="name" example="usernameField">%1$s</xliff:g></string>
     <string name="field_linked_to_identity_company">Şirket alanına bağlı: <xliff:g id="name" example="usernameField">%1$s</xliff:g></string>
     <string name="field_linked_to_identity_email">E-posta alanına bağlı: <xliff:g id="name" example="usernameField">%1$s</xliff:g></string>
     <string name="field_linked_to_identity_phone">Telefon alanına bağlı: <xliff:g id="name" example="usernameField">%1$s</xliff:g></string>
+    <!-- Match the local personal ID label in ssn. -->
     <string name="field_linked_to_identity_ssn">Kimlik/SSN alanına bağlı: <xliff:g id="name" example="usernameField">%1$s</xliff:g></string>
     <string name="field_linked_to_identity_username">Kullanıcı adı alanına bağlı: <xliff:g id="name" example="usernameField">%1$s</xliff:g></string>
     <string name="field_linked_to_identity_passportnumber">Pasaport numarası alanına bağlı: <xliff:g id="name" example="usernameField">%1$s</xliff:g></string>
@@ -729,10 +732,10 @@
     <string name="gpg_key_import_error_reconcile">GPG anahtarı güvenli bir şekilde birleştirilemedi.</string>
     <string name="key_import_passphrase_hint"><xliff:g id="protocol" example="SSH">%1$s</xliff:g> anahtarı parolasını girin</string>
     <string name="gpg_key_import_passphrase_dialog_message">Bu <xliff:g id="format_label" example="OpenPGP">%1$s</xliff:g> gizli anahtarı şifrelenmiş. Keyguard, içe aktarma sonrasında bunu anahtar parolası olmadan saklayacaktır.</string>
-    <string name="gpg_key_import_component_passphrases_title">Enter subkey passphrases</string>
-    <string name="gpg_key_import_component_passphrases_dialog_message">These parts of the key use a different passphrase than the one you entered.</string>
-    <string name="gpg_key_import_component_primary_key">Primary key <xliff:g id="key_id" example="1A2B3C4D">%1$s</xliff:g></string>
-    <string name="gpg_key_import_component_passphrase_invalid">Invalid passphrase</string>
+    <string name="gpg_key_import_component_passphrases_title">Alt anahtar parola ifadelerini girin</string>
+    <string name="gpg_key_import_component_passphrases_dialog_message">Anahtarın bu bölümleri, girdiğiniz parola ifadesinden farklı bir parola ifadesi kullanıyor.</string>
+    <string name="gpg_key_import_component_primary_key">Birincil anahtar <xliff:g id="key_id" example="1A2B3C4D">%1$s</xliff:g></string>
+    <string name="gpg_key_import_component_passphrase_invalid">Geçersiz parola ifadesi</string>
     <string name="gpg_key_expiry_title">Geçerlilik süresi</string>
     <string name="gpg_key_expiry_never">Süresiz</string>
     <string name="gpg_key_expiry_same_as_primary">Birincil anahtarla aynı (<xliff:g id="expiry" example="Jan 1, 2030">%1$s</xliff:g>)</string>
@@ -803,21 +806,21 @@
     <string name="ssh_certificate_problem_key_mismatch">Bu sertifika başka bir anahtara ait.</string>
     <string name="ssh_certificate_problem_not_yet_valid">Bu sertifika <xliff:g id="date" example="Jan 1, 2027">%1$s</xliff:g> tarihinden itibaren geçerlidir.</string>
     <string name="ssh_certificate_problem_expired">Bu sertifikanın süresi <xliff:g id="date" example="Jan 1, 2026">%1$s</xliff:g> tarihinde doldu.</string>
-    <string name="ssh_bookmark">SSH bookmark</string>
-    <string name="ssh_bookmarks">SSH bookmarks</string>
-    <string name="ssh_bookmark_invalid">Not a valid SSH bookmark</string>
+    <string name="ssh_bookmark">SSH yer imi</string>
+    <string name="ssh_bookmarks">SSH yer imleri</string>
+    <string name="ssh_bookmark_invalid">Geçerli bir SSH yer imi değil</string>
     <string name="ssh_bookmark_placeholder">ssh://user@host:port</string>
-    <string name="ssh_bookmark_copy_command">Copy SSH command</string>
-    <string name="ssh_bookmark_connect">Connect</string>
+    <string name="ssh_bookmark_copy_command">SSH komutunu kopyala</string>
+    <string name="ssh_bookmark_connect">Bağlan</string>
     <string name="selection_n_selected"><xliff:g id="size" example="15">%1$d</xliff:g> seçildi</string>
     <string name="selection_clear_action">Seçimi kaldır</string>
-    <string name="selection_deselect_action">Deselect</string>
+    <string name="selection_deselect_action">Seçimden çıkar</string>
     <string name="selection_select_all_action">Tümünü seç</string>
     <string name="selection_actions_title">Toplu işlemler</string>
     <string name="copy">Kopyala</string>
     <string name="copy_value">Değeri kopyala</string>
-    <string name="copy_all">Copy all</string>
-    <string name="copy_json">Copy JSON</string>
+    <string name="copy_all">Tümünü kopyala</string>
+    <string name="copy_json">JSON kopyala</string>
     <string name="copy_url">URL'yi kopyala</string>
     <string name="copy_uri">URI'yi kopyala</string>
     <string name="copy_send">Paylaşım bağlantısını kopyala</string>
@@ -833,6 +836,7 @@
     <string name="copy_card_number">Kart numarasını kopyala</string>
     <string name="copy_cardholder_name">Kart sahibini kopyala</string>
     <string name="copy_account_number">Hesap numarasını kopyala</string>
+    <!-- Match the local bank code label in bank_account_routing_number. -->
     <string name="copy_routing_number">Banka kodunu kopyala</string>
     <string name="copy_iban">IBAN'ı kopyala</string>
     <string name="copy_expiration_year">Son kullanma yılını kopyala</string>
@@ -869,7 +873,7 @@
     <string name="autofill_unlock_keyguard">Keyguard'ın Kilidini Aç</string>
     <string name="autofill_unlock_subtitle">Seçili hesabı doldurmak için ana parolanızı girin.</string>
     <!-- Shown in the iOS AutoFill extension when the key derivation of the vault needs more memory than iOS gives the extension -->
-    <string name="autofill_unlock_password_out_of_memory">AutoFill does not have enough memory to unlock with the master password. Unlock with Face ID or Touch ID, or open Keyguard.</string>
+    <string name="autofill_unlock_password_out_of_memory">AutoFill does not have enough memory to unlock with your app password. Unlock with Face ID or Touch ID, or open Keyguard.</string>
     <string name="autofill_open_keyguard">Keyguard'ı Aç</string>
     <!--
         Shows up as an entry in the system credential picker when the app
@@ -1162,9 +1166,9 @@
     <string name="emailrelay_base_env_note">Kendi sunucunuzdaki kurulumun ana adresini (base URL) girin.</string>
     <string name="emailrelay_addyio_recipient_id_label">Alıcı ID (isteğe bağlı)</string>
     <string name="emailrelay_addyio_recipient_id_note">Doğrulanmış addy.io alıcı kimliği. Varsayılan alıcıyı kullanmak için boş bırakabilirsiniz.</string>
-    <string name="emailrelay_stalwart_api_key_note">Use an API key with only the authenticate and sysMaskedEmailCreate permissions.</string>
-    <string name="emailrelay_stalwart_domain_label">Domain (optional)</string>
-    <string name="emailrelay_stalwart_domain_note">Choose a domain where you have an address. Leave blank to use your account domain.</string>
+    <string name="emailrelay_stalwart_api_key_note">Yalnızca authenticate ve sysMaskedEmailCreate izinlerine sahip bir API anahtarı kullanın.</string>
+    <string name="emailrelay_stalwart_domain_label">Alan adı (isteğe bağlı)</string>
+    <string name="emailrelay_stalwart_domain_note">Adresinizin bulunduğu bir alan adı seçin. Hesabınızın alan adını kullanmak için boş bırakın.</string>
     <string name="emailrelay_add_action">E-posta yönlendirici ekle</string>
     <string name="emailrelay_edit_action">E-posta yönlendiriciyi düzenle</string>
     <string name="emailrelay_documentation_title">Belgeler</string>
@@ -1178,17 +1182,17 @@
     <string name="wordlist_add_wordlist_title">Kelime listesi ekle</string>
     <string name="wordlist_add_wordlist_via_file_title">Dosyadan yükle</string>
     <string name="wordlist_add_wordlist_via_url_title">URL'den yükle</string>
-    <string name="wordlist_drop_file_here">Drop a file to add a wordlist</string>
+    <string name="wordlist_drop_file_here">Sözcük listesi oluşturmak için bir dosya bırakın</string>
     <string name="wordlist_empty_label">Kelime listesi yok</string>
     <string name="wordlist_word_search_placeholder">Kelimelerde ara</string>
     <string name="wordlist_rename_action">Kelime listesini yeniden adlandır</string>
     <string name="wordlist_words_empty_label">Bu liste boş</string>
-    <string name="wordlist_word">Word</string>
-    <string name="wordlist_words">Words</string>
-    <string name="wordlist_add_words_title">Add words</string>
-    <string name="wordlist_add_words_description">One word per line. Lines that start with #, ;, - or / are skipped.</string>
-    <string name="wordlist_edit_word_title">Edit a word</string>
-    <string name="wordlist_delete_word_confirmation_title">Delete the word?</string>
+    <string name="wordlist_word">Sözcük</string>
+    <string name="wordlist_words">Sözcükler</string>
+    <string name="wordlist_add_words_title">Sözcük ekle</string>
+    <string name="wordlist_add_words_description">Her satırda bir sözcük. #, ;, - veya / ile başlayan satırlar atlanır.</string>
+    <string name="wordlist_edit_word_title">Sözcüğü düzenle</string>
+    <string name="wordlist_delete_word_confirmation_title">Sözcük silinsin mi?</string>
     <string name="urloverride_header_title">URL kuralı</string>
     <string name="urloverride_list_header_title">URL kuralları</string>
     <string name="urloverride_list_section_title">URL kuralları</string>
@@ -1206,10 +1210,10 @@
     <string name="urlblock_expose_title">Kasa kilitliyken veriyi Otomatik Doldurma sistemine bildir</string>
     <string name="urlblock_expose_text">Etkinleştirildiğinde bu kayıt kasa dışında tutulur; böylece kasa kilitliyken bile otomatik doldurma önerilerinin tamamen gizlenmesi sağlanabilir</string>
     <!-- Blocked URIs: what a rule blocks -->
-    <string name="urlblock_scope_title">Block</string>
-    <string name="urlblock_scope_all">Autofill and saving</string>
+    <string name="urlblock_scope_title">Engelleme</string>
+    <string name="urlblock_scope_all">Otomatik doldurma ve kaydetme</string>
     <!-- Blocked URIs: the rule keeps autofill and only stops offers to save logins -->
-    <string name="urlblock_scope_save">Saving only</string>
+    <string name="urlblock_scope_save">Yalnızca kaydetme</string>
     <string name="urlrule_global_label">Genel</string>
     <string name="urlrule_excluded_label">Hariç tutulan</string>
     <string name="privilegedapps_header_title">Ayrıcalıklı uygulamalar</string>
@@ -1226,7 +1230,7 @@
     <string name="setup_biometric_auth_confirm_title">Kasa oluştur</string>
     <string name="setup_button_send_crash_reports">Hata raporlarını gönder</string>
     <string name="setup_button_create_vault">Kasa oluştur</string>
-    <string name="setup_kdf_invalid_text">The advanced settings are not valid.</string>
+    <string name="setup_kdf_invalid_text">Gelişmiş ayarlar geçerli değil.</string>
     <string name="setup_action_erase_data_title">Uygulama verilerini temizle</string>
     <string name="setup_action_erase_data_text">Uygulamayı kapatın ve cihazdaki tüm yerel verileri silin</string>
     <string name="setup_erase_vault_confirmation_text">Bu işlem, bu cihazdaki yerel kasayı kalıcı olarak siler ve kesinlikle geri alınamaz.</string>
@@ -1247,7 +1251,7 @@
     <string name="masterkdf_summary_memory"><xliff:g id="memory" example="64">%1$s</xliff:g> MiB</string>
     <!-- The key derivation of a vault created by an older version of the app -->
     <string name="masterkdf_summary_pbkdf2_legacy">PBKDF2 (eski)</string>
-    <string name="changekdf_changed_successfully">Key derivation changed</string>
+    <string name="changekdf_changed_successfully">Anahtar türetme değiştirildi</string>
     <string name="unlock_header_text">Kasa kilitli. Devam etmek için uygulama parolanızı girin.</string>
     <string name="unlock_button_unlock">Kilidi Aç</string>
     <!-- A title of the system popup that asks a user to use his biometric to unlock a vault. -->
@@ -1285,6 +1289,86 @@
     <string name="syncstatus_action_review">İncele</string>
     <string name="syncstatus_action_allow">İzin ver</string>
     <string name="syncstatus_action_update">Güncelle</string>
+    <string name="entry_icon_choose">Choose icon</string>
+    <string name="entry_icon_choose_image">Choose image…</string>
+    <string name="entry_icon_images">Custom icons</string>
+    <string name="entry_icon_image">Custom icon %1$d</string>
+    <string name="entry_icon_invalid_image">Choose a PNG, JPEG or WebP image up to 8 MiB and 16 megapixels.</string>
+    <string name="entry_icon_conflict">Rename the existing keyguard.icon.png field before choosing a custom image.</string>
+    <string name="entry_icon_automatic">Automatic</string>
+    <string name="entry_icon_category_accounts">Accounts &amp; security</string>
+    <string name="entry_icon_category_internet">Internet &amp; communication</string>
+    <string name="entry_icon_category_devices">Devices &amp; software</string>
+    <string name="entry_icon_category_files">Files &amp; documents</string>
+    <string name="entry_icon_category_other">Other</string>
+    <string name="entry_icon_world">World</string>
+    <string name="entry_icon_warning">Warning</string>
+    <string name="entry_icon_network_server">Server</string>
+    <string name="entry_icon_marked_directory">Marked folder</string>
+    <string name="entry_icon_user_communication">Communication</string>
+    <string name="entry_icon_parts">Blocks</string>
+    <string name="entry_icon_notepad">Notepad</string>
+    <string name="entry_icon_world_socket">Network</string>
+    <string name="entry_icon_identity">Identity</string>
+    <string name="entry_icon_paper_ready">Address book</string>
+    <string name="entry_icon_digicam">Camera</string>
+    <string name="entry_icon_ircommunication">Wireless</string>
+    <string name="entry_icon_multi_keys">Keys</string>
+    <string name="entry_icon_energy">Energy</string>
+    <string name="entry_icon_scanner">Scanner</string>
+    <string name="entry_icon_world_star">Bookmark</string>
+    <string name="entry_icon_cdrom">Optical disc</string>
+    <string name="entry_icon_monitor">Monitor</string>
+    <string name="entry_icon_email">Email</string>
+    <string name="entry_icon_configuration">Configuration</string>
+    <string name="entry_icon_clipboard_ready">Clipboard</string>
+    <string name="entry_icon_paper_new">New document</string>
+    <string name="entry_icon_screen">Desktop</string>
+    <string name="entry_icon_energy_careful">High voltage</string>
+    <string name="entry_icon_email_box">Mailbox</string>
+    <string name="entry_icon_disk">Disk</string>
+    <string name="entry_icon_drive">Drive</string>
+    <string name="entry_icon_paper_q">Question</string>
+    <string name="entry_icon_terminal_encrypted">Encrypted terminal</string>
+    <string name="entry_icon_console">Terminal</string>
+    <string name="entry_icon_printer">Printer</string>
+    <string name="entry_icon_program_icons">Apps</string>
+    <string name="entry_icon_run">Run</string>
+    <string name="entry_icon_settings">Settings</string>
+    <string name="entry_icon_world_computer">Computer</string>
+    <string name="entry_icon_archive">Archive</string>
+    <string name="entry_icon_home_banking">Bank</string>
+    <string name="entry_icon_drive_windows">Windows</string>
+    <string name="entry_icon_clock">Clock</string>
+    <string name="entry_icon_email_search">Search mail</string>
+    <string name="entry_icon_paper_flag">Flag</string>
+    <string name="entry_icon_memory">Memory</string>
+    <string name="entry_icon_trash_bin">Trash</string>
+    <string name="entry_icon_note">Note</string>
+    <string name="entry_icon_expired">Expired</string>
+    <string name="entry_icon_info">Information</string>
+    <string name="entry_icon_package">Package</string>
+    <string name="entry_icon_folder">Folder</string>
+    <string name="entry_icon_folder_open">Open folder</string>
+    <string name="entry_icon_folder_package">Compressed folder</string>
+    <string name="entry_icon_lock_open">Unlocked</string>
+    <string name="entry_icon_paper_locked">Locked</string>
+    <string name="entry_icon_checked">Checked</string>
+    <string name="entry_icon_pen">Pen</string>
+    <string name="entry_icon_thumbnail">Picture</string>
+    <string name="entry_icon_book">Book</string>
+    <string name="entry_icon_list">List</string>
+    <string name="entry_icon_user_key">Account</string>
+    <string name="entry_icon_tool">Tool</string>
+    <string name="entry_icon_home">Home</string>
+    <string name="entry_icon_star">Star</string>
+    <string name="entry_icon_tux">Linux</string>
+    <string name="entry_icon_feather">Feather</string>
+    <string name="entry_icon_apple">Apple</string>
+    <string name="entry_icon_wiki">Wiki</string>
+    <string name="entry_icon_money">Money</string>
+    <string name="entry_icon_certificate">Certificate</string>
+    <string name="entry_icon_black_berry">BlackBerry</string>
     <string name="additem_header_new_title">Yeni öğe</string>
     <string name="additem_header_edit_title">Öğeyi düzenle</string>
     <string name="additem_header_merge_title">Öğeleri birleştir</string>
@@ -1464,9 +1548,9 @@
     <string name="password_strength_fair_label">Orta</string>
     <string name="password_strength_weak_label">Zayıf</string>
     <!-- Shown next to a focused password field. -->
-    <string name="password_keyboard_hint_caps_lock">Caps Lock is on</string>
+    <string name="password_keyboard_hint_caps_lock">Caps Lock açık</string>
     <!-- Shown next to a focused password field, if the keyboard language is not English. -->
-    <string name="password_keyboard_hint_language">Keyboard language: <xliff:g id="language" example="RU">%1$s</xliff:g></string>
+    <string name="password_keyboard_hint_language">Klavye dili: <xliff:g id="language" example="RU">%1$s</xliff:g></string>
     <string name="passwords_very_strong_label">Çok güçlü parolalar</string>
     <string name="passwords_strong_label">Güçlü parolalar</string>
     <string name="passwords_good_label">İyi parolalar</string>
@@ -1773,20 +1857,23 @@
     <string name="generator_gpg_key_email_title">E-posta</string>
     <string name="generator_gpg_key_modern_note">Ed25519 imzalama/onaylama anahtarlarına ve X25519 şifreleme alt anahtarına sahip modern bir OpenPGP anahtarı oluşturur.</string>
     <string name="generator_gpg_key_rsa_note">RSA onaylama anahtarına ve ayrı RSA imza/şifreleme alt anahtarlarına sahip bir OpenPGP anahtarı oluşturur.</string>
-    <string name="generator_gpg_key_rfc9980_note">Creates a v6 OpenPGP key with <xliff:g id="signing_algorithm" example="ML-DSA-65+Ed25519">%1$s</xliff:g> signing/certification keys and an <xliff:g id="encryption_algorithm" example="ML-KEM-768+X25519">%2$s</xliff:g> encryption subkey (RFC 9980). Stays secure unless both the post-quantum and the classical algorithm are broken. GnuPG can't use it yet, and the GPG agent doesn't offer it.</string>
+    <string name="generator_gpg_key_rfc9980_note"><xliff:g id="signing_algorithm" example="ML-DSA-65+Ed25519">%1$s</xliff:g> imzalama/sertifikalandırma anahtarlarına ve <xliff:g id="encryption_algorithm" example="ML-KEM-768+X25519">%2$s</xliff:g> şifreleme alt anahtarına sahip bir v6 OpenPGP anahtarı oluşturur (RFC 9980). Kuantum sonrası ve klasik algoritmanın ikisi birden kırılmadıkça güvenli kalır. GnuPG henüz bunu kullanamaz ve GPG aracısı bunu sunmaz.</string>
     <string name="gpg_key_version_title">Sertifika sürümü</string>
     <string name="gpg_key_version_v4_note">GnuPG ve eski OpenPGP istemcileriyle uyumludur.</string>
     <string name="gpg_key_version_v6_note">RFC 9580 standardını kullanır. v6 sertifikalarını destekleyen bir istemci gerektirir.</string>
     <string name="generator_gpg_key_modern_text">Modern OpenPGP anahtar yapısı</string>
-    <string name="generator_gpg_key_post_quantum_text">Post-quantum, needs a client that supports RFC 9980</string>
+    <string name="generator_gpg_key_post_quantum_text">Kuantum sonrası, RFC 9980'i destekleyen bir istemci gerektirir</string>
     <string name="generator_key_length_title">Uzunluk</string>
+    <string name="generator_key_curve_title">Curve</string>
     <string name="generator_key_length_item"><xliff:g id="length" example="1024">%1$s</xliff:g> bit</string>
     <string name="generator_key_rsa_note">Tüm SSH istemcileri bu algoritmayı destekler. RSA için en az 2048 bit, tercihen 4096 bit önerilir.</string>
     <string name="generator_key_rsa_text">Tüm SSH sunucularıyla tam uyumlu</string>
     <string name="generator_key_ed25519_note">En hızlı ve modern standarttır; ancak çok eski SSH istemcilerinde desteklenmeyebilir.</string>
     <string name="generator_key_ed25519_text">Hızlı ve modern standart</string>
-    <string name="generator_key_mldsa44_ed25519_note">Combines post-quantum ML-DSA-44 with Ed25519. A signature stays secure unless both algorithms are broken. Both the client and the server must support it; OpenSSH needs version 10.6 or later.</string>
-    <string name="generator_key_mldsa44_ed25519_text">Post-quantum, needs OpenSSH 10.6 or later on both ends</string>
+    <string name="generator_key_mldsa44_ed25519_note">Kuantum sonrası ML-DSA-44'ü Ed25519 ile birleştirir. İmza, iki algoritma birden kırılmadıkça güvenli kalır. İstemci ve sunucunun ikisi de bunu desteklemelidir. OpenSSH için 10.6 veya sonraki sürüm gerekir.</string>
+    <string name="generator_key_mldsa44_ed25519_text">Kuantum sonrası, her iki uçta da OpenSSH 10.6 veya üzeri gerekir</string>
+    <string name="generator_key_ecdsa_note">Signs with a NIST elliptic curve. OpenSSH has supported it since 2011, and FIPS-mode systems accept it. A larger curve is stronger but slower; P-384 suits most uses.</string>
+    <string name="generator_key_ecdsa_text">NIST curves, works on FIPS-mode systems</string>
     <string name="generator_create_item_with_password_title">Bu parolayla yeni giriş kaydı aç</string>
     <string name="generator_create_item_with_username_title">Bu kullanıcı adıyla yeni giriş kaydı aç</string>
     <string name="generator_create_item_with_ssh_key_title">Yeni SSH Anahtarı kaydı oluştur</string>
@@ -1838,8 +1925,8 @@
     <string name="watchtower_item_unsecure_websites_text">HTTP protokolü kullanan adresleri gelişmiş şifreleme sunan HTTPS ile güncelleyin.</string>
     <string name="watchtower_item_inactive_2fa_title">Kullanılmayan 2FA Desteği</string>
     <string name="watchtower_item_inactive_2fa_text">İki adımlı doğrulama imkânı sunan ancak henüz kurmadığınız hesaplar.</string>
-    <string name="watchtower_item_unusable_2fa_title">Unusable two-factor authentication</string>
-    <string name="watchtower_item_unusable_2fa_text">Items with a one-time password that Keyguard can't generate codes from.</string>
+    <string name="watchtower_item_unusable_2fa_title">Kullanılamayan iki adımlı doğrulama</string>
+    <string name="watchtower_item_unusable_2fa_text">Keyguard'ın kod üretemediği tek kullanımlık parolası olan öğeler.</string>
     <string name="watchtower_item_inactive_passkey_title">Kullanılabilir Geçiş Anahtarları</string>
     <string name="watchtower_item_inactive_passkey_text">Geçiş anahtarı desteği olan siteler. Parolalara kıyasla hem çok daha güvenli hem de zahmetsizdir.</string>
     <string name="watchtower_item_incomplete_items_title">Eksik Bilgili Öğeler</string>
@@ -1859,10 +1946,10 @@
     <string name="watchtower_item_compromised_accounts_title">Tehdit Altındaki Hesaplar</string>
     <string name="watchtower_item_compromised_accounts_text">Kullanıcı adı veya e-posta adresinizin veri sızıntılarına karışıp karışmadığını denetleyin.</string>
     <string name="watchtower_notification_new_alerts_title">Yeni Gözcü Uyarıları</string>
-    <string name="update_available_title">Update available</string>
+    <string name="update_available_title">Güncelleme mevcut</string>
     <!-- Describes a new release of the app: the text of the notification and of the "Update available" item at the top of Settings. The placeholder is the version, e.g. 3.8.2. -->
     <string name="update_available_version_text">Keyguard %1$s</string>
-    <string name="notification_app_update_channel_name">App updates</string>
+    <string name="notification_app_update_channel_name">Uygulama güncellemeleri</string>
     <string name="watchtower_alerts_header_title">Yeni gözcü uyarıları</string>
     <string name="watchtower_alerts_new_title">Yeni uyarılar</string>
     <string name="watchtower_alerts_empty_title">Yeni uyarı yok</string>
@@ -1879,14 +1966,14 @@
     <string name="exportaccount_header_title">Öğeleri dışa aktar</string>
     <string name="exportaccount_password_label">Arşiv parolası</string>
     <string name="exportaccount_format_note">Kasanızı şifreli bir ZIP arşivi olarak dışa aktarın.</string>
-    <string name="exportaccount_bitwarden_compatibility">Bitwarden compatibility</string>
-    <string name="exportaccount_bitwarden_compatibility_note">Improves compatibility with Bitwarden imports. Some data may be changed or lost in the export.</string>
+    <string name="exportaccount_bitwarden_compatibility">Bitwarden uyumluluğu</string>
+    <string name="exportaccount_bitwarden_compatibility_note">Bitwarden içe aktarmalarıyla uyumluluğu iyileştirir. Dışa aktarma sırasında bazı veriler değişebilir veya kaybolabilir.</string>
     <string name="exportaccount_format_title">Biçim</string>
     <string name="exportaccount_format_zip">ZIP arşivi</string>
-    <string name="exportaccount_format_zip_age">ZIP archive + age</string>
-    <string name="exportaccount_format_zip_age_note">Export vault as a ZIP archive encrypted with age. Import it into Keyguard, or decrypt it with age and extract the ZIP.</string>
+    <string name="exportaccount_format_zip_age">ZIP arşivi + age</string>
+    <string name="exportaccount_format_zip_age_note">Kasayı age ile şifrelenmiş bir ZIP arşivi olarak dışa aktarın. Keyguard'a içe aktarın veya age ile şifresini çözüp ZIP dosyasını çıkarın.</string>
     <string name="exportaccount_format_kdbx">KeePass veritabanı (KDBX)</string>
-    <string name="exportaccount_kdbx_password_label">Veritabanı parolası</string>
+    <string name="exportaccount_kdbx_password_label">Veri tabanı parolası</string>
     <string name="exportaccount_format_kdbx_note">Kasayı KeePass veritabanı olarak dışa aktarın. Klasörler gruplara dönüştürülür. Organizasyonlar ve koleksiyonlar dışa aktarılmaz.</string>
     <string name="exportaccount_kdbx_attachment_too_large">Eklerden biri KeePass veritabanı için çok büyük. ZIP arşivi olarak veya ekler olmadan dışa aktarın.</string>
     <string name="exportaccount_attachments_note">Dışa aktarma sırasında kasa açık tutulur. Ekler kasa verilerinde referans olarak tutulur ve işlem boyunca asla şifresiz olarak diske kaydedilmez.</string>
@@ -1919,8 +2006,8 @@
     <string name="credential_exchange_export_credential_note">Not</string>
     <string name="credential_exchange_export_credential_fields">Özel alanlar</string>
     <string name="credential_exchange_export_credential_ssh_key">SSH anahtarı</string>
-    <string name="credential_exchange_export_credential_gpg_key">GPG key</string>
-    <string name="credential_exchange_export_credential_environment">Environment</string>
+    <string name="credential_exchange_export_credential_gpg_key">GPG anahtarı</string>
+    <string name="credential_exchange_export_credential_environment">Ortam</string>
     <string name="credential_exchange_export_export_button">Aktar</string>
     <string name="credential_exchange_export_error_unknown">Öğeler hazırlanırken bir hata oluştu.</string>
     <string name="credential_exchange_import_review_all_items_section">Tüm öğeler</string>
@@ -1940,7 +2027,7 @@
     <string name="credential_exchange_import_error_unknown">Öğeler içe aktarılırken bir hata oluştu.</string>
     <string name="import_error_save">Kimlik bilgileri içe aktarılamadı.</string>
     <string name="import_success_title">İçe aktarma tamamlandı</string>
-    <string name="untitled">Untitled</string>
+    <string name="untitled">Başlıksız</string>
     <string name="import_header_text">Öğeleri başka bir parola yöneticisinden taşıyın. Öğeleri inceleyip içe aktarmayı onaylayana kadar hiçbir şey kaydedilmez.</string>
     <string name="import_source_device_section">Bu cihazdaki başka bir uygulama</string>
     <string name="import_source_credential_exchange_title">Credential Exchange</string>
@@ -1960,14 +2047,14 @@
     <string name="import_source_backup_section">Keyguard yedeği</string>
     <string name="import_key_file_password_text"><xliff:g id="format" example="KeePass">%1$s</xliff:g> veri tabanı kilitli. Parolasını girin, anahtar dosyasını seçin veya her ikisini kullanın.</string>
     <string name="import_error_wrong_password_or_key_file">Yanlış parola veya anahtar dosyası</string>
-    <string name="import_backup_password_text">The backup is encrypted. Enter the backup password.</string>
-    <string name="import_backup_snapshots_text">Choose the snapshot to import.</string>
-    <string name="import_backup_empty_label">The snapshot has no items that can be imported.</string>
-    <string name="import_backup_error_not_found">This location has no Keyguard backup.</string>
-    <string name="import_backup_error_access_denied">The location rejected the credentials or denied access.</string>
-    <string name="import_backup_error_unreachable">The location couldn't be reached.</string>
-    <string name="import_backup_error_unreadable">The backup couldn't be read. It may be damaged, or made by a newer version of Keyguard.</string>
-    <string name="import_backup_error_empty">The backup has no snapshots.</string>
+    <string name="import_backup_password_text">Yedek şifrelenmiş. Yedek parolasını girin.</string>
+    <string name="import_backup_snapshots_text">İçe aktarılacak anlık görüntüyü seçin.</string>
+    <string name="import_backup_empty_label">Anlık görüntüde içe aktarılabilecek öğe yok.</string>
+    <string name="import_backup_error_not_found">Bu konumda Keyguard yedeği yok.</string>
+    <string name="import_backup_error_access_denied">Konum kimlik bilgilerini reddetti veya erişimi engelledi.</string>
+    <string name="import_backup_error_unreachable">Konuma ulaşılamadı.</string>
+    <string name="import_backup_error_unreadable">Yedek okunamadı. Hasar görmüş olabilir veya Keyguard'ın daha yeni bir sürümüyle oluşturulmuş olabilir.</string>
+    <string name="import_backup_error_empty">Yedekte anlık görüntü yok.</string>
     <string name="import_source_authenticator_section">Kimlik doğrulayıcı uygulaması</string>
     <string name="import_source_google_authenticator_text">Bir dışa aktarmadaki QR kodlarını tarayın.</string>
     <string name="otp_migration_header_text"><xliff:g id="app" example="Google Authenticator">%1$s</xliff:g> uygulamasında hesaplarınızı dışa aktarın ve gösterdiği her QR kodunu tarayın. İçe aktarana kadar hiçbir şey kaydedilmez.</string>
@@ -2017,12 +2104,12 @@
     <string name="settingssearch_backup_location_keywords">hedef klasör sunucu WebDAV S3 bucket</string>
     <string name="settingssearch_backup_password_keywords">şifreleme parolası ayarlandı</string>
     <string name="settingssearch_build_ref_keywords">revizyon commit kaynak derleme referansı</string>
-    <string name="settingssearch_app_update_level_keywords">update release new version notification</string>
-    <string name="settingssearch_app_update_delay_keywords">update release new version delay</string>
+    <string name="settingssearch_app_update_level_keywords">güncelleme sürüm versiyon yeni bildirim</string>
+    <string name="settingssearch_app_update_delay_keywords">güncelleme sürüm versiyon yeni gecikme</string>
     <string name="settingssearch_license_keywords">lisans yetkilendirme belirteç token</string>
     <string name="settingssearch_search_placeholder">Ayarlarda ara</string>
     <string name="settings_appearance_header_title">Görünüm</string>
-    <string name="settings_behavior_header_title">Behavior</string>
+    <string name="settings_behavior_header_title">Davranış</string>
     <string name="settings_autofill_header_title">Otomatik Doldurma</string>
     <string name="settings_dev_header_title">Geliştirme</string>
     <string name="settings_experimental_header_title">Deneysel</string>
@@ -2098,7 +2185,7 @@
     <string name="backup_step_with_progress"><xliff:g id="step" example="Backing up attachments">%1$s</xliff:g> - <xliff:g id="progress" example="3 MB / 10 MB">%2$s</xliff:g></string>
     <string name="backup_step_preparing">Yedekleme hazırlanıyor</string>
     <string name="backup_step_opening_repository">Yedekleme deposu açılıyor</string>
-    <string name="backup_step_upgrading_encryption">Upgrading encryption</string>
+    <string name="backup_step_upgrading_encryption">Şifreleme yükseltiliyor</string>
     <string name="backup_step_exporting_vault">Kasa verisi dışa aktarılıyor</string>
     <string name="backup_step_scanning_attachments">Ekler taranıyor</string>
     <string name="backup_step_backing_up_attachments">Ekler yedekleniyor</string>
@@ -2192,10 +2279,10 @@
     <string name="pref_item_app_build_ref_title">Derleme referansı</string>
     <string name="pref_item_app_changelog_title">Sürüm günlüğü</string>
     <string name="pref_item_app_update_level_title">Güncellemeleri bildir</string>
-    <string name="app_update_level_off">Off</string>
-    <string name="app_update_level_major">Major releases</string>
-    <string name="app_update_level_minor">Major and minor releases</string>
-    <string name="app_update_level_all">All releases</string>
+    <string name="app_update_level_off">Kapalı</string>
+    <string name="app_update_level_major">Büyük sürümler</string>
+    <string name="app_update_level_minor">Büyük ve küçük sürümler</string>
+    <string name="app_update_level_all">Tüm sürümler</string>
     <!-- A title of the setting: how long a new release must be public before the app tells the user about it. -->
     <string name="pref_item_app_update_delay_title">Sürümden sonra bekle</string>
     <string name="pref_item_app_update_delay_immediately_text">Hemen</string>
@@ -2320,7 +2407,7 @@
     <string name="pref_item_network_proxy_host_label">Ana makine</string>
     <string name="pref_item_network_proxy_port_label">Bağlantı noktası</string>
     <!-- The page of a two-factor method can not use the network proxy, for example a SOCKS5 proxy with a password. -->
-    <string name="network_proxy_webview_unsupported">This page can't load through the network proxy. Change the proxy in Settings &gt; Other, or use another method.</string>
+    <string name="network_proxy_webview_unsupported">Bu sayfa ağ proxy'si üzerinden yüklenemiyor. Proxy'yi Ayarlar &gt; Diğer bölümünden değiştirin veya başka bir yöntem kullanın.</string>
     <string name="pref_item_autotype_speed_title">Otomatik yazma hızı</string>
     <string name="pref_item_autotype_speed_fast">Hızlı</string>
     <string name="pref_item_autotype_speed_normal">Normal</string>
@@ -2374,7 +2461,7 @@
     <string name="pref_item_agent_filters_summary_active">Filtreler etkin</string>
     <string name="pref_item_agent_history_title">İstek günlüğü</string>
     <string name="pref_item_generator_history_retention_title">Oluşturucu geçmişini şu süre sonra sil</string>
-    <string name="settingssearch_history_retention_keywords">retention cleanup</string>
+    <string name="settingssearch_history_retention_keywords">saklama temizlik</string>
     <string name="pref_item_agent_history_retention_title">İstek günlüklerini şu süre sonra sil</string>
     <string name="pref_item_agent_history_retention_note">SSH aracısı, GPG aracısı ve komut satırı istek günlükleri için geçerlidir.</string>
     <string name="pref_item_ssh_agent_enable_title">SSH aracısını etkinleştir</string>
@@ -2594,8 +2681,8 @@
     <string name="datasafety_local_settings_note">Kullanıcı ayarları cihaza özgü bir anahtarla şifrelenir.</string>
     <string name="datasafety_local_settings_no_app_encryption_note">Kullanıcı ayarları yerel olarak uygulama düzeyinde şifrelenmeden tutulur.</string>
     <string name="datasafety_local_vault_section">Kasa</string>
-    <string name="datasafety_local_encryption_algorithm_intro_v2">The Vault is encrypted with a random Key. The App password protects that Key:</string>
-    <string name="datasafety_local_encryption_algorithm_outro_v2">The Salt and the Key, encrypted with the Key-encryption key, are then stored locally on a device. Unlocking derives the Key-encryption key again to decrypt the Key.</string>
+    <string name="datasafety_local_encryption_algorithm_intro_v2">Kasa rastgele bir anahtarla şifrelenir. Uygulama parolası bu anahtarı korur:</string>
+    <string name="datasafety_local_encryption_algorithm_outro_v2">Ardından tuz ve anahtar şifreleme anahtarıyla şifrelenmiş anahtar cihazda yerel olarak saklanır. Kilit açılırken anahtarın şifresini çözmek için anahtar şifreleme anahtarı yeniden türetilir.</string>
     <string name="datasafety_local_unlocking_vault">Kasanın kilidini açmak, doğru anahtarın cihaz RAM'inde tutulması ve böylece şifrelenmiş kasanın okunup değiştirilebilmesi anlamına gelir.</string>
     <string name="datasafety_local_stored_on_device_text">Yerel veriler; indirilenleri, ayarları ve bu cihazda tutulan kasayı kapsar.</string>
     <string name="datasafety_local_kdf_versions_note">Anahtar türetme (KDF) fonksiyonu sürüm 1 için Argon2id, eski sürüm 0 için ise PBKDF2 kullanır.</string>
@@ -2732,10 +2819,10 @@
     <string name="gpg_tools_operation_decrypt_text">Kayıtlı gizli anahtarlarınızla metin veya dosyaların şifresini çözün</string>
     <string name="gpg_tools_operation_sign_text">Kayıtlı bir gizli anahtarla metin veya dosyaları imzalayın</string>
     <string name="gpg_tools_operation_verify_text">Gömülü veya ayrık imzaları doğrulayın</string>
-    <string name="gpg_tools_drop_file_to_encrypt">Drop a file to encrypt it</string>
-    <string name="gpg_tools_drop_file_to_decrypt">Drop a file to decrypt it</string>
-    <string name="gpg_tools_drop_file_to_sign">Drop a file to sign it</string>
-    <string name="gpg_tools_drop_file_to_verify">Drop a file to verify it</string>
+    <string name="gpg_tools_drop_file_to_encrypt">Şifrelemek için bir dosya bırakın</string>
+    <string name="gpg_tools_drop_file_to_decrypt">Şifresini çözmek için bir dosya bırakın</string>
+    <string name="gpg_tools_drop_file_to_sign">İmzalamak için bir dosya bırakın</string>
+    <string name="gpg_tools_drop_file_to_verify">İmzasını doğrulamak için bir dosya bırakın</string>
     <string name="gpg_tools_mode_cleartext">Düz metin (Cleartext)</string>
     <string name="gpg_tools_mode_inline">Satır içi (Inline)</string>
     <string name="gpg_tools_mode_detached">Ayrık (Detached)</string>
@@ -3155,10 +3242,10 @@
     <string name="text_diff_removed_line">Kaldırılan satır</string>
     <string name="text_diff_original_line">Orijinal satır <xliff:g id="number" example="12">%1$d</xliff:g></string>
     <string name="text_diff_new_line">Yeni satır <xliff:g id="number" example="12">%1$d</xliff:g></string>
-    <string name="attachment_drag_preparing">Preparing file. Keep holding to drag.</string>
-    <string name="attachment_drag_hint">Drag attachment to another app</string>
-    <string name="attachment_drag_error">Could not prepare the attachment for dragging</string>
-    <string name="drag_out_error">Could not start dragging</string>
+    <string name="attachment_drag_preparing">Dosya hazırlanıyor. Sürüklemek için basılı tutmaya devam edin.</string>
+    <string name="attachment_drag_hint">Eki başka bir uygulamaya sürükleyin</string>
+    <string name="attachment_drag_error">Ek sürüklemeye hazırlanamadı</string>
+    <string name="drag_out_error">Sürükleme başlatılamadı</string>
     <string name="client_certificate">İstemci sertifikası</string>
     <string name="client_certificate_not_configured">Yapılandırılmadı</string>
     <string name="client_certificate_add">Sertifika ekle</string>
@@ -3444,6 +3531,7 @@
     <string name="browser_extension_suggestions_shown">Keyguard önerileri gösteriliyor. Göz atmak için Aşağı Ok tuşuna basın.</string>
     <string name="browser_extension_menu_available">Keyguard otomatik doldurma kullanılabilir. Menüyü açmak için Aşağı Ok tuşuna basın.</string>
     <string name="browser_extension_menu_fill_totp">Tek kullanımlık parolayı doldur</string>
+    <string name="browser_extension_menu_no_totp">No matching one-time passwords</string>
     <!-- Browser extension: the popup button and the inline menu row that open the app's window with a new login for the page -->
     <string name="browser_extension_new_login">Yeni giriş kaydı</string>
     <!-- Browser extension: marks the login filled last on the tab, listed first on the next step of a sign-in -->
@@ -3458,9 +3546,13 @@
     <!-- Browser extension options: the menu that the extension shows next to login and payment fields -->
     <string name="browser_extension_options_inline_menu_title">Form alanlarında Keyguard simgesini göster</string>
     <string name="browser_extension_options_auto_menu_title">Bir form alanı odaktayken otomatik doldurma önerilerini göster</string>
+    <string name="browser_extension_options_filter_menu_title">Filter suggestions as you type</string>
     <!-- Browser extension options: a sign-in that asks for the username on one page and for the password on the next -->
     <string name="browser_extension_options_password_step_title">Parola adımını doldur</string>
     <string name="browser_extension_options_password_step_text">Kullanıcı adını kendi sayfasında doldurduktan sonra, sonraki sayfada parolayı doldurur.</string>
+    <!-- Browser extension options: a sign-in that asks for an authenticator app code after the password -->
+    <string name="browser_extension_options_totp_step_title">Fill the one-time password step</string>
+    <string name="browser_extension_options_totp_step_text">Fills the authenticator code after your password. Some sites sign you in as soon as the code is filled.</string>
     <string name="browser_extension_options_submit_title">Doldurduktan sonra oturum aç</string>
     <!-- Browser extension options: the save bar after a form submit; "data" because it will save more than logins -->
     <string name="browser_extension_options_save_title">Veri kaydetmeyi öner</string>
@@ -3567,7 +3659,7 @@
     <string name="browser_extension_approval_totp_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g>, <xliff:g id="site" example="https://example.com">%2$s</xliff:g> için tek kullanımlık parola istiyor:</string>
     <string name="browser_extension_approval_remember_note">Keyguard bu onayı bu öğe ve site için hatırlar: <xliff:g id="duration" example="1 hour">%1$s</xliff:g>.</string>
     <string name="browser_extension_approval_always_ask_note">Keyguard her seferinde sorar.</string>
-    <string name="browser_extension_approval_reprompt_note">This item asks for your master password every time.</string>
+    <string name="browser_extension_approval_reprompt_note">This item requires you to verify your identity every time.</string>
     <string name="browser_extension_approval_top_site_note">Site, <xliff:g id="site" example="https://example.net">%1$s</xliff:g> sayfasına gömülü.</string>
     <!-- Browser extension: the page that asks, when its host isn't the site that the prompt names -->
     <string name="browser_extension_approval_origin_note">İstek <xliff:g id="origin" example="https://login.example.com">%1$s</xliff:g> kaynağından geliyor.</string>
@@ -3652,8 +3744,8 @@
     <string name="secret_scan_passphrase_message"><xliff:g id="path" example="~/.ssh/id_ed25519">%1$s</xliff:g> şifrelenmiş. Bu anahtarı atlamak için “Vazgeç” seçeneğini kullanın.</string>
     <string name="secret_scan_passphrase_wrong_message"><xliff:g id="path" example="~/.ssh/id_ed25519">%1$s</xliff:g> için parola ifadesi yanlış. Bu anahtarı atlamak için “Vazgeç” seçeneğini kullanın.</string>
     <string name="auth_request_title">Erişim isteği</string>
-    <string name="auth_requests_title">Pending access requests</string>
-    <string name="auth_requests_empty_label">No pending requests</string>
+    <string name="auth_requests_title">Bekleyen erişim istekleri</string>
+    <string name="auth_requests_empty_label">Bekleyen istek yok</string>
     <string name="auth_request_device">Cihaz</string>
     <string name="auth_request_ip_address">IP adresi</string>
     <string name="auth_request_requested">İstek zamanı</string>

@@ -9,7 +9,7 @@
     <!-- On click brings Keyguard app to the front -->
     <string name="show_keyguard">Afficher Keyguard</string>
     <!-- On click closes the Keyguard app -->
-    <string name="quit_keyguard">Quit Keyguard</string>
+    <string name="quit_keyguard">Quitter Keyguard</string>
     <string name="loading">Chargement …</string>
     <string name="select">Sélectionner</string>
     <string name="open_action">Ouvrir</string>
@@ -120,7 +120,7 @@
     <string name="bank_account_name_on_account">Nom du titulaire du compte</string>
     <string name="bank_account_type">Type de compte</string>
     <string name="bank_account_number">Numéro de compte</string>
-    <!-- The number that identifies a bank, such as the ABA routing number in the US -->
+    <!-- Use the local domestic bank code, such as sort code in the UK. Branch number has a separate field. -->
     <string name="bank_account_routing_number">Code banque</string>
     <string name="bank_account_branch_number">Numéro d'agence</string>
     <!-- Personal identification number of a bank account -->
@@ -131,7 +131,7 @@
     <string name="bank_account_iban">IBAN</string>
     <!-- The phone number to contact the bank -->
     <string name="bank_account_phone">Téléphone de la banque</string>
-    <!-- A type of a bank account -->
+    <!-- Use the local term for an everyday payment account, such as current account in the UK. -->
     <string name="bank_account_type_checking">Compte courant</string>
     <!-- A type of a bank account -->
     <string name="bank_account_type_savings">Épargne</string>
@@ -177,9 +177,10 @@
     <string name="visible">Visible</string>
     <!-- Shows up instead of a value if a value is an empty text -->
     <string name="empty_value">Vide</string>
-    <!-- Social Security Number -->
+    <!-- Personal ID number. Use the local name, such as BSN in the Netherlands or CPR-nummer in Denmark. -->
     <string name="ssn">Numéro de sécurité sociale (NIR)</string>
     <string name="city">Ville</string>
+    <!-- Use the local address term for a state, province, county or region. -->
     <string name="state">Région</string>
     <string name="info">Information</string>
     <string name="info_dialog_empty_text">Aucune information supplémentaire</string>
@@ -293,7 +294,7 @@
     <string name="passkey">Clé d'accès</string>
     <string name="credential_login_create_header">Créer un identifiant</string>
     <string name="credential_password_create_header">Créer un mot de passe</string>
-    <string name="passkey_create_header">Créer une clé d'authentification (passkey)</string>
+    <string name="passkey_create_header">Créer une clé d'accès</string>
     <string name="passkey_unlock_header">Déverrouiller Keyguard</string>
     <string name="passkey_auth_via_header">Confirmation de la demande d'authentification…</string>
     <string name="passkeys">Clés d'authentification (passkeys)</string>
@@ -338,7 +339,7 @@
     <string name="password_save">Enregistrer le mot de passe</string>
     <string name="passkey_save">Enregistrer la clé d'authentification (passkey)</string>
     <string name="passkey_available">Clé d'authentification disponible</string>
-    <string name="passkey_credential_load_failed_title">Impossible de charger la clé d'authentification (passkey)</string>
+    <string name="passkey_credential_load_failed_title">Impossible de charger la clé d'accès</string>
     <string name="passkey_credential_id_label">Identifiant</string>
     <string name="passkey_approval_sign_in_message">Connectez-vous à <xliff:g id="site" example="example.com">%1$s</xliff:g> avec une clé d'accès :</string>
     <string name="twofa_available">Authentification à deux facteurs (2FA) disponible</string>
@@ -405,23 +406,23 @@
     <string name="key_gpg_value_placeholder">Ça semble vide ici. Générez une clé GPG pour commencer !</string>
     <string name="fingerprint_phrase">Phrase d'empreinte</string>
     <string name="fingerprint_phrase_help_title">Qu'est-ce qu'une empreinte ?</string>
-    <string name="filter_auth_reprompt_items">Ré-invite automatique</string>
+    <string name="filter_auth_reprompt_items">Redemander l'authentification</string>
     <string name="filter_pending_items">En attente</string>
     <string name="filter_failed_items">Échoué</string>
-    <string name="storage_title">Storage</string>
-    <string name="account_storage_personal">Personal files</string>
-    <string name="account_storage_unique">Unique files</string>
-    <string name="account_storage_kdbx">KDBX file</string>
-    <string name="account_storage_at_sync">Size at last sync</string>
-    <string name="account_storage_organization">Organization files</string>
-    <string name="account_storage_sends">File Sends</string>
-    <string name="account_storage_largest">Largest files</string>
-    <string name="account_storage_unknown_size">Size unknown</string>
-    <string name="account_storage_minimum">At least <xliff:g id="size" example="10 MB">%1$s</xliff:g></string>
+    <string name="storage_title">Stockage</string>
+    <string name="account_storage_personal">Fichiers personnels</string>
+    <string name="account_storage_unique">Fichiers uniques</string>
+    <string name="account_storage_kdbx">Fichier KDBX</string>
+    <string name="account_storage_at_sync">Taille à la dernière synchronisation</string>
+    <string name="account_storage_organization">Fichiers de l’organisation</string>
+    <string name="account_storage_sends">Fichiers dans « Envoyer »</string>
+    <string name="account_storage_largest">Fichiers les plus volumineux</string>
+    <string name="account_storage_unknown_size">Taille inconnue</string>
+    <string name="account_storage_minimum">Au moins <xliff:g id="size" example="10 MB">%1$s</xliff:g></string>
     <string name="account_storage_detail"><xliff:g id="first" example="Attachments">%1$s</xliff:g> · <xliff:g id="second" example="20">%2$s</xliff:g></string>
-    <string name="account_premium_organization">Through an organization</string>
-    <string name="account_premium_personal">Personal subscription</string>
-    <string name="account_created_date">Created on <xliff:g id="date" example="1 January 1970">%1$s</xliff:g></string>
+    <string name="account_premium_organization">Via une organisation</string>
+    <string name="account_premium_personal">Abonnement personnel</string>
+    <string name="account_created_date">Créé le <xliff:g id="date" example="1 January 1970">%1$s</xliff:g></string>
     <string name="bitwarden_premium">Bitwarden premium</string>
     <string name="bitwarden_premium_required">Nécessite Bitwarden premium</string>
     <string name="bitwarden_unofficial_server">Serveur Bitwarden non-officiel</string>
@@ -448,11 +449,11 @@
     <string name="addaccount_method_phone_waiting">En attente du téléphone</string>
     <string name="addaccount_method_phone_importing">Importation de comptes</string>
     <string name="addaccount_method_phone_failed">Échec de la connexion au téléphone</string>
-    <string name="addaccount_method_phone_cancelled">La connexion au téléphone a été annulée sur le téléphone</string>
+    <string name="addaccount_method_phone_cancelled">Connexion annulée sur le téléphone</string>
     <string name="addaccount_method_phone_error_unreachable">Le téléphone n'est pas joignable</string>
     <string name="addaccount_method_phone_error_multiple_phones">Plus d'un téléphone est joignable</string>
     <string name="addaccount_method_phone_error_launch">Impossible d'ouvrir Keyguard sur le téléphone</string>
-    <string name="addaccount_method_phone_error_timeout">Délai de connexion du téléphone dépassé</string>
+    <string name="addaccount_method_phone_error_timeout">Délai dépassé pour la connexion via le téléphone</string>
     <string name="addaccount_method_phone_error_too_large">Trop de données à transférer à la montre</string>
     <string name="addaccount_method_phone_error_version">Les versions de Keyguard sur le téléphone et la montre ne correspondent pas. Mettez à jour les deux.</string>
     <string name="addaccount_method_phone_error_verification">Impossible de vérifier la réponse du téléphone</string>
@@ -505,8 +506,8 @@
     <string name="ciphers_save_to_replaces_credentials_username_password">Remplace le nom d'utilisateur &amp; le mot de passe</string>
     <string name="ciphers_action_add_to_favorites_title">Ajouter aux favoris</string>
     <string name="ciphers_action_remove_from_favorites_title">Retirer des favoris</string>
-    <string name="ciphers_action_enable_auth_reprompt_title">Redemander la saisie du mot de passe</string>
-    <string name="ciphers_action_disable_auth_reprompt_title">Ne pas redemander la saisie du mot de passe</string>
+    <string name="ciphers_action_enable_auth_reprompt_title">Activer la demande de réauthentification</string>
+    <string name="ciphers_action_disable_auth_reprompt_title">Désactiver la demande de réauthentification</string>
     <string name="ciphers_action_edit_title">Modifier</string>
     <string name="ciphers_action_merge_title">Fusionner dans…</string>
     <string name="ciphers_action_copy_title">Copier vers…</string>
@@ -581,7 +582,7 @@
     <string name="file_action_make_available_offline_title">Rendre disponible hors ligne</string>
     <string name="file_action_remove_offline_copy_title">Supprimer la copie hors ligne</string>
     <string name="file_action_view_cipher_title">Voir l'élément parent</string>
-    <string name="file_action_reveal_title">Révéler</string>
+    <string name="file_action_reveal_title">Afficher</string>
     <string name="attachment_preview_error_unsupported_file">Ce type de fichier ne peut être prévisualisé.</string>
     <string name="attachment_preview_error_unsupported_platform">L'aperçu des pièces jointes n'est pas pris en charge sur cette plateforme.</string>
     <string name="attachment_preview_error_size_limit">Cette pièce jointe dépasse la limite de <xliff:g id="size_limit" example="8.0 MiB">%1$s</xliff:g> pour l’aperçu.</string>
@@ -683,12 +684,14 @@
     <string name="field_linked_to_identity_address2"><xliff:g id="name" example="usernameField">%1$s</xliff:g> lié à la ligne d'adresse (2)</string>
     <string name="field_linked_to_identity_address3"><xliff:g id="name" example="usernameField">%1$s</xliff:g> lié à la ligne d'adresse (3)</string>
     <string name="field_linked_to_identity_city"><xliff:g id="name" example="usernameField">%1$s</xliff:g> lié à la ville</string>
+    <!-- Match the local address label in state. -->
     <string name="field_linked_to_identity_state"><xliff:g id="name" example="usernameField">%1$s</xliff:g> lié à la région</string>
     <string name="field_linked_to_identity_postalcode"><xliff:g id="name" example="usernameField">%1$s</xliff:g> lié au code postal</string>
     <string name="field_linked_to_identity_country"><xliff:g id="name" example="usernameField">%1$s</xliff:g> lié au pays</string>
     <string name="field_linked_to_identity_company"><xliff:g id="name" example="usernameField">%1$s</xliff:g> lié à la société</string>
     <string name="field_linked_to_identity_email"><xliff:g id="name" example="usernameField">%1$s</xliff:g> lié à l'e-mail</string>
     <string name="field_linked_to_identity_phone"><xliff:g id="name" example="usernameField">%1$s</xliff:g> lié au numéro de téléphone</string>
+    <!-- Match the local personal ID label in ssn. -->
     <string name="field_linked_to_identity_ssn"><xliff:g id="name" example="usernameField">%1$s</xliff:g> lié au NIR</string>
     <string name="field_linked_to_identity_username"><xliff:g id="name" example="usernameField">%1$s</xliff:g> lié au nom d'utilisateur</string>
     <string name="field_linked_to_identity_passportnumber"><xliff:g id="name" example="usernameField">%1$s</xliff:g> lié au numéro de passeport</string>
@@ -729,9 +732,9 @@
     <string name="gpg_key_import_error_reconcile">La clé GPG n'a pas pu être fusionnée en toute sécurité.</string>
     <string name="key_import_passphrase_hint">Saisir la phrase de passe de la clé <xliff:g id="protocol" example="SSH">%1$s</xliff:g></string>
     <string name="gpg_key_import_passphrase_dialog_message">Cette clé privée <xliff:g id="format_label" example="OpenPGP">%1$s</xliff:g> est chiffrée. Keyguard la stockera sans la phrase de passe après l'importation.</string>
-    <string name="gpg_key_import_component_passphrases_title">Entrez les phrases secrètes des sous-clés</string>
-    <string name="gpg_key_import_component_passphrases_dialog_message">Ces parties de la clé utilisent un mot de passe différent de celui que vous avez saisi.</string>
-    <string name="gpg_key_import_component_primary_key">Clé primaire <xliff:g id="key_id" example="1A2B3C4D">%1$s</xliff:g></string>
+    <string name="gpg_key_import_component_passphrases_title">Saisissez les phrases de passe des sous-clés</string>
+    <string name="gpg_key_import_component_passphrases_dialog_message">Ces parties de la clé utilisent une phrase de passe différente de celle que vous avez saisie.</string>
+    <string name="gpg_key_import_component_primary_key">Clé principale <xliff:g id="key_id" example="1A2B3C4D">%1$s</xliff:g></string>
     <string name="gpg_key_import_component_passphrase_invalid">Phrase de passe invalide</string>
     <string name="gpg_key_expiry_title">Expiration</string>
     <string name="gpg_key_expiry_never">Jamais</string>
@@ -806,7 +809,7 @@
     <string name="ssh_bookmark">Signet SSH</string>
     <string name="ssh_bookmarks">Signets SSH</string>
     <string name="ssh_bookmark_invalid">Signet SSH non valide</string>
-    <string name="ssh_bookmark_placeholder">ssh://utilisateur@hôte:port</string>
+    <string name="ssh_bookmark_placeholder">ssh://user@host:port</string>
     <string name="ssh_bookmark_copy_command">Copier la commande SSH</string>
     <string name="ssh_bookmark_connect">Se connecter</string>
     <string name="selection_n_selected"><xliff:g id="size" example="15">%1$d</xliff:g> sélectionnés</string>
@@ -833,6 +836,7 @@
     <string name="copy_card_number">Copier le numéro de la carte</string>
     <string name="copy_cardholder_name">Copier le nom du titulaire de la carte</string>
     <string name="copy_account_number">Copier le numéro de compte</string>
+    <!-- Match the local bank code label in bank_account_routing_number. -->
     <string name="copy_routing_number">Copier le code banque</string>
     <string name="copy_iban">Copier l'IBAN</string>
     <string name="copy_expiration_year">Copier l'année d'expiration</string>
@@ -882,7 +886,7 @@
     <string name="autofill_shared_storage_unavailable">Le remplissage automatique ne peut pas accéder au coffre partagé. Ouvrez Keyguard et réessayez. Si le problème persiste, contactez le support.</string>
     <string name="autofill_setup_required">Ouvrez Keyguard et configurez ou synchronisez votre coffre-fort avant d'utiliser le remplissage automatique.</string>
     <string name="autofill_request_failed">Cet identifiant n'est plus disponible ou n'a pas pu être lu. Ouvrez Keyguard pour vérifier votre coffre-fort, puis réessayez.</string>
-    <string name="autofill_choose_passkey">Sélectionner une clé d'authentification (passkey)</string>
+    <string name="autofill_choose_passkey">Choisir une clé d'accès</string>
     <string name="autofill_unsupported_algorithm">Ce site ne supporte pas l'algorithme de clé d'authentification (passkey) fourni par Keyguard.</string>
     <string name="autofill_suggested">Recommandé</string>
     <string name="autofill_other_logins">Autres identifiants de connexion</string>
@@ -1119,7 +1123,7 @@
     <string name="emailleak_failed_to_load_status_text">Impossible de vérifier les violations de données. Vous pourriez actuellement être hors ligne</string>
     <string name="emailleak_failed_no_api_found_text">Impossible de vérifier les fuites des données. Le service n'est pas accessible.</string>
     <!-- Title of the 'Website data breach' dialog -->
-    <string name="websiteleak_title">Fuites de données</string>
+    <string name="websiteleak_title">Fuite de données</string>
     <string name="websiteleak_note">Les données d'un site web piraté peuvent permettre à des acteurs malveillants d'accéder à des informations personnelles et financières sensibles, ce qui risque de compromettre les comptes des utilisateurs de ce service.</string>
     <string name="websiteleak_breach_not_found_title">Aucune violation trouvée</string>
     <string name="websiteleak_breach_found_title">Violations trouvées sur le site Web</string>
@@ -1162,9 +1166,9 @@
     <string name="emailrelay_base_env_note">Spécifiez l'URL de base de votre installation autohébergée.</string>
     <string name="emailrelay_addyio_recipient_id_label">Identifiant du destinataire (facultatif)</string>
     <string name="emailrelay_addyio_recipient_id_note">Identifiant d’un destinataire vérifié sur addy.io. Laissez ce champ vide pour utiliser le destinataire par défaut.</string>
-    <string name="emailrelay_stalwart_api_key_note">Use an API key with only the authenticate and sysMaskedEmailCreate permissions.</string>
-    <string name="emailrelay_stalwart_domain_label">Domain (optional)</string>
-    <string name="emailrelay_stalwart_domain_note">Choose a domain where you have an address. Leave blank to use your account domain.</string>
+    <string name="emailrelay_stalwart_api_key_note">Utilisez une clé d'API avec uniquement les autorisations authenticate et sysMaskedEmailCreate.</string>
+    <string name="emailrelay_stalwart_domain_label">Domaine (facultatif)</string>
+    <string name="emailrelay_stalwart_domain_note">Choisissez un domaine pour lequel vous avez une adresse. Laissez vide pour utiliser le domaine de votre compte.</string>
     <string name="emailrelay_add_action">Ajouter un outil de redirection d'e-mails</string>
     <string name="emailrelay_edit_action">Modifier l'outil de redirection d'e-mails</string>
     <string name="emailrelay_documentation_title">Documentation</string>
@@ -1267,7 +1271,7 @@
     <string name="unlock_biometric_key_unavailable">Le déverrouillage biométrique n'est pas disponible. Déverrouillez avec le mot de passe du coffre-fort et réactivez le déverrouillage biométrique dans les paramètres.</string>
     <string name="userverification_header_text">Vérification de l'utilisateur requise. Entrez le mot de passe de l'application pour continuer.</string>
     <string name="userverification_button_go">Vérifier</string>
-    <string name="syncstatus_header_title">Statut de la synchronisation</string>
+    <string name="syncstatus_header_title">État de la synchronisation</string>
     <string name="syncstatus_status_up_to_date">À jour</string>
     <string name="syncstatus_status_pending">En attente</string>
     <string name="syncstatus_status_syncing">Synchronisation...</string>
@@ -1285,6 +1289,86 @@
     <string name="syncstatus_action_review">Examiner</string>
     <string name="syncstatus_action_allow">Autoriser</string>
     <string name="syncstatus_action_update">Mettre à jour</string>
+    <string name="entry_icon_choose">Choose icon</string>
+    <string name="entry_icon_choose_image">Choose image…</string>
+    <string name="entry_icon_images">Custom icons</string>
+    <string name="entry_icon_image">Custom icon %1$d</string>
+    <string name="entry_icon_invalid_image">Choose a PNG, JPEG or WebP image up to 8 MiB and 16 megapixels.</string>
+    <string name="entry_icon_conflict">Rename the existing keyguard.icon.png field before choosing a custom image.</string>
+    <string name="entry_icon_automatic">Automatic</string>
+    <string name="entry_icon_category_accounts">Accounts &amp; security</string>
+    <string name="entry_icon_category_internet">Internet &amp; communication</string>
+    <string name="entry_icon_category_devices">Devices &amp; software</string>
+    <string name="entry_icon_category_files">Files &amp; documents</string>
+    <string name="entry_icon_category_other">Other</string>
+    <string name="entry_icon_world">World</string>
+    <string name="entry_icon_warning">Warning</string>
+    <string name="entry_icon_network_server">Server</string>
+    <string name="entry_icon_marked_directory">Marked folder</string>
+    <string name="entry_icon_user_communication">Communication</string>
+    <string name="entry_icon_parts">Blocks</string>
+    <string name="entry_icon_notepad">Notepad</string>
+    <string name="entry_icon_world_socket">Network</string>
+    <string name="entry_icon_identity">Identity</string>
+    <string name="entry_icon_paper_ready">Address book</string>
+    <string name="entry_icon_digicam">Camera</string>
+    <string name="entry_icon_ircommunication">Wireless</string>
+    <string name="entry_icon_multi_keys">Keys</string>
+    <string name="entry_icon_energy">Energy</string>
+    <string name="entry_icon_scanner">Scanner</string>
+    <string name="entry_icon_world_star">Bookmark</string>
+    <string name="entry_icon_cdrom">Optical disc</string>
+    <string name="entry_icon_monitor">Monitor</string>
+    <string name="entry_icon_email">Email</string>
+    <string name="entry_icon_configuration">Configuration</string>
+    <string name="entry_icon_clipboard_ready">Clipboard</string>
+    <string name="entry_icon_paper_new">New document</string>
+    <string name="entry_icon_screen">Desktop</string>
+    <string name="entry_icon_energy_careful">High voltage</string>
+    <string name="entry_icon_email_box">Mailbox</string>
+    <string name="entry_icon_disk">Disk</string>
+    <string name="entry_icon_drive">Drive</string>
+    <string name="entry_icon_paper_q">Question</string>
+    <string name="entry_icon_terminal_encrypted">Encrypted terminal</string>
+    <string name="entry_icon_console">Terminal</string>
+    <string name="entry_icon_printer">Printer</string>
+    <string name="entry_icon_program_icons">Apps</string>
+    <string name="entry_icon_run">Run</string>
+    <string name="entry_icon_settings">Settings</string>
+    <string name="entry_icon_world_computer">Computer</string>
+    <string name="entry_icon_archive">Archive</string>
+    <string name="entry_icon_home_banking">Bank</string>
+    <string name="entry_icon_drive_windows">Windows</string>
+    <string name="entry_icon_clock">Clock</string>
+    <string name="entry_icon_email_search">Search mail</string>
+    <string name="entry_icon_paper_flag">Flag</string>
+    <string name="entry_icon_memory">Memory</string>
+    <string name="entry_icon_trash_bin">Trash</string>
+    <string name="entry_icon_note">Note</string>
+    <string name="entry_icon_expired">Expired</string>
+    <string name="entry_icon_info">Information</string>
+    <string name="entry_icon_package">Package</string>
+    <string name="entry_icon_folder">Folder</string>
+    <string name="entry_icon_folder_open">Open folder</string>
+    <string name="entry_icon_folder_package">Compressed folder</string>
+    <string name="entry_icon_lock_open">Unlocked</string>
+    <string name="entry_icon_paper_locked">Locked</string>
+    <string name="entry_icon_checked">Checked</string>
+    <string name="entry_icon_pen">Pen</string>
+    <string name="entry_icon_thumbnail">Picture</string>
+    <string name="entry_icon_book">Book</string>
+    <string name="entry_icon_list">List</string>
+    <string name="entry_icon_user_key">Account</string>
+    <string name="entry_icon_tool">Tool</string>
+    <string name="entry_icon_home">Home</string>
+    <string name="entry_icon_star">Star</string>
+    <string name="entry_icon_tux">Linux</string>
+    <string name="entry_icon_feather">Feather</string>
+    <string name="entry_icon_apple">Apple</string>
+    <string name="entry_icon_wiki">Wiki</string>
+    <string name="entry_icon_money">Money</string>
+    <string name="entry_icon_certificate">Certificate</string>
+    <string name="entry_icon_black_berry">BlackBerry</string>
     <string name="additem_header_new_title">Nouvel élément</string>
     <string name="additem_header_edit_title">Modifier l'élément</string>
     <string name="additem_header_merge_title">Fusionner les éléments</string>
@@ -1297,7 +1381,7 @@
     <string name="additem_markdown_note_italic">italique</string>
     <string name="additem_markdown_note_bold">gras</string>
     <string name="additem_markdown_render_preview">Aperçu du rendu</string>
-    <string name="additem_auth_reprompt_title">Ré-invite automatique</string>
+    <string name="additem_auth_reprompt_title">Redemander l'authentification</string>
     <string name="additem_auth_reprompt_text">Demandez à vous authentifier à nouveau lorsque vous affichez ou remplissez automatiquement un procédé de chiffrement</string>
     <string name="additem_type_secure_note_title">Note sécurisée</string>
     <string name="additem_login_totp_label">Mot de passe à usage unique (TOTP)</string>
@@ -1356,7 +1440,7 @@
     <!-- Warns that the discovered server is not part of the email domain. -->
     <string name="addaccount_server_discovery_other_domain_warning">Le serveur ne fait pas partie de <xliff:g id="domain" example="example.com">%1$s</xliff:g>. Vérifiez l'adresse avant de vous connecter.</string>
     <string name="addaccount_server_discovery_not_found">Aucun serveur trouvé pour <xliff:g id="domain" example="example.com">%1$s</xliff:g></string>
-    <string name="addaccount_server_discovery_failed">Échec de la recherche du serveur <xliff:g id="domain" example="example.com">%1$s</xliff:g></string>
+    <string name="addaccount_server_discovery_failed">Échec de la recherche du serveur pour le domaine <xliff:g id="domain" example="example.com">%1$s</xliff:g></string>
     <!-- The DNS lookup would go around the network proxy set in Settings > Other. -->
     <string name="addaccount_server_discovery_unavailable_network_proxy">La découverte automatique est indisponible lorsqu'un proxy réseau est défini. Saisissez le serveur manuellement.</string>
     <string name="addaccount_mutual_tls_section">TLS mutuels</string>
@@ -1366,7 +1450,7 @@
     <string name="addaccount_mutual_tls_password_dialog_title">Entrez le mot de passe PKCS#12</string>
     <string name="addaccount_mutual_tls_password_dialog_message">Ce paquet PKCS#12 est chiffré.</string>
     <!-- Explains that the text next to it is the Display name of the certificate -->
-    <string name="addaccount_mutual_tls_display_name_label">Afficher le nom</string>
+    <string name="addaccount_mutual_tls_display_name_label">Nom d’affichage</string>
     <!-- Explains that the text next to it is the Issuer of the certificate -->
     <string name="addaccount_mutual_tls_issuer_label">Émetteur</string>
     <!-- Explains that the text next to it is the Expiry date of the certificate -->
@@ -1773,20 +1857,23 @@
     <string name="generator_gpg_key_email_title">E-mail</string>
     <string name="generator_gpg_key_modern_note">Crée une clé OpenPGP avec des clés de signature/certification Ed25519 et une sous-clé de chiffrement X25519.</string>
     <string name="generator_gpg_key_rsa_note">Créer une clé OpenPGP avec une clé de certification RSA et des sous-clés RSA distinctes pour la signature et le chiffrement.</string>
-    <string name="generator_gpg_key_rfc9980_note">Creates a v6 OpenPGP key with <xliff:g id="signing_algorithm" example="ML-DSA-65+Ed25519">%1$s</xliff:g> signing/certification keys and an <xliff:g id="encryption_algorithm" example="ML-KEM-768+X25519">%2$s</xliff:g> encryption subkey (RFC 9980). Stays secure unless both the post-quantum and the classical algorithm are broken. GnuPG can't use it yet, and the GPG agent doesn't offer it.</string>
+    <string name="generator_gpg_key_rfc9980_note">Crée une clé OpenPGP v6 avec des clés de signature et de certification (<xliff:g id="signing_algorithm" example="ML-DSA-65+Ed25519">%1$s</xliff:g>) et une sous-clé de chiffrement (<xliff:g id="encryption_algorithm" example="ML-KEM-768+X25519">%2$s</xliff:g>) selon la RFC 9980. Reste sûre tant que l'algorithme post-quantique et l'algorithme classique ne sont pas tous deux compromis. GnuPG ne peut pas encore l'utiliser et l'agent GPG ne la propose pas.</string>
     <string name="gpg_key_version_title">Version du certificat</string>
     <string name="gpg_key_version_v4_note">Compatible avec GnuPG et les clients OpenPGP plus anciens.</string>
     <string name="gpg_key_version_v6_note">Utilise la RFC 9580. Nécessite un client qui prend en charge les certificats v6.</string>
     <string name="generator_gpg_key_modern_text">Format de clé OpenPGP moderne</string>
-    <string name="generator_gpg_key_post_quantum_text">Post-quantum, needs a client that supports RFC 9980</string>
+    <string name="generator_gpg_key_post_quantum_text">Post-quantique, nécessite un client compatible avec la RFC 9980</string>
     <string name="generator_key_length_title">Longueur</string>
+    <string name="generator_key_curve_title">Curve</string>
     <string name="generator_key_length_item"><xliff:g id="length" example="1024">%1$s</xliff:g>bits</string>
     <string name="generator_key_rsa_note">Tous les clients SSH prennent en charge cet algorithme. Une taille de clé d'au moins 2048 bits est recommandée pour le protocole RSA mais 4096 bits est mieux. Il est tout à fait possible que l'algorithme RSA devienne pratiquement cassable dans un avenir proche.</string>
     <string name="generator_key_rsa_text">Compatible avec tous les serveurs SSH</string>
     <string name="generator_key_ed25519_note">C'est la norme la plus rapide et la plus moderne. Le support dans les clients SSH n'est pas encore universel.</string>
     <string name="generator_key_ed25519_text">Standard rapide et le plus moderne</string>
-    <string name="generator_key_mldsa44_ed25519_note">Combines post-quantum ML-DSA-44 with Ed25519. A signature stays secure unless both algorithms are broken. Both the client and the server must support it; OpenSSH needs version 10.6 or later.</string>
-    <string name="generator_key_mldsa44_ed25519_text">Post-quantum, needs OpenSSH 10.6 or later on both ends</string>
+    <string name="generator_key_mldsa44_ed25519_note">Combine l'algorithme post-quantique ML-DSA-44 avec Ed25519. Une signature reste sûre tant que les deux algorithmes ne sont pas compromis. Le client et le serveur doivent tous deux le prendre en charge. OpenSSH nécessite la version 10.6 ou ultérieure.</string>
+    <string name="generator_key_mldsa44_ed25519_text">Post-quantique, nécessite OpenSSH 10.6 ou version ultérieure des deux côtés</string>
+    <string name="generator_key_ecdsa_note">Signs with a NIST elliptic curve. OpenSSH has supported it since 2011, and FIPS-mode systems accept it. A larger curve is stronger but slower; P-384 suits most uses.</string>
+    <string name="generator_key_ecdsa_text">NIST curves, works on FIPS-mode systems</string>
     <string name="generator_create_item_with_password_title">Créer un nouvel identifiant avec ce mot de passe</string>
     <string name="generator_create_item_with_username_title">Créer un nouvel identifiant avec ce nom d'utilisateur</string>
     <string name="generator_create_item_with_ssh_key_title">Créer une nouvelle clé SSH</string>
@@ -1879,8 +1966,8 @@
     <string name="exportaccount_header_title">Exporter les éléments</string>
     <string name="exportaccount_password_label">Mot de passe de l'archive</string>
     <string name="exportaccount_format_note">Exporter le coffre-fort sous la forme d'une archive ZIP chiffrée.</string>
-    <string name="exportaccount_bitwarden_compatibility">Bitwarden compatibility</string>
-    <string name="exportaccount_bitwarden_compatibility_note">Improves compatibility with Bitwarden imports. Some data may be changed or lost in the export.</string>
+    <string name="exportaccount_bitwarden_compatibility">Compatibilité Bitwarden</string>
+    <string name="exportaccount_bitwarden_compatibility_note">Améliore la compatibilité avec l'importation dans Bitwarden. Certaines données peuvent être modifiées ou perdues dans l'exportation.</string>
     <string name="exportaccount_format_title">Format</string>
     <string name="exportaccount_format_zip">Archive ZIP</string>
     <string name="exportaccount_format_zip_age">ZIP archive + age</string>
@@ -2139,7 +2226,7 @@
     <string name="pref_item_automatic_backups_import_title">Importer depuis une sauvegarde</string>
     <string name="pref_item_automatic_backups_import_account_title">Importer dans</string>
     <string name="pref_item_automatic_backups_unsupported_title">Plateforme non prise en charge</string>
-    <string name="pref_item_automatic_backups_unsupported_text">Les sauvegardes automatiques sont disponibles sur Android et sur ordinateur.</string>
+    <string name="pref_item_automatic_backups_unsupported_text">Les sauvegardes automatiques sont disponibles sur Android, sur ordinateur, sur macOS et sur iOS.</string>
     <string name="pref_item_automatic_backups_enable_button">Activer les sauvegardes</string>
     <string name="pref_item_automatic_backups_setup_intro">Les sauvegardes enregistrent les instantanés du coffre-fort à l'emplacement que vous choisissez. Keyguard les crée en cas de modification du coffre, et, à tout moment, vous pouvez déclencher un instantané manuellement.</string>
     <string name="pref_item_automatic_backups_details_321_title">Règle de sauvegarde 3-2-1</string>
@@ -2623,16 +2710,16 @@
     <string name="s3_settings_endpoint_title">Point de terminaison URL</string>
     <string name="s3_settings_endpoint_note">Laisser vide pour utiliser Amazon S3.</string>
     <string name="s3_settings_region_title">Région</string>
-    <string name="s3_settings_bucket_title">Dossier serveur</string>
+    <string name="s3_settings_bucket_title">Compartiment</string>
     <string name="s3_settings_prefix_title">Préfixe de dossier</string>
-    <string name="s3_settings_keepass_requirements">Dossier serveur, clé d'objet, identifiant de clé d'accès et clé d'accès secrète sont requis. La clé d'objet doit se terminer en .kdbx.</string>
-    <string name="s3_settings_key_title">Clé de l'objet</string>
-    <string name="s3_settings_access_key_id_title">Identifiant de la clé d'accès</string>
+    <string name="s3_settings_keepass_requirements">Le compartiment, la clé d'objet, l'ID de clé d'accès et la clé d'accès secrète sont obligatoires. La clé d'objet doit se terminer par .kdbx.</string>
+    <string name="s3_settings_key_title">Clé d'objet</string>
+    <string name="s3_settings_access_key_id_title">ID de clé d'accès</string>
     <string name="s3_settings_secret_access_key_title">Clé d'accès secrète</string>
-    <string name="s3_settings_auth_note">Entrez une clé d'accès pour ce dossier serveur.</string>
+    <string name="s3_settings_auth_note">Saisissez une clé d'accès pour ce compartiment.</string>
     <string name="s3_settings_path_style_title">URL de type chemin</string>
-    <string name="s3_settings_path_style_text">Met le dossier serveur dans le chemin de l'URL au lieu du nom d'hôte. Requit par la plupart des serveurs auto-hébergés.</string>
-    <string name="s3_picker_header_title">Parcourir le dossier serveur S3</string>
+    <string name="s3_settings_path_style_text">Place le nom du compartiment dans le chemin de l’URL plutôt que dans le nom d’hôte. La plupart des serveurs auto-hébergés exigent ce format.</string>
+    <string name="s3_picker_header_title">Parcourir le compartiment S3</string>
     <string name="google_drive_settings_header_title">Google Drive</string>
     <string name="google_drive_settings_note">Keyguard ne peut voir que les fichiers et dossiers qu'il a créés dans votre Google Drive, ainsi que les fichiers que vous avez choisis pour lui.</string>
     <string name="google_drive_settings_sign_in">Se connecter à Google Drive</string>
@@ -2930,7 +3017,7 @@
     <string name="sso_error_authentication">La connexion SSO n'a pas pu être terminée. Réessayez.</string>
     <string name="sso_error_unsupported">Ce compte a besoin d'une méthode de décryptage ou d'une configuration de compte que Keyguard ne prend pas en charge. Ouvrez le coffre-fort web pour continuer.</string>
     <string name="sso_error_password">Mauvais mot de passe principal pour ce compte Bitwarden. Réessayez.</string>
-    <string name="sso_error_key_connector">Impossible de récupérer la clé de déchiffrement à partir du connecteur de clé. Veuillez réessayer.</string>
+    <string name="sso_error_key_connector">Impossible de récupérer la clé de déchiffrement depuis Key Connector. Veuillez réessayer.</string>
     <string name="sso_error_account">SSO a renvoyé un compte différent. Connectez-vous avec l'adresse e-mail et le serveur sélectionné dans Keyguard.</string>
     <string name="sso_error_ports">Les ports locaux de retour SSO sont occupés. Fermez les autres tentatives de connexion et réessayez.</string>
     <string name="passkey_provider_consent">Votre système stockera les sites web et les noms de compte associés à vos clés d’authentification (passkeys) afin de pouvoir suggérer ces clés lorsque Keyguard est verrouillé. Les clés privées restent dans votre coffre-fort chiffré.</string>
@@ -3444,6 +3531,7 @@
     <string name="browser_extension_suggestions_shown">Suggestions Keyguard affichées. Appuyez sur la flèche Bas pour les parcourir.</string>
     <string name="browser_extension_menu_available">Remplissage automatique Keyguard disponible. Appuyez sur la flèche Bas pour ouvrir le menu.</string>
     <string name="browser_extension_menu_fill_totp">Remplir le mot de passe à usage unique</string>
+    <string name="browser_extension_menu_no_totp">Aucun mot de passe à usage unique correspondant</string>
     <!-- Browser extension: the popup button and the inline menu row that open the app's window with a new login for the page -->
     <string name="browser_extension_new_login">Nouvel identifiant</string>
     <!-- Browser extension: marks the login filled last on the tab, listed first on the next step of a sign-in -->
@@ -3458,9 +3546,13 @@
     <!-- Browser extension options: the menu that the extension shows next to login and payment fields -->
     <string name="browser_extension_options_inline_menu_title">Afficher l'icône Keyguard dans les champs de formulaire</string>
     <string name="browser_extension_options_auto_menu_title">Afficher les suggestions de remplissage automatique lorsqu'un champ de formulaire est actif</string>
+    <string name="browser_extension_options_filter_menu_title">Filter suggestions as you type</string>
     <!-- Browser extension options: a sign-in that asks for the username on one page and for the password on the next -->
     <string name="browser_extension_options_password_step_title">Remplir l'étape du mot de passe</string>
     <string name="browser_extension_options_password_step_text">Après le remplissage d'un nom d'utilisateur sur sa propre page, remplit le mot de passe sur la suivante.</string>
+    <!-- Browser extension options: a sign-in that asks for an authenticator app code after the password -->
+    <string name="browser_extension_options_totp_step_title">Remplir l'étape du mot de passe à usage unique</string>
+    <string name="browser_extension_options_totp_step_text">Remplit le code d'authentification après votre mot de passe. Certains sites vous connectent dès que le code est rempli.</string>
     <string name="browser_extension_options_submit_title">Se connecter après le remplissage</string>
     <!-- Browser extension options: the save bar after a form submit; "data" because it will save more than logins -->
     <string name="browser_extension_options_save_title">Proposer d'enregistrer les données</string>
@@ -3652,8 +3744,8 @@
     <string name="secret_scan_passphrase_message"><xliff:g id="path" example="~/.ssh/id_ed25519">%1$s</xliff:g> est chiffré. Annulez pour ignorer cette clé.</string>
     <string name="secret_scan_passphrase_wrong_message">Mauvaise phrase de passe pour <xliff:g id="path" example="~/.ssh/id_ed25519">%1$s</xliff:g>. Annulez pour ignorer cette clé.</string>
     <string name="auth_request_title">Demande d'accès</string>
-    <string name="auth_requests_title">Pending access requests</string>
-    <string name="auth_requests_empty_label">No pending requests</string>
+    <string name="auth_requests_title">Demandes d'accès en attente</string>
+    <string name="auth_requests_empty_label">Aucune demande en attente</string>
     <string name="auth_request_device">Appareil</string>
     <string name="auth_request_ip_address">Adresse IP</string>
     <string name="auth_request_requested">Demandé le</string>

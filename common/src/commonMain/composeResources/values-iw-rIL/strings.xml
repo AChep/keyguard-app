@@ -9,7 +9,7 @@
     <!-- On click brings Keyguard app to the front -->
     <string name="show_keyguard">הצגת Keyguard</string>
     <!-- On click closes the Keyguard app -->
-    <string name="quit_keyguard">Quit Keyguard</string>
+    <string name="quit_keyguard">יציאה מ־Keyguard</string>
     <string name="loading">טעינה…</string>
     <string name="select">בחירה</string>
     <string name="open_action">פתיחה</string>
@@ -22,7 +22,7 @@
     <string name="server">שרת</string>
     <string name="confirm">אישור</string>
     <!-- Returns to the previous step -->
-    <string name="back">Back</string>
+    <string name="back">חזרה</string>
     <string name="change">שינוי</string>
     <string name="website">אתר</string>
     <string name="phone">טלפון</string>
@@ -72,10 +72,10 @@
     <string name="file_status_downloading_failed">ההורדה נכשלה</string>
     <string name="file_status_download_failed_auto_resuming">ההורדה נכשלה ותימשך אוטומטית</string>
     <string name="file_status_downloaded">ההורדה הושלמה</string>
-    <string name="file_status_available_offline">Available offline</string>
-    <string name="file_status_saving_offline">Saving for offline use</string>
-    <string name="file_status_saving_offline_failed">Couldn't save for offline use</string>
-    <string name="file_status_waiting_for_unmetered_network">Waiting for an unmetered network</string>
+    <string name="file_status_available_offline">זמין במצב לא מקוון</string>
+    <string name="file_status_saving_offline">שומר לשימוש לא מקוון</string>
+    <string name="file_status_saving_offline_failed">השמירה לשימוש לא מקוון נכשלה</string>
+    <string name="file_status_waiting_for_unmetered_network">ממתין לרשת ללא הגבלת נפח</string>
     <string name="email">דוא"ל</string>
     <string name="email_verified">מאומת</string>
     <string name="email_not_verified">לא מאומת</string>
@@ -120,7 +120,7 @@
     <string name="bank_account_name_on_account">שם בעל החשבון</string>
     <string name="bank_account_type">סוג חשבון</string>
     <string name="bank_account_number">מספר חשבון</string>
-    <!-- The number that identifies a bank, such as the ABA routing number in the US -->
+    <!-- Use the local domestic bank code, such as sort code in the UK. Branch number has a separate field. -->
     <string name="bank_account_routing_number">קוד בנק</string>
     <string name="bank_account_branch_number">מספר סניף</string>
     <!-- Personal identification number of a bank account -->
@@ -131,7 +131,7 @@
     <string name="bank_account_iban">IBAN</string>
     <!-- The phone number to contact the bank -->
     <string name="bank_account_phone">טלפון הבנק</string>
-    <!-- A type of a bank account -->
+    <!-- Use the local term for an everyday payment account, such as current account in the UK. -->
     <string name="bank_account_type_checking">חשבון עובר ושב</string>
     <!-- A type of a bank account -->
     <string name="bank_account_type_savings">חיסכון</string>
@@ -177,9 +177,10 @@
     <string name="visible">גלוי</string>
     <!-- Shows up instead of a value if a value is an empty text -->
     <string name="empty_value">ריק</string>
-    <!-- Social Security Number -->
+    <!-- Personal ID number. Use the local name, such as BSN in the Netherlands or CPR-nummer in Denmark. -->
     <string name="ssn">מספר ביטוח לאומי אמריקאי (SSN)</string>
     <string name="city">עיר</string>
+    <!-- Use the local address term for a state, province, county or region. -->
     <string name="state">מדינה או מחוז</string>
     <string name="info">מידע</string>
     <string name="info_dialog_empty_text">אין מידע נוסף</string>
@@ -209,9 +210,9 @@
     <string name="item_incomplete_title">מידע חסר</string>
     <string name="item_incomplete_text">בפריט זה חסרים כמה פרטים חשובים.</string>
     <string name="item_content_missing_text">השרת שלח את הפריט הזה ללא תוכנו. העותק הקיים נשמר ב־Keyguard.</string>
-    <string name="item_totp_unsupported_title">Unsupported one-time password</string>
-    <string name="item_totp_unsupported_text">Keyguard can't generate codes from this one-time password. The value is kept as is.</string>
-    <string name="item_totp_unsupported_badge">Unsupported</string>
+    <string name="item_totp_unsupported_title">סיסמה חד־פעמית שאינה נתמכת</string>
+    <string name="item_totp_unsupported_text">Keyguard אינו יכול ליצור קודים מהסיסמה החד־פעמית הזו. הערך נשמר כפי שהוא.</string>
+    <string name="item_totp_unsupported_badge">לא נתמך</string>
     <string name="item">פריט</string>
     <string name="items">פריטים</string>
     <string name="items_n"><xliff:g id="size" example="15">%1$s</xliff:g> פריטים</string>
@@ -283,8 +284,8 @@
     <string name="select_linked_type">בחירת סוג</string>
     <string name="select_file">בחירת קובץ</string>
     <string name="additem_attachments_drop_here">יש לשחרר כאן קובץ כדי להוסיף אותו כקובץ מצורף</string>
-    <string name="file_drop_single_file_only">Drop one file at a time</string>
-    <string name="file_drop_here">Drop a file here</string>
+    <string name="file_drop_single_file_only">אפשר לשחרר קובץ אחד בכל פעם</string>
+    <string name="file_drop_here">יש לשחרר כאן קובץ</string>
     <string name="addsend_drop_file_to_replace">יש לשחרר קובץ כדי להחליף את הקובץ שנבחר</string>
     <string name="autofill">מילוי אוטומטי</string>
     <string name="autofill_and_save_uri">מילוי אוטומטי ושמירת פרטי היישום או האתר</string>
@@ -314,7 +315,7 @@
     <string name="passkey_discoverable">ניתן לגילוי</string>
     <string name="passkey_user_username">שם משתמש</string>
     <string name="passkey_user_display_name">שם תצוגה</string>
-    <string name="passkey_unknown_username">Unknown username</string>
+    <string name="passkey_unknown_username">שם משתמש לא ידוע</string>
     <string name="ignored_alerts">התראות שהתעלמו מהן</string>
     <string name="api_key">מפתח API</string>
     <string name="api_token">אסימון API</string>
@@ -322,7 +323,7 @@
     <string name="destination_email">כתובת הדוא״ל של היעד</string>
     <string name="domain">דומיין</string>
     <string name="add_to_home_screen">הוספה למסך הבית</string>
-    <string name="favorite">Favorite</string>
+    <string name="favorite">מועדף</string>
     <string name="edit">עריכה</string>
     <string name="delete">מחיקה</string>
     <string name="remove">הסרה</string>
@@ -340,7 +341,7 @@
     <string name="passkey_available">מפתח גישה זמין</string>
     <string name="passkey_credential_load_failed_title">טעינת מפתח הגישה נכשלה</string>
     <string name="passkey_credential_id_label">מזהה פרטי הכניסה</string>
-    <string name="passkey_approval_sign_in_message">Sign in to <xliff:g id="site" example="example.com">%1$s</xliff:g> with a passkey:</string>
+    <string name="passkey_approval_sign_in_message">התחברות ל־<xliff:g id="site" example="example.com">%1$s</xliff:g> באמצעות מפתח גישה:</string>
     <string name="twofa_available">אימות דו־שלבי זמין</string>
     <string name="custom">מותאם אישית</string>
     <string name="grant_permission">מתן הרשאה</string>
@@ -374,7 +375,7 @@
     <string name="encryption_hash">ערך גיבוב</string>
     <string name="encryption_salt">מלח</string>
     <!-- A key that encrypts another key, such as the key of the vault -->
-    <string name="encryption_key_encryption_key">Key-encryption key</string>
+    <string name="encryption_key_encryption_key">מפתח להצפנת מפתחות</string>
     <string name="encryption_algorithm_256bit_aes">AES ב־256 סיביות</string>
     <string name="encryption_random_bits_data"><xliff:g id="length" example="64">%1$d</xliff:g> סיביות של נתונים אקראיים</string>
     <string name="none">ללא</string>
@@ -408,20 +409,20 @@
     <string name="filter_auth_reprompt_items">דרישה לאימות חוזר</string>
     <string name="filter_pending_items">ממתינים לסנכרון</string>
     <string name="filter_failed_items">נכשלו</string>
-    <string name="storage_title">Storage</string>
-    <string name="account_storage_personal">Personal files</string>
-    <string name="account_storage_unique">Unique files</string>
-    <string name="account_storage_kdbx">KDBX file</string>
-    <string name="account_storage_at_sync">Size at last sync</string>
-    <string name="account_storage_organization">Organization files</string>
-    <string name="account_storage_sends">File Sends</string>
-    <string name="account_storage_largest">Largest files</string>
-    <string name="account_storage_unknown_size">Size unknown</string>
-    <string name="account_storage_minimum">At least <xliff:g id="size" example="10 MB">%1$s</xliff:g></string>
+    <string name="storage_title">אחסון</string>
+    <string name="account_storage_personal">קבצים אישיים</string>
+    <string name="account_storage_unique">קבצים ייחודיים</string>
+    <string name="account_storage_kdbx">קובץ KDBX</string>
+    <string name="account_storage_at_sync">הגודל בסנכרון האחרון</string>
+    <string name="account_storage_organization">קבצי ארגון</string>
+    <string name="account_storage_sends">שליחות עם קובץ</string>
+    <string name="account_storage_largest">הקבצים הגדולים ביותר</string>
+    <string name="account_storage_unknown_size">הגודל לא ידוע</string>
+    <string name="account_storage_minimum">לפחות <xliff:g id="size" example="10 MB">%1$s</xliff:g></string>
     <string name="account_storage_detail"><xliff:g id="first" example="Attachments">%1$s</xliff:g> · <xliff:g id="second" example="20">%2$s</xliff:g></string>
-    <string name="account_premium_organization">Through an organization</string>
-    <string name="account_premium_personal">Personal subscription</string>
-    <string name="account_created_date">Created on <xliff:g id="date" example="1 January 1970">%1$s</xliff:g></string>
+    <string name="account_premium_organization">דרך ארגון</string>
+    <string name="account_premium_personal">מנוי אישי</string>
+    <string name="account_created_date">נוצר ב־<xliff:g id="date" example="1 January 1970">%1$s</xliff:g></string>
     <string name="bitwarden_premium">Bitwarden Premium</string>
     <string name="bitwarden_premium_required">נדרש מינוי Bitwarden Premium</string>
     <string name="bitwarden_unofficial_server">שרת Bitwarden לא רשמי</string>
@@ -525,7 +526,7 @@
     <string name="ciphers_action_change_passwords_title">שינוי סיסמאות</string>
     <string name="ciphers_action_view_password_history_title">הצגת היסטוריית הסיסמאות</string>
     <string name="ciphers_action_view_ssh_agent_history_title">הצגת היסטוריית סוכן SSH</string>
-    <string name="ciphers_action_view_request_log_title">View request log</string>
+    <string name="ciphers_action_view_request_log_title">הצגת יומן בקשות</string>
     <string name="ciphers_action_upload_gpg_public_key_title">העלאת מפתח GPG ציבורי</string>
     <string name="ciphers_action_upload_gpg_public_key_confirmation_title">להעלות את המפתח הציבורי לשרת המפתחות?</string>
     <string name="ciphers_action_upload_gpg_public_key_confirmation_text">Keyguard ישלח לשרת המפתחות שהוגדר את מפתח ה־GPG הציבורי של הפריט בקידוד ASCII Armor. המפתח הציבורי עשוי לכלול טביעות אצבע, מזהי משתמש כגון שמות וכתובות דוא״ל, מפתחות משנה, תאריכים ומצב ביטול. שרת המפתחות עשוי לשמור את הנתונים הציבוריים האלה ולהפיץ אותם מחדש.</string>
@@ -578,8 +579,8 @@
     <string name="file_action_open_in_file_manager_title">פתיחה במנהל הקבצים</string>
     <string name="file_action_delete_local_title">מחיקת הקובץ המקומי</string>
     <string name="file_action_delete_local_many_title">מחיקת קבצים מקומיים</string>
-    <string name="file_action_make_available_offline_title">Make available offline</string>
-    <string name="file_action_remove_offline_copy_title">Remove offline copy</string>
+    <string name="file_action_make_available_offline_title">הפיכה לזמין במצב לא מקוון</string>
+    <string name="file_action_remove_offline_copy_title">הסרת עותק לא מקוון</string>
     <string name="file_action_view_cipher_title">הצגת הפריט שאליו הקובץ מצורף</string>
     <string name="file_action_reveal_title">הצגה</string>
     <string name="attachment_preview_error_unsupported_file">לא ניתן להציג תצוגה מקדימה של קובץ מסוג זה.</string>
@@ -683,12 +684,14 @@
     <string name="field_linked_to_identity_address2">השדה <xliff:g id="name" example="usernameField">%1$s</xliff:g> מקושר לשורת הכתובת (2)</string>
     <string name="field_linked_to_identity_address3">השדה <xliff:g id="name" example="usernameField">%1$s</xliff:g> מקושר לשורת הכתובת (3)</string>
     <string name="field_linked_to_identity_city">השדה <xliff:g id="name" example="usernameField">%1$s</xliff:g> מקושר לעיר</string>
+    <!-- Match the local address label in state. -->
     <string name="field_linked_to_identity_state">השדה <xliff:g id="name" example="usernameField">%1$s</xliff:g> מקושר למדינה או למחוז</string>
     <string name="field_linked_to_identity_postalcode">השדה <xliff:g id="name" example="usernameField">%1$s</xliff:g> מקושר למיקוד</string>
     <string name="field_linked_to_identity_country">השדה <xliff:g id="name" example="usernameField">%1$s</xliff:g> מקושר למדינה</string>
     <string name="field_linked_to_identity_company">השדה <xliff:g id="name" example="usernameField">%1$s</xliff:g> מקושר לחברה</string>
     <string name="field_linked_to_identity_email">השדה <xliff:g id="name" example="usernameField">%1$s</xliff:g> מקושר לכתובת הדוא״ל</string>
     <string name="field_linked_to_identity_phone">השדה <xliff:g id="name" example="usernameField">%1$s</xliff:g> מקושר למספר הטלפון</string>
+    <!-- Match the local personal ID label in ssn. -->
     <string name="field_linked_to_identity_ssn">השדה <xliff:g id="name" example="usernameField">%1$s</xliff:g> מקושר למספר הביטוח הלאומי האמריקאי (SSN)</string>
     <string name="field_linked_to_identity_username">השדה <xliff:g id="name" example="usernameField">%1$s</xliff:g> מקושר לשם המשתמש</string>
     <string name="field_linked_to_identity_passportnumber">השדה <xliff:g id="name" example="usernameField">%1$s</xliff:g> מקושר למספר הדרכון</string>
@@ -729,10 +732,10 @@
     <string name="gpg_key_import_error_reconcile">לא ניתן היה למזג את מפתח ה־GPG בבטחה.</string>
     <string name="key_import_passphrase_hint">הזנת ביטוי הסיסמה של מפתח <xliff:g id="protocol" example="SSH">%1$s</xliff:g></string>
     <string name="gpg_key_import_passphrase_dialog_message">המפתח הפרטי הזה מסוג <xliff:g id="format_label" example="OpenPGP">%1$s</xliff:g> מוצפן. לאחר הייבוא, Keyguard ישמור אותו ללא ביטוי הסיסמה של המפתח.</string>
-    <string name="gpg_key_import_component_passphrases_title">Enter subkey passphrases</string>
-    <string name="gpg_key_import_component_passphrases_dialog_message">These parts of the key use a different passphrase than the one you entered.</string>
-    <string name="gpg_key_import_component_primary_key">Primary key <xliff:g id="key_id" example="1A2B3C4D">%1$s</xliff:g></string>
-    <string name="gpg_key_import_component_passphrase_invalid">Invalid passphrase</string>
+    <string name="gpg_key_import_component_passphrases_title">הזן ביטויי סיסמה של מפתחות משנה</string>
+    <string name="gpg_key_import_component_passphrases_dialog_message">חלקים אלה של המפתח משתמשים בביטוי סיסמה שונה מזה שהזנת.</string>
+    <string name="gpg_key_import_component_primary_key">מפתח ראשי <xliff:g id="key_id" example="1A2B3C4D">%1$s</xliff:g></string>
+    <string name="gpg_key_import_component_passphrase_invalid">ביטוי סיסמה לא תקין</string>
     <string name="gpg_key_expiry_title">תפוגה</string>
     <string name="gpg_key_expiry_never">ללא תפוגה</string>
     <string name="gpg_key_expiry_same_as_primary">כמו המפתח הראשי (<xliff:g id="expiry" example="Jan 1, 2030">%1$s</xliff:g>)</string>
@@ -803,21 +806,21 @@
     <string name="ssh_certificate_problem_key_mismatch">תעודה זו מיועדת למפתח אחר.</string>
     <string name="ssh_certificate_problem_not_yet_valid">תעודה זו תקפה החל מ־<xliff:g id="date" example="Jan 1, 2027">%1$s</xliff:g>.</string>
     <string name="ssh_certificate_problem_expired">תוקפה של תעודה זו פג ב־<xliff:g id="date" example="Jan 1, 2026">%1$s</xliff:g>.</string>
-    <string name="ssh_bookmark">SSH bookmark</string>
-    <string name="ssh_bookmarks">SSH bookmarks</string>
-    <string name="ssh_bookmark_invalid">Not a valid SSH bookmark</string>
+    <string name="ssh_bookmark">סימנייה של SSH</string>
+    <string name="ssh_bookmarks">סימניות של SSH</string>
+    <string name="ssh_bookmark_invalid">זו אינה סימנייה תקינה של SSH</string>
     <string name="ssh_bookmark_placeholder">ssh://user@host:port</string>
-    <string name="ssh_bookmark_copy_command">Copy SSH command</string>
-    <string name="ssh_bookmark_connect">Connect</string>
+    <string name="ssh_bookmark_copy_command">העתקת פקודת SSH</string>
+    <string name="ssh_bookmark_connect">התחברות</string>
     <string name="selection_n_selected">נבחרו <xliff:g id="size" example="15">%1$d</xliff:g></string>
     <string name="selection_clear_action">ביטול הבחירה</string>
-    <string name="selection_deselect_action">Deselect</string>
+    <string name="selection_deselect_action">ביטול בחירה</string>
     <string name="selection_select_all_action">בחירת הכול</string>
     <string name="selection_actions_title">פעולות על הבחירה</string>
     <string name="copy">העתקה</string>
     <string name="copy_value">העתקת ערך</string>
-    <string name="copy_all">Copy all</string>
-    <string name="copy_json">Copy JSON</string>
+    <string name="copy_all">העתקת הכול</string>
+    <string name="copy_json">העתקת JSON</string>
     <string name="copy_url">העתקת כתובת URL</string>
     <string name="copy_uri">העתקת כתובת URI</string>
     <string name="copy_send">העתקת שליחה</string>
@@ -833,6 +836,7 @@
     <string name="copy_card_number">העתקת מספר כרטיס</string>
     <string name="copy_cardholder_name">העתקת שם בעל הכרטיס</string>
     <string name="copy_account_number">העתקת מספר חשבון</string>
+    <!-- Match the local bank code label in bank_account_routing_number. -->
     <string name="copy_routing_number">העתקת קוד בנק</string>
     <string name="copy_iban">העתקת IBAN</string>
     <string name="copy_expiration_year">העתקת שנת התפוגה</string>
@@ -869,7 +873,7 @@
     <string name="autofill_unlock_keyguard">ביטול הנעילה של Keyguard</string>
     <string name="autofill_unlock_subtitle">יש להזין את הסיסמה הראשית כדי למלא את פרטי הכניסה שנבחרו.</string>
     <!-- Shown in the iOS AutoFill extension when the key derivation of the vault needs more memory than iOS gives the extension -->
-    <string name="autofill_unlock_password_out_of_memory">AutoFill does not have enough memory to unlock with the master password. Unlock with Face ID or Touch ID, or open Keyguard.</string>
+    <string name="autofill_unlock_password_out_of_memory">AutoFill does not have enough memory to unlock with your app password. Unlock with Face ID or Touch ID, or open Keyguard.</string>
     <string name="autofill_open_keyguard">פתיחת Keyguard</string>
     <!--
         Shows up as an entry in the system credential picker when the app
@@ -1162,9 +1166,9 @@
     <string name="emailrelay_base_env_note">יש לציין את כתובת ה-URL הבסיסית של ההתקנה באירוח עצמי.</string>
     <string name="emailrelay_addyio_recipient_id_label">מזהה נמען (לא חובה)</string>
     <string name="emailrelay_addyio_recipient_id_note">מזהה של נמען מאומת ב־addy.io. יש להשאיר ריק כדי להשתמש בנמען המוגדר כברירת מחדל.</string>
-    <string name="emailrelay_stalwart_api_key_note">Use an API key with only the authenticate and sysMaskedEmailCreate permissions.</string>
-    <string name="emailrelay_stalwart_domain_label">Domain (optional)</string>
-    <string name="emailrelay_stalwart_domain_note">Choose a domain where you have an address. Leave blank to use your account domain.</string>
+    <string name="emailrelay_stalwart_api_key_note">יש להשתמש במפתח API שיש לו רק את ההרשאות authenticate ו־sysMaskedEmailCreate.</string>
+    <string name="emailrelay_stalwart_domain_label">דומיין (אופציונלי)</string>
+    <string name="emailrelay_stalwart_domain_note">יש לבחור דומיין שיש לך בו כתובת. יש להשאיר ריק כדי להשתמש בדומיין החשבון שלך.</string>
     <string name="emailrelay_add_action">הוספת שירות העברת דוא"ל</string>
     <string name="emailrelay_edit_action">עריכת שירות העברת דוא"ל</string>
     <string name="emailrelay_documentation_title">תיעוד</string>
@@ -1178,17 +1182,17 @@
     <string name="wordlist_add_wordlist_title">הוספת רשימת מילים</string>
     <string name="wordlist_add_wordlist_via_file_title">טעינה מקובץ</string>
     <string name="wordlist_add_wordlist_via_url_title">טעינה מכתובת URL</string>
-    <string name="wordlist_drop_file_here">Drop a file to add a wordlist</string>
+    <string name="wordlist_drop_file_here">יש לשחרר קובץ כדי להוסיף רשימת מילים</string>
     <string name="wordlist_empty_label">אין רשימות מילים</string>
     <string name="wordlist_word_search_placeholder">חיפוש מילים</string>
     <string name="wordlist_rename_action">שינוי שם רשימת המילים</string>
     <string name="wordlist_words_empty_label">רשימת המילים הזו ריקה</string>
-    <string name="wordlist_word">Word</string>
-    <string name="wordlist_words">Words</string>
-    <string name="wordlist_add_words_title">Add words</string>
-    <string name="wordlist_add_words_description">One word per line. Lines that start with #, ;, - or / are skipped.</string>
-    <string name="wordlist_edit_word_title">Edit a word</string>
-    <string name="wordlist_delete_word_confirmation_title">Delete the word?</string>
+    <string name="wordlist_word">מילה</string>
+    <string name="wordlist_words">מילים</string>
+    <string name="wordlist_add_words_title">הוספת מילים</string>
+    <string name="wordlist_add_words_description">מילה אחת בכל שורה. המערכת מדלגת על שורות שמתחילות באחד מהתווים #, ;, - או /.</string>
+    <string name="wordlist_edit_word_title">עריכת מילה</string>
+    <string name="wordlist_delete_word_confirmation_title">למחוק את המילה?</string>
     <string name="urloverride_header_title">כלל החלפה לכתובת URL</string>
     <string name="urloverride_list_header_title">כללי החלפה לכתובות URL</string>
     <string name="urloverride_list_section_title">כללי החלפה לכתובות URL</string>
@@ -1206,10 +1210,10 @@
     <string name="urlblock_expose_title">חשיפת נתונים למנגנון המילוי האוטומטי לפני ביטול נעילת הכספת</string>
     <string name="urlblock_expose_text">כשהאפשרות מופעלת, הפריט נשמר מחוץ לכספת, וכך ניתן להסתיר לחלוטין את הצעות המילוי האוטומטי גם כשהכספת נעולה</string>
     <!-- Blocked URIs: what a rule blocks -->
-    <string name="urlblock_scope_title">Block</string>
-    <string name="urlblock_scope_all">Autofill and saving</string>
+    <string name="urlblock_scope_title">חסימה</string>
+    <string name="urlblock_scope_all">מילוי אוטומטי ושמירה</string>
     <!-- Blocked URIs: the rule keeps autofill and only stops offers to save logins -->
-    <string name="urlblock_scope_save">Saving only</string>
+    <string name="urlblock_scope_save">שמירה בלבד</string>
     <string name="urlrule_global_label">כללי</string>
     <string name="urlrule_excluded_label">מוחרג</string>
     <string name="privilegedapps_header_title">יישומים בעלי הרשאות מיוחדות</string>
@@ -1226,7 +1230,7 @@
     <string name="setup_biometric_auth_confirm_title">יצירת כספת</string>
     <string name="setup_button_send_crash_reports">שליחת דוחות קריסה</string>
     <string name="setup_button_create_vault">יצירת כספת</string>
-    <string name="setup_kdf_invalid_text">The advanced settings are not valid.</string>
+    <string name="setup_kdf_invalid_text">ההגדרות המתקדמות אינן תקינות.</string>
     <string name="setup_action_erase_data_title">מחיקת נתוני היישום</string>
     <string name="setup_action_erase_data_text">סגירת היישום ומחיקת כל נתוני היישום המקומיים</string>
     <string name="setup_erase_vault_confirmation_text">הפעולה תמחק לצמיתות את הכספת המקומית במכשיר הזה. לא ניתן לבטל את הפעולה.</string>
@@ -1247,7 +1251,7 @@
     <string name="masterkdf_summary_memory"><xliff:g id="memory" example="64">%1$s</xliff:g> MiB</string>
     <!-- The key derivation of a vault created by an older version of the app -->
     <string name="masterkdf_summary_pbkdf2_legacy">PBKDF2 (ישן)</string>
-    <string name="changekdf_changed_successfully">Key derivation changed</string>
+    <string name="changekdf_changed_successfully">גזירת המפתח שונתה</string>
     <string name="unlock_header_text">הכספת נעולה. כדי להמשיך, יש להזין את סיסמת היישום.</string>
     <string name="unlock_button_unlock">פתיחת הכספת</string>
     <!-- A title of the system popup that asks a user to use his biometric to unlock a vault. -->
@@ -1285,6 +1289,86 @@
     <string name="syncstatus_action_review">בדיקה</string>
     <string name="syncstatus_action_allow">אפשר</string>
     <string name="syncstatus_action_update">עדכון</string>
+    <string name="entry_icon_choose">Choose icon</string>
+    <string name="entry_icon_choose_image">Choose image…</string>
+    <string name="entry_icon_images">Custom icons</string>
+    <string name="entry_icon_image">Custom icon %1$d</string>
+    <string name="entry_icon_invalid_image">Choose a PNG, JPEG or WebP image up to 8 MiB and 16 megapixels.</string>
+    <string name="entry_icon_conflict">Rename the existing keyguard.icon.png field before choosing a custom image.</string>
+    <string name="entry_icon_automatic">Automatic</string>
+    <string name="entry_icon_category_accounts">Accounts &amp; security</string>
+    <string name="entry_icon_category_internet">Internet &amp; communication</string>
+    <string name="entry_icon_category_devices">Devices &amp; software</string>
+    <string name="entry_icon_category_files">Files &amp; documents</string>
+    <string name="entry_icon_category_other">Other</string>
+    <string name="entry_icon_world">World</string>
+    <string name="entry_icon_warning">Warning</string>
+    <string name="entry_icon_network_server">Server</string>
+    <string name="entry_icon_marked_directory">Marked folder</string>
+    <string name="entry_icon_user_communication">Communication</string>
+    <string name="entry_icon_parts">Blocks</string>
+    <string name="entry_icon_notepad">Notepad</string>
+    <string name="entry_icon_world_socket">Network</string>
+    <string name="entry_icon_identity">Identity</string>
+    <string name="entry_icon_paper_ready">Address book</string>
+    <string name="entry_icon_digicam">Camera</string>
+    <string name="entry_icon_ircommunication">Wireless</string>
+    <string name="entry_icon_multi_keys">Keys</string>
+    <string name="entry_icon_energy">Energy</string>
+    <string name="entry_icon_scanner">Scanner</string>
+    <string name="entry_icon_world_star">Bookmark</string>
+    <string name="entry_icon_cdrom">Optical disc</string>
+    <string name="entry_icon_monitor">Monitor</string>
+    <string name="entry_icon_email">Email</string>
+    <string name="entry_icon_configuration">Configuration</string>
+    <string name="entry_icon_clipboard_ready">Clipboard</string>
+    <string name="entry_icon_paper_new">New document</string>
+    <string name="entry_icon_screen">Desktop</string>
+    <string name="entry_icon_energy_careful">High voltage</string>
+    <string name="entry_icon_email_box">Mailbox</string>
+    <string name="entry_icon_disk">Disk</string>
+    <string name="entry_icon_drive">Drive</string>
+    <string name="entry_icon_paper_q">Question</string>
+    <string name="entry_icon_terminal_encrypted">Encrypted terminal</string>
+    <string name="entry_icon_console">Terminal</string>
+    <string name="entry_icon_printer">Printer</string>
+    <string name="entry_icon_program_icons">Apps</string>
+    <string name="entry_icon_run">Run</string>
+    <string name="entry_icon_settings">Settings</string>
+    <string name="entry_icon_world_computer">Computer</string>
+    <string name="entry_icon_archive">Archive</string>
+    <string name="entry_icon_home_banking">Bank</string>
+    <string name="entry_icon_drive_windows">Windows</string>
+    <string name="entry_icon_clock">Clock</string>
+    <string name="entry_icon_email_search">Search mail</string>
+    <string name="entry_icon_paper_flag">Flag</string>
+    <string name="entry_icon_memory">Memory</string>
+    <string name="entry_icon_trash_bin">Trash</string>
+    <string name="entry_icon_note">Note</string>
+    <string name="entry_icon_expired">Expired</string>
+    <string name="entry_icon_info">Information</string>
+    <string name="entry_icon_package">Package</string>
+    <string name="entry_icon_folder">Folder</string>
+    <string name="entry_icon_folder_open">Open folder</string>
+    <string name="entry_icon_folder_package">Compressed folder</string>
+    <string name="entry_icon_lock_open">Unlocked</string>
+    <string name="entry_icon_paper_locked">Locked</string>
+    <string name="entry_icon_checked">Checked</string>
+    <string name="entry_icon_pen">Pen</string>
+    <string name="entry_icon_thumbnail">Picture</string>
+    <string name="entry_icon_book">Book</string>
+    <string name="entry_icon_list">List</string>
+    <string name="entry_icon_user_key">Account</string>
+    <string name="entry_icon_tool">Tool</string>
+    <string name="entry_icon_home">Home</string>
+    <string name="entry_icon_star">Star</string>
+    <string name="entry_icon_tux">Linux</string>
+    <string name="entry_icon_feather">Feather</string>
+    <string name="entry_icon_apple">Apple</string>
+    <string name="entry_icon_wiki">Wiki</string>
+    <string name="entry_icon_money">Money</string>
+    <string name="entry_icon_certificate">Certificate</string>
+    <string name="entry_icon_black_berry">BlackBerry</string>
     <string name="additem_header_new_title">פריט חדש</string>
     <string name="additem_header_edit_title">עריכת פריט</string>
     <string name="additem_header_merge_title">מיזוג פריטים</string>
@@ -1338,7 +1422,7 @@
     <string name="addaccount_http_header_section">כותרות HTTP</string>
     <string name="addaccount_http_header_type">כותרת HTTP</string>
     <string name="addaccount_http_header_note">ניתן להוסיף כותרות HTTP מותאמות אישית שיישלחו עם כל בקשה לשרת.</string>
-    <string name="addaccount_http_header_key_label">מפתח</string>
+    <string name="addaccount_http_header_key_label">שם</string>
     <string name="addaccount_http_header_value_label">ערך</string>
     <string name="addaccount_http_header_add_more_button">הוספת עוד</string>
     <string name="addaccount_base_env_server_url_label">כתובת URL של השרת</string>
@@ -1390,7 +1474,7 @@
     <string name="addkeepass_use_at_your_own_risk_beta_text">התמיכה ב־KeePass נמצאת בגרסת בטא ועדיין אינה תואמת באופן מלא ליישומי KeePass סטנדרטיים. השימוש באחריותך. לפני המשך התהליך, יש לוודא שקיים גיבוי בדוק של מסד הנתונים.</string>
     <string name="provider_2fa_authenticator">יישום אימות</string>
     <string name="provider_2fa_duo_organization">Duo (ארגון)</string>
-    <string name="provider_2fa_fido2_webauthn">אימות באינטרנט באמצעות FIDO2</string>
+    <string name="provider_2fa_fido2_webauthn">FIDO2 WebAuthn</string>
     <string name="provider_2fa_email">דוא"ל</string>
     <string name="yubikey_usb_title">חיבור YubiKey באמצעות USB</string>
     <string name="yubikey_usb_text">נדרשת תמיכה ב-USB OTG.</string>
@@ -1464,9 +1548,9 @@
     <string name="password_strength_fair_label">סבירה</string>
     <string name="password_strength_weak_label">חלשה</string>
     <!-- Shown next to a focused password field. -->
-    <string name="password_keyboard_hint_caps_lock">Caps Lock is on</string>
+    <string name="password_keyboard_hint_caps_lock">Caps Lock מופעל</string>
     <!-- Shown next to a focused password field, if the keyboard language is not English. -->
-    <string name="password_keyboard_hint_language">Keyboard language: <xliff:g id="language" example="RU">%1$s</xliff:g></string>
+    <string name="password_keyboard_hint_language">שפת המקלדת: <xliff:g id="language" example="RU">%1$s</xliff:g></string>
     <string name="passwords_very_strong_label">סיסמאות חזקות מאוד</string>
     <string name="passwords_strong_label">סיסמאות חזקות</string>
     <string name="passwords_good_label">סיסמאות טובות</string>
@@ -1773,20 +1857,23 @@
     <string name="generator_gpg_key_email_title">דוא״ל</string>
     <string name="generator_gpg_key_modern_note">יצירת מפתח OpenPGP עם מפתחות Ed25519 לחתימה ולאישור ומפתח משנה X25519 להצפנה.</string>
     <string name="generator_gpg_key_rsa_note">יצירת מפתח OpenPGP עם מפתח אישור מסוג RSA ומפתחות משנה נפרדים מסוג RSA לחתימה ולהצפנה.</string>
-    <string name="generator_gpg_key_rfc9980_note">Creates a v6 OpenPGP key with <xliff:g id="signing_algorithm" example="ML-DSA-65+Ed25519">%1$s</xliff:g> signing/certification keys and an <xliff:g id="encryption_algorithm" example="ML-KEM-768+X25519">%2$s</xliff:g> encryption subkey (RFC 9980). Stays secure unless both the post-quantum and the classical algorithm are broken. GnuPG can't use it yet, and the GPG agent doesn't offer it.</string>
+    <string name="generator_gpg_key_rfc9980_note">יוצר מפתח OpenPGP בגרסה v6 עם מפתחות חתימה והסמכה מסוג <xliff:g id="signing_algorithm" example="ML-DSA-65+Ed25519">%1$s</xliff:g> ומפתח משנה להצפנה מסוג <xliff:g id="encryption_algorithm" example="ML-KEM-768+X25519">%2$s</xliff:g> (RFC 9980). נשאר מאובטח אלא אם שני האלגוריתמים, הפוסט־קוונטי והקלאסי, נשברו. GnuPG אינו יכול להשתמש בו עדיין, וסוכן GPG אינו מציע אותו.</string>
     <string name="gpg_key_version_title">גרסת התעודה</string>
     <string name="gpg_key_version_v4_note">תאימות ל-GnuPG וללקוחות OpenPGP ישנים יותר.</string>
     <string name="gpg_key_version_v6_note">שימוש ב-RFC 9580. נדרש לקוח שתומך בתעודות v6.</string>
     <string name="generator_gpg_key_modern_text">מבנה עדכני למפתח OpenPGP</string>
-    <string name="generator_gpg_key_post_quantum_text">Post-quantum, needs a client that supports RFC 9980</string>
+    <string name="generator_gpg_key_post_quantum_text">פוסט־קוונטי, דורש לקוח התומך ב־RFC 9980</string>
     <string name="generator_key_length_title">אורך</string>
+    <string name="generator_key_curve_title">Curve</string>
     <string name="generator_key_length_item"><xliff:g id="length" example="1024">%1$s</xliff:g> סיביות</string>
     <string name="generator_key_rsa_note">כל לקוחות SSH תומכים באלגוריתם הזה. ב־RSA מומלץ להשתמש במפתח בגודל של 2048 סיביות לפחות; 4096 סיביות עדיפות. ייתכן בהחלט שבעתיד הנראה לעין יהיה ניתן לפרוץ את אלגוריתם RSA בפועל.</string>
     <string name="generator_key_rsa_text">תואם לכל שרתי SSH</string>
     <string name="generator_key_ed25519_note">זהו התקן המהיר והמודרני ביותר. לא כל לקוחות SSH תומכים בו עדיין.</string>
     <string name="generator_key_ed25519_text">התקן המהיר והמודרני ביותר</string>
-    <string name="generator_key_mldsa44_ed25519_note">Combines post-quantum ML-DSA-44 with Ed25519. A signature stays secure unless both algorithms are broken. Both the client and the server must support it; OpenSSH needs version 10.6 or later.</string>
-    <string name="generator_key_mldsa44_ed25519_text">Post-quantum, needs OpenSSH 10.6 or later on both ends</string>
+    <string name="generator_key_mldsa44_ed25519_note">משלב את ML-DSA-44 הפוסט־קוונטי עם Ed25519. החתימה נשארת מאובטחת אלא אם שני האלגוריתמים נשברו. הלקוח והשרת חייבים לתמוך בכך, ו־OpenSSH דורש גרסה 10.6 ומעלה.</string>
+    <string name="generator_key_mldsa44_ed25519_text">פוסט־קוונטי, דורש OpenSSH 10.6 ומעלה בשני הצדדים</string>
+    <string name="generator_key_ecdsa_note">Signs with a NIST elliptic curve. OpenSSH has supported it since 2011, and FIPS-mode systems accept it. A larger curve is stronger but slower; P-384 suits most uses.</string>
+    <string name="generator_key_ecdsa_text">NIST curves, works on FIPS-mode systems</string>
     <string name="generator_create_item_with_password_title">יצירת פרטי כניסה חדשים עם הסיסמה</string>
     <string name="generator_create_item_with_username_title">יצירת פרטי כניסה חדשים עם שם המשתמש</string>
     <string name="generator_create_item_with_ssh_key_title">יצירת פריט חדש עם מפתח SSH</string>
@@ -1838,8 +1925,8 @@
     <string name="watchtower_item_unsecure_websites_text">יש לשנות כתובות URL מפרוטוקול HTTP לפרוטוקול HTTPS, המשתמש בהצפנה המתקדמת ביותר הזמינה.</string>
     <string name="watchtower_item_inactive_2fa_title">אימות דו־שלבי לא פעיל</string>
     <string name="watchtower_item_inactive_2fa_text">אתרים שבהם זמין אימות דו־שלבי שטרם הוגדר.</string>
-    <string name="watchtower_item_unusable_2fa_title">Unusable two-factor authentication</string>
-    <string name="watchtower_item_unusable_2fa_text">Items with a one-time password that Keyguard can't generate codes from.</string>
+    <string name="watchtower_item_unusable_2fa_title">אימות דו־שלבי שאינו ניתן לשימוש</string>
+    <string name="watchtower_item_unusable_2fa_text">פריטים עם סיסמה חד־פעמית ש־Keyguard אינו יכול ליצור ממנה קודים.</string>
     <string name="watchtower_item_inactive_passkey_title">מפתחות גישה זמינים</string>
     <string name="watchtower_item_inactive_passkey_text">אתרים שתומכים במפתחות גישה אך טרם הוגדר בהם מפתח גישה. השימוש במפתח גישה פשוט ובטוח יותר משימוש בסיסמה.</string>
     <string name="watchtower_item_incomplete_items_title">פריטים עם מידע חסר</string>
@@ -1859,10 +1946,10 @@
     <string name="watchtower_item_compromised_accounts_title">חשבונות שנחשפו</string>
     <string name="watchtower_item_compromised_accounts_text">בדיקת דליפות נתונים לפי שם משתמש או כתובת דוא״ל.</string>
     <string name="watchtower_notification_new_alerts_title">התראות חדשות ממגדל השמירה</string>
-    <string name="update_available_title">Update available</string>
+    <string name="update_available_title">עדכון זמין</string>
     <!-- Describes a new release of the app: the text of the notification and of the "Update available" item at the top of Settings. The placeholder is the version, e.g. 3.8.2. -->
     <string name="update_available_version_text">Keyguard %1$s</string>
-    <string name="notification_app_update_channel_name">App updates</string>
+    <string name="notification_app_update_channel_name">עדכוני יישום</string>
     <string name="watchtower_alerts_header_title">התרעות חדשות ממגדל השמירה</string>
     <string name="watchtower_alerts_new_title">התרעות חדשות</string>
     <string name="watchtower_alerts_empty_title">אין התרעות חדשות</string>
@@ -1879,12 +1966,12 @@
     <string name="exportaccount_header_title">ייצוא פריטים</string>
     <string name="exportaccount_password_label">סיסמת הארכיון</string>
     <string name="exportaccount_format_note">ייצוא הכספת כארכיון ZIP מוצפן.</string>
-    <string name="exportaccount_bitwarden_compatibility">Bitwarden compatibility</string>
-    <string name="exportaccount_bitwarden_compatibility_note">Improves compatibility with Bitwarden imports. Some data may be changed or lost in the export.</string>
+    <string name="exportaccount_bitwarden_compatibility">תאימות ל־Bitwarden</string>
+    <string name="exportaccount_bitwarden_compatibility_note">משפר את התאימות לייבוא אל Bitwarden. ייתכן שחלק מהנתונים ישתנו או יאבדו בייצוא.</string>
     <string name="exportaccount_format_title">פורמט</string>
     <string name="exportaccount_format_zip">ארכיון ZIP</string>
-    <string name="exportaccount_format_zip_age">ZIP archive + age</string>
-    <string name="exportaccount_format_zip_age_note">Export vault as a ZIP archive encrypted with age. Import it into Keyguard, or decrypt it with age and extract the ZIP.</string>
+    <string name="exportaccount_format_zip_age">ארכיון ZIP + age</string>
+    <string name="exportaccount_format_zip_age_note">ייצוא הכספת כארכיון ZIP מוצפן באמצעות age. אפשר לייבא אותו אל Keyguard, או לפענח אותו באמצעות age ולחלץ את קובץ ה־ZIP.</string>
     <string name="exportaccount_format_kdbx">מסד נתונים של KeePass (KDBX)</string>
     <string name="exportaccount_kdbx_password_label">סיסמת מסד הנתונים</string>
     <string name="exportaccount_format_kdbx_note">ייצוא הכספת כמסד נתונים של KeePass. התיקיות הופכות לקבוצות. ארגונים ואוספים אינם מיוצאים.</string>
@@ -1919,8 +2006,8 @@
     <string name="credential_exchange_export_credential_note">הערה</string>
     <string name="credential_exchange_export_credential_fields">שדות מותאמים אישית</string>
     <string name="credential_exchange_export_credential_ssh_key">מפתח SSH</string>
-    <string name="credential_exchange_export_credential_gpg_key">GPG key</string>
-    <string name="credential_exchange_export_credential_environment">Environment</string>
+    <string name="credential_exchange_export_credential_gpg_key">מפתח GPG</string>
+    <string name="credential_exchange_export_credential_environment">סביבה</string>
     <string name="credential_exchange_export_export_button">העברה</string>
     <string name="credential_exchange_export_error_unknown">אירעה שגיאה בהכנת הפריטים.</string>
     <string name="credential_exchange_import_review_all_items_section">כל הפריטים</string>
@@ -1940,7 +2027,7 @@
     <string name="credential_exchange_import_error_unknown">אירעה שגיאה במהלך ייבוא הפריטים.</string>
     <string name="import_error_save">ייבוא פרטי הכניסה נכשל.</string>
     <string name="import_success_title">הייבוא הושלם</string>
-    <string name="untitled">Untitled</string>
+    <string name="untitled">ללא כותרת</string>
     <string name="import_header_text">יש להעביר פריטים ממנהל סיסמאות אחר. דבר לא יישמר עד שהפריטים ייבדקו והייבוא יאושר.</string>
     <string name="import_source_device_section">יישום אחר במכשיר הזה</string>
     <string name="import_source_credential_exchange_title">Credential Exchange</string>
@@ -1960,14 +2047,14 @@
     <string name="import_source_backup_section">גיבוי Keyguard</string>
     <string name="import_key_file_password_text">מסד הנתונים של <xliff:g id="format" example="KeePass">%1$s</xliff:g> נעול. יש להזין את הסיסמה שלו, לבחור את קובץ המפתח שלו, או את שניהם.</string>
     <string name="import_error_wrong_password_or_key_file">סיסמה או קובץ מפתח שגויים</string>
-    <string name="import_backup_password_text">The backup is encrypted. Enter the backup password.</string>
-    <string name="import_backup_snapshots_text">Choose the snapshot to import.</string>
-    <string name="import_backup_empty_label">The snapshot has no items that can be imported.</string>
-    <string name="import_backup_error_not_found">This location has no Keyguard backup.</string>
-    <string name="import_backup_error_access_denied">The location rejected the credentials or denied access.</string>
-    <string name="import_backup_error_unreachable">The location couldn't be reached.</string>
-    <string name="import_backup_error_unreadable">The backup couldn't be read. It may be damaged, or made by a newer version of Keyguard.</string>
-    <string name="import_backup_error_empty">The backup has no snapshots.</string>
+    <string name="import_backup_password_text">הגיבוי מוצפן. הזן את סיסמת הגיבוי.</string>
+    <string name="import_backup_snapshots_text">בחר את תמונת המצב לייבוא.</string>
+    <string name="import_backup_empty_label">בתמונת המצב אין פריטים שניתן לייבא.</string>
+    <string name="import_backup_error_not_found">במיקום הזה אין גיבוי של Keyguard.</string>
+    <string name="import_backup_error_access_denied">המיקום דחה את פרטי הכניסה או שלל גישה.</string>
+    <string name="import_backup_error_unreachable">לא ניתן היה להגיע למיקום.</string>
+    <string name="import_backup_error_unreadable">לא ניתן היה לקרוא את הגיבוי. ייתכן שהוא פגום, או שנוצר בגרסה חדשה יותר של Keyguard.</string>
+    <string name="import_backup_error_empty">בגיבוי אין תמונות מצב.</string>
     <string name="import_source_authenticator_section">יישום אימות</string>
     <string name="import_source_google_authenticator_text">יש לסרוק את קודי ה־QR של ייצוא.</string>
     <string name="otp_migration_header_text">ב-<xliff:g id="app" example="Google Authenticator">%1$s</xliff:g>, ייצאו את החשבונות וסרקו כל קוד QR שמוצג. דבר לא יישמר עד הייבוא.</string>
@@ -2017,12 +2104,12 @@
     <string name="settingssearch_backup_location_keywords">יעד תיקייה שרת WebDAV S3 דלי</string>
     <string name="settingssearch_backup_password_keywords">הצפנה סיסמה הוגדרה</string>
     <string name="settingssearch_build_ref_keywords">גרסה commit מקור בנייה מזהה</string>
-    <string name="settingssearch_app_update_level_keywords">update release new version notification</string>
-    <string name="settingssearch_app_update_delay_keywords">update release new version delay</string>
+    <string name="settingssearch_app_update_level_keywords">עדכון מהדורה גרסה חדשה התראה</string>
+    <string name="settingssearch_app_update_delay_keywords">עדכון מהדורה גרסה חדשה השהיה</string>
     <string name="settingssearch_license_keywords">רישיון רשיון זכאות אסימון</string>
     <string name="settingssearch_search_placeholder">חיפוש בהגדרות</string>
     <string name="settings_appearance_header_title">מראה</string>
-    <string name="settings_behavior_header_title">Behavior</string>
+    <string name="settings_behavior_header_title">התנהגות</string>
     <string name="settings_autofill_header_title">מילוי אוטומטי</string>
     <string name="settings_dev_header_title">פיתוח</string>
     <string name="settings_experimental_header_title">ניסיוני</string>
@@ -2098,7 +2185,7 @@
     <string name="backup_step_with_progress"><xliff:g id="step" example="Backing up attachments">%1$s</xliff:g> - <xliff:g id="progress" example="3 MB / 10 MB">%2$s</xliff:g></string>
     <string name="backup_step_preparing">הכנת הגיבוי</string>
     <string name="backup_step_opening_repository">פתיחת מאגר הגיבויים</string>
-    <string name="backup_step_upgrading_encryption">Upgrading encryption</string>
+    <string name="backup_step_upgrading_encryption">שדרוג ההצפנה</string>
     <string name="backup_step_exporting_vault">ייצוא נתוני הכספת</string>
     <string name="backup_step_scanning_attachments">סריקת הקבצים המצורפים</string>
     <string name="backup_step_backing_up_attachments">גיבוי הקבצים המצורפים</string>
@@ -2192,10 +2279,10 @@
     <string name="pref_item_app_build_ref_title">מזהה הבנייה של היישום</string>
     <string name="pref_item_app_changelog_title">יומן השינויים של היישום</string>
     <string name="pref_item_app_update_level_title">התראה על עדכונים</string>
-    <string name="app_update_level_off">Off</string>
-    <string name="app_update_level_major">Major releases</string>
-    <string name="app_update_level_minor">Major and minor releases</string>
-    <string name="app_update_level_all">All releases</string>
+    <string name="app_update_level_off">כבוי</string>
+    <string name="app_update_level_major">גרסאות ראשיות</string>
+    <string name="app_update_level_minor">גרסאות ראשיות ומשניות</string>
+    <string name="app_update_level_all">כל הגרסאות</string>
     <!-- A title of the setting: how long a new release must be public before the app tells the user about it. -->
     <string name="pref_item_app_update_delay_title">המתנה לאחר פרסום גרסה</string>
     <string name="pref_item_app_update_delay_immediately_text">מיד</string>
@@ -2320,7 +2407,7 @@
     <string name="pref_item_network_proxy_host_label">מארח</string>
     <string name="pref_item_network_proxy_port_label">יציאה</string>
     <!-- The page of a two-factor method can not use the network proxy, for example a SOCKS5 proxy with a password. -->
-    <string name="network_proxy_webview_unsupported">This page can't load through the network proxy. Change the proxy in Settings &gt; Other, or use another method.</string>
+    <string name="network_proxy_webview_unsupported">לא ניתן לטעון את הדף הזה דרך שרת proxy של הרשת. יש לשנות את שרת ה־proxy בהגדרות &gt; אחר, או להשתמש בדרך אחרת.</string>
     <string name="pref_item_autotype_speed_title">מהירות ההקלדה האוטומטית</string>
     <string name="pref_item_autotype_speed_fast">מהירה</string>
     <string name="pref_item_autotype_speed_normal">רגילה</string>
@@ -2374,7 +2461,7 @@
     <string name="pref_item_agent_filters_summary_active">המסננים פעילים</string>
     <string name="pref_item_agent_history_title">יומן בקשות</string>
     <string name="pref_item_generator_history_retention_title">מחיקת היסטוריית המחולל לאחר</string>
-    <string name="settingssearch_history_retention_keywords">retention cleanup</string>
+    <string name="settingssearch_history_retention_keywords">שמירה ניקוי</string>
     <string name="pref_item_agent_history_retention_title">מחיקת יומני בקשות לאחר</string>
     <string name="pref_item_agent_history_retention_note">חל על יומני הבקשות של סוכן SSH, סוכן GPG ושורת הפקודה.</string>
     <string name="pref_item_ssh_agent_enable_title">הפעלת סוכן SSH</string>
@@ -2594,8 +2681,8 @@
     <string name="datasafety_local_settings_note">הגדרות המשתמש מוצפנות באמצעות מפתח ייחודי למכשיר.</string>
     <string name="datasafety_local_settings_no_app_encryption_note">הגדרות המשתמש נשמרות מקומית ללא הצפנה ברמת היישום.</string>
     <string name="datasafety_local_vault_section">כספת</string>
-    <string name="datasafety_local_encryption_algorithm_intro_v2">The Vault is encrypted with a random Key. The App password protects that Key:</string>
-    <string name="datasafety_local_encryption_algorithm_outro_v2">The Salt and the Key, encrypted with the Key-encryption key, are then stored locally on a device. Unlocking derives the Key-encryption key again to decrypt the Key.</string>
+    <string name="datasafety_local_encryption_algorithm_intro_v2">הכספת מוצפנת באמצעות מפתח אקראי. סיסמת היישום מגינה על המפתח הזה:</string>
+    <string name="datasafety_local_encryption_algorithm_outro_v2">המלח והמפתח, המוצפן באמצעות מפתח להצפנת מפתחות, נשמרים לאחר מכן מקומית במכשיר. פתיחת הנעילה גוזרת מחדש את המפתח להצפנת מפתחות כדי לפענח את המפתח.</string>
     <string name="datasafety_local_unlocking_vault">פתיחת הכספת שומרת את המפתח הנכון בזיכרון ה־RAM של המכשיר, ומאפשרת לקרוא את הכספת המוצפנת ולשנות אותה.</string>
     <string name="datasafety_local_stored_on_device_text">הנתונים המקומיים כוללים הורדות, הגדרות משתמש ואת הכספת השמורה במכשיר זה.</string>
     <string name="datasafety_local_kdf_versions_note">גזירת המפתח (KDF) משתמשת ב־Argon2id עם הפרמטרים שהוגדרו ביישום. כספות ישנות גוזרות את המפתח ישירות מסיסמת היישום, כמפורט להלן: גרסה 1 עם Argon2id בפרמטרי ברירת המחדל, וגרסה ישנה 0 עם PBKDF2. שינוי סיסמת היישום או גזירת המפתח בפעם הבאה ישמור את המפתח שלהן ויגן עליו כמתואר לעיל.</string>
@@ -2732,10 +2819,10 @@
     <string name="gpg_tools_operation_decrypt_text">פענוח טקסט או קבצים באמצעות מפתחות פרטיים שמורים</string>
     <string name="gpg_tools_operation_sign_text">חתימה על טקסט או קבצים באמצעות מפתח פרטי שמור</string>
     <string name="gpg_tools_operation_verify_text">אימות חתימות משולבות או נפרדות</string>
-    <string name="gpg_tools_drop_file_to_encrypt">Drop a file to encrypt it</string>
-    <string name="gpg_tools_drop_file_to_decrypt">Drop a file to decrypt it</string>
-    <string name="gpg_tools_drop_file_to_sign">Drop a file to sign it</string>
-    <string name="gpg_tools_drop_file_to_verify">Drop a file to verify it</string>
+    <string name="gpg_tools_drop_file_to_encrypt">שחרר קובץ כדי להצפין אותו</string>
+    <string name="gpg_tools_drop_file_to_decrypt">שחרר קובץ כדי לפענח אותו</string>
+    <string name="gpg_tools_drop_file_to_sign">שחרר קובץ כדי לחתום עליו</string>
+    <string name="gpg_tools_drop_file_to_verify">שחרר קובץ כדי לאמת את החתימה שלו</string>
     <string name="gpg_tools_mode_cleartext">טקסט גלוי</string>
     <string name="gpg_tools_mode_inline">משולבת</string>
     <string name="gpg_tools_mode_detached">נפרדת</string>
@@ -3155,10 +3242,10 @@
     <string name="text_diff_removed_line">שורה שהוסרה</string>
     <string name="text_diff_original_line">שורה מקורית <xliff:g id="number" example="12">%1$d</xliff:g></string>
     <string name="text_diff_new_line">שורה חדשה <xliff:g id="number" example="12">%1$d</xliff:g></string>
-    <string name="attachment_drag_preparing">Preparing file. Keep holding to drag.</string>
-    <string name="attachment_drag_hint">Drag attachment to another app</string>
-    <string name="attachment_drag_error">Could not prepare the attachment for dragging</string>
-    <string name="drag_out_error">Could not start dragging</string>
+    <string name="attachment_drag_preparing">הקובץ בהכנה. יש להמשיך להחזיק כדי לגרור.</string>
+    <string name="attachment_drag_hint">יש לגרור את הקובץ המצורף ליישום אחר</string>
+    <string name="attachment_drag_error">לא ניתן היה להכין את הקובץ המצורף לגרירה</string>
+    <string name="drag_out_error">לא ניתן היה להתחיל את הגרירה</string>
     <string name="client_certificate">תעודת לקוח</string>
     <string name="client_certificate_not_configured">לא הוגדר</string>
     <string name="client_certificate_add">הוספת תעודה</string>
@@ -3444,6 +3531,7 @@
     <string name="browser_extension_suggestions_shown">הצעות Keyguard מוצגות. יש ללחוץ על חץ למטה כדי לדפדף.</string>
     <string name="browser_extension_menu_available">המילוי האוטומטי של Keyguard זמין. יש ללחוץ על חץ למטה כדי לפתוח את התפריט.</string>
     <string name="browser_extension_menu_fill_totp">מילוי סיסמה חד־פעמית</string>
+    <string name="browser_extension_menu_no_totp">No matching one-time passwords</string>
     <!-- Browser extension: the popup button and the inline menu row that open the app's window with a new login for the page -->
     <string name="browser_extension_new_login">פרטי כניסה חדשים</string>
     <!-- Browser extension: marks the login filled last on the tab, listed first on the next step of a sign-in -->
@@ -3458,9 +3546,13 @@
     <!-- Browser extension options: the menu that the extension shows next to login and payment fields -->
     <string name="browser_extension_options_inline_menu_title">הצגת הסמל של Keyguard בשדות טופס</string>
     <string name="browser_extension_options_auto_menu_title">הצגת הצעות מילוי אוטומטי כשהמיקוד בשדה בטופס</string>
+    <string name="browser_extension_options_filter_menu_title">Filter suggestions as you type</string>
     <!-- Browser extension options: a sign-in that asks for the username on one page and for the password on the next -->
     <string name="browser_extension_options_password_step_title">מילוי שלב הסיסמה</string>
     <string name="browser_extension_options_password_step_text">לאחר מילוי שם משתמש בדף נפרד, ממלא את הסיסמה בדף הבא.</string>
+    <!-- Browser extension options: a sign-in that asks for an authenticator app code after the password -->
+    <string name="browser_extension_options_totp_step_title">Fill the one-time password step</string>
+    <string name="browser_extension_options_totp_step_text">Fills the authenticator code after your password. Some sites sign you in as soon as the code is filled.</string>
     <string name="browser_extension_options_submit_title">כניסה לאחר המילוי</string>
     <!-- Browser extension options: the save bar after a form submit; "data" because it will save more than logins -->
     <string name="browser_extension_options_save_title">הצעה לשמור נתונים</string>
@@ -3567,7 +3659,7 @@
     <string name="browser_extension_approval_totp_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> מבקש סיסמה חד־פעמית עבור <xliff:g id="site" example="https://example.com">%2$s</xliff:g>:</string>
     <string name="browser_extension_approval_remember_note">Keyguard זוכר את האישור הזה עבור הפריט והאתר האלה: <xliff:g id="duration" example="1 hour">%1$s</xliff:g>.</string>
     <string name="browser_extension_approval_always_ask_note">Keyguard שואל בכל פעם.</string>
-    <string name="browser_extension_approval_reprompt_note">This item asks for your master password every time.</string>
+    <string name="browser_extension_approval_reprompt_note">This item requires you to verify your identity every time.</string>
     <string name="browser_extension_approval_top_site_note">האתר מוטמע בדף של <xliff:g id="site" example="https://example.net">%1$s</xliff:g>.</string>
     <!-- Browser extension: the page that asks, when its host isn't the site that the prompt names -->
     <string name="browser_extension_approval_origin_note">הבקשה מגיעה מ־<xliff:g id="origin" example="https://login.example.com">%1$s</xliff:g>.</string>
@@ -3652,8 +3744,8 @@
     <string name="secret_scan_passphrase_message"><xliff:g id="path" example="~/.ssh/id_ed25519">%1$s</xliff:g> מוצפן. בטלו כדי לדלג על המפתח הזה.</string>
     <string name="secret_scan_passphrase_wrong_message">ביטוי הסיסמה של <xliff:g id="path" example="~/.ssh/id_ed25519">%1$s</xliff:g> שגוי. בטלו כדי לדלג על המפתח הזה.</string>
     <string name="auth_request_title">בקשת גישה</string>
-    <string name="auth_requests_title">Pending access requests</string>
-    <string name="auth_requests_empty_label">No pending requests</string>
+    <string name="auth_requests_title">בקשות גישה ממתינות</string>
+    <string name="auth_requests_empty_label">אין בקשות ממתינות</string>
     <string name="auth_request_device">מכשיר</string>
     <string name="auth_request_ip_address">כתובת IP</string>
     <string name="auth_request_requested">זמן הבקשה</string>

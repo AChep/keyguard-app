@@ -9,7 +9,7 @@
     <!-- On click brings Keyguard app to the front -->
     <string name="show_keyguard">Zobrazit Keyguard</string>
     <!-- On click closes the Keyguard app -->
-    <string name="quit_keyguard">Quit Keyguard</string>
+    <string name="quit_keyguard">Ukončit Keyguard</string>
     <string name="loading">Načítání…</string>
     <string name="select">Vybrat</string>
     <string name="open_action">Otevřít</string>
@@ -22,7 +22,7 @@
     <string name="server">Server</string>
     <string name="confirm">Potvrdit</string>
     <!-- Returns to the previous step -->
-    <string name="back">Back</string>
+    <string name="back">Zpět</string>
     <string name="change">Změnit</string>
     <string name="website">Web</string>
     <string name="phone">Telefon</string>
@@ -72,10 +72,10 @@
     <string name="file_status_downloading_failed">Stahování selhalo</string>
     <string name="file_status_download_failed_auto_resuming">Stahování selhalo, automaticky se obnovuje</string>
     <string name="file_status_downloaded">Staženo</string>
-    <string name="file_status_available_offline">Available offline</string>
-    <string name="file_status_saving_offline">Saving for offline use</string>
-    <string name="file_status_saving_offline_failed">Couldn't save for offline use</string>
-    <string name="file_status_waiting_for_unmetered_network">Waiting for an unmetered network</string>
+    <string name="file_status_available_offline">Dostupné offline</string>
+    <string name="file_status_saving_offline">Ukládání pro offline použití</string>
+    <string name="file_status_saving_offline_failed">Nepodařilo se uložit pro offline použití</string>
+    <string name="file_status_waiting_for_unmetered_network">Čekání na neměřenou síť</string>
     <string name="email">E-mail</string>
     <string name="email_verified">Ověřeno</string>
     <string name="email_not_verified">Neověřeno</string>
@@ -120,7 +120,7 @@
     <string name="bank_account_name_on_account">Jméno majitele účtu</string>
     <string name="bank_account_type">Typ účtu</string>
     <string name="bank_account_number">Číslo účtu</string>
-    <!-- The number that identifies a bank, such as the ABA routing number in the US -->
+    <!-- Use the local domestic bank code, such as sort code in the UK. Branch number has a separate field. -->
     <string name="bank_account_routing_number">Kód banky</string>
     <string name="bank_account_branch_number">Číslo pobočky</string>
     <!-- Personal identification number of a bank account -->
@@ -131,7 +131,7 @@
     <string name="bank_account_iban">IBAN</string>
     <!-- The phone number to contact the bank -->
     <string name="bank_account_phone">Telefon banky</string>
-    <!-- A type of a bank account -->
+    <!-- Use the local term for an everyday payment account, such as current account in the UK. -->
     <string name="bank_account_type_checking">Běžný účet</string>
     <!-- A type of a bank account -->
     <string name="bank_account_type_savings">Spořicí účet</string>
@@ -177,9 +177,10 @@
     <string name="visible">Viditelné</string>
     <!-- Shows up instead of a value if a value is an empty text -->
     <string name="empty_value">Prázdné</string>
-    <!-- Social Security Number -->
+    <!-- Personal ID number. Use the local name, such as BSN in the Netherlands or CPR-nummer in Denmark. -->
     <string name="ssn">Rodné číslo</string>
     <string name="city">Město</string>
+    <!-- Use the local address term for a state, province, county or region. -->
     <string name="state">Kraj</string>
     <string name="info">Informace</string>
     <string name="info_dialog_empty_text">Žádné další informace</string>
@@ -209,9 +210,9 @@
     <string name="item_incomplete_title">Neúplné údaje</string>
     <string name="item_incomplete_text">Této položce chybí některé důležité informace.</string>
     <string name="item_content_missing_text">Server odeslal tuto položku bez obsahu. Keyguard ponechává kopii, kterou má.</string>
-    <string name="item_totp_unsupported_title">Unsupported one-time password</string>
-    <string name="item_totp_unsupported_text">Keyguard can't generate codes from this one-time password. The value is kept as is.</string>
-    <string name="item_totp_unsupported_badge">Unsupported</string>
+    <string name="item_totp_unsupported_title">Nepodporované jednorázové heslo</string>
+    <string name="item_totp_unsupported_text">Keyguard z tohoto jednorázového hesla nedokáže generovat kódy. Hodnota se ponechá beze změny.</string>
+    <string name="item_totp_unsupported_badge">Nepodporované</string>
     <string name="item">Položka</string>
     <string name="items">Položky</string>
     <string name="items_n"><xliff:g id="size" example="15">%1$s</xliff:g> položek</string>
@@ -283,8 +284,8 @@
     <string name="select_linked_type">Vybrat typ</string>
     <string name="select_file">Vybrat soubor</string>
     <string name="additem_attachments_drop_here">Přetažením souboru sem jej přidáte jako přílohu</string>
-    <string name="file_drop_single_file_only">Drop one file at a time</string>
-    <string name="file_drop_here">Drop a file here</string>
+    <string name="file_drop_single_file_only">Přetáhněte jen jeden soubor</string>
+    <string name="file_drop_here">Přetáhněte sem soubor</string>
     <string name="addsend_drop_file_to_replace">Přetažením souboru nahradíte vybraný soubor</string>
     <string name="autofill">Automatické vyplňování</string>
     <string name="autofill_and_save_uri">Automaticky vyplnit a uložit informace o aplikaci nebo webu</string>
@@ -314,15 +315,15 @@
     <string name="passkey_discoverable">Zjistitelný</string>
     <string name="passkey_user_username">Uživatelské jméno</string>
     <string name="passkey_user_display_name">Zobrazované jméno</string>
-    <string name="passkey_unknown_username">Unknown username</string>
+    <string name="passkey_unknown_username">Neznámé uživatelské jméno</string>
     <string name="ignored_alerts">Ignorovaná upozornění</string>
-    <string name="api_key">API klíč</string>
+    <string name="api_key">Klíč API</string>
     <string name="api_token">API token</string>
     <string name="zone_id">ID zóny</string>
     <string name="destination_email">Cílový e-mail</string>
     <string name="domain">Doména</string>
     <string name="add_to_home_screen">Přidat na plochu</string>
-    <string name="favorite">Favorite</string>
+    <string name="favorite">Oblíbené</string>
     <string name="edit">Upravit</string>
     <string name="delete">Odstranit</string>
     <string name="remove">Odebrat</string>
@@ -340,7 +341,7 @@
     <string name="passkey_available">Dostupný přístupový klíč</string>
     <string name="passkey_credential_load_failed_title">Nepodařilo se načíst přístupový klíč</string>
     <string name="passkey_credential_id_label">ID přihlašovacího údaje</string>
-    <string name="passkey_approval_sign_in_message">Sign in to <xliff:g id="site" example="example.com">%1$s</xliff:g> with a passkey:</string>
+    <string name="passkey_approval_sign_in_message">Přihlaste se k <xliff:g id="site" example="example.com">%1$s</xliff:g> pomocí přístupového klíče:</string>
     <string name="twofa_available">K dispozici dvoufaktorové ověření</string>
     <string name="custom">Vlastní</string>
     <string name="grant_permission">Udělit oprávnění</string>
@@ -374,7 +375,7 @@
     <string name="encryption_hash">Hash</string>
     <string name="encryption_salt">Salt</string>
     <!-- A key that encrypts another key, such as the key of the vault -->
-    <string name="encryption_key_encryption_key">Key-encryption key</string>
+    <string name="encryption_key_encryption_key">Klíč pro šifrování klíče</string>
     <string name="encryption_algorithm_256bit_aes">256-bitové AES</string>
     <string name="encryption_random_bits_data">Náhodných <xliff:g id="length" example="64">%1$d</xliff:g> bitů dat</string>
     <string name="none">Žádný</string>
@@ -390,10 +391,10 @@
     <string name="hide_secure_note">Skrýt zabezpečenou poznámku</string>
     <string name="master_password_hint">Nápověda k master heslu</string>
     <string name="public_key">Veřejný klíč</string>
-    <string name="private_key">Privátní klíč</string>
+    <string name="private_key">Soukromý klíč</string>
     <string name="fingerprint">Otisk prstu</string>
     <string name="key_type">Typ klíče</string>
-    <string name="key_pair">Klíčový pár</string>
+    <string name="key_pair">Pár klíčů</string>
     <string name="key_id">ID klíče</string>
     <string name="keygrip">Keygrip</string>
     <string name="algorithm">Algoritmus</string>
@@ -405,23 +406,23 @@
     <string name="key_gpg_value_placeholder">Vypadá to tu prázdně. Vygenerujte si klíč GPG a můžete začít!</string>
     <string name="fingerprint_phrase">Fráze otisku prstu</string>
     <string name="fingerprint_phrase_help_title">Co je to otisk prstu?</string>
-    <string name="filter_auth_reprompt_items">Opakovaná výzva k ověření</string>
+    <string name="filter_auth_reprompt_items">Opětovné ověření</string>
     <string name="filter_pending_items">Nevyřízené</string>
     <string name="filter_failed_items">Chyba</string>
-    <string name="storage_title">Storage</string>
-    <string name="account_storage_personal">Personal files</string>
-    <string name="account_storage_unique">Unique files</string>
-    <string name="account_storage_kdbx">KDBX file</string>
-    <string name="account_storage_at_sync">Size at last sync</string>
-    <string name="account_storage_organization">Organization files</string>
-    <string name="account_storage_sends">File Sends</string>
-    <string name="account_storage_largest">Largest files</string>
-    <string name="account_storage_unknown_size">Size unknown</string>
-    <string name="account_storage_minimum">At least <xliff:g id="size" example="10 MB">%1$s</xliff:g></string>
+    <string name="storage_title">Úložiště</string>
+    <string name="account_storage_personal">Osobní soubory</string>
+    <string name="account_storage_unique">Jedinečné soubory</string>
+    <string name="account_storage_kdbx">Soubor KDBX</string>
+    <string name="account_storage_at_sync">Velikost při poslední synchronizaci</string>
+    <string name="account_storage_organization">Soubory organizace</string>
+    <string name="account_storage_sends">Odeslané soubory</string>
+    <string name="account_storage_largest">Největší soubory</string>
+    <string name="account_storage_unknown_size">Velikost neznámá</string>
+    <string name="account_storage_minimum">Minimálně <xliff:g id="size" example="10 MB">%1$s</xliff:g></string>
     <string name="account_storage_detail"><xliff:g id="first" example="Attachments">%1$s</xliff:g> · <xliff:g id="second" example="20">%2$s</xliff:g></string>
-    <string name="account_premium_organization">Through an organization</string>
-    <string name="account_premium_personal">Personal subscription</string>
-    <string name="account_created_date">Created on <xliff:g id="date" example="1 January 1970">%1$s</xliff:g></string>
+    <string name="account_premium_organization">Prostřednictvím organizace</string>
+    <string name="account_premium_personal">Osobní předplatné</string>
+    <string name="account_created_date">Vytvořeno <xliff:g id="date" example="1 January 1970">%1$s</xliff:g></string>
     <string name="bitwarden_premium">Bitwarden Premium</string>
     <string name="bitwarden_premium_required">Vyžaduje Bitwarden Premium</string>
     <string name="bitwarden_unofficial_server">Neoficiální server Bitwarden</string>
@@ -525,7 +526,7 @@
     <string name="ciphers_action_change_passwords_title">Změnit hesla</string>
     <string name="ciphers_action_view_password_history_title">Zobrazit historii hesel</string>
     <string name="ciphers_action_view_ssh_agent_history_title">Zobrazit historii agenta SSH</string>
-    <string name="ciphers_action_view_request_log_title">View request log</string>
+    <string name="ciphers_action_view_request_log_title">Zobrazit protokol požadavků</string>
     <string name="ciphers_action_upload_gpg_public_key_title">Nahrát veřejný klíč GPG</string>
     <string name="ciphers_action_upload_gpg_public_key_confirmation_title">Nahrát veřejný klíč na server klíčů?</string>
     <string name="ciphers_action_upload_gpg_public_key_confirmation_text">Keyguard odešle veřejný klíč GPG této položky ve formátu ASCII na nastavený server klíčů. Veřejný klíč může obsahovat otisky klíčů, ID uživatele, jako jsou jména a e-mailové adresy, podklíče, data a stav odvolání. Server klíčů může tyto veřejné údaje ukládat a dále šířit.</string>
@@ -570,7 +571,7 @@
     <string name="sends_action_disable_text">Deaktivovaný Send není přístupný z veřejné adresy URL</string>
     <string name="sends_action_disable_confirmation_title">Deaktivovat?</string>
     <string name="sends_action_disabled_note">Tento Send je deaktivován, nikdo k němu nemá přístup.</string>
-    <string name="sends_action_delete_title">Navždy odstranit</string>
+    <string name="sends_action_delete_title">Trvale smazat</string>
     <string name="sends_action_delete_confirmation_title">Odstranit navždy?</string>
     <string name="file_action_open_with_title">Otevřít pomocí…</string>
     <string name="file_action_preview_title">Náhled</string>
@@ -578,10 +579,10 @@
     <string name="file_action_open_in_file_manager_title">Otevřít správcem souborů</string>
     <string name="file_action_delete_local_title">Odstranit lokální soubor</string>
     <string name="file_action_delete_local_many_title">Odstranit lokální soubory</string>
-    <string name="file_action_make_available_offline_title">Make available offline</string>
-    <string name="file_action_remove_offline_copy_title">Remove offline copy</string>
+    <string name="file_action_make_available_offline_title">Zpřístupnit offline</string>
+    <string name="file_action_remove_offline_copy_title">Odebrat kopii offline</string>
     <string name="file_action_view_cipher_title">Zobrazit nadřazenou položku</string>
-    <string name="file_action_reveal_title">Odhalit</string>
+    <string name="file_action_reveal_title">Zobrazit</string>
     <string name="attachment_preview_error_unsupported_file">Náhled tohoto typu souboru nelze zobrazit.</string>
     <string name="attachment_preview_error_unsupported_platform">Náhled příloh není na této platformě podporován.</string>
     <string name="attachment_preview_error_size_limit">Tato příloha překračuje limit <xliff:g id="size_limit" example="8.0 MiB">%1$s</xliff:g> pro náhled.</string>
@@ -683,12 +684,14 @@
     <string name="field_linked_to_identity_address2"><xliff:g id="name" example="usernameField">%1$s</xliff:g> propojeno s adresním řádkem (2)</string>
     <string name="field_linked_to_identity_address3"><xliff:g id="name" example="usernameField">%1$s</xliff:g> propojeno s adresním řádkem (3)</string>
     <string name="field_linked_to_identity_city"><xliff:g id="name" example="usernameField">%1$s</xliff:g> propojeno s městem</string>
+    <!-- Match the local address label in state. -->
     <string name="field_linked_to_identity_state"><xliff:g id="name" example="usernameField">%1$s</xliff:g> propojeno s krajem</string>
     <string name="field_linked_to_identity_postalcode"><xliff:g id="name" example="usernameField">%1$s</xliff:g> propojeno s PSČ</string>
     <string name="field_linked_to_identity_country"><xliff:g id="name" example="usernameField">%1$s</xliff:g> propojeno se státem</string>
     <string name="field_linked_to_identity_company"><xliff:g id="name" example="usernameField">%1$s</xliff:g> propojeno s firmou</string>
     <string name="field_linked_to_identity_email"><xliff:g id="name" example="usernameField">%1$s</xliff:g> propojeno s e-mailem</string>
     <string name="field_linked_to_identity_phone"><xliff:g id="name" example="usernameField">%1$s</xliff:g> propojeno s telefonním číslem</string>
+    <!-- Match the local personal ID label in ssn. -->
     <string name="field_linked_to_identity_ssn"><xliff:g id="name" example="usernameField">%1$s</xliff:g> propojeno s rodným číslem</string>
     <string name="field_linked_to_identity_username"><xliff:g id="name" example="usernameField">%1$s</xliff:g> propojeno s uživatelským jménem</string>
     <string name="field_linked_to_identity_passportnumber"><xliff:g id="name" example="usernameField">%1$s</xliff:g> propojeno s číslem pasu</string>
@@ -729,10 +732,10 @@
     <string name="gpg_key_import_error_reconcile">Klíč GPG se nepodařilo bezpečně sloučit.</string>
     <string name="key_import_passphrase_hint">Zadejte heslovou frázi ke klíči <xliff:g id="protocol" example="SSH">%1$s</xliff:g></string>
     <string name="gpg_key_import_passphrase_dialog_message">Tento soukromý klíč <xliff:g id="format_label" example="OpenPGP">%1$s</xliff:g> je zašifrovaný. Keyguard jej po importu uloží bez heslové fráze ke klíči.</string>
-    <string name="gpg_key_import_component_passphrases_title">Enter subkey passphrases</string>
-    <string name="gpg_key_import_component_passphrases_dialog_message">These parts of the key use a different passphrase than the one you entered.</string>
-    <string name="gpg_key_import_component_primary_key">Primary key <xliff:g id="key_id" example="1A2B3C4D">%1$s</xliff:g></string>
-    <string name="gpg_key_import_component_passphrase_invalid">Invalid passphrase</string>
+    <string name="gpg_key_import_component_passphrases_title">Zadejte heslové fráze podklíčů</string>
+    <string name="gpg_key_import_component_passphrases_dialog_message">Tyto části klíče používají jinou heslovou frázi, než kterou jste zadali.</string>
+    <string name="gpg_key_import_component_primary_key">Primární klíč <xliff:g id="key_id" example="1A2B3C4D">%1$s</xliff:g></string>
+    <string name="gpg_key_import_component_passphrase_invalid">Neplatná heslová fráze</string>
     <string name="gpg_key_expiry_title">Platnost</string>
     <string name="gpg_key_expiry_never">Nikdy</string>
     <string name="gpg_key_expiry_same_as_primary">Stejná jako u primárního klíče (<xliff:g id="expiry" example="Jan 1, 2030">%1$s</xliff:g>)</string>
@@ -803,21 +806,21 @@
     <string name="ssh_certificate_problem_key_mismatch">Tento certifikát patří k jinému klíči.</string>
     <string name="ssh_certificate_problem_not_yet_valid">Tento certifikát platí od <xliff:g id="date" example="Jan 1, 2027">%1$s</xliff:g>.</string>
     <string name="ssh_certificate_problem_expired">Platnost tohoto certifikátu vypršela dne <xliff:g id="date" example="Jan 1, 2026">%1$s</xliff:g>.</string>
-    <string name="ssh_bookmark">SSH bookmark</string>
-    <string name="ssh_bookmarks">SSH bookmarks</string>
-    <string name="ssh_bookmark_invalid">Not a valid SSH bookmark</string>
+    <string name="ssh_bookmark">Záložka SSH</string>
+    <string name="ssh_bookmarks">Záložky SSH</string>
+    <string name="ssh_bookmark_invalid">Neplatná záložka SSH</string>
     <string name="ssh_bookmark_placeholder">ssh://user@host:port</string>
-    <string name="ssh_bookmark_copy_command">Copy SSH command</string>
-    <string name="ssh_bookmark_connect">Connect</string>
+    <string name="ssh_bookmark_copy_command">Kopírovat příkaz SSH</string>
+    <string name="ssh_bookmark_connect">Připojit</string>
     <string name="selection_n_selected">Vybráno <xliff:g id="size" example="15">%1$d</xliff:g></string>
     <string name="selection_clear_action">Zrušit výběr</string>
-    <string name="selection_deselect_action">Deselect</string>
+    <string name="selection_deselect_action">Odznačit</string>
     <string name="selection_select_all_action">Vybrat vše</string>
     <string name="selection_actions_title">Akce s výběrem</string>
     <string name="copy">Kopírovat</string>
     <string name="copy_value">Kopírovat hodnotu</string>
-    <string name="copy_all">Copy all</string>
-    <string name="copy_json">Copy JSON</string>
+    <string name="copy_all">Kopírovat vše</string>
+    <string name="copy_json">Kopírovat JSON</string>
     <string name="copy_url">Kopírovat URL</string>
     <string name="copy_uri">Kopírovat URI</string>
     <string name="copy_send">Kopírovat Send</string>
@@ -833,6 +836,7 @@
     <string name="copy_card_number">Kopírovat číslo karty</string>
     <string name="copy_cardholder_name">Kopírovat jméno držitele karty</string>
     <string name="copy_account_number">Kopírovat číslo účtu</string>
+    <!-- Match the local bank code label in bank_account_routing_number. -->
     <string name="copy_routing_number">Kopírovat kód banky</string>
     <string name="copy_iban">Kopírovat IBAN</string>
     <string name="copy_expiration_year">Kopírovat rok expirace</string>
@@ -869,7 +873,7 @@
     <string name="autofill_unlock_keyguard">Odemknout Keyguard</string>
     <string name="autofill_unlock_subtitle">Zadejte své hlavní heslo pro vyplnění vybraných přihlašovacích údajů.</string>
     <!-- Shown in the iOS AutoFill extension when the key derivation of the vault needs more memory than iOS gives the extension -->
-    <string name="autofill_unlock_password_out_of_memory">AutoFill does not have enough memory to unlock with the master password. Unlock with Face ID or Touch ID, or open Keyguard.</string>
+    <string name="autofill_unlock_password_out_of_memory">AutoFill does not have enough memory to unlock with your app password. Unlock with Face ID or Touch ID, or open Keyguard.</string>
     <string name="autofill_open_keyguard">Otevřít Keyguard</string>
     <!--
         Shows up as an entry in the system credential picker when the app
@@ -1162,9 +1166,9 @@
     <string name="emailrelay_base_env_note">Zadejte základní URL vaší hostované instalace.</string>
     <string name="emailrelay_addyio_recipient_id_label">ID příjemce (nepovinné)</string>
     <string name="emailrelay_addyio_recipient_id_note">ID ověřeného příjemce addy.io. Pokud chcete použít výchozího příjemce, ponechte pole prázdné.</string>
-    <string name="emailrelay_stalwart_api_key_note">Use an API key with only the authenticate and sysMaskedEmailCreate permissions.</string>
-    <string name="emailrelay_stalwart_domain_label">Domain (optional)</string>
-    <string name="emailrelay_stalwart_domain_note">Choose a domain where you have an address. Leave blank to use your account domain.</string>
+    <string name="emailrelay_stalwart_api_key_note">Použijte klíč API pouze s oprávněními authenticate a sysMaskedEmailCreate.</string>
+    <string name="emailrelay_stalwart_domain_label">Doména (volitelné)</string>
+    <string name="emailrelay_stalwart_domain_note">Vyberte doménu, na které máte adresu. Pokud pole necháte prázdné, použije se doména vašeho účtu.</string>
     <string name="emailrelay_add_action">Přidat e-mailové přesměrování</string>
     <string name="emailrelay_edit_action">Upravit e-mailové přesměrování</string>
     <string name="emailrelay_documentation_title">Dokumentace</string>
@@ -1178,17 +1182,17 @@
     <string name="wordlist_add_wordlist_title">Přidat seznam slov</string>
     <string name="wordlist_add_wordlist_via_file_title">Načíst ze souboru</string>
     <string name="wordlist_add_wordlist_via_url_title">Načíst z URL</string>
-    <string name="wordlist_drop_file_here">Drop a file to add a wordlist</string>
+    <string name="wordlist_drop_file_here">Přetáhněte soubor a vytvořte seznam slov</string>
     <string name="wordlist_empty_label">Žádné seznamy slov</string>
     <string name="wordlist_word_search_placeholder">Hledat slova</string>
     <string name="wordlist_rename_action">Přejmenovat seznam slov</string>
     <string name="wordlist_words_empty_label">Tento seznam slov je prázdný</string>
-    <string name="wordlist_word">Word</string>
-    <string name="wordlist_words">Words</string>
-    <string name="wordlist_add_words_title">Add words</string>
-    <string name="wordlist_add_words_description">One word per line. Lines that start with #, ;, - or / are skipped.</string>
-    <string name="wordlist_edit_word_title">Edit a word</string>
-    <string name="wordlist_delete_word_confirmation_title">Delete the word?</string>
+    <string name="wordlist_word">Slovo</string>
+    <string name="wordlist_words">Slova</string>
+    <string name="wordlist_add_words_title">Přidat slova</string>
+    <string name="wordlist_add_words_description">Jedno slovo na řádek. Řádky začínající znaky #, ;, - nebo / se přeskočí.</string>
+    <string name="wordlist_edit_word_title">Upravit slovo</string>
+    <string name="wordlist_delete_word_confirmation_title">Smazat slovo?</string>
     <string name="urloverride_header_title">Přepsání URL</string>
     <string name="urloverride_list_header_title">Přepsání URL</string>
     <string name="urloverride_list_section_title">Přepsání URL</string>
@@ -1206,10 +1210,10 @@
     <string name="urlblock_expose_title">Zpřístupnit data systému automatického vyplňování před odemčením trezoru</string>
     <string name="urlblock_expose_text">Pokud je tato možnost zapnutá, položka se ukládá mimo trezor, což umožní zcela skrýt návrhy automatického vyplňování i v případě, že je trezor uzamčen.</string>
     <!-- Blocked URIs: what a rule blocks -->
-    <string name="urlblock_scope_title">Block</string>
-    <string name="urlblock_scope_all">Autofill and saving</string>
+    <string name="urlblock_scope_title">Blokovat</string>
+    <string name="urlblock_scope_all">Automatické vyplňování a ukládání</string>
     <!-- Blocked URIs: the rule keeps autofill and only stops offers to save logins -->
-    <string name="urlblock_scope_save">Saving only</string>
+    <string name="urlblock_scope_save">Pouze ukládání</string>
     <string name="urlrule_global_label">Globální</string>
     <string name="urlrule_excluded_label">Vyloučeno</string>
     <string name="privilegedapps_header_title">Privilegované aplikace</string>
@@ -1226,7 +1230,7 @@
     <string name="setup_biometric_auth_confirm_title">Vytvořit trezor</string>
     <string name="setup_button_send_crash_reports">Posílat hlášení o pádech</string>
     <string name="setup_button_create_vault">Vytvořit trezor</string>
-    <string name="setup_kdf_invalid_text">The advanced settings are not valid.</string>
+    <string name="setup_kdf_invalid_text">Pokročilá nastavení nejsou platná.</string>
     <string name="setup_action_erase_data_title">Vymazat data aplikace</string>
     <string name="setup_action_erase_data_text">Zavřít aplikaci a vymazat všechna její lokální data</string>
     <string name="setup_erase_vault_confirmation_text">Tímto trvale odstraníte místní trezor na tomto zařízení. Tuto akci nelze vrátit zpět.</string>
@@ -1247,7 +1251,7 @@
     <string name="masterkdf_summary_memory"><xliff:g id="memory" example="64">%1$s</xliff:g> MiB</string>
     <!-- The key derivation of a vault created by an older version of the app -->
     <string name="masterkdf_summary_pbkdf2_legacy">PBKDF2 (starší formát)</string>
-    <string name="changekdf_changed_successfully">Key derivation changed</string>
+    <string name="changekdf_changed_successfully">Odvození klíče bylo změněno</string>
     <string name="unlock_header_text">Trezor je uzamčen. Zadejte vaše heslo aplikace pro pokračování.</string>
     <string name="unlock_button_unlock">Odemknout</string>
     <!-- A title of the system popup that asks a user to use his biometric to unlock a vault. -->
@@ -1285,6 +1289,86 @@
     <string name="syncstatus_action_review">Zkontrolovat</string>
     <string name="syncstatus_action_allow">Povolit</string>
     <string name="syncstatus_action_update">Aktualizovat</string>
+    <string name="entry_icon_choose">Choose icon</string>
+    <string name="entry_icon_choose_image">Choose image…</string>
+    <string name="entry_icon_images">Custom icons</string>
+    <string name="entry_icon_image">Custom icon %1$d</string>
+    <string name="entry_icon_invalid_image">Choose a PNG, JPEG or WebP image up to 8 MiB and 16 megapixels.</string>
+    <string name="entry_icon_conflict">Rename the existing keyguard.icon.png field before choosing a custom image.</string>
+    <string name="entry_icon_automatic">Automatic</string>
+    <string name="entry_icon_category_accounts">Accounts &amp; security</string>
+    <string name="entry_icon_category_internet">Internet &amp; communication</string>
+    <string name="entry_icon_category_devices">Devices &amp; software</string>
+    <string name="entry_icon_category_files">Files &amp; documents</string>
+    <string name="entry_icon_category_other">Other</string>
+    <string name="entry_icon_world">World</string>
+    <string name="entry_icon_warning">Warning</string>
+    <string name="entry_icon_network_server">Server</string>
+    <string name="entry_icon_marked_directory">Marked folder</string>
+    <string name="entry_icon_user_communication">Communication</string>
+    <string name="entry_icon_parts">Blocks</string>
+    <string name="entry_icon_notepad">Notepad</string>
+    <string name="entry_icon_world_socket">Network</string>
+    <string name="entry_icon_identity">Identity</string>
+    <string name="entry_icon_paper_ready">Address book</string>
+    <string name="entry_icon_digicam">Camera</string>
+    <string name="entry_icon_ircommunication">Wireless</string>
+    <string name="entry_icon_multi_keys">Keys</string>
+    <string name="entry_icon_energy">Energy</string>
+    <string name="entry_icon_scanner">Scanner</string>
+    <string name="entry_icon_world_star">Bookmark</string>
+    <string name="entry_icon_cdrom">Optical disc</string>
+    <string name="entry_icon_monitor">Monitor</string>
+    <string name="entry_icon_email">Email</string>
+    <string name="entry_icon_configuration">Configuration</string>
+    <string name="entry_icon_clipboard_ready">Clipboard</string>
+    <string name="entry_icon_paper_new">New document</string>
+    <string name="entry_icon_screen">Desktop</string>
+    <string name="entry_icon_energy_careful">High voltage</string>
+    <string name="entry_icon_email_box">Mailbox</string>
+    <string name="entry_icon_disk">Disk</string>
+    <string name="entry_icon_drive">Drive</string>
+    <string name="entry_icon_paper_q">Question</string>
+    <string name="entry_icon_terminal_encrypted">Encrypted terminal</string>
+    <string name="entry_icon_console">Terminal</string>
+    <string name="entry_icon_printer">Printer</string>
+    <string name="entry_icon_program_icons">Apps</string>
+    <string name="entry_icon_run">Run</string>
+    <string name="entry_icon_settings">Settings</string>
+    <string name="entry_icon_world_computer">Computer</string>
+    <string name="entry_icon_archive">Archive</string>
+    <string name="entry_icon_home_banking">Bank</string>
+    <string name="entry_icon_drive_windows">Windows</string>
+    <string name="entry_icon_clock">Clock</string>
+    <string name="entry_icon_email_search">Search mail</string>
+    <string name="entry_icon_paper_flag">Flag</string>
+    <string name="entry_icon_memory">Memory</string>
+    <string name="entry_icon_trash_bin">Trash</string>
+    <string name="entry_icon_note">Note</string>
+    <string name="entry_icon_expired">Expired</string>
+    <string name="entry_icon_info">Information</string>
+    <string name="entry_icon_package">Package</string>
+    <string name="entry_icon_folder">Folder</string>
+    <string name="entry_icon_folder_open">Open folder</string>
+    <string name="entry_icon_folder_package">Compressed folder</string>
+    <string name="entry_icon_lock_open">Unlocked</string>
+    <string name="entry_icon_paper_locked">Locked</string>
+    <string name="entry_icon_checked">Checked</string>
+    <string name="entry_icon_pen">Pen</string>
+    <string name="entry_icon_thumbnail">Picture</string>
+    <string name="entry_icon_book">Book</string>
+    <string name="entry_icon_list">List</string>
+    <string name="entry_icon_user_key">Account</string>
+    <string name="entry_icon_tool">Tool</string>
+    <string name="entry_icon_home">Home</string>
+    <string name="entry_icon_star">Star</string>
+    <string name="entry_icon_tux">Linux</string>
+    <string name="entry_icon_feather">Feather</string>
+    <string name="entry_icon_apple">Apple</string>
+    <string name="entry_icon_wiki">Wiki</string>
+    <string name="entry_icon_money">Money</string>
+    <string name="entry_icon_certificate">Certificate</string>
+    <string name="entry_icon_black_berry">BlackBerry</string>
     <string name="additem_header_new_title">Nová položka</string>
     <string name="additem_header_edit_title">Upravit položku</string>
     <string name="additem_header_merge_title">Spojit položky</string>
@@ -1338,7 +1422,7 @@
     <string name="addaccount_http_header_section">Hlavičky HTTP</string>
     <string name="addaccount_http_header_type">Hlavička HTTP</string>
     <string name="addaccount_http_header_note">Můžete přidat vlastní hlavičky HTTP, které budou odeslány s každým požadavkem na server.</string>
-    <string name="addaccount_http_header_key_label">Klíč</string>
+    <string name="addaccount_http_header_key_label">Název hlavičky</string>
     <string name="addaccount_http_header_value_label">Hodnota</string>
     <string name="addaccount_http_header_add_more_button">Přidat další</string>
     <string name="addaccount_base_env_server_url_label">URL serveru</string>
@@ -1399,7 +1483,7 @@
     <string name="yubikey_nfc_text">Vyžaduje podporu NFC.</string>
     <string name="yubikey_error_failed_to_read">Nepodařilo se přečíst YubiKey</string>
     <string name="yubikey_unlock_error_unsupported_title">Odemčení pomocí YubiKey není podporováno</string>
-    <string name="yubikey_unlock_error_unsupported_text">Tento YubiKey nebo typ připojení nepodporuje odemčení typu challenge-response.</string>
+    <string name="yubikey_unlock_error_unsupported_text">Tento YubiKey nebo typ připojení nepodporuje odemčení pomocí výzvy a odpovědi.</string>
     <string name="yubikey_unlock_error_failed_title">Použití YubiKey selhalo</string>
     <string name="yubikey_unlock_error_failed_text">Zkuste YubiKey znovu nebo odemkněte trezor svým heslem.</string>
     <string name="yubikey_slot_picker_title">Který slot YubiKey chcete použít?</string>
@@ -1443,7 +1527,7 @@
     <string name="cipher_type_card">Karta</string>
     <string name="cipher_type_identity">Identita</string>
     <string name="cipher_type_note">Poznámka</string>
-    <string name="cipher_type_ssh_key">SSH klíč</string>
+    <string name="cipher_type_ssh_key">Klíč SSH</string>
     <string name="cipher_type_gpg_key">Klíč GPG</string>
     <string name="cipher_type_bank_account">Bankovní účet</string>
     <string name="cipher_type_drivers_license">Řidičský průkaz</string>
@@ -1464,9 +1548,9 @@
     <string name="password_strength_fair_label">Slušné</string>
     <string name="password_strength_weak_label">Slabé</string>
     <!-- Shown next to a focused password field. -->
-    <string name="password_keyboard_hint_caps_lock">Caps Lock is on</string>
+    <string name="password_keyboard_hint_caps_lock">Caps Lock je zapnutý</string>
     <!-- Shown next to a focused password field, if the keyboard language is not English. -->
-    <string name="password_keyboard_hint_language">Keyboard language: <xliff:g id="language" example="RU">%1$s</xliff:g></string>
+    <string name="password_keyboard_hint_language">Jazyk klávesnice: <xliff:g id="language" example="RU">%1$s</xliff:g></string>
     <string name="passwords_very_strong_label">Velmi slabá hesla</string>
     <string name="passwords_strong_label">Silná hesla</string>
     <string name="passwords_good_label">Dobrá hesla</string>
@@ -1533,7 +1617,7 @@
     <string name="ssh_agent_setup_step_1_title">1. Zapněte SSH agenta v Keyguard</string>
     <string name="ssh_agent_setup_step_1_text">Otevřete nastavení zabezpečení a povolte SSH agenta.</string>
     <string name="ssh_agent_setup_step_2_title">2. Nakonfigurujte svého SSH klienta</string>
-    <string name="ssh_agent_setup_step_2_text">Namiřte svého SSH klienta na cestu socketu z aplikace Keyguard.</string>
+    <string name="ssh_agent_setup_step_2_text">Nastavte v klientu SSH cestu k soketu aplikace Keyguard.</string>
     <string name="ssh_agent_setup_linux_socket_fallback_note">Náhradní cesta: použijte tuto variantu, pokud ve vaší relaci není k dispozici XDG_RUNTIME_DIR.</string>
     <string name="ssh_agent_setup_option_env_tab">Prostředí</string>
     <string name="ssh_agent_setup_option_identityagent_tab">Konfigurace</string>
@@ -1575,7 +1659,7 @@
     <string name="agent_approval_path_label">Cesta</string>
     <string name="agent_history_empty_label">Žádná aktivita</string>
     <string name="agent_approval_time_left_label">Zbývající čas na rozhodnutí</string>
-    <string name="ssh_client_request">Požadavek SSH klienta</string>
+    <string name="ssh_client_request">Požadavek klienta SSH</string>
     <string name="connected_crypto_apps_title">Připojené aplikace</string>
     <string name="connected_crypto_apps_summary">Zkontrolujte aplikace registrované pro přístup ke GPG či SSH nebo jim odeberte přístup.</string>
     <string name="connected_crypto_apps_empty">Nejsou registrovány žádné aplikace</string>
@@ -1773,20 +1857,23 @@
     <string name="generator_gpg_key_email_title">E-mail</string>
     <string name="generator_gpg_key_modern_note">Vytvoří klíč OpenPGP s klíči Ed25519 pro podepisování a certifikaci a se šifrovacím podklíčem X25519.</string>
     <string name="generator_gpg_key_rsa_note">Vytvoří klíč OpenPGP s certifikačním klíčem RSA a samostatnými podklíči RSA pro podepisování a šifrování.</string>
-    <string name="generator_gpg_key_rfc9980_note">Creates a v6 OpenPGP key with <xliff:g id="signing_algorithm" example="ML-DSA-65+Ed25519">%1$s</xliff:g> signing/certification keys and an <xliff:g id="encryption_algorithm" example="ML-KEM-768+X25519">%2$s</xliff:g> encryption subkey (RFC 9980). Stays secure unless both the post-quantum and the classical algorithm are broken. GnuPG can't use it yet, and the GPG agent doesn't offer it.</string>
+    <string name="generator_gpg_key_rfc9980_note">Vytvoří klíč OpenPGP v6 s podpisovými a certifikačními klíči <xliff:g id="signing_algorithm" example="ML-DSA-65+Ed25519">%1$s</xliff:g> a šifrovacím podklíčem <xliff:g id="encryption_algorithm" example="ML-KEM-768+X25519">%2$s</xliff:g> (RFC 9980). Zůstane bezpečný, dokud nejsou prolomeny oba algoritmy, postkvantový i klasický. GnuPG ho zatím nepodporuje a agent GPG ho nenabízí.</string>
     <string name="gpg_key_version_title">Verze certifikátu</string>
     <string name="gpg_key_version_v4_note">Kompatibilní s GnuPG a staršími klienty OpenPGP.</string>
     <string name="gpg_key_version_v6_note">Používá RFC 9580. Vyžaduje klienta s podporou certifikátů v6.</string>
     <string name="generator_gpg_key_modern_text">Moderní struktura klíče OpenPGP</string>
-    <string name="generator_gpg_key_post_quantum_text">Post-quantum, needs a client that supports RFC 9980</string>
+    <string name="generator_gpg_key_post_quantum_text">Postkvantový, vyžaduje klienta s podporou RFC 9980</string>
     <string name="generator_key_length_title">Délka</string>
+    <string name="generator_key_curve_title">Curve</string>
     <string name="generator_key_length_item"><xliff:g id="length" example="1024">%1$s</xliff:g>-bitový</string>
     <string name="generator_key_rsa_note">Všichni SSH klienti podporují tento algoritmus. Pro RSA se doporučuje velikost klíče alespoň 2048 bitů; 4096 bitů je lepší. Je docela možné, že se algoritmus RSA stane prakticky prolomitelným.</string>
     <string name="generator_key_rsa_text">Kompatibilní se všemi SSH servery</string>
     <string name="generator_key_ed25519_note">Toto je ten nejrychlejší a nejmodernější standard. Podpora v SSH klientech zatím není univerzální.</string>
     <string name="generator_key_ed25519_text">Nejrychlejší a nejmodernější standard</string>
-    <string name="generator_key_mldsa44_ed25519_note">Combines post-quantum ML-DSA-44 with Ed25519. A signature stays secure unless both algorithms are broken. Both the client and the server must support it; OpenSSH needs version 10.6 or later.</string>
-    <string name="generator_key_mldsa44_ed25519_text">Post-quantum, needs OpenSSH 10.6 or later on both ends</string>
+    <string name="generator_key_mldsa44_ed25519_note">Kombinuje postkvantový ML-DSA-44 s Ed25519. Podpis zůstane bezpečný, dokud nejsou prolomeny oba algoritmy. Musí ho podporovat klient i server; OpenSSH vyžaduje verzi 10.6 nebo novější.</string>
+    <string name="generator_key_mldsa44_ed25519_text">Postkvantový, vyžaduje OpenSSH 10.6 nebo novější na obou stranách</string>
+    <string name="generator_key_ecdsa_note">Signs with a NIST elliptic curve. OpenSSH has supported it since 2011, and FIPS-mode systems accept it. A larger curve is stronger but slower; P-384 suits most uses.</string>
+    <string name="generator_key_ecdsa_text">NIST curves, works on FIPS-mode systems</string>
     <string name="generator_create_item_with_password_title">Vytvořit nové přihlášení s heslem</string>
     <string name="generator_create_item_with_username_title">Vytvořit nové přihlášení s uživatelským jménem</string>
     <string name="generator_create_item_with_ssh_key_title">Vytvořit novou položku s SSH klíčem</string>
@@ -1838,8 +1925,8 @@
     <string name="watchtower_item_unsecure_websites_text">Změňte adresy používající protokol HTTP tak, aby používaly protokol HTTPS, který používá nejpokročilejší dostupné šifrování.</string>
     <string name="watchtower_item_inactive_2fa_title">Neaktivní dvoufaktorové ověřování</string>
     <string name="watchtower_item_inactive_2fa_text">Weby, které mají dostupné dvoufaktorové ověřování, ale na kterých jste jej zatím nenastavili.</string>
-    <string name="watchtower_item_unusable_2fa_title">Unusable two-factor authentication</string>
-    <string name="watchtower_item_unusable_2fa_text">Items with a one-time password that Keyguard can't generate codes from.</string>
+    <string name="watchtower_item_unusable_2fa_title">Nepoužitelné dvoufaktorové ověření</string>
+    <string name="watchtower_item_unusable_2fa_text">Položky s jednorázovým heslem, ze kterého Keyguard nedokáže generovat kódy.</string>
     <string name="watchtower_item_inactive_passkey_title">Dostupné přístupové klíče</string>
     <string name="watchtower_item_inactive_passkey_text">Weby, které mají dostupné přístupové klíče, ale na kterých jste jej zatím nenastavili. Jsou jednodušší a bezpečnější než heslo.</string>
     <string name="watchtower_item_incomplete_items_title">Nekompletní položky</string>
@@ -1859,10 +1946,10 @@
     <string name="watchtower_item_compromised_accounts_title">Kompromitované účty</string>
     <string name="watchtower_item_compromised_accounts_text">Kontrola úniků dat podle uživatelského jména nebo e-mailové adresy.</string>
     <string name="watchtower_notification_new_alerts_title">Nové Watchtower výstrahy</string>
-    <string name="update_available_title">Update available</string>
+    <string name="update_available_title">Dostupná aktualizace</string>
     <!-- Describes a new release of the app: the text of the notification and of the "Update available" item at the top of Settings. The placeholder is the version, e.g. 3.8.2. -->
     <string name="update_available_version_text">Keyguard %1$s</string>
-    <string name="notification_app_update_channel_name">App updates</string>
+    <string name="notification_app_update_channel_name">Aktualizace aplikace</string>
     <string name="watchtower_alerts_header_title">Nová upozornění kontroly</string>
     <string name="watchtower_alerts_new_title">Nová upozornění</string>
     <string name="watchtower_alerts_empty_title">Žádná nová upozornění</string>
@@ -1879,12 +1966,12 @@
     <string name="exportaccount_header_title">Export položek</string>
     <string name="exportaccount_password_label">Heslo archivu</string>
     <string name="exportaccount_format_note">Exportovat trezor jako šifrovaný ZIP archiv.</string>
-    <string name="exportaccount_bitwarden_compatibility">Bitwarden compatibility</string>
-    <string name="exportaccount_bitwarden_compatibility_note">Improves compatibility with Bitwarden imports. Some data may be changed or lost in the export.</string>
+    <string name="exportaccount_bitwarden_compatibility">Kompatibilita s Bitwardenem</string>
+    <string name="exportaccount_bitwarden_compatibility_note">Zlepšuje kompatibilitu s importem do Bitwardenu. Při exportu se mohou některá data změnit nebo ztratit.</string>
     <string name="exportaccount_format_title">Formát</string>
     <string name="exportaccount_format_zip">Archiv ZIP</string>
-    <string name="exportaccount_format_zip_age">ZIP archive + age</string>
-    <string name="exportaccount_format_zip_age_note">Export vault as a ZIP archive encrypted with age. Import it into Keyguard, or decrypt it with age and extract the ZIP.</string>
+    <string name="exportaccount_format_zip_age">Archiv ZIP + age</string>
+    <string name="exportaccount_format_zip_age_note">Exportovat trezor jako archiv ZIP šifrovaný pomocí age. Importujte ho do Keyguardu nebo ho dešifrujte pomocí age a rozbalte ZIP.</string>
     <string name="exportaccount_format_kdbx">Databáze KeePass (KDBX)</string>
     <string name="exportaccount_kdbx_password_label">Heslo databáze</string>
     <string name="exportaccount_format_kdbx_note">Exportovat trezor jako databázi KeePass. Složky se převedou na skupiny. Organizace a kolekce se neexportují.</string>
@@ -1919,8 +2006,8 @@
     <string name="credential_exchange_export_credential_note">Poznámka</string>
     <string name="credential_exchange_export_credential_fields">Vlastní pole</string>
     <string name="credential_exchange_export_credential_ssh_key">Klíč SSH</string>
-    <string name="credential_exchange_export_credential_gpg_key">GPG key</string>
-    <string name="credential_exchange_export_credential_environment">Environment</string>
+    <string name="credential_exchange_export_credential_gpg_key">Klíč GPG</string>
+    <string name="credential_exchange_export_credential_environment">Prostředí</string>
     <string name="credential_exchange_export_export_button">Přenést</string>
     <string name="credential_exchange_export_error_unknown">Při přípravě položek došlo k chybě.</string>
     <string name="credential_exchange_import_review_all_items_section">Všechny položky</string>
@@ -1940,7 +2027,7 @@
     <string name="credential_exchange_import_error_unknown">Při importu položek došlo k chybě.</string>
     <string name="import_error_save">Přihlašovací údaje se nepodařilo importovat.</string>
     <string name="import_success_title">Import dokončen</string>
-    <string name="untitled">Untitled</string>
+    <string name="untitled">Bez názvu</string>
     <string name="import_header_text">Přeneste položky z jiného správce hesel. Nic se neuloží, dokud položky nezkontrolujete a import nepotvrdíte.</string>
     <string name="import_source_device_section">Jiná aplikace v tomto zařízení</string>
     <string name="import_source_credential_exchange_title">Credential Exchange</string>
@@ -1960,14 +2047,14 @@
     <string name="import_source_backup_section">Záloha Keyguard</string>
     <string name="import_key_file_password_text">Databáze <xliff:g id="format" example="KeePass">%1$s</xliff:g> je zamčená. Zadejte její heslo, vyberte soubor s klíčem, nebo použijte obojí.</string>
     <string name="import_error_wrong_password_or_key_file">Nesprávné heslo nebo soubor s klíčem</string>
-    <string name="import_backup_password_text">The backup is encrypted. Enter the backup password.</string>
-    <string name="import_backup_snapshots_text">Choose the snapshot to import.</string>
-    <string name="import_backup_empty_label">The snapshot has no items that can be imported.</string>
-    <string name="import_backup_error_not_found">This location has no Keyguard backup.</string>
-    <string name="import_backup_error_access_denied">The location rejected the credentials or denied access.</string>
-    <string name="import_backup_error_unreachable">The location couldn't be reached.</string>
-    <string name="import_backup_error_unreadable">The backup couldn't be read. It may be damaged, or made by a newer version of Keyguard.</string>
-    <string name="import_backup_error_empty">The backup has no snapshots.</string>
+    <string name="import_backup_password_text">Záloha je zašifrovaná. Zadejte heslo zálohy.</string>
+    <string name="import_backup_snapshots_text">Vyberte snímek, který chcete importovat.</string>
+    <string name="import_backup_empty_label">Snímek neobsahuje žádné položky, které lze importovat.</string>
+    <string name="import_backup_error_not_found">V tomto umístění není žádná záloha Keyguard.</string>
+    <string name="import_backup_error_access_denied">Umístění odmítlo přihlašovací údaje nebo odepřelo přístup.</string>
+    <string name="import_backup_error_unreachable">K umístění se nepodařilo připojit.</string>
+    <string name="import_backup_error_unreadable">Zálohu se nepodařilo přečíst. Může být poškozená nebo vytvořená novější verzí Keyguard.</string>
+    <string name="import_backup_error_empty">Záloha neobsahuje žádné snímky.</string>
     <string name="import_source_authenticator_section">Ověřovací aplikace</string>
     <string name="import_source_google_authenticator_text">Naskenujte kódy QR z exportu.</string>
     <string name="otp_migration_header_text">V aplikaci <xliff:g id="app" example="Google Authenticator">%1$s</xliff:g> exportujte své účty a naskenujte každý zobrazený QR kód. Nic se neuloží, dokud neprovedete import.</string>
@@ -2017,12 +2104,12 @@
     <string name="settingssearch_backup_location_keywords">cíl umístění složka server WebDAV S3 bucket</string>
     <string name="settingssearch_backup_password_keywords">šifrování heslo nastavení nastaveno</string>
     <string name="settingssearch_build_ref_keywords">revize commit zdroj sestavení reference</string>
-    <string name="settingssearch_app_update_level_keywords">update release new version notification</string>
-    <string name="settingssearch_app_update_delay_keywords">update release new version delay</string>
+    <string name="settingssearch_app_update_level_keywords">aktualizace vydání nová verze oznámení</string>
+    <string name="settingssearch_app_update_delay_keywords">aktualizace vydání nová verze zpoždění</string>
     <string name="settingssearch_license_keywords">licence oprávnění licenční token</string>
     <string name="settingssearch_search_placeholder">Nastavení vyhledávání</string>
     <string name="settings_appearance_header_title">Vzhled</string>
-    <string name="settings_behavior_header_title">Behavior</string>
+    <string name="settings_behavior_header_title">Chování</string>
     <string name="settings_autofill_header_title">Automatické vyplňování</string>
     <string name="settings_dev_header_title">Vývoj</string>
     <string name="settings_experimental_header_title">Experimentální</string>
@@ -2058,7 +2145,7 @@
     <string name="menu_bar_search_hint">Začněte psát, vyhledejte přihlášení a zkopírujte jeho heslo.</string>
     <string name="menu_bar_search_no_matches_text">Dotazu „%s“ neodpovídají žádné výsledky.</string>
     <string name="menu_bar_generate_password_hint">Vygenerovat silné heslo a zkopírovat ho</string>
-    <string name="menu_bar_lock_action">Uzamknout</string>
+    <string name="menu_bar_lock_action">Zamknout</string>
     <string name="menu_bar_lock_vault_hint">Ihned uzamknout trezor</string>
     <string name="menu_bar_open_main_window_action">Otevřít hlavní okno</string>
     <string name="pref_item_accounts_title">Účty</string>
@@ -2098,7 +2185,7 @@
     <string name="backup_step_with_progress"><xliff:g id="step" example="Backing up attachments">%1$s</xliff:g> – <xliff:g id="progress" example="3 MB / 10 MB">%2$s</xliff:g></string>
     <string name="backup_step_preparing">Příprava zálohy</string>
     <string name="backup_step_opening_repository">Otevírání úložiště záloh</string>
-    <string name="backup_step_upgrading_encryption">Upgrading encryption</string>
+    <string name="backup_step_upgrading_encryption">Aktualizace šifrování</string>
     <string name="backup_step_exporting_vault">Export dat trezoru</string>
     <string name="backup_step_scanning_attachments">Prohledávání příloh</string>
     <string name="backup_step_backing_up_attachments">Zálohování příloh</string>
@@ -2192,10 +2279,10 @@
     <string name="pref_item_app_build_ref_title">Referenční sestavení aplikace</string>
     <string name="pref_item_app_changelog_title">Seznam změn v aplikaci</string>
     <string name="pref_item_app_update_level_title">Upozorňovat na aktualizace</string>
-    <string name="app_update_level_off">Off</string>
-    <string name="app_update_level_major">Major releases</string>
-    <string name="app_update_level_minor">Major and minor releases</string>
-    <string name="app_update_level_all">All releases</string>
+    <string name="app_update_level_off">Vypnuto</string>
+    <string name="app_update_level_major">Hlavní vydání</string>
+    <string name="app_update_level_minor">Hlavní a vedlejší vydání</string>
+    <string name="app_update_level_all">Všechna vydání</string>
     <!-- A title of the setting: how long a new release must be public before the app tells the user about it. -->
     <string name="pref_item_app_update_delay_title">Prodleva po vydání</string>
     <string name="pref_item_app_update_delay_immediately_text">Okamžitě</string>
@@ -2320,7 +2407,7 @@
     <string name="pref_item_network_proxy_host_label">Hostitel</string>
     <string name="pref_item_network_proxy_port_label">Port</string>
     <!-- The page of a two-factor method can not use the network proxy, for example a SOCKS5 proxy with a password. -->
-    <string name="network_proxy_webview_unsupported">This page can't load through the network proxy. Change the proxy in Settings &gt; Other, or use another method.</string>
+    <string name="network_proxy_webview_unsupported">Tuto stránku nelze načíst přes síťový proxy server. Změňte proxy server v Nastavení &gt; Ostatní nebo použijte jiný způsob.</string>
     <string name="pref_item_autotype_speed_title">Rychlost automatického zadávání</string>
     <string name="pref_item_autotype_speed_fast">Rychle</string>
     <string name="pref_item_autotype_speed_normal">Normálně</string>
@@ -2374,7 +2461,7 @@
     <string name="pref_item_agent_filters_summary_active">Filtry jsou aktivní</string>
     <string name="pref_item_agent_history_title">Protokol žádostí</string>
     <string name="pref_item_generator_history_retention_title">Smazat historii generátoru po</string>
-    <string name="settingssearch_history_retention_keywords">retention cleanup</string>
+    <string name="settingssearch_history_retention_keywords">uchovávání čištění</string>
     <string name="pref_item_agent_history_retention_title">Smazat protokoly požadavků po</string>
     <string name="pref_item_agent_history_retention_note">Platí pro protokoly požadavků agenta SSH, agenta GPG a příkazového řádku.</string>
     <string name="pref_item_ssh_agent_enable_title">Zapnout SSH agenta</string>
@@ -2594,8 +2681,8 @@
     <string name="datasafety_local_settings_note">Uživatelská nastavení jsou šifrována pomocí klíče specifického pro zařízení.</string>
     <string name="datasafety_local_settings_no_app_encryption_note">Uživatelská nastavení se ukládají místně bez šifrování na úrovni aplikace.</string>
     <string name="datasafety_local_vault_section">Trezor</string>
-    <string name="datasafety_local_encryption_algorithm_intro_v2">The Vault is encrypted with a random Key. The App password protects that Key:</string>
-    <string name="datasafety_local_encryption_algorithm_outro_v2">The Salt and the Key, encrypted with the Key-encryption key, are then stored locally on a device. Unlocking derives the Key-encryption key again to decrypt the Key.</string>
+    <string name="datasafety_local_encryption_algorithm_intro_v2">Trezor je šifrován náhodným klíčem. Heslo aplikace tento klíč chrání:</string>
+    <string name="datasafety_local_encryption_algorithm_outro_v2">Salt a klíč zašifrovaný klíčem pro šifrování klíče se poté uloží místně v zařízení. Při odemknutí se klíč pro šifrování klíče odvodí znovu, aby se klíč dešifroval.</string>
     <string name="datasafety_local_unlocking_vault">Odemknutí trezoru znamená uložení správného klíče v operační paměti zařízení, čímž získáte schopnost zobrazit a upravovat obsah šifrovaného trezoru.</string>
     <string name="datasafety_local_stored_on_device_text">Místní data zahrnují stažené soubory, uživatelská nastavení a trezor uložený v tomto zařízení.</string>
     <string name="datasafety_local_kdf_versions_note">Odvození klíče (KDF) používá ve verzi 1 Argon2id a ve starší verzi 0 PBKDF2.</string>
@@ -2732,10 +2819,10 @@
     <string name="gpg_tools_operation_decrypt_text">Dešifrovat text nebo soubory pomocí uložených soukromých klíčů</string>
     <string name="gpg_tools_operation_sign_text">Podepsat text nebo soubory pomocí uloženého soukromého klíče</string>
     <string name="gpg_tools_operation_verify_text">Ověřit vložené nebo oddělené podpisy</string>
-    <string name="gpg_tools_drop_file_to_encrypt">Drop a file to encrypt it</string>
-    <string name="gpg_tools_drop_file_to_decrypt">Drop a file to decrypt it</string>
-    <string name="gpg_tools_drop_file_to_sign">Drop a file to sign it</string>
-    <string name="gpg_tools_drop_file_to_verify">Drop a file to verify it</string>
+    <string name="gpg_tools_drop_file_to_encrypt">Pusťte soubor pro šifrování</string>
+    <string name="gpg_tools_drop_file_to_decrypt">Pusťte soubor pro dešifrování</string>
+    <string name="gpg_tools_drop_file_to_sign">Pusťte soubor pro podepsání</string>
+    <string name="gpg_tools_drop_file_to_verify">Pusťte soubor pro ověření podpisu</string>
     <string name="gpg_tools_mode_cleartext">Čitelný text</string>
     <string name="gpg_tools_mode_inline">Vložený podpis</string>
     <string name="gpg_tools_mode_detached">Oddělený podpis</string>
@@ -3155,10 +3242,10 @@
     <string name="text_diff_removed_line">Odstraněný řádek</string>
     <string name="text_diff_original_line">Původní řádek <xliff:g id="number" example="12">%1$d</xliff:g></string>
     <string name="text_diff_new_line">Nový řádek <xliff:g id="number" example="12">%1$d</xliff:g></string>
-    <string name="attachment_drag_preparing">Preparing file. Keep holding to drag.</string>
-    <string name="attachment_drag_hint">Drag attachment to another app</string>
-    <string name="attachment_drag_error">Could not prepare the attachment for dragging</string>
-    <string name="drag_out_error">Could not start dragging</string>
+    <string name="attachment_drag_preparing">Připravuje se soubor. Pokračujte v držení a přetáhněte ho.</string>
+    <string name="attachment_drag_hint">Přetáhněte přílohu do jiné aplikace</string>
+    <string name="attachment_drag_error">Přílohu se nepodařilo připravit k přetažení</string>
+    <string name="drag_out_error">Přetahování se nepodařilo zahájit</string>
     <string name="client_certificate">Klientský certifikát</string>
     <string name="client_certificate_not_configured">Nenastaveno</string>
     <string name="client_certificate_add">Přidat certifikát</string>
@@ -3444,6 +3531,7 @@
     <string name="browser_extension_suggestions_shown">Návrhy Keyguardu jsou zobrazeny. Procházet je můžete šipkou dolů.</string>
     <string name="browser_extension_menu_available">Automatické vyplňování Keyguardu je k dispozici. Nabídku otevřete šipkou dolů.</string>
     <string name="browser_extension_menu_fill_totp">Vyplnit jednorázové heslo</string>
+    <string name="browser_extension_menu_no_totp">No matching one-time passwords</string>
     <!-- Browser extension: the popup button and the inline menu row that open the app's window with a new login for the page -->
     <string name="browser_extension_new_login">Nové přihlášení</string>
     <!-- Browser extension: marks the login filled last on the tab, listed first on the next step of a sign-in -->
@@ -3458,9 +3546,13 @@
     <!-- Browser extension options: the menu that the extension shows next to login and payment fields -->
     <string name="browser_extension_options_inline_menu_title">Zobrazit ikonu Keyguardu v polích formulářů</string>
     <string name="browser_extension_options_auto_menu_title">Zobrazit návrhy vyplnění, když je pole formuláře aktivní</string>
+    <string name="browser_extension_options_filter_menu_title">Filter suggestions as you type</string>
     <!-- Browser extension options: a sign-in that asks for the username on one page and for the password on the next -->
     <string name="browser_extension_options_password_step_title">Vyplnit krok s heslem</string>
     <string name="browser_extension_options_password_step_text">Pokud vyplníte uživatelské jméno na samostatné stránce, vyplní heslo na další.</string>
+    <!-- Browser extension options: a sign-in that asks for an authenticator app code after the password -->
+    <string name="browser_extension_options_totp_step_title">Fill the one-time password step</string>
+    <string name="browser_extension_options_totp_step_text">Fills the authenticator code after your password. Some sites sign you in as soon as the code is filled.</string>
     <string name="browser_extension_options_submit_title">Po vyplnění se přihlásit</string>
     <!-- Browser extension options: the save bar after a form submit; "data" because it will save more than logins -->
     <string name="browser_extension_options_save_title">Nabízet uložení dat</string>
@@ -3567,7 +3659,7 @@
     <string name="browser_extension_approval_totp_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> chce jednorázové heslo pro <xliff:g id="site" example="https://example.com">%2$s</xliff:g>:</string>
     <string name="browser_extension_approval_remember_note">Keyguard si toto schválení pamatuje pro tuto položku a web: <xliff:g id="duration" example="1 hour">%1$s</xliff:g>.</string>
     <string name="browser_extension_approval_always_ask_note">Keyguard se zeptá pokaždé.</string>
-    <string name="browser_extension_approval_reprompt_note">This item asks for your master password every time.</string>
+    <string name="browser_extension_approval_reprompt_note">This item requires you to verify your identity every time.</string>
     <string name="browser_extension_approval_top_site_note">Web je vložen do stránky <xliff:g id="site" example="https://example.net">%1$s</xliff:g>.</string>
     <!-- Browser extension: the page that asks, when its host isn't the site that the prompt names -->
     <string name="browser_extension_approval_origin_note">Žádost pochází z <xliff:g id="origin" example="https://login.example.com">%1$s</xliff:g>.</string>
@@ -3652,8 +3744,8 @@
     <string name="secret_scan_passphrase_message">Soubor <xliff:g id="path" example="~/.ssh/id_ed25519">%1$s</xliff:g> je šifrovaný. Zrušením tento klíč přeskočíte.</string>
     <string name="secret_scan_passphrase_wrong_message">Nesprávná heslová fráze pro <xliff:g id="path" example="~/.ssh/id_ed25519">%1$s</xliff:g>. Zrušením tento klíč přeskočíte.</string>
     <string name="auth_request_title">Žádost o přístup</string>
-    <string name="auth_requests_title">Pending access requests</string>
-    <string name="auth_requests_empty_label">No pending requests</string>
+    <string name="auth_requests_title">Čekající žádosti o přístup</string>
+    <string name="auth_requests_empty_label">Žádné čekající žádosti</string>
     <string name="auth_request_device">Zařízení</string>
     <string name="auth_request_ip_address">IP adresa</string>
     <string name="auth_request_requested">Čas žádosti</string>

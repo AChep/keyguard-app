@@ -9,7 +9,7 @@
     <!-- On click brings Keyguard app to the front -->
     <string name="show_keyguard">Näytä Keyguard</string>
     <!-- On click closes the Keyguard app -->
-    <string name="quit_keyguard">Quit Keyguard</string>
+    <string name="quit_keyguard">Lopeta Keyguard</string>
     <string name="loading">Ladataan…</string>
     <string name="select">Valitse</string>
     <string name="open_action">Avaa</string>
@@ -22,7 +22,7 @@
     <string name="server">Palvelin</string>
     <string name="confirm">Vahvista</string>
     <!-- Returns to the previous step -->
-    <string name="back">Back</string>
+    <string name="back">Takaisin</string>
     <string name="change">Vaihda</string>
     <string name="website">Verkkosivusto</string>
     <string name="phone">Puhelin</string>
@@ -72,10 +72,10 @@
     <string name="file_status_downloading_failed">Lataus epäonnistui</string>
     <string name="file_status_download_failed_auto_resuming">Lataus epäonnistui, jatkuu automaattisesti</string>
     <string name="file_status_downloaded">Ladattu</string>
-    <string name="file_status_available_offline">Available offline</string>
-    <string name="file_status_saving_offline">Saving for offline use</string>
-    <string name="file_status_saving_offline_failed">Couldn't save for offline use</string>
-    <string name="file_status_waiting_for_unmetered_network">Waiting for an unmetered network</string>
+    <string name="file_status_available_offline">Saatavilla offline-tilassa</string>
+    <string name="file_status_saving_offline">Tallennetaan offline-käyttöön</string>
+    <string name="file_status_saving_offline_failed">Offline-käyttöön tallennus epäonnistui</string>
+    <string name="file_status_waiting_for_unmetered_network">Odotetaan verkkoa ilman datarajaa</string>
     <string name="email">Sähköposti</string>
     <string name="email_verified">Vahvistettu</string>
     <string name="email_not_verified">Ei vahvistettu</string>
@@ -120,7 +120,7 @@
     <string name="bank_account_name_on_account">Tilinhaltijan nimi</string>
     <string name="bank_account_type">Tilin tyyppi</string>
     <string name="bank_account_number">Tilinumero</string>
-    <!-- The number that identifies a bank, such as the ABA routing number in the US -->
+    <!-- Use the local domestic bank code, such as sort code in the UK. Branch number has a separate field. -->
     <string name="bank_account_routing_number">Rahalaitostunnus</string>
     <string name="bank_account_branch_number">Konttorin numero</string>
     <!-- Personal identification number of a bank account -->
@@ -131,7 +131,7 @@
     <string name="bank_account_iban">IBAN</string>
     <!-- The phone number to contact the bank -->
     <string name="bank_account_phone">Pankin puhelinnumero</string>
-    <!-- A type of a bank account -->
+    <!-- Use the local term for an everyday payment account, such as current account in the UK. -->
     <string name="bank_account_type_checking">Käyttötili</string>
     <!-- A type of a bank account -->
     <string name="bank_account_type_savings">Säästötili</string>
@@ -177,9 +177,10 @@
     <string name="visible">Näkyvissä</string>
     <!-- Shows up instead of a value if a value is an empty text -->
     <string name="empty_value">Tyhjä</string>
-    <!-- Social Security Number -->
+    <!-- Personal ID number. Use the local name, such as BSN in the Netherlands or CPR-nummer in Denmark. -->
     <string name="ssn">Henkilötunnus</string>
     <string name="city">Kaupunki</string>
+    <!-- Use the local address term for a state, province, county or region. -->
     <string name="state">Osavaltio/maakunta</string>
     <string name="info">Tiedot</string>
     <string name="info_dialog_empty_text">Ei lisätietoja</string>
@@ -209,9 +210,9 @@
     <string name="item_incomplete_title">Puutteelliset tiedot</string>
     <string name="item_incomplete_text">Tästä kohteesta puuttuu tärkeitä tietoja.</string>
     <string name="item_content_missing_text">Palvelin lähetti tämän kohteen ilman sisältöä. Keyguard säilyttää sen kopion, joka sillä jo on.</string>
-    <string name="item_totp_unsupported_title">Unsupported one-time password</string>
-    <string name="item_totp_unsupported_text">Keyguard can't generate codes from this one-time password. The value is kept as is.</string>
-    <string name="item_totp_unsupported_badge">Unsupported</string>
+    <string name="item_totp_unsupported_title">Ei tuettu kertakäyttöinen salasana</string>
+    <string name="item_totp_unsupported_text">Keyguard ei voi luoda koodeja tästä kertakäyttöisestä salasanasta. Arvo säilytetään sellaisenaan.</string>
+    <string name="item_totp_unsupported_badge">Ei tuettu</string>
     <string name="item">Kohde</string>
     <string name="items">Kohteet</string>
     <string name="items_n">Kohteita: <xliff:g id="size" example="15">%1$s</xliff:g></string>
@@ -283,8 +284,8 @@
     <string name="select_linked_type">Valitse tyyppi</string>
     <string name="select_file">Valitse tiedosto</string>
     <string name="additem_attachments_drop_here">Pudota tiedosto tähän lisätäksesi sen liitteeksi</string>
-    <string name="file_drop_single_file_only">Drop one file at a time</string>
-    <string name="file_drop_here">Drop a file here</string>
+    <string name="file_drop_single_file_only">Pudota vain yksi tiedosto kerrallaan</string>
+    <string name="file_drop_here">Pudota tiedosto tähän</string>
     <string name="addsend_drop_file_to_replace">Pudota tiedosto korvataksesi valitun tiedoston</string>
     <string name="autofill">Automaattinen täyttö</string>
     <string name="autofill_and_save_uri">Täytä automaattisesti ja tallenna sovelluksen tai verkkosivuston tiedot</string>
@@ -314,7 +315,7 @@
     <string name="passkey_discoverable">Löydettävissä</string>
     <string name="passkey_user_username">Käyttäjätunnus</string>
     <string name="passkey_user_display_name">Näyttönimi</string>
-    <string name="passkey_unknown_username">Unknown username</string>
+    <string name="passkey_unknown_username">Tuntematon käyttäjätunnus</string>
     <string name="ignored_alerts">Ohitetut hälytykset</string>
     <string name="api_key">API-avain</string>
     <string name="api_token">API-tunnus</string>
@@ -322,7 +323,7 @@
     <string name="destination_email">Kohdesähköpostiosoite</string>
     <string name="domain">Verkkotunnus</string>
     <string name="add_to_home_screen">Lisää aloitusnäytölle</string>
-    <string name="favorite">Favorite</string>
+    <string name="favorite">Suosikki</string>
     <string name="edit">Muokkaa</string>
     <string name="delete">Poista</string>
     <string name="remove">Poista</string>
@@ -340,7 +341,7 @@
     <string name="passkey_available">Pääsyavain saatavilla</string>
     <string name="passkey_credential_load_failed_title">Pääsyavainta ei voitu ladata</string>
     <string name="passkey_credential_id_label">Tunnistetiedon tunniste</string>
-    <string name="passkey_approval_sign_in_message">Sign in to <xliff:g id="site" example="example.com">%1$s</xliff:g> with a passkey:</string>
+    <string name="passkey_approval_sign_in_message">Kirjaudu palveluun <xliff:g id="site" example="example.com">%1$s</xliff:g> pääsyavaimella:</string>
     <string name="twofa_available">Kaksivaiheinen todennus saatavilla</string>
     <string name="custom">Mukautettu</string>
     <string name="grant_permission">Myönnä käyttöoikeus</string>
@@ -374,7 +375,7 @@
     <string name="encryption_hash">Tiiviste</string>
     <string name="encryption_salt">Suola</string>
     <!-- A key that encrypts another key, such as the key of the vault -->
-    <string name="encryption_key_encryption_key">Key-encryption key</string>
+    <string name="encryption_key_encryption_key">Avaimen salausavain</string>
     <string name="encryption_algorithm_256bit_aes">256-bittinen AES</string>
     <string name="encryption_random_bits_data">Satunnaista dataa <xliff:g id="length" example="64">%1$d</xliff:g> bittiä</string>
     <string name="none">Ei mitään</string>
@@ -408,20 +409,20 @@
     <string name="filter_auth_reprompt_items">Uudelleentodennus</string>
     <string name="filter_pending_items">Odottaa</string>
     <string name="filter_failed_items">Epäonnistui</string>
-    <string name="storage_title">Storage</string>
-    <string name="account_storage_personal">Personal files</string>
-    <string name="account_storage_unique">Unique files</string>
-    <string name="account_storage_kdbx">KDBX file</string>
-    <string name="account_storage_at_sync">Size at last sync</string>
-    <string name="account_storage_organization">Organization files</string>
-    <string name="account_storage_sends">File Sends</string>
-    <string name="account_storage_largest">Largest files</string>
-    <string name="account_storage_unknown_size">Size unknown</string>
-    <string name="account_storage_minimum">At least <xliff:g id="size" example="10 MB">%1$s</xliff:g></string>
+    <string name="storage_title">Tallennustila</string>
+    <string name="account_storage_personal">Omat tiedostot</string>
+    <string name="account_storage_unique">Yksilölliset tiedostot</string>
+    <string name="account_storage_kdbx">KDBX-tiedosto</string>
+    <string name="account_storage_at_sync">Koko viimeisimmässä synkronoinnissa</string>
+    <string name="account_storage_organization">Organisaation tiedostot</string>
+    <string name="account_storage_sends">Send-jaot, joissa on tiedosto</string>
+    <string name="account_storage_largest">Suurimmat tiedostot</string>
+    <string name="account_storage_unknown_size">Koko tuntematon</string>
+    <string name="account_storage_minimum">Vähintään <xliff:g id="size" example="10 MB">%1$s</xliff:g></string>
     <string name="account_storage_detail"><xliff:g id="first" example="Attachments">%1$s</xliff:g> · <xliff:g id="second" example="20">%2$s</xliff:g></string>
-    <string name="account_premium_organization">Through an organization</string>
-    <string name="account_premium_personal">Personal subscription</string>
-    <string name="account_created_date">Created on <xliff:g id="date" example="1 January 1970">%1$s</xliff:g></string>
+    <string name="account_premium_organization">Organisaation kautta</string>
+    <string name="account_premium_personal">Henkilökohtainen tilaus</string>
+    <string name="account_created_date">Luotu <xliff:g id="date" example="1 January 1970">%1$s</xliff:g></string>
     <string name="bitwarden_premium">Bitwarden Premium</string>
     <string name="bitwarden_premium_required">Vaatii Bitwarden Premium -tilauksen</string>
     <string name="bitwarden_unofficial_server">Epävirallinen Bitwarden-palvelin</string>
@@ -525,7 +526,7 @@
     <string name="ciphers_action_change_passwords_title">Vaihda salasanat</string>
     <string name="ciphers_action_view_password_history_title">Näytä salasanahistoria</string>
     <string name="ciphers_action_view_ssh_agent_history_title">Näytä SSH-agentin historia</string>
-    <string name="ciphers_action_view_request_log_title">View request log</string>
+    <string name="ciphers_action_view_request_log_title">Näytä pyyntöloki</string>
     <string name="ciphers_action_upload_gpg_public_key_title">Lähetä julkinen GPG-avain</string>
     <string name="ciphers_action_upload_gpg_public_key_confirmation_title">Lähetetäänkö julkinen avain avainpalvelimelle?</string>
     <string name="ciphers_action_upload_gpg_public_key_confirmation_text">Keyguard lähettää tämän kohteen julkisen GPG-avaimen ASCII-armored-muodossa määrittämällesi avainpalvelimelle. Julkinen avain voi sisältää sormenjälkiä, käyttäjätunnisteita, kuten nimiä ja sähköpostiosoitteita, aliavaimia, päivämääriä ja mitätöintitilan. Avainpalvelin voi tallentaa ja jakaa edelleen näitä julkisia tietoja.</string>
@@ -578,10 +579,10 @@
     <string name="file_action_open_in_file_manager_title">Avaa tiedostonhallinnassa</string>
     <string name="file_action_delete_local_title">Poista paikallinen tiedosto</string>
     <string name="file_action_delete_local_many_title">Poista paikalliset tiedostot</string>
-    <string name="file_action_make_available_offline_title">Make available offline</string>
-    <string name="file_action_remove_offline_copy_title">Remove offline copy</string>
+    <string name="file_action_make_available_offline_title">Tee käytettäväksi offline-tilassa</string>
+    <string name="file_action_remove_offline_copy_title">Poista offline-kopio</string>
     <string name="file_action_view_cipher_title">Näytä kohde, johon tiedosto kuuluu</string>
-    <string name="file_action_reveal_title">Näytä tiedostonhallinnassa</string>
+    <string name="file_action_reveal_title">Näytä</string>
     <string name="attachment_preview_error_unsupported_file">Tätä tiedostotyyppiä ei voi esikatsella.</string>
     <string name="attachment_preview_error_unsupported_platform">Liitteiden esikatselua ei tueta tällä alustalla.</string>
     <string name="attachment_preview_error_size_limit">Liite on suurempi kuin esikatselun kokoraja <xliff:g id="size_limit" example="8.0 MiB">%1$s</xliff:g>.</string>
@@ -683,12 +684,14 @@
     <string name="field_linked_to_identity_address2"><xliff:g id="name" example="usernameField">%1$s</xliff:g> on linkitetty osoiteriviin (2)</string>
     <string name="field_linked_to_identity_address3"><xliff:g id="name" example="usernameField">%1$s</xliff:g> on linkitetty osoiteriviin (3)</string>
     <string name="field_linked_to_identity_city"><xliff:g id="name" example="usernameField">%1$s</xliff:g> on linkitetty kaupunkiin</string>
+    <!-- Match the local address label in state. -->
     <string name="field_linked_to_identity_state"><xliff:g id="name" example="usernameField">%1$s</xliff:g> on linkitetty osavaltioon/maakuntaan</string>
     <string name="field_linked_to_identity_postalcode"><xliff:g id="name" example="usernameField">%1$s</xliff:g> on linkitetty postinumeroon</string>
     <string name="field_linked_to_identity_country"><xliff:g id="name" example="usernameField">%1$s</xliff:g> on linkitetty maahan</string>
     <string name="field_linked_to_identity_company"><xliff:g id="name" example="usernameField">%1$s</xliff:g> on linkitetty yritykseen</string>
     <string name="field_linked_to_identity_email"><xliff:g id="name" example="usernameField">%1$s</xliff:g> on linkitetty sähköpostiin</string>
     <string name="field_linked_to_identity_phone"><xliff:g id="name" example="usernameField">%1$s</xliff:g> on linkitetty puhelinnumeroon</string>
+    <!-- Match the local personal ID label in ssn. -->
     <string name="field_linked_to_identity_ssn"><xliff:g id="name" example="usernameField">%1$s</xliff:g> on linkitetty henkilötunnukseen</string>
     <string name="field_linked_to_identity_username"><xliff:g id="name" example="usernameField">%1$s</xliff:g> on linkitetty käyttäjätunnukseen</string>
     <string name="field_linked_to_identity_passportnumber"><xliff:g id="name" example="usernameField">%1$s</xliff:g> on linkitetty passin numeroon</string>
@@ -717,22 +720,22 @@
     <string name="gpg_key_import_error_empty">GPG-avaintiedosto on tyhjä.</string>
     <string name="gpg_key_import_error_unsupported_format">GPG-avaimen muotoa ei tueta.</string>
     <string name="gpg_key_import_error_unsupported_platform">GPG-avainten tuontia ei tueta tällä alustalla.</string>
-    <string name="key_import_error_invalid_passphrase"><xliff:g id="protocol" example="SSH">%1$s</xliff:g>-avaimen tunnuslause on virheellinen.</string>
+    <string name="key_import_error_invalid_passphrase"><xliff:g id="protocol" example="SSH">%1$s</xliff:g>-avaimen salalause on virheellinen.</string>
     <string name="key_import_error_malformed_key"><xliff:g id="protocol" example="SSH">%1$s</xliff:g>-avaintiedosto on virheellisessä muodossa.</string>
     <string name="gpg_key_import_error_multiple_keys">Tiedosto sisältää useamman kuin yhden GPG-avaimen. Vie ja tuo avaimet yksi kerrallaan.</string>
-    <string name="key_import_error_passphrase_required">Tämän <xliff:g id="protocol" example="SSH">%1$s</xliff:g>-avaimen avaamiseen tarvitaan tunnuslause.</string>
+    <string name="key_import_error_passphrase_required">Tämän <xliff:g id="protocol" example="SSH">%1$s</xliff:g>-avaimen avaamiseen tarvitaan salalause.</string>
     <string name="gpg_key_import_error_key_changed">GPG-avain muuttui tuonnin aikana. Yritä tuoda se uudelleen.</string>
     <string name="gpg_key_import_error_mismatched_key">Tuotu avain ei vastaa tämän kohteen GPG-avainta.</string>
     <string name="gpg_key_import_error_existing_malformed">Tähän kohteeseen tallennettu GPG-avain on virheellinen, eikä sitä voida yhdistää.</string>
     <string name="gpg_key_import_error_secret_conflict">Tuodun yksityisen avaimen tiedot ovat ristiriidassa tähän kohteeseen tallennetun yksityisen avaimen kanssa.</string>
     <string name="gpg_key_import_error_resource_limit">GPG-avain on liian suuri tai monimutkainen tuotavaksi.</string>
     <string name="gpg_key_import_error_reconcile">GPG-avainta ei voitu yhdistää turvallisesti.</string>
-    <string name="key_import_passphrase_hint">Anna <xliff:g id="protocol" example="SSH">%1$s</xliff:g>-avaimen tunnuslause</string>
+    <string name="key_import_passphrase_hint">Anna <xliff:g id="protocol" example="SSH">%1$s</xliff:g>-avaimen salalause</string>
     <string name="gpg_key_import_passphrase_dialog_message">Tämä yksityinen <xliff:g id="format_label" example="OpenPGP">%1$s</xliff:g>-avain on salattu. Keyguard tallentaa sen tuonnin jälkeen ilman avaimen tunnuslausetta.</string>
-    <string name="gpg_key_import_component_passphrases_title">Enter subkey passphrases</string>
-    <string name="gpg_key_import_component_passphrases_dialog_message">These parts of the key use a different passphrase than the one you entered.</string>
-    <string name="gpg_key_import_component_primary_key">Primary key <xliff:g id="key_id" example="1A2B3C4D">%1$s</xliff:g></string>
-    <string name="gpg_key_import_component_passphrase_invalid">Invalid passphrase</string>
+    <string name="gpg_key_import_component_passphrases_title">Syötä aliavainten salalauseet</string>
+    <string name="gpg_key_import_component_passphrases_dialog_message">Näissä avaimen osissa on eri salalause kuin antamasi.</string>
+    <string name="gpg_key_import_component_primary_key">Pääavain <xliff:g id="key_id" example="1A2B3C4D">%1$s</xliff:g></string>
+    <string name="gpg_key_import_component_passphrase_invalid">Virheellinen salalause</string>
     <string name="gpg_key_expiry_title">Vanhenemisaika</string>
     <string name="gpg_key_expiry_never">Ei koskaan</string>
     <string name="gpg_key_expiry_same_as_primary">Sama kuin pääavaimella (<xliff:g id="expiry" example="Jan 1, 2030">%1$s</xliff:g>)</string>
@@ -786,13 +789,13 @@
     <string name="ssh_key_import_error_unsupported_format">Yksityisen SSH-avaimen muotoa ei tueta.</string>
     <string name="ssh_key_import_error_unsupported_algorithm">Vain RSA-, Ed25519- ja ML-DSA-44 + Ed25519 -tyyppisiä SSH-avaimia tuetaan.</string>
     <string name="key_import_error_read">Valittua tiedostoa ei voi lukea.</string>
-    <string name="key_import_passphrase_title">Tunnuslause</string>
+    <string name="key_import_passphrase_title">Salalause</string>
     <string name="ssh_key_import_passphrase_dialog_message">Tämä <xliff:g id="format_label" example="OpenSSH">%1$s</xliff:g>-avain on salattu.</string>
     <string name="ssh_certificate_import_success_title">SSH-varmenne tuotu</string>
     <!-- An OpenSSH certificate: a CA signature over an SSH public key -->
     <string name="ssh_certificate">Varmenne</string>
     <string name="ssh_certificate_note">Avaimen <xliff:g id="suffix" example="-cert.pub">%1$s</xliff:g>-tiedoston sisältö, jonka varmenteen myöntäjä on allekirjoittanut.</string>
-    <string name="ssh_certificate_principals">Sallitut tunnukset</string>
+    <string name="ssh_certificate_principals">Principal-nimet</string>
     <!-- The serial number of an SSH certificate -->
     <string name="ssh_certificate_serial">Sarjanumero</string>
     <string name="ssh_certificate_authority">Varmenteen myöntäjä</string>
@@ -803,21 +806,21 @@
     <string name="ssh_certificate_problem_key_mismatch">Tämä varmenne kuuluu toiselle avaimelle.</string>
     <string name="ssh_certificate_problem_not_yet_valid">Tämä varmenne on voimassa alkaen <xliff:g id="date" example="Jan 1, 2027">%1$s</xliff:g>.</string>
     <string name="ssh_certificate_problem_expired">Tämä varmenne vanheni <xliff:g id="date" example="Jan 1, 2026">%1$s</xliff:g>.</string>
-    <string name="ssh_bookmark">SSH bookmark</string>
-    <string name="ssh_bookmarks">SSH bookmarks</string>
-    <string name="ssh_bookmark_invalid">Not a valid SSH bookmark</string>
+    <string name="ssh_bookmark">SSH-kirjanmerkki</string>
+    <string name="ssh_bookmarks">SSH-kirjanmerkit</string>
+    <string name="ssh_bookmark_invalid">Virheellinen SSH-kirjanmerkki</string>
     <string name="ssh_bookmark_placeholder">ssh://user@host:port</string>
-    <string name="ssh_bookmark_copy_command">Copy SSH command</string>
-    <string name="ssh_bookmark_connect">Connect</string>
+    <string name="ssh_bookmark_copy_command">Kopioi SSH-komento</string>
+    <string name="ssh_bookmark_connect">Yhdistä</string>
     <string name="selection_n_selected"><xliff:g id="size" example="15">%1$d</xliff:g> valittu</string>
     <string name="selection_clear_action">Tyhjennä valinta</string>
-    <string name="selection_deselect_action">Deselect</string>
+    <string name="selection_deselect_action">Poista valinta</string>
     <string name="selection_select_all_action">Valitse kaikki</string>
     <string name="selection_actions_title">Valinnan toiminnot</string>
     <string name="copy">Kopioi</string>
     <string name="copy_value">Kopioi arvo</string>
-    <string name="copy_all">Copy all</string>
-    <string name="copy_json">Copy JSON</string>
+    <string name="copy_all">Kopioi kaikki</string>
+    <string name="copy_json">Kopioi JSON</string>
     <string name="copy_url">Kopioi URL-osoite</string>
     <string name="copy_uri">Kopioi URI</string>
     <string name="copy_send">Kopioi Send-jako</string>
@@ -833,6 +836,7 @@
     <string name="copy_card_number">Kopioi kortin numero</string>
     <string name="copy_cardholder_name">Kopioi kortinhaltijan nimi</string>
     <string name="copy_account_number">Kopioi tilinumero</string>
+    <!-- Match the local bank code label in bank_account_routing_number. -->
     <string name="copy_routing_number">Kopioi rahalaitostunnus</string>
     <string name="copy_iban">Kopioi IBAN</string>
     <string name="copy_expiration_year">Kopioi vanhenemisvuosi</string>
@@ -869,7 +873,7 @@
     <string name="autofill_unlock_keyguard">Avaa Keyguardin lukitus</string>
     <string name="autofill_unlock_subtitle">Syötä pääsalasanasi täyttääksesi valitut kirjautumistiedot.</string>
     <!-- Shown in the iOS AutoFill extension when the key derivation of the vault needs more memory than iOS gives the extension -->
-    <string name="autofill_unlock_password_out_of_memory">AutoFill does not have enough memory to unlock with the master password. Unlock with Face ID or Touch ID, or open Keyguard.</string>
+    <string name="autofill_unlock_password_out_of_memory">AutoFill does not have enough memory to unlock with your app password. Unlock with Face ID or Touch ID, or open Keyguard.</string>
     <string name="autofill_open_keyguard">Avaa Keyguard</string>
     <!--
         Shows up as an entry in the system credential picker when the app
@@ -1162,9 +1166,9 @@
     <string name="emailrelay_base_env_note">Määritä itse ylläpitämäsi asennuksen perus-URL-osoite.</string>
     <string name="emailrelay_addyio_recipient_id_label">Vastaanottajan tunnus (valinnainen)</string>
     <string name="emailrelay_addyio_recipient_id_note">Vahvistetun addy.io-vastaanottajan tunnus. Jätä tyhjäksi, jos haluat käyttää oletusvastaanottajaa.</string>
-    <string name="emailrelay_stalwart_api_key_note">Use an API key with only the authenticate and sysMaskedEmailCreate permissions.</string>
-    <string name="emailrelay_stalwart_domain_label">Domain (optional)</string>
-    <string name="emailrelay_stalwart_domain_note">Choose a domain where you have an address. Leave blank to use your account domain.</string>
+    <string name="emailrelay_stalwart_api_key_note">Käytä API-avainta, jolla on vain authenticate- ja sysMaskedEmailCreate-oikeudet.</string>
+    <string name="emailrelay_stalwart_domain_label">Verkkotunnus (valinnainen)</string>
+    <string name="emailrelay_stalwart_domain_note">Valitse verkkotunnus, jossa sinulla on osoite. Jätä tyhjäksi, jos haluat käyttää tilisi verkkotunnusta.</string>
     <string name="emailrelay_add_action">Lisää sähköpostin edelleenlähetyspalvelu</string>
     <string name="emailrelay_edit_action">Muokkaa sähköpostin edelleenlähetyspalvelua</string>
     <string name="emailrelay_documentation_title">Dokumentaatio</string>
@@ -1178,17 +1182,17 @@
     <string name="wordlist_add_wordlist_title">Lisää sanalista</string>
     <string name="wordlist_add_wordlist_via_file_title">Lataa tiedostosta</string>
     <string name="wordlist_add_wordlist_via_url_title">Lataa URL-osoitteesta</string>
-    <string name="wordlist_drop_file_here">Drop a file to add a wordlist</string>
+    <string name="wordlist_drop_file_here">Pudota tiedosto lisätäksesi sanalistan</string>
     <string name="wordlist_empty_label">Ei sanalistoja</string>
     <string name="wordlist_word_search_placeholder">Hae sanoja</string>
     <string name="wordlist_rename_action">Nimeä sanalista uudelleen</string>
     <string name="wordlist_words_empty_label">Tämä sanalista on tyhjä</string>
-    <string name="wordlist_word">Word</string>
-    <string name="wordlist_words">Words</string>
-    <string name="wordlist_add_words_title">Add words</string>
-    <string name="wordlist_add_words_description">One word per line. Lines that start with #, ;, - or / are skipped.</string>
-    <string name="wordlist_edit_word_title">Edit a word</string>
-    <string name="wordlist_delete_word_confirmation_title">Delete the word?</string>
+    <string name="wordlist_word">Sana</string>
+    <string name="wordlist_words">Sanat</string>
+    <string name="wordlist_add_words_title">Lisää sanoja</string>
+    <string name="wordlist_add_words_description">Yksi sana riville. Rivit, jotka alkavat merkillä #, ;, - tai /, ohitetaan.</string>
+    <string name="wordlist_edit_word_title">Muokkaa sanaa</string>
+    <string name="wordlist_delete_word_confirmation_title">Poistetaanko sana?</string>
     <string name="urloverride_header_title">URL-ohitus</string>
     <string name="urloverride_list_header_title">URL-ohitukset</string>
     <string name="urloverride_list_section_title">URL-ohitukset</string>
@@ -1206,10 +1210,10 @@
     <string name="urlblock_expose_title">Anna tiedot automaattisen täytön järjestelmän käyttöön ennen holvin lukituksen avaamista</string>
     <string name="urlblock_expose_text">Jos käytössä, kohde tallennetaan holvin ulkopuolelle. Näin automaattisen täytön ehdotukset voidaan piilottaa kokonaan, vaikka holvi olisi lukittu</string>
     <!-- Blocked URIs: what a rule blocks -->
-    <string name="urlblock_scope_title">Block</string>
-    <string name="urlblock_scope_all">Autofill and saving</string>
+    <string name="urlblock_scope_title">Esto</string>
+    <string name="urlblock_scope_all">Automaattinen täyttö ja tallennus</string>
     <!-- Blocked URIs: the rule keeps autofill and only stops offers to save logins -->
-    <string name="urlblock_scope_save">Saving only</string>
+    <string name="urlblock_scope_save">Vain tallennus</string>
     <string name="urlrule_global_label">Yleinen</string>
     <string name="urlrule_excluded_label">Poissuljettu</string>
     <string name="privilegedapps_header_title">Erityisoikeuden saaneet sovellukset</string>
@@ -1226,7 +1230,7 @@
     <string name="setup_biometric_auth_confirm_title">Luo holvi</string>
     <string name="setup_button_send_crash_reports">Lähetä kaatumisraportteja</string>
     <string name="setup_button_create_vault">Luo holvi</string>
-    <string name="setup_kdf_invalid_text">The advanced settings are not valid.</string>
+    <string name="setup_kdf_invalid_text">Lisäasetukset eivät ole kelvolliset.</string>
     <string name="setup_action_erase_data_title">Poista sovelluksen tiedot</string>
     <string name="setup_action_erase_data_text">Sulje sovellus ja poista kaikki sovelluksen paikalliset tiedot</string>
     <string name="setup_erase_vault_confirmation_text">Tämä poistaa tämän laitteen paikallisen holvin pysyvästi. Tätä ei voi kumota.</string>
@@ -1247,7 +1251,7 @@
     <string name="masterkdf_summary_memory"><xliff:g id="memory" example="64">%1$s</xliff:g> MiB</string>
     <!-- The key derivation of a vault created by an older version of the app -->
     <string name="masterkdf_summary_pbkdf2_legacy">PBKDF2 (vanha)</string>
-    <string name="changekdf_changed_successfully">Key derivation changed</string>
+    <string name="changekdf_changed_successfully">Avaimen johtaminen muutettu</string>
     <string name="unlock_header_text">Holvi on lukittu. Jatka antamalla sovelluksen salasana.</string>
     <string name="unlock_button_unlock">Avaa lukitus</string>
     <!-- A title of the system popup that asks a user to use his biometric to unlock a vault. -->
@@ -1285,6 +1289,86 @@
     <string name="syncstatus_action_review">Tarkista</string>
     <string name="syncstatus_action_allow">Salli</string>
     <string name="syncstatus_action_update">Päivitä</string>
+    <string name="entry_icon_choose">Choose icon</string>
+    <string name="entry_icon_choose_image">Choose image…</string>
+    <string name="entry_icon_images">Custom icons</string>
+    <string name="entry_icon_image">Custom icon %1$d</string>
+    <string name="entry_icon_invalid_image">Choose a PNG, JPEG or WebP image up to 8 MiB and 16 megapixels.</string>
+    <string name="entry_icon_conflict">Rename the existing keyguard.icon.png field before choosing a custom image.</string>
+    <string name="entry_icon_automatic">Automatic</string>
+    <string name="entry_icon_category_accounts">Accounts &amp; security</string>
+    <string name="entry_icon_category_internet">Internet &amp; communication</string>
+    <string name="entry_icon_category_devices">Devices &amp; software</string>
+    <string name="entry_icon_category_files">Files &amp; documents</string>
+    <string name="entry_icon_category_other">Other</string>
+    <string name="entry_icon_world">World</string>
+    <string name="entry_icon_warning">Warning</string>
+    <string name="entry_icon_network_server">Server</string>
+    <string name="entry_icon_marked_directory">Marked folder</string>
+    <string name="entry_icon_user_communication">Communication</string>
+    <string name="entry_icon_parts">Blocks</string>
+    <string name="entry_icon_notepad">Notepad</string>
+    <string name="entry_icon_world_socket">Network</string>
+    <string name="entry_icon_identity">Identity</string>
+    <string name="entry_icon_paper_ready">Address book</string>
+    <string name="entry_icon_digicam">Camera</string>
+    <string name="entry_icon_ircommunication">Wireless</string>
+    <string name="entry_icon_multi_keys">Keys</string>
+    <string name="entry_icon_energy">Energy</string>
+    <string name="entry_icon_scanner">Scanner</string>
+    <string name="entry_icon_world_star">Bookmark</string>
+    <string name="entry_icon_cdrom">Optical disc</string>
+    <string name="entry_icon_monitor">Monitor</string>
+    <string name="entry_icon_email">Email</string>
+    <string name="entry_icon_configuration">Configuration</string>
+    <string name="entry_icon_clipboard_ready">Clipboard</string>
+    <string name="entry_icon_paper_new">New document</string>
+    <string name="entry_icon_screen">Desktop</string>
+    <string name="entry_icon_energy_careful">High voltage</string>
+    <string name="entry_icon_email_box">Mailbox</string>
+    <string name="entry_icon_disk">Disk</string>
+    <string name="entry_icon_drive">Drive</string>
+    <string name="entry_icon_paper_q">Question</string>
+    <string name="entry_icon_terminal_encrypted">Encrypted terminal</string>
+    <string name="entry_icon_console">Terminal</string>
+    <string name="entry_icon_printer">Printer</string>
+    <string name="entry_icon_program_icons">Apps</string>
+    <string name="entry_icon_run">Run</string>
+    <string name="entry_icon_settings">Settings</string>
+    <string name="entry_icon_world_computer">Computer</string>
+    <string name="entry_icon_archive">Archive</string>
+    <string name="entry_icon_home_banking">Bank</string>
+    <string name="entry_icon_drive_windows">Windows</string>
+    <string name="entry_icon_clock">Clock</string>
+    <string name="entry_icon_email_search">Search mail</string>
+    <string name="entry_icon_paper_flag">Flag</string>
+    <string name="entry_icon_memory">Memory</string>
+    <string name="entry_icon_trash_bin">Trash</string>
+    <string name="entry_icon_note">Note</string>
+    <string name="entry_icon_expired">Expired</string>
+    <string name="entry_icon_info">Information</string>
+    <string name="entry_icon_package">Package</string>
+    <string name="entry_icon_folder">Folder</string>
+    <string name="entry_icon_folder_open">Open folder</string>
+    <string name="entry_icon_folder_package">Compressed folder</string>
+    <string name="entry_icon_lock_open">Unlocked</string>
+    <string name="entry_icon_paper_locked">Locked</string>
+    <string name="entry_icon_checked">Checked</string>
+    <string name="entry_icon_pen">Pen</string>
+    <string name="entry_icon_thumbnail">Picture</string>
+    <string name="entry_icon_book">Book</string>
+    <string name="entry_icon_list">List</string>
+    <string name="entry_icon_user_key">Account</string>
+    <string name="entry_icon_tool">Tool</string>
+    <string name="entry_icon_home">Home</string>
+    <string name="entry_icon_star">Star</string>
+    <string name="entry_icon_tux">Linux</string>
+    <string name="entry_icon_feather">Feather</string>
+    <string name="entry_icon_apple">Apple</string>
+    <string name="entry_icon_wiki">Wiki</string>
+    <string name="entry_icon_money">Money</string>
+    <string name="entry_icon_certificate">Certificate</string>
+    <string name="entry_icon_black_berry">BlackBerry</string>
     <string name="additem_header_new_title">Uusi kohde</string>
     <string name="additem_header_edit_title">Muokkaa kohdetta</string>
     <string name="additem_header_merge_title">Yhdistä kohteet</string>
@@ -1338,7 +1422,7 @@
     <string name="addaccount_http_header_section">HTTP-otsakkeet</string>
     <string name="addaccount_http_header_type">HTTP-otsake</string>
     <string name="addaccount_http_header_note">Voit lisätä mukautettuja HTTP-otsakkeita, jotka lähetetään jokaisen palvelimelle tehtävän pyynnön mukana.</string>
-    <string name="addaccount_http_header_key_label">Avain</string>
+    <string name="addaccount_http_header_key_label">Nimi</string>
     <string name="addaccount_http_header_value_label">Arvo</string>
     <string name="addaccount_http_header_add_more_button">Lisää</string>
     <string name="addaccount_base_env_server_url_label">Palvelimen URL-osoite</string>
@@ -1464,9 +1548,9 @@
     <string name="password_strength_fair_label">Kohtalainen</string>
     <string name="password_strength_weak_label">Heikko</string>
     <!-- Shown next to a focused password field. -->
-    <string name="password_keyboard_hint_caps_lock">Caps Lock is on</string>
+    <string name="password_keyboard_hint_caps_lock">Caps Lock on päällä</string>
     <!-- Shown next to a focused password field, if the keyboard language is not English. -->
-    <string name="password_keyboard_hint_language">Keyboard language: <xliff:g id="language" example="RU">%1$s</xliff:g></string>
+    <string name="password_keyboard_hint_language">Näppäimistön kieli: <xliff:g id="language" example="RU">%1$s</xliff:g></string>
     <string name="passwords_very_strong_label">Erittäin vahvat salasanat</string>
     <string name="passwords_strong_label">Vahvat salasanat</string>
     <string name="passwords_good_label">Hyvät salasanat</string>
@@ -1773,20 +1857,23 @@
     <string name="generator_gpg_key_email_title">Sähköposti</string>
     <string name="generator_gpg_key_modern_note">Luo OpenPGP-avaimen, jossa on Ed25519-allekirjoitus- ja varmennusavaimet sekä X25519-salausaliavain.</string>
     <string name="generator_gpg_key_rsa_note">Luo OpenPGP-avaimen, jossa on RSA-varmennusavain sekä erilliset RSA-allekirjoitus- ja salausaliavaimet.</string>
-    <string name="generator_gpg_key_rfc9980_note">Creates a v6 OpenPGP key with <xliff:g id="signing_algorithm" example="ML-DSA-65+Ed25519">%1$s</xliff:g> signing/certification keys and an <xliff:g id="encryption_algorithm" example="ML-KEM-768+X25519">%2$s</xliff:g> encryption subkey (RFC 9980). Stays secure unless both the post-quantum and the classical algorithm are broken. GnuPG can't use it yet, and the GPG agent doesn't offer it.</string>
+    <string name="generator_gpg_key_rfc9980_note">Luo v6-OpenPGP-avaimen, jossa on <xliff:g id="signing_algorithm" example="ML-DSA-65+Ed25519">%1$s</xliff:g>-allekirjoitus- ja varmennusavaimet sekä <xliff:g id="encryption_algorithm" example="ML-KEM-768+X25519">%2$s</xliff:g>-salausaliavain (RFC 9980). Pysyy turvallisena, ellei sekä kvanttiturvallista että perinteistä algoritmia murreta. GnuPG ei voi vielä käyttää sitä, eikä GPG-agentti tarjoa sitä.</string>
     <string name="gpg_key_version_title">Varmenteen versio</string>
     <string name="gpg_key_version_v4_note">Yhteensopiva GnuPG:n ja vanhempien OpenPGP-asiakasohjelmien kanssa.</string>
     <string name="gpg_key_version_v6_note">Käyttää RFC 9580 -standardia. Edellyttää asiakasohjelmaa, joka tukee v6-varmenteita.</string>
     <string name="generator_gpg_key_modern_text">Nykyaikainen OpenPGP-avainrakenne</string>
-    <string name="generator_gpg_key_post_quantum_text">Post-quantum, needs a client that supports RFC 9980</string>
+    <string name="generator_gpg_key_post_quantum_text">Kvanttiturvallinen, vaatii asiakasohjelman, joka tukee RFC 9980 -standardia</string>
     <string name="generator_key_length_title">Pituus</string>
+    <string name="generator_key_curve_title">Curve</string>
     <string name="generator_key_length_item"><xliff:g id="length" example="1024">%1$s</xliff:g> bittiä</string>
     <string name="generator_key_rsa_note">Kaikki SSH-asiakasohjelmat tukevat tätä algoritmia. RSA-avaimen suositeltu vähimmäispituus on 2048 bittiä; 4096 bittiä on parempi. On täysin mahdollista, että RSA-algoritmi on lähitulevaisuudessa murrettavissa käytännössä.</string>
     <string name="generator_key_rsa_text">Yhteensopiva kaikkien SSH-palvelimien kanssa</string>
     <string name="generator_key_ed25519_note">Tämä on nopein ja nykyaikaisin standardi. Kaikki SSH-asiakasohjelmat eivät vielä tue sitä.</string>
     <string name="generator_key_ed25519_text">Nopea ja nykyaikaisin standardi</string>
-    <string name="generator_key_mldsa44_ed25519_note">Combines post-quantum ML-DSA-44 with Ed25519. A signature stays secure unless both algorithms are broken. Both the client and the server must support it; OpenSSH needs version 10.6 or later.</string>
-    <string name="generator_key_mldsa44_ed25519_text">Post-quantum, needs OpenSSH 10.6 or later on both ends</string>
+    <string name="generator_key_mldsa44_ed25519_note">Yhdistää kvanttiturvallisen ML-DSA-44:n ja Ed25519:n. Allekirjoitus pysyy turvallisena, ellei molempia algoritmeja murreta. Sekä asiakasohjelman että palvelimen on tuettava sitä; OpenSSH vaatii version 10.6 tai uudemman.</string>
+    <string name="generator_key_mldsa44_ed25519_text">Kvanttiturvallinen, vaatii OpenSSH 10.6:n tai uudemman molemmissa päissä</string>
+    <string name="generator_key_ecdsa_note">Signs with a NIST elliptic curve. OpenSSH has supported it since 2011, and FIPS-mode systems accept it. A larger curve is stronger but slower; P-384 suits most uses.</string>
+    <string name="generator_key_ecdsa_text">NIST curves, works on FIPS-mode systems</string>
     <string name="generator_create_item_with_password_title">Luo uusi kirjautumistieto tällä salasanalla</string>
     <string name="generator_create_item_with_username_title">Luo uusi kirjautumistieto tällä käyttäjätunnuksella</string>
     <string name="generator_create_item_with_ssh_key_title">Luo uusi SSH-avainkohde</string>
@@ -1838,8 +1925,8 @@
     <string name="watchtower_item_unsecure_websites_text">Vaihda HTTP-protokollaa käyttävät URL-osoitteet HTTPS-protokollaan, koska jälkimmäinen käyttää edistyneintä saatavilla olevaa salausta.</string>
     <string name="watchtower_item_inactive_2fa_title">Passiivinen kaksivaiheinen todennus</string>
     <string name="watchtower_item_inactive_2fa_text">Sivustot, joilla on kaksivaiheinen todennus saatavilla, mutta et ole vielä ottanut sitä käyttöön.</string>
-    <string name="watchtower_item_unusable_2fa_title">Unusable two-factor authentication</string>
-    <string name="watchtower_item_unusable_2fa_text">Items with a one-time password that Keyguard can't generate codes from.</string>
+    <string name="watchtower_item_unusable_2fa_title">Käyttökelvoton kaksivaiheinen todennus</string>
+    <string name="watchtower_item_unusable_2fa_text">Kohteet, joissa on kertakäyttöinen salasana, josta Keyguard ei voi luoda koodeja.</string>
     <string name="watchtower_item_inactive_passkey_title">Saatavilla olevat pääsyavaimet</string>
     <string name="watchtower_item_inactive_passkey_text">Sivustot, joilla on pääsyavain saatavilla, mutta et ole vielä ottanut sitä käyttöön. Se on yksinkertaisempi ja turvallisempi kuin salasana.</string>
     <string name="watchtower_item_incomplete_items_title">Puutteelliset kohteet</string>
@@ -1859,10 +1946,10 @@
     <string name="watchtower_item_compromised_accounts_title">Vaarantuneet tilit</string>
     <string name="watchtower_item_compromised_accounts_text">Tarkista tietomurrot käyttäjätunnuksen tai sähköpostiosoitteen perusteella.</string>
     <string name="watchtower_notification_new_alerts_title">Uudet Watchtower-hälytykset</string>
-    <string name="update_available_title">Update available</string>
+    <string name="update_available_title">Päivitys saatavilla</string>
     <!-- Describes a new release of the app: the text of the notification and of the "Update available" item at the top of Settings. The placeholder is the version, e.g. 3.8.2. -->
     <string name="update_available_version_text">Keyguard %1$s</string>
-    <string name="notification_app_update_channel_name">App updates</string>
+    <string name="notification_app_update_channel_name">Sovelluspäivitykset</string>
     <string name="watchtower_alerts_header_title">Uudet Watchtower-hälytykset</string>
     <string name="watchtower_alerts_new_title">Uudet hälytykset</string>
     <string name="watchtower_alerts_empty_title">Ei uusia hälytyksiä</string>
@@ -1879,12 +1966,12 @@
     <string name="exportaccount_header_title">Vie kohteet</string>
     <string name="exportaccount_password_label">Arkiston salasana</string>
     <string name="exportaccount_format_note">Vie holvi salattuna ZIP-arkistona.</string>
-    <string name="exportaccount_bitwarden_compatibility">Bitwarden compatibility</string>
-    <string name="exportaccount_bitwarden_compatibility_note">Improves compatibility with Bitwarden imports. Some data may be changed or lost in the export.</string>
+    <string name="exportaccount_bitwarden_compatibility">Bitwarden-yhteensopivuus</string>
+    <string name="exportaccount_bitwarden_compatibility_note">Parantaa yhteensopivuutta Bitwarden-tuontien kanssa. Joitakin tietoja voidaan muuttaa tai ne voivat kadota viennissä.</string>
     <string name="exportaccount_format_title">Muoto</string>
     <string name="exportaccount_format_zip">ZIP-arkisto</string>
-    <string name="exportaccount_format_zip_age">ZIP archive + age</string>
-    <string name="exportaccount_format_zip_age_note">Export vault as a ZIP archive encrypted with age. Import it into Keyguard, or decrypt it with age and extract the ZIP.</string>
+    <string name="exportaccount_format_zip_age">ZIP-arkisto + age</string>
+    <string name="exportaccount_format_zip_age_note">Vie holvi ZIP-arkistona, joka on salattu age-työkalulla. Tuo se Keyguardiin tai pura salaus age-työkalulla ja avaa ZIP-arkisto.</string>
     <string name="exportaccount_format_kdbx">KeePass-tietokanta (KDBX)</string>
     <string name="exportaccount_kdbx_password_label">Tietokannan salasana</string>
     <string name="exportaccount_format_kdbx_note">Vie holvi KeePass-tietokantana. Kansioista tulee ryhmiä. Organisaatioita ja kokoelmia ei viedä.</string>
@@ -1919,8 +2006,8 @@
     <string name="credential_exchange_export_credential_note">Muistiinpano</string>
     <string name="credential_exchange_export_credential_fields">Mukautetut kentät</string>
     <string name="credential_exchange_export_credential_ssh_key">SSH-avain</string>
-    <string name="credential_exchange_export_credential_gpg_key">GPG key</string>
-    <string name="credential_exchange_export_credential_environment">Environment</string>
+    <string name="credential_exchange_export_credential_gpg_key">GPG-avain</string>
+    <string name="credential_exchange_export_credential_environment">Ympäristö</string>
     <string name="credential_exchange_export_export_button">Siirrä</string>
     <string name="credential_exchange_export_error_unknown">Kohteiden valmistelussa tapahtui virhe.</string>
     <string name="credential_exchange_import_review_all_items_section">Kaikki kohteet</string>
@@ -1940,7 +2027,7 @@
     <string name="credential_exchange_import_error_unknown">Kohteiden tuonnissa tapahtui virhe.</string>
     <string name="import_error_save">Tunnistetietojen tuonti epäonnistui.</string>
     <string name="import_success_title">Tuonti valmis</string>
-    <string name="untitled">Untitled</string>
+    <string name="untitled">Nimetön</string>
     <string name="import_header_text">Siirrä kohteita toisesta salasanahallinnasta. Mitään ei tallenneta, ennen kuin olet tarkistanut kohteet ja vahvistanut tuonnin.</string>
     <string name="import_source_device_section">Toinen sovellus tällä laitteella</string>
     <string name="import_source_credential_exchange_title">Tunnistetietojen vaihto</string>
@@ -1960,14 +2047,14 @@
     <string name="import_source_backup_section">Keyguard-varmuuskopio</string>
     <string name="import_key_file_password_text"><xliff:g id="format" example="KeePass">%1$s</xliff:g>-tietokanta on lukittu. Anna sen salasana, valitse sen avaintiedosto tai tee molemmat.</string>
     <string name="import_error_wrong_password_or_key_file">Väärä salasana tai avaintiedosto</string>
-    <string name="import_backup_password_text">The backup is encrypted. Enter the backup password.</string>
-    <string name="import_backup_snapshots_text">Choose the snapshot to import.</string>
-    <string name="import_backup_empty_label">The snapshot has no items that can be imported.</string>
-    <string name="import_backup_error_not_found">This location has no Keyguard backup.</string>
-    <string name="import_backup_error_access_denied">The location rejected the credentials or denied access.</string>
-    <string name="import_backup_error_unreachable">The location couldn't be reached.</string>
-    <string name="import_backup_error_unreadable">The backup couldn't be read. It may be damaged, or made by a newer version of Keyguard.</string>
-    <string name="import_backup_error_empty">The backup has no snapshots.</string>
+    <string name="import_backup_password_text">Varmuuskopio on salattu. Syötä varmuuskopion salasana.</string>
+    <string name="import_backup_snapshots_text">Valitse tuotava tilannevedos.</string>
+    <string name="import_backup_empty_label">Tilannevedoksessa ei ole tuotavia kohteita.</string>
+    <string name="import_backup_error_not_found">Tässä sijainnissa ei ole Keyguard-varmuuskopiota.</string>
+    <string name="import_backup_error_access_denied">Sijainti hylkäsi tunnistetiedot tai esti pääsyn.</string>
+    <string name="import_backup_error_unreachable">Sijaintiin ei saatu yhteyttä.</string>
+    <string name="import_backup_error_unreadable">Varmuuskopiota ei voitu lukea. Se voi olla vioittunut tai uudemman Keyguard-version tekemä.</string>
+    <string name="import_backup_error_empty">Varmuuskopiossa ei ole tilannevedoksia.</string>
     <string name="import_source_authenticator_section">Todennussovellus</string>
     <string name="import_source_google_authenticator_text">Skannaa viennin QR-koodit.</string>
     <string name="otp_migration_header_text">Vie tilisi sovelluksessa <xliff:g id="app" example="Google Authenticator">%1$s</xliff:g> ja skannaa jokainen sen näyttämä QR-koodi. Mitään ei tallenneta ennen tuontia.</string>
@@ -2017,12 +2104,12 @@
     <string name="settingssearch_backup_location_keywords">kohde kansio palvelin WebDAV S3 säilö</string>
     <string name="settingssearch_backup_password_keywords">salaus salasana määritetty</string>
     <string name="settingssearch_build_ref_keywords">versio commit lähdekoodi koonti viite</string>
-    <string name="settingssearch_app_update_level_keywords">update release new version notification</string>
-    <string name="settingssearch_app_update_delay_keywords">update release new version delay</string>
+    <string name="settingssearch_app_update_level_keywords">päivitys julkaisu uusi versio ilmoitus</string>
+    <string name="settingssearch_app_update_delay_keywords">päivitys julkaisu uusi versio viive</string>
     <string name="settingssearch_license_keywords">lisenssi käyttöoikeus käyttöoikeustunnus</string>
     <string name="settingssearch_search_placeholder">Hae asetuksista</string>
     <string name="settings_appearance_header_title">Ulkoasu</string>
-    <string name="settings_behavior_header_title">Behavior</string>
+    <string name="settings_behavior_header_title">Toiminta</string>
     <string name="settings_autofill_header_title">Automaattinen täyttö</string>
     <string name="settings_dev_header_title">Kehitys</string>
     <string name="settings_experimental_header_title">Kokeellinen</string>
@@ -2098,7 +2185,7 @@
     <string name="backup_step_with_progress"><xliff:g id="step" example="Backing up attachments">%1$s</xliff:g> – <xliff:g id="progress" example="3 MB / 10 MB">%2$s</xliff:g></string>
     <string name="backup_step_preparing">Valmistellaan varmuuskopiota</string>
     <string name="backup_step_opening_repository">Avataan varmuuskopioarkistoa</string>
-    <string name="backup_step_upgrading_encryption">Upgrading encryption</string>
+    <string name="backup_step_upgrading_encryption">Päivitetään salausta</string>
     <string name="backup_step_exporting_vault">Viedään holvin tiedot</string>
     <string name="backup_step_scanning_attachments">Kartoitetaan liitteitä</string>
     <string name="backup_step_backing_up_attachments">Varmuuskopioidaan liitteitä</string>
@@ -2192,10 +2279,10 @@
     <string name="pref_item_app_build_ref_title">Sovelluksen koontiviite</string>
     <string name="pref_item_app_changelog_title">Sovelluksen muutosloki</string>
     <string name="pref_item_app_update_level_title">Ilmoita päivityksistä</string>
-    <string name="app_update_level_off">Off</string>
-    <string name="app_update_level_major">Major releases</string>
-    <string name="app_update_level_minor">Major and minor releases</string>
-    <string name="app_update_level_all">All releases</string>
+    <string name="app_update_level_off">Pois</string>
+    <string name="app_update_level_major">Suuret julkaisut</string>
+    <string name="app_update_level_minor">Suuret ja pienet julkaisut</string>
+    <string name="app_update_level_all">Kaikki julkaisut</string>
     <!-- A title of the setting: how long a new release must be public before the app tells the user about it. -->
     <string name="pref_item_app_update_delay_title">Odota julkaisun jälkeen</string>
     <string name="pref_item_app_update_delay_immediately_text">Heti</string>
@@ -2320,7 +2407,7 @@
     <string name="pref_item_network_proxy_host_label">Isäntä</string>
     <string name="pref_item_network_proxy_port_label">Portti</string>
     <!-- The page of a two-factor method can not use the network proxy, for example a SOCKS5 proxy with a password. -->
-    <string name="network_proxy_webview_unsupported">This page can't load through the network proxy. Change the proxy in Settings &gt; Other, or use another method.</string>
+    <string name="network_proxy_webview_unsupported">Tätä sivua ei voi ladata verkon välityspalvelimen kautta. Muuta välityspalvelinta kohdassa Asetukset &gt; Muu tai käytä toista tapaa.</string>
     <string name="pref_item_autotype_speed_title">Automaattisen kirjoituksen nopeus</string>
     <string name="pref_item_autotype_speed_fast">Nopea</string>
     <string name="pref_item_autotype_speed_normal">Normaali</string>
@@ -2374,7 +2461,7 @@
     <string name="pref_item_agent_filters_summary_active">Suodattimet käytössä</string>
     <string name="pref_item_agent_history_title">Pyyntöloki</string>
     <string name="pref_item_generator_history_retention_title">Poista generaattorin historia, kun se on vanhempaa kuin</string>
-    <string name="settingssearch_history_retention_keywords">retention cleanup</string>
+    <string name="settingssearch_history_retention_keywords">säilytys siivous</string>
     <string name="pref_item_agent_history_retention_title">Poista pyyntölokit, kun ne ovat vanhempia kuin</string>
     <string name="pref_item_agent_history_retention_note">Koskee SSH-agentin, GPG-agentin ja komentorivin pyyntölokeja.</string>
     <string name="pref_item_ssh_agent_enable_title">Ota SSH-agentti käyttöön</string>
@@ -2594,8 +2681,8 @@
     <string name="datasafety_local_settings_note">Käyttäjäasetukset salataan laitekohtaisella avaimella.</string>
     <string name="datasafety_local_settings_no_app_encryption_note">Käyttäjäasetukset tallennetaan paikallisesti ilman sovellustason salausta.</string>
     <string name="datasafety_local_vault_section">Holvi</string>
-    <string name="datasafety_local_encryption_algorithm_intro_v2">The Vault is encrypted with a random Key. The App password protects that Key:</string>
-    <string name="datasafety_local_encryption_algorithm_outro_v2">The Salt and the Key, encrypted with the Key-encryption key, are then stored locally on a device. Unlocking derives the Key-encryption key again to decrypt the Key.</string>
+    <string name="datasafety_local_encryption_algorithm_intro_v2">Holvi salataan satunnaisella avaimella. Sovelluksen salasana suojaa tuota avainta:</string>
+    <string name="datasafety_local_encryption_algorithm_outro_v2">Suola ja avaimen salausavaimella salattu avain tallennetaan sitten paikallisesti laitteelle. Lukitusta avattaessa avaimen salausavain johdetaan uudelleen, jotta avaimen salaus voidaan purkaa.</string>
     <string name="datasafety_local_unlocking_vault">Holvin avaaminen tarkoittaa oikean avaimen tallentamista laitteen RAM-muistiin, mikä antaa mahdollisuuden lukea ja muokata salattua holvia.</string>
     <string name="datasafety_local_stored_on_device_text">Paikallisiin tietoihin kuuluvat lataukset, käyttäjäasetukset ja tälle laitteelle tallennettu holvi.</string>
     <string name="datasafety_local_kdf_versions_note">Avaimen johtaminen (KDF) käyttää Argon2id-algoritmia versiossa 1 ja PBKDF2-algoritmia vanhassa versiossa 0.</string>
@@ -2732,10 +2819,10 @@
     <string name="gpg_tools_operation_decrypt_text">Pura tekstin tai tiedostojen salaus tallennetuilla yksityisillä avaimilla</string>
     <string name="gpg_tools_operation_sign_text">Allekirjoita tekstiä tai tiedostoja tallennetulla yksityisellä avaimella</string>
     <string name="gpg_tools_operation_verify_text">Tarkista sisällytetyt tai erilliset allekirjoitukset</string>
-    <string name="gpg_tools_drop_file_to_encrypt">Drop a file to encrypt it</string>
-    <string name="gpg_tools_drop_file_to_decrypt">Drop a file to decrypt it</string>
-    <string name="gpg_tools_drop_file_to_sign">Drop a file to sign it</string>
-    <string name="gpg_tools_drop_file_to_verify">Drop a file to verify it</string>
+    <string name="gpg_tools_drop_file_to_encrypt">Pudota tiedosto salattavaksi</string>
+    <string name="gpg_tools_drop_file_to_decrypt">Pudota tiedosto salauksen purkamiseksi</string>
+    <string name="gpg_tools_drop_file_to_sign">Pudota tiedosto allekirjoitettavaksi</string>
+    <string name="gpg_tools_drop_file_to_verify">Pudota tiedosto allekirjoituksen tarkistamiseksi</string>
     <string name="gpg_tools_mode_cleartext">Selväteksti</string>
     <string name="gpg_tools_mode_inline">Sisällytetty</string>
     <string name="gpg_tools_mode_detached">Erillinen</string>
@@ -3155,10 +3242,10 @@
     <string name="text_diff_removed_line">Poistettu rivi</string>
     <string name="text_diff_original_line">Alkuperäinen rivi <xliff:g id="number" example="12">%1$d</xliff:g></string>
     <string name="text_diff_new_line">Uusi rivi <xliff:g id="number" example="12">%1$d</xliff:g></string>
-    <string name="attachment_drag_preparing">Preparing file. Keep holding to drag.</string>
-    <string name="attachment_drag_hint">Drag attachment to another app</string>
-    <string name="attachment_drag_error">Could not prepare the attachment for dragging</string>
-    <string name="drag_out_error">Could not start dragging</string>
+    <string name="attachment_drag_preparing">Valmistellaan tiedostoa. Pidä painettuna vetääksesi.</string>
+    <string name="attachment_drag_hint">Vedä liite toiseen sovellukseen</string>
+    <string name="attachment_drag_error">Liitettä ei voitu valmistella vedettäväksi</string>
+    <string name="drag_out_error">Vetämistä ei voitu aloittaa</string>
     <string name="client_certificate">Asiakasvarmenne</string>
     <string name="client_certificate_not_configured">Ei määritetty</string>
     <string name="client_certificate_add">Lisää varmenne</string>
@@ -3444,6 +3531,7 @@
     <string name="browser_extension_suggestions_shown">Keyguard-ehdotukset näkyvissä. Selaa painamalla alanuolta.</string>
     <string name="browser_extension_menu_available">Keyguardin automaattinen täyttö käytettävissä. Avaa valikko painamalla alanuolta.</string>
     <string name="browser_extension_menu_fill_totp">Täytä kertakäyttöinen salasana</string>
+    <string name="browser_extension_menu_no_totp">No matching one-time passwords</string>
     <!-- Browser extension: the popup button and the inline menu row that open the app's window with a new login for the page -->
     <string name="browser_extension_new_login">Uudet kirjautumistiedot</string>
     <!-- Browser extension: marks the login filled last on the tab, listed first on the next step of a sign-in -->
@@ -3458,9 +3546,13 @@
     <!-- Browser extension options: the menu that the extension shows next to login and payment fields -->
     <string name="browser_extension_options_inline_menu_title">Näytä Keyguard-kuvake lomakekentissä</string>
     <string name="browser_extension_options_auto_menu_title">Näytä automaattisen täytön ehdotukset, kun lomakekenttä on aktiivinen</string>
+    <string name="browser_extension_options_filter_menu_title">Filter suggestions as you type</string>
     <!-- Browser extension options: a sign-in that asks for the username on one page and for the password on the next -->
     <string name="browser_extension_options_password_step_title">Täytä salasanavaihe</string>
     <string name="browser_extension_options_password_step_text">Kun olet täyttänyt käyttäjänimen erillisellä sivulla, täyttää salasanan seuraavalla.</string>
+    <!-- Browser extension options: a sign-in that asks for an authenticator app code after the password -->
+    <string name="browser_extension_options_totp_step_title">Fill the one-time password step</string>
+    <string name="browser_extension_options_totp_step_text">Fills the authenticator code after your password. Some sites sign you in as soon as the code is filled.</string>
     <string name="browser_extension_options_submit_title">Kirjaudu sisään täytön jälkeen</string>
     <!-- Browser extension options: the save bar after a form submit; "data" because it will save more than logins -->
     <string name="browser_extension_options_save_title">Tarjoa tietojen tallennusta</string>
@@ -3567,7 +3659,7 @@
     <string name="browser_extension_approval_totp_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> haluaa kertakäyttöisen salasanan sivustolle <xliff:g id="site" example="https://example.com">%2$s</xliff:g>:</string>
     <string name="browser_extension_approval_remember_note">Keyguard muistaa tämän hyväksynnän tälle kohteelle ja sivustolle: <xliff:g id="duration" example="1 hour">%1$s</xliff:g>.</string>
     <string name="browser_extension_approval_always_ask_note">Keyguard kysyy joka kerta.</string>
-    <string name="browser_extension_approval_reprompt_note">This item asks for your master password every time.</string>
+    <string name="browser_extension_approval_reprompt_note">This item requires you to verify your identity every time.</string>
     <string name="browser_extension_approval_top_site_note">Sivusto on upotettu sivuun <xliff:g id="site" example="https://example.net">%1$s</xliff:g>.</string>
     <!-- Browser extension: the page that asks, when its host isn't the site that the prompt names -->
     <string name="browser_extension_approval_origin_note">Pyyntö tulee sivustolta <xliff:g id="origin" example="https://login.example.com">%1$s</xliff:g>.</string>
@@ -3652,8 +3744,8 @@
     <string name="secret_scan_passphrase_message"><xliff:g id="path" example="~/.ssh/id_ed25519">%1$s</xliff:g> on salattu. Ohita tämä avain valitsemalla Peruuta.</string>
     <string name="secret_scan_passphrase_wrong_message">Väärä salalause kohteelle <xliff:g id="path" example="~/.ssh/id_ed25519">%1$s</xliff:g>. Ohita tämä avain valitsemalla Peruuta.</string>
     <string name="auth_request_title">Käyttöpyyntö</string>
-    <string name="auth_requests_title">Pending access requests</string>
-    <string name="auth_requests_empty_label">No pending requests</string>
+    <string name="auth_requests_title">Odottavat käyttöpyynnöt</string>
+    <string name="auth_requests_empty_label">Ei odottavia pyyntöjä</string>
     <string name="auth_request_device">Laite</string>
     <string name="auth_request_ip_address">IP-osoite</string>
     <string name="auth_request_requested">Pyyntöaika</string>

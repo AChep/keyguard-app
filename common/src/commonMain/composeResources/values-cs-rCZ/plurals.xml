@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <plurals name="account_storage_visible_files_plural">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> visible file</item>
-        <item quantity="few"><xliff:g id="count" example="3">%1$d</xliff:g> visible files</item>
-        <item quantity="many"><xliff:g id="count" example="3">%1$d</xliff:g> visible files</item>
-        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> visible files</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> viditelný soubor</item>
+        <item quantity="few"><xliff:g id="count" example="3">%1$d</xliff:g> viditelné soubory</item>
+        <item quantity="many"><xliff:g id="count" example="3">%1$d</xliff:g> viditelného souboru</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> viditelných souborů</item>
     </plurals>
     <plurals name="storage_files_plural">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> file</item>
-        <item quantity="few"><xliff:g id="count" example="3">%1$d</xliff:g> files</item>
-        <item quantity="many"><xliff:g id="count" example="3">%1$d</xliff:g> files</item>
-        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> files</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> soubor</item>
+        <item quantity="few"><xliff:g id="count" example="3">%1$d</xliff:g> soubory</item>
+        <item quantity="many"><xliff:g id="count" example="3">%1$d</xliff:g> souboru</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> souborů</item>
     </plurals>
     <plurals name="emailleak_breach_accounts_count_plural">
         <item quantity="one"><xliff:g id="number" example="1">%1$s</xliff:g> účet</item>
@@ -115,16 +115,22 @@
         <item quantity="other"><xliff:g id="number">%1$d</xliff:g> GPG klíčů</item>
     </plurals>
     <plurals name="skipped_unsupported_environments_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> unsupported environment</item>
-        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> unsupported environments</item>
-        <item quantity="many"><xliff:g id="number">%1$d</xliff:g> unsupported environments</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> unsupported environments</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> nepodporované prostředí</item>
+        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> nepodporovaná prostředí</item>
+        <item quantity="many"><xliff:g id="number">%1$d</xliff:g> nepodporovaného prostředí</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> nepodporovaných prostředí</item>
     </plurals>
     <plurals name="skipped_attachments_note">
         <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> příloha</item>
         <item quantity="few"><xliff:g id="number">%1$d</xliff:g> přílohy</item>
         <item quantity="many"><xliff:g id="number">%1$d</xliff:g> příloh</item>
         <item quantity="other"><xliff:g id="number">%1$d</xliff:g> příloh</item>
+    </plurals>
+    <plurals name="skipped_item_icons_note">
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> item icon</item>
+        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> item icons</item>
+        <item quantity="many"><xliff:g id="number">%1$d</xliff:g> item icons</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> item icons</item>
     </plurals>
     <plurals name="skipped_password_history_note">
         <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> uložené předchozí heslo</item>
@@ -133,10 +139,10 @@
         <item quantity="other"><xliff:g id="number">%1$d</xliff:g> uložených předchozích hesel</item>
     </plurals>
     <plurals name="skipped_environment_variable_references_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> item reference in an environment</item>
-        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> item references in environments</item>
-        <item quantity="many"><xliff:g id="number">%1$d</xliff:g> item references in environments</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> item references in environments</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> odkaz na položku v prostředí</item>
+        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> odkazy na položky v prostředích</item>
+        <item quantity="many"><xliff:g id="number">%1$d</xliff:g> odkazu na položky v prostředích</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> odkazů na položky v prostředích</item>
     </plurals>
     <plurals name="skipped_environment_references_note">
         <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> prostředí s nepřenositelnými odkazy na položky</item>
@@ -157,10 +163,10 @@
         <item quantity="other"><xliff:g id="number">%1$d</xliff:g> položek</item>
     </plurals>
     <plurals name="skipped_undecryptable_entries_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> entry no key in your vault can decrypt</item>
-        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> entries no key in your vault can decrypt</item>
-        <item quantity="many"><xliff:g id="number">%1$d</xliff:g> entries no key in your vault can decrypt</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> entries no key in your vault can decrypt</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> záznam, který nelze dešifrovat žádným klíčem v trezoru</item>
+        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> záznamy, které nelze dešifrovat žádným klíčem v trezoru</item>
+        <item quantity="many"><xliff:g id="number">%1$d</xliff:g> záznamu, který nelze dešifrovat žádným klíčem v trezoru</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> záznamů, které nelze dešifrovat žádným klíčem v trezoru</item>
     </plurals>
     <plurals name="skipped_items_note">
         <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> položka</item>
@@ -169,16 +175,16 @@
         <item quantity="other"><xliff:g id="number">%1$d</xliff:g> položek</item>
     </plurals>
     <plurals name="skipped_import_files_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> unrecognized export file</item>
-        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> unrecognized export files</item>
-        <item quantity="many"><xliff:g id="number">%1$d</xliff:g> unrecognized export files</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> unrecognized export files</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> nerozpoznaný exportní soubor</item>
+        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> nerozpoznané exportní soubory</item>
+        <item quantity="many"><xliff:g id="number">%1$d</xliff:g> nerozpoznaného exportního souboru</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> nerozpoznaných exportních souborů</item>
     </plurals>
     <plurals name="skipped_malformed_csv_records_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> malformed CSV record. The import may be incomplete.</item>
-        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> malformed CSV records. The import may be incomplete.</item>
-        <item quantity="many"><xliff:g id="number">%1$d</xliff:g> malformed CSV records. The import may be incomplete.</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> malformed CSV records. The import may be incomplete.</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> chybný záznam CSV. Import může být neúplný.</item>
+        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> chybné záznamy CSV. Import může být neúplný.</item>
+        <item quantity="many"><xliff:g id="number">%1$d</xliff:g> chybného záznamu CSV. Import může být neúplný.</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> chybných záznamů CSV. Import může být neúplný.</item>
     </plurals>
     <plurals name="skipped_accounts_note">
         <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> účet</item>
@@ -193,82 +199,82 @@
         <item quantity="other">Přijatá data obsahují <xliff:g id="number">%1$d</xliff:g> účtů; všechny jejich položky budou importovány do tohoto účtu.</item>
     </plurals>
     <plurals name="import_review_folders_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> folder</item>
-        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> folders</item>
-        <item quantity="many"><xliff:g id="number">%1$d</xliff:g> folders</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> folders</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> složka</item>
+        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> složky</item>
+        <item quantity="many"><xliff:g id="number">%1$d</xliff:g> složky</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> složek</item>
     </plurals>
     <plurals name="import_review_logins_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> login</item>
-        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> logins</item>
-        <item quantity="many"><xliff:g id="number">%1$d</xliff:g> logins</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> logins</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> přihlášení</item>
+        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> přihlášení</item>
+        <item quantity="many"><xliff:g id="number">%1$d</xliff:g> přihlášení</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> přihlášení</item>
     </plurals>
     <plurals name="import_review_passkeys_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> passkey</item>
-        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> passkeys</item>
-        <item quantity="many"><xliff:g id="number">%1$d</xliff:g> passkeys</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> passkeys</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> přístupový klíč</item>
+        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> přístupové klíče</item>
+        <item quantity="many"><xliff:g id="number">%1$d</xliff:g> přístupového klíče</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> přístupových klíčů</item>
     </plurals>
     <plurals name="import_review_otp_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> one-time password</item>
-        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> one-time passwords</item>
-        <item quantity="many"><xliff:g id="number">%1$d</xliff:g> one-time passwords</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> one-time passwords</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> jednorázové heslo</item>
+        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> jednorázová hesla</item>
+        <item quantity="many"><xliff:g id="number">%1$d</xliff:g> jednorázového hesla</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> jednorázových hesel</item>
     </plurals>
     <plurals name="import_review_cards_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> card</item>
-        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> cards</item>
-        <item quantity="many"><xliff:g id="number">%1$d</xliff:g> cards</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> cards</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> karta</item>
+        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> karty</item>
+        <item quantity="many"><xliff:g id="number">%1$d</xliff:g> karty</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> karet</item>
     </plurals>
     <plurals name="import_review_identities_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> identity</item>
-        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> identities</item>
-        <item quantity="many"><xliff:g id="number">%1$d</xliff:g> identities</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> identities</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> identita</item>
+        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> identity</item>
+        <item quantity="many"><xliff:g id="number">%1$d</xliff:g> identity</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> identit</item>
     </plurals>
     <plurals name="import_review_bank_accounts_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> bank account</item>
-        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> bank accounts</item>
-        <item quantity="many"><xliff:g id="number">%1$d</xliff:g> bank accounts</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> bank accounts</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> bankovní účet</item>
+        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> bankovní účty</item>
+        <item quantity="many"><xliff:g id="number">%1$d</xliff:g> bankovního účtu</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> bankovních účtů</item>
     </plurals>
     <plurals name="import_review_drivers_licenses_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> driver's license</item>
-        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> driver's licenses</item>
-        <item quantity="many"><xliff:g id="number">%1$d</xliff:g> driver's licenses</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> driver's licenses</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> řidičský průkaz</item>
+        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> řidičské průkazy</item>
+        <item quantity="many"><xliff:g id="number">%1$d</xliff:g> řidičského průkazu</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> řidičských průkazů</item>
     </plurals>
     <plurals name="import_review_passports_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> passport</item>
-        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> passports</item>
-        <item quantity="many"><xliff:g id="number">%1$d</xliff:g> passports</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> passports</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> cestovní pas</item>
+        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> cestovní pasy</item>
+        <item quantity="many"><xliff:g id="number">%1$d</xliff:g> cestovního pasu</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> cestovních pasů</item>
     </plurals>
     <plurals name="import_review_notes_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> note</item>
-        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> notes</item>
-        <item quantity="many"><xliff:g id="number">%1$d</xliff:g> notes</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> notes</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> poznámka</item>
+        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> poznámky</item>
+        <item quantity="many"><xliff:g id="number">%1$d</xliff:g> poznámky</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> poznámek</item>
     </plurals>
     <plurals name="import_review_ssh_keys_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> SSH key</item>
-        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> SSH keys</item>
-        <item quantity="many"><xliff:g id="number">%1$d</xliff:g> SSH keys</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> SSH keys</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> klíč SSH</item>
+        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> klíče SSH</item>
+        <item quantity="many"><xliff:g id="number">%1$d</xliff:g> klíče SSH</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> klíčů SSH</item>
     </plurals>
     <plurals name="import_review_gpg_keys_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> GPG key</item>
-        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> GPG keys</item>
-        <item quantity="many"><xliff:g id="number">%1$d</xliff:g> GPG keys</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> GPG keys</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> klíč GPG</item>
+        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> klíče GPG</item>
+        <item quantity="many"><xliff:g id="number">%1$d</xliff:g> klíče GPG</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> klíčů GPG</item>
     </plurals>
     <plurals name="import_review_environments_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> environment</item>
-        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> environments</item>
-        <item quantity="many"><xliff:g id="number">%1$d</xliff:g> environments</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> environments</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> prostředí</item>
+        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> prostředí</item>
+        <item quantity="many"><xliff:g id="number">%1$d</xliff:g> prostředí</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> prostředí</item>
     </plurals>
     <plurals name="skipped_unsupported_credentials_note">
         <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> nepodporované pověření</item>
@@ -313,16 +319,16 @@
         <item quantity="other">Vyžádán ověřovací e-mail pro <xliff:g id="number">%1$s</xliff:g> adres</item>
     </plurals>
     <plurals name="import_backup_snapshot_items">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> item</item>
-        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> items</item>
-        <item quantity="many"><xliff:g id="number">%1$d</xliff:g> items</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> items</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> položka</item>
+        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> položky</item>
+        <item quantity="many"><xliff:g id="number">%1$d</xliff:g> položky</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> položek</item>
     </plurals>
     <plurals name="import_backup_snapshot_attachments">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> attachment</item>
-        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> attachments</item>
-        <item quantity="many"><xliff:g id="number">%1$d</xliff:g> attachments</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> attachments</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> příloha</item>
+        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> přílohy</item>
+        <item quantity="many"><xliff:g id="number">%1$d</xliff:g> přílohy</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> příloh</item>
     </plurals>
     <!-- Automatic backups -->
     <plurals name="pref_item_automatic_backups_retention_keep_snapshot_count">
@@ -441,10 +447,10 @@
         <item quantity="other"><xliff:g id="count" example="4">%1$d</xliff:g> drah</item>
     </plurals>
     <plurals name="changepassword_authority_not_resealed_plural">
-        <item quantity="one">This device can no longer add, remove or unlink linked devices.</item>
-        <item quantity="few">This device can no longer add, remove or unlink linked devices in <xliff:g id="count" example="2">%1$d</xliff:g> groups.</item>
-        <item quantity="many">This device can no longer add, remove or unlink linked devices in <xliff:g id="count" example="2">%1$d</xliff:g> groups.</item>
-        <item quantity="other">This device can no longer add, remove or unlink linked devices in <xliff:g id="count" example="2">%1$d</xliff:g> groups.</item>
+        <item quantity="one">Toto zařízení již nemůže přidávat, odebírat ani odpojovat propojená zařízení.</item>
+        <item quantity="few">Toto zařízení již nemůže přidávat, odebírat ani odpojovat propojená zařízení ve skupinách: <xliff:g id="count" example="2">%1$d</xliff:g>.</item>
+        <item quantity="many">Toto zařízení již nemůže přidávat, odebírat ani odpojovat propojená zařízení ve skupinách: <xliff:g id="count" example="2">%1$d</xliff:g>.</item>
+        <item quantity="other">Toto zařízení již nemůže přidávat, odebírat ani odpojovat propojená zařízení ve skupinách: <xliff:g id="count" example="2">%1$d</xliff:g>.</item>
     </plurals>
     <plurals name="browser_extension_logins_truncated_plural">
         <item quantity="one">Zobrazeno prvních <xliff:g id="count" example="1">%1$d</xliff:g> přihlášení. Zbytek uvidíte po otevření Keyguardu.</item>

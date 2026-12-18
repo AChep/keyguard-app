@@ -9,7 +9,7 @@
     <!-- On click brings Keyguard app to the front -->
     <string name="show_keyguard">回到 Keyguard</string>
     <!-- On click closes the Keyguard app -->
-    <string name="quit_keyguard">Quit Keyguard</string>
+    <string name="quit_keyguard">退出 Keyguard</string>
     <string name="loading">載入中…</string>
     <string name="select">選擇</string>
     <string name="open_action">開啟</string>
@@ -22,7 +22,7 @@
     <string name="server">伺服器</string>
     <string name="confirm">確認</string>
     <!-- Returns to the previous step -->
-    <string name="back">Back</string>
+    <string name="back">返回</string>
     <string name="change">更改</string>
     <string name="website">網站</string>
     <string name="phone">電話</string>
@@ -72,10 +72,10 @@
     <string name="file_status_downloading_failed">下載失敗</string>
     <string name="file_status_download_failed_auto_resuming">下載失敗，將自動繼續下載</string>
     <string name="file_status_downloaded">已下載</string>
-    <string name="file_status_available_offline">Available offline</string>
-    <string name="file_status_saving_offline">Saving for offline use</string>
-    <string name="file_status_saving_offline_failed">Couldn't save for offline use</string>
-    <string name="file_status_waiting_for_unmetered_network">Waiting for an unmetered network</string>
+    <string name="file_status_available_offline">可離線使用</string>
+    <string name="file_status_saving_offline">正在儲存以供離線使用</string>
+    <string name="file_status_saving_offline_failed">無法儲存以供離線使用</string>
+    <string name="file_status_waiting_for_unmetered_network">正在等候非計量付費網路</string>
     <string name="email">電子郵件</string>
     <string name="email_verified">已驗證</string>
     <string name="email_not_verified">未驗證</string>
@@ -120,7 +120,7 @@
     <string name="bank_account_name_on_account">戶名</string>
     <string name="bank_account_type">帳戶類型</string>
     <string name="bank_account_number">帳戶號碼</string>
-    <!-- The number that identifies a bank, such as the ABA routing number in the US -->
+    <!-- Use the local domestic bank code, such as sort code in the UK. Branch number has a separate field. -->
     <string name="bank_account_routing_number">金融機構代號</string>
     <string name="bank_account_branch_number">分行代號</string>
     <!-- Personal identification number of a bank account -->
@@ -131,7 +131,7 @@
     <string name="bank_account_iban">IBAN</string>
     <!-- The phone number to contact the bank -->
     <string name="bank_account_phone">銀行電話</string>
-    <!-- A type of a bank account -->
+    <!-- Use the local term for an everyday payment account, such as current account in the UK. -->
     <string name="bank_account_type_checking">活期存款</string>
     <!-- A type of a bank account -->
     <string name="bank_account_type_savings">儲蓄存款</string>
@@ -177,9 +177,10 @@
     <string name="visible">可見</string>
     <!-- Shows up instead of a value if a value is an empty text -->
     <string name="empty_value">空</string>
-    <!-- Social Security Number -->
+    <!-- Personal ID number. Use the local name, such as BSN in the Netherlands or CPR-nummer in Denmark. -->
     <string name="ssn">身分證字號</string>
     <string name="city">城市</string>
+    <!-- Use the local address term for a state, province, county or region. -->
     <string name="state">縣市</string>
     <string name="info">資訊</string>
     <string name="info_dialog_empty_text">沒有其他資訊</string>
@@ -209,9 +210,9 @@
     <string name="item_incomplete_title">不完整的資料</string>
     <string name="item_incomplete_text">此條目缺少一些重要資訊。</string>
     <string name="item_content_missing_text">伺服器傳送此項目時未附內容。Keyguard 會保留現有副本。</string>
-    <string name="item_totp_unsupported_title">Unsupported one-time password</string>
-    <string name="item_totp_unsupported_text">Keyguard can't generate codes from this one-time password. The value is kept as is.</string>
-    <string name="item_totp_unsupported_badge">Unsupported</string>
+    <string name="item_totp_unsupported_title">不支援的一次性密碼</string>
+    <string name="item_totp_unsupported_text">Keyguard 無法從此一次性密碼產生驗證碼。此值將維持原樣。</string>
+    <string name="item_totp_unsupported_badge">不支援</string>
     <string name="item">條目</string>
     <string name="items">條目</string>
     <string name="items_n"><xliff:g id="size" example="15">%1$s</xliff:g> 個條目</string>
@@ -249,7 +250,7 @@
     <string name="category">分類</string>
     <string name="command">命令</string>
     <string name="execute_command">執行</string>
-    <string name="context_based_suggestions">以內文建議</string>
+    <string name="context_based_suggestions">依情境建議</string>
     <!-- Add (something) -->
     <string name="add">新增</string>
     <string name="add_integration">新增整合</string>
@@ -283,8 +284,8 @@
     <string name="select_linked_type">選擇型別</string>
     <string name="select_file">選擇檔案</string>
     <string name="additem_attachments_drop_here">將檔案拖放至此處以新增為附件</string>
-    <string name="file_drop_single_file_only">Drop one file at a time</string>
-    <string name="file_drop_here">Drop a file here</string>
+    <string name="file_drop_single_file_only">一次只能拖放一個檔案</string>
+    <string name="file_drop_here">將檔案拖放到此處</string>
     <string name="addsend_drop_file_to_replace">拖放檔案以取代所選檔案</string>
     <string name="autofill">自動填充</string>
     <string name="autofill_and_save_uri">自動填充並儲存應用或網站資訊</string>
@@ -314,7 +315,7 @@
     <string name="passkey_discoverable">可被發現</string>
     <string name="passkey_user_username">使用者名稱</string>
     <string name="passkey_user_display_name">顯示名稱</string>
-    <string name="passkey_unknown_username">Unknown username</string>
+    <string name="passkey_unknown_username">未知的使用者名稱</string>
     <string name="ignored_alerts">忽略提醒</string>
     <string name="api_key">API 金鑰</string>
     <string name="api_token">API 權杖</string>
@@ -322,7 +323,7 @@
     <string name="destination_email">收件電子郵件地址</string>
     <string name="domain">域名</string>
     <string name="add_to_home_screen">新增至主畫面</string>
-    <string name="favorite">Favorite</string>
+    <string name="favorite">我的最愛</string>
     <string name="edit">編輯</string>
     <string name="delete">刪除</string>
     <string name="remove">移除</string>
@@ -340,7 +341,7 @@
     <string name="passkey_available">通行金鑰可用</string>
     <string name="passkey_credential_load_failed_title">無法載入通行金鑰</string>
     <string name="passkey_credential_id_label">憑證 ID</string>
-    <string name="passkey_approval_sign_in_message">Sign in to <xliff:g id="site" example="example.com">%1$s</xliff:g> with a passkey:</string>
+    <string name="passkey_approval_sign_in_message">使用密碼金鑰登入 <xliff:g id="site" example="example.com">%1$s</xliff:g>：</string>
     <string name="twofa_available">雙因素認證可用</string>
     <string name="custom">自定義</string>
     <string name="grant_permission">授權</string>
@@ -374,7 +375,7 @@
     <string name="encryption_hash">雜湊值</string>
     <string name="encryption_salt">鹽值</string>
     <!-- A key that encrypts another key, such as the key of the vault -->
-    <string name="encryption_key_encryption_key">Key-encryption key</string>
+    <string name="encryption_key_encryption_key">金鑰加密金鑰</string>
     <string name="encryption_algorithm_256bit_aes">256位 AES</string>
     <string name="encryption_random_bits_data">隨機的 <xliff:g id="length" example="64">%1$d</xliff:g> 位資料</string>
     <string name="none">無</string>
@@ -405,23 +406,23 @@
     <string name="key_gpg_value_placeholder">目前沒有金鑰。請產生 GPG 金鑰以開始使用！</string>
     <string name="fingerprint_phrase">指紋短語</string>
     <string name="fingerprint_phrase_help_title">什麼是指紋？</string>
-    <string name="filter_auth_reprompt_items">身份驗證重新提示</string>
+    <string name="filter_auth_reprompt_items">重新驗證身分</string>
     <string name="filter_pending_items">等待中</string>
     <string name="filter_failed_items">失敗</string>
-    <string name="storage_title">Storage</string>
-    <string name="account_storage_personal">Personal files</string>
-    <string name="account_storage_unique">Unique files</string>
-    <string name="account_storage_kdbx">KDBX file</string>
-    <string name="account_storage_at_sync">Size at last sync</string>
-    <string name="account_storage_organization">Organization files</string>
-    <string name="account_storage_sends">File Sends</string>
-    <string name="account_storage_largest">Largest files</string>
-    <string name="account_storage_unknown_size">Size unknown</string>
-    <string name="account_storage_minimum">At least <xliff:g id="size" example="10 MB">%1$s</xliff:g></string>
+    <string name="storage_title">儲存空間</string>
+    <string name="account_storage_personal">個人檔案</string>
+    <string name="account_storage_unique">不重複的檔案</string>
+    <string name="account_storage_kdbx">KDBX 檔案</string>
+    <string name="account_storage_at_sync">上次同步時的大小</string>
+    <string name="account_storage_organization">組織檔案</string>
+    <string name="account_storage_sends">檔案傳送項目</string>
+    <string name="account_storage_largest">最大的檔案</string>
+    <string name="account_storage_unknown_size">大小不明</string>
+    <string name="account_storage_minimum">至少 <xliff:g id="size" example="10 MB">%1$s</xliff:g></string>
     <string name="account_storage_detail"><xliff:g id="first" example="Attachments">%1$s</xliff:g> · <xliff:g id="second" example="20">%2$s</xliff:g></string>
-    <string name="account_premium_organization">Through an organization</string>
-    <string name="account_premium_personal">Personal subscription</string>
-    <string name="account_created_date">Created on <xliff:g id="date" example="1 January 1970">%1$s</xliff:g></string>
+    <string name="account_premium_organization">透過組織</string>
+    <string name="account_premium_personal">個人訂閱</string>
+    <string name="account_created_date">建立於 <xliff:g id="date" example="1 January 1970">%1$s</xliff:g></string>
     <string name="bitwarden_premium">Bitwarden 高階版</string>
     <string name="bitwarden_premium_required">需要 Bitwarden 高階版</string>
     <string name="bitwarden_unofficial_server">非官方的 Bitwarden 伺服器</string>
@@ -505,8 +506,8 @@
     <string name="ciphers_save_to_replaces_credentials_username_password">取代使用者名稱和密碼</string>
     <string name="ciphers_action_add_to_favorites_title">新增到收藏夾</string>
     <string name="ciphers_action_remove_from_favorites_title">從收藏夾中刪除</string>
-    <string name="ciphers_action_enable_auth_reprompt_title">啟用身份驗證二次確認</string>
-    <string name="ciphers_action_disable_auth_reprompt_title">禁用身份驗證二次確認</string>
+    <string name="ciphers_action_enable_auth_reprompt_title">啟用重新驗證身分</string>
+    <string name="ciphers_action_disable_auth_reprompt_title">停用重新驗證身分</string>
     <string name="ciphers_action_edit_title">編輯</string>
     <string name="ciphers_action_merge_title">合併到…</string>
     <string name="ciphers_action_copy_title">複製到…</string>
@@ -525,7 +526,7 @@
     <string name="ciphers_action_change_passwords_title">修改密碼</string>
     <string name="ciphers_action_view_password_history_title">檢視歷史密碼</string>
     <string name="ciphers_action_view_ssh_agent_history_title">檢視 SSH 代理程式使用記錄</string>
-    <string name="ciphers_action_view_request_log_title">View request log</string>
+    <string name="ciphers_action_view_request_log_title">檢視要求記錄</string>
     <string name="ciphers_action_upload_gpg_public_key_title">上傳 GPG 公鑰</string>
     <string name="ciphers_action_upload_gpg_public_key_confirmation_title">要將公鑰上傳至金鑰伺服器嗎？</string>
     <string name="ciphers_action_upload_gpg_public_key_confirmation_text">Keyguard 會將此條目的 ASCII armor 格式 GPG 公鑰傳送至您設定的金鑰伺服器。公鑰可能包含指紋、姓名與電子郵件地址等使用者 ID、子金鑰、日期及撤銷狀態。金鑰伺服器可能會儲存並重新散布這些公開資料。</string>
@@ -578,8 +579,8 @@
     <string name="file_action_open_in_file_manager_title">在檔案總管中開啟</string>
     <string name="file_action_delete_local_title">刪除本地檔案</string>
     <string name="file_action_delete_local_many_title">刪除本地檔案</string>
-    <string name="file_action_make_available_offline_title">Make available offline</string>
-    <string name="file_action_remove_offline_copy_title">Remove offline copy</string>
+    <string name="file_action_make_available_offline_title">設為離線可用</string>
+    <string name="file_action_remove_offline_copy_title">移除離線副本</string>
     <string name="file_action_view_cipher_title">檢視父專案</string>
     <string name="file_action_reveal_title">顯示</string>
     <string name="attachment_preview_error_unsupported_file">無法預覽此檔案類型。</string>
@@ -683,12 +684,14 @@
     <string name="field_linked_to_identity_address2"><xliff:g id="name" example="usernameField">%1$s</xliff:g> 已被關聯至地址行 2</string>
     <string name="field_linked_to_identity_address3"><xliff:g id="name" example="usernameField">%1$s</xliff:g> 已被關聯至地址行 3</string>
     <string name="field_linked_to_identity_city"><xliff:g id="name" example="usernameField">%1$s</xliff:g> 已被關聯至城市</string>
+    <!-- Match the local address label in state. -->
     <string name="field_linked_to_identity_state"><xliff:g id="name" example="usernameField">%1$s</xliff:g> 已被關聯至州/省</string>
     <string name="field_linked_to_identity_postalcode"><xliff:g id="name" example="usernameField">%1$s</xliff:g> 已被關聯至郵政編碼</string>
     <string name="field_linked_to_identity_country"><xliff:g id="name" example="usernameField">%1$s</xliff:g> 已被關聯至國家/地區</string>
     <string name="field_linked_to_identity_company"><xliff:g id="name" example="usernameField">%1$s</xliff:g> 已被關聯至公司</string>
     <string name="field_linked_to_identity_email"><xliff:g id="name" example="usernameField">%1$s</xliff:g> 已被關聯至電子郵件</string>
     <string name="field_linked_to_identity_phone"><xliff:g id="name" example="usernameField">%1$s</xliff:g> 已被關聯至手機號碼</string>
+    <!-- Match the local personal ID label in ssn. -->
     <string name="field_linked_to_identity_ssn"><xliff:g id="name" example="usernameField">%1$s</xliff:g> 已被關聯至社會保險號碼（SSN）</string>
     <string name="field_linked_to_identity_username"><xliff:g id="name" example="usernameField">%1$s</xliff:g> 已被關聯至使用者名稱</string>
     <string name="field_linked_to_identity_passportnumber"><xliff:g id="name" example="usernameField">%1$s</xliff:g> 已被關聯至護照號碼</string>
@@ -717,22 +720,22 @@
     <string name="gpg_key_import_error_empty">GPG 金鑰檔案是空的。</string>
     <string name="gpg_key_import_error_unsupported_format">不支援的 GPG 金鑰格式。</string>
     <string name="gpg_key_import_error_unsupported_platform">此平台不支援匯入 GPG 金鑰。</string>
-    <string name="key_import_error_invalid_passphrase"><xliff:g id="protocol" example="SSH">%1$s</xliff:g> 金鑰的通關密語無效。</string>
+    <string name="key_import_error_invalid_passphrase"><xliff:g id="protocol" example="SSH">%1$s</xliff:g> 金鑰的密碼短語無效。</string>
     <string name="key_import_error_malformed_key"><xliff:g id="protocol" example="SSH">%1$s</xliff:g> 金鑰檔案格式錯誤。</string>
     <string name="gpg_key_import_error_multiple_keys">檔案包含多個 GPG 金鑰。請逐一匯出及匯入金鑰。</string>
-    <string name="key_import_error_passphrase_required">解鎖此 <xliff:g id="protocol" example="SSH">%1$s</xliff:g> 金鑰需要通關密語。</string>
+    <string name="key_import_error_passphrase_required">解鎖此 <xliff:g id="protocol" example="SSH">%1$s</xliff:g> 金鑰需要密碼短語。</string>
     <string name="gpg_key_import_error_key_changed">匯入過程中 GPG 金鑰已變更。請重新匯入。</string>
     <string name="gpg_key_import_error_mismatched_key">匯入的金鑰與此條目中的 GPG 金鑰不符。</string>
     <string name="gpg_key_import_error_existing_malformed">此條目儲存的 GPG 金鑰格式錯誤，無法合併。</string>
     <string name="gpg_key_import_error_secret_conflict">匯入的私鑰資料與此條目儲存的私鑰衝突。</string>
     <string name="gpg_key_import_error_resource_limit">GPG 金鑰過大或過於複雜，無法匯入。</string>
     <string name="gpg_key_import_error_reconcile">無法安全地合併 GPG 金鑰。</string>
-    <string name="key_import_passphrase_hint">輸入 <xliff:g id="protocol" example="SSH">%1$s</xliff:g> 金鑰的通關密語</string>
+    <string name="key_import_passphrase_hint">輸入 <xliff:g id="protocol" example="SSH">%1$s</xliff:g> 金鑰的密碼短語</string>
     <string name="gpg_key_import_passphrase_dialog_message">此 <xliff:g id="format_label" example="OpenPGP">%1$s</xliff:g> 私鑰已加密。匯入後，Keyguard 會移除金鑰密語保護並儲存私鑰。</string>
-    <string name="gpg_key_import_component_passphrases_title">Enter subkey passphrases</string>
-    <string name="gpg_key_import_component_passphrases_dialog_message">These parts of the key use a different passphrase than the one you entered.</string>
-    <string name="gpg_key_import_component_primary_key">Primary key <xliff:g id="key_id" example="1A2B3C4D">%1$s</xliff:g></string>
-    <string name="gpg_key_import_component_passphrase_invalid">Invalid passphrase</string>
+    <string name="gpg_key_import_component_passphrases_title">輸入子金鑰密碼短語</string>
+    <string name="gpg_key_import_component_passphrases_dialog_message">這些金鑰部分使用的密碼短語與您輸入的不同。</string>
+    <string name="gpg_key_import_component_primary_key">主金鑰 <xliff:g id="key_id" example="1A2B3C4D">%1$s</xliff:g></string>
+    <string name="gpg_key_import_component_passphrase_invalid">密碼短語無效</string>
     <string name="gpg_key_expiry_title">到期日期</string>
     <string name="gpg_key_expiry_never">永不到期</string>
     <string name="gpg_key_expiry_same_as_primary">與主金鑰相同（<xliff:g id="expiry" example="Jan 1, 2030">%1$s</xliff:g>）</string>
@@ -786,7 +789,7 @@
     <string name="ssh_key_import_error_unsupported_format">不支援此 SSH 私鑰格式。</string>
     <string name="ssh_key_import_error_unsupported_algorithm">僅支援 RSA、Ed25519 和 ML-DSA-44 + Ed25519 SSH 金鑰。</string>
     <string name="key_import_error_read">無法讀取所選檔案。</string>
-    <string name="key_import_passphrase_title">通關密語</string>
+    <string name="key_import_passphrase_title">密碼短語</string>
     <string name="ssh_key_import_passphrase_dialog_message">此 <xliff:g id="format_label" example="OpenSSH">%1$s</xliff:g> 金鑰已加密。</string>
     <string name="ssh_certificate_import_success_title">已匯入 SSH 憑證</string>
     <!-- An OpenSSH certificate: a CA signature over an SSH public key -->
@@ -803,21 +806,21 @@
     <string name="ssh_certificate_problem_key_mismatch">此憑證屬於另一把金鑰。</string>
     <string name="ssh_certificate_problem_not_yet_valid">此憑證自 <xliff:g id="date" example="Jan 1, 2027">%1$s</xliff:g> 起生效。</string>
     <string name="ssh_certificate_problem_expired">此憑證已於 <xliff:g id="date" example="Jan 1, 2026">%1$s</xliff:g> 到期。</string>
-    <string name="ssh_bookmark">SSH bookmark</string>
-    <string name="ssh_bookmarks">SSH bookmarks</string>
-    <string name="ssh_bookmark_invalid">Not a valid SSH bookmark</string>
+    <string name="ssh_bookmark">SSH 書籤</string>
+    <string name="ssh_bookmarks">SSH 書籤</string>
+    <string name="ssh_bookmark_invalid">不是有效的 SSH 書籤</string>
     <string name="ssh_bookmark_placeholder">ssh://user@host:port</string>
-    <string name="ssh_bookmark_copy_command">Copy SSH command</string>
-    <string name="ssh_bookmark_connect">Connect</string>
+    <string name="ssh_bookmark_copy_command">複製 SSH 指令</string>
+    <string name="ssh_bookmark_connect">連線</string>
     <string name="selection_n_selected">已選擇 <xliff:g id="size" example="15">%1$d</xliff:g> 項</string>
     <string name="selection_clear_action">取消選取</string>
-    <string name="selection_deselect_action">Deselect</string>
+    <string name="selection_deselect_action">取消選取此項</string>
     <string name="selection_select_all_action">全選</string>
     <string name="selection_actions_title">所選項目的操作</string>
     <string name="copy">複製</string>
     <string name="copy_value">複製值</string>
-    <string name="copy_all">Copy all</string>
-    <string name="copy_json">Copy JSON</string>
+    <string name="copy_all">全部複製</string>
+    <string name="copy_json">複製 JSON</string>
     <string name="copy_url">複製 URL</string>
     <string name="copy_uri">複製 URI</string>
     <string name="copy_send">複製 Send</string>
@@ -833,6 +836,7 @@
     <string name="copy_card_number">複製卡號</string>
     <string name="copy_cardholder_name">複製持卡人姓名</string>
     <string name="copy_account_number">複製帳戶號碼</string>
+    <!-- Match the local bank code label in bank_account_routing_number. -->
     <string name="copy_routing_number">複製金融機構代號</string>
     <string name="copy_iban">複製 IBAN</string>
     <string name="copy_expiration_year">複製過期年份</string>
@@ -869,7 +873,7 @@
     <string name="autofill_unlock_keyguard">解鎖 Keyguard</string>
     <string name="autofill_unlock_subtitle">請輸入主密碼，以填入所選的登入資料。</string>
     <!-- Shown in the iOS AutoFill extension when the key derivation of the vault needs more memory than iOS gives the extension -->
-    <string name="autofill_unlock_password_out_of_memory">AutoFill does not have enough memory to unlock with the master password. Unlock with Face ID or Touch ID, or open Keyguard.</string>
+    <string name="autofill_unlock_password_out_of_memory">自動填入功能的可用記憶體不足，無法使用應用程式密碼解鎖。請改用 Face ID 或 Touch ID 解鎖，或開啟 Keyguard。</string>
     <string name="autofill_open_keyguard">開啟 Keyguard</string>
     <!--
         Shows up as an entry in the system credential picker when the app
@@ -1025,10 +1029,10 @@
     <string name="error_failed_open_app_for">沒有已安裝的應用可以處理此請求</string>
     <string name="error_failed_open_link">無法開啟此連結</string>
     <string name="error_failed_unknown">出錯了</string>
-    <string name="error_failed_encrypt_biometric_key">加密生物識別金鑰失敗</string>
+    <string name="error_failed_encrypt_biometric_key">加密生物辨識金鑰失敗</string>
     <string name="biometric_error_policy_not_installed">Keyguard 無法安裝系統驗證所需的系統權限規則。</string>
     <string name="biometric_error_policy_not_installed_flatpak">Keyguard 需要設定一次系統權限規則，才能使用系統驗證。請在主機上的終端機中執行此指令，然後再試一次：\n%1$s</string>
-    <string name="error_failed_decrypt_biometric_key">解密生物識別金鑰失敗</string>
+    <string name="error_failed_decrypt_biometric_key">解密生物辨識金鑰失敗</string>
     <string name="error_failed_agent_start">無法啟動 <xliff:g id="protocol" example="SSH">%1$s</xliff:g> 代理程式</string>
     <string name="error_agent_ipc_unavailable">Keyguard 缺少元件。請重新安裝 Keyguard。</string>
     <string name="error_agent_ipc_endpoint">無法建立代理程式的私有連線</string>
@@ -1162,9 +1166,9 @@
     <string name="emailrelay_base_env_note">指定自託管 Bitwarden 例項的根 URL。</string>
     <string name="emailrelay_addyio_recipient_id_label">收件者 ID（選填）</string>
     <string name="emailrelay_addyio_recipient_id_note">已驗證的 addy.io 收件者 ID。留空即可使用預設收件者。</string>
-    <string name="emailrelay_stalwart_api_key_note">Use an API key with only the authenticate and sysMaskedEmailCreate permissions.</string>
-    <string name="emailrelay_stalwart_domain_label">Domain (optional)</string>
-    <string name="emailrelay_stalwart_domain_note">Choose a domain where you have an address. Leave blank to use your account domain.</string>
+    <string name="emailrelay_stalwart_api_key_note">請使用僅具有 authenticate 與 sysMaskedEmailCreate 權限的 API 金鑰。</string>
+    <string name="emailrelay_stalwart_domain_label">網域（選填）</string>
+    <string name="emailrelay_stalwart_domain_note">請選擇您擁有位址的網域。留空則使用帳號網域。</string>
     <string name="emailrelay_add_action">新增電子郵件轉發器</string>
     <string name="emailrelay_edit_action">編輯電子郵件轉發器</string>
     <string name="emailrelay_documentation_title">說明文件</string>
@@ -1178,17 +1182,17 @@
     <string name="wordlist_add_wordlist_title">新增詞表</string>
     <string name="wordlist_add_wordlist_via_file_title">從檔案載入</string>
     <string name="wordlist_add_wordlist_via_url_title">從網址載入</string>
-    <string name="wordlist_drop_file_here">Drop a file to add a wordlist</string>
+    <string name="wordlist_drop_file_here">拖放檔案以新增詞彙表</string>
     <string name="wordlist_empty_label">暫無詞表</string>
     <string name="wordlist_word_search_placeholder">搜尋助記詞</string>
     <string name="wordlist_rename_action">重新命名詞表</string>
     <string name="wordlist_words_empty_label">此詞表沒有任何詞彙</string>
-    <string name="wordlist_word">Word</string>
-    <string name="wordlist_words">Words</string>
-    <string name="wordlist_add_words_title">Add words</string>
-    <string name="wordlist_add_words_description">One word per line. Lines that start with #, ;, - or / are skipped.</string>
-    <string name="wordlist_edit_word_title">Edit a word</string>
-    <string name="wordlist_delete_word_confirmation_title">Delete the word?</string>
+    <string name="wordlist_word">單字</string>
+    <string name="wordlist_words">單字</string>
+    <string name="wordlist_add_words_title">新增單字</string>
+    <string name="wordlist_add_words_description">每行一個單字。以 #、;、- 或 / 開頭的行會被略過。</string>
+    <string name="wordlist_edit_word_title">編輯單字</string>
+    <string name="wordlist_delete_word_confirmation_title">要刪除這個單字嗎？</string>
     <string name="urloverride_header_title">網址覆寫</string>
     <string name="urloverride_list_header_title">網址覆寫</string>
     <string name="urloverride_list_section_title">網址覆寫</string>
@@ -1206,10 +1210,10 @@
     <string name="urlblock_expose_title">在解鎖密碼庫之前先暴露資料給自動填入框架</string>
     <string name="urlblock_expose_text">如果啟用，該項目將儲存在密碼庫之外，即使密碼庫被鎖定也可以完全隱藏自動填入建議</string>
     <!-- Blocked URIs: what a rule blocks -->
-    <string name="urlblock_scope_title">Block</string>
-    <string name="urlblock_scope_all">Autofill and saving</string>
+    <string name="urlblock_scope_title">封鎖</string>
+    <string name="urlblock_scope_all">自動填入與儲存</string>
     <!-- Blocked URIs: the rule keeps autofill and only stops offers to save logins -->
-    <string name="urlblock_scope_save">Saving only</string>
+    <string name="urlblock_scope_save">僅儲存</string>
     <string name="urlrule_global_label">全域</string>
     <string name="urlrule_excluded_label">已排除</string>
     <string name="privilegedapps_header_title">特權應用程式</string>
@@ -1221,12 +1225,12 @@
     <string name="privilegedapps_user_apps">使用者應用程式</string>
     <string name="privilegedapps_community_apps">社群應用程式</string>
     <string name="setup_header_text">建立加密密碼庫以儲存本地資料。</string>
-    <string name="setup_field_app_password_label">應用專用密碼</string>
-    <string name="setup_checkbox_biometric_auth">生物識別認證</string>
+    <string name="setup_field_app_password_label">應用程式密碼</string>
+    <string name="setup_checkbox_biometric_auth">生物辨識驗證</string>
     <string name="setup_biometric_auth_confirm_title">建立一個密碼庫</string>
     <string name="setup_button_send_crash_reports">傳送崩潰報告</string>
     <string name="setup_button_create_vault">建立一個密碼庫</string>
-    <string name="setup_kdf_invalid_text">The advanced settings are not valid.</string>
+    <string name="setup_kdf_invalid_text">進階設定無效。</string>
     <string name="setup_action_erase_data_title">清除應用資料</string>
     <string name="setup_action_erase_data_text">關閉應用並清除所有本地應用資料</string>
     <string name="setup_erase_vault_confirmation_text">這會永久刪除此裝置上的本地密碼庫。此操作無法復原。</string>
@@ -1247,8 +1251,8 @@
     <string name="masterkdf_summary_memory"><xliff:g id="memory" example="64">%1$s</xliff:g> MiB</string>
     <!-- The key derivation of a vault created by an older version of the app -->
     <string name="masterkdf_summary_pbkdf2_legacy">PBKDF2（舊版）</string>
-    <string name="changekdf_changed_successfully">Key derivation changed</string>
-    <string name="unlock_header_text">密碼庫已鎖定，輸入應用專用密碼以繼續。</string>
+    <string name="changekdf_changed_successfully">金鑰衍生已變更</string>
+    <string name="unlock_header_text">密碼庫已鎖定，輸入應用程式密碼以繼續。</string>
     <string name="unlock_button_unlock">解鎖</string>
     <!-- A title of the system popup that asks a user to use his biometric to unlock a vault. -->
     <string name="unlock_biometric_auth_confirm_title">解鎖密碼庫</string>
@@ -1259,13 +1263,13 @@
     <string name="unlock_yubikey_title">使用 YubiKey 解鎖</string>
     <string name="confirm_biometric_touch_id_title">使用 Touch ID 確認</string>
     <string name="confirm_yubikey_title">使用 YubiKey 確認</string>
-    <string name="unlock_biometric_title">使用生物識別解鎖</string>
+    <string name="unlock_biometric_title">使用生物辨識解鎖</string>
     <string name="unlock_biometric_face_id_title">使用 Face ID 解鎖</string>
     <string name="confirm_biometric_face_id_title">使用 Face ID 確認</string>
     <string name="confirm_biometric_title">使用生物識別確認</string>
-    <string name="unlock_biometric_auth_failed">生物識別認證失敗</string>
+    <string name="unlock_biometric_auth_failed">生物辨識驗證失敗</string>
     <string name="unlock_biometric_key_unavailable">無法使用生物識別解鎖。請使用密碼庫密碼解鎖，再到「設定」重新啟用生物識別解鎖。</string>
-    <string name="userverification_header_text">需要驗證，輸入應用專用密碼以繼續。</string>
+    <string name="userverification_header_text">需要驗證，輸入應用程式密碼以繼續。</string>
     <string name="userverification_button_go">驗證</string>
     <string name="syncstatus_header_title">同步狀態</string>
     <string name="syncstatus_status_up_to_date">已是最新</string>
@@ -1285,6 +1289,86 @@
     <string name="syncstatus_action_review">查看</string>
     <string name="syncstatus_action_allow">允許</string>
     <string name="syncstatus_action_update">更新</string>
+    <string name="entry_icon_choose">Choose icon</string>
+    <string name="entry_icon_choose_image">Choose image…</string>
+    <string name="entry_icon_images">Custom icons</string>
+    <string name="entry_icon_image">Custom icon %1$d</string>
+    <string name="entry_icon_invalid_image">Choose a PNG, JPEG or WebP image up to 8 MiB and 16 megapixels.</string>
+    <string name="entry_icon_conflict">Rename the existing keyguard.icon.png field before choosing a custom image.</string>
+    <string name="entry_icon_automatic">Automatic</string>
+    <string name="entry_icon_category_accounts">Accounts &amp; security</string>
+    <string name="entry_icon_category_internet">Internet &amp; communication</string>
+    <string name="entry_icon_category_devices">Devices &amp; software</string>
+    <string name="entry_icon_category_files">Files &amp; documents</string>
+    <string name="entry_icon_category_other">Other</string>
+    <string name="entry_icon_world">World</string>
+    <string name="entry_icon_warning">Warning</string>
+    <string name="entry_icon_network_server">Server</string>
+    <string name="entry_icon_marked_directory">Marked folder</string>
+    <string name="entry_icon_user_communication">Communication</string>
+    <string name="entry_icon_parts">Blocks</string>
+    <string name="entry_icon_notepad">Notepad</string>
+    <string name="entry_icon_world_socket">Network</string>
+    <string name="entry_icon_identity">Identity</string>
+    <string name="entry_icon_paper_ready">Address book</string>
+    <string name="entry_icon_digicam">Camera</string>
+    <string name="entry_icon_ircommunication">Wireless</string>
+    <string name="entry_icon_multi_keys">Keys</string>
+    <string name="entry_icon_energy">Energy</string>
+    <string name="entry_icon_scanner">Scanner</string>
+    <string name="entry_icon_world_star">Bookmark</string>
+    <string name="entry_icon_cdrom">Optical disc</string>
+    <string name="entry_icon_monitor">Monitor</string>
+    <string name="entry_icon_email">Email</string>
+    <string name="entry_icon_configuration">Configuration</string>
+    <string name="entry_icon_clipboard_ready">Clipboard</string>
+    <string name="entry_icon_paper_new">New document</string>
+    <string name="entry_icon_screen">Desktop</string>
+    <string name="entry_icon_energy_careful">High voltage</string>
+    <string name="entry_icon_email_box">Mailbox</string>
+    <string name="entry_icon_disk">Disk</string>
+    <string name="entry_icon_drive">Drive</string>
+    <string name="entry_icon_paper_q">Question</string>
+    <string name="entry_icon_terminal_encrypted">Encrypted terminal</string>
+    <string name="entry_icon_console">Terminal</string>
+    <string name="entry_icon_printer">Printer</string>
+    <string name="entry_icon_program_icons">Apps</string>
+    <string name="entry_icon_run">Run</string>
+    <string name="entry_icon_settings">Settings</string>
+    <string name="entry_icon_world_computer">Computer</string>
+    <string name="entry_icon_archive">Archive</string>
+    <string name="entry_icon_home_banking">Bank</string>
+    <string name="entry_icon_drive_windows">Windows</string>
+    <string name="entry_icon_clock">Clock</string>
+    <string name="entry_icon_email_search">Search mail</string>
+    <string name="entry_icon_paper_flag">Flag</string>
+    <string name="entry_icon_memory">Memory</string>
+    <string name="entry_icon_trash_bin">Trash</string>
+    <string name="entry_icon_note">Note</string>
+    <string name="entry_icon_expired">Expired</string>
+    <string name="entry_icon_info">Information</string>
+    <string name="entry_icon_package">Package</string>
+    <string name="entry_icon_folder">Folder</string>
+    <string name="entry_icon_folder_open">Open folder</string>
+    <string name="entry_icon_folder_package">Compressed folder</string>
+    <string name="entry_icon_lock_open">Unlocked</string>
+    <string name="entry_icon_paper_locked">Locked</string>
+    <string name="entry_icon_checked">Checked</string>
+    <string name="entry_icon_pen">Pen</string>
+    <string name="entry_icon_thumbnail">Picture</string>
+    <string name="entry_icon_book">Book</string>
+    <string name="entry_icon_list">List</string>
+    <string name="entry_icon_user_key">Account</string>
+    <string name="entry_icon_tool">Tool</string>
+    <string name="entry_icon_home">Home</string>
+    <string name="entry_icon_star">Star</string>
+    <string name="entry_icon_tux">Linux</string>
+    <string name="entry_icon_feather">Feather</string>
+    <string name="entry_icon_apple">Apple</string>
+    <string name="entry_icon_wiki">Wiki</string>
+    <string name="entry_icon_money">Money</string>
+    <string name="entry_icon_certificate">Certificate</string>
+    <string name="entry_icon_black_berry">BlackBerry</string>
     <string name="additem_header_new_title">新專案</string>
     <string name="additem_header_edit_title">編輯專案</string>
     <string name="additem_header_merge_title">合併專案</string>
@@ -1297,7 +1381,7 @@
     <string name="additem_markdown_note_italic">斜體</string>
     <string name="additem_markdown_note_bold">粗體</string>
     <string name="additem_markdown_render_preview">渲染預覽</string>
-    <string name="additem_auth_reprompt_title">身份驗證二次確認</string>
+    <string name="additem_auth_reprompt_title">重新驗證身分</string>
     <string name="additem_auth_reprompt_text">當您檢視或自動填充密碼時要求再次驗證</string>
     <string name="additem_type_secure_note_title">安全筆記</string>
     <string name="additem_login_totp_label">一次性密碼（TOTP）</string>
@@ -1338,7 +1422,7 @@
     <string name="addaccount_http_header_section">HTTP 標頭</string>
     <string name="addaccount_http_header_type">HTTP 標頭</string>
     <string name="addaccount_http_header_note">您可以新增自定義 HTTP 標頭，這些標頭將隨每次請求同時傳送到伺服器。</string>
-    <string name="addaccount_http_header_key_label">金鑰</string>
+    <string name="addaccount_http_header_key_label">標頭名稱</string>
     <string name="addaccount_http_header_value_label">值</string>
     <string name="addaccount_http_header_add_more_button">新增更多</string>
     <string name="addaccount_base_env_server_url_label">伺服器 URL</string>
@@ -1411,7 +1495,7 @@
     <string name="yubikey_slot_overwrite_warning">使用插槽目前的挑戰回應密鑰，或以新的密鑰覆寫。覆寫會永久清除插槽原有的所有內容（例如現有的 OTP 憑證）。</string>
     <string name="fido2webauthn_bitwarden_web_vault_version_warning_note">使用 FIDO2 WebAuthn 需要使用 Bitwarden 網頁密碼庫 <xliff:g id="version" example="2023.7.1 ">%1$s</xliff:g> 或更高版本。在舊版本上，驗證結果將錯誤地轉發到 Bitwarden 官方應用程式。</string>
     <string name="elevatedaccess_header_title">確認訪問</string>
-    <string name="elevatedaccess_header_text">此資料已被加密，請輸入您的應用專用密碼以繼續。</string>
+    <string name="elevatedaccess_header_text">此資料受到保護。請輸入應用程式密碼以繼續。</string>
     <!-- A title of the system popup that asks a user to use his biometric to confirm access. -->
     <string name="elevatedaccess_biometric_auth_confirm_title">確認訪問</string>
     <!-- A text of the system popup that asks a user to use his biometric to confirm access. -->
@@ -1464,9 +1548,9 @@
     <string name="password_strength_fair_label">一般</string>
     <string name="password_strength_weak_label">不安全</string>
     <!-- Shown next to a focused password field. -->
-    <string name="password_keyboard_hint_caps_lock">Caps Lock is on</string>
+    <string name="password_keyboard_hint_caps_lock">大寫鎖定已開啟</string>
     <!-- Shown next to a focused password field, if the keyboard language is not English. -->
-    <string name="password_keyboard_hint_language">Keyboard language: <xliff:g id="language" example="RU">%1$s</xliff:g></string>
+    <string name="password_keyboard_hint_language">鍵盤語言：<xliff:g id="language" example="RU">%1$s</xliff:g></string>
     <string name="passwords_very_strong_label">相當安全的密碼</string>
     <string name="passwords_strong_label">安全的密碼</string>
     <string name="passwords_good_label">安全的密碼</string>
@@ -1773,20 +1857,23 @@
     <string name="generator_gpg_key_email_title">電子郵件</string>
     <string name="generator_gpg_key_modern_note">建立含有 Ed25519 簽署／認證金鑰和 X25519 加密子金鑰的 OpenPGP 金鑰。</string>
     <string name="generator_gpg_key_rsa_note">建立含有 RSA 認證金鑰，以及各自獨立的 RSA 簽署和加密子金鑰的 OpenPGP 金鑰。</string>
-    <string name="generator_gpg_key_rfc9980_note">Creates a v6 OpenPGP key with <xliff:g id="signing_algorithm" example="ML-DSA-65+Ed25519">%1$s</xliff:g> signing/certification keys and an <xliff:g id="encryption_algorithm" example="ML-KEM-768+X25519">%2$s</xliff:g> encryption subkey (RFC 9980). Stays secure unless both the post-quantum and the classical algorithm are broken. GnuPG can't use it yet, and the GPG agent doesn't offer it.</string>
+    <string name="generator_gpg_key_rfc9980_note">建立 v6 OpenPGP 金鑰，含 <xliff:g id="signing_algorithm" example="ML-DSA-65+Ed25519">%1$s</xliff:g> 簽署／認證金鑰與 <xliff:g id="encryption_algorithm" example="ML-KEM-768+X25519">%2$s</xliff:g> 加密子金鑰（RFC 9980）。除非後量子與傳統演算法同時被破解，否則仍然安全。GnuPG 尚無法使用，GPG 代理程式也不提供此金鑰。</string>
     <string name="gpg_key_version_title">憑證版本</string>
     <string name="gpg_key_version_v4_note">相容於 GnuPG 及較舊的 OpenPGP 用戶端。</string>
     <string name="gpg_key_version_v6_note">採用 RFC 9580。需要支援 v6 憑證的用戶端。</string>
     <string name="generator_gpg_key_modern_text">現代 OpenPGP 金鑰結構</string>
-    <string name="generator_gpg_key_post_quantum_text">Post-quantum, needs a client that supports RFC 9980</string>
+    <string name="generator_gpg_key_post_quantum_text">後量子，需要支援 RFC 9980 的用戶端</string>
     <string name="generator_key_length_title">長度</string>
+    <string name="generator_key_curve_title">Curve</string>
     <string name="generator_key_length_item"><xliff:g id="length" example="1024">%1$s</xliff:g>-位</string>
     <string name="generator_key_rsa_note">所有 SSH 客戶端都支援這種演算法。對於 RSA，推薦至少使用 2048 位的金鑰大小；4096 位則更好。在可預見的未來，RSA演算法變得實際上可以破解是相當可能的。</string>
     <string name="generator_key_rsa_text">相容所有 SSH 伺服器</string>
     <string name="generator_key_ed25519_note">這是最快也是最現代的標準。在 SSH 客戶端的支援尚未普及。</string>
     <string name="generator_key_ed25519_text">快速和最現代的標準</string>
-    <string name="generator_key_mldsa44_ed25519_note">Combines post-quantum ML-DSA-44 with Ed25519. A signature stays secure unless both algorithms are broken. Both the client and the server must support it; OpenSSH needs version 10.6 or later.</string>
-    <string name="generator_key_mldsa44_ed25519_text">Post-quantum, needs OpenSSH 10.6 or later on both ends</string>
+    <string name="generator_key_mldsa44_ed25519_note">結合後量子 ML-DSA-44 與 Ed25519。除非兩種演算法同時被破解，否則簽章仍然安全。用戶端與伺服器都必須支援，OpenSSH 需要 10.6 版或更新版本。</string>
+    <string name="generator_key_mldsa44_ed25519_text">後量子，兩端都需要 OpenSSH 10.6 或更新版本</string>
+    <string name="generator_key_ecdsa_note">Signs with a NIST elliptic curve. OpenSSH has supported it since 2011, and FIPS-mode systems accept it. A larger curve is stronger but slower; P-384 suits most uses.</string>
+    <string name="generator_key_ecdsa_text">NIST curves, works on FIPS-mode systems</string>
     <string name="generator_create_item_with_password_title">使用此密碼新建專案</string>
     <string name="generator_create_item_with_username_title">使用此使用者名稱新建專案</string>
     <string name="generator_create_item_with_ssh_key_title">建立新的 SSH 金鑰項</string>
@@ -1838,8 +1925,8 @@
     <string name="watchtower_item_unsecure_websites_text">更改 HTTP 為 HTTPS 協議，因為後者更為安全</string>
     <string name="watchtower_item_inactive_2fa_title">未啟用雙因素身份認證</string>
     <string name="watchtower_item_inactive_2fa_text">站點可用 2FA，但您沒有啟用它</string>
-    <string name="watchtower_item_unusable_2fa_title">Unusable two-factor authentication</string>
-    <string name="watchtower_item_unusable_2fa_text">Items with a one-time password that Keyguard can't generate codes from.</string>
+    <string name="watchtower_item_unusable_2fa_title">無法使用的雙重驗證</string>
+    <string name="watchtower_item_unusable_2fa_text">含有 Keyguard 無法產生驗證碼之一次性密碼的條目。</string>
     <string name="watchtower_item_inactive_passkey_title">可用通行金鑰</string>
     <string name="watchtower_item_inactive_passkey_text">有可用通行金鑰但並未設定的站點，它比密碼更簡單、更安全。</string>
     <string name="watchtower_item_incomplete_items_title">不完整的專案</string>
@@ -1856,13 +1943,13 @@
     <string name="watchtower_item_empty_folders_text">沒有專案的資料夾。</string>
     <string name="watchtower_item_duplicate_items_title">重複專案</string>
     <string name="watchtower_item_duplicate_items_text">幫助您尋找並刪除密碼庫中的重複專案。</string>
-    <string name="watchtower_item_compromised_accounts_title">被盜帳號</string>
+    <string name="watchtower_item_compromised_accounts_title">涉及資料外洩的帳戶</string>
     <string name="watchtower_item_compromised_accounts_text">使用使用者名稱或電子郵件地址檢查資料洩露情況。</string>
     <string name="watchtower_notification_new_alerts_title">新的概況提醒</string>
-    <string name="update_available_title">Update available</string>
+    <string name="update_available_title">有可用的更新</string>
     <!-- Describes a new release of the app: the text of the notification and of the "Update available" item at the top of Settings. The placeholder is the version, e.g. 3.8.2. -->
     <string name="update_available_version_text">Keyguard %1$s</string>
-    <string name="notification_app_update_channel_name">App updates</string>
+    <string name="notification_app_update_channel_name">應用程式更新</string>
     <string name="watchtower_alerts_header_title">新的概況提醒</string>
     <string name="watchtower_alerts_new_title">新提醒</string>
     <string name="watchtower_alerts_empty_title">沒有新提醒</string>
@@ -1870,21 +1957,21 @@
     <string name="watchtower_alerts_unread_label">未讀</string>
     <string name="watchtower_mark_all_as_read_title">全部標記為已讀</string>
     <string name="notification_vault_backup_title">正在備份密碼庫</string>
-    <string name="changepassword_header_title">修改應用專用密碼</string>
+    <string name="changepassword_header_title">變更應用程式密碼</string>
     <string name="changepassword_change_password_button">修改密碼</string>
-    <string name="changepassword_disclaimer_local_note">應用專用密碼不會儲存在裝置上，更不會上傳到伺服器。它僅用於生成金鑰以加密本地資料。</string>
+    <string name="changepassword_disclaimer_local_note">應用程式密碼不會儲存在裝置上，也不會透過網路傳送。它用於產生加密本機資料的秘密金鑰。</string>
     <string name="changepassword_disclaimer_abuse_note">除非你懷疑有未經授權的訪問或在裝置上發現了惡意軟體，否則如果密碼強大且唯一則沒有必要更改。</string>
     <string name="changepassword_password_changed_successfully">密碼修改成功</string>
     <string name="changepassword_master_password_title">修改主密碼</string>
     <string name="exportaccount_header_title">匯出專案</string>
-    <string name="exportaccount_password_label">歸檔密碼</string>
+    <string name="exportaccount_password_label">壓縮檔密碼</string>
     <string name="exportaccount_format_note">匯出密碼庫為加密的 ZIP 歸檔。</string>
-    <string name="exportaccount_bitwarden_compatibility">Bitwarden compatibility</string>
-    <string name="exportaccount_bitwarden_compatibility_note">Improves compatibility with Bitwarden imports. Some data may be changed or lost in the export.</string>
+    <string name="exportaccount_bitwarden_compatibility">Bitwarden 相容性</string>
+    <string name="exportaccount_bitwarden_compatibility_note">提高與 Bitwarden 匯入的相容性。匯出時部分資料可能被變更或遺失。</string>
     <string name="exportaccount_format_title">格式</string>
     <string name="exportaccount_format_zip">ZIP 封存檔</string>
-    <string name="exportaccount_format_zip_age">ZIP archive + age</string>
-    <string name="exportaccount_format_zip_age_note">Export vault as a ZIP archive encrypted with age. Import it into Keyguard, or decrypt it with age and extract the ZIP.</string>
+    <string name="exportaccount_format_zip_age">ZIP 封存檔 + age</string>
+    <string name="exportaccount_format_zip_age_note">將密碼庫匯出為以 age 加密的 ZIP 封存檔。可匯入 Keyguard，或用 age 解密後解壓縮 ZIP。</string>
     <string name="exportaccount_format_kdbx">KeePass 資料庫（KDBX）</string>
     <string name="exportaccount_kdbx_password_label">資料庫密碼</string>
     <string name="exportaccount_format_kdbx_note">將密碼庫匯出為 KeePass 資料庫。資料夾會轉換為群組。組織和收藏不會匯出。</string>
@@ -1921,8 +2008,8 @@
     <string name="credential_exchange_export_credential_note">備註</string>
     <string name="credential_exchange_export_credential_fields">自訂欄位</string>
     <string name="credential_exchange_export_credential_ssh_key">SSH 金鑰</string>
-    <string name="credential_exchange_export_credential_gpg_key">GPG key</string>
-    <string name="credential_exchange_export_credential_environment">Environment</string>
+    <string name="credential_exchange_export_credential_gpg_key">GPG 金鑰</string>
+    <string name="credential_exchange_export_credential_environment">環境</string>
     <string name="credential_exchange_export_export_button">移轉</string>
     <string name="credential_exchange_export_error_unknown">準備條目時發生錯誤。</string>
     <string name="credential_exchange_import_review_all_items_section">所有條目</string>
@@ -1942,7 +2029,7 @@
     <string name="credential_exchange_import_error_unknown">匯入條目時發生錯誤。</string>
     <string name="import_error_save">匯入憑證失敗。</string>
     <string name="import_success_title">匯入完成</string>
-    <string name="untitled">Untitled</string>
+    <string name="untitled">未命名</string>
     <string name="import_header_text">從其他密碼管理器移轉項目。在您檢閱項目並確認匯入之前，不會儲存任何內容。</string>
     <string name="import_source_device_section">此裝置上的其他應用程式</string>
     <string name="import_source_credential_exchange_title">憑證交換</string>
@@ -1962,14 +2049,14 @@
     <string name="import_source_backup_section">Keyguard 備份</string>
     <string name="import_key_file_password_text"><xliff:g id="format" example="KeePass">%1$s</xliff:g> 資料庫已鎖定。請輸入密碼、選取金鑰檔案，或兩者都使用。</string>
     <string name="import_error_wrong_password_or_key_file">密碼或金鑰檔案錯誤</string>
-    <string name="import_backup_password_text">The backup is encrypted. Enter the backup password.</string>
-    <string name="import_backup_snapshots_text">Choose the snapshot to import.</string>
-    <string name="import_backup_empty_label">The snapshot has no items that can be imported.</string>
-    <string name="import_backup_error_not_found">This location has no Keyguard backup.</string>
-    <string name="import_backup_error_access_denied">The location rejected the credentials or denied access.</string>
-    <string name="import_backup_error_unreachable">The location couldn't be reached.</string>
-    <string name="import_backup_error_unreadable">The backup couldn't be read. It may be damaged, or made by a newer version of Keyguard.</string>
-    <string name="import_backup_error_empty">The backup has no snapshots.</string>
+    <string name="import_backup_password_text">備份已加密。請輸入備份密碼。</string>
+    <string name="import_backup_snapshots_text">選擇要匯入的快照。</string>
+    <string name="import_backup_empty_label">快照中沒有可匯入的項目。</string>
+    <string name="import_backup_error_not_found">此儲存位置沒有 Keyguard 備份。</string>
+    <string name="import_backup_error_access_denied">儲存位置未接受憑證或拒絕存取。</string>
+    <string name="import_backup_error_unreachable">無法連線至此儲存位置。</string>
+    <string name="import_backup_error_unreadable">無法讀取備份。備份可能已損毀，或由較新版本的 Keyguard 建立。</string>
+    <string name="import_backup_error_empty">備份中沒有快照。</string>
     <string name="import_source_authenticator_section">驗證器應用程式</string>
     <string name="import_source_google_authenticator_text">掃描匯出內容中的 QR 碼。</string>
     <string name="otp_migration_header_text">在 <xliff:g id="app" example="Google Authenticator">%1$s</xliff:g> 中匯出您的帳戶，並掃描其顯示的每個 QR 碼。匯入前不會儲存任何內容。</string>
@@ -2019,13 +2106,13 @@
     <string name="settingssearch_backup_location_keywords">目的地 資料夾 伺服器 WebDAV S3 儲存貯體</string>
     <string name="settingssearch_backup_password_keywords">加密 密碼 已設定</string>
     <string name="settingssearch_build_ref_keywords">修訂 提交 原始碼 建置 參照</string>
-    <string name="settingssearch_app_update_level_keywords">update release new version notification</string>
-    <string name="settingssearch_app_update_delay_keywords">update release new version delay</string>
+    <string name="settingssearch_app_update_level_keywords">更新 發行 新版本 通知</string>
+    <string name="settingssearch_app_update_delay_keywords">更新 發行 新版本 延遲 延後</string>
     <string name="settingssearch_license_keywords">授權 授權權杖 權杖</string>
     <string name="settingssearch_search_placeholder">在設定中搜索</string>
     <string name="settings_appearance_header_title">介面外觀</string>
-    <string name="settings_behavior_header_title">Behavior</string>
-    <string name="settings_autofill_header_title">自動填充</string>
+    <string name="settings_behavior_header_title">行為</string>
+    <string name="settings_autofill_header_title">自動填入</string>
     <string name="settings_dev_header_title">開發者</string>
     <string name="settings_experimental_header_title">實驗性功能</string>
     <string name="settings_main_header_title">設定</string>
@@ -2100,7 +2187,7 @@
     <string name="backup_step_with_progress"><xliff:g id="step" example="Backing up attachments">%1$s</xliff:g> - <xliff:g id="progress" example="3 MB / 10 MB">%2$s</xliff:g></string>
     <string name="backup_step_preparing">正在準備備份</string>
     <string name="backup_step_opening_repository">正在開啟備份儲存庫</string>
-    <string name="backup_step_upgrading_encryption">Upgrading encryption</string>
+    <string name="backup_step_upgrading_encryption">正在升級加密</string>
     <string name="backup_step_exporting_vault">正在匯出密碼庫資料</string>
     <string name="backup_step_scanning_attachments">正在掃描附件</string>
     <string name="backup_step_backing_up_attachments">正在備份附件</string>
@@ -2194,10 +2281,10 @@
     <string name="pref_item_app_build_ref_title">應用程式構建參考值</string>
     <string name="pref_item_app_changelog_title">應用更新日誌</string>
     <string name="pref_item_app_update_level_title">更新通知</string>
-    <string name="app_update_level_off">Off</string>
-    <string name="app_update_level_major">Major releases</string>
-    <string name="app_update_level_minor">Major and minor releases</string>
-    <string name="app_update_level_all">All releases</string>
+    <string name="app_update_level_off">關閉</string>
+    <string name="app_update_level_major">主要版本</string>
+    <string name="app_update_level_minor">主要與次要版本</string>
+    <string name="app_update_level_all">所有版本</string>
     <!-- A title of the setting: how long a new release must be public before the app tells the user about it. -->
     <string name="pref_item_app_update_delay_title">發布後等待</string>
     <string name="pref_item_app_update_delay_immediately_text">立即</string>
@@ -2260,10 +2347,10 @@
     <string name="pref_item_privacy_policy_title">隱私政策</string>
     <string name="pref_item_contact_us_title">聯絡我們</string>
     <string name="pref_item_experimental_title">實驗性功能</string>
-    <string name="pref_item_change_app_password_title">更改應用專用密碼</string>
+    <string name="pref_item_change_app_password_title">變更應用程式密碼</string>
     <string name="pref_item_change_master_password_action">變更主密碼…</string>
-    <string name="pref_item_require_app_password_title">請求應用專用密碼</string>
-    <string name="pref_item_require_app_password_note">除了常規的安全設定外，您的應用專用密碼將在這段時間後或生物識別設定更改時被請求鍵入</string>
+    <string name="pref_item_require_app_password_title">要求輸入應用程式密碼</string>
+    <string name="pref_item_require_app_password_note">除了平常的安全性設定外，經過這段時間或變更生物辨識設定後，您還需要輸入應用程式密碼</string>
     <string name="pref_item_require_app_password_immediately_text">立即</string>
     <string name="pref_item_require_app_password_never_text">從不</string>
     <string name="pref_item_send_crash_reports_title">傳送崩潰報告</string>
@@ -2322,7 +2409,7 @@
     <string name="pref_item_network_proxy_host_label">主機</string>
     <string name="pref_item_network_proxy_port_label">連接埠</string>
     <!-- The page of a two-factor method can not use the network proxy, for example a SOCKS5 proxy with a password. -->
-    <string name="network_proxy_webview_unsupported">This page can't load through the network proxy. Change the proxy in Settings &gt; Other, or use another method.</string>
+    <string name="network_proxy_webview_unsupported">此頁面無法透過網路代理伺服器載入。請在設定 &gt; 其它中變更代理伺服器，或改用其他方法。</string>
     <string name="pref_item_autotype_speed_title">自動輸入速度</string>
     <string name="pref_item_autotype_speed_fast">快速</string>
     <string name="pref_item_autotype_speed_normal">一般</string>
@@ -2376,7 +2463,7 @@
     <string name="pref_item_agent_filters_summary_active">已啟用篩選器</string>
     <string name="pref_item_agent_history_title">請求記錄</string>
     <string name="pref_item_generator_history_retention_title">在此時間後刪除產生器歷史記錄</string>
-    <string name="settingssearch_history_retention_keywords">retention cleanup</string>
+    <string name="settingssearch_history_retention_keywords">保留 清理</string>
     <string name="pref_item_agent_history_retention_title">在此時間後刪除要求記錄</string>
     <string name="pref_item_agent_history_retention_note">適用於 SSH 代理程式、GPG 代理程式和命令列的要求記錄。</string>
     <string name="pref_item_ssh_agent_enable_title">啟用 SSH 代理程式</string>
@@ -2412,7 +2499,7 @@
     <string name="pref_item_license_sync_already">目前的授權權杖已啟用</string>
     <string name="pref_item_license_sync_no_purchases">找不到符合資格的購買項目</string>
     <string name="pref_item_license_sync_failed">無法取得授權權杖</string>
-    <string name="pref_item_biometric_unlock_title">生物識別解鎖</string>
+    <string name="pref_item_biometric_unlock_title">生物辨識解鎖</string>
     <string name="pref_item_windows_hello_unlock_title">Windows Hello 解鎖</string>
     <string name="pref_item_system_auth_unlock_title">透過系統驗證解鎖</string>
     <string name="pref_item_biometric_unlock_require_confirmation_title">需要確認</string>
@@ -2596,8 +2683,8 @@
     <string name="datasafety_local_settings_note">使用者設定使用裝置金鑰加密。</string>
     <string name="datasafety_local_settings_no_app_encryption_note">使用者設定儲存在本地，未經應用程式層級加密。</string>
     <string name="datasafety_local_vault_section">使用者設定</string>
-    <string name="datasafety_local_encryption_algorithm_intro_v2">The Vault is encrypted with a random Key. The App password protects that Key:</string>
-    <string name="datasafety_local_encryption_algorithm_outro_v2">The Salt and the Key, encrypted with the Key-encryption key, are then stored locally on a device. Unlocking derives the Key-encryption key again to decrypt the Key.</string>
+    <string name="datasafety_local_encryption_algorithm_intro_v2">密碼庫以隨機金鑰加密，而應用程式密碼用來保護該金鑰：</string>
+    <string name="datasafety_local_encryption_algorithm_outro_v2">鹽值，以及以金鑰加密金鑰加密後的金鑰，會儲存在裝置本機。解鎖時會再次衍生金鑰加密金鑰，以解密金鑰。</string>
     <string name="datasafety_local_unlocking_vault">解鎖密碼庫意味著在裝置的記憶體中儲存正確的金鑰，從而獲得讀取和修改加密密碼庫的能力。</string>
     <string name="datasafety_local_stored_on_device_text">本地資料包括儲存在此裝置上的下載檔案、使用者設定和密碼庫。</string>
     <string name="datasafety_local_kdf_versions_note">金鑰衍生（KDF）在版本 1 使用 Argon2id，在舊版 0 使用 PBKDF2。</string>
@@ -2627,8 +2714,8 @@
     <string name="s3_settings_region_title">區域</string>
     <string name="s3_settings_bucket_title">儲存貯體</string>
     <string name="s3_settings_prefix_title">資料夾前綴</string>
-    <string name="s3_settings_keepass_requirements">必須填寫儲存貯體、物件索引鍵、存取金鑰 ID 和秘密存取金鑰。物件索引鍵必須以 .kdbx 結尾。</string>
-    <string name="s3_settings_key_title">物件索引鍵</string>
+    <string name="s3_settings_keepass_requirements">必須填寫儲存貯體、物件金鑰、存取金鑰 ID 和秘密存取金鑰。物件金鑰必須以 .kdbx 結尾。</string>
+    <string name="s3_settings_key_title">物件金鑰</string>
     <string name="s3_settings_access_key_id_title">存取金鑰 ID</string>
     <string name="s3_settings_secret_access_key_title">秘密存取金鑰</string>
     <string name="s3_settings_auth_note">請輸入此儲存貯體的存取金鑰。</string>
@@ -2734,10 +2821,10 @@
     <string name="gpg_tools_operation_decrypt_text">使用已儲存的私鑰解密文字或檔案</string>
     <string name="gpg_tools_operation_sign_text">使用已儲存的私鑰簽署文字或檔案</string>
     <string name="gpg_tools_operation_verify_text">驗證內嵌式或分離式簽章</string>
-    <string name="gpg_tools_drop_file_to_encrypt">Drop a file to encrypt it</string>
-    <string name="gpg_tools_drop_file_to_decrypt">Drop a file to decrypt it</string>
-    <string name="gpg_tools_drop_file_to_sign">Drop a file to sign it</string>
-    <string name="gpg_tools_drop_file_to_verify">Drop a file to verify it</string>
+    <string name="gpg_tools_drop_file_to_encrypt">拖放檔案至此以加密</string>
+    <string name="gpg_tools_drop_file_to_decrypt">拖放檔案至此以解密</string>
+    <string name="gpg_tools_drop_file_to_sign">拖放檔案至此以簽署</string>
+    <string name="gpg_tools_drop_file_to_verify">拖放檔案至此以驗證簽章</string>
     <string name="gpg_tools_mode_cleartext">明文</string>
     <string name="gpg_tools_mode_inline">內嵌式</string>
     <string name="gpg_tools_mode_detached">分離式</string>
@@ -2905,7 +2992,7 @@
     <string name="yubikey_error_busy">另一項操作正在使用 YubiKey。請等候操作完成後再試一次。</string>
     <string name="error_flatpak_device_access">Keyguard 需要裝置存取權限才能使用安全金鑰。請在主機的終端機中執行此指令，然後重新啟動 Keyguard：\n%1$s</string>
     <string name="fido2_unlock_title">安全金鑰（FIDO2）</string>
-    <string name="fido2_unlock_description">使用支援 PRF 的 USB 安全金鑰解鎖。您仍可使用應用專用密碼復原存取權。</string>
+    <string name="fido2_unlock_description">使用支援 PRF 的 USB 安全金鑰解鎖。您仍可使用應用程式密碼復原存取權。</string>
     <string name="fido2_touch_prompt">請連接您的安全金鑰，並在金鑰閃爍時觸碰它。</string>
     <string name="fido2_pin_prompt">請輸入您的安全金鑰 PIN 碼。</string>
     <string name="fido2_pin_label">安全金鑰 PIN 碼</string>
@@ -2915,10 +3002,10 @@
     <string name="fido2_error_title">無法使用安全金鑰</string>
     <string name="fido2_error_unsupported">此金鑰或平台不支援搭配使用者驗證的 FIDO2 PRF。</string>
     <string name="fido2_error_pin_not_set">請使用金鑰製造商的應用程式設定 FIDO2 PIN 碼，然後再試一次。</string>
-    <string name="fido2_error_pin_blocked">金鑰已封鎖 PIN 碼驗證。請重新連接金鑰，並使用其管理應用程式檢查狀態。您仍可使用應用專用密碼解鎖 Keyguard。</string>
+    <string name="fido2_error_pin_blocked">金鑰已封鎖 PIN 碼驗證。請重新連接金鑰，並使用其管理應用程式檢查狀態。您仍可使用應用程式密碼解鎖 Keyguard。</string>
     <string name="fido2_error_invalid_pin">PIN 碼不正確。請確認 PIN 碼後再試一次；多次失敗可能導致金鑰鎖定。</string>
     <string name="fido2_error_timeout">安全金鑰未及時回應。請重新連接後再試一次。</string>
-    <string name="fido2_error_retry">請使用已註冊的安全金鑰再試一次，或使用應用專用密碼解鎖。</string>
+    <string name="fido2_error_retry">請使用已註冊的安全金鑰再試一次，或使用應用程式密碼解鎖。</string>
     <string name="storage_error_title">無法使用儲存空間</string>
     <string name="storage_missing_configuration">此版本缺少共用儲存空間設定。請安裝設定正確的版本以繼續。</string>
     <string name="storage_unavailable">Keyguard 無法存取其儲存容器。請再試一次。如果問題持續發生，請檢查應用程式的簽署和 App Group 設定。</string>
@@ -3157,10 +3244,10 @@
     <string name="text_diff_removed_line">移除的行</string>
     <string name="text_diff_original_line">原始版本第 <xliff:g id="number" example="12">%1$d</xliff:g> 行</string>
     <string name="text_diff_new_line">新版本第 <xliff:g id="number" example="12">%1$d</xliff:g> 行</string>
-    <string name="attachment_drag_preparing">Preparing file. Keep holding to drag.</string>
-    <string name="attachment_drag_hint">Drag attachment to another app</string>
-    <string name="attachment_drag_error">Could not prepare the attachment for dragging</string>
-    <string name="drag_out_error">Could not start dragging</string>
+    <string name="attachment_drag_preparing">正在準備檔案，請持續按住以拖曳。</string>
+    <string name="attachment_drag_hint">將附件拖曳到其他應用程式</string>
+    <string name="attachment_drag_error">無法準備要拖曳的附件</string>
+    <string name="drag_out_error">無法開始拖曳</string>
     <string name="client_certificate">用戶端憑證</string>
     <string name="client_certificate_not_configured">未設定</string>
     <string name="client_certificate_add">新增憑證</string>
@@ -3446,6 +3533,7 @@
     <string name="browser_extension_suggestions_shown">已顯示 Keyguard 建議。按向下鍵瀏覽。</string>
     <string name="browser_extension_menu_available">Keyguard 自動填入可用。按向下鍵開啟選單。</string>
     <string name="browser_extension_menu_fill_totp">填入一次性密碼</string>
+    <string name="browser_extension_menu_no_totp">No matching one-time passwords</string>
     <!-- Browser extension: the popup button and the inline menu row that open the app's window with a new login for the page -->
     <string name="browser_extension_new_login">新增登入資料</string>
     <!-- Browser extension: marks the login filled last on the tab, listed first on the next step of a sign-in -->
@@ -3460,9 +3548,13 @@
     <!-- Browser extension options: the menu that the extension shows next to login and payment fields -->
     <string name="browser_extension_options_inline_menu_title">在表單欄位中顯示 Keyguard 圖示</string>
     <string name="browser_extension_options_auto_menu_title">表單欄位取得焦點時顯示自動填入建議</string>
+    <string name="browser_extension_options_filter_menu_title">Filter suggestions as you type</string>
     <!-- Browser extension options: a sign-in that asks for the username on one page and for the password on the next -->
     <string name="browser_extension_options_password_step_title">填入密碼步驟</string>
     <string name="browser_extension_options_password_step_text">在單獨的頁面填入使用者名稱後，於下一頁填入密碼。</string>
+    <!-- Browser extension options: a sign-in that asks for an authenticator app code after the password -->
+    <string name="browser_extension_options_totp_step_title">Fill the one-time password step</string>
+    <string name="browser_extension_options_totp_step_text">Fills the authenticator code after your password. Some sites sign you in as soon as the code is filled.</string>
     <string name="browser_extension_options_submit_title">填入後登入</string>
     <!-- Browser extension options: the save bar after a form submit; "data" because it will save more than logins -->
     <string name="browser_extension_options_save_title">提示儲存資料</string>
@@ -3569,7 +3661,7 @@
     <string name="browser_extension_approval_totp_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> 想要取得 <xliff:g id="site" example="https://example.com">%2$s</xliff:g> 的一次性密碼：</string>
     <string name="browser_extension_approval_remember_note">Keyguard 會記住此項目在此網站的這項核准：<xliff:g id="duration" example="1 hour">%1$s</xliff:g>。</string>
     <string name="browser_extension_approval_always_ask_note">Keyguard 每次都會詢問。</string>
-    <string name="browser_extension_approval_reprompt_note">This item asks for your master password every time.</string>
+    <string name="browser_extension_approval_reprompt_note">此項目每次都要求您驗證身分。</string>
     <string name="browser_extension_approval_top_site_note">此網站嵌入在 <xliff:g id="site" example="https://example.net">%1$s</xliff:g> 的頁面中。</string>
     <!-- Browser extension: the page that asks, when its host isn't the site that the prompt names -->
     <string name="browser_extension_approval_origin_note">此要求來自 <xliff:g id="origin" example="https://login.example.com">%1$s</xliff:g>。</string>
@@ -3654,8 +3746,8 @@
     <string name="secret_scan_passphrase_message"><xliff:g id="path" example="~/.ssh/id_ed25519">%1$s</xliff:g> 已加密。取消即可略過此金鑰。</string>
     <string name="secret_scan_passphrase_wrong_message"><xliff:g id="path" example="~/.ssh/id_ed25519">%1$s</xliff:g> 的密碼短語不正確。取消即可略過此金鑰。</string>
     <string name="auth_request_title">存取要求</string>
-    <string name="auth_requests_title">Pending access requests</string>
-    <string name="auth_requests_empty_label">No pending requests</string>
+    <string name="auth_requests_title">待處理的存取要求</string>
+    <string name="auth_requests_empty_label">沒有待處理的要求</string>
     <string name="auth_request_device">裝置</string>
     <string name="auth_request_ip_address">IP 位址</string>
     <string name="auth_request_requested">要求時間</string>

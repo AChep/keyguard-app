@@ -9,7 +9,7 @@
     <!-- On click brings Keyguard app to the front -->
     <string name="show_keyguard">Keyguard megjelenítése</string>
     <!-- On click closes the Keyguard app -->
-    <string name="quit_keyguard">Quit Keyguard</string>
+    <string name="quit_keyguard">Kilépés a Keyguardból</string>
     <string name="loading">Betöltés…</string>
     <string name="select">Kiválasztás</string>
     <string name="open_action">Megnyitás</string>
@@ -22,7 +22,7 @@
     <string name="server">Szerver</string>
     <string name="confirm">Megerősítés</string>
     <!-- Returns to the previous step -->
-    <string name="back">Back</string>
+    <string name="back">Vissza</string>
     <string name="change">Módosítás</string>
     <string name="website">Webhely</string>
     <string name="phone">Telefon</string>
@@ -72,10 +72,10 @@
     <string name="file_status_downloading_failed">A letöltés sikertelen</string>
     <string name="file_status_download_failed_auto_resuming">A letöltés sikertelen, automatikus folytatás</string>
     <string name="file_status_downloaded">Letöltve</string>
-    <string name="file_status_available_offline">Available offline</string>
-    <string name="file_status_saving_offline">Saving for offline use</string>
-    <string name="file_status_saving_offline_failed">Couldn't save for offline use</string>
-    <string name="file_status_waiting_for_unmetered_network">Waiting for an unmetered network</string>
+    <string name="file_status_available_offline">Offline elérhető</string>
+    <string name="file_status_saving_offline">Mentés offline használatra folyamatban</string>
+    <string name="file_status_saving_offline_failed">Nem sikerült offline használatra menteni</string>
+    <string name="file_status_waiting_for_unmetered_network">Várakozás nem mért hálózatra</string>
     <string name="email">Email cím</string>
     <string name="email_verified">Megerősítve</string>
     <string name="email_not_verified">Nincs megerősítve</string>
@@ -120,7 +120,7 @@
     <string name="bank_account_name_on_account">Számlatulajdonos neve</string>
     <string name="bank_account_type">Számla típusa</string>
     <string name="bank_account_number">Számlaszám</string>
-    <!-- The number that identifies a bank, such as the ABA routing number in the US -->
+    <!-- Use the local domestic bank code, such as sort code in the UK. Branch number has a separate field. -->
     <string name="bank_account_routing_number">Bankkód</string>
     <string name="bank_account_branch_number">Bankfiók száma</string>
     <!-- Personal identification number of a bank account -->
@@ -131,7 +131,7 @@
     <string name="bank_account_iban">IBAN</string>
     <!-- The phone number to contact the bank -->
     <string name="bank_account_phone">Bank telefonszáma</string>
-    <!-- A type of a bank account -->
+    <!-- Use the local term for an everyday payment account, such as current account in the UK. -->
     <string name="bank_account_type_checking">Folyószámla</string>
     <!-- A type of a bank account -->
     <string name="bank_account_type_savings">Megtakarítási számla</string>
@@ -177,9 +177,10 @@
     <string name="visible">Látható</string>
     <!-- Shows up instead of a value if a value is an empty text -->
     <string name="empty_value">Üres</string>
-    <!-- Social Security Number -->
+    <!-- Personal ID number. Use the local name, such as BSN in the Netherlands or CPR-nummer in Denmark. -->
     <string name="ssn">Társadalombiztosítási szám</string>
     <string name="city">Település</string>
+    <!-- Use the local address term for a state, province, county or region. -->
     <string name="state">Állam/Megye</string>
     <string name="info">Infó</string>
     <string name="info_dialog_empty_text">Nincs további információ</string>
@@ -209,9 +210,9 @@
     <string name="item_incomplete_title">Hiányos adatok</string>
     <string name="item_incomplete_text">Ebből az elemből hiányzik néhány fontos információ.</string>
     <string name="item_content_missing_text">A kiszolgáló az elemet tartalom nélkül küldte el. A Keyguard megtartja a meglévő másolatot.</string>
-    <string name="item_totp_unsupported_title">Unsupported one-time password</string>
-    <string name="item_totp_unsupported_text">Keyguard can't generate codes from this one-time password. The value is kept as is.</string>
-    <string name="item_totp_unsupported_badge">Unsupported</string>
+    <string name="item_totp_unsupported_title">Nem támogatott egyszeri jelszó</string>
+    <string name="item_totp_unsupported_text">A Keyguard nem tud kódokat generálni ebből az egyszeri jelszóból. Az érték változatlanul megmarad.</string>
+    <string name="item_totp_unsupported_badge">Nem támogatott</string>
     <string name="item">Elem</string>
     <string name="items">Elemek</string>
     <string name="items_n"><xliff:g id="size" example="15">%1$s</xliff:g> elem</string>
@@ -283,8 +284,8 @@
     <string name="select_linked_type">Típus kiválasztása</string>
     <string name="select_file">Fájl kiválasztása</string>
     <string name="additem_attachments_drop_here">Húzzon ide egy fájlt a mellékletként való hozzáadáshoz</string>
-    <string name="file_drop_single_file_only">Drop one file at a time</string>
-    <string name="file_drop_here">Drop a file here</string>
+    <string name="file_drop_single_file_only">Egyszerre csak egy fájlt húzzon ide</string>
+    <string name="file_drop_here">Húzza ide a fájlt</string>
     <string name="addsend_drop_file_to_replace">Húzzon ide egy fájlt a kiválasztott fájl cseréjéhez</string>
     <string name="autofill">Automatikus kitöltés</string>
     <string name="autofill_and_save_uri">Kitöltés és app vagy weboldal infó mentése</string>
@@ -314,15 +315,15 @@
     <string name="passkey_discoverable">Felfedezhető</string>
     <string name="passkey_user_username">Felhasználónév</string>
     <string name="passkey_user_display_name">Megjelenített név</string>
-    <string name="passkey_unknown_username">Unknown username</string>
+    <string name="passkey_unknown_username">Ismeretlen felhasználónév</string>
     <string name="ignored_alerts">Mellőzött figyelmeztetések</string>
-    <string name="api_key">API kulcs</string>
+    <string name="api_key">API-kulcs</string>
     <string name="api_token">API token</string>
     <string name="zone_id">Zone ID</string>
     <string name="destination_email">Destination email</string>
     <string name="domain">Domain név</string>
     <string name="add_to_home_screen">Hozzáadás a kezdőképernyőhöz</string>
-    <string name="favorite">Favorite</string>
+    <string name="favorite">Kedvenc</string>
     <string name="edit">Szerkesztés</string>
     <string name="delete">Törlés</string>
     <string name="remove">Eltávolítás</string>
@@ -333,14 +334,14 @@
     <string name="reused_password">Újrahasznált jelszó</string>
     <string name="reused_passwords">Újrahasznált jelszavak</string>
     <string name="one_time_password">Egyszeri jelszó</string>
-    <string name="one_time_password_authenticator_key">Hitelesítési kulcs</string>
+    <string name="one_time_password_authenticator_key">Hitelesítő titkos kulcs</string>
     <string name="passkey_use_short">Használ</string>
     <string name="password_save">Jelszó mentése</string>
     <string name="passkey_save">Hozzáférési kulcs mentése</string>
     <string name="passkey_available">Hozzáférési kulcs elérhető</string>
     <string name="passkey_credential_load_failed_title">Nem sikerült betölteni a hozzáférési kulcsot</string>
     <string name="passkey_credential_id_label">Hitelesítő adat azonosítója</string>
-    <string name="passkey_approval_sign_in_message">Sign in to <xliff:g id="site" example="example.com">%1$s</xliff:g> with a passkey:</string>
+    <string name="passkey_approval_sign_in_message">Bejelentkezés ide: <xliff:g id="site" example="example.com">%1$s</xliff:g> hozzáférési kulccsal:</string>
     <string name="twofa_available">Kétfaktoros hitelesítés elérhető</string>
     <string name="custom">Egyéni</string>
     <string name="grant_permission">Engedély megadása</string>
@@ -374,7 +375,7 @@
     <string name="encryption_hash">Ellenőrzőösszeg</string>
     <string name="encryption_salt">Só</string>
     <!-- A key that encrypts another key, such as the key of the vault -->
-    <string name="encryption_key_encryption_key">Key-encryption key</string>
+    <string name="encryption_key_encryption_key">Kulcstitkosító kulcs</string>
     <string name="encryption_algorithm_256bit_aes">256-bit AES</string>
     <string name="encryption_random_bits_data">Véletlenszerű <xliff:g id="length" example="64">%1$d</xliff:g> bites adat</string>
     <string name="none">Semmi</string>
@@ -408,20 +409,20 @@
     <string name="filter_auth_reprompt_items">Újra-hitelesítési kérés</string>
     <string name="filter_pending_items">Függőben levő</string>
     <string name="filter_failed_items">Sikertelen</string>
-    <string name="storage_title">Storage</string>
-    <string name="account_storage_personal">Personal files</string>
-    <string name="account_storage_unique">Unique files</string>
-    <string name="account_storage_kdbx">KDBX file</string>
-    <string name="account_storage_at_sync">Size at last sync</string>
-    <string name="account_storage_organization">Organization files</string>
-    <string name="account_storage_sends">File Sends</string>
-    <string name="account_storage_largest">Largest files</string>
-    <string name="account_storage_unknown_size">Size unknown</string>
-    <string name="account_storage_minimum">At least <xliff:g id="size" example="10 MB">%1$s</xliff:g></string>
+    <string name="storage_title">Tárhely</string>
+    <string name="account_storage_personal">Személyes fájlok</string>
+    <string name="account_storage_unique">Egyedi fájlok</string>
+    <string name="account_storage_kdbx">KDBX-fájl</string>
+    <string name="account_storage_at_sync">Méret az utolsó szinkronizáláskor</string>
+    <string name="account_storage_organization">Szervezeti fájlok</string>
+    <string name="account_storage_sends">Fájlküldések</string>
+    <string name="account_storage_largest">Legnagyobb fájlok</string>
+    <string name="account_storage_unknown_size">Ismeretlen méret</string>
+    <string name="account_storage_minimum">Legalább <xliff:g id="size" example="10 MB">%1$s</xliff:g></string>
     <string name="account_storage_detail"><xliff:g id="first" example="Attachments">%1$s</xliff:g> · <xliff:g id="second" example="20">%2$s</xliff:g></string>
-    <string name="account_premium_organization">Through an organization</string>
-    <string name="account_premium_personal">Personal subscription</string>
-    <string name="account_created_date">Created on <xliff:g id="date" example="1 January 1970">%1$s</xliff:g></string>
+    <string name="account_premium_organization">Szervezeten keresztül</string>
+    <string name="account_premium_personal">Személyes előfizetés</string>
+    <string name="account_created_date">Létrehozva: <xliff:g id="date" example="1 January 1970">%1$s</xliff:g></string>
     <string name="bitwarden_premium">Bitwarden prémium</string>
     <string name="bitwarden_premium_required">Bitwarden prémium szükséges</string>
     <string name="bitwarden_unofficial_server">Nem hivatalos Bitwarden szerver</string>
@@ -525,7 +526,7 @@
     <string name="ciphers_action_change_passwords_title">Jelszavak módosítása</string>
     <string name="ciphers_action_view_password_history_title">Jelszóelőzmények megtekintése</string>
     <string name="ciphers_action_view_ssh_agent_history_title">SSH ügynök előzményeinek megtekintése</string>
-    <string name="ciphers_action_view_request_log_title">View request log</string>
+    <string name="ciphers_action_view_request_log_title">Kérésnapló megtekintése</string>
     <string name="ciphers_action_upload_gpg_public_key_title">Nyilvános GPG-kulcs feltöltése</string>
     <string name="ciphers_action_upload_gpg_public_key_confirmation_title">Feltölti a nyilvános kulcsot a kulcsszerverre?</string>
     <string name="ciphers_action_upload_gpg_public_key_confirmation_text">A Keyguard elküldi az elem ASCII-páncélozott nyilvános GPG-kulcsát a beállított kulcsszerverre. A nyilvános kulcs tartalmazhat ujjlenyomatokat, felhasználói azonosítókat, alkulcsokat, dátumokat és visszavonási állapotot. A felhasználói azonosítók között nevek és e-mail-címek is szerepelhetnek. A kulcsszerver tárolhatja és továbbterjesztheti ezeket a nyilvános adatokat.</string>
@@ -578,8 +579,8 @@
     <string name="file_action_open_in_file_manager_title">Megnyitás fájlkezelőben</string>
     <string name="file_action_delete_local_title">Helyi fájl törlése</string>
     <string name="file_action_delete_local_many_title">Helyi fájlok törlése</string>
-    <string name="file_action_make_available_offline_title">Make available offline</string>
-    <string name="file_action_remove_offline_copy_title">Remove offline copy</string>
+    <string name="file_action_make_available_offline_title">Elérhetővé tétel offline használatra</string>
+    <string name="file_action_remove_offline_copy_title">Offline másolat eltávolítása</string>
     <string name="file_action_view_cipher_title">Szülő elem megtekintése</string>
     <string name="file_action_reveal_title">Mutatás</string>
     <string name="attachment_preview_error_unsupported_file">Ennek a fájltípusnak nem lehet előnézetét megtekinteni.</string>
@@ -683,12 +684,14 @@
     <string name="field_linked_to_identity_address2"><xliff:g id="name" example="usernameField">%1$s</xliff:g> a postai cím 2-höz kapcsolva</string>
     <string name="field_linked_to_identity_address3"><xliff:g id="name" example="usernameField">%1$s</xliff:g> a postai cím 3-hoz kapcsolva</string>
     <string name="field_linked_to_identity_city"><xliff:g id="name" example="usernameField">%1$s</xliff:g> a városhoz kapcsolva</string>
+    <!-- Match the local address label in state. -->
     <string name="field_linked_to_identity_state"><xliff:g id="name" example="usernameField">%1$s</xliff:g> az állam/megyéhez kapcsolva</string>
     <string name="field_linked_to_identity_postalcode"><xliff:g id="name" example="usernameField">%1$s</xliff:g> az irányítószámhoz kapcsolva</string>
     <string name="field_linked_to_identity_country"><xliff:g id="name" example="usernameField">%1$s</xliff:g> az országhoz kapcsolva</string>
     <string name="field_linked_to_identity_company"><xliff:g id="name" example="usernameField">%1$s</xliff:g> a céghez kapcsolva</string>
     <string name="field_linked_to_identity_email"><xliff:g id="name" example="usernameField">%1$s</xliff:g> az email címhez kapcsolva</string>
     <string name="field_linked_to_identity_phone"><xliff:g id="name" example="usernameField">%1$s</xliff:g> a telefonszámhoz kapcsolva</string>
+    <!-- Match the local personal ID label in ssn. -->
     <string name="field_linked_to_identity_ssn"><xliff:g id="name" example="usernameField">%1$s</xliff:g> a társadalombiztosítási számhoz kapcsolva</string>
     <string name="field_linked_to_identity_username"><xliff:g id="name" example="usernameField">%1$s</xliff:g> a felhasználónévhez kapcsolva</string>
     <string name="field_linked_to_identity_passportnumber"><xliff:g id="name" example="usernameField">%1$s</xliff:g> az útlevélszámhoz kapcsolva</string>
@@ -729,10 +732,10 @@
     <string name="gpg_key_import_error_reconcile">A GPG-kulcsot nem sikerült biztonságosan egyesíteni.</string>
     <string name="key_import_passphrase_hint">Adja meg <xliff:g id="protocol" example="SSH">%1$s</xliff:g>-kulcsának jelmondatát</string>
     <string name="gpg_key_import_passphrase_dialog_message">Ez a privát <xliff:g id="format_label" example="OpenPGP">%1$s</xliff:g>-kulcs titkosított. A Keyguard az importálás után a kulcs jelmondata nélkül tárolja.</string>
-    <string name="gpg_key_import_component_passphrases_title">Enter subkey passphrases</string>
-    <string name="gpg_key_import_component_passphrases_dialog_message">These parts of the key use a different passphrase than the one you entered.</string>
-    <string name="gpg_key_import_component_primary_key">Primary key <xliff:g id="key_id" example="1A2B3C4D">%1$s</xliff:g></string>
-    <string name="gpg_key_import_component_passphrase_invalid">Invalid passphrase</string>
+    <string name="gpg_key_import_component_passphrases_title">Adja meg az alkulcsok jelmondatait</string>
+    <string name="gpg_key_import_component_passphrases_dialog_message">A kulcs ezen részei más jelmondatot használnak, mint a megadott.</string>
+    <string name="gpg_key_import_component_primary_key">Elsődleges kulcs <xliff:g id="key_id" example="1A2B3C4D">%1$s</xliff:g></string>
+    <string name="gpg_key_import_component_passphrase_invalid">Érvénytelen jelmondat</string>
     <string name="gpg_key_expiry_title">Lejárat</string>
     <string name="gpg_key_expiry_never">Soha</string>
     <string name="gpg_key_expiry_same_as_primary">Az elsődleges kulcséval megegyező (<xliff:g id="expiry" example="Jan 1, 2030">%1$s</xliff:g>)</string>
@@ -803,21 +806,21 @@
     <string name="ssh_certificate_problem_key_mismatch">Ez a tanúsítvány egy másik kulcshoz tartozik.</string>
     <string name="ssh_certificate_problem_not_yet_valid">Ez a tanúsítvány ettől az időponttól érvényes: <xliff:g id="date" example="Jan 1, 2027">%1$s</xliff:g>.</string>
     <string name="ssh_certificate_problem_expired">Ez a tanúsítvány ekkor járt le: <xliff:g id="date" example="Jan 1, 2026">%1$s</xliff:g>.</string>
-    <string name="ssh_bookmark">SSH bookmark</string>
-    <string name="ssh_bookmarks">SSH bookmarks</string>
-    <string name="ssh_bookmark_invalid">Not a valid SSH bookmark</string>
+    <string name="ssh_bookmark">SSH-könyvjelző</string>
+    <string name="ssh_bookmarks">SSH-könyvjelzők</string>
+    <string name="ssh_bookmark_invalid">Érvénytelen SSH-könyvjelző</string>
     <string name="ssh_bookmark_placeholder">ssh://user@host:port</string>
-    <string name="ssh_bookmark_copy_command">Copy SSH command</string>
-    <string name="ssh_bookmark_connect">Connect</string>
+    <string name="ssh_bookmark_copy_command">SSH-parancs másolása</string>
+    <string name="ssh_bookmark_connect">Csatlakozás</string>
     <string name="selection_n_selected"><xliff:g id="size" example="15">%1$d</xliff:g> kiválasztva</string>
     <string name="selection_clear_action">Kijelölés megszüntetése</string>
-    <string name="selection_deselect_action">Deselect</string>
+    <string name="selection_deselect_action">Kijelölés visszavonása</string>
     <string name="selection_select_all_action">Összes kijelölése</string>
     <string name="selection_actions_title">Kijelölési műveletek</string>
     <string name="copy">Másolás</string>
     <string name="copy_value">Érték másolása</string>
-    <string name="copy_all">Copy all</string>
-    <string name="copy_json">Copy JSON</string>
+    <string name="copy_all">Összes másolása</string>
+    <string name="copy_json">JSON másolása</string>
     <string name="copy_url">URL másolása</string>
     <string name="copy_uri">URI másolása</string>
     <string name="copy_send">Küldés másolása</string>
@@ -833,6 +836,7 @@
     <string name="copy_card_number">Kártyaszám másolása</string>
     <string name="copy_cardholder_name">Kártyabirtokos név másolása</string>
     <string name="copy_account_number">Számlaszám másolása</string>
+    <!-- Match the local bank code label in bank_account_routing_number. -->
     <string name="copy_routing_number">Bankkód másolása</string>
     <string name="copy_iban">IBAN másolása</string>
     <string name="copy_expiration_year">Lejárati év másolása</string>
@@ -869,7 +873,7 @@
     <string name="autofill_unlock_keyguard">Keyguard feloldása</string>
     <string name="autofill_unlock_subtitle">Adja meg mesterjelszavát a kiválasztott bejelentkezési adatok kitöltéséhez.</string>
     <!-- Shown in the iOS AutoFill extension when the key derivation of the vault needs more memory than iOS gives the extension -->
-    <string name="autofill_unlock_password_out_of_memory">AutoFill does not have enough memory to unlock with the master password. Unlock with Face ID or Touch ID, or open Keyguard.</string>
+    <string name="autofill_unlock_password_out_of_memory">AutoFill does not have enough memory to unlock with your app password. Unlock with Face ID or Touch ID, or open Keyguard.</string>
     <string name="autofill_open_keyguard">Keyguard megnyitása</string>
     <!--
         Shows up as an entry in the system credential picker when the app
@@ -938,7 +942,7 @@
     <string name="list_remove">Eltávolítás</string>
     <string name="list_remove_confirmation_title">Elem eltávolítása?</string>
     <string name="list_add">További hozzáadása</string>
-    <string name="fido2webauthn_action_go_title">WebAutn hitelesítés</string>
+    <string name="fido2webauthn_action_go_title">WebAuthn-hitelesítés</string>
     <string name="fido2webauthn_action_return_title">Vissza az alkalmazásba</string>
     <string name="expiry_tips_item_line1">Ez az elem <xliff:g id="date" example="15 May 2024">%1$s</xliff:g>-én le fog járni.</string>
     <string name="expiry_tips_card_line1">Ez a kártya <xliff:g id="date" example="15 May 2024">%1$s</xliff:g>-én jár le. Van néhány dolog, amit megtehet a zökkenőmentes átállás érdekében:</string>
@@ -1162,9 +1166,9 @@
     <string name="emailrelay_base_env_note">Adja meg a saját hosztolt telepítésének alap URL-jét.</string>
     <string name="emailrelay_addyio_recipient_id_label">Címzett azonosítója (nem kötelező)</string>
     <string name="emailrelay_addyio_recipient_id_note">Egy ellenőrzött addy.io-címzett azonosítója. Az alapértelmezett címzett használatához hagyja üresen.</string>
-    <string name="emailrelay_stalwart_api_key_note">Use an API key with only the authenticate and sysMaskedEmailCreate permissions.</string>
-    <string name="emailrelay_stalwart_domain_label">Domain (optional)</string>
-    <string name="emailrelay_stalwart_domain_note">Choose a domain where you have an address. Leave blank to use your account domain.</string>
+    <string name="emailrelay_stalwart_api_key_note">Olyan API-kulcsot használjon, amely csak az authenticate és a sysMaskedEmailCreate engedélyekkel rendelkezik.</string>
+    <string name="emailrelay_stalwart_domain_label">Domain (nem kötelező)</string>
+    <string name="emailrelay_stalwart_domain_note">Válasszon olyan domaint, amelyen van címe. Hagyja üresen, ha a fiókja domainjét szeretné használni.</string>
     <string name="emailrelay_add_action">E-mail-továbbító hozzáadása</string>
     <string name="emailrelay_edit_action">E-mail-továbbító szerkesztése</string>
     <string name="emailrelay_documentation_title">Dokumentáció</string>
@@ -1178,17 +1182,17 @@
     <string name="wordlist_add_wordlist_title">Szólista hozzáadása</string>
     <string name="wordlist_add_wordlist_via_file_title">Betöltés fájlból</string>
     <string name="wordlist_add_wordlist_via_url_title">Betöltés URL-ből</string>
-    <string name="wordlist_drop_file_here">Drop a file to add a wordlist</string>
+    <string name="wordlist_drop_file_here">Húzza ide a fájlt szólista hozzáadásához</string>
     <string name="wordlist_empty_label">Nincsenek szólisták</string>
     <string name="wordlist_word_search_placeholder">Szavak keresése</string>
     <string name="wordlist_rename_action">Szólista átnevezése</string>
     <string name="wordlist_words_empty_label">Ez a szólista üres</string>
-    <string name="wordlist_word">Word</string>
-    <string name="wordlist_words">Words</string>
-    <string name="wordlist_add_words_title">Add words</string>
-    <string name="wordlist_add_words_description">One word per line. Lines that start with #, ;, - or / are skipped.</string>
-    <string name="wordlist_edit_word_title">Edit a word</string>
-    <string name="wordlist_delete_word_confirmation_title">Delete the word?</string>
+    <string name="wordlist_word">Szó</string>
+    <string name="wordlist_words">Szavak</string>
+    <string name="wordlist_add_words_title">Szavak hozzáadása</string>
+    <string name="wordlist_add_words_description">Soronként egy szó. A #, ;, - vagy / karakterrel kezdődő sorok kimaradnak.</string>
+    <string name="wordlist_edit_word_title">Szó szerkesztése</string>
+    <string name="wordlist_delete_word_confirmation_title">Törli a szót?</string>
     <string name="urloverride_header_title">URL felülírás</string>
     <string name="urloverride_list_header_title">URL felülírások</string>
     <string name="urloverride_list_section_title">URL felülírások</string>
@@ -1206,10 +1210,10 @@
     <string name="urlblock_expose_title">Adatok felfedése az automatikus kitöltési keretrendszer számára a széf feloldása előtt</string>
     <string name="urlblock_expose_text">Ha engedélyezve van, az elem a széfen kívül tárolódik, ami lehetővé teszi az automatikus kitöltési javaslatok teljes elrejtését még akkor is, ha a széf zárolva van</string>
     <!-- Blocked URIs: what a rule blocks -->
-    <string name="urlblock_scope_title">Block</string>
-    <string name="urlblock_scope_all">Autofill and saving</string>
+    <string name="urlblock_scope_title">Blokkolás</string>
+    <string name="urlblock_scope_all">Automatikus kitöltés és mentés</string>
     <!-- Blocked URIs: the rule keeps autofill and only stops offers to save logins -->
-    <string name="urlblock_scope_save">Saving only</string>
+    <string name="urlblock_scope_save">Csak mentés</string>
     <string name="urlrule_global_label">Globális</string>
     <string name="urlrule_excluded_label">Kizárt</string>
     <string name="privilegedapps_header_title">Kiváltságos alkalmazások</string>
@@ -1226,7 +1230,7 @@
     <string name="setup_biometric_auth_confirm_title">Széf létrehozása</string>
     <string name="setup_button_send_crash_reports">Hibajelentések küldése</string>
     <string name="setup_button_create_vault">Széf létrehozása</string>
-    <string name="setup_kdf_invalid_text">The advanced settings are not valid.</string>
+    <string name="setup_kdf_invalid_text">A speciális beállítások érvénytelenek.</string>
     <string name="setup_action_erase_data_title">Alkalmazás-adat törlése</string>
     <string name="setup_action_erase_data_text">Alkalmazás bezárása, és az összes helyi alkalmazásadat törlése</string>
     <string name="setup_erase_vault_confirmation_text">Ez véglegesen törli az eszközön tárolt helyi széfet. A művelet nem vonható vissza.</string>
@@ -1247,7 +1251,7 @@
     <string name="masterkdf_summary_memory"><xliff:g id="memory" example="64">%1$s</xliff:g> MiB</string>
     <!-- The key derivation of a vault created by an older version of the app -->
     <string name="masterkdf_summary_pbkdf2_legacy">PBKDF2 (régebbi formátum)</string>
-    <string name="changekdf_changed_successfully">Key derivation changed</string>
+    <string name="changekdf_changed_successfully">Kulcslevezetés módosítva</string>
     <string name="unlock_header_text">A széf zárolva van. A folytatáshoz adja meg az alkalmazás jelszavát.</string>
     <string name="unlock_button_unlock">Feloldás</string>
     <!-- A title of the system popup that asks a user to use his biometric to unlock a vault. -->
@@ -1267,7 +1271,7 @@
     <string name="unlock_biometric_key_unavailable">A biometrikus feloldás nem érhető el. Oldja fel a széfet a jelszavával, majd engedélyezze újra a biometrikus feloldást a Beállításokban.</string>
     <string name="userverification_header_text">Felhasználói ellenőrzés szükséges. A folytatáshoz adja meg az alkalmazás jelszavát.</string>
     <string name="userverification_button_go">Hitelesítés</string>
-    <string name="syncstatus_header_title">Szinkronizálás állapota</string>
+    <string name="syncstatus_header_title">Szinkronizálási állapot</string>
     <string name="syncstatus_status_up_to_date">Naprakész</string>
     <string name="syncstatus_status_pending">Függőben levő</string>
     <string name="syncstatus_status_syncing">Szinkronizálás</string>
@@ -1285,6 +1289,86 @@
     <string name="syncstatus_action_review">Megtekintés</string>
     <string name="syncstatus_action_allow">Engedélyezés</string>
     <string name="syncstatus_action_update">Frissítés</string>
+    <string name="entry_icon_choose">Choose icon</string>
+    <string name="entry_icon_choose_image">Choose image…</string>
+    <string name="entry_icon_images">Custom icons</string>
+    <string name="entry_icon_image">Custom icon %1$d</string>
+    <string name="entry_icon_invalid_image">Choose a PNG, JPEG or WebP image up to 8 MiB and 16 megapixels.</string>
+    <string name="entry_icon_conflict">Rename the existing keyguard.icon.png field before choosing a custom image.</string>
+    <string name="entry_icon_automatic">Automatic</string>
+    <string name="entry_icon_category_accounts">Accounts &amp; security</string>
+    <string name="entry_icon_category_internet">Internet &amp; communication</string>
+    <string name="entry_icon_category_devices">Devices &amp; software</string>
+    <string name="entry_icon_category_files">Files &amp; documents</string>
+    <string name="entry_icon_category_other">Other</string>
+    <string name="entry_icon_world">World</string>
+    <string name="entry_icon_warning">Warning</string>
+    <string name="entry_icon_network_server">Server</string>
+    <string name="entry_icon_marked_directory">Marked folder</string>
+    <string name="entry_icon_user_communication">Communication</string>
+    <string name="entry_icon_parts">Blocks</string>
+    <string name="entry_icon_notepad">Notepad</string>
+    <string name="entry_icon_world_socket">Network</string>
+    <string name="entry_icon_identity">Identity</string>
+    <string name="entry_icon_paper_ready">Address book</string>
+    <string name="entry_icon_digicam">Camera</string>
+    <string name="entry_icon_ircommunication">Wireless</string>
+    <string name="entry_icon_multi_keys">Keys</string>
+    <string name="entry_icon_energy">Energy</string>
+    <string name="entry_icon_scanner">Scanner</string>
+    <string name="entry_icon_world_star">Bookmark</string>
+    <string name="entry_icon_cdrom">Optical disc</string>
+    <string name="entry_icon_monitor">Monitor</string>
+    <string name="entry_icon_email">Email</string>
+    <string name="entry_icon_configuration">Configuration</string>
+    <string name="entry_icon_clipboard_ready">Clipboard</string>
+    <string name="entry_icon_paper_new">New document</string>
+    <string name="entry_icon_screen">Desktop</string>
+    <string name="entry_icon_energy_careful">High voltage</string>
+    <string name="entry_icon_email_box">Mailbox</string>
+    <string name="entry_icon_disk">Disk</string>
+    <string name="entry_icon_drive">Drive</string>
+    <string name="entry_icon_paper_q">Question</string>
+    <string name="entry_icon_terminal_encrypted">Encrypted terminal</string>
+    <string name="entry_icon_console">Terminal</string>
+    <string name="entry_icon_printer">Printer</string>
+    <string name="entry_icon_program_icons">Apps</string>
+    <string name="entry_icon_run">Run</string>
+    <string name="entry_icon_settings">Settings</string>
+    <string name="entry_icon_world_computer">Computer</string>
+    <string name="entry_icon_archive">Archive</string>
+    <string name="entry_icon_home_banking">Bank</string>
+    <string name="entry_icon_drive_windows">Windows</string>
+    <string name="entry_icon_clock">Clock</string>
+    <string name="entry_icon_email_search">Search mail</string>
+    <string name="entry_icon_paper_flag">Flag</string>
+    <string name="entry_icon_memory">Memory</string>
+    <string name="entry_icon_trash_bin">Trash</string>
+    <string name="entry_icon_note">Note</string>
+    <string name="entry_icon_expired">Expired</string>
+    <string name="entry_icon_info">Information</string>
+    <string name="entry_icon_package">Package</string>
+    <string name="entry_icon_folder">Folder</string>
+    <string name="entry_icon_folder_open">Open folder</string>
+    <string name="entry_icon_folder_package">Compressed folder</string>
+    <string name="entry_icon_lock_open">Unlocked</string>
+    <string name="entry_icon_paper_locked">Locked</string>
+    <string name="entry_icon_checked">Checked</string>
+    <string name="entry_icon_pen">Pen</string>
+    <string name="entry_icon_thumbnail">Picture</string>
+    <string name="entry_icon_book">Book</string>
+    <string name="entry_icon_list">List</string>
+    <string name="entry_icon_user_key">Account</string>
+    <string name="entry_icon_tool">Tool</string>
+    <string name="entry_icon_home">Home</string>
+    <string name="entry_icon_star">Star</string>
+    <string name="entry_icon_tux">Linux</string>
+    <string name="entry_icon_feather">Feather</string>
+    <string name="entry_icon_apple">Apple</string>
+    <string name="entry_icon_wiki">Wiki</string>
+    <string name="entry_icon_money">Money</string>
+    <string name="entry_icon_certificate">Certificate</string>
+    <string name="entry_icon_black_berry">BlackBerry</string>
     <string name="additem_header_new_title">Új elem</string>
     <string name="additem_header_edit_title">Elem szerkesztése</string>
     <string name="additem_header_merge_title">Elemek egyesítése</string>
@@ -1348,7 +1432,7 @@
     <string name="addaccount_custom_env_web_vault_url_label">Webes széf szerver URL</string>
     <string name="addaccount_custom_env_api_url_label">API szerver URL</string>
     <string name="addaccount_custom_env_icons_url_label">Ikonok szerver URL</string>
-    <string name="addaccount_custom_env_identity_url_label">Identitás szerver URL</string>
+    <string name="addaccount_custom_env_identity_url_label">Identitáskiszolgáló URL-címe</string>
     <string name="addaccount_custom_env_notifications_url_label">Értesítési szerver URL</string>
     <!-- Looks up the server published in the DNS records of the email domain and fills it in. -->
     <string name="addaccount_server_discovery_button">Szerver automatikus keresése</string>
@@ -1443,7 +1527,7 @@
     <string name="cipher_type_card">Kártya</string>
     <string name="cipher_type_identity">Személyazonosság</string>
     <string name="cipher_type_note">Jegyzet</string>
-    <string name="cipher_type_ssh_key">SSH kulcs</string>
+    <string name="cipher_type_ssh_key">SSH-kulcs</string>
     <string name="cipher_type_gpg_key">GPG-kulcs</string>
     <string name="cipher_type_bank_account">Bankszámla</string>
     <string name="cipher_type_drivers_license">Vezetői engedély</string>
@@ -1464,9 +1548,9 @@
     <string name="password_strength_fair_label">Megfelelő</string>
     <string name="password_strength_weak_label">Gyenge</string>
     <!-- Shown next to a focused password field. -->
-    <string name="password_keyboard_hint_caps_lock">Caps Lock is on</string>
+    <string name="password_keyboard_hint_caps_lock">A Caps Lock be van kapcsolva</string>
     <!-- Shown next to a focused password field, if the keyboard language is not English. -->
-    <string name="password_keyboard_hint_language">Keyboard language: <xliff:g id="language" example="RU">%1$s</xliff:g></string>
+    <string name="password_keyboard_hint_language">Billentyűzet nyelve: <xliff:g id="language" example="RU">%1$s</xliff:g></string>
     <string name="passwords_very_strong_label">Nagyon erős jelszavak</string>
     <string name="passwords_strong_label">Erős jelszavak</string>
     <string name="passwords_good_label">Jó jelszavak</string>
@@ -1533,7 +1617,7 @@
     <string name="ssh_agent_setup_step_1_title">1. SSH ügynök engedélyezése a Keyguardban</string>
     <string name="ssh_agent_setup_step_1_text">Nyissa meg a Biztonsági beállításokat, és engedélyezze az SSH ügynököt.</string>
     <string name="ssh_agent_setup_step_2_title">2. Konfigurálja az SSH klienst</string>
-    <string name="ssh_agent_setup_step_2_text">Irányítsa az SSH klienst a Keyguard socket útvonalára.</string>
+    <string name="ssh_agent_setup_step_2_text">Adja meg az SSH-kliensben a Keyguard socketjének elérési útját.</string>
     <string name="ssh_agent_setup_linux_socket_fallback_note">Tartalék útvonal: használja ezt, ha az XDG_RUNTIME_DIR nem érhető el a munkamenetben.</string>
     <string name="ssh_agent_setup_option_env_tab">Környezet</string>
     <string name="ssh_agent_setup_option_identityagent_tab">Konfiguráció</string>
@@ -1575,7 +1659,7 @@
     <string name="agent_approval_path_label">Útvonal</string>
     <string name="agent_history_empty_label">Nincs tevékenység</string>
     <string name="agent_approval_time_left_label">A döntésre hátralévő idő</string>
-    <string name="ssh_client_request">SSH kliens kérés</string>
+    <string name="ssh_client_request">SSH-kliens kérése</string>
     <string name="connected_crypto_apps_title">Csatlakoztatott alkalmazások</string>
     <string name="connected_crypto_apps_summary">A GPG- és/vagy SSH-hozzáférésre regisztrált alkalmazások áttekintése vagy hozzáférésük visszavonása.</string>
     <string name="connected_crypto_apps_empty">Nincsenek regisztrált alkalmazások</string>
@@ -1773,20 +1857,23 @@
     <string name="generator_gpg_key_email_title">E-mail-cím</string>
     <string name="generator_gpg_key_modern_note">OpenPGP-kulcsot hoz létre Ed25519 aláíró- és tanúsítókulcsokkal, valamint egy X25519 titkosító alkulccsal.</string>
     <string name="generator_gpg_key_rsa_note">OpenPGP-kulcsot hoz létre egy RSA-tanúsítókulccsal, valamint külön RSA-alkulcsokkal az aláíráshoz és a titkosításhoz.</string>
-    <string name="generator_gpg_key_rfc9980_note">Creates a v6 OpenPGP key with <xliff:g id="signing_algorithm" example="ML-DSA-65+Ed25519">%1$s</xliff:g> signing/certification keys and an <xliff:g id="encryption_algorithm" example="ML-KEM-768+X25519">%2$s</xliff:g> encryption subkey (RFC 9980). Stays secure unless both the post-quantum and the classical algorithm are broken. GnuPG can't use it yet, and the GPG agent doesn't offer it.</string>
+    <string name="generator_gpg_key_rfc9980_note">v6 OpenPGP-kulcsot hoz létre <xliff:g id="signing_algorithm" example="ML-DSA-65+Ed25519">%1$s</xliff:g> aláíró- és tanúsítókulcsokkal, valamint egy <xliff:g id="encryption_algorithm" example="ML-KEM-768+X25519">%2$s</xliff:g> titkosító alkulccsal (RFC 9980). Csak akkor veszíti el a védelmét, ha a kvantumbiztos és a klasszikus algoritmus egyaránt feltörhetővé válik. A GnuPG még nem tudja használni, és a GPG-ügynök sem kínálja fel.</string>
     <string name="gpg_key_version_title">Tanúsítvány verziója</string>
     <string name="gpg_key_version_v4_note">Kompatibilis a GnuPG-vel és a régebbi OpenPGP-kliensekkel.</string>
     <string name="gpg_key_version_v6_note">Az RFC 9580-at használja. Olyan kliens szükséges hozzá, amely támogatja a v6-os tanúsítványokat.</string>
     <string name="generator_gpg_key_modern_text">Korszerű OpenPGP-kulcsfelépítés</string>
-    <string name="generator_gpg_key_post_quantum_text">Post-quantum, needs a client that supports RFC 9980</string>
+    <string name="generator_gpg_key_post_quantum_text">Kvantumbiztos, olyan klienst igényel, amely támogatja az RFC 9980 szabványt</string>
     <string name="generator_key_length_title">Hosszúság</string>
+    <string name="generator_key_curve_title">Curve</string>
     <string name="generator_key_length_item"><xliff:g id="length" example="1024">%1$s</xliff:g> bit</string>
     <string name="generator_key_rsa_note">Minden SSH kliens támogatja ezt az algoritmust. Legalább 2048 bites kulcsméret ajánlott RSA esetén; a 4096 bit jobb. Teljesen lehetséges, hogy az RSA algoritmus a belátható jövőben gyakorlatilag feltörhetővé válik.</string>
     <string name="generator_key_rsa_text">Kompatibilis minden SSH szerverrel</string>
     <string name="generator_key_ed25519_note">Ez a leggyorsabb és legmodernebb szabvány. Az SSH kliensek támogatottsága még nem univerzális.</string>
     <string name="generator_key_ed25519_text">Gyors és legmodernebb szabvány</string>
-    <string name="generator_key_mldsa44_ed25519_note">Combines post-quantum ML-DSA-44 with Ed25519. A signature stays secure unless both algorithms are broken. Both the client and the server must support it; OpenSSH needs version 10.6 or later.</string>
-    <string name="generator_key_mldsa44_ed25519_text">Post-quantum, needs OpenSSH 10.6 or later on both ends</string>
+    <string name="generator_key_mldsa44_ed25519_note">A kvantumbiztos ML-DSA-44-et kombinálja az Ed25519-cel. Az aláírás biztonságos marad, hacsak mindkét algoritmust fel nem törik. A kliensnek és a szervernek is támogatnia kell; az OpenSSH-hoz a 10.6-os vagy újabb verzió szükséges.</string>
+    <string name="generator_key_mldsa44_ed25519_text">Kvantumbiztos, mindkét oldalon OpenSSH 10.6 vagy újabb szükséges</string>
+    <string name="generator_key_ecdsa_note">Signs with a NIST elliptic curve. OpenSSH has supported it since 2011, and FIPS-mode systems accept it. A larger curve is stronger but slower; P-384 suits most uses.</string>
+    <string name="generator_key_ecdsa_text">NIST curves, works on FIPS-mode systems</string>
     <string name="generator_create_item_with_password_title">Új bejelentkezés létrehozása a jelszóval</string>
     <string name="generator_create_item_with_username_title">Új bejelentkezés létrehozása a felhasználónévvel</string>
     <string name="generator_create_item_with_ssh_key_title">Új SSH kulcs elem létrehozása</string>
@@ -1838,8 +1925,8 @@
     <string name="watchtower_item_unsecure_websites_text">Módosítsa a HTTP protokollt használó URL-címeket HTTPS protokoll használatára, mivel az utóbbi az elérhető legfejlettebb titkosítást használja.</string>
     <string name="watchtower_item_inactive_2fa_title">Inaktív kétlépcsős hitelesítés</string>
     <string name="watchtower_item_inactive_2fa_text">Olyan webhelyek, amelyeken elérhető a kétlépcsős hitelesítés, de Ön még nem állította be.</string>
-    <string name="watchtower_item_unusable_2fa_title">Unusable two-factor authentication</string>
-    <string name="watchtower_item_unusable_2fa_text">Items with a one-time password that Keyguard can't generate codes from.</string>
+    <string name="watchtower_item_unusable_2fa_title">Használhatatlan kétlépcsős hitelesítés</string>
+    <string name="watchtower_item_unusable_2fa_text">Olyan egyszeri jelszót tartalmazó elemek, amelyből a Keyguard nem tud kódokat generálni.</string>
     <string name="watchtower_item_inactive_passkey_title">Elérhető Hozzáférési kulcsok</string>
     <string name="watchtower_item_inactive_passkey_text">Olyan webhelyek, amelyek rendelkeznek hozzáférési kulcsal, de Ön még nem állította be. Ez egyszerűbb és biztonságosabb, mint egy jelszó.</string>
     <string name="watchtower_item_incomplete_items_title">Hiányos elemek</string>
@@ -1859,10 +1946,10 @@
     <string name="watchtower_item_compromised_accounts_title">Veszélyben Lévő Fiókok</string>
     <string name="watchtower_item_compromised_accounts_text">Ellenőrizze az adatszivárgásokat felhasználónév vagy e-mail cím alapján.</string>
     <string name="watchtower_notification_new_alerts_title">Új Őrtorony figyelmeztetések</string>
-    <string name="update_available_title">Update available</string>
+    <string name="update_available_title">Frissítés érhető el</string>
     <!-- Describes a new release of the app: the text of the notification and of the "Update available" item at the top of Settings. The placeholder is the version, e.g. 3.8.2. -->
     <string name="update_available_version_text">Keyguard %1$s</string>
-    <string name="notification_app_update_channel_name">App updates</string>
+    <string name="notification_app_update_channel_name">Alkalmazásfrissítések</string>
     <string name="watchtower_alerts_header_title">Új őrtorony figyelmeztetések</string>
     <string name="watchtower_alerts_new_title">Új figyelmeztetések</string>
     <string name="watchtower_alerts_empty_title">Nincsenek új figyelmeztetések</string>
@@ -1877,16 +1964,16 @@
     <string name="changepassword_password_changed_successfully">Jelszó sikeresen megváltoztatva</string>
     <string name="changepassword_master_password_title">Mesterjelszó módosítása</string>
     <string name="exportaccount_header_title">Elemek exportálása</string>
-    <string name="exportaccount_password_label">Archívum jelszó</string>
+    <string name="exportaccount_password_label">Archívumjelszó</string>
     <string name="exportaccount_format_note">Széf exportálása titkosított ZIP archívumként.</string>
-    <string name="exportaccount_bitwarden_compatibility">Bitwarden compatibility</string>
-    <string name="exportaccount_bitwarden_compatibility_note">Improves compatibility with Bitwarden imports. Some data may be changed or lost in the export.</string>
+    <string name="exportaccount_bitwarden_compatibility">Bitwarden-kompatibilitás</string>
+    <string name="exportaccount_bitwarden_compatibility_note">Javítja a kompatibilitást a Bitwarden-importálásokkal. Egyes adatok megváltozhatnak vagy elveszhetnek az exportálás során.</string>
     <string name="exportaccount_format_title">Formátum</string>
     <string name="exportaccount_format_zip">ZIP-archívum</string>
-    <string name="exportaccount_format_zip_age">ZIP archive + age</string>
-    <string name="exportaccount_format_zip_age_note">Export vault as a ZIP archive encrypted with age. Import it into Keyguard, or decrypt it with age and extract the ZIP.</string>
+    <string name="exportaccount_format_zip_age">ZIP-archívum + age</string>
+    <string name="exportaccount_format_zip_age_note">A széf exportálása age eszközzel titkosított ZIP-archívumként. Importálja a Keyguardba, vagy fejtse vissza az age eszközzel, és csomagolja ki a ZIP-archívumot.</string>
     <string name="exportaccount_format_kdbx">KeePass-adatbázis (KDBX)</string>
-    <string name="exportaccount_kdbx_password_label">Adatbázis jelszava</string>
+    <string name="exportaccount_kdbx_password_label">Adatbázisjelszó</string>
     <string name="exportaccount_format_kdbx_note">A széf exportálása KeePass-adatbázisként. A mappák csoportokká alakulnak. A szervezetek és gyűjtemények nem kerülnek exportálásra.</string>
     <string name="exportaccount_kdbx_attachment_too_large">Egy melléklet túl nagy a KeePass-adatbázishoz. Exportáljon ZIP-archívumként vagy mellékletek nélkül.</string>
     <string name="exportaccount_attachments_note">A széf az exportálási folyamat során nyitva marad. A mellékletek a széf adatainál vannak hivatkozva. A mellékletek soha nincsenek titkosítatlan formában tárolva a folyamat során.</string>
@@ -1919,8 +2006,8 @@
     <string name="credential_exchange_export_credential_note">Jegyzet</string>
     <string name="credential_exchange_export_credential_fields">Egyéni mezők</string>
     <string name="credential_exchange_export_credential_ssh_key">SSH-kulcs</string>
-    <string name="credential_exchange_export_credential_gpg_key">GPG key</string>
-    <string name="credential_exchange_export_credential_environment">Environment</string>
+    <string name="credential_exchange_export_credential_gpg_key">GPG-kulcs</string>
+    <string name="credential_exchange_export_credential_environment">Környezet</string>
     <string name="credential_exchange_export_export_button">Átvitel</string>
     <string name="credential_exchange_export_error_unknown">Hiba történt az elemek előkészítése közben.</string>
     <string name="credential_exchange_import_review_all_items_section">Összes elem</string>
@@ -1940,7 +2027,7 @@
     <string name="credential_exchange_import_error_unknown">Hiba történt az elemek importálásakor.</string>
     <string name="import_error_save">Nem sikerült importálni a hitelesítő adatokat.</string>
     <string name="import_success_title">Az importálás befejeződött</string>
-    <string name="untitled">Untitled</string>
+    <string name="untitled">Névtelen</string>
     <string name="import_header_text">Elemek áthelyezése másik jelszókezelőből. Semmi sem kerül mentésre, amíg át nem tekinti az elemeket, és meg nem erősíti az importálást.</string>
     <string name="import_source_device_section">Másik alkalmazás ezen az eszközön</string>
     <string name="import_source_credential_exchange_title">Credential Exchange</string>
@@ -1960,14 +2047,14 @@
     <string name="import_source_backup_section">Keyguard-mentés</string>
     <string name="import_key_file_password_text">Az adatbázis zárolva van. Formátuma: <xliff:g id="format" example="KeePass">%1$s</xliff:g>. Adja meg a jelszavát, válassza ki a kulcsfájlját, vagy tegye meg mindkettőt.</string>
     <string name="import_error_wrong_password_or_key_file">Hibás jelszó vagy kulcsfájl</string>
-    <string name="import_backup_password_text">The backup is encrypted. Enter the backup password.</string>
-    <string name="import_backup_snapshots_text">Choose the snapshot to import.</string>
-    <string name="import_backup_empty_label">The snapshot has no items that can be imported.</string>
-    <string name="import_backup_error_not_found">This location has no Keyguard backup.</string>
-    <string name="import_backup_error_access_denied">The location rejected the credentials or denied access.</string>
-    <string name="import_backup_error_unreachable">The location couldn't be reached.</string>
-    <string name="import_backup_error_unreadable">The backup couldn't be read. It may be damaged, or made by a newer version of Keyguard.</string>
-    <string name="import_backup_error_empty">The backup has no snapshots.</string>
+    <string name="import_backup_password_text">A biztonsági mentés titkosított. Adja meg a mentési jelszót.</string>
+    <string name="import_backup_snapshots_text">Válassza ki az importálandó pillanatképet.</string>
+    <string name="import_backup_empty_label">A pillanatképben nincsenek importálható elemek.</string>
+    <string name="import_backup_error_not_found">Ezen a helyen nincs Keyguard biztonsági mentés.</string>
+    <string name="import_backup_error_access_denied">A hely elutasította a hitelesítő adatokat, vagy megtagadta a hozzáférést.</string>
+    <string name="import_backup_error_unreachable">A helyet nem sikerült elérni.</string>
+    <string name="import_backup_error_unreadable">A biztonsági mentést nem sikerült beolvasni. Sérült lehet, vagy a Keyguard egy újabb verziója hozta létre.</string>
+    <string name="import_backup_error_empty">A biztonsági mentésben nincsenek pillanatképek.</string>
     <string name="import_source_authenticator_section">Hitelesítő alkalmazás</string>
     <string name="import_source_google_authenticator_text">Olvassa be egy exportálás QR-kódjait.</string>
     <string name="otp_migration_header_text">Exportálja fiókjait a <xliff:g id="app" example="Google Authenticator">%1$s</xliff:g> alkalmazásból, és olvassa be az összes megjelenő QR-kódot. Az importálásig semmit sem mentünk.</string>
@@ -2017,12 +2104,12 @@
     <string name="settingssearch_backup_location_keywords">célhely mappa szerver WebDAV S3 tároló</string>
     <string name="settingssearch_backup_password_keywords">titkosítás jelszó beállítva</string>
     <string name="settingssearch_build_ref_keywords">revízió commit forrás build összeállítás hivatkozás</string>
-    <string name="settingssearch_app_update_level_keywords">update release new version notification</string>
-    <string name="settingssearch_app_update_delay_keywords">update release new version delay</string>
+    <string name="settingssearch_app_update_level_keywords">frissítés kiadás új verzió értesítés</string>
+    <string name="settingssearch_app_update_delay_keywords">frissítés kiadás új verzió késleltetés</string>
     <string name="settingssearch_license_keywords">licenc jogosultság token</string>
     <string name="settingssearch_search_placeholder">Keresés a Beállításokban</string>
     <string name="settings_appearance_header_title">Kinézet</string>
-    <string name="settings_behavior_header_title">Behavior</string>
+    <string name="settings_behavior_header_title">Viselkedés</string>
     <string name="settings_autofill_header_title">Automatikus kitöltés</string>
     <string name="settings_dev_header_title">Fejlesztés</string>
     <string name="settings_experimental_header_title">Kísérleti</string>
@@ -2098,7 +2185,7 @@
     <string name="backup_step_with_progress"><xliff:g id="step" example="Backing up attachments">%1$s</xliff:g> – <xliff:g id="progress" example="3 MB / 10 MB">%2$s</xliff:g></string>
     <string name="backup_step_preparing">Biztonsági mentés előkészítése</string>
     <string name="backup_step_opening_repository">Biztonsági mentési adattár megnyitása</string>
-    <string name="backup_step_upgrading_encryption">Upgrading encryption</string>
+    <string name="backup_step_upgrading_encryption">Titkosítás frissítése</string>
     <string name="backup_step_exporting_vault">A széf adatainak exportálása</string>
     <string name="backup_step_scanning_attachments">Mellékletek keresése</string>
     <string name="backup_step_backing_up_attachments">Mellékletek biztonsági mentése</string>
@@ -2192,10 +2279,10 @@
     <string name="pref_item_app_build_ref_title">Alkalmazás build referencia</string>
     <string name="pref_item_app_changelog_title">Alkalmazás változásnapló</string>
     <string name="pref_item_app_update_level_title">Értesítés a frissítésekről</string>
-    <string name="app_update_level_off">Off</string>
-    <string name="app_update_level_major">Major releases</string>
-    <string name="app_update_level_minor">Major and minor releases</string>
-    <string name="app_update_level_all">All releases</string>
+    <string name="app_update_level_off">Ki</string>
+    <string name="app_update_level_major">Főbb kiadások</string>
+    <string name="app_update_level_minor">Főbb és kisebb kiadások</string>
+    <string name="app_update_level_all">Minden kiadás</string>
     <!-- A title of the setting: how long a new release must be public before the app tells the user about it. -->
     <string name="pref_item_app_update_delay_title">Várakozás a kiadás után</string>
     <string name="pref_item_app_update_delay_immediately_text">Azonnal</string>
@@ -2320,7 +2407,7 @@
     <string name="pref_item_network_proxy_host_label">Gazdagép</string>
     <string name="pref_item_network_proxy_port_label">Port</string>
     <!-- The page of a two-factor method can not use the network proxy, for example a SOCKS5 proxy with a password. -->
-    <string name="network_proxy_webview_unsupported">This page can't load through the network proxy. Change the proxy in Settings &gt; Other, or use another method.</string>
+    <string name="network_proxy_webview_unsupported">Ez az oldal nem tölthető be a hálózati proxyn keresztül. Módosítsa a proxyt a Beállítások &gt; Egyéb menüben, vagy használjon másik módszert.</string>
     <string name="pref_item_autotype_speed_title">Automatikus gépelés sebessége</string>
     <string name="pref_item_autotype_speed_fast">Gyors</string>
     <string name="pref_item_autotype_speed_normal">Normál</string>
@@ -2374,7 +2461,7 @@
     <string name="pref_item_agent_filters_summary_active">Szűrők aktívak</string>
     <string name="pref_item_agent_history_title">Kérések naplója</string>
     <string name="pref_item_generator_history_retention_title">Generátor-előzmények törlése ennyi idő után</string>
-    <string name="settingssearch_history_retention_keywords">retention cleanup</string>
+    <string name="settingssearch_history_retention_keywords">megőrzés tisztítás</string>
     <string name="pref_item_agent_history_retention_title">Kérésnaplók törlése ennyi idő után</string>
     <string name="pref_item_agent_history_retention_note">Az SSH-ügynök, a GPG-ügynök és a parancssor kérésnaplóira vonatkozik.</string>
     <string name="pref_item_ssh_agent_enable_title">SSH-ügynök engedélyezése</string>
@@ -2594,8 +2681,8 @@
     <string name="datasafety_local_settings_note">A felhasználói beállítások egy eszközspecifikus kulccsal vannak titkosítva.</string>
     <string name="datasafety_local_settings_no_app_encryption_note">A felhasználói beállítások helyben, alkalmazásszintű titkosítás nélkül tárolódnak.</string>
     <string name="datasafety_local_vault_section">Széf</string>
-    <string name="datasafety_local_encryption_algorithm_intro_v2">The Vault is encrypted with a random Key. The App password protects that Key:</string>
-    <string name="datasafety_local_encryption_algorithm_outro_v2">The Salt and the Key, encrypted with the Key-encryption key, are then stored locally on a device. Unlocking derives the Key-encryption key again to decrypt the Key.</string>
+    <string name="datasafety_local_encryption_algorithm_intro_v2">A Széf egy véletlenszerű Kulccsal van titkosítva. Az Alkalmazásjelszó védi ezt a Kulcsot:</string>
+    <string name="datasafety_local_encryption_algorithm_outro_v2">A rendszer ezután helyben tárolja az eszközön a Sót és a Kulcstitkosító kulccsal titkosított Kulcsot. Feloldáskor újra előállítja a Kulcstitkosító kulcsot a Kulcs visszafejtéséhez.</string>
     <string name="datasafety_local_unlocking_vault">A Széf feloldása a megfelelő kulcs tárolását jelenti az eszköz memóriájában, ami lehetővé teszi a titkosított Széf olvasását és módosítását.</string>
     <string name="datasafety_local_stored_on_device_text">A helyi adatok közé tartoznak a letöltések, a felhasználói beállítások és az ezen az eszközön tárolt széf.</string>
     <string name="datasafety_local_kdf_versions_note">A kulcsszármaztatás (KDF) az 1-es verzióban Argon2id algoritmust, a régi, 0-s verzióban PBKDF2 algoritmust használ.</string>
@@ -2732,10 +2819,10 @@
     <string name="gpg_tools_operation_decrypt_text">Szöveg vagy fájlok visszafejtése tárolt privát kulcsokkal</string>
     <string name="gpg_tools_operation_sign_text">Szöveg vagy fájlok aláírása tárolt privát kulccsal</string>
     <string name="gpg_tools_operation_verify_text">Beágyazott vagy különálló aláírások ellenőrzése</string>
-    <string name="gpg_tools_drop_file_to_encrypt">Drop a file to encrypt it</string>
-    <string name="gpg_tools_drop_file_to_decrypt">Drop a file to decrypt it</string>
-    <string name="gpg_tools_drop_file_to_sign">Drop a file to sign it</string>
-    <string name="gpg_tools_drop_file_to_verify">Drop a file to verify it</string>
+    <string name="gpg_tools_drop_file_to_encrypt">Fájl ejtése ide a titkosításhoz</string>
+    <string name="gpg_tools_drop_file_to_decrypt">Fájl ejtése ide a visszafejtéshez</string>
+    <string name="gpg_tools_drop_file_to_sign">Fájl ejtése ide az aláíráshoz</string>
+    <string name="gpg_tools_drop_file_to_verify">Fájl ejtése ide az aláírás ellenőrzéséhez</string>
     <string name="gpg_tools_mode_cleartext">Nyílt szöveg</string>
     <string name="gpg_tools_mode_inline">Beágyazott</string>
     <string name="gpg_tools_mode_detached">Különálló</string>
@@ -2948,7 +3035,7 @@
     <string name="attachment_archive_unavailable">Ez a bejegyzés nem nyitható meg és nem menthető.</string>
     <string name="attachment_archive_save">Fájl mentése</string>
     <string name="attachment_archive_back">Vissza</string>
-    <string name="attachment_archive_password">Archívum jelszava</string>
+    <string name="attachment_archive_password">Archívumjelszó</string>
     <string name="attachment_archive_error_password">Hibás jelszó vagy sérült fájl. Próbálja újra.</string>
     <string name="attachment_archive_error_invalid">Ez a ZIP-archívum sérült, vagy nem egyértelmű bejegyzéseket tartalmaz.</string>
     <string name="attachment_archive_error_unsupported">Ez a ZIP-formátum nem támogatott.</string>
@@ -3155,10 +3242,10 @@
     <string name="text_diff_removed_line">Eltávolított sor</string>
     <string name="text_diff_original_line">Eredeti fájl: <xliff:g id="number" example="12">%1$d</xliff:g>. sor</string>
     <string name="text_diff_new_line">Új fájl: <xliff:g id="number" example="12">%1$d</xliff:g>. sor</string>
-    <string name="attachment_drag_preparing">Preparing file. Keep holding to drag.</string>
-    <string name="attachment_drag_hint">Drag attachment to another app</string>
-    <string name="attachment_drag_error">Could not prepare the attachment for dragging</string>
-    <string name="drag_out_error">Could not start dragging</string>
+    <string name="attachment_drag_preparing">Fájl előkészítése. Tartsa nyomva a húzáshoz.</string>
+    <string name="attachment_drag_hint">Húzza a mellékletet egy másik alkalmazásba</string>
+    <string name="attachment_drag_error">A melléklet előkészítése a húzáshoz nem sikerült</string>
+    <string name="drag_out_error">A húzás nem indítható el</string>
     <string name="client_certificate">Ügyféltanúsítvány</string>
     <string name="client_certificate_not_configured">Nincs beállítva</string>
     <string name="client_certificate_add">Tanúsítvány hozzáadása</string>
@@ -3444,6 +3531,7 @@
     <string name="browser_extension_suggestions_shown">Keyguard-javaslatok megjelenítve. A böngészéshez nyomja meg a Le nyilat.</string>
     <string name="browser_extension_menu_available">A Keyguard automatikus kitöltése elérhető. A menü megnyitásához nyomja meg a Le nyilat.</string>
     <string name="browser_extension_menu_fill_totp">Egyszeri jelszó kitöltése</string>
+    <string name="browser_extension_menu_no_totp">No matching one-time passwords</string>
     <!-- Browser extension: the popup button and the inline menu row that open the app's window with a new login for the page -->
     <string name="browser_extension_new_login">Új bejelentkezési adat</string>
     <!-- Browser extension: marks the login filled last on the tab, listed first on the next step of a sign-in -->
@@ -3458,9 +3546,13 @@
     <!-- Browser extension options: the menu that the extension shows next to login and payment fields -->
     <string name="browser_extension_options_inline_menu_title">Keyguard-ikon megjelenítése az űrlapmezőkben</string>
     <string name="browser_extension_options_auto_menu_title">Automatikus kitöltési javaslatok megjelenítése, ha egy űrlapmező fókuszban van</string>
+    <string name="browser_extension_options_filter_menu_title">Filter suggestions as you type</string>
     <!-- Browser extension options: a sign-in that asks for the username on one page and for the password on the next -->
     <string name="browser_extension_options_password_step_title">Jelszólépés kitöltése</string>
     <string name="browser_extension_options_password_step_text">Miután a felhasználónevet külön oldalon kitöltötte, a jelszót a következő oldalon tölti ki.</string>
+    <!-- Browser extension options: a sign-in that asks for an authenticator app code after the password -->
+    <string name="browser_extension_options_totp_step_title">Fill the one-time password step</string>
+    <string name="browser_extension_options_totp_step_text">Fills the authenticator code after your password. Some sites sign you in as soon as the code is filled.</string>
     <string name="browser_extension_options_submit_title">Bejelentkezés kitöltés után</string>
     <!-- Browser extension options: the save bar after a form submit; "data" because it will save more than logins -->
     <string name="browser_extension_options_save_title">Adatok mentésének felajánlása</string>
@@ -3567,7 +3659,7 @@
     <string name="browser_extension_approval_totp_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> egyszeri jelszót kér ehhez: <xliff:g id="site" example="https://example.com">%2$s</xliff:g>:</string>
     <string name="browser_extension_approval_remember_note">A Keyguard megjegyzi ezt a jóváhagyást ehhez az elemhez és oldalhoz: <xliff:g id="duration" example="1 hour">%1$s</xliff:g>.</string>
     <string name="browser_extension_approval_always_ask_note">A Keyguard minden alkalommal rákérdez.</string>
-    <string name="browser_extension_approval_reprompt_note">This item asks for your master password every time.</string>
+    <string name="browser_extension_approval_reprompt_note">This item requires you to verify your identity every time.</string>
     <string name="browser_extension_approval_top_site_note">Az oldal egy <xliff:g id="site" example="https://example.net">%1$s</xliff:g> oldalba van beágyazva.</string>
     <!-- Browser extension: the page that asks, when its host isn't the site that the prompt names -->
     <string name="browser_extension_approval_origin_note">A kérés innen érkezik: <xliff:g id="origin" example="https://login.example.com">%1$s</xliff:g>.</string>
@@ -3652,8 +3744,8 @@
     <string name="secret_scan_passphrase_message"><xliff:g id="path" example="~/.ssh/id_ed25519">%1$s</xliff:g> titkosított. A kulcs kihagyásához válassza a „Mégsem” lehetőséget.</string>
     <string name="secret_scan_passphrase_wrong_message">Hibás jelmondat ehhez: <xliff:g id="path" example="~/.ssh/id_ed25519">%1$s</xliff:g>. A kulcs kihagyásához válassza a „Mégsem” lehetőséget.</string>
     <string name="auth_request_title">Hozzáférési kérés</string>
-    <string name="auth_requests_title">Pending access requests</string>
-    <string name="auth_requests_empty_label">No pending requests</string>
+    <string name="auth_requests_title">Függőben lévő hozzáférési kérések</string>
+    <string name="auth_requests_empty_label">Nincsenek függőben lévő kérések</string>
     <string name="auth_request_device">Eszköz</string>
     <string name="auth_request_ip_address">IP-cím</string>
     <string name="auth_request_requested">Kérés időpontja</string>

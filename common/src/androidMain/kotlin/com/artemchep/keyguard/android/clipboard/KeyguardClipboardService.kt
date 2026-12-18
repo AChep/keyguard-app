@@ -408,11 +408,19 @@ class KeyguardClipboardService : Service(), KeyguardKoinOwner {
 
         val channelId = createNotificationChannel()
         val audioUri = getAudioUri(this)
+        // Keep the entry name with the code on one line for the live notification
+        // instead of on the header's sub-text line.
+        val isLiveTotp = liveCounter != null
+        val contentText = if (isLiveTotp && !event.cipherName.isNullOrBlank()) {
+            "${event.cipherName} ${event.text}"
+        } else {
+            event.text
+        }
         val builder = NotificationCompat.Builder(this, channelId)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .setContentTitle(getString(title))
-            .setContentText(event.text)
-            .setSubText(event.cipherName)
+            .setContentText(contentText)
+            .setSubText(if (isLiveTotp) null else event.cipherName)
             .addAction(copyAction)
             .addAction(cancelAction)
             .setSmallIcon(R.drawable.ic_keyguard_logo)
@@ -421,12 +429,13 @@ class KeyguardClipboardService : Service(), KeyguardKoinOwner {
             .setOngoing(true)
 
         if (liveCounter != null) {
-            // Leave short critical text unset so the chip shows the system timer,
-            // never the code or the item name.
+            // Show the code on the status-bar chip; the countdown stays on the
+            // promoted notification's progress bar and chronometer.
             builder
                 .setWhen(liveCounter.chronometerBaseMillis)
                 .setUsesChronometer(true)
                 .setChronometerCountDown(true)
+                .setShortCriticalText(event.value)
                 .setRequestPromotedOngoing(NotificationManagerCompat.from(this).canPostPromotedNotifications())
                 .setVisibility(NotificationCompat.VISIBILITY_SECRET)
                 .setLocalOnly(true)

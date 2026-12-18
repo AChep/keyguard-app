@@ -377,10 +377,10 @@ class NativeCryptoSmokeTest {
             ed25519Signature?.fill(0)
         }
 
-        val rsa = NativeCrypto.ssh.generate(NativeSshKeyType.RSA, rsaBits = 1024)
+        val rsa = NativeCrypto.ssh.generate(NativeSshKeyType.RSA, rsaBits = 2048)
         var rsaSignature: ByteArray? = null
         try {
-            assertEquals(1024, NativeCrypto.ssh.privateKeyRsaBits(rsa.privateKey))
+            assertEquals(2048, NativeCrypto.ssh.privateKeyRsaBits(rsa.privateKey))
             val description = NativeCrypto.ssh.describe(
                 type = rsa.type,
                 privateKey = rsa.privateKey,
@@ -394,7 +394,7 @@ class NativeCryptoSmokeTest {
             )
             rsaSignature = signed.signature
             assertEquals("rsa-sha2-512", signed.algorithm)
-            assertEquals(128, signed.signature.size)
+            assertEquals(256, signed.signature.size)
         } finally {
             rsa.privateKey.fill(0)
             rsaSignature?.fill(0)
@@ -458,7 +458,7 @@ class NativeCryptoSmokeTest {
     fun exportsValidatedEd25519AndRsaPairsForCxfThroughTheRealNativeLibrary() {
         listOf(
             NativeSshKeyType.ED25519 to null,
-            NativeSshKeyType.RSA to 1024,
+            NativeSshKeyType.RSA to 2048,
         ).forEach { (type, rsaBits) ->
             val material = NativeCrypto.ssh.generate(type, rsaBits)
             var exported: NativeSshKeyCxfExport? = null

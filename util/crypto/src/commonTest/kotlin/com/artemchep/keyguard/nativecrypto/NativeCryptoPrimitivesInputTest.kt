@@ -229,6 +229,9 @@ class NativeCryptoPrimitivesInputTest {
     @Test
     fun rejectsInvalidSshKeyParametersBeforeCallingNativeCode() {
         assertFailsWith<IllegalArgumentException> {
+            NativeCrypto.ssh.generate(NativeSshKeyType.RSA, rsaBits = 1024)
+        }
+        assertFailsWith<IllegalArgumentException> {
             NativeCrypto.ssh.generate(NativeSshKeyType.RSA, rsaBits = 1536)
         }
         assertFailsWith<IllegalArgumentException> {

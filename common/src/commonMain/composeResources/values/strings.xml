@@ -1972,7 +1972,7 @@
     <string name="generator_key_length_title">Length</string>
     <string name="generator_key_curve_title">Curve</string>
     <string name="generator_key_length_item"><xliff:g id="length" example="1024">%1$s</xliff:g>-bits</string>
-    <string name="generator_key_rsa_note">Works with every SSH client and server, including old ones. Keys and signatures are large, and signing is slow. Use 3072 bits or more; 1024 bits is too weak.</string>
+    <string name="generator_key_rsa_note">Works with every SSH client and server, including old ones. Keys and signatures are large, and signing is slow. Use 3072 bits or more.</string>
     <string name="generator_key_rsa_text">Works with every server, large keys</string>
     <string name="generator_key_ed25519_note">Fast, with short keys and signatures. OpenSSH has supported it since 2014. Some older devices and FIPS-mode systems refuse it.</string>
     <string name="generator_key_ed25519_text">Fast and compact, widely supported</string>

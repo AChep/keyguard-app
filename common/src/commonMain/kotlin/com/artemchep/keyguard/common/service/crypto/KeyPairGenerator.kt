@@ -7,7 +7,6 @@ interface KeyPairGenerator {
     enum class RsaLength(
         val size: Int,
     ) {
-        B1024(1024),
         B2048(2048),
         B3072(3072),
         B4096(4096);

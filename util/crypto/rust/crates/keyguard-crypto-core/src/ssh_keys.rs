@@ -413,7 +413,7 @@ fn encode_rsa_pkcs8(pkcs1_der: &[u8]) -> Result<Vec<u8>, PrimitiveError> {
 }
 
 fn generate_rsa(bits: u32) -> Result<SshKeyMaterial, PrimitiveError> {
-    if !matches!(bits, 1024 | 2048 | 3072 | 4096) {
+    if !matches!(bits, 2048 | 3072 | 4096) {
         return Err(PrimitiveError::InvalidArgument);
     }
     let private_key = generate_rsa_pkcs1_der(bits).map_err(sensitive_rsa_error)?;
@@ -1210,7 +1210,7 @@ mod tests {
         // PKCS#1 key covers the 64-column PEM width.
         let mut openssh = OPENSSH_AUTH_MAGIC.to_vec();
         openssh.resize(4096, 0x5a);
-        let rsa = material(generate(SshKeyType::Rsa, 1024).expect("RSA generation"))
+        let rsa = material(generate(SshKeyType::Rsa, 2048).expect("RSA generation"))
             .private_key
             .clone();
         for private_key in [openssh, rsa] {
@@ -1355,9 +1355,21 @@ mod tests {
     }
 
     #[test]
-    fn generated_rsa_1024_retains_exponent_size_and_flag_precedence() {
-        let material = material(generate(SshKeyType::Rsa, 1024).expect("RSA-1024 generation"));
-        assert_eq!(private_key_rsa_bits(material.private_key.clone()), 1024);
+    fn rsa_generation_refuses_unsupported_sizes() {
+        // RSA-1024 keys can still be imported and used, but not generated.
+        for bits in [0, 1024, 1536, 8192] {
+            assert_eq!(
+                generate(SshKeyType::Rsa, bits).err(),
+                Some(PrimitiveError::InvalidArgument),
+                "{bits}-bit RSA generation",
+            );
+        }
+    }
+
+    #[test]
+    fn generated_rsa_retains_exponent_size_and_flag_precedence() {
+        let material = material(generate(SshKeyType::Rsa, 2048).expect("RSA-2048 generation"));
+        assert_eq!(private_key_rsa_bits(material.private_key.clone()), 2048);
         let public = PublicKey::from_bytes(&material.public_key).expect("RSA public key");
         let rsa = public.key_data().rsa().expect("RSA public components");
         assert_eq!(rsa.e.as_positive_bytes(), Some(&[0x01, 0x00, 0x01][..]));
@@ -1398,7 +1410,7 @@ mod tests {
                 sign(pem.clone(), None, b"ssh-key-rsa".to_vec(), flags).expect("RSA signing"),
             );
             assert_eq!(signed.algorithm, algorithm);
-            assert_eq!(signed.signature.len(), 128);
+            assert_eq!(signed.signature.len(), 256);
             verifier
                 .verify(parameters, b"ssh-key-rsa", &signed.signature)
                 .expect("AWS-LC must independently verify the signature");
@@ -1407,7 +1419,7 @@ mod tests {
 
     #[test]
     fn incomplete_pkcs8_rsa_recovers_the_public_exponent_before_sensitive_operations() {
-        let complete = material(generate(SshKeyType::Rsa, 1024).expect("RSA generation"));
+        let complete = material(generate(SshKeyType::Rsa, 2048).expect("RSA generation"));
         let incomplete = incomplete_pkcs8_rsa(&complete.private_key);
         let info = PrivateKeyInfo::from_der(&incomplete).expect("incomplete PKCS#8 parses");
         assert!(
@@ -1420,7 +1432,7 @@ mod tests {
             format_public_key_text(SshKeyType::Rsa, &complete.public_key).expect("RSA public text");
 
         assert!(pem.starts_with("-----BEGIN PRIVATE KEY-----\n"));
-        assert_eq!(private_key_rsa_bits(incomplete.clone()), 1024);
+        assert_eq!(private_key_rsa_bits(incomplete.clone()), 2048);
         assert!(parse(pem.clone(), public_text.clone()).is_ok());
         assert_eq!(
             sign(pem.clone(), None, b"incomplete-rsa".to_vec(), 0x02),
@@ -1449,7 +1461,7 @@ mod tests {
         )
         .expect("reconstructed key signature must verify");
 
-        let other = material(generate(SshKeyType::Rsa, 1024).expect("other RSA generation"));
+        let other = material(generate(SshKeyType::Rsa, 2048).expect("other RSA generation"));
         let other_public = format_public_key_text(SshKeyType::Rsa, &other.public_key)
             .expect("other RSA public text");
         assert_eq!(
@@ -1566,8 +1578,8 @@ mod tests {
 
     #[test]
     fn persisted_parse_and_signing_reject_mismatched_complete_rsa_identity() {
-        let first = material(generate(SshKeyType::Rsa, 1024).expect("first RSA key"));
-        let second = material(generate(SshKeyType::Rsa, 1024).expect("second RSA key"));
+        let first = material(generate(SshKeyType::Rsa, 2048).expect("first RSA key"));
+        let second = material(generate(SshKeyType::Rsa, 2048).expect("second RSA key"));
         let private_pem = format_private_key_text(&first.private_key).expect("private PEM");
         let matching_public =
             format_public_key_text(SshKeyType::Rsa, &first.public_key).expect("public text");
@@ -1646,7 +1658,7 @@ mod tests {
             Err(PrimitiveError::InvalidArgument),
         );
 
-        let rsa = material(generate(SshKeyType::Rsa, 1024).expect("RSA generation"));
+        let rsa = material(generate(SshKeyType::Rsa, 2048).expect("RSA generation"));
         let mut trailing_der = rsa.private_key.clone();
         trailing_der.push(0);
         assert_eq!(private_key_rsa_bits(trailing_der.clone()), 0);
@@ -1707,7 +1719,7 @@ mod tests {
 
     #[test]
     fn cxf_export_completes_legacy_rsa_using_the_matching_public_key() {
-        let rsa = material(generate(SshKeyType::Rsa, 1024).expect("RSA generation"));
+        let rsa = material(generate(SshKeyType::Rsa, 2048).expect("RSA generation"));
         let expected = rsa_parts_from_pkcs1(&rsa.private_key).expect("complete PKCS#1 parts");
         let incomplete = incomplete_pkcs8_rsa(&rsa.private_key);
         let private_pem = format_private_key_text(&incomplete).expect("incomplete PKCS#8 PEM");
@@ -1904,7 +1916,7 @@ mod tests {
 
     #[test]
     fn cxf_export_canonicalizes_all_accepted_rsa_encryption_parameters() {
-        let rsa = material(generate(SshKeyType::Rsa, 1024).expect("RSA generation"));
+        let rsa = material(generate(SshKeyType::Rsa, 2048).expect("RSA generation"));
         let expected = rsa_parts_from_pkcs1(&rsa.private_key).expect("source PKCS#1 parts");
         let public_key =
             format_public_key_text(SshKeyType::Rsa, &rsa.public_key).expect("OpenSSH public key");
@@ -1947,7 +1959,7 @@ mod tests {
 
     #[test]
     fn cxf_rsa_pkcs8_v2_validates_its_public_key_and_normalizes_to_v1() {
-        let rsa = material(generate(SshKeyType::Rsa, 1024).expect("RSA generation"));
+        let rsa = material(generate(SshKeyType::Rsa, 2048).expect("RSA generation"));
         let private = RsaPrivateKey::from_der(&rsa.private_key).expect("complete PKCS#1 key");
         let embedded_public = Pkcs1RsaPublicKey {
             modulus: private.modulus,
@@ -1974,8 +1986,8 @@ mod tests {
 
     #[test]
     fn cxf_rsa_pkcs8_v2_rejects_a_mismatched_public_key() {
-        let rsa = material(generate(SshKeyType::Rsa, 1024).expect("RSA generation"));
-        let other = material(generate(SshKeyType::Rsa, 1024).expect("other RSA generation"));
+        let rsa = material(generate(SshKeyType::Rsa, 2048).expect("RSA generation"));
+        let other = material(generate(SshKeyType::Rsa, 2048).expect("other RSA generation"));
         let private = RsaPrivateKey::from_der(&rsa.private_key).expect("complete PKCS#1 key");
         let other_private =
             RsaPrivateKey::from_der(&other.private_key).expect("other complete PKCS#1 key");
@@ -2009,7 +2021,7 @@ mod tests {
 
     #[test]
     fn cxf_rsa_pkcs8_v2_rejects_a_non_pkcs1_public_key() {
-        let rsa = material(generate(SshKeyType::Rsa, 1024).expect("RSA generation"));
+        let rsa = material(generate(SshKeyType::Rsa, 2048).expect("RSA generation"));
         let public_key =
             format_public_key_text(SshKeyType::Rsa, &rsa.public_key).expect("OpenSSH public key");
 
@@ -2025,7 +2037,7 @@ mod tests {
 
     #[test]
     fn cxf_export_rejects_rsa_with_a_mutated_crt_coefficient() {
-        let rsa = material(generate(SshKeyType::Rsa, 1024).expect("RSA generation"));
+        let rsa = material(generate(SshKeyType::Rsa, 2048).expect("RSA generation"));
         let private = RsaPrivateKey::from_der(&rsa.private_key).expect("complete PKCS#1 key");
         let mut coefficient = private.coefficient.as_bytes().to_vec();
         *coefficient.last_mut().expect("non-empty coefficient") ^= 1;

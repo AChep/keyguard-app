@@ -146,11 +146,11 @@ kotlinSerializationMsgpack = "0.6.1"
 detekt = "2.0.0-alpha.6"
 # https://github.com/google/ksp/releases
 kspPlugin = "2.3.12"
-# https://github.com/pinterest/ktlint/releases
+# https://github.com/ktlint/ktlint/releases
 # @keep
-ktlint = "0.50.0"
+ktlint = "2.0.0"
 # https://github.com/JLLeitschuh/ktlint-gradle
-ktlintPlugin = "14.2.0"
+ktlintPlugin = "15.0.1"
 # https://github.com/ktorio/ktor
 ktor = "3.6.1"
 # https://github.com/MohamedRejeb/Ksoup

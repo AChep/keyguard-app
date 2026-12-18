@@ -257,9 +257,9 @@ export default defineBackground(() => {
       await browser.scripting.executeScript({ target: { tabId, frameIds: [0] }, files: [CONTENT_SCRIPT as never] });
     },
     tab: getTab,
-    siteIcon: async (tabId, url) => {
+    siteIcon: async (tabId, url, inPage) => {
       const tab = await browser.tabs.get(tabId);
-      return siteIconUrl({ url, tabUrl: tab.url, favIconUrl: tab.favIconUrl }, siteIcons);
+      return siteIconUrl({ url, tabUrl: tab.url, favIconUrl: tab.favIconUrl, inPage }, siteIcons);
     },
     tabs,
     // Firefox before 149 opens the popup only while it handles the user's

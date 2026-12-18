@@ -231,8 +231,8 @@ export function setup(
     unlocking: null as Promise<void> | null,
     /** The signals of `unlock` and of requests, by type: an abort sends `cancel`. */
     signals: [] as { type: string; signal: AbortSignal | undefined }[],
-    /** The site icon of a page of a tab; throws as `tabs.get` does for a closed tab. */
-    siteIcon: (tabId: number, url: string): string | null => iconOf(url, tabId),
+    /** The site icon of a page of a tab, for the popup or in the page; throws as `tabs.get` does for a closed tab. */
+    siteIcon: (tabId: number, url: string, _inPage: boolean): string | null => iconOf(url, tabId),
     /** What happens while `tabs.get` looks the tab up, the next time only. */
     tabLookup: null as (() => Promise<void>) | null,
     /** What the background wrote to the clipboard, see PageDeps.copyText. */
@@ -338,7 +338,7 @@ export function setup(
       await meanwhile?.();
       return { url: LOGIN_URL, incognito: state.incognito, active: state.active, windowId: TAB_WINDOW };
     },
-    siteIcon: async (tabId, url) => state.siteIcon(tabId, url),
+    siteIcon: async (tabId, url, inPage) => state.siteIcon(tabId, url, inPage),
     tabs: new TabWatch(),
     openPopup: async (windowId) => {
       state.popups++;

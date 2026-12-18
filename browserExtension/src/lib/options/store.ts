@@ -13,6 +13,12 @@ export interface ExtensionOptions {
   inlineMenu: boolean;
   /** Expand the inline menu on focus when there are matches. */
   autoShowInlineMenu: boolean;
+  /**
+   * Typing in a username field filters the inline menu's rows. The list then
+   * keeps one height, whatever its rows: a page can't measure it to tell which
+   * rows the filter kept. Unfiltered, the rows don't depend on what's typed.
+   */
+  filterInlineMenu: boolean;
   /** Saved payment cards in the inline menu and toolbar popup. */
   cards: boolean;
   /** After a fill of only a username, fills the password on the sign-in's next page. */
@@ -35,6 +41,7 @@ export const DEFAULT_OPTIONS: Readonly<ExtensionOptions> = {
   inlineMenu: true,
   // Older installations have no stored value. Only fresh installs opt in by default.
   autoShowInlineMenu: false,
+  filterInlineMenu: true,
   cards: true,
   fillPasswordStep: true,
   fillTotpStep: true,

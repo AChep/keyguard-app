@@ -25,6 +25,7 @@ describe("options", () => {
     expect(DEFAULT_OPTIONS).toEqual({
       inlineMenu: true,
       autoShowInlineMenu: false,
+      filterInlineMenu: true,
       cards: true,
       fillPasswordStep: true,
       fillTotpStep: true,

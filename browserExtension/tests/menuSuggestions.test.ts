@@ -316,6 +316,29 @@ describe("live username filtering", () => {
     expect(next.lastView()).toMatchObject({ filtered: true, items: [{ handle: "third" }] });
   });
 
+  it("asks for a fixed height of a list that filters", async () => {
+    const { pages } = setup();
+    const port = await bind(pages, await fromContent(pages, { ...open, trigger: "icon" }));
+    expect(port.lastView()).toMatchObject({ kind: "items", fixedHeight: true });
+    await fromContent(pages, filter("missing"));
+    expect(port.lastView()).toMatchObject({ filtered: true, items: [], fixedHeight: true });
+  });
+
+  it("shows every row at its own height, whatever is typed, unless it filters", async () => {
+    const { pages, options } = setup();
+    await options.setOptions({ filterInlineMenu: false });
+    const port = await bind(pages, await fromContent(pages, { ...open, trigger: "icon", query: "missing" }));
+    const rows = { kind: "items", items: [{ handle: "h1" }, { handle: "h2" }], fixedHeight: false };
+    expect(port.lastView()).toMatchObject(rows);
+    expect(port.lastView()).not.toHaveProperty("filtered");
+    const before = port.posted.length;
+    await fromContent(pages, filter("ann"));
+    expect(port.posted.length).toBe(before);
+    await fromContent(pages, filter(""));
+    expect(port.posted.slice(before)).toEqual([{ kind: "view", view: port.lastView() }]);
+    expect(port.lastView()).toMatchObject(rows);
+  });
+
   it("offers no reset if the site had no suggestions to begin with", async () => {
     const { pages, state } = setup();
     state.suggest = [];

@@ -45,7 +45,7 @@ const SCENES: Scene[] = [
     prepare: async (page) => {
       const menu = page.frames().find((frame) => new URL(frame.url()).pathname === "/inline-menu.html");
       if (menu === undefined) throw new Error("No inline menu");
-      await menu.focus(".row");
+      await menu.focus("button.row");
     },
   },
   { page: "2-popup.html", web: "browser-extension-popup.png", colorScheme: "dark" },

@@ -74,6 +74,16 @@ describe("siteIconUrl on Chromium", () => {
 });
 
 describe("siteIconUrl on Firefox", () => {
+  it("takes only a data:image favicon for the page: the site would see its icon loaded", () => {
+    expect(siteIconUrl({ url: PAGE, tabUrl: PAGE, favIconUrl: FAVICON, inPage: true }, FIREFOX)).toBeNull();
+    const png = "data:image/png;base64,iVBORw0KGgo=";
+    expect(siteIconUrl({ url: PAGE, tabUrl: PAGE, favIconUrl: png, inPage: true }, FIREFOX)).toBe(png);
+    // Chromium's are the extension's own.
+    expect(siteIconUrl({ url: PAGE, tabUrl: PAGE, inPage: true }, CHROMIUM)).toBe(
+      siteIconUrl({ url: PAGE, tabUrl: PAGE }, CHROMIUM),
+    );
+  });
+
   it("takes the tab's https favicon", () => {
     expect(siteIconUrl({ url: PAGE, tabUrl: PAGE, favIconUrl: FAVICON }, FIREFOX)).toBe(FAVICON);
     // A CDN's icon is the site's all the same.

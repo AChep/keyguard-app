@@ -607,6 +607,8 @@ export type MenuView =
       icon: string | null;
       /** Whether the menu offers "New login", see [MenuRequest] `create`. */
       create: boolean;
+      /** The list keeps one height, whatever its rows, see `filterInlineMenu` of ../options/store.ts. */
+      fixedHeight?: boolean;
     };
 
 export type MenuRequest =

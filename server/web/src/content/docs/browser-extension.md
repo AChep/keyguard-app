@@ -131,13 +131,13 @@ The popup offers **Copy one-time password**.
 
 ## Save a login
 
-After you sign in or sign up, the extension asks "Save this login in
+After a sign-in or sign-up, the extension asks "Save this login in
 Keyguard?".
 
 ![The save bar on a page after sign-up, with Never for this site, Not now and Save](../../assets/screenshots/browser-extension-save-bar.png)
 
-1. Select **Save**, or **New login** in the popup or inline menu. The **Save
-   login** window shows a new login, or the matching one with the new password.
+1. Select **Save**, or **New login** in the popup or inline menu. **Save login**
+   shows a new login, or the matching one with the new password.
 2. Check the fields, then select **Save**.
 
 **Never for this site** adds the site to [Blocked URIs](/docs/blocked-uris/)
@@ -150,7 +150,7 @@ To create one, choose a vault item. Confirm your identity unless the site
 doesn't require it or you unlocked the vault for this request.
 
 The browser handles a request itself when Keyguard isn't connected, the tab
-is in the background, or the request is for **Use another device**, a security
+is in the background, or it's for **Use another device**, a security
 key or another site's frame.
 
 ## Manage paired browsers
@@ -170,13 +170,14 @@ browsers and results. Private windows leave no request or item usage history.
 | --- | --- | --- |
 | **Show the Keyguard icon in form fields** | Enables the inline menu | On |
 | **Show autofill suggestions when a form field is in focus** | Shows matches in empty fields while unlocked | On for new installs, off on upgrade |
+| **Filter suggestions as you type** | Filters by username at a fixed size | On |
 | **Payment cards** | Lists cards in the menu and popup | On |
 | **Fill the password step** | Fills the password within 2 minutes of filling a username | On |
 | **Fill the one-time password step** | Autofills one authenticator code on HTTPS | On |
 | **Sign in after filling** | Selects sign-in or next after filling | Off |
 | **Offer to save data** | Prompts after sign-in, sign-up or password changes | On |
 | **Turn off browser password saving** | Suppresses browser save prompts with the `privacy` permission | Off |
-| **Passkeys support** | Lets Keyguard answer websites' passkey requests | On |
+| **Passkeys support** | Answers websites' passkey requests | On |
 | **Connection** | **Browser connector** or **WebSocket** | Browser connector |
 
 ## Connector statuses

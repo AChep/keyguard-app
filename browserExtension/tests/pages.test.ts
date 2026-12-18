@@ -1582,8 +1582,12 @@ describe("inline menu", () => {
 
   it("shows the icon of the frame's site, from its tab, and none when the browser can't tell", async () => {
     const context = setup();
+    const inPage: boolean[] = [];
+    context.state.siteIcon = (tabId, url, shown) => (inPage.push(shown), iconOf(url, tabId));
     const { port } = await context.openMenu("username", contentSender({ tab: { id: 9, url: LOGIN_URL } }));
     expect(port.lastView()).toMatchObject({ kind: "items", icon: iconOf(LOGIN_URL, 9) });
+    // In the page, see siteIcon.ts.
+    expect(new Set(inPage)).toEqual(new Set([true]));
     // As `tabs.get` for a tab that closed: the menu still lists the logins.
     context.state.siteIcon = () => {
       throw new Error("No tab with id: 9.");
@@ -1812,7 +1816,11 @@ describe("save", () => {
 
   it("shows the icon of the submitted page's site, taken from its tab at the submit", async () => {
     const context = setup();
+    const inPage: boolean[] = [];
+    context.state.siteIcon = (tabId, url, shown) => (inPage.push(shown), iconOf(url, tabId));
     await submit(context);
+    // In the page, see siteIcon.ts.
+    expect(inPage).toEqual([true]);
     // The bar shows on the page that follows, whatever its tab shows now.
     context.state.siteIcon = () => "https://icons.example/next";
     const bar = (await openBar(context))!;
@@ -3013,10 +3021,14 @@ describe("the popup's matches", () => {
 
   it("come with the icon of the tab's site, or none when the browser can't tell", async () => {
     const context = setup();
+    const inPage: boolean[] = [];
+    context.state.siteIcon = (tabId, url, shown) => (inPage.push(shown), iconOf(url, tabId));
     await expect(context.pages.calls.suggest({ tabId: 7 })).resolves.toMatchObject({
       kind: "items",
       icon: iconOf(LOGIN_URL),
     });
+    // Not in the page: the popup's.
+    expect(inPage).toEqual([false]);
     context.state.siteIcon = () => {
       throw new Error("No tab with id: 7.");
     };

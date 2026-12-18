@@ -164,9 +164,10 @@ export interface PageDeps {
   tab(tabId: number): Promise<TabInfo>;
   /**
    * The URL of the icon of the site of [url], a page in tab [tabId], from what
-   * the browser reports of the tab, see ./siteIcon.ts; `null` for none.
+   * the browser reports of the tab, for the popup or [inPage], see
+   * ./siteIcon.ts; `null` for none.
    */
-  siteIcon(tabId: number, url: string): Promise<string | null>;
+  siteIcon(tabId: number, url: string, inPage: boolean): Promise<string | null>;
   /**
    * Cancels the requests of the shortcut and of the popup's fill when their
    * tab closes or leaves the page; tells the popup's lists their tab closed.
@@ -215,7 +216,15 @@ interface Probe {
 /** What an issued token binds, by its kind: a menu and its card share their [MenuDetailsLink]. */
 type TokenKind =
   | { kind: "save_bar" }
-  | { kind: "menu"; input: MenuInput; link: MenuDetailsLink; rendererId: number; anchorId?: string; automatic: boolean }
+  | {
+      kind: "menu";
+      input: MenuInput;
+      link: MenuDetailsLink;
+      rendererId: number;
+      anchorId?: string;
+      automatic: boolean;
+      filter: boolean;
+    }
   | { kind: "menu_details"; link: MenuDetailsLink };
 
 /**
@@ -337,6 +346,8 @@ export interface EmbeddedSession {
 export interface MenuSession extends EmbeddedSession {
   input: MenuInput;
   automatic: boolean;
+  /** Whether typing filters the rows, see `filterInlineMenu` of ../options/store.ts. */
+  filter: boolean;
   cards?: CardList | null;
   /** The handles of the keys a key field's menu shows. */
   keyHandles?: Set<string>;
@@ -643,9 +654,9 @@ export class PageController {
   }
 
   /** The icon of the site of [page], a page of its tab, see [PageDeps.siteIcon]; `null` on any failure. */
-  private async siteIcon(page: Pick<FrameRef, "tabId" | "url">): Promise<string | null> {
+  private async siteIcon(page: Pick<FrameRef, "tabId" | "url">, inPage: boolean): Promise<string | null> {
     try {
-      return await this.deps.siteIcon(page.tabId, page.url);
+      return await this.deps.siteIcon(page.tabId, page.url, inPage);
     } catch {
       // The tab closed, or the extension can't see it.
       return null;
@@ -667,9 +678,10 @@ export class PageController {
       case "menu_filter": {
         const target = this.filterTarget(frame, request.id);
         if (!target || target.input.query === request.query) return null;
+        const before = target.input.query;
         target.input.query = request.query;
         target.input.showAll = false;
-        if (target.menu) this.refilterMenu(target.menu);
+        if (target.menu) this.refilterMenu(target.menu, before);
         return null;
       }
       case "menu_cancel": {
@@ -730,6 +742,7 @@ export class PageController {
             anchorId: anchor?.id,
             input: start,
             automatic,
+            filter: options.filterInlineMenu,
             role,
             webauthn,
             ...(aliasTarget ? { aliasTarget } : {}),
@@ -1216,6 +1229,7 @@ export class PageController {
       role: issued.role ?? "username",
       input: issued.input,
       automatic: issued.automatic,
+      filter: issued.filter,
       ...(issued.aliasTarget ? { aliasTarget: issued.aliasTarget } : {}),
       webauthn: issued.webauthn === true,
       items: new Map(),
@@ -1250,14 +1264,29 @@ export class PageController {
     this.presentMenu(menu);
   }
 
-  private refilterMenu(menu: MenuSession) {
+  /** Shows the menu's rows for its new input; [before] is the query it had. */
+  private refilterMenu(menu: MenuSession, before = menu.input.query) {
     if (menu.shown.kind !== "items") return;
+    // Unfiltered, only the aliases go as the field gets text, or come back as
+    // it's cleared: the rows stay.
+    if (!menu.filter) {
+      if (!before !== !menu.input.query) this.presentMenu(menu);
+      return;
+    }
     this.details.deselectDetails(menu);
     this.presentMenu(menu, true);
   }
 
+  /** The view the menu shows: its rows that the typed username kept, unless it doesn't filter. */
+  private shownView(menu: MenuSession): MenuView {
+    const input = menu.filter ? menu.input : { ...menu.input, showAll: true };
+    const view = filterSuggestions(menu.shown, input, this.deps.locale);
+    // Only a list that filters can tell what it kept by its height.
+    return view.kind === "items" ? { ...view, fixedHeight: menu.filter } : view;
+  }
+
   private presentMenu(menu: MenuSession, refiltered = false) {
-    const view = filterSuggestions(menu.shown, menu.input, this.deps.locale);
+    const view = this.shownView(menu);
     this.post(menu.port, { kind: "view", view, ...(refiltered ? { refiltered } : {}) });
     this.details.viewShown(menu, view);
   }
@@ -1511,7 +1540,7 @@ export class PageController {
   private fetchMenu(frame: FrameRef, webauthn: boolean, signal: AbortSignal): MenuFetch {
     const passkeyAbort = new AbortController();
     const passkeys = this.suggestPasskeys(frame, webauthn, signal, passkeyAbort);
-    const icon = this.siteIcon(frame);
+    const icon = this.siteIcon(frame, true);
     const logins = this.deps.app.request(
       "suggest",
       { url: frame.url, include_icons: true, ...privateWindow(frame.privateWindow) },
@@ -1658,7 +1687,7 @@ export class PageController {
       case "reuse_alias": {
         const target = menu.aliasTarget;
         // Only the aliases the menu shows: a username query hides them.
-        const shown = filterSuggestions(menu.shown, menu.input, this.deps.locale);
+        const shown = this.shownView(menu);
         const options = shown.kind === "items" ? shown.aliases : undefined;
         if (
           !target ||
@@ -2240,7 +2269,7 @@ export class PageController {
     // The tab may close while the app answers, see [list].
     return this.deps.tabs.run(tabId, undefined, async (tab): Promise<PageSuggestions> => {
       const current = this.vaultGuard();
-      const iconRequest = this.siteIcon({ tabId, url: url.href });
+      const iconRequest = this.siteIcon({ tabId, url: url.href }, false);
       const response = await this.deps.app.request("suggest", {
         url: url.href,
         include_icons: true,
@@ -2354,7 +2383,7 @@ export class PageController {
     if (url === null || !this.deps.app.supports("save")) return;
     if (!(await this.deps.options.options()).savePrompts) return;
     // From the tab of the submitted page: the bar may show on the page that follows.
-    const [blocked, icon] = await Promise.all([this.isSaveBlocked(frame), this.siteIcon(frame)]);
+    const [blocked, icon] = await Promise.all([this.isSaveBlocked(frame), this.siteIcon(frame, true)]);
     // Saving is blocked there, as after "Never for this site": the app would refuse this one.
     if (blocked) return;
     // The username step of the same origin only.

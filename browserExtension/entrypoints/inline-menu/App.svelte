@@ -15,10 +15,11 @@
   import AliasProviderIcon from "../../src/lib/ui/components/AliasProviderIcon.svelte";
   import Icon from "../../src/lib/ui/components/Icon.svelte";
   import Logo from "../../src/lib/ui/components/Logo.svelte";
-  import { contentHeight, reportHeight, type EmbeddedPort } from "../../src/lib/ui/embedded";
+  import { contentHeight, type EmbeddedPort } from "../../src/lib/ui/embedded";
   import { PASSWORD_GENERATOR } from "../../src/lib/ui/features";
   import { itemMarkers, joined, type ItemMarker } from "../../src/lib/ui/itemDetails";
-  import { MenuFocus, onMenuKeydown, onMenuKeyup } from "../../src/lib/ui/menuKeyboard";
+  import { on } from "svelte/events";
+  import { focusedButton, MenuFocus, onMenuKeydown, onMenuKeyup, revealUnpinned } from "../../src/lib/ui/menuKeyboard";
   import { errorText, statusTitle } from "../../src/lib/ui/statusText";
 
   interface Props {
@@ -44,7 +45,11 @@
     port.onEvent((event) => {
       switch (event.kind) {
         case "view":
-          if (event.refiltered) selected = null;
+          if (event.refiltered) {
+            selected = null;
+            // The best matches are at the top.
+            window.scrollTo(0, 0);
+          }
           // Loading cards, keys or alias providers can move rows under the pointer.
           if (
             event.refiltered ||
@@ -103,6 +108,40 @@
 
   /** The height last sent; 0 before the first. */
   let sentHeight = 0;
+  /** Whether [sentHeight] is a [fixed] list's. */
+  let sentFixed = false;
+
+  /** The rows a [fixed] list shows: the half row tells that it scrolls. */
+  const FIXED_ROWS = 2.5;
+  /** A list of [MenuView] `fixedHeight`: its height doesn't tell which rows it has. */
+  const fixed = $derived(view.kind === "items" && view.fixedHeight === true);
+  /** A login row that is never seen, to measure a [fixed] list by. */
+  let probe = $state<HTMLElement | null>(null);
+  /** The panel at the frame's bottom: an error, the footer. */
+  let bottom = $state<HTMLElement | null>(null);
+
+  const px = (value: string) => Number.parseFloat(value) || 0;
+
+  /**
+   * The height of a [fixed] list, whatever its rows: [FIXED_ROWS] login rows
+   * and the [bottom] panel, whose error no typing brings. `null` until the
+   * probe row is laid out.
+   */
+  function fixedHeight(menu: HTMLElement): number | null {
+    if (probe === null || probe.offsetHeight === 0) return null;
+    const style = getComputedStyle(menu);
+    const gap = px(style.rowGap);
+    let height =
+      px(style.paddingTop) + FIXED_ROWS * probe.offsetHeight + Math.floor(FIXED_ROWS) * gap + px(style.paddingBottom);
+    if (bottom !== null) {
+      // Its bottom margin takes the menu's padding: it sits edge to edge. Not
+      // its top margin, which takes the room a short list leaves, and none of
+      // a long one's.
+      const box = getComputedStyle(bottom);
+      height += gap + bottom.offsetHeight + px(box.marginBottom);
+    }
+    return Math.ceil(height);
+  }
 
   /** The placeholder shows while the first matches load, unless that failed. */
   const placeholder = $derived(view.kind === "loading" && error === null);
@@ -110,17 +149,144 @@
   /**
    * The content script sizes the frame to the content, and shows the frame
    * at the first height it gets: not the first placeholder's, which the rows
-   * would replace with a jump.
+   * would replace with a jump. A [fixed] list sends only its fixed height,
+   * nothing until it can tell it, and keeps it through a placeholder: that
+   * shows on a refresh only while the page has no logins at all, whatever
+   * the filter.
    */
-  function sendHeight(height: number) {
-    if ((placeholder && sentHeight === 0) || height === sentHeight) return;
+  function sendHeight() {
+    if (root === undefined) return;
+    const height = fixed ? fixedHeight(root) : contentHeight(root);
+    if (height === null || (placeholder && (sentHeight === 0 || sentFixed))) return;
+    sentFixed = fixed;
+    if (height === sentHeight) return;
     sentHeight = height;
     port.send({ kind: "resize", height });
   }
 
-  // Each view and error at once: the hidden frame may get no ResizeObserver callbacks until it shows.
+  /** Each change of the menu's size: see [sendHeight]. */
+  function watchSize(element: HTMLElement): () => void {
+    const observer = new ResizeObserver(() => sendHeight());
+    observer.observe(element);
+    return () => observer.disconnect();
+  }
+
+  /**
+   * The [bottom] panel stays at the frame's bottom over the rows that scroll,
+   * `data-pinned`, unless it would take more than half the frame, where it
+   * would hide the row that has focus. Rows that focus scrolls to stay clear
+   * of it: the root's scroll padding is its height. Set on the element at
+   * once, not through state, for focus to settle by it in the same update.
+   *
+   * The focused button stays in view as the panel or the frame changes, if
+   * it showed: see [focusShown].
+   */
+  function reserveBottom() {
+    const height =
+      bottom === null ? 0 : bottom.offsetHeight + px(getComputedStyle(bottom).getPropertyValue("--bottom-gap"));
+    const pinned = height > 0 && 2 * height <= window.innerHeight;
+    bottom?.toggleAttribute("data-pinned", pinned);
+    document.documentElement.style.scrollPaddingBottom = pinned ? `${height}px` : "";
+    const active = root === undefined ? null : focusedButton(root);
+    if (active !== null && focusShown) revealUnpinned(active);
+    noteFocus();
+  }
+
+  /**
+   * Whether the focused button showed, as of the last scroll, focus or
+   * [reserveBottom]: then it stays in view as the frame or the panel changes.
+   * Not a row the user scrolled away from, or behind the pinned panel.
+   */
+  let focusShown = false;
+
+  /** Whether the focused button shows, in part, in the room the pinned [bottom] panel leaves, or in that panel. */
+  function noteFocus() {
+    const active = root === undefined ? null : focusedButton(root);
+    if (active === null || active.closest("[data-pinned]") !== null) {
+      focusShown = active !== null;
+      return;
+    }
+    const room = window.innerHeight - px(document.documentElement.style.scrollPaddingBottom);
+    const box = active.getBoundingClientRect();
+    focusShown = box.bottom > 0 && box.top < room;
+  }
+
+  // At once for each view and error, before focus settles on a row below,
+  // then for each change of the panel's size; the frame's, see
+  // `svelte:window`.
   $effect(() => {
-    if (!placeholder && root !== undefined) sendHeight(contentHeight(root));
+    void view;
+    void error;
+    reserveBottom();
+  });
+  $effect(() => {
+    if (bottom === null) return;
+    const observer = new ResizeObserver(() => reserveBottom());
+    observer.observe(bottom);
+    return () => observer.disconnect();
+  });
+
+  /** Whether the menu's page can scroll by [deltaY], a move up or down: not past its ends. */
+  function pageScrolls(deltaY: number): boolean {
+    const html = document.documentElement;
+    const end = html.scrollHeight - html.clientHeight;
+    return deltaY < 0 ? html.scrollTop > 0 : html.scrollTop < end - 1;
+  }
+
+  // A wheel, a touch drag or a middle click's autoscroll over the menu never
+  // scrolls the page: whether it did would tell whether the list scrolls.
+  // Only the list's own scroll goes through, up or down within its ends, and
+  // zoom by a wheel with Ctrl alone. Browsers pass on the rest: what the list
+  // can't take, a sideways move, a drag of more fingers, a wheel with Shift or
+  // Alt (in Firefox, sideways or history), and autoscroll at the list's ends,
+  // which can't be cancelled there, so it's off. Not `overscroll-behavior`:
+  // Firefox ignores it on a frame's root, and WebKit then scrolls no frame by
+  // the wheel; so a pen's drag, which sends no touch events, can still scroll
+  // the page.
+  $effect(() => {
+    /** Cancels [event], a scroll by [deltaX] and [deltaY], unless the list takes it. */
+    const contain = (event: Event, deltaX: number, deltaY: number) => {
+      if (Math.abs(deltaX) >= Math.abs(deltaY) || !pageScrolls(deltaY)) event.preventDefault();
+    };
+    const wheel = (event: WheelEvent) => {
+      const { ctrlKey, shiftKey, altKey, metaKey } = event;
+      if (ctrlKey && !shiftKey && !altKey && !metaKey) return;
+      if (ctrlKey || shiftKey || altKey || metaKey) event.preventDefault();
+      else contain(event, event.deltaX, event.deltaY);
+    };
+    // The one finger's last point, for a drag.
+    let last: { x: number; y: number } | null = null;
+    const touch = (event: TouchEvent) => {
+      const finger = event.touches.length === 1 ? event.touches[0] : undefined;
+      last = finger === undefined ? null : { x: finger.clientX, y: finger.clientY };
+    };
+    const touchmove = (event: TouchEvent) => {
+      const before = last;
+      touch(event);
+      if (!event.cancelable) return;
+      if (before === null || last === null) event.preventDefault();
+      else contain(event, before.x - last.x, before.y - last.y);
+    };
+    // Not passive, which Chrome makes a window's wheel and touch listeners.
+    const off = [
+      on(window, "wheel", wheel, { passive: false }),
+      on(window, "touchmove", touchmove, { passive: false }),
+      on(window, "touchstart", touch, { passive: true }),
+      on(window, "touchend", touch, { passive: true }),
+      on(window, "touchcancel", touch, { passive: true }),
+    ];
+    return () => off.forEach((stop) => stop());
+  });
+
+  // Each view and error at once: the hidden frame may get no ResizeObserver
+  // callbacks until it shows. All that [fixedHeight] reads, which it may not
+  // reach, and an error's text, which a short list's size may not show.
+  $effect(() => {
+    void view;
+    void error;
+    void probe;
+    void bottom;
+    sendHeight();
   });
 
   /** The login's row in the menu's page. */
@@ -265,18 +431,32 @@
   onkeyup={onKeyup}
   onfocus={onFocus}
   onblur={onBlur}
-  onscroll={reportSelection}
-  onresize={reportSelection}
+  onscroll={() => {
+    reportSelection();
+    noteFocus();
+  }}
+  onresize={() => {
+    reportSelection();
+    reserveBottom();
+  }}
+  onmousedown={(event) => {
+    // No autoscroll, see `contain`.
+    if (event.button === 1) event.preventDefault();
+  }}
 />
 
 <div
-  class="menu"
+  class={["menu", { fixed }]}
   bind:this={root}
-  {@attach (element) => reportHeight(element, sendHeight)}
+  {@attach watchSize}
   role="menu"
   aria-label={t("browser_extension_name")}
   aria-busy={busy}
-  onfocusin={(event) => menuFocus.focusIn(event.target)}
+  onfocusin={(event) => {
+    menuFocus.focusIn(event.target);
+    // Once a key's focus scrolled the row in, see focusButton.
+    queueMicrotask(noteFocus);
+  }}
 >
   {#if busy}
     <!-- Over the frame's top edge: the rows don't move. -->
@@ -339,7 +519,7 @@
       <p class="empty body-medium">{t("browser_extension_cards_empty")}</p>
     {/each}
     {#if view.truncated}
-      <button class="row" role="menuitem" disabled={busy} onclick={(event) => act(event, { kind: "more_cards" })}>
+      <button class="row text" role="menuitem" disabled={busy} onclick={(event) => act(event, { kind: "more_cards" })}>
         {t("browser_extension_more_cards")}
       </button>
     {/if}
@@ -375,6 +555,12 @@
     {@const split = view.items.findIndex((item) => !item.matched)}
     {@const matched = split < 0 ? view.items : view.items.slice(0, split)}
     {@const suggested = split < 0 ? [] : view.items.slice(split)}
+    {#if fixed}
+      <div class="row probe" aria-hidden="true" bind:this={probe}>
+        <span class="tile"></span>
+        <span class="row-content"><span class="row-title">&nbsp;</span><span class="row-text">&nbsp;</span></span>
+      </div>
+    {/if}
     {#each view.passkeys as passkey (passkey.handle)}
       <button
         class="row"
@@ -492,7 +678,7 @@
       </p>
     {/if}
     {#if view.filtered}
-      <button class="row" role="menuitem" disabled={busy} onclick={(event) => act(event, { kind: "show_all" })}>
+      <button class="row text" role="menuitem" disabled={busy} onclick={(event) => act(event, { kind: "show_all" })}>
         {t("browser_extension_show_all_items")}
       </button>
     {/if}
@@ -506,21 +692,25 @@
       </p>
     {/if}
   {/if}
-  {#if error}
-    <p class="banner" role="alert"><Icon name="error_outline" />{error}</p>
-  {/if}
-  {#if view.kind === "items" && view.create}
-    <!-- A panel of its own, as the popup's action strip: it stays in view while the rows scroll. -->
-    <div class="footer action-strip">
-      <button
-        class="action-badge state-layer"
-        role="menuitem"
-        disabled={busy}
-        onclick={(event) => act(event, { kind: "create" })}
-      >
-        <Icon name="add" size={16} />
-        {t("browser_extension_new_login")}
-      </button>
+  {#if error || (view.kind === "items" && view.create)}
+    <!-- The error and the footer, at the frame's bottom: see reserveBottom. -->
+    <div class="bottom" bind:this={bottom}>
+      {#if error}
+        <p class="banner" role="alert"><Icon name="error_outline" />{error}</p>
+      {/if}
+      {#if view.kind === "items" && view.create}
+        <div class="footer">
+          <button
+            class="action-badge state-layer"
+            role="menuitem"
+            disabled={busy}
+            onclick={(event) => act(event, { kind: "create" })}
+          >
+            <Icon name="add" size={16} />
+            {t("browser_extension_new_login")}
+          </button>
+        </div>
+      {/if}
     </div>
   {/if}
 </div>
@@ -533,6 +723,25 @@
     padding: 4px;
   }
 
+  /* At a fixed height, a short list leaves room: the bottom panel stays at the frame's bottom. */
+  .menu.fixed {
+    min-height: 100vh;
+  }
+
+  /* A scrollbar that takes room, as on Windows, would narrow a list that scrolls: an error might wrap otherwise. */
+  :global(html:has(.menu.fixed)) {
+    scrollbar-gutter: stable;
+  }
+
+  /* Nor sideways, whatever rows a narrow frame shows: arrow keys would scroll it, or the page past it. */
+  :global(html) {
+    overflow-x: hidden;
+  }
+
+  .menu.fixed .bottom {
+    margin-top: auto;
+  }
+
   /* Indeterminate, over the frame's top edge, which rounds its ends. */
   .busy {
     position: fixed;
@@ -542,6 +751,15 @@
     z-index: 2;
     height: 3px;
     border-radius: 0;
+  }
+
+  /* Out of the flow and never seen: it only has a login row's height. */
+  .probe {
+    position: absolute;
+    top: 0;
+    left: 0;
+    visibility: hidden;
+    pointer-events: none;
   }
 
   .placeholder {
@@ -615,9 +833,18 @@
 
   .trailing {
     display: flex;
-    flex-shrink: 0;
+    min-width: 0;
     align-items: center;
     gap: 6px;
+  }
+
+  /* In a narrow frame the chip gives way, cut short: the menu doesn't scroll sideways. */
+  .trailing .chip {
+    display: block;
+    flex-shrink: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .marker {
@@ -686,20 +913,64 @@
     padding: 14px 12px;
   }
 
+  /* Text in a narrow frame wraps, long words too: the menu doesn't scroll sideways. */
+  .empty,
+  .note,
+  .text,
+  .banner {
+    overflow-wrap: anywhere;
+  }
+
   .note {
     padding: 4px 12px 8px;
   }
 
   .banner {
-    margin: 4px;
+    margin: 8px 8px 0;
   }
 
-  /* Edge to edge at the frame's bottom, past the menu's padding. */
-  .footer {
+  .banner:last-child {
+    margin-bottom: 8px;
+  }
+
+  /* Edge to edge at the frame's bottom, past the menu's padding. The rows show blurred through it as they scroll. */
+  .bottom {
+    --bottom-gap: 2px;
+    margin: var(--bottom-gap) -4px -4px;
+    /*
+     * 60% of a color 3% toward the text: over the menu's own background it
+     * comes out as the surface-container-high it was, in light and dark.
+     */
+    background: color-mix(
+      in srgb,
+      color-mix(in srgb, var(--surface-container-high), var(--on-surface) 3%) 60%,
+      transparent
+    );
+    backdrop-filter: blur(10px);
+  }
+
+  .bottom:global([data-pinned]) {
     position: sticky;
     bottom: 0;
     z-index: 1;
-    margin: 2px -4px -4px;
+  }
+
+  /* An error alone, as when the first matches fail to load: edge to edge at the top too. */
+  .bottom:first-child {
+    margin-top: -4px;
+  }
+
+  .footer {
+    display: flex;
+    padding: 8px;
+  }
+
+  /* Its one action wraps in a narrow frame, long words too: the menu doesn't scroll sideways. */
+  .footer .action-badge {
+    flex-shrink: 1;
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 
   .sr-only {

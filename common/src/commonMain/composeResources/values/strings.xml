@@ -3707,6 +3707,7 @@
     <!-- Browser extension options: the menu that the extension shows next to login and payment fields -->
     <string name="browser_extension_options_inline_menu_title">Show the Keyguard icon in form fields</string>
     <string name="browser_extension_options_auto_menu_title">Show autofill suggestions when a form field is in focus</string>
+    <string name="browser_extension_options_filter_menu_title">Filter suggestions as you type</string>
     <!-- Browser extension options: a sign-in that asks for the username on one page and for the password on the next -->
     <string name="browser_extension_options_password_step_title">Fill the password step</string>
     <string name="browser_extension_options_password_step_text">After you fill a username on its own page, fills the password on the next one.</string>

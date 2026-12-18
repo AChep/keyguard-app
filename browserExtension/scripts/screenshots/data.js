@@ -128,6 +128,7 @@
             passkeys: [],
             icon: ICONS.pinewick,
             create: true,
+            fixedHeight: true,
           },
         },
       ],

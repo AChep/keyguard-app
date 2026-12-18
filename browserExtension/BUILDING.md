@@ -295,6 +295,9 @@ To check typing, focus and positioning in nested, scaled and rotated Chromium fr
 `pnpm exec playwright install chromium`, then `pnpm build` and
 `node scripts/check-frame-focus.ts`. The check uses local fixtures.
 
+To check that a fixed-height inline menu asks for one height whatever its rows,
+run `node scripts/check-menu-height.ts` after `pnpm build`.
+
 Run `pnpm format` to apply Prettier formatting to the extension source.
 
 The build fails when it bundles an npm package under a license outside the

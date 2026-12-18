@@ -79,6 +79,12 @@
       requires: "inlineMenu",
     },
     {
+      key: "filterInlineMenu",
+      icon: "filter_list",
+      title: "browser_extension_options_filter_menu_title",
+      requires: "inlineMenu",
+    },
+    {
       key: "cards",
       icon: "credit_card",
       title: "browser_extension_cards",

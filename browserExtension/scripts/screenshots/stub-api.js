@@ -40,6 +40,8 @@
     const listeners = new Set();
     const emit = (message) => setTimeout(() => listeners.forEach((listener) => listener(message)), 0);
     for (const message of stub.events ?? []) emit(message);
+    // For a check to send the page more events, one at a time.
+    window.emitStub = emit;
     return {
       name: portName,
       postMessage(message) {
@@ -47,7 +49,9 @@
           const value = stub.calls?.[message.method];
           if (value !== undefined) emit({ kind: "result", id: message.id, ok: true, value });
         } else if (message.kind === "resize" && window.frameElement) {
-          // As the content script, which sizes the popover to the page.
+          // As the content script, which sizes the popover to the page. Each
+          // height asked, for a check: the same one twice too.
+          (window.stubResizes ??= []).push(message.height);
           window.frameElement.parentElement.style.height = `${message.height}px`;
         }
       },

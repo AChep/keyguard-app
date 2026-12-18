@@ -1,8 +1,10 @@
 // The keyboard of the inline menu. ArrowDown and ArrowUp move between its
-// buttons. Escape and Tab close it, and the content script puts focus back on
-// the field. Enter is left to the buttons, and Space to all but a login's
-// row: the click they fire is trusted like the key, and goes through the
-// click gate as a pointer's does.
+// buttons, Home and PageUp to the first, End and PageDown to the last. Escape
+// and Tab close it, and the content script puts focus back on the field.
+// Enter is left to the buttons, and Space to all but a login's row: the click
+// they fire is trusted like the key, and goes through the click gate as a
+// pointer's does. Off the buttons, Space scrolls nothing, as these keys don't:
+// see [moveFocus].
 //
 // The content script focuses the menu's frame on an ArrowDown in the field,
 // and the background then sends the page a `focus` event: the first button
@@ -27,9 +29,38 @@ function buttonsOf(root: HTMLElement): HTMLButtonElement[] {
   return Array.from(root.querySelectorAll<HTMLButtonElement>("button:not(:disabled)"));
 }
 
+/**
+ * Scrolls [element]'s page, and no page around it, the least for [element] to
+ * show whole within the page's scroll padding: as `scrollIntoView` with
+ * `block: "nearest"`, which scrolls the pages around too. A menu in a frame of
+ * the page scrolls none of it: how far it did would tell how far the list
+ * scrolls.
+ */
+export function revealInPage(element: Element): void {
+  const view = element.ownerDocument.defaultView;
+  if (view === null) return;
+  const html = element.ownerDocument.documentElement;
+  const padding = view.getComputedStyle(html);
+  const top = Number.parseFloat(padding.scrollPaddingTop) || 0;
+  const bottom = html.clientHeight - (Number.parseFloat(padding.scrollPaddingBottom) || 0);
+  const box = element.getBoundingClientRect();
+  if (box.top < top) view.scrollBy(0, box.top - top);
+  else if (box.bottom > bottom) view.scrollBy(0, Math.min(box.bottom - bottom, box.top - top));
+}
+
+/**
+ * [revealInPage], unless [element] is in a panel pinned over the rows
+ * (`data-pinned`): always in view, but in the scroll padding that keeps rows
+ * clear of it, which would scroll the rows.
+ */
+export function revealUnpinned(element: Element): void {
+  if (element.closest("[data-pinned]") === null) revealInPage(element);
+}
+
+/** Focuses [button] and scrolls it into view, see [revealUnpinned]. */
 function focusButton(button: HTMLButtonElement | undefined) {
   button?.focus({ preventScroll: true });
-  button?.scrollIntoView({ block: "nearest" });
+  if (button !== undefined) revealUnpinned(button);
 }
 
 /**
@@ -47,14 +78,30 @@ function towardMenu(side: DetailsSide | null | undefined, rtl: boolean): "ArrowL
   return towardCard(side, rtl) === "ArrowRight" ? "ArrowLeft" : "ArrowRight";
 }
 
-/** ArrowDown and ArrowUp: focus moves to the next or the previous of the enabled buttons, round. */
+/** The keys that move focus to the first or the last of the enabled buttons. */
+const FIRST_KEYS = new Set(["Home", "PageUp"]);
+const LAST_KEYS = new Set(["End", "PageDown"]);
+/** The keys that move focus, see [moveFocus]. */
+const MOVE_KEYS = new Set(["ArrowDown", "ArrowUp", ...FIRST_KEYS, ...LAST_KEYS]);
+
+/**
+ * ArrowDown and ArrowUp: focus moves to the next or the previous of the
+ * enabled buttons, round; Home and PageUp to the first, End and PageDown to
+ * the last. The page never scrolls by them: by how far it did, it would tell
+ * how far the list scrolls.
+ */
 function moveFocus(event: KeyboardEvent, root: HTMLElement) {
+  event.preventDefault();
   const buttons = buttonsOf(root);
   if (buttons.length === 0) return;
-  event.preventDefault();
   const index = buttons.indexOf(root.ownerDocument.activeElement as HTMLButtonElement);
-  const step = event.key === "ArrowDown" ? 1 : -1;
-  const next = index < 0 ? (step > 0 ? 0 : buttons.length - 1) : (index + step + buttons.length) % buttons.length;
+  let next: number;
+  if (FIRST_KEYS.has(event.key)) next = 0;
+  else if (LAST_KEYS.has(event.key)) next = buttons.length - 1;
+  else {
+    const step = event.key === "ArrowDown" ? 1 : -1;
+    next = index < 0 ? (step > 0 ? 0 : buttons.length - 1) : (index + step + buttons.length) % buttons.length;
+  }
   focusButton(buttons[next]);
 }
 
@@ -74,10 +121,15 @@ export interface MenuKeys {
   side?: DetailsSide | null;
 }
 
+/** The focused button in [root], if any. */
+export function focusedButton(root: HTMLElement): HTMLButtonElement | null {
+  const active = root.ownerDocument.activeElement;
+  return active instanceof HTMLButtonElement && root.contains(active) ? active : null;
+}
+
 /** The login's handle of the focused row, a button with `data-handle`, if it's a login's. */
 function focusedLogin(root: HTMLElement): string | null {
-  const active = root.ownerDocument.activeElement;
-  return active instanceof HTMLButtonElement && root.contains(active) ? (active.dataset.handle ?? null) : null;
+  return focusedButton(root)?.dataset.handle ?? null;
 }
 
 /**
@@ -102,7 +154,14 @@ export function onMenuKeydown(event: KeyboardEvent, root: HTMLElement, keys: Men
   }
   if (event.key === " ") {
     const handle = focusedLogin(root);
-    if (handle === null || keys.select === undefined) return;
+    if (handle === null) {
+      // Off a button, Space would scroll the frame, and Firefox passes on to
+      // the page what it can't take: whether it did would tell whether the
+      // list scrolls.
+      if (focusedButton(root) === null) event.preventDefault();
+      return;
+    }
+    if (keys.select === undefined) return;
     // The button's click would fill.
     event.preventDefault();
     // A held key repeats: once per press.
@@ -116,7 +175,7 @@ export function onMenuKeydown(event: KeyboardEvent, root: HTMLElement, keys: Men
     keys.focusDetails(handle);
     return;
   }
-  if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+  if (MOVE_KEYS.has(event.key)) {
     moveFocus(event, root);
     // Focus moved to another row: the card hides.
     if (details !== null && focusedLogin(root) !== details) keys.select?.(null);

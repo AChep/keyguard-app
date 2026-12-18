@@ -23,7 +23,6 @@ import com.artemchep.keyguard.util.webauthn.crypto.PasskeyKeyProfile
 import com.artemchep.keyguard.common.service.crypto.SshKeyPkcs8Exporter
 import com.artemchep.keyguard.util.webauthn.PasskeyBase64
 import com.artemchep.keyguard.util.webauthn.crypto.NativePasskeyCrypto
-import com.artemchep.keyguard.nativecrypto.NativeCryptoSsh
 
 /**
  * Pure, side-effect-free mapping from Keyguard vault models to CXF models.
@@ -480,8 +479,12 @@ private fun mapDocumentCredentials(
 }
 
 private fun KeyPair.Type.toCxfSshKeyTypeOrNull(): String? = when (this) {
-    KeyPair.Type.RSA -> NativeCryptoSsh.ALGORITHM_SSH_RSA
-    KeyPair.Type.ED25519 -> NativeCryptoSsh.ALGORITHM_SSH_ED25519
+    KeyPair.Type.RSA,
+    KeyPair.Type.ED25519,
+    KeyPair.Type.ECDSA_P256,
+    KeyPair.Type.ECDSA_P384,
+    KeyPair.Type.ECDSA_P521,
+    -> sshAlgorithm
     // CXF carries SSH keys as PKCS#8. Keyguard does not support the PKCS#8
     // form of this composite key.
     KeyPair.Type.MLDSA44_ED25519 -> null

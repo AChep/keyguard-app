@@ -6,7 +6,7 @@ use ssh_agent_lib::proto::{PublicCredential, SignRequest};
 use ssh_encoding::Decode;
 use ssh_key::public::KeyData;
 use ssh_key::sha2::{Digest, Sha256};
-use ssh_key::{Algorithm, Certificate, Signature};
+use ssh_key::{Algorithm, Certificate, EcdsaCurve, Signature};
 use thiserror::Error;
 
 use super::mldsa44_ed25519;
@@ -386,6 +386,15 @@ fn validate_userauth_key(
         "ssh-rsa-cert-v01@openssh.com"
         | "rsa-sha2-256-cert-v01@openssh.com"
         | "rsa-sha2-512-cert-v01@openssh.com" => Some(Algorithm::Rsa { hash: None }),
+        "ecdsa-sha2-nistp256-cert-v01@openssh.com" => Some(Algorithm::Ecdsa {
+            curve: EcdsaCurve::NistP256,
+        }),
+        "ecdsa-sha2-nistp384-cert-v01@openssh.com" => Some(Algorithm::Ecdsa {
+            curve: EcdsaCurve::NistP384,
+        }),
+        "ecdsa-sha2-nistp521-cert-v01@openssh.com" => Some(Algorithm::Ecdsa {
+            curve: EcdsaCurve::NistP521,
+        }),
         // OpenSSH names this certificate type without a `-v01@openssh.com`
         // suffix; it must not be read as a plain key algorithm.
         mldsa44_ed25519::CERTIFICATE_ALGORITHM => Some(mldsa44_ed25519::algorithm()),

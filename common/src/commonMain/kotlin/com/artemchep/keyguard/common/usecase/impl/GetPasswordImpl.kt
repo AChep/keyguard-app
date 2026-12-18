@@ -142,6 +142,12 @@ class GetPasswordImpl(
                     is KeyPairConfig.Mldsa44Ed25519 -> {
                         keyPairGenerator.mldsa44Ed25519()
                     }
+
+                    is KeyPairConfig.Ecdsa -> {
+                        keyPairGenerator.ecdsa(
+                            curve = cfg.curve,
+                        )
+                    }
                 }
             }
                 .effectMap {

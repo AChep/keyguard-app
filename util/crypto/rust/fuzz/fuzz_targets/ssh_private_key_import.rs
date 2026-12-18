@@ -26,14 +26,19 @@ fuzz_target!(|data: &[u8]| {
     // Unencrypted MAC keys are public. Recompute a genuine v3 MAC around
     // mutated blobs so normalization stays reachable without a verifier bypass.
     if body.len() <= 512 * 1024 {
-        let algorithm = if selector & 1 == 0 {
-            "ssh-rsa"
-        } else {
-            "ssh-ed25519"
-        };
+        // An ECDSA public blob names its curve before the point.
+        let (algorithm, curve) = [
+            ("ssh-rsa", None),
+            ("ssh-ed25519", None),
+            ("ecdsa-sha2-nistp256", Some("nistp256")),
+            ("ecdsa-sha2-nistp384", Some("nistp384")),
+            ("ecdsa-sha2-nistp521", Some("nistp521")),
+        ][usize::from(selector) % 5];
         let mut public = Vec::new();
-        public.extend_from_slice(&(algorithm.len() as u32).to_be_bytes());
-        public.extend_from_slice(algorithm.as_bytes());
+        for field in [Some(algorithm), curve].into_iter().flatten() {
+            public.extend_from_slice(&(field.len() as u32).to_be_bytes());
+            public.extend_from_slice(field.as_bytes());
+        }
         public.extend_from_slice(&body[..split]);
         let private = &body[split..];
         let mut mac = HmacContext::new(DigestAlgorithm::Sha256, b"").unwrap();

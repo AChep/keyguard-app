@@ -87,6 +87,41 @@ class KeyExportImplTest {
     }
 
     @Test
+    fun `key exports name an ecdsa key on every curve id_ecdsa`() {
+        listOf(
+            KeyPair.Type.ECDSA_P256,
+            KeyPair.Type.ECDSA_P384,
+            KeyPair.Type.ECDSA_P521,
+        ).forEach { type ->
+            val dirsService = RecordingDirsService()
+            KeyPrivateExportImpl(dirsService, FixedDateFormatter)(keyParameter(type, ssh = "private ssh"))
+                .bindBlocking()
+            KeyPublicExportImpl(dirsService, FixedDateFormatter)(keyParameter(type, ssh = "public ssh"))
+                .bindBlocking()
+            KeyPairExportImpl(dirsService, createZipService(), FixedDateFormatter)(
+                KeyPair(
+                    type = type,
+                    privateKey = keyParameter(type, ssh = "private ssh"),
+                    publicKey = keyParameter(type, ssh = "public ssh"),
+                ),
+            ).bindBlocking()
+
+            assertEquals(
+                listOf(
+                    "id_ecdsa_20260312T030405",
+                    "id_ecdsa_20260312T030405.pub",
+                    "id_ecdsa_20260312T030405.zip",
+                ),
+                dirsService.saved.map { it.fileName },
+            )
+            assertEquals(
+                setOf("id_ecdsa", "id_ecdsa.pub"),
+                unzipTexts(dirsService.saved.last().bytes).keys,
+            )
+        }
+    }
+
+    @Test
     fun `gpg public export writes armored text into asc file`() {
         val dirsService = RecordingDirsService()
         val useCase = GpgKeyPublicExportImpl(

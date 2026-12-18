@@ -59,6 +59,7 @@ class AddStateProducerSshKeyImportTest {
     fun `a certificate file fills the certificate instead of importing a key`() = kotlinx.coroutines.test.runTest {
         val lines = listOf(
             "ssh-ed25519-cert-v01@openssh.com AAAA user@example.com",
+            "ecdsa-sha2-nistp384-cert-v01@openssh.com AAAA user@example.com",
             // OpenSSH names this certificate type without the -cert-v01 suffix.
             "ssh-mldsa44-ed25519-cert AAAA user@example.com",
         )
@@ -121,6 +122,41 @@ class AddStateProducerSshKeyImportTest {
         )
 
         assertEquals(expectedKeyPair, importedKeyPair)
+    }
+
+    @Test
+    fun `an ecdsa private key file is imported on its curve`() = kotlinx.coroutines.test.runTest {
+        listOf(
+            KeyPair.Type.ECDSA_P256,
+            KeyPair.Type.ECDSA_P384,
+            KeyPair.Type.ECDSA_P521,
+        ).forEach { type ->
+            val info = FilePickerResult(
+                uri = leParseUri("content://ssh/key"),
+                name = "id_ecdsa",
+                size = 1024L,
+            )
+            val expectedKeyPair = createKeyPair(type)
+            var importedKeyPair: KeyPair? = null
+
+            handleSshKeyFileImport(
+                info = info,
+                readBytes = {
+                    "-----BEGIN EC PRIVATE KEY-----\nAAAA\n".encodeToByteArray()
+                },
+                importSshKey = { request ->
+                    assertEquals("id_ecdsa", request.fileName)
+                    SshKeyImportResult.Success(expectedKeyPair)
+                },
+                onSuccess = { importedKeyPair = it },
+                onNeedsPassphrase = { _, _, _ -> fail("Unexpected passphrase prompt.") },
+                onImportError = { _ -> fail("Unexpected import error.") },
+                onReadError = { fail("Unexpected read error.") },
+                onCertificate = { fail("A private key is not a certificate.") },
+            )
+
+            assertEquals(type, importedKeyPair?.type)
+        }
     }
 
     @Test
@@ -240,17 +276,19 @@ class AddStateProducerSshKeyImportTest {
     }
 }
 
-private fun createKeyPair() = KeyPair(
-    type = KeyPair.Type.ED25519,
+private fun createKeyPair(
+    type: KeyPair.Type = KeyPair.Type.ED25519,
+) = KeyPair(
+    type = type,
     privateKey = KeyPair.KeyParameter(
         encoded = byteArrayOf(1, 2, 3),
-        type = KeyPair.Type.ED25519,
+        type = type,
         ssh = "PRIVATE",
         fingerprint = "private-fingerprint",
     ),
     publicKey = KeyPair.KeyParameter(
         encoded = byteArrayOf(4, 5, 6),
-        type = KeyPair.Type.ED25519,
+        type = type,
         ssh = "PUBLIC",
         fingerprint = "public-fingerprint",
     ),

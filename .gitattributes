@@ -3,3 +3,7 @@ common/src/desktopTest/resources/ssh-import-corpus/** text eol=lf
 common/src/desktopTest/resources/import-corpus/** -text
 util/crypto/rust/crates/keyguard-crypto-core/tests/fixtures/openpgp/*.asc text eol=lf
 util/crypto/rust/crates/keyguard-crypto-core/tests/fixtures/openpgp/*.txt text eol=lf
+# SSH key fixtures are compared byte for byte; the DER files are binary.
+util/crypto/rust/crates/keyguard-crypto-core/tests/fixtures/ssh-ecdsa/** text eol=lf
+util/crypto/rust/crates/keyguard-crypto-core/tests/fixtures/ssh-ecdsa/*.der -text
+thirdParty/rust/ssh-key-0.6.7-keyguard/tests/examples/id_ecdsa_p521_* text eol=lf

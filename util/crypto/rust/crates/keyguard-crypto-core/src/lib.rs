@@ -50,6 +50,8 @@ mod sessions;
 #[cfg(feature = "full")]
 mod ssh_certificates;
 #[cfg(feature = "full")]
+mod ssh_ecdsa;
+#[cfg(feature = "full")]
 mod ssh_import;
 #[cfg(feature = "full")]
 mod ssh_keys;
@@ -117,9 +119,10 @@ pub const CAPABILITY_RSA_OAEP: u64 = 1 << 11;
 pub const CAPABILITY_RSA_KEY_FORMATS: u64 = 1 << 12;
 /// SSH-agent TCP ChaCha20-Poly1305 framing capability bit.
 pub const CAPABILITY_SSH_AGENT_TCP_CHACHA20_POLY1305: u64 = 1 << 13;
-/// RSA/Ed25519 SSH key generation, parsing, formatting, and fingerprint capability bit.
+/// RSA, Ed25519, ECDSA and `ssh-mldsa44-ed25519` SSH key generation, parsing,
+/// formatting, and fingerprint capability bit.
 pub const CAPABILITY_SSH_KEYS: u64 = 1 << 14;
-/// RSA/Ed25519 SSH-agent signing capability bit.
+/// RSA, Ed25519, ECDSA and `ssh-mldsa44-ed25519` SSH-agent signing capability bit.
 pub const CAPABILITY_SSH_AGENT_SIGNING: u64 = 1 << 15;
 /// OpenSSH, PEM, and PuTTY SSH private-key import capability bit.
 pub const CAPABILITY_SSH_PRIVATE_KEY_IMPORT: u64 = 1 << 16;
@@ -139,7 +142,7 @@ pub const CAPABILITY_AES_CBC_HMAC_SHA256_STREAMING: u64 = 1 << 22;
 pub const CAPABILITY_RANDOM_FAST_PATH: u64 = 1 << 23;
 /// P-256 passkey generation, PKCS#8 validation, and ES256 signing.
 pub const CAPABILITY_PASSKEYS: u64 = 1 << 24;
-/// Validated RSA/Ed25519 PKCS#8 export for Credential Exchange Format.
+/// Validated RSA, Ed25519 and ECDSA PKCS#8 export for Credential Exchange Format.
 pub const CAPABILITY_SSH_CXF_EXPORT: u64 = 1 << 25;
 /// OpenSSH public-key decoding into validated SubjectPublicKeyInfo DER.
 pub const CAPABILITY_SSH_PUBLIC_KEY_DECODE: u64 = 1 << 26;

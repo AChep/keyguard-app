@@ -28,39 +28,83 @@ impl<const SIZE: usize> EcdsaPrivateKey<SIZE> {
         self.bytes
     }
 
+    /// Keyguard: the scalar without its leading zero bytes, as a minimal
+    /// mpint holds it.
+    fn magnitude(&self) -> &[u8] {
+        let start = self
+            .bytes
+            .iter()
+            .position(|byte| *byte != 0)
+            .unwrap_or(SIZE);
+        &self.bytes[start..]
+    }
+
     /// Does this private key need to be prefixed with a leading zero?
     fn needs_leading_zero(&self) -> bool {
-        self.bytes[0] >= 0x80
+        matches!(self.magnitude().first(), Some(byte) if *byte >= 0x80)
     }
 }
 
 impl<const SIZE: usize> Decode for EcdsaPrivateKey<SIZE> {
     type Error = Error;
 
+    /// Keyguard: OpenSSH writes the scalar as a minimal mpint (RFC 4251),
+    /// which can be shorter than `SIZE`. A canonical mpint of 1 to `SIZE`
+    /// bytes is left-padded to `SIZE`: it starts with `0x00` only as the sign
+    /// byte of a set high bit. `SIZE + 1` bytes need that sign byte. `SIZE`
+    /// bytes may also start with superfluous zeros, as older versions of this
+    /// crate wrote every scalar at that width, unless they are all zero:
+    /// zero would encode as an empty mpint. Other lengths, other superfluous
+    /// zeros and negative values are refused.
     fn decode(reader: &mut impl Reader) -> Result<Self> {
         reader.read_prefixed(|reader| {
-            if reader.remaining_len() == SIZE.checked_add(1).ok_or(encoding::Error::Length)? {
-                // Strip leading zero
-                // TODO(tarcieri): make sure leading zero was necessary
+            let len = reader.remaining_len();
+            // Zeroized on drop, including on the error paths below.
+            let mut key = Self { bytes: [0u8; SIZE] };
+            if len == SIZE.checked_add(1).ok_or(encoding::Error::Length)? {
                 if u8::decode(reader)? != 0 {
                     return Err(Error::FormatEncoding);
                 }
+                reader.read(&mut key.bytes)?;
+                if key.bytes[0] < 0x80 {
+                    return Err(Error::FormatEncoding);
+                }
+            } else if (1..=SIZE).contains(&len) {
+                let start = SIZE.checked_sub(len).ok_or(encoding::Error::Length)?;
+                let value = &mut key.bytes[start..];
+                reader.read(value)?;
+                let canonical = match *value {
+                    // Negative.
+                    [0x80..=0xff, ..] => false,
+                    // Older versions of this crate, but not zero.
+                    _ if len == SIZE => value.iter().any(|byte| *byte != 0),
+                    // A zero byte only as the sign of a set high bit.
+                    [0x00, next, ..] => next >= 0x80,
+                    [0x00] => false,
+                    _ => true,
+                };
+                if !canonical {
+                    return Err(Error::FormatEncoding);
+                }
+            } else {
+                return Err(encoding::Error::Length.into());
             }
-
-            let mut bytes = [0u8; SIZE];
-            reader.read(&mut bytes)?;
-            Ok(Self { bytes })
+            Ok(key)
         })
     }
 }
 
+/// Keyguard: the scalar is written as a minimal mpint, as OpenSSH writes it:
+/// without leading zeros, and with a `0x00` sign byte only in front of a set
+/// high bit. PuTTY refuses superfluous zeros.
 impl<const SIZE: usize> Encode for EcdsaPrivateKey<SIZE> {
     fn encoded_len(&self) -> encoding::Result<usize> {
-        [4, self.needs_leading_zero().into(), SIZE].checked_sum()
+        [4, self.needs_leading_zero().into(), self.magnitude().len()].checked_sum()
     }
 
     fn encode(&self, writer: &mut impl Writer) -> encoding::Result<()> {
-        [self.needs_leading_zero().into(), SIZE]
+        let magnitude = self.magnitude();
+        [self.needs_leading_zero().into(), magnitude.len()]
             .checked_sum()?
             .encode(writer)?;
 
@@ -68,7 +112,7 @@ impl<const SIZE: usize> Encode for EcdsaPrivateKey<SIZE> {
             writer.write(&[0])?;
         }
 
-        writer.write(&self.bytes)?;
+        writer.write(magnitude)?;
         Ok(())
     }
 }
@@ -343,6 +387,119 @@ impl From<&EcdsaKeypair> for EcdsaPublicKey {
             EcdsaKeypair::NistP256 { public, .. } => EcdsaPublicKey::NistP256(*public),
             EcdsaKeypair::NistP384 { public, .. } => EcdsaPublicKey::NistP384(*public),
             EcdsaKeypair::NistP521 { public, .. } => EcdsaPublicKey::NistP521(*public),
+        }
+    }
+}
+
+/// Keyguard: scalar mpint shapes.
+#[cfg(all(test, feature = "alloc"))]
+mod tests {
+    use super::EcdsaPrivateKey;
+    use alloc::vec::Vec;
+    use encoding::{Decode, Encode};
+
+    /// Decodes a P-256 scalar from an SSH string holding `value`.
+    fn decode(value: &[u8]) -> crate::Result<EcdsaPrivateKey<32>> {
+        let mut input = Vec::from((value.len() as u32).to_be_bytes());
+        input.extend_from_slice(value);
+        let mut reader = input.as_slice();
+        let key = EcdsaPrivateKey::<32>::decode(&mut reader)?;
+        assert!(reader.is_empty());
+        Ok(key)
+    }
+
+    fn padded(value: &[u8]) -> [u8; 32] {
+        let mut bytes = [0u8; 32];
+        bytes[32 - value.len()..].copy_from_slice(value);
+        bytes
+    }
+
+    /// The SSH string of `key`'s scalar.
+    fn encode(key: &EcdsaPrivateKey<32>) -> Vec<u8> {
+        let mut encoded = Vec::new();
+        key.encode(&mut encoded).unwrap();
+        assert_eq!(key.encoded_len().unwrap(), encoded.len());
+        encoded
+    }
+
+    #[test]
+    fn decodes_canonical_short_scalars() {
+        for value in [&[0x01][..], &[0x7f; 31], &[0x40; 2]] {
+            assert_eq!(decode(value).unwrap().into_bytes(), padded(value));
+        }
+        // A sign byte in front of a set high bit.
+        let sign_short = [&[0x00][..], &[0xff; 30]].concat();
+        assert_eq!(
+            decode(&sign_short).unwrap().into_bytes(),
+            padded(&[0xff; 30])
+        );
+        assert_eq!(decode(&[0x00, 0x80]).unwrap().into_bytes(), padded(&[0x80]));
+    }
+
+    #[test]
+    fn decodes_full_width_scalars() {
+        // With superfluous leading zeros, as older versions of this crate
+        // wrote them.
+        for value in [[0x01; 32], [0x7f; 32], padded(&[0x01])] {
+            assert_eq!(decode(&value).unwrap().into_bytes(), value);
+        }
+        let mut signed = Vec::from([0x00]);
+        signed.extend_from_slice(&[0x80; 32]);
+        assert_eq!(decode(&signed).unwrap().into_bytes(), [0x80; 32]);
+    }
+
+    #[test]
+    fn rejects_non_canonical_or_out_of_range_lengths() {
+        let unneeded_sign = [&[0x00][..], &[0x7f; 32]].concat();
+        let short_unneeded_sign = [&[0x00][..], &[0x7f; 30]].concat();
+        let sign_before_zero = [&[0x00, 0x00][..], &[0x80; 31]].concat();
+        let nonzero_prefix = [&[0x01][..], &[0x80; 32]].concat();
+        for value in [
+            &[][..],
+            // A superfluous zero, or a negative value, below full width.
+            &[0x00],
+            // Zero at full width: it would encode as an empty mpint.
+            &[0x00; 32],
+            &[0x00, 0x01],
+            &[0x00, 0x7f],
+            short_unneeded_sign.as_slice(),
+            &[0x80; 31],
+            // A negative value at full width.
+            &[0x80; 32],
+            &[0xff; 32],
+            unneeded_sign.as_slice(),
+            sign_before_zero.as_slice(),
+            nonzero_prefix.as_slice(),
+            &[0x01; 34],
+        ] {
+            assert!(decode(value).is_err(), "{value:02x?}");
+        }
+    }
+
+    #[test]
+    fn encodes_minimal_mpints() {
+        let mut signed = Vec::from([0x00]);
+        signed.extend_from_slice(&[0x80; 32]);
+        let sign_short = [&[0x00][..], &[0xff; 30]].concat();
+        for (input, mpint) in [
+            // Superfluous zeros are dropped.
+            (&padded(&[0x01])[..], &[0x01][..]),
+            (&[0x00, 0x80], &[0x00, 0x80]),
+            (&sign_short, &sign_short),
+            (&[0x01; 32], &[0x01; 32]),
+            // A sign byte is added.
+            (&signed, &signed),
+        ] {
+            let encoded = encode(&decode(input).unwrap());
+            assert_eq!(encoded[..4], (mpint.len() as u32).to_be_bytes());
+            assert_eq!(encoded[4..], *mpint);
+            let mut reader = encoded.as_slice();
+            assert_eq!(
+                EcdsaPrivateKey::<32>::decode(&mut reader)
+                    .unwrap()
+                    .into_bytes(),
+                decode(input).unwrap().into_bytes(),
+            );
         }
     }
 }

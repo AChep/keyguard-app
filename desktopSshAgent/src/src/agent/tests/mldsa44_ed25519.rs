@@ -20,61 +20,6 @@ const CERT_ALGORITHM: &str = "ssh-mldsa44-ed25519-cert";
 const ML_DSA_SIGNATURE_BYTES: usize = 2420;
 const SIGNATURE_BYTES: usize = 2484;
 
-/// The fields of a session binding, with the signature blob split.
-struct Binding {
-    host_key_blob: Vec<u8>,
-    session_id: Vec<u8>,
-    signature_algorithm: Vec<u8>,
-    signature: Vec<u8>,
-    flag: u8,
-}
-
-fn read_string(input: &mut &[u8]) -> Vec<u8> {
-    Vec::<u8>::decode(input).unwrap()
-}
-
-impl Binding {
-    fn parse(mut details: &[u8]) -> Self {
-        let host_key_blob = read_string(&mut details);
-        let session_id = read_string(&mut details);
-        let signature_blob = read_string(&mut details);
-        let mut signature_reader = signature_blob.as_slice();
-        let signature_algorithm = read_string(&mut signature_reader);
-        let signature = read_string(&mut signature_reader);
-        assert!(signature_reader.is_empty());
-        assert_eq!(details.len(), 1);
-        Self {
-            host_key_blob,
-            session_id,
-            signature_algorithm,
-            signature,
-            flag: details[0],
-        }
-    }
-
-    fn extension(&self) -> Extension {
-        let mut signature_blob = Vec::new();
-        push_ssh_string(&mut signature_blob, &self.signature_algorithm);
-        push_ssh_string(&mut signature_blob, &self.signature);
-        let mut details = Vec::new();
-        push_ssh_string(&mut details, &self.host_key_blob);
-        push_ssh_string(&mut details, &self.session_id);
-        push_ssh_string(&mut details, &signature_blob);
-        details.push(self.flag);
-        Extension {
-            name: SESSION_BIND_EXTENSION.to_owned(),
-            details: details.into(),
-        }
-    }
-}
-
-fn captured(details: &[u8]) -> Extension {
-    Extension {
-        name: SESSION_BIND_EXTENSION.to_owned(),
-        details: details.to_vec().into(),
-    }
-}
-
 fn provider() -> FakeKeyProvider {
     FakeKeyProvider::new(vec![
         SshKey {
@@ -94,14 +39,6 @@ fn provider() -> FakeKeyProvider {
         signature: vec![42; SIGNATURE_BYTES],
         algorithm: ALGORITHM.to_owned(),
     })
-}
-
-async fn assert_rejected(extension: Extension) {
-    let provider = FakeKeyProvider::new(vec![]);
-    let mut agent = KeyguardAgent::new(provider);
-    let result = agent.extension(extension).await;
-    assert!(matches!(result, Err(AgentError::ExtensionFailure)));
-    assert!(agent.session_bindings.is_poisoned());
 }
 
 #[test]

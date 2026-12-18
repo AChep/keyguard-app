@@ -571,7 +571,7 @@ pub struct SshAgentSignRequest {
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct SshKeyExportCxfRequest {
-    /// Stored PEM text: OpenSSH-armored (either algorithm), PKCS#8, or PKCS#1.
+    /// Stored PEM text: OpenSSH-armored, PKCS#8, PKCS#1 (RSA) or SEC1 (ECDSA).
     #[prost(string, tag = "1")]
     pub private_key_pem: ::prost::alloc::string::String,
     /// Stored OpenSSH public key. Required to validate the key pair and to
@@ -2723,6 +2723,12 @@ pub enum SshKeyType {
     Ed25519 = 2,
     /// OpenSSH `ssh-mldsa44-ed25519`: ML-DSA-44 and Ed25519 composite.
     Mldsa44Ed25519 = 3,
+    /// OpenSSH `ecdsa-sha2-nistp256` (RFC 5656): ECDSA on P-256 with SHA-256.
+    EcdsaP256 = 4,
+    /// OpenSSH `ecdsa-sha2-nistp384`: ECDSA on P-384 with SHA-384.
+    EcdsaP384 = 5,
+    /// OpenSSH `ecdsa-sha2-nistp521`: ECDSA on P-521 with SHA-512.
+    EcdsaP521 = 6,
 }
 impl SshKeyType {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -2735,6 +2741,9 @@ impl SshKeyType {
             Self::Rsa => "SSH_KEY_TYPE_RSA",
             Self::Ed25519 => "SSH_KEY_TYPE_ED25519",
             Self::Mldsa44Ed25519 => "SSH_KEY_TYPE_MLDSA44_ED25519",
+            Self::EcdsaP256 => "SSH_KEY_TYPE_ECDSA_P256",
+            Self::EcdsaP384 => "SSH_KEY_TYPE_ECDSA_P384",
+            Self::EcdsaP521 => "SSH_KEY_TYPE_ECDSA_P521",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -2744,6 +2753,9 @@ impl SshKeyType {
             "SSH_KEY_TYPE_RSA" => Some(Self::Rsa),
             "SSH_KEY_TYPE_ED25519" => Some(Self::Ed25519),
             "SSH_KEY_TYPE_MLDSA44_ED25519" => Some(Self::Mldsa44Ed25519),
+            "SSH_KEY_TYPE_ECDSA_P256" => Some(Self::EcdsaP256),
+            "SSH_KEY_TYPE_ECDSA_P384" => Some(Self::EcdsaP384),
+            "SSH_KEY_TYPE_ECDSA_P521" => Some(Self::EcdsaP521),
             _ => None,
         }
     }

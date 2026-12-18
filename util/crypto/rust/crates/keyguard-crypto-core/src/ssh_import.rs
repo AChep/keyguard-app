@@ -35,6 +35,7 @@ use zeroize::Zeroizing;
 
 use crate::{
     legacy_pem::{LegacyPemError, decrypt_legacy_openssl_pem},
+    pem::public_key::OID_EC_PUBLIC_KEY,
     pkcs8_pbes2::{Pbes2Error, decrypt_jdk21_encrypted_pkcs8},
     primitives::{self, PrimitiveError},
     protocol::{
@@ -42,7 +43,9 @@ use crate::{
         SshPrivateKeyImportErrorReason, SshPrivateKeyImportNeedsPassphrase,
         SshPrivateKeyImportResult, SshPrivateKeyImportSuccess, ssh_private_key_import_result,
     },
-    ssh_keys, ssh_mldsa44_ed25519,
+    ssh_ecdsa,
+    ssh_keys::{self, strip_leading_zeroes},
+    ssh_mldsa44_ed25519,
 };
 
 const MAX_IMPORT_TEXT_BYTES: usize = 1024 * 1024;
@@ -314,6 +317,11 @@ fn parse_openssh_outer_public(decoded: &[u8]) -> Result<Vec<u8>, ImportError> {
             validate_rsa_public_components(&modulus, &public_exponent)?;
         }
         ssh_key::public::KeyData::Ed25519(_) => {}
+        ssh_key::public::KeyData::Ecdsa(key) => {
+            if !ssh_ecdsa::Curve::from_ssh(key.curve()).is_valid_ssh_point(key.as_sec1_bytes()) {
+                return Err(ImportError::MalformedKey);
+            }
+        }
         ssh_key::public::KeyData::Other(key)
             if key.algorithm().as_str() == ssh_mldsa44_ed25519::ALGORITHM =>
         {
@@ -393,6 +401,11 @@ fn normalize_openssh_key(
             ssh_keys::encode_mldsa44_ed25519_material(&keypair, random_checkint()?)
                 .map_err(map_primitive_error)?
         }
+        KeypairData::Ecdsa(keypair) => {
+            // An uncompressed point that the scalar derives.
+            let keypair = ssh_ecdsa::Keypair::from_openssh(keypair).map_err(map_primitive_error)?;
+            ssh_ecdsa::encode_material(&keypair, random_checkint()?).map_err(map_primitive_error)?
+        }
         KeypairData::Dsa(_)
         | KeypairData::Other(_)
         | KeypairData::SkEd25519(_)
@@ -469,7 +482,7 @@ fn positive_mpint(value: &ssh_key::Mpint) -> Result<Vec<u8>, ImportError> {
 }
 
 fn import_pem(content: &str, passphrase: Option<&[u8]>) -> Result<ImportOutcome, ImportError> {
-    let document = PemDocument::parse(content)?;
+    let document = PemDocument::parse(ssh_ecdsa::skip_ec_parameters(content))?;
     let is_legacy_encrypted = document
         .headers
         .get("Proc-Type")
@@ -493,7 +506,13 @@ fn import_pem(content: &str, passphrase: Option<&[u8]>) -> Result<ImportOutcome,
                 .map_err(map_pbes2_error)?;
             normalize_pkcs8(&decrypted).map(ImportOutcome::Success)
         }
-        "DSA PRIVATE KEY" | "EC PRIVATE KEY" => {
+        "EC PRIVATE KEY" if is_legacy_encrypted => {
+            let passphrase = passphrase.ok_or(ImportError::InvalidPassphrase)?;
+            let decrypted = document.decrypt_legacy(passphrase)?;
+            normalize_sec1(&decrypted).map(ImportOutcome::Success)
+        }
+        "EC PRIVATE KEY" => normalize_sec1(&document.body).map(ImportOutcome::Success),
+        "DSA PRIVATE KEY" => {
             if is_legacy_encrypted {
                 let passphrase = passphrase.ok_or(ImportError::InvalidPassphrase)?;
                 let _decrypted = document.decrypt_legacy(passphrase)?;
@@ -628,7 +647,33 @@ fn normalize_pkcs8(pkcs8: &[u8]) -> Result<SshKeyMaterial, ImportError> {
         }
         return Ok(material);
     }
+    if info.algorithm.oid == OID_EC_PUBLIC_KEY {
+        let parts = ssh_ecdsa::parse_pkcs8(&info).map_err(map_ecdsa_parse_error)?;
+        return normalize_ecdsa_parts(&parts);
+    }
     Err(ImportError::UnsupportedAlgorithm)
+}
+
+/// Normalizes a SEC1 `ECPrivateKey` whose curve is named, or given as
+/// explicit parameters equal to a supported curve.
+fn normalize_sec1(der: &[u8]) -> Result<SshKeyMaterial, ImportError> {
+    let parts = ssh_ecdsa::parse_sec1(der).map_err(map_ecdsa_parse_error)?;
+    normalize_ecdsa_parts(&parts)
+}
+
+fn normalize_ecdsa_parts(
+    parts: &ssh_ecdsa::PrivateKeyParts<'_>,
+) -> Result<SshKeyMaterial, ImportError> {
+    // The scalar must be in range and derive every embedded public key.
+    let keypair = ssh_ecdsa::Keypair::from_parts(parts).map_err(map_primitive_error)?;
+    ssh_ecdsa::encode_material(&keypair, random_checkint()?).map_err(map_primitive_error)
+}
+
+const fn map_ecdsa_parse_error(error: ssh_ecdsa::ParseError) -> ImportError {
+    match error {
+        ssh_ecdsa::ParseError::UnsupportedCurve => ImportError::UnsupportedAlgorithm,
+        ssh_ecdsa::ParseError::Malformed => ImportError::MalformedKey,
+    }
 }
 
 fn normalize_rsa_pkcs1(pkcs1: &[u8]) -> Result<SshKeyMaterial, ImportError> {
@@ -739,13 +784,6 @@ fn material_public_ed25519(material: &SshKeyMaterial) -> Option<&[u8]> {
         .get(material.public_key.len().checked_sub(32)?..)
 }
 
-fn strip_leading_zeroes(mut value: &[u8]) -> &[u8] {
-    while value.first() == Some(&0) {
-        value = &value[1..];
-    }
-    value
-}
-
 fn random_checkint() -> Result<u32, ImportError> {
     ssh_keys::random_u32().map_err(map_primitive_error)
 }
@@ -807,7 +845,8 @@ fn import_putty(content: &[u8], passphrase: Option<&[u8]>) -> Result<ImportOutco
     if document.encryption == "aes256-cbc" && passphrase.is_none() {
         return Ok(ImportOutcome::NeedsPassphrase("PuTTY"));
     }
-    if !matches!(document.algorithm, "ssh-rsa" | "ssh-ed25519") {
+    let ecdsa_curve = ssh_ecdsa::Curve::from_algorithm(document.algorithm);
+    if !matches!(document.algorithm, "ssh-rsa" | "ssh-ed25519") && ecdsa_curve.is_none() {
         return Err(ImportError::UnsupportedAlgorithm);
     }
 
@@ -823,7 +862,13 @@ fn import_putty(content: &[u8], passphrase: Option<&[u8]>) -> Result<ImportOutco
         "ssh-ed25519" if integrity == PuttyIntegrity::WholeFile => {
             normalize_putty_ed25519(&public_key, &private_key)?
         }
-        _ => return Err(ImportError::UnsupportedAlgorithm),
+        _ => match ecdsa_curve {
+            // As for Ed25519, the MAC must cover the public blob too.
+            Some(curve) if integrity == PuttyIntegrity::WholeFile => {
+                normalize_putty_ecdsa(curve, &public_key, &private_key)?
+            }
+            _ => return Err(ImportError::UnsupportedAlgorithm),
+        },
     };
     Ok(ImportOutcome::Success(material))
 }
@@ -1271,6 +1316,33 @@ fn normalize_putty_ed25519(
     Ok(material)
 }
 
+fn normalize_putty_ecdsa(
+    curve: ssh_ecdsa::Curve,
+    public_key: &[u8],
+    private_key: &[u8],
+) -> Result<SshKeyMaterial, ImportError> {
+    let mut public = WireReader::new(public_key);
+    if public.read_string()? != curve.algorithm().as_bytes()
+        || public.read_string()? != curve.identifier().as_bytes()
+    {
+        return Err(ImportError::MalformedKey);
+    }
+    let point = public.read_string()?;
+    public.finish_zero_padding()?;
+
+    // The private blob is the scalar as an mpint. Like SSHJ, ignore what
+    // follows it: encrypted files pad it to the AES block size.
+    let mut private = WireReader::new(private_key);
+    let scalar = private.read_string()?;
+    if scalar.first().is_some_and(|byte| byte & 0x80 != 0) {
+        return Err(ImportError::MalformedKey);
+    }
+    // The point must be the derived one: uncompressed, and on the curve.
+    let keypair =
+        ssh_ecdsa::Keypair::from_ssh(curve, scalar, point).map_err(map_primitive_error)?;
+    ssh_ecdsa::encode_material(&keypair, random_checkint()?).map_err(map_primitive_error)
+}
+
 struct WireReader<'a> {
     input: &'a [u8],
     offset: usize,
@@ -1512,20 +1584,23 @@ mod tests {
             SshPrivateKeyImportErrorReason::InvalidPassphrase,
         );
 
-        for document in [
+        assert_error(
             include_str!(
                 "../../../../../../common/src/desktopTest/resources/ssh-import-corpus/openssh/id_dsa_1024"
             ),
-            include_str!(
-                "../../../../../../common/src/desktopTest/resources/ssh-import-corpus/openssh/id_ecdsa_p256"
-            ),
-        ] {
-            assert_error(
-                document,
+            None,
+            SshPrivateKeyImportErrorReason::UnsupportedAlgorithm,
+        );
+        assert_eq!(
+            success(
+                include_str!(
+                    "../../../../../../common/src/desktopTest/resources/ssh-import-corpus/openssh/id_ecdsa_p256"
+                ),
                 None,
-                SshPrivateKeyImportErrorReason::UnsupportedAlgorithm,
-            );
-        }
+            )
+            .r#type,
+            SshKeyType::EcdsaP256 as i32,
+        );
     }
 
     #[test]
@@ -1639,12 +1714,15 @@ mod tests {
             assert_eq!(success(document, None).r#type, key_type as i32);
         }
 
-        assert_error(
-            include_str!(
-                "../../../../../../common/src/desktopTest/resources/ssh-import-corpus/ppk/v3-ecdsa-none.ppk"
-            ),
-            None,
-            SshPrivateKeyImportErrorReason::UnsupportedAlgorithm,
+        assert_eq!(
+            success(
+                include_str!(
+                    "../../../../../../common/src/desktopTest/resources/ssh-import-corpus/ppk/v3-ecdsa-none.ppk"
+                ),
+                None,
+            )
+            .r#type,
+            SshKeyType::EcdsaP256 as i32,
         );
 
         for (document, passphrase, key_type) in encrypted_putty_fixtures() {
@@ -1659,9 +1737,57 @@ mod tests {
     }
 
     #[test]
+    fn putty_ecdsa_keys_must_hold_a_valid_point_that_the_scalar_derives() {
+        for bits in [256, 384, 521] {
+            let document = std::fs::read_to_string(format!(
+                "{}/tests/fixtures/ssh-ecdsa/ppk-v3-p{bits}-none.ppk",
+                env!("CARGO_MANIFEST_DIR")
+            ))
+            .expect("PuTTY fixture");
+            let parsed = PuttyDocument::parse(document.as_bytes()).expect("PuTTY document");
+            let public = parsed.decode_public().expect("public blob");
+            let PuttyPrivatePayload {
+                private_key: private,
+                ..
+            } = parsed.private_payload(None).expect("private blob");
+            // Rewriting the same keypair keeps it importable.
+            success(&replace_putty_keypair(&document, &public, &private), None);
+
+            // The point is the last field of the public blob, and the scalar
+            // the only field of the private one.
+            let mut off_curve = public.clone();
+            *off_curve.last_mut().expect("point") ^= 1;
+            let mut other_scalar = private.to_vec();
+            *other_scalar.last_mut().expect("scalar") ^= 1;
+            let mut negative_scalar = private.to_vec();
+            negative_scalar[4] |= 0x80;
+            // The curve identifier follows the algorithm name, which ends
+            // with the same text.
+            let mut other_curve = public.clone();
+            let identifier = other_curve
+                .windows(8)
+                .rposition(|window| window.starts_with(b"nistp"))
+                .expect("curve identifier");
+            other_curve[identifier + 7] ^= 1;
+            for (public, private) in [
+                (off_curve.as_slice(), private.as_slice()),
+                (public.as_slice(), other_scalar.as_slice()),
+                (public.as_slice(), negative_scalar.as_slice()),
+                (other_curve.as_slice(), private.as_slice()),
+            ] {
+                assert_error(
+                    &replace_putty_keypair(&document, public, private),
+                    None,
+                    SshPrivateKeyImportErrorReason::MalformedKey,
+                );
+            }
+        }
+    }
+
+    #[test]
     fn upstream_putty_v3_none_uses_empty_mac_key() {
-        // SSHJ's verbatim PuTTY ECDSA fixture is independently generated. Its
-        // unsupported key type must not prevent this MAC known-answer check.
+        // SSHJ's verbatim PuTTY ECDSA fixture is independently generated, so
+        // it is a MAC known-answer check as well as an ECDSA import.
         let document = PuttyDocument::parse(include_bytes!(
             "../../../../../../common/src/desktopTest/resources/ssh-import-corpus/ppk/v3-ecdsa-none.ppk"
         )).unwrap();
@@ -2085,20 +2211,23 @@ mod tests {
             assert_eq!(success(document, None).r#type, SshKeyType::Rsa as i32);
         }
 
-        for document in [
-            include_str!(
-                "../../../../../../common/src/desktopTest/resources/ssh-import-corpus/pem/pkcs8-ecdsa-none.pem"
-            ),
+        assert_eq!(
+            success(
+                include_str!(
+                    "../../../../../../common/src/desktopTest/resources/ssh-import-corpus/pem/pkcs8-ecdsa-none.pem"
+                ),
+                None,
+            )
+            .r#type,
+            SshKeyType::EcdsaP256 as i32,
+        );
+        assert_error(
             include_str!(
                 "../../../../../../common/src/desktopTest/resources/ssh-import-corpus/pem/pkcs8-dsa-none.pem"
             ),
-        ] {
-            assert_error(
-                document,
-                None,
-                SshPrivateKeyImportErrorReason::UnsupportedAlgorithm,
-            );
-        }
+            None,
+            SshPrivateKeyImportErrorReason::UnsupportedAlgorithm,
+        );
 
         let encrypted = [
             include_str!(

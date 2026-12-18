@@ -13,13 +13,17 @@ fuzz_target!(|data: &[u8]| {
 
     // Wrap the input as a certificate blob, so the wire parser is reachable
     // without first guessing a well-formed OpenSSH line.
+    // Bit 1 supplies a public key; the other bits choose the algorithm.
     let selector = data.first().copied().unwrap_or_default();
     let body = data.get(1..).unwrap_or_default();
-    let algorithm = match selector & 0b101 {
-        0b000 => "ssh-ed25519-cert-v01@openssh.com",
-        0b001 => "ssh-rsa-cert-v01@openssh.com",
-        _ => "ssh-mldsa44-ed25519-cert",
-    };
+    let algorithm = [
+        "ssh-ed25519-cert-v01@openssh.com",
+        "ssh-rsa-cert-v01@openssh.com",
+        "ssh-mldsa44-ed25519-cert",
+        "ecdsa-sha2-nistp256-cert-v01@openssh.com",
+        "ecdsa-sha2-nistp384-cert-v01@openssh.com",
+        "ecdsa-sha2-nistp521-cert-v01@openssh.com",
+    ][usize::from((selector & 1) | ((selector >> 1) & !1)) % 6];
     let mut blob = Vec::with_capacity(4 + algorithm.len() + body.len());
     blob.extend_from_slice(&(algorithm.len() as u32).to_be_bytes());
     blob.extend_from_slice(algorithm.as_bytes());
@@ -29,7 +33,12 @@ fuzz_target!(|data: &[u8]| {
         // A composite key line over the certificate's own subject bytes, so
         // the match and the composite subject validation are reachable.
         "ssh-mldsa44-ed25519-cert" => composite_public_key(body),
-        _ => String::from_utf8_lossy(body).into_owned(),
+        // An ECDSA key line over the certified curve and point, so the
+        // match and the point validation are reachable.
+        _ => match algorithm.strip_suffix("-cert-v01@openssh.com") {
+            Some(key) if key.starts_with("ecdsa-") => ecdsa_public_key(key, body),
+            _ => String::from_utf8_lossy(body).into_owned(),
+        },
     });
     describe(certificate, public_key);
 });
@@ -48,6 +57,23 @@ fn composite_public_key(body: &[u8]) -> String {
         blob.extend_from_slice(field);
     }
     format!("{ALGORITHM} {}", Base64::encode_string(&blob))
+}
+
+/// An ECDSA public key line whose curve and point are the certificate
+/// subject: the second and third SSH strings of `body`, after the nonce, or
+/// `body` itself as the point when it holds no such strings.
+fn ecdsa_public_key(algorithm: &str, body: &[u8]) -> String {
+    let curve = algorithm.strip_prefix("ecdsa-sha2-").unwrap_or_default();
+    let subject = ssh_string(body)
+        .and_then(|(_nonce, rest)| ssh_string(rest))
+        .and_then(|(curve, rest)| Some((curve, ssh_string(rest)?.0)));
+    let (curve, point) = subject.unwrap_or((curve.as_bytes(), body));
+    let mut blob = Vec::with_capacity(12 + algorithm.len() + curve.len() + point.len());
+    for field in [algorithm.as_bytes(), curve, point] {
+        blob.extend_from_slice(&(field.len() as u32).to_be_bytes());
+        blob.extend_from_slice(field);
+    }
+    format!("{algorithm} {}", Base64::encode_string(&blob))
 }
 
 /// The leading SSH string of `bytes` and what follows it.

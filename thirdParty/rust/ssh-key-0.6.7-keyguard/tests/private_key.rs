@@ -31,6 +31,17 @@ const OPENSSH_ECDSA_P384_EXAMPLE: &str = include_str!("examples/id_ecdsa_p384");
 #[cfg(feature = "ecdsa")]
 const OPENSSH_ECDSA_P521_EXAMPLE: &str = include_str!("examples/id_ecdsa_p521");
 
+/// Keyguard: ECDSA/P-521 OpenSSH-formatted private key whose scalar OpenSSH
+/// wrote as a 65-byte mpint, one byte shorter than the field.
+#[cfg(feature = "ecdsa")]
+const OPENSSH_ECDSA_P521_SHORT_EXAMPLE: &str = include_str!("examples/id_ecdsa_p521_short");
+
+/// Keyguard: ECDSA/P-521 OpenSSH-formatted private key whose scalar OpenSSH
+/// wrote as a 65-byte mpint: a `0x00` sign byte and 64 bytes.
+#[cfg(feature = "ecdsa")]
+const OPENSSH_ECDSA_P521_SIGN_SHORT_EXAMPLE: &str =
+    include_str!("examples/id_ecdsa_p521_signshort");
+
 /// Ed25519 OpenSSH-formatted private key
 const OPENSSH_ED25519_EXAMPLE: &str = include_str!("examples/id_ed25519");
 
@@ -205,6 +216,74 @@ fn decode_ecdsa_p521_openssh() {
 
     #[cfg(feature = "alloc")]
     assert_eq!("user@example.com", key.comment());
+}
+
+/// Keyguard: the short scalar is left-padded to the field width.
+#[cfg(feature = "ecdsa")]
+#[test]
+fn decode_ecdsa_p521_short_scalar_openssh() {
+    let key = PrivateKey::from_openssh(OPENSSH_ECDSA_P521_SHORT_EXAMPLE).unwrap();
+    assert_eq!(
+        Algorithm::Ecdsa {
+            curve: EcdsaCurve::NistP521
+        },
+        key.algorithm()
+    );
+    let ecdsa_keypair = key.key_data().ecdsa().unwrap();
+    assert_eq!(EcdsaCurve::NistP521, ecdsa_keypair.curve());
+    assert_eq!(
+        &hex!(
+            "0400875e6af3b98c39dc3ebea7a6544f069d3fc5cbeffe8b3db75f84be0c7d61839f508d9e162b4b4cbab
+             a13684a93926d23c30ca68c894217234b85501ace4963454f00a6e27a74e28569680f196988debcdf4581
+             08acba74ed5ee5eee45d75d4da55a4119cdb089935f43819a05148bb7ad72880bdd055cc0e579cc06d822
+             8ee80f85286"
+        ),
+        ecdsa_keypair.public_key_bytes(),
+    );
+    assert_eq!(
+        &hex!(
+            "0046035ce0d091c80ac39b95c702a04e9eed0c2099367a3c24fb68af3caaaeadd19ebc18f8037c70ed428
+             b19149499e4f0a2652dc4b8cea538aa9dd58c91e27577a1"
+        ),
+        ecdsa_keypair.private_key_bytes(),
+    );
+
+    #[cfg(feature = "alloc")]
+    assert_eq!("keyguard-ecdsa-p521-short", key.comment());
+}
+
+/// Keyguard: the scalar after the sign byte is left-padded to the field width.
+#[cfg(feature = "ecdsa")]
+#[test]
+fn decode_ecdsa_p521_sign_short_scalar_openssh() {
+    let key = PrivateKey::from_openssh(OPENSSH_ECDSA_P521_SIGN_SHORT_EXAMPLE).unwrap();
+    assert_eq!(
+        Algorithm::Ecdsa {
+            curve: EcdsaCurve::NistP521
+        },
+        key.algorithm()
+    );
+    let ecdsa_keypair = key.key_data().ecdsa().unwrap();
+    assert_eq!(EcdsaCurve::NistP521, ecdsa_keypair.curve());
+    assert_eq!(
+        &hex!(
+            "04009132275c7b42487afea848f3187bd90fbd5ca5c52dc63e360776f589f926b3736b6c0057a569c3b9d
+             4e910697d6e71385f3bc03d423c4cb3db428c73afc1a2dd3800ff353cc12e612f037ecf8642a9171fd693
+             fb81905fccb4b0d29fa4937c4684f61e893414ff1d1b8fe36aa905189442e73a94fb3a0a4abaf073735a7
+             055f95743d1"
+        ),
+        ecdsa_keypair.public_key_bytes(),
+    );
+    assert_eq!(
+        &hex!(
+            "000096fa1e1528bc6c5dd45f1207796f713f23952a958346740273e8bb4d9e560e2b3a2ab2ba1f80931c5
+             ed75a479f287f3288761e68e33b0be4f487391a86350684"
+        ),
+        ecdsa_keypair.private_key_bytes(),
+    );
+
+    #[cfg(feature = "alloc")]
+    assert_eq!("keyguard-ecdsa-p521-signshort", key.comment());
 }
 
 #[test]
@@ -443,6 +522,21 @@ fn encode_ecdsa_p384_openssh() {
 #[test]
 fn encode_ecdsa_p521_openssh() {
     encoding_test(OPENSSH_ECDSA_P521_EXAMPLE)
+}
+
+/// Keyguard: the scalar is written back as the minimal mpint OpenSSH wrote,
+/// so the file comes back byte for byte.
+#[cfg(all(feature = "alloc", feature = "ecdsa"))]
+#[test]
+fn encode_ecdsa_p521_short_scalar_openssh() {
+    for example in [
+        OPENSSH_ECDSA_P521_SHORT_EXAMPLE,
+        OPENSSH_ECDSA_P521_SIGN_SHORT_EXAMPLE,
+    ] {
+        encoding_test(example);
+        let key = PrivateKey::from_openssh(example).unwrap();
+        assert_eq!(key.to_openssh(LineEnding::LF).unwrap().as_str(), example);
+    }
 }
 
 #[cfg(all(feature = "alloc"))]

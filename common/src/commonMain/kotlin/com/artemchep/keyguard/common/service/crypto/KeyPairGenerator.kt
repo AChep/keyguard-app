@@ -34,6 +34,30 @@ interface KeyPairGenerator {
         }
     }
 
+    enum class EcdsaCurve(
+        val key: String,
+        val title: String,
+        val type: KeyPair.Type,
+    ) {
+        P256("p256", "P-256", KeyPair.Type.ECDSA_P256),
+        P384("p384", "P-384", KeyPair.Type.ECDSA_P384),
+        P521("p521", "P-521", KeyPair.Type.ECDSA_P521);
+
+        companion object {
+            inline val default get() = P384
+
+            fun getOrDefault(
+                key: String,
+                default: EcdsaCurve = this.default,
+            ): EcdsaCurve = EcdsaCurve.entries.firstOrNull { it.key == key }
+                ?: default
+
+            fun of(
+                type: KeyPair.Type,
+            ): EcdsaCurve? = EcdsaCurve.entries.firstOrNull { it.type == type }
+        }
+    }
+
     fun rsa(
         length: RsaLength = RsaLength.B4096,
     ): KeyParameterRawZero
@@ -42,6 +66,10 @@ interface KeyPairGenerator {
     ): KeyParameterRawZero
 
     fun mldsa44Ed25519(
+    ): KeyParameterRawZero
+
+    fun ecdsa(
+        curve: EcdsaCurve,
     ): KeyParameterRawZero
 
     fun parse(

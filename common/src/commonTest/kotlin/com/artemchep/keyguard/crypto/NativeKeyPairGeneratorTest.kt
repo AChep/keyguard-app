@@ -71,6 +71,43 @@ class NativeKeyPairGeneratorTest {
     }
 
     @Test
+    fun ecdsaGenerationRoundTripsThroughPersistedRepresentationOnEveryCurve() {
+        listOf(
+            KeyPairGenerator.EcdsaCurve.P256 to "ecdsa-sha2-nistp256 ",
+            KeyPairGenerator.EcdsaCurve.P384 to "ecdsa-sha2-nistp384 ",
+            KeyPairGenerator.EcdsaCurve.P521 to "ecdsa-sha2-nistp521 ",
+        ).forEach { (curve, prefix) ->
+            val generated = generator.populate(generator.ecdsa(curve))
+
+            assertEquals(curve.type, generated.type)
+            assertTrue(generated.publicKey.ssh.startsWith(prefix))
+            assertTrue(generated.publicKey.fingerprint.startsWith("SHA256:"))
+            assertFalse(generated.publicKey.fingerprint.endsWith("="))
+            assertTrue(generated.privateKey.ssh.startsWith("-----BEGIN OPENSSH PRIVATE KEY-----\n"))
+            assertNull(generator.getPrivateKeyLengthOrNull(generated))
+            assertNull(generator.getPrivateKeyLengthOrNull(generated.privateKey.ssh))
+
+            val parsed = generator.parse(generated.privateKey.ssh, generated.publicKey.ssh)
+            assertEquals(curve.type, parsed.type)
+            assertContentEquals(generated.privateKey.encoded, parsed.privateKey.encoded)
+            assertContentEquals(generated.publicKey.encoded, parsed.publicKey.encoded)
+        }
+    }
+
+    @Test
+    fun storedSec1EcdsaKeyKeepsItsLabelAndFingerprint() {
+        val parsed = generator.parse(EC_P256_SEC1_PEM, "$EC_P256_PUBLIC_KEY keyguard-ecdsa-p256")
+        assertEquals(KeyPair.Type.ECDSA_P256, parsed.type)
+
+        val populated = generator.populate(parsed)
+        assertEquals(EC_P256_PUBLIC_KEY, populated.publicKey.ssh)
+        assertEquals(EC_P256_FINGERPRINT, populated.publicKey.fingerprint)
+        assertTrue(populated.privateKey.ssh.startsWith("-----BEGIN EC PRIVATE KEY-----\n"))
+        assertNull(generator.getPrivateKeyLengthOrNull(parsed))
+        assertNull(generator.getPrivateKeyLengthOrNull(EC_P256_SEC1_PEM))
+    }
+
+    @Test
     fun rsaGenerationRoundTripsThroughPersistedRepresentation() {
         val generated = generator.populate(
             generator.rsa(KeyPairGenerator.RsaLength.B2048),
@@ -102,5 +139,19 @@ class NativeKeyPairGeneratorTest {
                 "XgOu37oThPVL/WQ8cy6sP5Tk/LjiuaZ9B/nxuYP/fFCp59nJP3S0Rxxjk1VYA18FLXU/AAAAAAECAwQF"
         // From `ssh-keygen -l -E sha256`.
         const val ED_FINGERPRINT = "SHA256:VMsjBVFrX4BnedkIhA3m9moiqwP6x2OcTGScAhS1TDw"
+
+        // util/crypto/rust/crates/keyguard-crypto-core/tests/fixtures/ssh-ecdsa/:
+        // sec1-p256-none.pem, id_ecdsa_p256.pub and its `ssh-keygen -l -E sha256`.
+        const val EC_P256_SEC1_PEM =
+            "-----BEGIN EC PRIVATE KEY-----\n" +
+                "MHcCAQEEIE8ZazlVn+nibUoP7k5zhkbUYtso190IDVpeWH8aGUQroAoGCCqGSM49\n" +
+                "AwEHoUQDQgAEDL6Vl8REYGgiJ8B9O+EVgiipXpnKaOHNme5kj9q+KqFf0rb2sL7K\n" +
+                "sKhwbV6TpQyA/8l+P8HdvRBfYYjr9zeW9Q==\n" +
+                "-----END EC PRIVATE KEY-----\n"
+        const val EC_P256_PUBLIC_KEY =
+            "ecdsa-sha2-nistp256 " +
+                "AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBAy+lZfERGBoIifAfTvhFYIoqV6Z" +
+                "ymjhzZnuZI/aviqhX9K29rC+yrCocG1ek6UMgP/Jfj/B3b0QX2GI6/c3lvU="
+        const val EC_P256_FINGERPRINT = "SHA256:RWyb9/2Gn8keUA/CVnL4vQiCRsZ8+QiVL4e/oW9OpsU"
     }
 }

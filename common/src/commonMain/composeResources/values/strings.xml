@@ -811,7 +811,7 @@
     <string name="gpg_user_id_mutation_key_revoked_message">A revoked GPG key cannot be changed.</string>
     <string name="ssh_key_import_drop_here">Drop a file to import an SSH key or certificate</string>
     <string name="ssh_key_import_error_unsupported_format">Unsupported SSH private key format.</string>
-    <string name="ssh_key_import_error_unsupported_algorithm">Only RSA, Ed25519 and ML-DSA-44 + Ed25519 SSH keys are supported.</string>
+    <string name="ssh_key_import_error_unsupported_algorithm">Only RSA, Ed25519, ECDSA (P-256, P-384 or P-521) and ML-DSA-44 + Ed25519 SSH keys are supported.</string>
     <string name="key_import_error_read">Unable to read the selected file.</string>
     <string name="key_import_passphrase_title">Passphrase</string>
     <string name="ssh_key_import_passphrase_dialog_message">This <xliff:g id="format_label" example="OpenSSH">%1$s</xliff:g> key is encrypted.</string>
@@ -1970,13 +1970,16 @@
     <string name="generator_gpg_key_modern_text">Modern OpenPGP key shape</string>
     <string name="generator_gpg_key_post_quantum_text">Post-quantum, needs a client that supports RFC 9980</string>
     <string name="generator_key_length_title">Length</string>
+    <string name="generator_key_curve_title">Curve</string>
     <string name="generator_key_length_item"><xliff:g id="length" example="1024">%1$s</xliff:g>-bits</string>
-    <string name="generator_key_rsa_note">All SSH clients support this algorithm. A key size of at least 2048 bits is recommended for RSA; 4096 bits is better. It is quite possible the RSA algorithm will become practically breakable in the foreseeable future.</string>
-    <string name="generator_key_rsa_text">Compatible with all SSH servers</string>
-    <string name="generator_key_ed25519_note">This is the fastest and most modern standard. Support in SSH clients is not yet universal.</string>
-    <string name="generator_key_ed25519_text">Fast and most modern standard</string>
-    <string name="generator_key_mldsa44_ed25519_note">Combines post-quantum ML-DSA-44 with Ed25519. A signature stays secure unless both algorithms are broken. Both the client and the server must support it; OpenSSH needs version 10.6 or later.</string>
-    <string name="generator_key_mldsa44_ed25519_text">Post-quantum, needs OpenSSH 10.6 or later on both ends</string>
+    <string name="generator_key_rsa_note">Works with every SSH client and server, including old ones. Keys and signatures are large, and signing is slow. Use 3072 bits or more; 1024 bits is too weak.</string>
+    <string name="generator_key_rsa_text">Works with every server, large keys</string>
+    <string name="generator_key_ed25519_note">Fast, with short keys and signatures. OpenSSH has supported it since 2014. Some older devices and FIPS-mode systems refuse it.</string>
+    <string name="generator_key_ed25519_text">Fast and compact, widely supported</string>
+    <string name="generator_key_mldsa44_ed25519_note">Pairs post-quantum ML-DSA-44 with Ed25519. A signature stays secure unless both are broken. The client and the server both need OpenSSH 10.6 or later.</string>
+    <string name="generator_key_mldsa44_ed25519_text">Post-quantum, needs OpenSSH 10.6+ on both ends</string>
+    <string name="generator_key_ecdsa_note">Signs with a NIST elliptic curve. Pick it when a server or policy requires NIST or FIPS algorithms. A larger curve is stronger but slower; P-384 suits most uses.</string>
+    <string name="generator_key_ecdsa_text">NIST curves, works on FIPS-mode systems</string>
     <string name="generator_create_item_with_password_title">Create new login with the password</string>
     <string name="generator_create_item_with_username_title">Create new login with the username</string>
     <string name="generator_create_item_with_ssh_key_title">Create new SSH Key item</string>

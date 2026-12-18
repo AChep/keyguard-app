@@ -159,6 +159,7 @@ crypto.argon2id,Argon2id,,proper noun,preserve,Keys and signatures,Name of the p
 crypto.biometric_key,Biometric key,,noun,localize,Keys and signatures,The key kept for biometric unlock.,error_failed_encrypt_biometric_key error_failed_decrypt_biometric_key
 crypto.certification_key,Certification key,,noun,localize,Keys and signatures,The OpenPGP primary key that certifies identities and subkeys. The label signing/certification keys means keys that sign and certify.,generator_gpg_key_modern_note generator_gpg_key_rsa_note
 crypto.challenge,Authentication challenge,,noun,context,Keys and signatures,Data a server sends so the client can prove it holds a key by signing it.,ipc_operation_ssh_sign
+crypto.ecdsa,ECDSA,,acronym,preserve,Keys and signatures,An elliptic curve signature algorithm name. Keep it.,ssh_key_import_error_unsupported_algorithm
 crypto.ed25519,Ed25519,,proper noun,preserve,Keys and signatures,Public key signature algorithm name. Keep spelling and digits.,ssh_key_import_error_unsupported_algorithm
 crypto.elgamal,ElGamal,,proper noun,preserve,Keys and signatures,A legacy public key algorithm. Keep spelling and case.,gpg_tools_warning_elgamal_decryption_key
 crypto.encryption,Encryption,,noun,localize,Keys and signatures,The process of converting readable information into a form that requires a key to read.,encryption

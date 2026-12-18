@@ -52,6 +52,9 @@ data class KeyPairEntity(
             KeyPair.Type.RSA -> Type.RSA
             KeyPair.Type.ED25519 -> Type.ED25519
             KeyPair.Type.MLDSA44_ED25519 -> Type.MLDSA44_ED25519
+            KeyPair.Type.ECDSA_P256 -> Type.ECDSA_P256
+            KeyPair.Type.ECDSA_P384 -> Type.ECDSA_P384
+            KeyPair.Type.ECDSA_P521 -> Type.ECDSA_P521
         }
 
         context(base64Service: Base64Service)
@@ -75,6 +78,15 @@ data class KeyPairEntity(
 
         @SerialName("mldsa44-ed25519")
         MLDSA44_ED25519,
+
+        @SerialName("ecdsa-p256")
+        ECDSA_P256,
+
+        @SerialName("ecdsa-p384")
+        ECDSA_P384,
+
+        @SerialName("ecdsa-p521")
+        ECDSA_P521,
     }
 
     @Serializable
@@ -100,6 +112,9 @@ private fun KeyPairEntity.Type.toDomain() = when (this) {
     KeyPairEntity.Type.RSA -> KeyPair.Type.RSA
     KeyPairEntity.Type.ED25519 -> KeyPair.Type.ED25519
     KeyPairEntity.Type.MLDSA44_ED25519 -> KeyPair.Type.MLDSA44_ED25519
+    KeyPairEntity.Type.ECDSA_P256 -> KeyPair.Type.ECDSA_P256
+    KeyPairEntity.Type.ECDSA_P384 -> KeyPair.Type.ECDSA_P384
+    KeyPairEntity.Type.ECDSA_P521 -> KeyPair.Type.ECDSA_P521
 }
 
 context(base64Service: Base64Service)

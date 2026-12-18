@@ -107,9 +107,9 @@ A passkey is skipped when:
 ### SSH keys
 
 An SSH key transfers only if its private key converts to the form the format
-requires, and only for RSA and Ed25519 keys. A passphrase-protected private
-key can't convert, nor can one whose public key is missing or of another type.
-The same rule applies in both directions.
+requires, and only for RSA, Ed25519 and ECDSA keys. A passphrase-protected
+private key can't convert, nor can one whose public key is missing or of
+another type. The same rule applies in both directions.
 
 ### One-time passwords
 

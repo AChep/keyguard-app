@@ -17,6 +17,7 @@ use std::sync::Mutex;
 use tracing::instrument::WithSubscriber;
 
 mod certificate_userauth;
+mod ecdsa;
 mod mldsa44_ed25519;
 mod rsa_session_binding;
 
@@ -233,6 +234,69 @@ fn bound_userauth_data_with_key_blob(
         push_ssh_string(&mut output, host_key_blob);
     }
     output
+}
+
+/// The fields of a session binding, with the signature blob split.
+struct Binding {
+    host_key_blob: Vec<u8>,
+    session_id: Vec<u8>,
+    signature_algorithm: Vec<u8>,
+    signature: Vec<u8>,
+    flag: u8,
+}
+
+fn read_string(input: &mut &[u8]) -> Vec<u8> {
+    <Vec<u8> as ssh_encoding::Decode>::decode(input).unwrap()
+}
+
+impl Binding {
+    fn parse(mut details: &[u8]) -> Self {
+        let host_key_blob = read_string(&mut details);
+        let session_id = read_string(&mut details);
+        let signature_blob = read_string(&mut details);
+        let mut signature_reader = signature_blob.as_slice();
+        let signature_algorithm = read_string(&mut signature_reader);
+        let signature = read_string(&mut signature_reader);
+        assert!(signature_reader.is_empty());
+        assert_eq!(details.len(), 1);
+        Self {
+            host_key_blob,
+            session_id,
+            signature_algorithm,
+            signature,
+            flag: details[0],
+        }
+    }
+
+    fn extension(&self) -> Extension {
+        let mut signature_blob = Vec::new();
+        push_ssh_string(&mut signature_blob, &self.signature_algorithm);
+        push_ssh_string(&mut signature_blob, &self.signature);
+        let mut details = Vec::new();
+        push_ssh_string(&mut details, &self.host_key_blob);
+        push_ssh_string(&mut details, &self.session_id);
+        push_ssh_string(&mut details, &signature_blob);
+        details.push(self.flag);
+        Extension {
+            name: SESSION_BIND_EXTENSION.to_owned(),
+            details: details.into(),
+        }
+    }
+}
+
+fn captured(details: &[u8]) -> Extension {
+    Extension {
+        name: SESSION_BIND_EXTENSION.to_owned(),
+        details: details.to_vec().into(),
+    }
+}
+
+async fn assert_rejected(extension: Extension) {
+    let provider = FakeKeyProvider::new(vec![]);
+    let mut agent = KeyguardAgent::new(provider);
+    let result = agent.extension(extension).await;
+    assert!(matches!(result, Err(AgentError::ExtensionFailure)));
+    assert!(agent.session_bindings.is_poisoned());
 }
 
 /// A fake `KeyProvider` for testing.
@@ -543,6 +607,82 @@ async fn sign_returns_valid_signature() {
     );
     assert!(!logs.contains("test-key"), "{logs}");
     assert!(!logs.contains(TEST_ED25519_PUBKEY), "{logs}");
+}
+
+/// `value` as a canonical SSH mpint: a 0x00 sign octet precedes a set top bit.
+fn mpint(value: &[u8]) -> Vec<u8> {
+    let sign: &[u8] = if value[0] & 0x80 == 0 { &[] } else { &[0] };
+    let mut output = Vec::new();
+    push_ssh_string(&mut output, &[sign, value].concat());
+    output
+}
+
+async fn sign_with_ecdsa(
+    curve: &ecdsa::Curve,
+    raw_signature: Vec<u8>,
+) -> Result<Signature, AgentError> {
+    let provider = FakeKeyProvider::new(vec![SshKey {
+        name: "ecdsa".to_owned(),
+        public_key: curve.user_key.trim().to_owned(),
+        key_type: curve.algorithm.to_owned(),
+        fingerprint: String::new(),
+    }])
+    .with_sign_result(SignDataResponse {
+        signature: raw_signature,
+        algorithm: curve.algorithm.to_owned(),
+    });
+    let pubkey = ssh_key::PublicKey::from_openssh(curve.user_key).unwrap();
+    KeyguardAgent::new(provider)
+        .sign(SignRequest {
+            credential: PublicCredential::Key(pubkey.key_data().clone()),
+            data: vec![1, 2, 3],
+            flags: 0,
+        })
+        .await
+}
+
+#[tokio::test]
+async fn sign_accepts_canonical_ecdsa_mpint_pairs_only() {
+    use ssh_encoding::{Decode, Encode};
+
+    for curve in &ecdsa::CURVES {
+        let size = curve.field_size;
+        // The widest r: on P-256 and P-384 it takes a sign octet, while the
+        // top octet of a P-521 scalar is at most 0x01. s omits leading zeros.
+        let top = if size == 66 { 0x01 } else { 0x80 };
+        let r = [&[top][..], &vec![0x5a; size - 1]].concat();
+        let s = [0x7f, 0x01];
+        let canonical = [mpint(&r), mpint(&s)].concat();
+        let signature = sign_with_ecdsa(curve, canonical.clone()).await.unwrap();
+        let mut wire = Vec::new();
+        signature.encode(&mut wire).unwrap();
+        let decoded = Signature::decode(&mut wire.as_slice()).unwrap();
+        assert_eq!(decoded.algorithm().as_str(), curve.algorithm);
+        assert_eq!(decoded.as_bytes(), canonical);
+
+        let mut superfluous_zero = Vec::new();
+        push_ssh_string(&mut superfluous_zero, &[0, 0x7f, 0x01]);
+        // Shorter than the field, so the missing sign octet is all that is wrong.
+        let mut negative = Vec::new();
+        push_ssh_string(&mut negative, &vec![0x80; size - 1]);
+        let oversized = vec![0x01; size + 1];
+        for (label, raw_signature) in [
+            (
+                "superfluous leading zero",
+                [mpint(&r), superfluous_zero].concat(),
+            ),
+            ("missing sign octet", [negative, mpint(&s)].concat()),
+            ("oversized scalar", [mpint(&r), mpint(&oversized)].concat()),
+            ("trailing bytes", [canonical.as_slice(), &[0]].concat()),
+        ] {
+            let result = sign_with_ecdsa(curve, raw_signature).await;
+            assert!(
+                matches!(result, Err(AgentError::Other(_))),
+                "{}, {label}: {result:?}",
+                curve.algorithm
+            );
+        }
+    }
 }
 
 #[tokio::test]

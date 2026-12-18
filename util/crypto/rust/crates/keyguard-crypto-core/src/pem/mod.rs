@@ -9,7 +9,7 @@
 mod certificate;
 mod framing;
 mod private_key;
-mod public_key;
+pub(crate) mod public_key;
 
 use keyguard_crypto_sensitive::{DigestAlgorithm, DigestContext};
 use prost::Message;

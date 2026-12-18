@@ -399,6 +399,34 @@ class CxfSecretMapperTest {
     }
 
     @Test
+    fun `an ecdsa ssh key is exported with the key type of its curve`() {
+        listOf(
+            KeyPair.Type.ECDSA_P256 to "ecdsa-sha2-nistp256",
+            KeyPair.Type.ECDSA_P384 to "ecdsa-sha2-nistp384",
+            KeyPair.Type.ECDSA_P521 to "ecdsa-sha2-nistp521",
+        ).forEach { (type, keyType) ->
+            val exporter = FakeSshKeyPkcs8Exporter(
+                der = fixedDer,
+                type = type,
+            )
+            val sshMapper = CxfSecretMapper(sshKeyPkcs8Exporter = exporter)
+            val secret = cxfSecret(
+                type = DSecret.Type.SshKey,
+                sshKey = DSecret.SshKey(
+                    privateKey = "-----BEGIN OPENSSH PRIVATE KEY-----\nx\n-----END OPENSSH PRIVATE KEY-----",
+                    publicKey = "$keyType AAAAE2VjZHNh",
+                    fingerprint = "SHA256:abc",
+                ),
+            )
+            val result = sshMapper.buildItem(secret, CxfCredentialType.ALL)
+            val ssh = result.item?.credentials?.filterIsInstance<CxfCredential.SshKey>()?.single()
+            assertEquals(keyType, ssh?.keyType)
+            assertEquals("AQIDBAUG", ssh?.privateKey)
+            assertEquals(0, result.skips[CxfExportSkipReason.SshKey])
+        }
+    }
+
+    @Test
     fun `an ml-dsa-44 + ed25519 ssh key is skipped and its der is wiped`() {
         // CXF names no key type for the composite key, so even a DER the
         // exporter hands back must not reach the file.

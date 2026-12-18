@@ -510,7 +510,7 @@ class CxfImportMapperTest {
         assertNull(
             mapImportSshKey(
                 credential = CxfCredential.SshKey(
-                    keyType = "ecdsa-sha2-nistp256",
+                    keyType = "ssh-dss",
                     privateKey = "AAECAwQFBg",
                 ),
                 sshKeyImportService = service,

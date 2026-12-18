@@ -402,6 +402,12 @@ private fun String.toSupportedCxfSshKeyType(): KeyPair.Type? = when (this) {
     NativeCryptoSsh.ALGORITHM_RSA_SHA2_512,
     -> KeyPair.Type.RSA
 
+    // Each curve is its own key type, so a key on another curve does not
+    // match the declared type.
+    NativeCryptoSsh.ALGORITHM_ECDSA_SHA2_NISTP256 -> KeyPair.Type.ECDSA_P256
+    NativeCryptoSsh.ALGORITHM_ECDSA_SHA2_NISTP384 -> KeyPair.Type.ECDSA_P384
+    NativeCryptoSsh.ALGORITHM_ECDSA_SHA2_NISTP521 -> KeyPair.Type.ECDSA_P521
+
     else -> null
 }
 

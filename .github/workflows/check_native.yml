@@ -189,6 +189,12 @@ jobs:
             --package ssh-key --no-default-features \
             --features keyguard-decryption,std \
             --test encrypted_private_key --locked
+          # Keyguard's ECDSA scalar patch is checked byte for byte here. The
+          # upstream DSA test needs an ssh-keygen that still reads DSA keys.
+          cargo test \
+            --package ssh-key --no-default-features \
+            --features ecdsa,keyguard-decryption,std \
+            --test private_key --locked -- --skip encode_dsa_openssh
           # Certificate signing and RSA conversion require features excluded
           # from the application's decryption-only configuration.
           cargo test \

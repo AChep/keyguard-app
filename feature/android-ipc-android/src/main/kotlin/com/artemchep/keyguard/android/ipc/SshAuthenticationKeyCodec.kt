@@ -14,6 +14,11 @@ import org.openintents.ssh.authentication.SshAuthenticationApi
 internal fun NativeSshPublicKey.toSshAuthenticationApiAlgorithm(): Int = when (type) {
     NativeSshKeyType.RSA -> SshAuthenticationApi.RSA
     NativeSshKeyType.ED25519 -> SshAuthenticationApi.EDDSA
+    NativeSshKeyType.ECDSA_P256,
+    NativeSshKeyType.ECDSA_P384,
+    NativeSshKeyType.ECDSA_P521,
+    -> SshAuthenticationApi.ECDSA
+
     // The API has no constant for it, and [NativeCryptoSsh.decodePublicKey]
     // refuses it, as Keyguard does not support its SubjectPublicKeyInfo
     // form, so such keys never reach this point.
@@ -51,6 +56,17 @@ internal fun sshAgentSignatureFlags(
         SshAuthenticationApi.SHA1 -> 0
         SshAuthenticationApi.SHA256 -> NativeCryptoSsh.AGENT_FLAG_RSA_SHA2_256
         SshAuthenticationApi.SHA512 -> NativeCryptoSsh.AGENT_FLAG_RSA_SHA2_512
+        else -> null
+    }
+
+    // The curve fixes the hash (RFC 5656): SHA-256, SHA-384 or SHA-512. As
+    // with Ed25519, the API's hash values are accepted but do not alter the
+    // signature; another hash would only give a signature servers reject.
+    NativeCryptoSsh.ALGORITHM_ECDSA_SHA2_NISTP256,
+    NativeCryptoSsh.ALGORITHM_ECDSA_SHA2_NISTP384,
+    NativeCryptoSsh.ALGORITHM_ECDSA_SHA2_NISTP521,
+    -> when (hashAlgorithm) {
+        in SSH_AUTHENTICATION_API_HASH_ALGORITHMS -> 0
         else -> null
     }
 

@@ -40,9 +40,9 @@ internal fun sshCertificateFileName(certificate: String): String {
     val keyAlgorithm = extractSshKeyType(certificate)
         ?.let { algorithm -> sshCertificateKeyAlgorithm(algorithm) ?: algorithm }
     val keyPairType = KeyPair.Type.entries
-        .firstOrNull { type -> keyAlgorithm == "ssh-${type.key}" }
+        .firstOrNull { type -> keyAlgorithm == type.sshAlgorithm }
     if (keyPairType != null) {
-        return sshKeyFileName(keyPairType)
+        return keyPairType.fileName
     }
     val keyType = keyAlgorithm
         ?.removePrefix("ssh-")

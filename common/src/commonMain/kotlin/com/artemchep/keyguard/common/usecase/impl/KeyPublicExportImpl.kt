@@ -17,7 +17,7 @@ class KeyPublicExportImpl(
     override fun invoke(
         parameter: KeyPair.KeyParameter,
     ): IO<String?> = ioEffect {
-        val filePrefix = sshKeyFileName(parameter.type)
+        val filePrefix = parameter.type.fileName
         val fileName = kotlin.run {
             val now = Clock.System.now()
             val dt = dateFormatter.formatDateTimeMachine(now)

@@ -6,9 +6,13 @@ import com.artemchep.keyguard.nativecrypto.NativeSshKeyType
 import com.artemchep.keyguard.nativecrypto.NativeSshSignature
 import org.openintents.ssh.authentication.SshAuthenticationApi
 import java.io.ByteArrayOutputStream
+import java.math.BigInteger
 import java.nio.ByteBuffer
 import java.security.KeyFactory
+import java.security.KeyPairGenerator
+import java.security.interfaces.ECPublicKey
 import java.security.interfaces.RSAPublicKey
+import java.security.spec.ECGenParameterSpec
 import java.util.Base64
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -96,12 +100,50 @@ class SshAuthenticationContractTest {
         // Trailing wire data after the key fields.
         val trailing = Base64.getEncoder().encodeToString(blob + byteArrayOf(0))
         assertFails { NativeCrypto.ssh.decodePublicKey("ssh-ed25519 $trailing") }
-        // Unsupported key algorithm.
+        // An ECDSA blob without its curve and point.
         val ecdsa = Base64.getEncoder().encodeToString(
             sshBlob("ecdsa-sha2-nistp256".encodeToByteArray()),
         )
         assertFails { NativeCrypto.ssh.decodePublicKey("ecdsa-sha2-nistp256 $ecdsa") }
+        // Unsupported key algorithm.
+        val dss = Base64.getEncoder().encodeToString(
+            sshBlob("ssh-dss".encodeToByteArray(), byteArrayOf(1), byteArrayOf(1), byteArrayOf(1), byteArrayOf(1)),
+        )
+        assertFails { NativeCrypto.ssh.decodePublicKey("ssh-dss $dss") }
         assertFails { NativeCrypto.ssh.decodePublicKey("") }
+    }
+
+    @Test
+    fun `ECDSA public keys are decoded to the JDK X509 SPKI with the ECDSA enum`() {
+        listOf(
+            Triple("secp256r1", "nistp256", NativeSshKeyType.ECDSA_P256),
+            Triple("secp384r1", "nistp384", NativeSshKeyType.ECDSA_P384),
+            Triple("secp521r1", "nistp521", NativeSshKeyType.ECDSA_P521),
+        ).forEach { (jdkCurve, sshCurve, type) ->
+            val publicKey = KeyPairGenerator.getInstance("EC")
+                .apply { initialize(ECGenParameterSpec(jdkCurve)) }
+                .generateKeyPair()
+                .public as ECPublicKey
+            val fieldBytes = (publicKey.params.curve.field.fieldSize + 7) / 8
+            val point = byteArrayOf(0x04) +
+                publicKey.w.affineX.toFixedWidth(fieldBytes) +
+                publicKey.w.affineY.toFixedWidth(fieldBytes)
+            val algorithm = "ecdsa-sha2-$sshCurve"
+            val blob = sshBlob(
+                algorithm.encodeToByteArray(),
+                sshCurve.encodeToByteArray(),
+                point,
+            )
+
+            val decoded = NativeCrypto.ssh.decodePublicKey(
+                "$algorithm ${Base64.getEncoder().encodeToString(blob)} device comment",
+            )
+
+            assertEquals(type, decoded.type)
+            assertEquals(algorithm, decoded.algorithmName)
+            assertEquals(SshAuthenticationApi.ECDSA, decoded.toSshAuthenticationApiAlgorithm())
+            assertContentEquals(publicKey.encoded, decoded.spkiDer)
+        }
     }
 
     @Test
@@ -143,6 +185,21 @@ class SshAuthenticationContractTest {
         assertNull(sshAgentSignatureFlags("ssh-ed25519", Int.MAX_VALUE))
     }
 
+    @Test
+    fun `ECDSA signs with the hash of its curve for every API hash but rejects unknown values`() {
+        listOf(
+            NativeCryptoSsh.ALGORITHM_ECDSA_SHA2_NISTP256,
+            NativeCryptoSsh.ALGORITHM_ECDSA_SHA2_NISTP384,
+            NativeCryptoSsh.ALGORITHM_ECDSA_SHA2_NISTP521,
+        ).forEach { keyType ->
+            SSH_AUTHENTICATION_API_HASH_ALGORITHMS.forEach { hash ->
+                assertEquals(0, sshAgentSignatureFlags(keyType, hash), "$keyType $hash")
+            }
+            assertNull(sshAgentSignatureFlags(keyType, -1), keyType)
+            assertNull(sshAgentSignatureFlags(keyType, Int.MAX_VALUE), keyType)
+        }
+    }
+
     private fun sshBlob(vararg fields: ByteArray): ByteArray =
         ByteArrayOutputStream().use { output ->
             fields.forEach { field ->
@@ -154,6 +211,12 @@ class SshAuthenticationContractTest {
 
     private fun ByteArray.stripPositiveSignByte(): ByteArray =
         if (size > 1 && first() == 0.toByte()) copyOfRange(1, size) else this
+
+    private fun BigInteger.toFixedWidth(size: Int): ByteArray {
+        val bytes = toByteArray().dropWhile { it == 0.toByte() }.toByteArray()
+        require(bytes.size <= size)
+        return ByteArray(size - bytes.size) + bytes
+    }
 
     private class WireReader(
         private val bytes: ByteArray,

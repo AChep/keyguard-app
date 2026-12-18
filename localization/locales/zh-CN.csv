@@ -159,6 +159,7 @@ crypto.argon2id,Argon2id,,,,
 crypto.biometric_key,生物识别密钥,,,,
 crypto.certification_key,认证密钥,,,,
 crypto.challenge,身份验证质询,,,,R0393
+crypto.ecdsa,ECDSA,,,,
 crypto.ed25519,Ed25519,,,,
 crypto.elgamal,ElGamal,,,,
 crypto.encryption,加密,,,,

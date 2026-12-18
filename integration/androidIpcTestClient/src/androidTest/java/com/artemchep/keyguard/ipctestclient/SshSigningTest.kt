@@ -82,6 +82,31 @@ class SshSigningTest {
         }
     }
 
+    /**
+     * The curve fixes the ECDSA hash (RFC 5656), so every API selector is
+     * accepted and signs with it. ECDSA signatures are randomized, so each one
+     * is verified instead of compared.
+     */
+    @Test
+    fun ecdsaSignsWithTheHashOfItsCurveForEveryRequestedHash() {
+        val algorithm = publicKeyAlgorithm()
+        assumeTrue("The selected SSH key is not ECDSA.", algorithm == SshAuthenticationApi.ECDSA)
+        val publicKey = publicKey()
+        val expected = LocalCrypto.expectedEcdsaAlgorithm(publicKey)
+        SshOperation.API_HASH_ALGORITHMS.forEach { hash ->
+            val frame = sign(hash)
+            assertEquals(
+                "Wrong signature algorithm for ${sshHashAlgorithmName(hash)}",
+                expected,
+                frame.algorithm,
+            )
+            assertTrue(
+                "The ${sshHashAlgorithmName(hash)} ECDSA signature does not verify",
+                LocalCrypto.verify(publicKey, frame, CHALLENGE),
+            )
+        }
+    }
+
     @Test
     fun rsaRejectsHashAlgorithmsWithoutAnSshSignatureVariant() {
         val algorithm = publicKeyAlgorithm()
@@ -107,10 +132,10 @@ class SshSigningTest {
     private fun signAndVerify(hash: Int) {
         val algorithm = publicKeyAlgorithm()
         val frame = sign(hash)
-        val expected = if (algorithm == SshAuthenticationApi.RSA) {
-            LocalCrypto.expectedRsaAlgorithm(hash)
-        } else {
-            LocalCrypto.SSH_ED25519
+        val expected = when (algorithm) {
+            SshAuthenticationApi.RSA -> LocalCrypto.expectedRsaAlgorithm(hash)
+            SshAuthenticationApi.ECDSA -> LocalCrypto.expectedEcdsaAlgorithm(publicKey())
+            else -> LocalCrypto.SSH_ED25519
         }
         assertEquals(
             "Wrong signature algorithm for ${sshHashAlgorithmName(hash)}",

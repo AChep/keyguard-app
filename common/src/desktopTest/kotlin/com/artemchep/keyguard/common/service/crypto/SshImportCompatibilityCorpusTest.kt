@@ -2,7 +2,16 @@ package com.artemchep.keyguard.common.service.crypto
 
 import com.artemchep.keyguard.common.model.KeyPair
 import com.artemchep.keyguard.crypto.NativeSshKeyImportService
+import java.math.BigInteger
+import java.security.AlgorithmParameters
+import java.security.KeyFactory
 import java.security.MessageDigest
+import java.security.Signature
+import java.security.spec.ECGenParameterSpec
+import java.security.spec.ECParameterSpec
+import java.security.spec.ECPoint
+import java.security.spec.ECPrivateKeySpec
+import java.security.spec.ECPublicKeySpec
 import java.util.Base64
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -92,11 +101,30 @@ class SshImportCompatibilityCorpusTest {
                 .map { it.required("kdf") }
                 .toSet(),
         )
-        assertTrue(
-            puttyRows.any {
-                it.required("algorithm") == "ECDSA" &&
-                        it.required("with_passphrase") == "UNSUPPORTED_ALGORITHM"
-            },
+        assertTrue(puttyRows.any { it.isSuccessfulUnencrypted("ECDSA_P256") })
+    }
+
+    @Test
+    fun `manifest covers every ECDSA curve and container`() {
+        val ecdsaRows = manifestRows().filter {
+            it.required("algorithm").startsWith("ECDSA_") &&
+                    it.required("with_passphrase") == "SUCCESS"
+        }
+
+        assertEquals(
+            setOf("ECDSA_P256", "ECDSA_P384", "ECDSA_P521"),
+            ecdsaRows.map { it.required("algorithm") }.toSet(),
+        )
+        assertEquals(
+            setOf("OPENSSH", "PEM_SEC1", "PEM_PKCS8", "PPK"),
+            ecdsaRows.map { it.required("container") }.toSet(),
+        )
+        assertEquals(
+            setOf("OPENSSH", "PEM_SEC1", "PEM_PKCS8", "PPK"),
+            ecdsaRows
+                .filter { it.required("encryption") != "none" }
+                .map { it.required("container") }
+                .toSet(),
         )
     }
 
@@ -202,30 +230,7 @@ class SshImportCompatibilityCorpusTest {
                     ),
                     "$caseId: private PEM label",
                 )
-                when (success.keyPair.type) {
-                    KeyPair.Type.RSA -> assertEquals(
-                        expected.required("private_der_sha256"),
-                        success.keyPair.privateKey.encoded.sha256Hex(),
-                        "$caseId: normalized PKCS#8 DER",
-                    )
-
-                    KeyPair.Type.ED25519 -> assertEd25519OpenSshPrivateKey(
-                        caseId = caseId,
-                        privateKeyPem = success.keyPair.privateKey.ssh,
-                        publicKeyBlob = success.keyPair.publicKey.encoded,
-                        expectedSeedHex = expected.required("ed25519_seed_hex"),
-                        expectedComment = expected.required("ed25519_comment")
-                            .takeUnless { it == "<empty>" }
-                            .orEmpty(),
-                    )
-
-                    KeyPair.Type.MLDSA44_ED25519 -> assertMldsa44Ed25519OpenSshPrivateKey(
-                        caseId = caseId,
-                        privateKeyPem = success.keyPair.privateKey.ssh,
-                        publicKeyBlob = success.keyPair.publicKey.encoded,
-                        expectedSeedHex = expected.required("mldsa44_ed25519_seed_hex"),
-                    )
-                }
+                assertPrivateKey(caseId, expected, success.keyPair)
             }
 
             expectation == "UNSUPPORTED_ALGORITHM" -> assertEquals(
@@ -253,6 +258,48 @@ class SshImportCompatibilityCorpusTest {
             )
 
             else -> error("$caseId: unknown expectation $expectation")
+        }
+    }
+
+    /** Checks the normalized private key against the facts of its [expected] golden. */
+    private fun assertPrivateKey(
+        caseId: String,
+        expected: Map<String, String>,
+        keyPair: KeyPair,
+    ) {
+        when (keyPair.type) {
+            KeyPair.Type.RSA -> assertEquals(
+                expected.required("private_der_sha256"),
+                keyPair.privateKey.encoded.sha256Hex(),
+                "$caseId: normalized PKCS#8 DER",
+            )
+
+            KeyPair.Type.ED25519 -> assertEd25519OpenSshPrivateKey(
+                caseId = caseId,
+                privateKeyPem = keyPair.privateKey.ssh,
+                publicKeyBlob = keyPair.publicKey.encoded,
+                expectedSeedHex = expected.required("ed25519_seed_hex"),
+                expectedComment = expected.required("ed25519_comment")
+                    .takeUnless { it == "<empty>" }
+                    .orEmpty(),
+            )
+
+            KeyPair.Type.MLDSA44_ED25519 -> assertMldsa44Ed25519OpenSshPrivateKey(
+                caseId = caseId,
+                privateKeyPem = keyPair.privateKey.ssh,
+                publicKeyBlob = keyPair.publicKey.encoded,
+                expectedSeedHex = expected.required("mldsa44_ed25519_seed_hex"),
+            )
+
+            KeyPair.Type.ECDSA_P256,
+            KeyPair.Type.ECDSA_P384,
+            KeyPair.Type.ECDSA_P521,
+            -> assertEcdsaOpenSshPrivateKey(
+                caseId = caseId,
+                type = keyPair.type,
+                privateKeyPem = keyPair.privateKey.ssh,
+                publicKeyBlob = keyPair.publicKey.encoded,
+            )
         }
     }
 
@@ -400,6 +447,108 @@ class SshImportCompatibilityCorpusTest {
             assertEquals(index + 1, byte.toInt() and 0xff, "$caseId: padding byte $index")
         }
     }
+
+    /**
+     * The import re-encodes the key as an unencrypted openssh-key-v1 record
+     * with an empty comment. The JDK signs with the record's scalar and
+     * verifies with its public point, so the two must form one key pair.
+     */
+    private fun assertEcdsaOpenSshPrivateKey(
+        caseId: String,
+        type: KeyPair.Type,
+        privateKeyPem: String,
+        publicKeyBlob: ByteArray,
+    ) {
+        val curve = when (type) {
+            KeyPair.Type.ECDSA_P256 -> JdkEcdsaCurve("nistp256", "secp256r1", "SHA256withECDSA", 32)
+            KeyPair.Type.ECDSA_P384 -> JdkEcdsaCurve("nistp384", "secp384r1", "SHA384withECDSA", 48)
+            KeyPair.Type.ECDSA_P521 -> JdkEcdsaCurve("nistp521", "secp521r1", "SHA512withECDSA", 66)
+            else -> error("$caseId: $type is not ECDSA")
+        }
+        val encoded = Base64.getMimeDecoder().decode(
+            privateKeyPem.lineSequence()
+                .filterNot { it.startsWith("-----") }
+                .joinToString(separator = ""),
+        )
+        val magic = "openssh-key-v1\u0000".encodeToByteArray()
+        assertContentEquals(magic, encoded.copyOfRange(0, magic.size), "$caseId: OpenSSH magic")
+        val envelope = SshCursor(encoded, magic.size)
+        assertEquals("none", envelope.readString().decodeToString(), "$caseId: cipher")
+        assertEquals("none", envelope.readString().decodeToString(), "$caseId: KDF")
+        assertContentEquals(byteArrayOf(), envelope.readString(), "$caseId: KDF options")
+        assertEquals(1L, envelope.readUInt32(), "$caseId: public-key count")
+        val outerPublic = envelope.readString()
+        val privateBlock = envelope.readString()
+        assertTrue(envelope.isExhausted(), "$caseId: trailing envelope bytes")
+        assertContentEquals(publicKeyBlob, outerPublic, "$caseId: outer public blob")
+
+        val private = SshCursor(privateBlock)
+        val firstCheckint = private.readUInt32()
+        assertEquals(firstCheckint, private.readUInt32(), "$caseId: duplicated checkint")
+        assertEquals(type.sshAlgorithm, private.readString().decodeToString(), "$caseId: key type")
+        assertEquals(curve.sshName, private.readString().decodeToString(), "$caseId: curve")
+        val point = private.readString()
+        val scalar = private.readString()
+        assertEquals("", private.readString().decodeToString(), "$caseId: comment")
+        assertEquals(1 + 2 * curve.fieldBytes, point.size, "$caseId: point length")
+        assertEquals(0x04, point.first().toInt(), "$caseId: uncompressed point")
+        assertTrue(scalar.isNotEmpty() && scalar.first() >= 0, "$caseId: positive scalar")
+
+        val publicCursor = SshCursor(outerPublic)
+        assertEquals(type.sshAlgorithm, publicCursor.readString().decodeToString(), "$caseId: public type")
+        assertEquals(curve.sshName, publicCursor.readString().decodeToString(), "$caseId: public curve")
+        assertContentEquals(point, publicCursor.readString(), "$caseId: public point")
+        assertTrue(publicCursor.isExhausted(), "$caseId: trailing public bytes")
+
+        val padding = private.readRemaining()
+        padding.forEachIndexed { index, byte ->
+            assertEquals(index + 1, byte.toInt() and 0xff, "$caseId: padding byte $index")
+        }
+
+        assertJdkKeyPair(caseId, curve, scalar, point)
+    }
+
+    /** The JDK signs with [scalar] and verifies with [point]: they must be one key pair. */
+    private fun assertJdkKeyPair(
+        caseId: String,
+        curve: JdkEcdsaCurve,
+        scalar: ByteArray,
+        point: ByteArray,
+    ) {
+        val params = AlgorithmParameters.getInstance("EC")
+            .apply { init(ECGenParameterSpec(curve.jdkName)) }
+            .getParameterSpec(ECParameterSpec::class.java)
+        val keyFactory = KeyFactory.getInstance("EC")
+        val privateKey = keyFactory.generatePrivate(ECPrivateKeySpec(BigInteger(1, scalar), params))
+        val publicKey = keyFactory.generatePublic(
+            ECPublicKeySpec(
+                ECPoint(
+                    BigInteger(1, point.copyOfRange(1, 1 + curve.fieldBytes)),
+                    BigInteger(1, point.copyOfRange(1 + curve.fieldBytes, point.size)),
+                ),
+                params,
+            ),
+        )
+        val message = caseId.encodeToByteArray()
+        val signature = Signature.getInstance(curve.signatureAlgorithm).run {
+            initSign(privateKey)
+            update(message)
+            sign()
+        }
+        val verified = Signature.getInstance(curve.signatureAlgorithm).run {
+            initVerify(publicKey)
+            update(message)
+            verify(signature)
+        }
+        assertTrue(verified, "$caseId: the scalar does not match the public point")
+    }
+
+    private class JdkEcdsaCurve(
+        val sshName: String,
+        val jdkName: String,
+        val signatureAlgorithm: String,
+        val fieldBytes: Int,
+    )
 
     private fun ByteArray.toHex(): String = joinToString(separator = "") { byte ->
         (byte.toInt() and 0xff).toString(16).padStart(2, '0')

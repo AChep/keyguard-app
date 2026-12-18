@@ -58,6 +58,9 @@ class GeneratorHistoryRepositoryImplTest {
             KeyPair.Type.ED25519 to "ed25519",
             KeyPair.Type.RSA to "rsa",
             KeyPair.Type.MLDSA44_ED25519 to "mldsa44-ed25519",
+            KeyPair.Type.ECDSA_P256 to "ecdsa-p256",
+            KeyPair.Type.ECDSA_P384 to "ecdsa-p384",
+            KeyPair.Type.ECDSA_P521 to "ecdsa-p521",
         )
         assertEquals(KeyPair.Type.entries.toSet(), serialNames.keys)
         for ((type, serialName) in serialNames) {

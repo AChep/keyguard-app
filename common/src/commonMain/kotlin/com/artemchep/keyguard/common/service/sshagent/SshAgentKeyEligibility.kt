@@ -12,7 +12,15 @@ fun DSecret.isEligibleForSshAgent(): Boolean =
 internal fun SshAgentPublicKeyRow.isEligibleForSshAgent(): Boolean =
     canSign && isSupportedSshAgentKeyType(keyType)
 
+/** The key types the native signer can sign with. */
+private val supportedSshAgentKeyTypes = setOf(
+    NativeCryptoSsh.ALGORITHM_SSH_ED25519,
+    NativeCryptoSsh.ALGORITHM_SSH_RSA,
+    NativeCryptoSsh.ALGORITHM_SSH_MLDSA44_ED25519,
+    NativeCryptoSsh.ALGORITHM_ECDSA_SHA2_NISTP256,
+    NativeCryptoSsh.ALGORITHM_ECDSA_SHA2_NISTP384,
+    NativeCryptoSsh.ALGORITHM_ECDSA_SHA2_NISTP521,
+)
+
 private fun isSupportedSshAgentKeyType(keyType: String?): Boolean =
-    keyType == NativeCryptoSsh.ALGORITHM_SSH_ED25519 ||
-        keyType == NativeCryptoSsh.ALGORITHM_SSH_RSA ||
-        keyType == NativeCryptoSsh.ALGORITHM_SSH_MLDSA44_ED25519
+    keyType in supportedSshAgentKeyTypes

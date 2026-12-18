@@ -14,6 +14,7 @@ use ssh_key::{
 use crate::{
     primitives::PrimitiveError,
     protocol::{SshCertificateDescription, SshCertificateOption, SshCertificateType},
+    ssh_ecdsa,
     ssh_keys::bound_text,
     ssh_mldsa44_ed25519,
 };
@@ -61,12 +62,20 @@ pub(crate) fn describe(
 }
 
 /// Whether a certified or CA key is usable. `ssh-mldsa44-ed25519` keys are opaque
-/// bytes to `ssh-key`, so equal bytes alone do not make a valid key; other
-/// algorithms were validated when they were parsed.
+/// bytes to `ssh-key`, so equal bytes alone do not make a valid key. `ssh-key`
+/// checks only the length of an ECDSA point, security-key ones included, while
+/// OpenSSH requires an uncompressed point on the curve. Other algorithms were
+/// validated when they were parsed.
 fn is_usable_key(key: &KeyData) -> Result<bool, PrimitiveError> {
     match key {
         KeyData::Other(key) if key.algorithm().as_str() == ssh_mldsa44_ed25519::ALGORITHM => {
             ssh_mldsa44_ed25519::is_usable_public_key(key.as_ref())
+        }
+        KeyData::Ecdsa(key) => {
+            Ok(ssh_ecdsa::Curve::from_ssh(key.curve()).is_valid_ssh_point(key.as_sec1_bytes()))
+        }
+        KeyData::SkEcdsaSha2NistP256(key) => {
+            Ok(ssh_ecdsa::Curve::P256.is_valid_ssh_point(key.ec_point().as_bytes()))
         }
         _ => Ok(true),
     }
@@ -101,6 +110,8 @@ fn options(map: &OptionsMap) -> Vec<SshCertificateOption> {
 
 #[cfg(test)]
 mod tests {
+    use base64ct::{Base64, Encoding as _};
+
     use super::*;
 
     const EXAMPLES: &str = concat!(
@@ -212,6 +223,113 @@ mod tests {
         );
         assert!(ecdsa.principals.is_empty());
         assert!(ecdsa.public_key_matches);
+    }
+
+    fn ssh_string(value: &[u8]) -> Vec<u8> {
+        let length = u32::try_from(value.len()).expect("length");
+        [length.to_be_bytes().as_slice(), value].concat()
+    }
+
+    /// `id_ed25519-cert-with-p256-ca.pub` with its CA's point changed. The CA
+    /// key is an SSH string, so its length follows the point's.
+    fn with_ca_point(change: fn(&mut Vec<u8>)) -> String {
+        fn ca_key(point: &[u8]) -> Vec<u8> {
+            ssh_string(
+                &[
+                    ssh_string(b"ecdsa-sha2-nistp256"),
+                    ssh_string(b"nistp256"),
+                    ssh_string(point),
+                ]
+                .concat(),
+            )
+        }
+
+        let certificate = example("id_ed25519-cert-with-p256-ca.pub");
+        let parsed = Certificate::from_openssh(certificate.trim()).expect("certificate");
+        let point = parsed
+            .signature_key()
+            .ecdsa()
+            .expect("P-256 CA")
+            .as_sec1_bytes();
+        let mut changed = point.to_vec();
+        change(&mut changed);
+        let (old, new) = (ca_key(point), ca_key(&changed));
+
+        let mut fields = certificate.split_whitespace();
+        let algorithm = fields.next().expect("algorithm");
+        let blob = Base64::decode_vec(fields.next().expect("blob")).expect("Base64");
+        let offset = blob
+            .windows(old.len())
+            .position(|window| window == old)
+            .expect("CA key");
+        let blob = [&blob[..offset], &new, &blob[offset + old.len()..]].concat();
+        let tampered = format!("{algorithm} {}", Base64::encode_string(&blob));
+        // `ssh-key` checks only the length of the point.
+        assert!(Certificate::from_openssh(&tampered).is_ok());
+        tampered
+    }
+
+    #[test]
+    fn refuses_an_ecdsa_ca_point_off_the_curve_or_compressed() {
+        assert!(describe(with_ca_point(|_| {}), Some(example("id_ed25519.pub"))).is_ok());
+        let off_curve: fn(&mut Vec<u8>) = |point| *point.last_mut().expect("y") ^= 1;
+        let compressed: fn(&mut Vec<u8>) = |point| {
+            let y_is_odd = point[64] & 1;
+            point.truncate(33);
+            point[0] = 0x02 | y_is_odd;
+        };
+        for change in [off_curve, compressed] {
+            assert_eq!(
+                describe(with_ca_point(change), Some(example("id_ed25519.pub"))).err(),
+                Some(PrimitiveError::InvalidArgument),
+            );
+        }
+    }
+
+    /// An OpenSSH line whose point, an SSH string of its blob, is replaced.
+    fn with_point(line: &str, point: &[u8], changed: &[u8]) -> String {
+        let mut fields = line.split_whitespace();
+        let algorithm = fields.next().expect("algorithm");
+        let blob = Base64::decode_vec(fields.next().expect("blob")).expect("Base64");
+        let (old, new) = (ssh_string(point), ssh_string(changed));
+        let offset = blob
+            .windows(old.len())
+            .position(|window| window == old)
+            .expect("point");
+        let blob = [&blob[..offset], &new, &blob[offset + old.len()..]].concat();
+        format!("{algorithm} {}", Base64::encode_string(&blob))
+    }
+
+    #[test]
+    fn a_security_key_ecdsa_point_off_the_curve_or_compressed_never_matches() {
+        let certificate = example("id_sk_ecdsa_p256-cert.pub");
+        let public_key = example("id_sk_ecdsa_p256.pub");
+        assert!(
+            describe_example("id_sk_ecdsa_p256-cert.pub", Some("id_sk_ecdsa_p256.pub"))
+                .public_key_matches
+        );
+        let point = Certificate::from_openssh(certificate.trim())
+            .expect("certificate")
+            .public_key()
+            .sk_ecdsa_p256()
+            .expect("sk-ecdsa key")
+            .ec_point()
+            .as_bytes()
+            .to_vec();
+        let mut off_curve = point.clone();
+        *off_curve.last_mut().expect("y") ^= 1;
+        let compressed = [&[0x02 | (point[64] & 1)], &point[1..33]].concat();
+        for changed in [off_curve, compressed] {
+            let certificate = with_point(&certificate, &point, &changed);
+            let public_key = with_point(&public_key, &point, &changed);
+            // `ssh-key` checks only the length of the point.
+            assert!(Certificate::from_openssh(&certificate).is_ok());
+            assert!(PublicKey::from_openssh(&public_key).is_ok());
+            let payload = describe(certificate, Some(public_key)).expect("description");
+            let description =
+                SshCertificateDescription::decode(payload.as_slice()).expect("payload");
+            assert!(!description.public_key_matches);
+        }
     }
 
     #[test]

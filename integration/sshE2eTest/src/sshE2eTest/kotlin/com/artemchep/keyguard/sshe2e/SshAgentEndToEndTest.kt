@@ -20,6 +20,7 @@ import org.junit.AfterClass
 import org.junit.BeforeClass
 import org.junit.Assume.assumeTrue
 
+@Suppress("TooManyFunctions") // One test per key type, and the helpers that drive OpenSSH.
 class SshAgentEndToEndTest {
     companion object {
         private lateinit var workRoot: Path
@@ -113,7 +114,12 @@ class SshAgentEndToEndTest {
                     name = "Keyguard E2E RSA",
                     principal = "rsa@keyguard.test",
                 ),
-            )
+            ) + KeyPairGenerator.EcdsaCurve.entries.map { curve ->
+                generator.populate(generator.ecdsa(curve)).toTestKey(
+                    name = "Keyguard E2E ECDSA ${curve.name}",
+                    principal = "ecdsa-${curve.name.lowercase()}@keyguard.test",
+                )
+            }
         }
 
         private fun com.artemchep.keyguard.common.model.KeyPair.toTestKey(
@@ -268,61 +274,167 @@ class SshAgentEndToEndTest {
     }
 
     @Test
-    fun `a certificate signs in to a real sshd that trusts only its authority`() {
-        // A throwaway sshd runs as the current user, so it can only sign in that user.
-        val sshd = Path.of("/usr/sbin/sshd")
-        assumeTrue(!isWindows() && Files.isExecutable(sshd))
-        val user = System.getProperty("user.name")
+    fun `a certificate signs in to a real sshd that trusts only its authority`() =
+        signInWithCertificate(
+            keyType = "ssh-ed25519",
+            hostKey = SshdHostKey.ED25519,
+            acceptedKey = "ED25519-CERT",
+        )
+
+    @Test
+    fun `an ecdsa p256 certificate signs in to a real sshd with an ecdsa host key`() =
+        signInWithCertificate(
+            keyType = "ecdsa-sha2-nistp256",
+            hostKey = SshdHostKey.ECDSA_P256,
+            acceptedKey = "ECDSA-CERT",
+        )
+
+    @Test
+    fun `an ecdsa p384 certificate signs in to a real sshd with an ecdsa host key`() =
+        signInWithCertificate(
+            keyType = "ecdsa-sha2-nistp384",
+            hostKey = SshdHostKey.ECDSA_P384,
+            acceptedKey = "ECDSA-CERT",
+        )
+
+    @Test
+    fun `an ecdsa p521 certificate signs in to a real sshd with an ecdsa host key`() =
+        signInWithCertificate(
+            keyType = "ecdsa-sha2-nistp521",
+            hostKey = SshdHostKey.ECDSA_P521,
+            acceptedKey = "ECDSA-CERT",
+        )
+
+    @Test
+    fun `ecdsa keys sign in to a real sshd with an ecdsa host key`() {
+        assumeSshd()
         val dir = Files.createTempDirectory(workRoot, "sshd-")
-        val issued = issueCertificate(dir, principal = user)
+        val ecdsaKeys = keys.filter { it.keyType.startsWith("ecdsa-sha2-") }
+        assertEquals(3, ecdsaKeys.size)
+        val authorizedKeys = Files.writeString(
+            dir.resolve("authorized_keys"),
+            ecdsaKeys.joinToString(separator = "") { it.publicKey + "\n" },
+        )
+        withSshd(dir, SshdHostKey.ECDSA_P384, "AuthorizedKeysFile $authorizedKeys") { port, log ->
+            ecdsaKeys.forEach { key ->
+                val identityFile = Files.writeString(dir.resolve("${key.keyType}.pub"), key.publicKey + "\n")
+                // Offer only this key of the agent.
+                val result = signIn(
+                    ssh, port, SshdHostKey.ECDSA_P384,
+                    "-o", "IdentitiesOnly=yes",
+                    "-o", "IdentityFile=$identityFile",
+                )
+                assertTrue(result.isSuccess, result.describe() + "\nsshd:\n${log()}")
+                assertTrue(result.stdout.contains(SIGN_IN_MARKER), result.describe())
+                assertTrue(
+                    log().contains("ECDSA ${key.fingerprint}"),
+                    "sshd did not accept ${key.name}:\n${log()}",
+                )
+            }
+        }
+    }
+
+    /**
+     * Signs in with a certificate of the [keyType] key, to an sshd that trusts
+     * only its authority and serves only the [hostKey].
+     */
+    private fun signInWithCertificate(
+        keyType: String,
+        hostKey: SshdHostKey,
+        acceptedKey: String,
+    ) {
+        assumeSshd()
+        val dir = Files.createTempDirectory(workRoot, "sshd-")
+        val issued = issueCertificate(dir, principal = System.getProperty("user.name"), keyType = keyType)
+        val config = """
+            AuthorizedKeysFile none
+            TrustedUserCAKeys ${dir.resolve("ca.pub")}
+        """.trimIndent()
+        withSshd(dir, hostKey, config) { port, log ->
+            withCertifiedAgent(dir, issued) { cli ->
+                val result = signIn(cli, port, hostKey)
+                assertTrue(result.isSuccess, result.describe() + "\nsshd:\n${log()}")
+                assertTrue(result.stdout.contains(SIGN_IN_MARKER), result.describe())
+                assertTrue(log().contains(acceptedKey), "sshd did not accept a certificate:\n${log()}")
+            }
+        }
+    }
+
+    /** The host key types a throwaway sshd serves, as ssh-keygen and ssh name them. */
+    private enum class SshdHostKey(
+        val keygenArgs: List<String>,
+        val algorithm: String,
+    ) {
+        ED25519(listOf("-t", "ed25519"), "ssh-ed25519"),
+        ECDSA_P256(listOf("-t", "ecdsa", "-b", "256"), "ecdsa-sha2-nistp256"),
+        ECDSA_P384(listOf("-t", "ecdsa", "-b", "384"), "ecdsa-sha2-nistp384"),
+        ECDSA_P521(listOf("-t", "ecdsa", "-b", "521"), "ecdsa-sha2-nistp521"),
+    }
+
+    /**
+     * Runs a throwaway sshd with a fresh [hostKey] and the extra [config], and
+     * gives the [block] its port and a reader of its log.
+     */
+    private fun withSshd(
+        dir: Path,
+        hostKey: SshdHostKey,
+        config: String,
+        block: (port: Int, log: () -> String) -> Unit,
+    ) {
         val hostKeyFile = dir.resolve("host")
         val hostKeyResult = ssh.run(
-            "ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", hostKeyFile.toString(),
+            "ssh-keygen", "-q", *hostKey.keygenArgs.toTypedArray(), "-N", "", "-f", hostKeyFile.toString(),
         )
         assertTrue(hostKeyResult.isSuccess, hostKeyResult.describe())
         val port = freePort()
-        val config = dir.resolve("sshd_config")
+        val configFile = dir.resolve("sshd_config")
         Files.writeString(
-            config,
+            configFile,
             """
             ListenAddress 127.0.0.1
             Port $port
             HostKey $hostKeyFile
             PidFile ${dir.resolve("sshd.pid")}
-            AuthorizedKeysFile none
-            TrustedUserCAKeys ${dir.resolve("ca.pub")}
             PubkeyAuthentication yes
             PasswordAuthentication no
             KbdInteractiveAuthentication no
             UsePAM no
             StrictModes no
-            """.trimIndent() + "\n",
+            """.trimIndent() + "\n" + config + "\n",
         )
-        val server = ProcessBuilder(sshd.toString(), "-D", "-e", "-f", config.toString())
+        val logFile = dir.resolve("sshd.log")
+        val server = ProcessBuilder(SSHD.toString(), "-D", "-e", "-f", configFile.toString())
             .redirectErrorStream(true)
-            .redirectOutput(dir.resolve("sshd.log").toFile())
+            .redirectOutput(logFile.toFile())
             .start()
         try {
             awaitPort(port)
-            withCertifiedAgent(dir, issued) { cli ->
-                val result = cli.run(
-                    "ssh", "-F", "none", "-p", port.toString(),
-                    "-o", "BatchMode=yes",
-                    "-o", "StrictHostKeyChecking=no",
-                    "-o", "UserKnownHostsFile=/dev/null",
-                    "-o", "IdentityAgent=${cli.socket}",
-                    "$user@127.0.0.1", "echo", "keyguard-certificate-ok",
-                )
-                val log = Files.readString(dir.resolve("sshd.log"))
-                assertTrue(result.isSuccess, result.describe() + "\nsshd:\n$log")
-                assertTrue(result.stdout.contains("keyguard-certificate-ok"), result.describe())
-                assertTrue(log.contains("ED25519-CERT"), "sshd did not accept a certificate:\n$log")
-            }
+            block(port) { Files.readString(logFile) }
         } finally {
             server.destroy()
             server.waitFor()
         }
     }
+
+    // A throwaway sshd runs as the current user, so it can only sign in that user.
+    private fun assumeSshd() = assumeTrue(!isWindows() && Files.isExecutable(SSHD))
+
+    /** Signs in to the sshd on the [port] as the current user, which must verify its [hostKey]. */
+    private fun signIn(
+        cli: SshCli,
+        port: Int,
+        hostKey: SshdHostKey,
+        vararg options: String,
+    ) = cli.run(
+        "ssh", "-F", "none", "-p", port.toString(),
+        "-o", "BatchMode=yes",
+        "-o", "StrictHostKeyChecking=no",
+        "-o", "UserKnownHostsFile=/dev/null",
+        "-o", "HostKeyAlgorithms=${hostKey.algorithm}",
+        "-o", "IdentityAgent=${cli.socket}",
+        *options,
+        "${System.getProperty("user.name")}@127.0.0.1", "echo", SIGN_IN_MARKER,
+    )
 
     private class IssuedCertificate(
         val key: TestSshKey,
@@ -331,12 +443,13 @@ class SshAgentEndToEndTest {
         val caPublicKey: String,
     )
 
-    /** Issues a certificate for the Ed25519 key with OpenSSH itself, valid around now. */
+    /** Issues a certificate for the [keyType] key with OpenSSH itself, valid around now. */
     private fun issueCertificate(
         dir: Path,
         principal: String,
+        keyType: String = "ssh-ed25519",
     ): IssuedCertificate {
-        val key = keys.single { it.keyType == "ssh-ed25519" }
+        val key = keys.single { it.keyType == keyType }
         val caFile = dir.resolve("ca")
         val publicKeyFile = dir.resolve("key.pub")
         Files.writeString(publicKeyFile, key.publicKey + "\n")
@@ -412,6 +525,18 @@ class SshAgentEndToEndTest {
     fun `rsa signs and verifies with real ssh-keygen`() =
         signAndVerify(keyType = "ssh-rsa", namespace = "keyguard-e2e-rsa")
 
+    @Test
+    fun `ecdsa p256 signs and verifies with real ssh-keygen`() =
+        signAndVerify(keyType = "ecdsa-sha2-nistp256", namespace = "keyguard-e2e-ecdsa-p256")
+
+    @Test
+    fun `ecdsa p384 signs and verifies with real ssh-keygen`() =
+        signAndVerify(keyType = "ecdsa-sha2-nistp384", namespace = "keyguard-e2e-ecdsa-p384")
+
+    @Test
+    fun `ecdsa p521 signs and verifies with real ssh-keygen`() =
+        signAndVerify(keyType = "ecdsa-sha2-nistp521", namespace = "keyguard-e2e-ecdsa-p521")
+
     private fun signAndVerify(
         keyType: String,
         namespace: String,
@@ -457,6 +582,10 @@ class SshAgentEndToEndTest {
         assertTrue(verifyResult.isSuccess, verifyResult.describe())
     }
 }
+
+private const val SIGN_IN_MARKER = "keyguard-sign-in-ok"
+
+private val SSHD: Path = Path.of("/usr/sbin/sshd")
 
 private fun isWindows(): Boolean =
     System.getProperty("os.name").startsWith("Windows", ignoreCase = true)

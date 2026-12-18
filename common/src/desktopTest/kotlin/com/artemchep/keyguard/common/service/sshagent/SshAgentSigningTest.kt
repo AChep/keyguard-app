@@ -1,6 +1,7 @@
 package com.artemchep.keyguard.common.service.sshagent
 
 import com.artemchep.keyguard.nativecrypto.NativeCrypto
+import com.artemchep.keyguard.nativecrypto.NativeSshKeyType
 import org.bouncycastle.crypto.generators.Ed25519KeyPairGenerator
 import org.bouncycastle.crypto.params.Ed25519KeyGenerationParameters
 import org.bouncycastle.crypto.params.Ed25519PrivateKeyParameters
@@ -102,6 +103,60 @@ class SshAgentSigningTest {
     }
 
     @Test
+    fun `native ECDSA signing uses the hash of the curve and verifies on every curve`() {
+        TestEcdsaCurve.entries.forEach { curve ->
+            val keyPair = generateEcdsaSshKeyPair(curve)
+            val data = "${curve.algorithm} verification test".encodeToByteArray()
+            // The RSA flags must not change the hash.
+            listOf(0, 0x02, 0x04, 0x06).forEach { flags ->
+                val result = NativeCrypto.ssh.sign(
+                    privateKeyPem = keyPair.privateKeyPem,
+                    publicKeyOpenSsh = keyPair.publicKeyOpenSsh,
+                    data = data,
+                    flags = flags,
+                )
+                assertEquals(curve.algorithm, result.algorithm, "flags=$flags")
+                assertTrue(
+                    verifyEcdsaSshSignature(curve, keyPair.publicKey, data, result.signature),
+                    "${curve.algorithm} signature for flags=$flags",
+                )
+            }
+        }
+    }
+
+    @Test
+    fun `native ECDSA signing accepts the generated OpenSSH key on every curve`() {
+        val curves = mapOf(
+            TestEcdsaCurve.P256 to NativeSshKeyType.ECDSA_P256,
+            TestEcdsaCurve.P384 to NativeSshKeyType.ECDSA_P384,
+            TestEcdsaCurve.P521 to NativeSshKeyType.ECDSA_P521,
+        )
+        curves.forEach { (curve, type) ->
+            val material = NativeCrypto.ssh.generate(type = type)
+            val description = NativeCrypto.ssh.describe(
+                type = type,
+                privateKey = material.privateKey,
+                publicKey = material.publicKey,
+            )
+            val data = "${curve.algorithm} stored key test".encodeToByteArray()
+
+            val result = NativeCrypto.ssh.sign(
+                privateKeyPem = description.privateKeyPem,
+                publicKeyOpenSsh = description.publicKeyOpenSsh,
+                data = data,
+                flags = 0,
+            )
+
+            assertEquals(curve.algorithm, result.algorithm)
+            val publicKey = toJcaEcPublicKey(curve, description.publicKeyOpenSsh)
+            assertTrue(
+                verifyEcdsaSshSignature(curve, publicKey, data, result.signature),
+                curve.algorithm,
+            )
+        }
+    }
+
+    @Test
     fun `native signing rejects a supplied public key from another identity`() {
         val edGenerator = Ed25519KeyPairGenerator()
         edGenerator.init(Ed25519KeyGenerationParameters(SecureRandom()))
@@ -125,6 +180,22 @@ class SshAgentSigningTest {
                 data = "mismatched RSA identity".encodeToByteArray(),
                 flags = 0x02,
             )
+        }
+
+        val firstEc = generateEcdsaSshKeyPair(TestEcdsaCurve.P384)
+        val otherEcs = listOf(
+            generateEcdsaSshKeyPair(TestEcdsaCurve.P384),
+            generateEcdsaSshKeyPair(TestEcdsaCurve.P256),
+        )
+        otherEcs.forEach { other ->
+            assertFailsWith<Exception>(other.curve.algorithm) {
+                NativeCrypto.ssh.sign(
+                    privateKeyPem = firstEc.privateKeyPem,
+                    publicKeyOpenSsh = other.publicKeyOpenSsh,
+                    data = "mismatched ECDSA identity".encodeToByteArray(),
+                    flags = 0,
+                )
+            }
         }
     }
 

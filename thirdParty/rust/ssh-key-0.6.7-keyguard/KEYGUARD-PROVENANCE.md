@@ -63,3 +63,25 @@ generated with OpenSSH_10.6p1: `ssh-keygen -t mldsa44-ed25519` (with
 ML-DSA-44 and Ed25519 CA (`mldsa44-ed25519-ca.pub`) with
 `ssh-keygen -s <ca> -I keyguard-mldsa44-ed25519-user -n test-user -z 7`, and
 `ssh-keygen -Y sign -n file` of `sshsig_mldsa44_ed25519.message`.
+
+ECDSA private scalars are read and written as OpenSSH writes them: a minimal
+mpint (RFC 4251). Upstream 0.6.7 read only `SIZE` bytes, or `SIZE + 1` with a
+leading zero, so it refused about one P-521 key in four and one P-256 or P-384
+key in 512. It wrote every scalar at `SIZE` bytes, which gives those same keys
+a superfluous leading zero that PuTTY refuses. A canonical mpint of 1 to
+`SIZE` bytes is now left-padded to `SIZE`; it starts with `0x00` only as the
+sign byte of a set high bit. `SIZE + 1` bytes need that sign byte. `SIZE`
+bytes may still start with superfluous zeros, as older versions wrote them,
+unless all of them are zero: zero would encode as an empty mpint. Other
+lengths, other superfluous zeros and negative values are refused.
+Encoding writes the minimal mpint, as OpenSSH does. Unit tests in
+`src/private/ecdsa.rs` cover each shape, and `tests/private_key.rs` checks
+that the two keys below encode back byte for byte. The
+`tests/examples/id_ecdsa_p521_short*` key was generated with OpenSSH_10.6p1
+(LibreSSL 3.3.6): `ssh-keygen -t ecdsa -b 521 -N '' -C
+keyguard-ecdsa-p521-short`, repeated until its scalar mpint was 65 bytes long.
+The `tests/examples/id_ecdsa_p521_signshort*` key was generated the same way
+with `-C keyguard-ecdsa-p521-signshort`, repeated until its scalar mpint was
+65 bytes long and started with a `0x00` sign byte. They are the same keys as
+Keyguard's `id_ecdsa_p521-short` and `id_ecdsa_p521-signshort` in
+`util/crypto/rust/crates/keyguard-crypto-core/tests/fixtures/ssh-ecdsa/`.

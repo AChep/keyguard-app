@@ -71,12 +71,43 @@ class SshAgentRequestProcessingTest {
     fun `discovery excludes public-only and unsupported keys`() = runTest {
         val signer = createSigningSecret()
         val publicOnly = signer.copy(id = "public-only", sshKey = signer.sshKey?.copy(privateKey = null))
-        val unsupported = createSshSecret("ECDSA", buildOpenSshPublicKey("ecdsa-sha2-nistp256"), "SHA256:ec")
+        val dsa = createSshSecret("DSA", buildOpenSshPublicKey("ssh-dss"), "SHA256:dss")
+        val fido = createSshSecret("FIDO", buildOpenSshPublicKey(SK_ECDSA), "SHA256:sk")
         val server = createServer(vaultSession = MutableVaultSession(createUnlockedSession(
-            publicOnly, unsupported, signer,
+            publicOnly, dsa, fido, signer,
         )))
         val response = server.handleListKeys(1L, SshAgentMessages.ListKeysRequest())
         assertEquals(listOf(signer.name), response.listKeys?.keys?.map { it.name })
+    }
+
+    @Test
+    fun `discovery lists ECDSA keys on every curve`() = runTest {
+        val keys = TestEcdsaCurve.entries.map(::generateEcdsaSshKeyPair)
+        val secrets = keys.map { key ->
+            createSshSecret(
+                name = key.curve.name,
+                publicKey = "${key.publicKeyOpenSsh} ${key.curve.name}@example",
+                fingerprint = "SHA256:${key.curve.name}",
+                privateKey = key.privateKeyPem,
+            )
+        }
+        val unlocked = createServer(vaultSession = MutableVaultSession(createUnlockedSession(*secrets.toTypedArray())))
+        val locked = createServer(
+            sshAgentPublicKeyRepository = FakeSshAgentPublicKeyRepository(
+                keys.map { key ->
+                    cachedRow(key.publicKeyOpenSsh, cipherId = key.curve.name)
+                        .copy(publicKeyBlobSha256 = key.curve.name, name = key.curve.name)
+                },
+            ),
+        )
+
+        listOf(unlocked, locked).forEach { server ->
+            val listed = server.handleListKeys(5L, SshAgentMessages.ListKeysRequest()).listKeys?.keys.orEmpty()
+            assertEquals(
+                TestEcdsaCurve.entries.map { it.name to it.algorithm },
+                listed.map { it.name to it.keyType },
+            )
+        }
     }
 
     @Test
@@ -104,8 +135,8 @@ class SshAgentRequestProcessingTest {
         val server = createServer(sshAgentPublicKeyRepository = FakeSshAgentPublicKeyRepository(listOf(
             row,
             row.copy(cipherId = "signer", canSign = true, name = "Signer"),
-            row.copy(cipherId = "ec", canSign = true, publicKeyBlobSha256 = "ec",
-                publicKey = buildOpenSshPublicKey("ecdsa-sha2-nistp256"), keyType = "ecdsa-sha2-nistp256"),
+            row.copy(cipherId = "sk", canSign = true, publicKeyBlobSha256 = "sk",
+                publicKey = buildOpenSshPublicKey(SK_ECDSA), keyType = SK_ECDSA),
         )))
         val response = server.handleListKeys(3L, SshAgentMessages.ListKeysRequest())
         assertEquals(listOf("Signer"), response.listKeys?.keys?.map { it.name })
@@ -1169,6 +1200,45 @@ class SshAgentRequestProcessingTest {
         assertEquals(SshUsageHistoryRequestType.AGENT_SIGN_DATA, event.request)
         assertEquals(SshUsageHistoryResponseType.SUCCESS, event.response)
         assertEquals("SHA256:signer", event.fingerprint)
+    }
+
+    @Test
+    fun `handleSignData signs with an ECDSA key on every curve`() = runTest {
+        TestEcdsaCurve.entries.forEach { curve ->
+            val key = generateEcdsaSshKeyPair(curve)
+            val data = "${curve.algorithm} agent request".encodeToByteArray()
+            val server = createServer(
+                vaultSession = MutableVaultSession(
+                    createUnlockedSession(
+                        createSshSecret(
+                            name = "Signer",
+                            publicKey = "${key.publicKeyOpenSsh} signer@example",
+                            fingerprint = "SHA256:signer",
+                            privateKey = key.privateKeyPem,
+                        ),
+                    ),
+                ),
+                onApprovalRequest = { true },
+            )
+
+            val response = server.handleSignData(
+                requestId = 59L,
+                req = SshAgentMessages.SignDataRequest(
+                    publicKey = key.publicKeyOpenSsh,
+                    data = data,
+                    // An RSA flag must not change the ECDSA hash.
+                    flags = 0x02,
+                ),
+            )
+
+            assertNull(response.error, curve.algorithm)
+            val signature = assertNotNull(response.signData, curve.algorithm)
+            assertEquals(curve.algorithm, signature.algorithm)
+            assertTrue(
+                verifyEcdsaSshSignature(curve, key.publicKey, data, signature.signature),
+                curve.algorithm,
+            )
+        }
     }
 
     @Test
@@ -2264,5 +2334,8 @@ class SshAgentRequestProcessingTest {
         // consistent identity, not a fresh key, and RSA-2048 generation is
         // expensive.
         private val signerKeyPair by lazy { generateRsaSshKeyPair() }
+
+        /** A FIDO key: the authenticator signs, so the agent cannot. */
+        private const val SK_ECDSA = "sk-ecdsa-sha2-nistp256@openssh.com"
     }
 }

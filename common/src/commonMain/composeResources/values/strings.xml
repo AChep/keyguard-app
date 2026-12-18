@@ -1978,7 +1978,7 @@
     <string name="generator_key_ed25519_text">Fast and compact, widely supported</string>
     <string name="generator_key_mldsa44_ed25519_note">Pairs post-quantum ML-DSA-44 with Ed25519. A signature stays secure unless both are broken. The client and the server both need OpenSSH 10.6 or later.</string>
     <string name="generator_key_mldsa44_ed25519_text">Post-quantum, needs OpenSSH 10.6+ on both ends</string>
-    <string name="generator_key_ecdsa_note">Signs with a NIST elliptic curve. Pick it when a server or policy requires NIST or FIPS algorithms. A larger curve is stronger but slower; P-384 suits most uses.</string>
+    <string name="generator_key_ecdsa_note">Signs with a NIST elliptic curve. OpenSSH has supported it since 2011, and FIPS-mode systems accept it. A larger curve is stronger but slower; P-384 suits most uses.</string>
     <string name="generator_key_ecdsa_text">NIST curves, works on FIPS-mode systems</string>
     <string name="generator_create_item_with_password_title">Create new login with the password</string>
     <string name="generator_create_item_with_username_title">Create new login with the username</string>

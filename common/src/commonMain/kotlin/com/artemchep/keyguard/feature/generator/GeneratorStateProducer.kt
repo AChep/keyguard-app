@@ -237,7 +237,14 @@ private class KeyPairTypeOption(
     val text: TextHolder,
 )
 
-private val keyPairTypeOptions = KeyPair.Type.entries
+// ECDSA is the default key type, so it comes first.
+private val keyPairTypeOptions = listOf(
+    KeyPairTypeOption(
+        key = KEY_PAIR_TYPE_ECDSA,
+        title = "ECDSA",
+        text = TextHolder.Res(Res.string.generator_key_ecdsa_text),
+    ),
+) + KeyPair.Type.entries
     .filter { type -> KeyPairGenerator.EcdsaCurve.of(type) == null }
     .map { type ->
         KeyPairTypeOption(
@@ -246,13 +253,6 @@ private val keyPairTypeOptions = KeyPair.Type.entries
             text = type.shortDescription,
         )
     }
-    .plus(
-        KeyPairTypeOption(
-            key = KEY_PAIR_TYPE_ECDSA,
-            title = "ECDSA",
-            text = TextHolder.Res(Res.string.generator_key_ecdsa_text),
-        ),
-    )
 private val GPG_KEY_RSA_LENGTH_DEFAULT = GpgKeyConfig.RsaLength.default.size.toString()
 private val GPG_KEY_EXPIRY_DEFAULT = GpgKeyExpiryPreset.default.key
 

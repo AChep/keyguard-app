@@ -52,7 +52,6 @@ data class KeyPair(
     override val privateKey: KeyParameter,
     override val publicKey: KeyParameter,
 ) : KeyParameterRawZero {
-    // Sorted by the priority
     enum class Type(
         val key: String,
         val title: String,
@@ -106,7 +105,7 @@ data class KeyPair(
         );
 
         companion object {
-            val default get() = entries.first()
+            val default get() = ECDSA_P384
 
             fun getOrDefault(
                 key: String?,

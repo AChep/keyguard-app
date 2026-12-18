@@ -9,7 +9,7 @@
     <!-- On click brings Keyguard app to the front -->
     <string name="show_keyguard">Open Keyguard</string>
     <!-- On click closes the Keyguard app -->
-    <string name="quit_keyguard">Quit Keyguard</string>
+    <string name="quit_keyguard">Keyguard afsluiten</string>
     <string name="loading">Laden…</string>
     <string name="select">Selecteren</string>
     <string name="open_action">Openen</string>
@@ -22,7 +22,7 @@
     <string name="server">Server</string>
     <string name="confirm">Bevestigen</string>
     <!-- Returns to the previous step -->
-    <string name="back">Back</string>
+    <string name="back">Terug</string>
     <string name="change">Wijzigen</string>
     <string name="website">Website</string>
     <string name="phone">Telefoon</string>
@@ -72,10 +72,10 @@
     <string name="file_status_downloading_failed">Downloaden mislukt</string>
     <string name="file_status_download_failed_auto_resuming">Downloaden mislukt, wordt automatisch hervat</string>
     <string name="file_status_downloaded">Gedownload</string>
-    <string name="file_status_available_offline">Available offline</string>
-    <string name="file_status_saving_offline">Saving for offline use</string>
-    <string name="file_status_saving_offline_failed">Couldn't save for offline use</string>
-    <string name="file_status_waiting_for_unmetered_network">Waiting for an unmetered network</string>
+    <string name="file_status_available_offline">Offline beschikbaar</string>
+    <string name="file_status_saving_offline">Opslaan voor offlinegebruik</string>
+    <string name="file_status_saving_offline_failed">Opslaan voor offlinegebruik mislukt</string>
+    <string name="file_status_waiting_for_unmetered_network">Wachten op een netwerk zonder datalimiet</string>
     <string name="email">E-mail</string>
     <string name="email_verified">Geverifieerd</string>
     <string name="email_not_verified">Niet geverifieerd</string>
@@ -120,7 +120,7 @@
     <string name="bank_account_name_on_account">Naam rekeninghouder</string>
     <string name="bank_account_type">Rekeningtype</string>
     <string name="bank_account_number">Rekeningnummer</string>
-    <!-- The number that identifies a bank, such as the ABA routing number in the US -->
+    <!-- Use the local domestic bank code, such as sort code in the UK. Branch number has a separate field. -->
     <string name="bank_account_routing_number">Bankcode</string>
     <string name="bank_account_branch_number">Filiaalnummer</string>
     <!-- Personal identification number of a bank account -->
@@ -131,7 +131,7 @@
     <string name="bank_account_iban">IBAN</string>
     <!-- The phone number to contact the bank -->
     <string name="bank_account_phone">Telefoonnummer bank</string>
-    <!-- A type of a bank account -->
+    <!-- Use the local term for an everyday payment account, such as current account in the UK. -->
     <string name="bank_account_type_checking">Betaalrekening</string>
     <!-- A type of a bank account -->
     <string name="bank_account_type_savings">Spaarrekening</string>
@@ -177,9 +177,10 @@
     <string name="visible">Zichtbaar</string>
     <!-- Shows up instead of a value if a value is an empty text -->
     <string name="empty_value">Leeg</string>
-    <!-- Social Security Number -->
+    <!-- Personal ID number. Use the local name, such as BSN in the Netherlands or CPR-nummer in Denmark. -->
     <string name="ssn">BSN</string>
     <string name="city">Stad</string>
+    <!-- Use the local address term for a state, province, county or region. -->
     <string name="state">Staat</string>
     <string name="info">Info</string>
     <string name="info_dialog_empty_text">Geen aanvullende informatie</string>
@@ -209,9 +210,9 @@
     <string name="item_incomplete_title">Onvolledige gegevens</string>
     <string name="item_incomplete_text">Dit item ontbreekt belangrijke informatie.</string>
     <string name="item_content_missing_text">De server heeft dit item zonder inhoud verzonden. Keyguard bewaart de kopie die het heeft.</string>
-    <string name="item_totp_unsupported_title">Unsupported one-time password</string>
-    <string name="item_totp_unsupported_text">Keyguard can't generate codes from this one-time password. The value is kept as is.</string>
-    <string name="item_totp_unsupported_badge">Unsupported</string>
+    <string name="item_totp_unsupported_title">Niet-ondersteund eenmalig wachtwoord</string>
+    <string name="item_totp_unsupported_text">Keyguard kan geen codes genereren uit dit eenmalige wachtwoord. De waarde blijft ongewijzigd bewaard.</string>
+    <string name="item_totp_unsupported_badge">Niet ondersteund</string>
     <string name="item">Item</string>
     <string name="items">Items</string>
     <string name="items_n"><xliff:g id="size" example="15">%1$s</xliff:g> items</string>
@@ -249,7 +250,7 @@
     <string name="category">Categorie</string>
     <string name="command">Opdracht</string>
     <string name="execute_command">Uitvoeren</string>
-    <string name="context_based_suggestions">Context-gebaseerde suggesties</string>
+    <string name="context_based_suggestions">Contextgebaseerde suggesties</string>
     <!-- Add (something) -->
     <string name="add">Toevoegen</string>
     <string name="add_integration">Integratie toevoegen</string>
@@ -283,10 +284,10 @@
     <string name="select_linked_type">Selecteer type</string>
     <string name="select_file">Selecteer bestand</string>
     <string name="additem_attachments_drop_here">Sleep hier een bestand om het als bijlage toe te voegen</string>
-    <string name="file_drop_single_file_only">Drop one file at a time</string>
-    <string name="file_drop_here">Drop a file here</string>
+    <string name="file_drop_single_file_only">Zet één bestand tegelijk neer</string>
+    <string name="file_drop_here">Zet een bestand hier neer</string>
     <string name="addsend_drop_file_to_replace">Sleep een bestand om het geselecteerde bestand te vervangen</string>
-    <string name="autofill">Automatisch aanvullen</string>
+    <string name="autofill">Automatisch invullen</string>
     <string name="autofill_and_save_uri">Automatisch aanvullen en opslaan van app of website informatie</string>
     <string name="backup_disclaimer_title">Uw gegevens vallen onder uw verantwoordelijkheid.</string>
     <string name="backup_disclaimer_text">Om ervoor te zorgen dat uw kluis nooit verloren gaat, keur de 3-2-1 reservekopieregel aan: behoud drie kopieën van uw kluis op twee verschillende mediatypes en houd één kopie op een afzonderlijke, veilige locatie.</string>
@@ -314,15 +315,15 @@
     <string name="passkey_discoverable">Discoverable</string>
     <string name="passkey_user_username">Gebruikersnaam</string>
     <string name="passkey_user_display_name">Weergavenaam</string>
-    <string name="passkey_unknown_username">Unknown username</string>
+    <string name="passkey_unknown_username">Onbekende gebruikersnaam</string>
     <string name="ignored_alerts">Genegeerde waarschuwingen</string>
-    <string name="api_key">API sleutel</string>
+    <string name="api_key">API-sleutel</string>
     <string name="api_token">API -token</string>
     <string name="zone_id">Zone ID</string>
     <string name="destination_email">Bestemming e-mailadres</string>
     <string name="domain">Domein</string>
     <string name="add_to_home_screen">Toevoegen aan startscherm</string>
-    <string name="favorite">Favorite</string>
+    <string name="favorite">Favoriet</string>
     <string name="edit">Bewerken</string>
     <string name="delete">Verwijderen</string>
     <string name="remove">Verwijderen</string>
@@ -340,7 +341,7 @@
     <string name="passkey_available">Toegangssleutel beschikbaar</string>
     <string name="passkey_credential_load_failed_title">Toegangssleutel laden mislukt</string>
     <string name="passkey_credential_id_label">Credential-ID</string>
-    <string name="passkey_approval_sign_in_message">Sign in to <xliff:g id="site" example="example.com">%1$s</xliff:g> with a passkey:</string>
+    <string name="passkey_approval_sign_in_message">Inloggen bij <xliff:g id="site" example="example.com">%1$s</xliff:g> met een toegangssleutel:</string>
     <string name="twofa_available">Tweestapsverificatie beschikbaar</string>
     <string name="custom">Aangepast</string>
     <string name="grant_permission">Machtiging verlenen</string>
@@ -374,7 +375,7 @@
     <string name="encryption_hash">Hash</string>
     <string name="encryption_salt">Salt</string>
     <!-- A key that encrypts another key, such as the key of the vault -->
-    <string name="encryption_key_encryption_key">Key-encryption key</string>
+    <string name="encryption_key_encryption_key">Sleutelversleutelingssleutel</string>
     <string name="encryption_algorithm_256bit_aes">256-bit AES</string>
     <string name="encryption_random_bits_data">Willekeurige <xliff:g id="length" example="64">%1$d</xliff:g>-bits van gegevens</string>
     <string name="none">Geen</string>
@@ -390,10 +391,10 @@
     <string name="hide_secure_note">Verberg een beveiligde notitie</string>
     <string name="master_password_hint">Hint voor hoofdwachtwoord</string>
     <string name="public_key">Publieke sleutel</string>
-    <string name="private_key">Privé sleutel</string>
+    <string name="private_key">Privésleutel</string>
     <string name="fingerprint">Vingerafdruk</string>
     <string name="key_type">Sleuteltype</string>
-    <string name="key_pair">Sleutel paar</string>
+    <string name="key_pair">Sleutelpaar</string>
     <string name="key_id">Sleutel-ID</string>
     <string name="keygrip">Keygrip</string>
     <string name="algorithm">Algoritme</string>
@@ -408,20 +409,20 @@
     <string name="filter_auth_reprompt_items">Vragen om herauthenticatie</string>
     <string name="filter_pending_items">In behandeling</string>
     <string name="filter_failed_items">Mislukt</string>
-    <string name="storage_title">Storage</string>
-    <string name="account_storage_personal">Personal files</string>
-    <string name="account_storage_unique">Unique files</string>
-    <string name="account_storage_kdbx">KDBX file</string>
-    <string name="account_storage_at_sync">Size at last sync</string>
-    <string name="account_storage_organization">Organization files</string>
-    <string name="account_storage_sends">File Sends</string>
-    <string name="account_storage_largest">Largest files</string>
-    <string name="account_storage_unknown_size">Size unknown</string>
-    <string name="account_storage_minimum">At least <xliff:g id="size" example="10 MB">%1$s</xliff:g></string>
+    <string name="storage_title">Opslag</string>
+    <string name="account_storage_personal">Persoonlijke bestanden</string>
+    <string name="account_storage_unique">Unieke bestanden</string>
+    <string name="account_storage_kdbx">KDBX-bestand</string>
+    <string name="account_storage_at_sync">Grootte bij laatste synchronisatie</string>
+    <string name="account_storage_organization">Organisatiebestanden</string>
+    <string name="account_storage_sends">Sends met een bestand</string>
+    <string name="account_storage_largest">Grootste bestanden</string>
+    <string name="account_storage_unknown_size">Grootte onbekend</string>
+    <string name="account_storage_minimum">Ten minste <xliff:g id="size" example="10 MB">%1$s</xliff:g></string>
     <string name="account_storage_detail"><xliff:g id="first" example="Attachments">%1$s</xliff:g> · <xliff:g id="second" example="20">%2$s</xliff:g></string>
-    <string name="account_premium_organization">Through an organization</string>
-    <string name="account_premium_personal">Personal subscription</string>
-    <string name="account_created_date">Created on <xliff:g id="date" example="1 January 1970">%1$s</xliff:g></string>
+    <string name="account_premium_organization">Via een organisatie</string>
+    <string name="account_premium_personal">Persoonlijk abonnement</string>
+    <string name="account_created_date">Gemaakt op <xliff:g id="date" example="1 January 1970">%1$s</xliff:g></string>
     <string name="bitwarden_premium">Bitwarden premium</string>
     <string name="bitwarden_premium_required">Vereist Bitwarden premium</string>
     <string name="bitwarden_unofficial_server">Onofficiële Bitwarden server</string>
@@ -461,7 +462,7 @@
     <string name="addaccount_method_phone_pick">Telefoon kiezen</string>
     <string name="companionauth_header_title">Horloge instellen</string>
     <string name="companionauth_header_text">Log in om dit account aan je horloge toe te voegen</string>
-    <string name="qr_wifi_description_text">Scan deze QR-code met een ander apparaat om verbinding te maken met dit wifi-netwerk.</string>
+    <string name="qr_wifi_description_text">Scan deze QR-code met een ander apparaat om verbinding te maken met dit Wi-Fi-netwerk.</string>
     <string name="qr_generate_button">QR-code genereren</string>
     <string name="pro_tip">Pro tip: <xliff:g id="tip" example="Wake up early and work a lot!">%1$s</xliff:g></string>
     <string name="pro_tip_generate_email_relay_title">Genereer unieke e-mails voor betere privacy.</string>
@@ -525,7 +526,7 @@
     <string name="ciphers_action_change_passwords_title">Wachtwoorden wijzigen</string>
     <string name="ciphers_action_view_password_history_title">Wachtwoordgeschiedenis bekijken</string>
     <string name="ciphers_action_view_ssh_agent_history_title">SSH-agentgeschiedenis bekijken</string>
-    <string name="ciphers_action_view_request_log_title">View request log</string>
+    <string name="ciphers_action_view_request_log_title">Verzoeklogboek bekijken</string>
     <string name="ciphers_action_upload_gpg_public_key_title">GPG publieke sleutel uploaden</string>
     <string name="ciphers_action_upload_gpg_public_key_confirmation_title">Publieke sleutel uploaden naar de sleutelserver?</string>
     <string name="ciphers_action_upload_gpg_public_key_confirmation_text">Keyguard verstuurt de armored GPG publieke sleutel van dit item naar de door jou ingestelde sleutelserver. De publieke sleutel kan vingerafdrukken, gebruikers-ID's zoals namen en e-mailadressen, subsleutels, datums en de intrekkingsstatus bevatten. De sleutelserver kan deze publieke gegevens opslaan en verder verspreiden. Bij deze upload worden geen verificatie-e-mails aangevraagd.</string>
@@ -578,8 +579,8 @@
     <string name="file_action_open_in_file_manager_title">Open in een bestandsbeheerder</string>
     <string name="file_action_delete_local_title">Lokaal bestand verwijderen</string>
     <string name="file_action_delete_local_many_title">Verwijder lokale bestanden</string>
-    <string name="file_action_make_available_offline_title">Make available offline</string>
-    <string name="file_action_remove_offline_copy_title">Remove offline copy</string>
+    <string name="file_action_make_available_offline_title">Offline beschikbaar maken</string>
+    <string name="file_action_remove_offline_copy_title">Offlinekopie verwijderen</string>
     <string name="file_action_view_cipher_title">Bekijk het bovenliggende item</string>
     <string name="file_action_reveal_title">Toon</string>
     <string name="attachment_preview_error_unsupported_file">Van dit bestandstype kan geen voorbeeld worden weergegeven.</string>
@@ -683,12 +684,14 @@
     <string name="field_linked_to_identity_address2"><xliff:g id="name" example="usernameField">%1$s</xliff:g> gekoppeld aan de adresregel (2)</string>
     <string name="field_linked_to_identity_address3"><xliff:g id="name" example="usernameField">%1$s</xliff:g> gekoppeld aan de adresregel (3)</string>
     <string name="field_linked_to_identity_city"><xliff:g id="name" example="usernameField">%1$s</xliff:g> gelinkt aan de stad</string>
+    <!-- Match the local address label in state. -->
     <string name="field_linked_to_identity_state"><xliff:g id="name" example="usernameField">%1$s</xliff:g> gelinkt aan de staat</string>
     <string name="field_linked_to_identity_postalcode"><xliff:g id="name" example="usernameField">%1$s</xliff:g> gelinkt aan de postcode</string>
     <string name="field_linked_to_identity_country"><xliff:g id="name" example="usernameField">%1$s</xliff:g> gelinkt aan het land</string>
     <string name="field_linked_to_identity_company"><xliff:g id="name" example="usernameField">%1$s</xliff:g> gekoppeld aan het bedrijf</string>
     <string name="field_linked_to_identity_email"><xliff:g id="name" example="usernameField">%1$s</xliff:g> gelinkt aan het e-mailadres</string>
     <string name="field_linked_to_identity_phone"><xliff:g id="name" example="usernameField">%1$s</xliff:g> gelinkt aan het telefoonnummer</string>
+    <!-- Match the local personal ID label in ssn. -->
     <string name="field_linked_to_identity_ssn"><xliff:g id="name" example="usernameField">%1$s</xliff:g> gelinkt aan het BSN</string>
     <string name="field_linked_to_identity_username"><xliff:g id="name" example="usernameField">%1$s</xliff:g> gelinkt aan de gebruikersnaam</string>
     <string name="field_linked_to_identity_passportnumber"><xliff:g id="name" example="usernameField">%1$s</xliff:g> gelinkt aan het paspoortnummer</string>
@@ -729,10 +732,10 @@
     <string name="gpg_key_import_error_reconcile">De GPG-sleutel kon niet veilig worden samengevoegd.</string>
     <string name="key_import_passphrase_hint">Voer de wachtwoordzin van de <xliff:g id="protocol" example="SSH">%1$s</xliff:g>-sleutel in</string>
     <string name="gpg_key_import_passphrase_dialog_message">Deze <xliff:g id="format_label" example="OpenPGP">%1$s</xliff:g> privé sleutel is versleuteld. Keyguard slaat deze na de import op zonder de wachtwoordzin van de sleutel.</string>
-    <string name="gpg_key_import_component_passphrases_title">Enter subkey passphrases</string>
-    <string name="gpg_key_import_component_passphrases_dialog_message">These parts of the key use a different passphrase than the one you entered.</string>
-    <string name="gpg_key_import_component_primary_key">Primary key <xliff:g id="key_id" example="1A2B3C4D">%1$s</xliff:g></string>
-    <string name="gpg_key_import_component_passphrase_invalid">Invalid passphrase</string>
+    <string name="gpg_key_import_component_passphrases_title">Voer wachtwoordzinnen voor subsleutels in</string>
+    <string name="gpg_key_import_component_passphrases_dialog_message">Deze delen van de sleutel gebruiken een andere wachtwoordzin dan degene die je hebt ingevoerd.</string>
+    <string name="gpg_key_import_component_primary_key">Primaire sleutel <xliff:g id="key_id" example="1A2B3C4D">%1$s</xliff:g></string>
+    <string name="gpg_key_import_component_passphrase_invalid">Ongeldige wachtwoordzin</string>
     <string name="gpg_key_expiry_title">Vervaldatum</string>
     <string name="gpg_key_expiry_never">Nooit</string>
     <string name="gpg_key_expiry_same_as_primary">Gelijk aan primaire sleutel (<xliff:g id="expiry" example="Jan 1, 2030">%1$s</xliff:g>)</string>
@@ -803,21 +806,21 @@
     <string name="ssh_certificate_problem_key_mismatch">Dit certificaat hoort bij een andere sleutel.</string>
     <string name="ssh_certificate_problem_not_yet_valid">Dit certificaat is geldig vanaf <xliff:g id="date" example="Jan 1, 2027">%1$s</xliff:g>.</string>
     <string name="ssh_certificate_problem_expired">Dit certificaat is verlopen op <xliff:g id="date" example="Jan 1, 2026">%1$s</xliff:g>.</string>
-    <string name="ssh_bookmark">SSH bookmark</string>
-    <string name="ssh_bookmarks">SSH bookmarks</string>
-    <string name="ssh_bookmark_invalid">Not a valid SSH bookmark</string>
+    <string name="ssh_bookmark">SSH-bladwijzer</string>
+    <string name="ssh_bookmarks">SSH-bladwijzers</string>
+    <string name="ssh_bookmark_invalid">Geen geldige SSH-bladwijzer</string>
     <string name="ssh_bookmark_placeholder">ssh://user@host:port</string>
-    <string name="ssh_bookmark_copy_command">Copy SSH command</string>
-    <string name="ssh_bookmark_connect">Connect</string>
+    <string name="ssh_bookmark_copy_command">SSH-opdracht kopiëren</string>
+    <string name="ssh_bookmark_connect">Verbinden</string>
     <string name="selection_n_selected"><xliff:g id="size" example="15">%1$d</xliff:g> geselecteerd</string>
     <string name="selection_clear_action">Selectie opheffen</string>
-    <string name="selection_deselect_action">Deselect</string>
+    <string name="selection_deselect_action">Deselecteren</string>
     <string name="selection_select_all_action">Alles selecteren</string>
     <string name="selection_actions_title">Acties voor selectie</string>
     <string name="copy">Kopiëren</string>
     <string name="copy_value">Kopieer waarde</string>
-    <string name="copy_all">Copy all</string>
-    <string name="copy_json">Copy JSON</string>
+    <string name="copy_all">Alles kopiëren</string>
+    <string name="copy_json">JSON kopiëren</string>
     <string name="copy_url">URL kopiëren</string>
     <string name="copy_uri">URI kopiëren</string>
     <string name="copy_send">Send kopiëren</string>
@@ -833,6 +836,7 @@
     <string name="copy_card_number">Kaartnummer kopiëren</string>
     <string name="copy_cardholder_name">Kopieer naam kaarthouder</string>
     <string name="copy_account_number">Rekeningnummer kopiëren</string>
+    <!-- Match the local bank code label in bank_account_routing_number. -->
     <string name="copy_routing_number">Bankcode kopiëren</string>
     <string name="copy_iban">IBAN kopiëren</string>
     <string name="copy_expiration_year">Vervaldatum kopiëren</string>
@@ -869,7 +873,7 @@
     <string name="autofill_unlock_keyguard">Keyguard ontgrendelen</string>
     <string name="autofill_unlock_subtitle">Voer je hoofdwachtwoord in om de geselecteerde inloggegevens automatisch in te vullen.</string>
     <!-- Shown in the iOS AutoFill extension when the key derivation of the vault needs more memory than iOS gives the extension -->
-    <string name="autofill_unlock_password_out_of_memory">AutoFill does not have enough memory to unlock with the master password. Unlock with Face ID or Touch ID, or open Keyguard.</string>
+    <string name="autofill_unlock_password_out_of_memory">AutoFill does not have enough memory to unlock with your app password. Unlock with Face ID or Touch ID, or open Keyguard.</string>
     <string name="autofill_open_keyguard">Open Keyguard</string>
     <!--
         Shows up as an entry in the system credential picker when the app
@@ -1162,9 +1166,9 @@
     <string name="emailrelay_base_env_note">Vul de URL van de zelfgehoste Bitwarden-installatie in.</string>
     <string name="emailrelay_addyio_recipient_id_label">Ontvanger-ID (optioneel)</string>
     <string name="emailrelay_addyio_recipient_id_note">ID van een geverifieerde addy.io-ontvanger. Laat dit leeg om de standaardontvanger te gebruiken.</string>
-    <string name="emailrelay_stalwart_api_key_note">Use an API key with only the authenticate and sysMaskedEmailCreate permissions.</string>
-    <string name="emailrelay_stalwart_domain_label">Domain (optional)</string>
-    <string name="emailrelay_stalwart_domain_note">Choose a domain where you have an address. Leave blank to use your account domain.</string>
+    <string name="emailrelay_stalwart_api_key_note">Gebruik een API-sleutel met alleen de machtigingen authenticate en sysMaskedEmailCreate.</string>
+    <string name="emailrelay_stalwart_domain_label">Domein (optioneel)</string>
+    <string name="emailrelay_stalwart_domain_note">Kies een domein waarop je een adres hebt. Laat leeg om het domein van je account te gebruiken.</string>
     <string name="emailrelay_add_action">E-mailforwarder toevoegen</string>
     <string name="emailrelay_edit_action">E-mailforwarder bewerken</string>
     <string name="emailrelay_documentation_title">Documentatie</string>
@@ -1178,17 +1182,17 @@
     <string name="wordlist_add_wordlist_title">Voeg een woordenlijst toe</string>
     <string name="wordlist_add_wordlist_via_file_title">Laden uit bestand</string>
     <string name="wordlist_add_wordlist_via_url_title">Laden van een URL</string>
-    <string name="wordlist_drop_file_here">Drop a file to add a wordlist</string>
+    <string name="wordlist_drop_file_here">Zet hier een bestand neer om een woordenlijst toe te voegen</string>
     <string name="wordlist_empty_label">Geen woordenlijsten</string>
     <string name="wordlist_word_search_placeholder">Zoek woorden</string>
     <string name="wordlist_rename_action">Woordenlijst hernoemen</string>
     <string name="wordlist_words_empty_label">Deze woordenlijst is leeg</string>
-    <string name="wordlist_word">Word</string>
-    <string name="wordlist_words">Words</string>
-    <string name="wordlist_add_words_title">Add words</string>
-    <string name="wordlist_add_words_description">One word per line. Lines that start with #, ;, - or / are skipped.</string>
-    <string name="wordlist_edit_word_title">Edit a word</string>
-    <string name="wordlist_delete_word_confirmation_title">Delete the word?</string>
+    <string name="wordlist_word">Woord</string>
+    <string name="wordlist_words">Woorden</string>
+    <string name="wordlist_add_words_title">Woorden toevoegen</string>
+    <string name="wordlist_add_words_description">Eén woord per regel. Regels die beginnen met #, ;, - of / worden overgeslagen.</string>
+    <string name="wordlist_edit_word_title">Woord bewerken</string>
+    <string name="wordlist_delete_word_confirmation_title">Het woord verwijderen?</string>
     <string name="urloverride_header_title">URL overrides</string>
     <string name="urloverride_list_header_title">URL overrides</string>
     <string name="urloverride_list_section_title">URL overrides</string>
@@ -1206,10 +1210,10 @@
     <string name="urlblock_expose_title">Gegevens beschikbaar stellen aan het Autofill-framework voordat de kluis is ontgrendeld</string>
     <string name="urlblock_expose_text">Als dit is ingeschakeld, wordt het item buiten de kluis opgeslagen. Zo kunnen suggesties voor automatisch invullen volledig worden verborgen, ook als de kluis is vergrendeld</string>
     <!-- Blocked URIs: what a rule blocks -->
-    <string name="urlblock_scope_title">Block</string>
-    <string name="urlblock_scope_all">Autofill and saving</string>
+    <string name="urlblock_scope_title">Blokkeren</string>
+    <string name="urlblock_scope_all">Automatisch invullen en opslaan</string>
     <!-- Blocked URIs: the rule keeps autofill and only stops offers to save logins -->
-    <string name="urlblock_scope_save">Saving only</string>
+    <string name="urlblock_scope_save">Alleen opslaan</string>
     <string name="urlrule_global_label">Globaal</string>
     <string name="urlrule_excluded_label">Uitgesloten</string>
     <string name="privilegedapps_header_title">Apps met speciale rechten</string>
@@ -1226,7 +1230,7 @@
     <string name="setup_biometric_auth_confirm_title">Nieuwe kluis aanmaken</string>
     <string name="setup_button_send_crash_reports">Verstuur crashrapporten</string>
     <string name="setup_button_create_vault">Nieuwe kluis aanmaken</string>
-    <string name="setup_kdf_invalid_text">The advanced settings are not valid.</string>
+    <string name="setup_kdf_invalid_text">De geavanceerde instellingen zijn ongeldig.</string>
     <string name="setup_action_erase_data_title">Verwijder app gegevens</string>
     <string name="setup_action_erase_data_text">Sluit de app en wis alle lokale app data</string>
     <string name="setup_erase_vault_confirmation_text">Hiermee verwijder je de lokale kluis op dit apparaat permanent. Dit kan niet ongedaan worden gemaakt.</string>
@@ -1247,7 +1251,7 @@
     <string name="masterkdf_summary_memory"><xliff:g id="memory" example="64">%1$s</xliff:g> MiB</string>
     <!-- The key derivation of a vault created by an older version of the app -->
     <string name="masterkdf_summary_pbkdf2_legacy">PBKDF2 (ouder formaat)</string>
-    <string name="changekdf_changed_successfully">Key derivation changed</string>
+    <string name="changekdf_changed_successfully">Sleutelafleiding gewijzigd</string>
     <string name="unlock_header_text">De kluis is vergrendeld. Voer het app-wachtwoord in om door te gaan.</string>
     <string name="unlock_button_unlock">Ontgrendelen</string>
     <!-- A title of the system popup that asks a user to use his biometric to unlock a vault. -->
@@ -1285,6 +1289,86 @@
     <string name="syncstatus_action_review">Bekijken</string>
     <string name="syncstatus_action_allow">Toestaan</string>
     <string name="syncstatus_action_update">Bijwerken</string>
+    <string name="entry_icon_choose">Choose icon</string>
+    <string name="entry_icon_choose_image">Choose image…</string>
+    <string name="entry_icon_images">Custom icons</string>
+    <string name="entry_icon_image">Custom icon %1$d</string>
+    <string name="entry_icon_invalid_image">Choose a PNG, JPEG or WebP image up to 8 MiB and 16 megapixels.</string>
+    <string name="entry_icon_conflict">Rename the existing keyguard.icon.png field before choosing a custom image.</string>
+    <string name="entry_icon_automatic">Automatic</string>
+    <string name="entry_icon_category_accounts">Accounts &amp; security</string>
+    <string name="entry_icon_category_internet">Internet &amp; communication</string>
+    <string name="entry_icon_category_devices">Devices &amp; software</string>
+    <string name="entry_icon_category_files">Files &amp; documents</string>
+    <string name="entry_icon_category_other">Other</string>
+    <string name="entry_icon_world">World</string>
+    <string name="entry_icon_warning">Warning</string>
+    <string name="entry_icon_network_server">Server</string>
+    <string name="entry_icon_marked_directory">Marked folder</string>
+    <string name="entry_icon_user_communication">Communication</string>
+    <string name="entry_icon_parts">Blocks</string>
+    <string name="entry_icon_notepad">Notepad</string>
+    <string name="entry_icon_world_socket">Network</string>
+    <string name="entry_icon_identity">Identity</string>
+    <string name="entry_icon_paper_ready">Address book</string>
+    <string name="entry_icon_digicam">Camera</string>
+    <string name="entry_icon_ircommunication">Wireless</string>
+    <string name="entry_icon_multi_keys">Keys</string>
+    <string name="entry_icon_energy">Energy</string>
+    <string name="entry_icon_scanner">Scanner</string>
+    <string name="entry_icon_world_star">Bookmark</string>
+    <string name="entry_icon_cdrom">Optical disc</string>
+    <string name="entry_icon_monitor">Monitor</string>
+    <string name="entry_icon_email">Email</string>
+    <string name="entry_icon_configuration">Configuration</string>
+    <string name="entry_icon_clipboard_ready">Clipboard</string>
+    <string name="entry_icon_paper_new">New document</string>
+    <string name="entry_icon_screen">Desktop</string>
+    <string name="entry_icon_energy_careful">High voltage</string>
+    <string name="entry_icon_email_box">Mailbox</string>
+    <string name="entry_icon_disk">Disk</string>
+    <string name="entry_icon_drive">Drive</string>
+    <string name="entry_icon_paper_q">Question</string>
+    <string name="entry_icon_terminal_encrypted">Encrypted terminal</string>
+    <string name="entry_icon_console">Terminal</string>
+    <string name="entry_icon_printer">Printer</string>
+    <string name="entry_icon_program_icons">Apps</string>
+    <string name="entry_icon_run">Run</string>
+    <string name="entry_icon_settings">Settings</string>
+    <string name="entry_icon_world_computer">Computer</string>
+    <string name="entry_icon_archive">Archive</string>
+    <string name="entry_icon_home_banking">Bank</string>
+    <string name="entry_icon_drive_windows">Windows</string>
+    <string name="entry_icon_clock">Clock</string>
+    <string name="entry_icon_email_search">Search mail</string>
+    <string name="entry_icon_paper_flag">Flag</string>
+    <string name="entry_icon_memory">Memory</string>
+    <string name="entry_icon_trash_bin">Trash</string>
+    <string name="entry_icon_note">Note</string>
+    <string name="entry_icon_expired">Expired</string>
+    <string name="entry_icon_info">Information</string>
+    <string name="entry_icon_package">Package</string>
+    <string name="entry_icon_folder">Folder</string>
+    <string name="entry_icon_folder_open">Open folder</string>
+    <string name="entry_icon_folder_package">Compressed folder</string>
+    <string name="entry_icon_lock_open">Unlocked</string>
+    <string name="entry_icon_paper_locked">Locked</string>
+    <string name="entry_icon_checked">Checked</string>
+    <string name="entry_icon_pen">Pen</string>
+    <string name="entry_icon_thumbnail">Picture</string>
+    <string name="entry_icon_book">Book</string>
+    <string name="entry_icon_list">List</string>
+    <string name="entry_icon_user_key">Account</string>
+    <string name="entry_icon_tool">Tool</string>
+    <string name="entry_icon_home">Home</string>
+    <string name="entry_icon_star">Star</string>
+    <string name="entry_icon_tux">Linux</string>
+    <string name="entry_icon_feather">Feather</string>
+    <string name="entry_icon_apple">Apple</string>
+    <string name="entry_icon_wiki">Wiki</string>
+    <string name="entry_icon_money">Money</string>
+    <string name="entry_icon_certificate">Certificate</string>
+    <string name="entry_icon_black_berry">BlackBerry</string>
     <string name="additem_header_new_title">Nieuw item</string>
     <string name="additem_header_edit_title">Item bewerken</string>
     <string name="additem_header_merge_title">Items samenvoegen</string>
@@ -1443,7 +1527,7 @@
     <string name="cipher_type_card">Kaart</string>
     <string name="cipher_type_identity">Identiteit</string>
     <string name="cipher_type_note">Notitie</string>
-    <string name="cipher_type_ssh_key">SSH sleutel</string>
+    <string name="cipher_type_ssh_key">SSH-sleutel</string>
     <string name="cipher_type_gpg_key">GPG sleutel</string>
     <string name="cipher_type_bank_account">Bankrekening</string>
     <string name="cipher_type_drivers_license">Rijbewijs</string>
@@ -1464,9 +1548,9 @@
     <string name="password_strength_fair_label">Redelijk</string>
     <string name="password_strength_weak_label">Zwak</string>
     <!-- Shown next to a focused password field. -->
-    <string name="password_keyboard_hint_caps_lock">Caps Lock is on</string>
+    <string name="password_keyboard_hint_caps_lock">Caps Lock staat aan</string>
     <!-- Shown next to a focused password field, if the keyboard language is not English. -->
-    <string name="password_keyboard_hint_language">Keyboard language: <xliff:g id="language" example="RU">%1$s</xliff:g></string>
+    <string name="password_keyboard_hint_language">Toetsenbordtaal: <xliff:g id="language" example="RU">%1$s</xliff:g></string>
     <string name="passwords_very_strong_label">Zeer sterke wachtwoorden</string>
     <string name="passwords_strong_label">Sterke wachtwoorden</string>
     <string name="passwords_good_label">Goede wachtwoorden</string>
@@ -1773,20 +1857,23 @@
     <string name="generator_gpg_key_email_title">E-mail</string>
     <string name="generator_gpg_key_modern_note">Maakt een OpenPGP-sleutel met Ed25519-sleutels voor ondertekening/certificering en een X25519-subsleutel voor versleuteling.</string>
     <string name="generator_gpg_key_rsa_note">Maakt een OpenPGP-sleutel met een RSA-sleutel voor certificering en aparte RSA-subsleutels voor ondertekening en versleuteling.</string>
-    <string name="generator_gpg_key_rfc9980_note">Creates a v6 OpenPGP key with <xliff:g id="signing_algorithm" example="ML-DSA-65+Ed25519">%1$s</xliff:g> signing/certification keys and an <xliff:g id="encryption_algorithm" example="ML-KEM-768+X25519">%2$s</xliff:g> encryption subkey (RFC 9980). Stays secure unless both the post-quantum and the classical algorithm are broken. GnuPG can't use it yet, and the GPG agent doesn't offer it.</string>
+    <string name="generator_gpg_key_rfc9980_note">Maakt een v6 OpenPGP-sleutel met sleutels voor ondertekenen en certificeren met <xliff:g id="signing_algorithm" example="ML-DSA-65+Ed25519">%1$s</xliff:g> en een subsleutel voor versleuteling met <xliff:g id="encryption_algorithm" example="ML-KEM-768+X25519">%2$s</xliff:g> (RFC 9980). Blijft veilig, tenzij zowel het post-kwantumalgoritme als het klassieke algoritme wordt gebroken. GnuPG kan de sleutel nog niet gebruiken en de GPG-agent biedt hem niet aan.</string>
     <string name="gpg_key_version_title">Certificaatversie</string>
     <string name="gpg_key_version_v4_note">Compatibel met GnuPG en oudere OpenPGP-clients.</string>
     <string name="gpg_key_version_v6_note">Gebruikt RFC 9580. Vereist een client die v6-certificaten ondersteunt.</string>
     <string name="generator_gpg_key_modern_text">Moderne OpenPGP-sleutelvorm</string>
-    <string name="generator_gpg_key_post_quantum_text">Post-quantum, needs a client that supports RFC 9980</string>
+    <string name="generator_gpg_key_post_quantum_text">Post-kwantum, vereist een client die RFC 9980 ondersteunt</string>
     <string name="generator_key_length_title">Lengte</string>
+    <string name="generator_key_curve_title">Curve</string>
     <string name="generator_key_length_item"><xliff:g id="length" example="1024">%1$s</xliff:g>-bits</string>
     <string name="generator_key_rsa_note">Alle SSH clients ondersteunen dit algoritme. Een sleutelgrootte van ten minste 2048 bits is aanbevolen voor RSA; 4096 bits is sterker, maar vereist meer rekenkracht.</string>
     <string name="generator_key_rsa_text">Compatibel met alle SSH servers</string>
     <string name="generator_key_ed25519_note">Dit is de snelste en modernste standaard. De meest populaire SSH clients ondersteunen dit algoritme.</string>
     <string name="generator_key_ed25519_text">Snelle en modernste standaard</string>
-    <string name="generator_key_mldsa44_ed25519_note">Combines post-quantum ML-DSA-44 with Ed25519. A signature stays secure unless both algorithms are broken. Both the client and the server must support it; OpenSSH needs version 10.6 or later.</string>
-    <string name="generator_key_mldsa44_ed25519_text">Post-quantum, needs OpenSSH 10.6 or later on both ends</string>
+    <string name="generator_key_mldsa44_ed25519_note">Combineert post-kwantum ML-DSA-44 met Ed25519. Een handtekening blijft veilig, tenzij beide algoritmen worden gebroken. Zowel de client als de server moet het ondersteunen. OpenSSH heeft versie 10.6 of hoger nodig.</string>
+    <string name="generator_key_mldsa44_ed25519_text">Post-kwantum, vereist OpenSSH 10.6 of hoger aan beide kanten</string>
+    <string name="generator_key_ecdsa_note">Signs with a NIST elliptic curve. OpenSSH has supported it since 2011, and FIPS-mode systems accept it. A larger curve is stronger but slower; P-384 suits most uses.</string>
+    <string name="generator_key_ecdsa_text">NIST curves, works on FIPS-mode systems</string>
     <string name="generator_create_item_with_password_title">Maak een nieuw item met dit wachtwoord</string>
     <string name="generator_create_item_with_username_title">Maak een nieuw item met deze gebruikersnaam</string>
     <string name="generator_create_item_with_ssh_key_title">Maak een nieuw SSH sleutel item</string>
@@ -1838,8 +1925,8 @@
     <string name="watchtower_item_unsecure_websites_text">Wijzig de URL's die het HTTP-protocol gebruiken om het HTTPS-protocol te gebruiken, dit zorgt ervoor dat de meest geavanceerde beschikbare versleuteling wordt gebruikt.</string>
     <string name="watchtower_item_inactive_2fa_title">Inactieve tweestapsverificatie</string>
     <string name="watchtower_item_inactive_2fa_text">Websites met tweestapsverificatie beschikbaar, maar u hebt deze nog niet ingesteld.</string>
-    <string name="watchtower_item_unusable_2fa_title">Unusable two-factor authentication</string>
-    <string name="watchtower_item_unusable_2fa_text">Items with a one-time password that Keyguard can't generate codes from.</string>
+    <string name="watchtower_item_unusable_2fa_title">Onbruikbare tweestapsverificatie</string>
+    <string name="watchtower_item_unusable_2fa_text">Items met een eenmalig wachtwoord waarvan Keyguard geen codes kan genereren.</string>
     <string name="watchtower_item_inactive_passkey_title">Beschikbare Toegangssleutels</string>
     <string name="watchtower_item_inactive_passkey_text">Websites die toegangssleutels ondersteunen, maar waar je deze nog niet hebt ingesteld. Toegangssleutels zijn makkelijker en veiliger dan een wachtwoord.</string>
     <string name="watchtower_item_incomplete_items_title">Onvolledige items</string>
@@ -1859,10 +1946,10 @@
     <string name="watchtower_item_compromised_accounts_title">Gecompromitteerde Accounts</string>
     <string name="watchtower_item_compromised_accounts_text">Controleer op datalekken aan de hand van een gebruikersnaam of e-mailadres.</string>
     <string name="watchtower_notification_new_alerts_title">Nieuwe Watchtower waarschuwingen</string>
-    <string name="update_available_title">Update available</string>
+    <string name="update_available_title">Update beschikbaar</string>
     <!-- Describes a new release of the app: the text of the notification and of the "Update available" item at the top of Settings. The placeholder is the version, e.g. 3.8.2. -->
     <string name="update_available_version_text">Keyguard %1$s</string>
-    <string name="notification_app_update_channel_name">App updates</string>
+    <string name="notification_app_update_channel_name">App-updates</string>
     <string name="watchtower_alerts_header_title">Nieuwe watchtower waarschuwingen</string>
     <string name="watchtower_alerts_new_title">Nieuwe waarschuwingen</string>
     <string name="watchtower_alerts_empty_title">Geen nieuwe waarschuwingen</string>
@@ -1879,14 +1966,14 @@
     <string name="exportaccount_header_title">Items exporteren</string>
     <string name="exportaccount_password_label">Wachtwoord voor archief</string>
     <string name="exportaccount_format_note">Kluis als versleuteld ZIP-archief exporteren.</string>
-    <string name="exportaccount_bitwarden_compatibility">Bitwarden compatibility</string>
-    <string name="exportaccount_bitwarden_compatibility_note">Improves compatibility with Bitwarden imports. Some data may be changed or lost in the export.</string>
+    <string name="exportaccount_bitwarden_compatibility">Bitwarden-compatibiliteit</string>
+    <string name="exportaccount_bitwarden_compatibility_note">Verbetert de compatibiliteit met Bitwarden-imports. Sommige gegevens kunnen bij het exporteren worden gewijzigd of verloren gaan.</string>
     <string name="exportaccount_format_title">Formaat</string>
     <string name="exportaccount_format_zip">ZIP-archief</string>
-    <string name="exportaccount_format_zip_age">ZIP archive + age</string>
-    <string name="exportaccount_format_zip_age_note">Export vault as a ZIP archive encrypted with age. Import it into Keyguard, or decrypt it with age and extract the ZIP.</string>
+    <string name="exportaccount_format_zip_age">ZIP-archief + age</string>
+    <string name="exportaccount_format_zip_age_note">Exporteer de kluis als ZIP-archief dat met age is versleuteld. Importeer het in Keyguard of ontsleutel het met age en pak de ZIP uit.</string>
     <string name="exportaccount_format_kdbx">KeePass-database (KDBX)</string>
-    <string name="exportaccount_kdbx_password_label">Wachtwoord voor database</string>
+    <string name="exportaccount_kdbx_password_label">Databasewachtwoord</string>
     <string name="exportaccount_format_kdbx_note">Exporteer de kluis als een KeePass-database. Mappen worden groepen. Organisaties en collecties worden niet geëxporteerd.</string>
     <string name="exportaccount_kdbx_attachment_too_large">Een bijlage is te groot voor een KeePass-database. Exporteer als ZIP-archief of zonder bijlagen.</string>
     <string name="exportaccount_attachments_note">Kluis zal ontgrendeld blijven tijdens het exportproces. De bijlagen worden gerefereerd in de gegevens van de kluis. De bijlagen worden nooit opgeslagen in een niet-versleuteld formaat tijdens het proces.</string>
@@ -1919,8 +2006,8 @@
     <string name="credential_exchange_export_credential_note">Notitie</string>
     <string name="credential_exchange_export_credential_fields">Extra velden</string>
     <string name="credential_exchange_export_credential_ssh_key">SSH-sleutel</string>
-    <string name="credential_exchange_export_credential_gpg_key">GPG key</string>
-    <string name="credential_exchange_export_credential_environment">Environment</string>
+    <string name="credential_exchange_export_credential_gpg_key">GPG-sleutel</string>
+    <string name="credential_exchange_export_credential_environment">Omgeving</string>
     <string name="credential_exchange_export_export_button">Overdragen</string>
     <string name="credential_exchange_export_error_unknown">Er is iets misgegaan bij het voorbereiden van de items.</string>
     <string name="credential_exchange_import_review_all_items_section">Alle items</string>
@@ -1940,7 +2027,7 @@
     <string name="credential_exchange_import_error_unknown">Er is iets misgegaan bij het importeren van de items.</string>
     <string name="import_error_save">Het importeren van de inloggegevens is mislukt.</string>
     <string name="import_success_title">Import voltooid</string>
-    <string name="untitled">Untitled</string>
+    <string name="untitled">Naamloos</string>
     <string name="import_header_text">Verplaats items van een andere wachtwoordmanager. Er wordt niets opgeslagen totdat je de items hebt gecontroleerd en de import hebt bevestigd.</string>
     <string name="import_source_device_section">Een andere app op dit apparaat</string>
     <string name="import_source_credential_exchange_title">Credential Exchange</string>
@@ -1960,14 +2047,14 @@
     <string name="import_source_backup_section">Keyguard-back-up</string>
     <string name="import_key_file_password_text">De <xliff:g id="format" example="KeePass">%1$s</xliff:g>-database is vergrendeld. Voer het wachtwoord in, kies het sleutelbestand, of beide.</string>
     <string name="import_error_wrong_password_or_key_file">Onjuist wachtwoord of sleutelbestand</string>
-    <string name="import_backup_password_text">The backup is encrypted. Enter the backup password.</string>
-    <string name="import_backup_snapshots_text">Choose the snapshot to import.</string>
-    <string name="import_backup_empty_label">The snapshot has no items that can be imported.</string>
-    <string name="import_backup_error_not_found">This location has no Keyguard backup.</string>
-    <string name="import_backup_error_access_denied">The location rejected the credentials or denied access.</string>
-    <string name="import_backup_error_unreachable">The location couldn't be reached.</string>
-    <string name="import_backup_error_unreadable">The backup couldn't be read. It may be damaged, or made by a newer version of Keyguard.</string>
-    <string name="import_backup_error_empty">The backup has no snapshots.</string>
+    <string name="import_backup_password_text">De back-up is versleuteld. Voer het back-upwachtwoord in.</string>
+    <string name="import_backup_snapshots_text">Kies de snapshot die je wilt importeren.</string>
+    <string name="import_backup_empty_label">De snapshot bevat geen items die geïmporteerd kunnen worden.</string>
+    <string name="import_backup_error_not_found">Op deze locatie is geen Keyguard-back-up gevonden.</string>
+    <string name="import_backup_error_access_denied">De inloggegevens zijn afgewezen of de toegang tot de locatie is geweigerd.</string>
+    <string name="import_backup_error_unreachable">De locatie kon niet worden bereikt.</string>
+    <string name="import_backup_error_unreadable">De back-up kon niet worden gelezen. Mogelijk is de back-up beschadigd of met een nieuwere versie van Keyguard gemaakt.</string>
+    <string name="import_backup_error_empty">De back-up bevat geen snapshots.</string>
     <string name="import_source_authenticator_section">Authenticator-app</string>
     <string name="import_source_google_authenticator_text">Scan de QR-codes van een export.</string>
     <string name="otp_migration_header_text">Exporteer in <xliff:g id="app" example="Google Authenticator">%1$s</xliff:g> je accounts en scan elke QR-code die wordt getoond. Er wordt niets opgeslagen totdat je importeert.</string>
@@ -2017,12 +2104,12 @@
     <string name="settingssearch_backup_location_keywords">bestemming map server WebDAV S3 bucket</string>
     <string name="settingssearch_backup_password_keywords">versleuteling wachtwoord ingesteld geconfigureerd</string>
     <string name="settingssearch_build_ref_keywords">revisie commit broncode build referentie</string>
-    <string name="settingssearch_app_update_level_keywords">update release new version notification</string>
-    <string name="settingssearch_app_update_delay_keywords">update release new version delay</string>
+    <string name="settingssearch_app_update_level_keywords">update release nieuwe versie melding</string>
+    <string name="settingssearch_app_update_delay_keywords">update release nieuwe versie vertraging</string>
     <string name="settingssearch_license_keywords">licentie rechtencode token</string>
     <string name="settingssearch_search_placeholder">Zoeken in instellingen</string>
     <string name="settings_appearance_header_title">Uiterlijk</string>
-    <string name="settings_behavior_header_title">Behavior</string>
+    <string name="settings_behavior_header_title">Gedrag</string>
     <string name="settings_autofill_header_title">Automatisch aanvullen</string>
     <string name="settings_dev_header_title">Ontwikkeling</string>
     <string name="settings_experimental_header_title">Experimenteel</string>
@@ -2098,7 +2185,7 @@
     <string name="backup_step_with_progress"><xliff:g id="step" example="Backing up attachments">%1$s</xliff:g> - <xliff:g id="progress" example="3 MB / 10 MB">%2$s</xliff:g></string>
     <string name="backup_step_preparing">Back-up voorbereiden</string>
     <string name="backup_step_opening_repository">Back-uprepository openen</string>
-    <string name="backup_step_upgrading_encryption">Upgrading encryption</string>
+    <string name="backup_step_upgrading_encryption">Versleuteling upgraden</string>
     <string name="backup_step_exporting_vault">Kluisgegevens exporteren</string>
     <string name="backup_step_scanning_attachments">Bijlagen scannen</string>
     <string name="backup_step_backing_up_attachments">Back-up maken van bijlagen</string>
@@ -2192,10 +2279,10 @@
     <string name="pref_item_app_build_ref_title">App build ref</string>
     <string name="pref_item_app_changelog_title">App wijzigingslogboek</string>
     <string name="pref_item_app_update_level_title">Melden over updates</string>
-    <string name="app_update_level_off">Off</string>
-    <string name="app_update_level_major">Major releases</string>
-    <string name="app_update_level_minor">Major and minor releases</string>
-    <string name="app_update_level_all">All releases</string>
+    <string name="app_update_level_off">Uit</string>
+    <string name="app_update_level_major">Grote releases</string>
+    <string name="app_update_level_minor">Grote en kleine releases</string>
+    <string name="app_update_level_all">Alle releases</string>
     <!-- A title of the setting: how long a new release must be public before the app tells the user about it. -->
     <string name="pref_item_app_update_delay_title">Wachten na een release</string>
     <string name="pref_item_app_update_delay_immediately_text">Direct</string>
@@ -2320,7 +2407,7 @@
     <string name="pref_item_network_proxy_host_label">Host</string>
     <string name="pref_item_network_proxy_port_label">Poort</string>
     <!-- The page of a two-factor method can not use the network proxy, for example a SOCKS5 proxy with a password. -->
-    <string name="network_proxy_webview_unsupported">This page can't load through the network proxy. Change the proxy in Settings &gt; Other, or use another method.</string>
+    <string name="network_proxy_webview_unsupported">Deze pagina kan niet worden geladen via de netwerkproxy. Wijzig de proxy in Instellingen &gt; Overige of gebruik een andere methode.</string>
     <string name="pref_item_autotype_speed_title">Snelheid van automatisch typen</string>
     <string name="pref_item_autotype_speed_fast">Snel</string>
     <string name="pref_item_autotype_speed_normal">Normaal</string>
@@ -2374,7 +2461,7 @@
     <string name="pref_item_agent_filters_summary_active">Filters actief</string>
     <string name="pref_item_agent_history_title">Logboek met verzoeken</string>
     <string name="pref_item_generator_history_retention_title">Generatorgeschiedenis verwijderen na</string>
-    <string name="settingssearch_history_retention_keywords">retention cleanup</string>
+    <string name="settingssearch_history_retention_keywords">bewaartermijn opschonen</string>
     <string name="pref_item_agent_history_retention_title">Aanvraaglogboeken verwijderen na</string>
     <string name="pref_item_agent_history_retention_note">Geldt voor de aanvraaglogboeken van de SSH-agent, de GPG-agent en de opdrachtregel.</string>
     <string name="pref_item_ssh_agent_enable_title">SSH-agent inschakelen</string>
@@ -2594,8 +2681,8 @@
     <string name="datasafety_local_settings_note">De gebruikersinstellingen worden versleuteld met behulp van een apparaatspecifieke sleutel.</string>
     <string name="datasafety_local_settings_no_app_encryption_note">Gebruikersinstellingen worden lokaal opgeslagen zonder versleuteling door de app.</string>
     <string name="datasafety_local_vault_section">Kluis</string>
-    <string name="datasafety_local_encryption_algorithm_intro_v2">The Vault is encrypted with a random Key. The App password protects that Key:</string>
-    <string name="datasafety_local_encryption_algorithm_outro_v2">The Salt and the Key, encrypted with the Key-encryption key, are then stored locally on a device. Unlocking derives the Key-encryption key again to decrypt the Key.</string>
+    <string name="datasafety_local_encryption_algorithm_intro_v2">De kluis wordt versleuteld met een willekeurige sleutel. Het appwachtwoord beschermt die sleutel:</string>
+    <string name="datasafety_local_encryption_algorithm_outro_v2">De salt en de sleutel, versleuteld met de sleutelversleutelingssleutel, worden daarna lokaal op een apparaat opgeslagen. Bij het ontgrendelen wordt de sleutelversleutelingssleutel opnieuw afgeleid om de sleutel te ontsleutelen.</string>
     <string name="datasafety_local_unlocking_vault">Een kluis ontgrendelen betekent dat een correcte sleutel opgeslagen wordt in de RAM van het apparaat, zodat u de mogelijkheid krijgt om de versleutelde kluis te lezen en aan te passen.</string>
     <string name="datasafety_local_stored_on_device_text">Lokale gegevens omvatten downloads, gebruikersinstellingen en de kluis die op dit apparaat is opgeslagen.</string>
     <string name="datasafety_local_kdf_versions_note">Sleutelafleiding (KDF) gebruikt Argon2id voor versie 1 en PBKDF2 voor de oude versie 0.</string>
@@ -2732,10 +2819,10 @@
     <string name="gpg_tools_operation_decrypt_text">Ontsleutel tekst of bestanden met opgeslagen privé sleutels</string>
     <string name="gpg_tools_operation_sign_text">Onderteken tekst of bestanden met een opgeslagen privé sleutel</string>
     <string name="gpg_tools_operation_verify_text">Verifieer inline of losgekoppelde handtekeningen</string>
-    <string name="gpg_tools_drop_file_to_encrypt">Drop a file to encrypt it</string>
-    <string name="gpg_tools_drop_file_to_decrypt">Drop a file to decrypt it</string>
-    <string name="gpg_tools_drop_file_to_sign">Drop a file to sign it</string>
-    <string name="gpg_tools_drop_file_to_verify">Drop a file to verify it</string>
+    <string name="gpg_tools_drop_file_to_encrypt">Zet een bestand neer om het te versleutelen</string>
+    <string name="gpg_tools_drop_file_to_decrypt">Zet een bestand neer om het te ontsleutelen</string>
+    <string name="gpg_tools_drop_file_to_sign">Zet een bestand neer om het te ondertekenen</string>
+    <string name="gpg_tools_drop_file_to_verify">Zet een bestand neer om de handtekening te verifiëren</string>
     <string name="gpg_tools_mode_cleartext">Leesbare tekst</string>
     <string name="gpg_tools_mode_inline">Inline</string>
     <string name="gpg_tools_mode_detached">Losgekoppeld</string>
@@ -3155,10 +3242,10 @@
     <string name="text_diff_removed_line">Verwijderde regel</string>
     <string name="text_diff_original_line">Oorspronkelijke regel <xliff:g id="number" example="12">%1$d</xliff:g></string>
     <string name="text_diff_new_line">Nieuwe regel <xliff:g id="number" example="12">%1$d</xliff:g></string>
-    <string name="attachment_drag_preparing">Preparing file. Keep holding to drag.</string>
-    <string name="attachment_drag_hint">Drag attachment to another app</string>
-    <string name="attachment_drag_error">Could not prepare the attachment for dragging</string>
-    <string name="drag_out_error">Could not start dragging</string>
+    <string name="attachment_drag_preparing">Bestand voorbereiden. Blijf vasthouden om te slepen.</string>
+    <string name="attachment_drag_hint">Sleep de bijlage naar een andere app</string>
+    <string name="attachment_drag_error">Kan de bijlage niet voorbereiden om te slepen</string>
+    <string name="drag_out_error">Kan het slepen niet starten</string>
     <string name="client_certificate">Clientcertificaat</string>
     <string name="client_certificate_not_configured">Niet geconfigureerd</string>
     <string name="client_certificate_add">Certificaat toevoegen</string>
@@ -3444,6 +3531,7 @@
     <string name="browser_extension_suggestions_shown">Keyguard-suggesties getoond. Druk op Pijl-omlaag om te bladeren.</string>
     <string name="browser_extension_menu_available">Automatisch invullen met Keyguard beschikbaar. Druk op Pijl-omlaag om het menu te openen.</string>
     <string name="browser_extension_menu_fill_totp">Eenmalig wachtwoord invullen</string>
+    <string name="browser_extension_menu_no_totp">No matching one-time passwords</string>
     <!-- Browser extension: the popup button and the inline menu row that open the app's window with a new login for the page -->
     <string name="browser_extension_new_login">Nieuwe login</string>
     <!-- Browser extension: marks the login filled last on the tab, listed first on the next step of a sign-in -->
@@ -3458,9 +3546,13 @@
     <!-- Browser extension options: the menu that the extension shows next to login and payment fields -->
     <string name="browser_extension_options_inline_menu_title">Keyguard-pictogram tonen in formuliervelden</string>
     <string name="browser_extension_options_auto_menu_title">Suggesties voor automatisch invullen tonen wanneer een formulierveld focus heeft</string>
+    <string name="browser_extension_options_filter_menu_title">Filter suggestions as you type</string>
     <!-- Browser extension options: a sign-in that asks for the username on one page and for the password on the next -->
     <string name="browser_extension_options_password_step_title">Wachtwoordstap invullen</string>
     <string name="browser_extension_options_password_step_text">Nadat je een gebruikersnaam op een aparte pagina hebt ingevuld, wordt op de volgende pagina het wachtwoord ingevuld.</string>
+    <!-- Browser extension options: a sign-in that asks for an authenticator app code after the password -->
+    <string name="browser_extension_options_totp_step_title">Fill the one-time password step</string>
+    <string name="browser_extension_options_totp_step_text">Fills the authenticator code after your password. Some sites sign you in as soon as the code is filled.</string>
     <string name="browser_extension_options_submit_title">Inloggen na het invullen</string>
     <!-- Browser extension options: the save bar after a form submit; "data" because it will save more than logins -->
     <string name="browser_extension_options_save_title">Aanbieden om gegevens op te slaan</string>
@@ -3567,7 +3659,7 @@
     <string name="browser_extension_approval_totp_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> wil een eenmalig wachtwoord voor <xliff:g id="site" example="https://example.com">%2$s</xliff:g>:</string>
     <string name="browser_extension_approval_remember_note">Keyguard onthoudt deze goedkeuring voor dit item en deze site: <xliff:g id="duration" example="1 hour">%1$s</xliff:g>.</string>
     <string name="browser_extension_approval_always_ask_note">Keyguard vraagt het elke keer.</string>
-    <string name="browser_extension_approval_reprompt_note">This item asks for your master password every time.</string>
+    <string name="browser_extension_approval_reprompt_note">This item requires you to verify your identity every time.</string>
     <string name="browser_extension_approval_top_site_note">De site is ingebed in een pagina van <xliff:g id="site" example="https://example.net">%1$s</xliff:g>.</string>
     <!-- Browser extension: the page that asks, when its host isn't the site that the prompt names -->
     <string name="browser_extension_approval_origin_note">Het verzoek komt van <xliff:g id="origin" example="https://login.example.com">%1$s</xliff:g>.</string>
@@ -3652,8 +3744,8 @@
     <string name="secret_scan_passphrase_message"><xliff:g id="path" example="~/.ssh/id_ed25519">%1$s</xliff:g> is versleuteld. Annuleer om deze sleutel over te slaan.</string>
     <string name="secret_scan_passphrase_wrong_message">Onjuiste wachtwoordzin voor <xliff:g id="path" example="~/.ssh/id_ed25519">%1$s</xliff:g>. Annuleer om deze sleutel over te slaan.</string>
     <string name="auth_request_title">Toegangsverzoek</string>
-    <string name="auth_requests_title">Pending access requests</string>
-    <string name="auth_requests_empty_label">No pending requests</string>
+    <string name="auth_requests_title">Openstaande toegangsverzoeken</string>
+    <string name="auth_requests_empty_label">Geen openstaande verzoeken</string>
     <string name="auth_request_device">Apparaat</string>
     <string name="auth_request_ip_address">IP-adres</string>
     <string name="auth_request_requested">Aangevraagd op</string>

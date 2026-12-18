@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <plurals name="account_storage_visible_files_plural">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> visible file</item>
-        <item quantity="few"><xliff:g id="count" example="3">%1$d</xliff:g> visible files</item>
-        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> visible files</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> видљива датотека</item>
+        <item quantity="few"><xliff:g id="count" example="3">%1$d</xliff:g> видљиве датотеке</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> видљивих датотека</item>
     </plurals>
     <plurals name="storage_files_plural">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> file</item>
-        <item quantity="few"><xliff:g id="count" example="3">%1$d</xliff:g> files</item>
-        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> files</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> датотека</item>
+        <item quantity="few"><xliff:g id="count" example="3">%1$d</xliff:g> датотеке</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> датотека</item>
     </plurals>
     <plurals name="emailleak_breach_accounts_count_plural">
         <item quantity="one"><xliff:g id="number" example="1">%1$s</xliff:g> налог</item>
@@ -96,14 +96,19 @@
         <item quantity="other"><xliff:g id="number">%1$d</xliff:g> GPG кључева</item>
     </plurals>
     <plurals name="skipped_unsupported_environments_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> unsupported environment</item>
-        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> unsupported environments</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> unsupported environments</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> неподржано окружење</item>
+        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> неподржана окружења</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> неподржаних окружења</item>
     </plurals>
     <plurals name="skipped_attachments_note">
         <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> прилог</item>
         <item quantity="few"><xliff:g id="number">%1$d</xliff:g> прилога</item>
         <item quantity="other"><xliff:g id="number">%1$d</xliff:g> прилога</item>
+    </plurals>
+    <plurals name="skipped_item_icons_note">
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> item icon</item>
+        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> item icons</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> item icons</item>
     </plurals>
     <plurals name="skipped_password_history_note">
         <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> сачувана претходна лозинка</item>
@@ -111,9 +116,9 @@
         <item quantity="other"><xliff:g id="number">%1$d</xliff:g> сачуваних претходних лозинки</item>
     </plurals>
     <plurals name="skipped_environment_variable_references_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> item reference in an environment</item>
-        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> item references in environments</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> item references in environments</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> референца на ставку у окружењу</item>
+        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> референце на ставке у окружењима</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> референци на ставке у окружењима</item>
     </plurals>
     <plurals name="skipped_environment_references_note">
         <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> окружење са референцама на ставке које се не могу пренети</item>
@@ -131,9 +136,9 @@
         <item quantity="other"><xliff:g id="number">%1$d</xliff:g> ставки</item>
     </plurals>
     <plurals name="skipped_undecryptable_entries_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> entry no key in your vault can decrypt</item>
-        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> entries no key in your vault can decrypt</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> entries no key in your vault can decrypt</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> унос који ниједан кључ у трезору не може да дешифрује</item>
+        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> уноса које ниједан кључ у трезору не може да дешифрује</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> уноса које ниједан кључ у трезору не може да дешифрује</item>
     </plurals>
     <plurals name="skipped_items_note">
         <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> ставка</item>
@@ -141,14 +146,14 @@
         <item quantity="other"><xliff:g id="number">%1$d</xliff:g> ставки</item>
     </plurals>
     <plurals name="skipped_import_files_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> unrecognized export file</item>
-        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> unrecognized export files</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> unrecognized export files</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> непрепозната датотека извоза</item>
+        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> непрепознате датотеке извоза</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> непрепознатих датотека извоза</item>
     </plurals>
     <plurals name="skipped_malformed_csv_records_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> malformed CSV record. The import may be incomplete.</item>
-        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> malformed CSV records. The import may be incomplete.</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> malformed CSV records. The import may be incomplete.</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> неисправан CSV запис. Увоз може бити непотпун.</item>
+        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> неисправна CSV записа. Увоз може бити непотпун.</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> неисправних CSV записа. Увоз може бити непотпун.</item>
     </plurals>
     <plurals name="skipped_accounts_note">
         <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> налог</item>
@@ -161,69 +166,69 @@
         <item quantity="other">Примљени подаци садрже <xliff:g id="number">%1$d</xliff:g> налога; све ставке се увозе у овај налог.</item>
     </plurals>
     <plurals name="import_review_folders_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> folder</item>
-        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> folders</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> folders</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> фасцикла</item>
+        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> фасцикле</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> фасцикли</item>
     </plurals>
     <plurals name="import_review_logins_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> login</item>
-        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> logins</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> logins</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> пријава</item>
+        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> пријаве</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> пријава</item>
     </plurals>
     <plurals name="import_review_passkeys_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> passkey</item>
-        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> passkeys</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> passkeys</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> приступни кључ</item>
+        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> приступна кључа</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> приступних кључева</item>
     </plurals>
     <plurals name="import_review_otp_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> one-time password</item>
-        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> one-time passwords</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> one-time passwords</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> једнократна лозинка</item>
+        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> једнократне лозинке</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> једнократних лозинки</item>
     </plurals>
     <plurals name="import_review_cards_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> card</item>
-        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> cards</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> cards</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> картица</item>
+        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> картице</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> картица</item>
     </plurals>
     <plurals name="import_review_identities_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> identity</item>
-        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> identities</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> identities</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> идентитет</item>
+        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> идентитета</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> идентитета</item>
     </plurals>
     <plurals name="import_review_bank_accounts_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> bank account</item>
-        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> bank accounts</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> bank accounts</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> банковни рачун</item>
+        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> банковна рачуна</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> банковних рачуна</item>
     </plurals>
     <plurals name="import_review_drivers_licenses_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> driver's license</item>
-        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> driver's licenses</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> driver's licenses</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> возачка дозвола</item>
+        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> возачке дозволе</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> возачких дозвола</item>
     </plurals>
     <plurals name="import_review_passports_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> passport</item>
-        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> passports</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> passports</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> пасош</item>
+        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> пасоша</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> пасоша</item>
     </plurals>
     <plurals name="import_review_notes_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> note</item>
-        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> notes</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> notes</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> белешка</item>
+        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> белешке</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> белешки</item>
     </plurals>
     <plurals name="import_review_ssh_keys_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> SSH key</item>
-        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> SSH keys</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> SSH keys</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> SSH кључ</item>
+        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> SSH кључа</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> SSH кључева</item>
     </plurals>
     <plurals name="import_review_gpg_keys_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> GPG key</item>
-        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> GPG keys</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> GPG keys</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> GPG кључ</item>
+        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> GPG кључа</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> GPG кључева</item>
     </plurals>
     <plurals name="import_review_environments_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> environment</item>
-        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> environments</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> environments</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> окружење</item>
+        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> окружења</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> окружења</item>
     </plurals>
     <plurals name="skipped_unsupported_credentials_note">
         <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> неподржани акредитив</item>
@@ -261,14 +266,14 @@
         <item quantity="other">Е-пошта за верификацију је затражена за <xliff:g id="number">%1$s</xliff:g> адреса</item>
     </plurals>
     <plurals name="import_backup_snapshot_items">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> item</item>
-        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> items</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> items</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> ставка</item>
+        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> ставке</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> ставки</item>
     </plurals>
     <plurals name="import_backup_snapshot_attachments">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> attachment</item>
-        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> attachments</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> attachments</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> прилог</item>
+        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> прилога</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> прилога</item>
     </plurals>
     <!-- Automatic backups -->
     <plurals name="pref_item_automatic_backups_retention_keep_snapshot_count">
@@ -368,9 +373,9 @@
         <item quantity="other"><xliff:g id="count" example="4">%1$d</xliff:g> трака</item>
     </plurals>
     <plurals name="changepassword_authority_not_resealed_plural">
-        <item quantity="one">This device can no longer add, remove or unlink linked devices.</item>
-        <item quantity="few">This device can no longer add, remove or unlink linked devices in <xliff:g id="count" example="2">%1$d</xliff:g> groups.</item>
-        <item quantity="other">This device can no longer add, remove or unlink linked devices in <xliff:g id="count" example="2">%1$d</xliff:g> groups.</item>
+        <item quantity="one">Овај уређај више не може да додаје, уклања или раздваја повезане уређаје.</item>
+        <item quantity="few">Овај уређај више не може да додаје, уклања или раздваја повезане уређаје у групама: <xliff:g id="count" example="2">%1$d</xliff:g>.</item>
+        <item quantity="other">Овај уређај више не може да додаје, уклања или раздваја повезане уређаје у групама: <xliff:g id="count" example="2">%1$d</xliff:g>.</item>
     </plurals>
     <plurals name="browser_extension_logins_truncated_plural">
         <item quantity="one">Приказана је прва <xliff:g id="count" example="1">%1$d</xliff:g> пријава. Отворите Keyguard да видите остале.</item>

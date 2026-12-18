@@ -9,7 +9,7 @@
     <!-- On click brings Keyguard app to the front -->
     <string name="show_keyguard">Εμφάνιση του Keyguard</string>
     <!-- On click closes the Keyguard app -->
-    <string name="quit_keyguard">Quit Keyguard</string>
+    <string name="quit_keyguard">Έξοδος από το Keyguard</string>
     <string name="loading">Φόρτωση…</string>
     <string name="select">Επιλογή</string>
     <string name="open_action">Άνοιγμα</string>
@@ -22,7 +22,7 @@
     <string name="server">Διακομιστής</string>
     <string name="confirm">Επιβεβαίωση</string>
     <!-- Returns to the previous step -->
-    <string name="back">Back</string>
+    <string name="back">Πίσω</string>
     <string name="change">Αλλαγή</string>
     <string name="website">Ιστότοπος</string>
     <string name="phone">Τηλέφωνο</string>
@@ -72,10 +72,10 @@
     <string name="file_status_downloading_failed">Η λήψη απέτυχε</string>
     <string name="file_status_download_failed_auto_resuming">Η λήψη απέτυχε, συνεχίζεται αυτόματα</string>
     <string name="file_status_downloaded">Η λήψη ολοκληρώθηκε</string>
-    <string name="file_status_available_offline">Available offline</string>
-    <string name="file_status_saving_offline">Saving for offline use</string>
-    <string name="file_status_saving_offline_failed">Couldn't save for offline use</string>
-    <string name="file_status_waiting_for_unmetered_network">Waiting for an unmetered network</string>
+    <string name="file_status_available_offline">Διαθέσιμο εκτός σύνδεσης</string>
+    <string name="file_status_saving_offline">Αποθήκευση για χρήση εκτός σύνδεσης</string>
+    <string name="file_status_saving_offline_failed">Δεν ήταν δυνατή η αποθήκευση για χρήση εκτός σύνδεσης</string>
+    <string name="file_status_waiting_for_unmetered_network">Αναμονή για δίκτυο χωρίς ογκοχρέωση</string>
     <string name="email">Email</string>
     <string name="email_verified">Επαληθευμένο</string>
     <string name="email_not_verified">Μη επαληθευμένο</string>
@@ -120,7 +120,7 @@
     <string name="bank_account_name_on_account">Όνομα κατόχου λογαριασμού</string>
     <string name="bank_account_type">Τύπος λογαριασμού</string>
     <string name="bank_account_number">Αριθμός λογαριασμού</string>
-    <!-- The number that identifies a bank, such as the ABA routing number in the US -->
+    <!-- Use the local domestic bank code, such as sort code in the UK. Branch number has a separate field. -->
     <string name="bank_account_routing_number">Κωδικός τράπεζας</string>
     <string name="bank_account_branch_number">Αριθμός υποκαταστήματος</string>
     <!-- Personal identification number of a bank account -->
@@ -131,7 +131,7 @@
     <string name="bank_account_iban">IBAN</string>
     <!-- The phone number to contact the bank -->
     <string name="bank_account_phone">Τηλέφωνο τράπεζας</string>
-    <!-- A type of a bank account -->
+    <!-- Use the local term for an everyday payment account, such as current account in the UK. -->
     <string name="bank_account_type_checking">Τρεχούμενος λογαριασμός</string>
     <!-- A type of a bank account -->
     <string name="bank_account_type_savings">Αποταμιευτικός λογαριασμός</string>
@@ -177,9 +177,10 @@
     <string name="visible">Ορατό</string>
     <!-- Shows up instead of a value if a value is an empty text -->
     <string name="empty_value">Κενό</string>
-    <!-- Social Security Number -->
+    <!-- Personal ID number. Use the local name, such as BSN in the Netherlands or CPR-nummer in Denmark. -->
     <string name="ssn">ΑΜΚΑ</string>
     <string name="city">Πόλη</string>
+    <!-- Use the local address term for a state, province, county or region. -->
     <string name="state">Περιοχή / Νομός</string>
     <string name="info">Πληροφορίες</string>
     <string name="info_dialog_empty_text">Δεν υπάρχουν πρόσθετες πληροφορίες</string>
@@ -209,9 +210,9 @@
     <string name="item_incomplete_title">Ελλιπή δεδομένα</string>
     <string name="item_incomplete_text">Από αυτό το στοιχείο λείπουν ορισμένες σημαντικές πληροφορίες.</string>
     <string name="item_content_missing_text">Ο διακομιστής έστειλε αυτό το στοιχείο χωρίς το περιεχόμενό του. Το Keyguard διατηρεί το αντίγραφο που έχει.</string>
-    <string name="item_totp_unsupported_title">Unsupported one-time password</string>
-    <string name="item_totp_unsupported_text">Keyguard can't generate codes from this one-time password. The value is kept as is.</string>
-    <string name="item_totp_unsupported_badge">Unsupported</string>
+    <string name="item_totp_unsupported_title">Μη υποστηριζόμενος κωδικός μίας χρήσης</string>
+    <string name="item_totp_unsupported_text">Το Keyguard δεν μπορεί να δημιουργήσει κωδικούς από αυτόν τον κωδικό μίας χρήσης. Η τιμή διατηρείται ως έχει.</string>
+    <string name="item_totp_unsupported_badge">Μη υποστηριζόμενο</string>
     <string name="item">Στοιχείο</string>
     <string name="items">Στοιχεία</string>
     <string name="items_n"><xliff:g id="size" example="15">%1$s</xliff:g> στοιχεία</string>
@@ -283,8 +284,8 @@
     <string name="select_linked_type">Επιλέξτε τύπο</string>
     <string name="select_file">Επιλογή αρχείου</string>
     <string name="additem_attachments_drop_here">Αποθέστε ένα αρχείο εδώ για να το προσθέσετε ως συνημμένο</string>
-    <string name="file_drop_single_file_only">Drop one file at a time</string>
-    <string name="file_drop_here">Drop a file here</string>
+    <string name="file_drop_single_file_only">Αποθέστε ένα αρχείο τη φορά</string>
+    <string name="file_drop_here">Αποθέστε ένα αρχείο εδώ</string>
     <string name="addsend_drop_file_to_replace">Αποθέστε ένα αρχείο για να αντικαταστήσετε το επιλεγμένο αρχείο</string>
     <string name="autofill">Αυτόματη συμπλήρωση</string>
     <string name="autofill_and_save_uri">Αυτόματη συμπλήρωση και αποθήκευση στοιχείων εφαρμογής ή ιστοτόπου</string>
@@ -314,7 +315,7 @@
     <string name="passkey_discoverable">Ανιχνεύσιμο</string>
     <string name="passkey_user_username">Όνομα χρήστη</string>
     <string name="passkey_user_display_name">Εμφανιζόμενο όνομα</string>
-    <string name="passkey_unknown_username">Unknown username</string>
+    <string name="passkey_unknown_username">Άγνωστο όνομα χρήστη</string>
     <string name="ignored_alerts">Προειδοποιήσεις που αγνοούνται</string>
     <string name="api_key">Κλειδί API</string>
     <string name="api_token">Διακριτικό API</string>
@@ -322,7 +323,7 @@
     <string name="destination_email">Email προορισμού</string>
     <string name="domain">Τομέας</string>
     <string name="add_to_home_screen">Προσθήκη στην αρχική οθόνη</string>
-    <string name="favorite">Favorite</string>
+    <string name="favorite">Αγαπημένο</string>
     <string name="edit">Επεξεργασία</string>
     <string name="delete">Διαγραφή</string>
     <string name="remove">Αφαίρεση</string>
@@ -340,7 +341,7 @@
     <string name="passkey_available">Διατίθεται κλειδί πρόσβασης</string>
     <string name="passkey_credential_load_failed_title">Δεν ήταν δυνατή η φόρτωση του κλειδιού πρόσβασης</string>
     <string name="passkey_credential_id_label">Αναγνωριστικό διαπιστευτηρίου</string>
-    <string name="passkey_approval_sign_in_message">Sign in to <xliff:g id="site" example="example.com">%1$s</xliff:g> with a passkey:</string>
+    <string name="passkey_approval_sign_in_message">Σύνδεση στο <xliff:g id="site" example="example.com">%1$s</xliff:g> με κλειδί πρόσβασης:</string>
     <string name="twofa_available">Διατίθεται έλεγχος ταυτότητας δύο παραγόντων</string>
     <string name="custom">Προσαρμοσμένα</string>
     <string name="grant_permission">Παραχώρηση άδειας</string>
@@ -374,7 +375,7 @@
     <string name="encryption_hash">Τιμή κατακερματισμού</string>
     <string name="encryption_salt">Κρυπτογραφικό αλάτι</string>
     <!-- A key that encrypts another key, such as the key of the vault -->
-    <string name="encryption_key_encryption_key">Key-encryption key</string>
+    <string name="encryption_key_encryption_key">Κλειδί κρυπτογράφησης κλειδιού</string>
     <string name="encryption_algorithm_256bit_aes">AES 256 bit</string>
     <string name="encryption_random_bits_data">Τυχαία δεδομένα <xliff:g id="length" example="64">%1$d</xliff:g> bit</string>
     <string name="none">Καμία</string>
@@ -405,23 +406,23 @@
     <string name="key_gpg_value_placeholder">Δεν υπάρχει ακόμη κλειδί GPG. Δημιουργήστε ένα για να ξεκινήσετε!</string>
     <string name="fingerprint_phrase">Φράση αποτυπώματος</string>
     <string name="fingerprint_phrase_help_title">Τι είναι το αποτύπωμα;</string>
-    <string name="filter_auth_reprompt_items">Επανάληψη ελέγχου ταυτότητας</string>
+    <string name="filter_auth_reprompt_items">Νέος έλεγχος ταυτότητας</string>
     <string name="filter_pending_items">Σε εκκρεμότητα</string>
     <string name="filter_failed_items">Με σφάλματα</string>
-    <string name="storage_title">Storage</string>
-    <string name="account_storage_personal">Personal files</string>
-    <string name="account_storage_unique">Unique files</string>
-    <string name="account_storage_kdbx">KDBX file</string>
-    <string name="account_storage_at_sync">Size at last sync</string>
-    <string name="account_storage_organization">Organization files</string>
-    <string name="account_storage_sends">File Sends</string>
-    <string name="account_storage_largest">Largest files</string>
-    <string name="account_storage_unknown_size">Size unknown</string>
-    <string name="account_storage_minimum">At least <xliff:g id="size" example="10 MB">%1$s</xliff:g></string>
+    <string name="storage_title">Αποθηκευτικός χώρος</string>
+    <string name="account_storage_personal">Προσωπικά αρχεία</string>
+    <string name="account_storage_unique">Μοναδικά αρχεία</string>
+    <string name="account_storage_kdbx">Αρχείο KDBX</string>
+    <string name="account_storage_at_sync">Μέγεθος κατά τον τελευταίο συγχρονισμό</string>
+    <string name="account_storage_organization">Αρχεία οργανισμού</string>
+    <string name="account_storage_sends">Αρχεία Send</string>
+    <string name="account_storage_largest">Μεγαλύτερα αρχεία</string>
+    <string name="account_storage_unknown_size">Άγνωστο μέγεθος</string>
+    <string name="account_storage_minimum">Τουλάχιστον <xliff:g id="size" example="10 MB">%1$s</xliff:g></string>
     <string name="account_storage_detail"><xliff:g id="first" example="Attachments">%1$s</xliff:g> · <xliff:g id="second" example="20">%2$s</xliff:g></string>
-    <string name="account_premium_organization">Through an organization</string>
-    <string name="account_premium_personal">Personal subscription</string>
-    <string name="account_created_date">Created on <xliff:g id="date" example="1 January 1970">%1$s</xliff:g></string>
+    <string name="account_premium_organization">Μέσω οργανισμού</string>
+    <string name="account_premium_personal">Προσωπική συνδρομή</string>
+    <string name="account_created_date">Δημιουργήθηκε στις <xliff:g id="date" example="1 January 1970">%1$s</xliff:g></string>
     <string name="bitwarden_premium">Bitwarden Premium</string>
     <string name="bitwarden_premium_required">Απαιτείται Bitwarden Premium</string>
     <string name="bitwarden_unofficial_server">Ανεπίσημος διακομιστής Bitwarden</string>
@@ -525,7 +526,7 @@
     <string name="ciphers_action_change_passwords_title">Αλλαγή κωδικών πρόσβασης</string>
     <string name="ciphers_action_view_password_history_title">Προβολή ιστορικού κωδικών πρόσβασης</string>
     <string name="ciphers_action_view_ssh_agent_history_title">Προβολή ιστορικού πράκτορα SSH</string>
-    <string name="ciphers_action_view_request_log_title">View request log</string>
+    <string name="ciphers_action_view_request_log_title">Προβολή αρχείου καταγραφής αιτημάτων</string>
     <string name="ciphers_action_upload_gpg_public_key_title">Μεταφόρτωση δημόσιου κλειδιού GPG</string>
     <string name="ciphers_action_upload_gpg_public_key_confirmation_title">Μεταφόρτωση δημόσιου κλειδιού στον διακομιστή κλειδιών;</string>
     <string name="ciphers_action_upload_gpg_public_key_confirmation_text">Το Keyguard θα στείλει το δημόσιο κλειδί GPG αυτού του στοιχείου, σε μορφή ASCII armor, στον διακομιστή κλειδιών που έχετε ορίσει. Το δημόσιο κλειδί μπορεί να περιλαμβάνει αποτυπώματα, αναγνωριστικά χρήστη όπως ονόματα και διευθύνσεις email, υποκλειδιά, ημερομηνίες και κατάσταση ανάκλησης. Ο διακομιστής κλειδιών μπορεί να αποθηκεύει και να αναδιανέμει αυτά τα δημόσια δεδομένα.</string>
@@ -578,10 +579,10 @@
     <string name="file_action_open_in_file_manager_title">Άνοιγμα σε διαχειριστή αρχείων</string>
     <string name="file_action_delete_local_title">Διαγραφή τοπικού αρχείου</string>
     <string name="file_action_delete_local_many_title">Διαγραφή τοπικών αρχείων</string>
-    <string name="file_action_make_available_offline_title">Make available offline</string>
-    <string name="file_action_remove_offline_copy_title">Remove offline copy</string>
+    <string name="file_action_make_available_offline_title">Κάντε διαθέσιμο εκτός σύνδεσης</string>
+    <string name="file_action_remove_offline_copy_title">Αφαίρεση αντιγράφου εκτός σύνδεσης</string>
     <string name="file_action_view_cipher_title">Προβολή του στοιχείου στο οποίο ανήκει</string>
-    <string name="file_action_reveal_title">Εμφάνιση στον διαχειριστή αρχείων</string>
+    <string name="file_action_reveal_title">Εμφάνιση</string>
     <string name="attachment_preview_error_unsupported_file">Δεν είναι δυνατή η προεπισκόπηση αυτού του τύπου αρχείου.</string>
     <string name="attachment_preview_error_unsupported_platform">Η προεπισκόπηση συνημμένων δεν υποστηρίζεται σε αυτή την πλατφόρμα.</string>
     <string name="attachment_preview_error_size_limit">Το συνημμένο υπερβαίνει το όριο προεπισκόπησης των <xliff:g id="size_limit" example="8.0 MiB">%1$s</xliff:g>.</string>
@@ -683,12 +684,14 @@
     <string name="field_linked_to_identity_address2">Το πεδίο <xliff:g id="name" example="usernameField">%1$s</xliff:g> συνδέεται με τη γραμμή διεύθυνσης (2)</string>
     <string name="field_linked_to_identity_address3">Το πεδίο <xliff:g id="name" example="usernameField">%1$s</xliff:g> συνδέεται με τη γραμμή διεύθυνσης (3)</string>
     <string name="field_linked_to_identity_city">Το πεδίο <xliff:g id="name" example="usernameField">%1$s</xliff:g> συνδέεται με την πόλη</string>
+    <!-- Match the local address label in state. -->
     <string name="field_linked_to_identity_state">Το πεδίο <xliff:g id="name" example="usernameField">%1$s</xliff:g> συνδέεται με την περιοχή / τον νομό</string>
     <string name="field_linked_to_identity_postalcode">Το πεδίο <xliff:g id="name" example="usernameField">%1$s</xliff:g> συνδέεται με τον ταχυδρομικό κώδικα</string>
     <string name="field_linked_to_identity_country">Το πεδίο <xliff:g id="name" example="usernameField">%1$s</xliff:g> συνδέεται με τη χώρα</string>
     <string name="field_linked_to_identity_company">Το πεδίο <xliff:g id="name" example="usernameField">%1$s</xliff:g> συνδέεται με την εταιρεία</string>
     <string name="field_linked_to_identity_email">Το πεδίο <xliff:g id="name" example="usernameField">%1$s</xliff:g> συνδέεται με το email</string>
     <string name="field_linked_to_identity_phone">Το πεδίο <xliff:g id="name" example="usernameField">%1$s</xliff:g> συνδέεται με τον αριθμό τηλεφώνου</string>
+    <!-- Match the local personal ID label in ssn. -->
     <string name="field_linked_to_identity_ssn">Το πεδίο <xliff:g id="name" example="usernameField">%1$s</xliff:g> συνδέεται με τον ΑΜΚΑ</string>
     <string name="field_linked_to_identity_username">Το πεδίο <xliff:g id="name" example="usernameField">%1$s</xliff:g> συνδέεται με το όνομα χρήστη</string>
     <string name="field_linked_to_identity_passportnumber">Το πεδίο <xliff:g id="name" example="usernameField">%1$s</xliff:g> συνδέεται με τον αριθμό διαβατηρίου</string>
@@ -717,22 +720,22 @@
     <string name="gpg_key_import_error_empty">Το αρχείο κλειδιού GPG είναι κενό.</string>
     <string name="gpg_key_import_error_unsupported_format">Μη υποστηριζόμενη μορφή κλειδιού GPG.</string>
     <string name="gpg_key_import_error_unsupported_platform">Η εισαγωγή κλειδιών GPG δεν υποστηρίζεται σε αυτή την πλατφόρμα.</string>
-    <string name="key_import_error_invalid_passphrase">Η συνθηματική φράση του κλειδιού <xliff:g id="protocol" example="SSH">%1$s</xliff:g> δεν είναι έγκυρη.</string>
+    <string name="key_import_error_invalid_passphrase">Η φράση πρόσβασης του κλειδιού <xliff:g id="protocol" example="SSH">%1$s</xliff:g> δεν είναι έγκυρη.</string>
     <string name="key_import_error_malformed_key">Το αρχείο κλειδιού <xliff:g id="protocol" example="SSH">%1$s</xliff:g> δεν έχει έγκυρη μορφή.</string>
     <string name="gpg_key_import_error_multiple_keys">Το αρχείο περιέχει πάνω από ένα κλειδί GPG. Κάντε εξαγωγή και εισαγωγή των κλειδιών ένα κάθε φορά.</string>
-    <string name="key_import_error_passphrase_required">Απαιτείται συνθηματική φράση για το ξεκλείδωμα αυτού του κλειδιού <xliff:g id="protocol" example="SSH">%1$s</xliff:g>.</string>
+    <string name="key_import_error_passphrase_required">Απαιτείται φράση πρόσβασης για το ξεκλείδωμα αυτού του κλειδιού <xliff:g id="protocol" example="SSH">%1$s</xliff:g>.</string>
     <string name="gpg_key_import_error_key_changed">Το κλειδί GPG άλλαξε ενώ η εισαγωγή ήταν σε εξέλιξη. Δοκιμάστε να το εισαγάγετε ξανά.</string>
     <string name="gpg_key_import_error_mismatched_key">Το κλειδί που εισήχθη δεν αντιστοιχεί στο κλειδί GPG αυτού του στοιχείου.</string>
     <string name="gpg_key_import_error_existing_malformed">Το κλειδί GPG που είναι αποθηκευμένο σε αυτό το στοιχείο δεν έχει έγκυρη μορφή και δεν μπορεί να συγχωνευτεί.</string>
     <string name="gpg_key_import_error_secret_conflict">Το εισαγόμενο υλικό ιδιωτικού κλειδιού έρχεται σε σύγκρουση με το ιδιωτικό κλειδί που είναι αποθηκευμένο σε αυτό το στοιχείο.</string>
     <string name="gpg_key_import_error_resource_limit">Το κλειδί GPG είναι υπερβολικά μεγάλο ή πολύπλοκο για εισαγωγή.</string>
     <string name="gpg_key_import_error_reconcile">Δεν ήταν δυνατή η ασφαλής συγχώνευση του κλειδιού GPG.</string>
-    <string name="key_import_passphrase_hint">Εισαγάγετε τη συνθηματική φράση του κλειδιού <xliff:g id="protocol" example="SSH">%1$s</xliff:g></string>
+    <string name="key_import_passphrase_hint">Εισαγάγετε τη φράση πρόσβασης του κλειδιού <xliff:g id="protocol" example="SSH">%1$s</xliff:g></string>
     <string name="gpg_key_import_passphrase_dialog_message">Αυτό το ιδιωτικό κλειδί <xliff:g id="format_label" example="OpenPGP">%1$s</xliff:g> είναι κρυπτογραφημένο. Το Keyguard θα το αποθηκεύσει χωρίς τη συνθηματική φράση του κλειδιού μετά την εισαγωγή.</string>
-    <string name="gpg_key_import_component_passphrases_title">Enter subkey passphrases</string>
-    <string name="gpg_key_import_component_passphrases_dialog_message">These parts of the key use a different passphrase than the one you entered.</string>
-    <string name="gpg_key_import_component_primary_key">Primary key <xliff:g id="key_id" example="1A2B3C4D">%1$s</xliff:g></string>
-    <string name="gpg_key_import_component_passphrase_invalid">Invalid passphrase</string>
+    <string name="gpg_key_import_component_passphrases_title">Εισαγάγετε τις φράσεις πρόσβασης των υποκλειδιών</string>
+    <string name="gpg_key_import_component_passphrases_dialog_message">Αυτά τα τμήματα του κλειδιού χρησιμοποιούν διαφορετική φράση πρόσβασης από αυτήν που εισαγάγατε.</string>
+    <string name="gpg_key_import_component_primary_key">Κύριο κλειδί <xliff:g id="key_id" example="1A2B3C4D">%1$s</xliff:g></string>
+    <string name="gpg_key_import_component_passphrase_invalid">Μη έγκυρη φράση πρόσβασης</string>
     <string name="gpg_key_expiry_title">Λήξη</string>
     <string name="gpg_key_expiry_never">Ποτέ</string>
     <string name="gpg_key_expiry_same_as_primary">Ίδια με του κύριου κλειδιού (<xliff:g id="expiry" example="Jan 1, 2030">%1$s</xliff:g>)</string>
@@ -786,7 +789,7 @@
     <string name="ssh_key_import_error_unsupported_format">Μη υποστηριζόμενη μορφή ιδιωτικού κλειδιού SSH.</string>
     <string name="ssh_key_import_error_unsupported_algorithm">Υποστηρίζονται μόνο κλειδιά SSH τύπου RSA, Ed25519 και ML-DSA-44 + Ed25519.</string>
     <string name="key_import_error_read">Δεν είναι δυνατή η ανάγνωση του επιλεγμένου αρχείου.</string>
-    <string name="key_import_passphrase_title">Συνθηματική φράση</string>
+    <string name="key_import_passphrase_title">Φράση πρόσβασης</string>
     <string name="ssh_key_import_passphrase_dialog_message">Αυτό το κλειδί <xliff:g id="format_label" example="OpenSSH">%1$s</xliff:g> είναι κρυπτογραφημένο.</string>
     <string name="ssh_certificate_import_success_title">Το πιστοποιητικό SSH εισήχθη</string>
     <!-- An OpenSSH certificate: a CA signature over an SSH public key -->
@@ -803,21 +806,21 @@
     <string name="ssh_certificate_problem_key_mismatch">Αυτό το πιστοποιητικό αφορά άλλο κλειδί.</string>
     <string name="ssh_certificate_problem_not_yet_valid">Αυτό το πιστοποιητικό ισχύει από <xliff:g id="date" example="Jan 1, 2027">%1$s</xliff:g>.</string>
     <string name="ssh_certificate_problem_expired">Αυτό το πιστοποιητικό έληξε στις <xliff:g id="date" example="Jan 1, 2026">%1$s</xliff:g>.</string>
-    <string name="ssh_bookmark">SSH bookmark</string>
-    <string name="ssh_bookmarks">SSH bookmarks</string>
-    <string name="ssh_bookmark_invalid">Not a valid SSH bookmark</string>
+    <string name="ssh_bookmark">Σελιδοδείκτης SSH</string>
+    <string name="ssh_bookmarks">Σελιδοδείκτες SSH</string>
+    <string name="ssh_bookmark_invalid">Μη έγκυρος σελιδοδείκτης SSH</string>
     <string name="ssh_bookmark_placeholder">ssh://user@host:port</string>
-    <string name="ssh_bookmark_copy_command">Copy SSH command</string>
-    <string name="ssh_bookmark_connect">Connect</string>
+    <string name="ssh_bookmark_copy_command">Αντιγραφή εντολής SSH</string>
+    <string name="ssh_bookmark_connect">Σύνδεση</string>
     <string name="selection_n_selected"><xliff:g id="size" example="15">%1$d</xliff:g> επιλεγμένα</string>
     <string name="selection_clear_action">Εκκαθάριση επιλογής</string>
-    <string name="selection_deselect_action">Deselect</string>
+    <string name="selection_deselect_action">Αποεπιλογή</string>
     <string name="selection_select_all_action">Επιλογή όλων</string>
     <string name="selection_actions_title">Ενέργειες για τα επιλεγμένα στοιχεία</string>
     <string name="copy">Αντιγραφή</string>
     <string name="copy_value">Αντιγραφή τιμής</string>
-    <string name="copy_all">Copy all</string>
-    <string name="copy_json">Copy JSON</string>
+    <string name="copy_all">Αντιγραφή όλων</string>
+    <string name="copy_json">Αντιγραφή JSON</string>
     <string name="copy_url">Αντιγραφή URL</string>
     <string name="copy_uri">Αντιγραφή URI</string>
     <string name="copy_send">Αντιγραφή αποστολής Send</string>
@@ -833,6 +836,7 @@
     <string name="copy_card_number">Αντιγραφή αριθμού κάρτας</string>
     <string name="copy_cardholder_name">Αντιγραφή ονόματος κατόχου κάρτας</string>
     <string name="copy_account_number">Αντιγραφή αριθμού λογαριασμού</string>
+    <!-- Match the local bank code label in bank_account_routing_number. -->
     <string name="copy_routing_number">Αντιγραφή κωδικού τράπεζας</string>
     <string name="copy_iban">Αντιγραφή IBAN</string>
     <string name="copy_expiration_year">Αντιγραφή έτους λήξης</string>
@@ -869,7 +873,7 @@
     <string name="autofill_unlock_keyguard">Ξεκλείδωμα του Keyguard</string>
     <string name="autofill_unlock_subtitle">Εισαγάγετε τον κύριο κωδικό πρόσβασής σας για να συμπληρώσετε τα επιλεγμένα στοιχεία σύνδεσης.</string>
     <!-- Shown in the iOS AutoFill extension when the key derivation of the vault needs more memory than iOS gives the extension -->
-    <string name="autofill_unlock_password_out_of_memory">AutoFill does not have enough memory to unlock with the master password. Unlock with Face ID or Touch ID, or open Keyguard.</string>
+    <string name="autofill_unlock_password_out_of_memory">AutoFill does not have enough memory to unlock with your app password. Unlock with Face ID or Touch ID, or open Keyguard.</string>
     <string name="autofill_open_keyguard">Άνοιγμα του Keyguard</string>
     <!--
         Shows up as an entry in the system credential picker when the app
@@ -1162,9 +1166,9 @@
     <string name="emailrelay_base_env_note">Καθορίστε τη βασική διεύθυνση URL της εγκατάστασης που φιλοξενείτε στον δικό σας διακομιστή.</string>
     <string name="emailrelay_addyio_recipient_id_label">Αναγνωριστικό παραλήπτη (προαιρετικό)</string>
     <string name="emailrelay_addyio_recipient_id_note">Αναγνωριστικό ενός επαληθευμένου παραλήπτη στο addy.io. Αφήστε το κενό για να χρησιμοποιηθεί ο προεπιλεγμένος παραλήπτης.</string>
-    <string name="emailrelay_stalwart_api_key_note">Use an API key with only the authenticate and sysMaskedEmailCreate permissions.</string>
-    <string name="emailrelay_stalwart_domain_label">Domain (optional)</string>
-    <string name="emailrelay_stalwart_domain_note">Choose a domain where you have an address. Leave blank to use your account domain.</string>
+    <string name="emailrelay_stalwart_api_key_note">Χρησιμοποιήστε κλειδί API μόνο με τις άδειες authenticate και sysMaskedEmailCreate.</string>
+    <string name="emailrelay_stalwart_domain_label">Τομέας (προαιρετικό)</string>
+    <string name="emailrelay_stalwart_domain_note">Επιλέξτε έναν τομέα στον οποίο έχετε διεύθυνση. Αφήστε το κενό για να χρησιμοποιηθεί ο τομέας του λογαριασμού σας.</string>
     <string name="emailrelay_add_action">Προσθήκη υπηρεσίας προώθησης email</string>
     <string name="emailrelay_edit_action">Επεξεργασία υπηρεσίας προώθησης email</string>
     <string name="emailrelay_documentation_title">Τεκμηρίωση</string>
@@ -1178,17 +1182,17 @@
     <string name="wordlist_add_wordlist_title">Προσθήκη λίστας λέξεων</string>
     <string name="wordlist_add_wordlist_via_file_title">Φόρτωση από αρχείο</string>
     <string name="wordlist_add_wordlist_via_url_title">Φόρτωση από URL</string>
-    <string name="wordlist_drop_file_here">Drop a file to add a wordlist</string>
+    <string name="wordlist_drop_file_here">Αποθέστε ένα αρχείο για να προσθέσετε μια λίστα λέξεων</string>
     <string name="wordlist_empty_label">Δεν υπάρχουν λίστες λέξεων</string>
     <string name="wordlist_word_search_placeholder">Αναζήτηση λέξεων</string>
     <string name="wordlist_rename_action">Μετονομασία λίστας λέξεων</string>
     <string name="wordlist_words_empty_label">Αυτή η λίστα λέξεων είναι κενή</string>
-    <string name="wordlist_word">Word</string>
-    <string name="wordlist_words">Words</string>
-    <string name="wordlist_add_words_title">Add words</string>
-    <string name="wordlist_add_words_description">One word per line. Lines that start with #, ;, - or / are skipped.</string>
-    <string name="wordlist_edit_word_title">Edit a word</string>
-    <string name="wordlist_delete_word_confirmation_title">Delete the word?</string>
+    <string name="wordlist_word">Λέξη</string>
+    <string name="wordlist_words">Λέξεις</string>
+    <string name="wordlist_add_words_title">Προσθήκη λέξεων</string>
+    <string name="wordlist_add_words_description">Μία λέξη ανά γραμμή. Οι γραμμές που ξεκινούν με #, ;, - ή / παραλείπονται.</string>
+    <string name="wordlist_edit_word_title">Επεξεργασία λέξης</string>
+    <string name="wordlist_delete_word_confirmation_title">Διαγραφή της λέξης;</string>
     <string name="urloverride_header_title">Παράκαμψη URL</string>
     <string name="urloverride_list_header_title">Παρακάμψεις URL</string>
     <string name="urloverride_list_section_title">Παρακάμψεις URL</string>
@@ -1206,10 +1210,10 @@
     <string name="urlblock_expose_title">Διάθεση δεδομένων στο πλαίσιο αυτόματης συμπλήρωσης πριν από το ξεκλείδωμα του θησαυροφυλακίου</string>
     <string name="urlblock_expose_text">Αν ενεργοποιηθεί, το στοιχείο αποθηκεύεται εκτός του θησαυροφυλακίου, επιτρέποντας την πλήρη απόκρυψη των προτάσεων αυτόματης συμπλήρωσης ακόμη και όταν το θησαυροφυλάκιο είναι κλειδωμένο</string>
     <!-- Blocked URIs: what a rule blocks -->
-    <string name="urlblock_scope_title">Block</string>
-    <string name="urlblock_scope_all">Autofill and saving</string>
+    <string name="urlblock_scope_title">Αποκλεισμός</string>
+    <string name="urlblock_scope_all">Αυτόματη συμπλήρωση και αποθήκευση</string>
     <!-- Blocked URIs: the rule keeps autofill and only stops offers to save logins -->
-    <string name="urlblock_scope_save">Saving only</string>
+    <string name="urlblock_scope_save">Μόνο αποθήκευση</string>
     <string name="urlrule_global_label">Καθολικός</string>
     <string name="urlrule_excluded_label">Εξαιρείται</string>
     <string name="privilegedapps_header_title">Εφαρμογές με προνόμια</string>
@@ -1226,7 +1230,7 @@
     <string name="setup_biometric_auth_confirm_title">Δημιουργία θησαυροφυλακίου</string>
     <string name="setup_button_send_crash_reports">Αποστολή αναφορών σφαλμάτων</string>
     <string name="setup_button_create_vault">Δημιουργία θησαυροφυλακίου</string>
-    <string name="setup_kdf_invalid_text">The advanced settings are not valid.</string>
+    <string name="setup_kdf_invalid_text">Οι ρυθμίσεις για προχωρημένους δεν είναι έγκυρες.</string>
     <string name="setup_action_erase_data_title">Διαγραφή δεδομένων εφαρμογής</string>
     <string name="setup_action_erase_data_text">Κλείσιμο της εφαρμογής και διαγραφή όλων των τοπικών δεδομένων της</string>
     <string name="setup_erase_vault_confirmation_text">Αυτή η ενέργεια διαγράφει οριστικά το τοπικό θησαυροφυλάκιο σε αυτή τη συσκευή. Δεν είναι δυνατή η αναίρεσή της.</string>
@@ -1247,7 +1251,7 @@
     <string name="masterkdf_summary_memory"><xliff:g id="memory" example="64">%1$s</xliff:g> MiB</string>
     <!-- The key derivation of a vault created by an older version of the app -->
     <string name="masterkdf_summary_pbkdf2_legacy">PBKDF2 (παλαιά μορφή)</string>
-    <string name="changekdf_changed_successfully">Key derivation changed</string>
+    <string name="changekdf_changed_successfully">Η παραγωγή κλειδιού άλλαξε</string>
     <string name="unlock_header_text">Το θησαυροφυλάκιο είναι κλειδωμένο. Εισαγάγετε τον κωδικό πρόσβασης της εφαρμογής για να συνεχίσετε.</string>
     <string name="unlock_button_unlock">Ξεκλείδωμα</string>
     <!-- A title of the system popup that asks a user to use his biometric to unlock a vault. -->
@@ -1285,6 +1289,86 @@
     <string name="syncstatus_action_review">Εξέταση</string>
     <string name="syncstatus_action_allow">Να επιτρέπεται</string>
     <string name="syncstatus_action_update">Ενημέρωση</string>
+    <string name="entry_icon_choose">Choose icon</string>
+    <string name="entry_icon_choose_image">Choose image…</string>
+    <string name="entry_icon_images">Custom icons</string>
+    <string name="entry_icon_image">Custom icon %1$d</string>
+    <string name="entry_icon_invalid_image">Choose a PNG, JPEG or WebP image up to 8 MiB and 16 megapixels.</string>
+    <string name="entry_icon_conflict">Rename the existing keyguard.icon.png field before choosing a custom image.</string>
+    <string name="entry_icon_automatic">Automatic</string>
+    <string name="entry_icon_category_accounts">Accounts &amp; security</string>
+    <string name="entry_icon_category_internet">Internet &amp; communication</string>
+    <string name="entry_icon_category_devices">Devices &amp; software</string>
+    <string name="entry_icon_category_files">Files &amp; documents</string>
+    <string name="entry_icon_category_other">Other</string>
+    <string name="entry_icon_world">World</string>
+    <string name="entry_icon_warning">Warning</string>
+    <string name="entry_icon_network_server">Server</string>
+    <string name="entry_icon_marked_directory">Marked folder</string>
+    <string name="entry_icon_user_communication">Communication</string>
+    <string name="entry_icon_parts">Blocks</string>
+    <string name="entry_icon_notepad">Notepad</string>
+    <string name="entry_icon_world_socket">Network</string>
+    <string name="entry_icon_identity">Identity</string>
+    <string name="entry_icon_paper_ready">Address book</string>
+    <string name="entry_icon_digicam">Camera</string>
+    <string name="entry_icon_ircommunication">Wireless</string>
+    <string name="entry_icon_multi_keys">Keys</string>
+    <string name="entry_icon_energy">Energy</string>
+    <string name="entry_icon_scanner">Scanner</string>
+    <string name="entry_icon_world_star">Bookmark</string>
+    <string name="entry_icon_cdrom">Optical disc</string>
+    <string name="entry_icon_monitor">Monitor</string>
+    <string name="entry_icon_email">Email</string>
+    <string name="entry_icon_configuration">Configuration</string>
+    <string name="entry_icon_clipboard_ready">Clipboard</string>
+    <string name="entry_icon_paper_new">New document</string>
+    <string name="entry_icon_screen">Desktop</string>
+    <string name="entry_icon_energy_careful">High voltage</string>
+    <string name="entry_icon_email_box">Mailbox</string>
+    <string name="entry_icon_disk">Disk</string>
+    <string name="entry_icon_drive">Drive</string>
+    <string name="entry_icon_paper_q">Question</string>
+    <string name="entry_icon_terminal_encrypted">Encrypted terminal</string>
+    <string name="entry_icon_console">Terminal</string>
+    <string name="entry_icon_printer">Printer</string>
+    <string name="entry_icon_program_icons">Apps</string>
+    <string name="entry_icon_run">Run</string>
+    <string name="entry_icon_settings">Settings</string>
+    <string name="entry_icon_world_computer">Computer</string>
+    <string name="entry_icon_archive">Archive</string>
+    <string name="entry_icon_home_banking">Bank</string>
+    <string name="entry_icon_drive_windows">Windows</string>
+    <string name="entry_icon_clock">Clock</string>
+    <string name="entry_icon_email_search">Search mail</string>
+    <string name="entry_icon_paper_flag">Flag</string>
+    <string name="entry_icon_memory">Memory</string>
+    <string name="entry_icon_trash_bin">Trash</string>
+    <string name="entry_icon_note">Note</string>
+    <string name="entry_icon_expired">Expired</string>
+    <string name="entry_icon_info">Information</string>
+    <string name="entry_icon_package">Package</string>
+    <string name="entry_icon_folder">Folder</string>
+    <string name="entry_icon_folder_open">Open folder</string>
+    <string name="entry_icon_folder_package">Compressed folder</string>
+    <string name="entry_icon_lock_open">Unlocked</string>
+    <string name="entry_icon_paper_locked">Locked</string>
+    <string name="entry_icon_checked">Checked</string>
+    <string name="entry_icon_pen">Pen</string>
+    <string name="entry_icon_thumbnail">Picture</string>
+    <string name="entry_icon_book">Book</string>
+    <string name="entry_icon_list">List</string>
+    <string name="entry_icon_user_key">Account</string>
+    <string name="entry_icon_tool">Tool</string>
+    <string name="entry_icon_home">Home</string>
+    <string name="entry_icon_star">Star</string>
+    <string name="entry_icon_tux">Linux</string>
+    <string name="entry_icon_feather">Feather</string>
+    <string name="entry_icon_apple">Apple</string>
+    <string name="entry_icon_wiki">Wiki</string>
+    <string name="entry_icon_money">Money</string>
+    <string name="entry_icon_certificate">Certificate</string>
+    <string name="entry_icon_black_berry">BlackBerry</string>
     <string name="additem_header_new_title">Νέο στοιχείο</string>
     <string name="additem_header_edit_title">Επεξεργασία στοιχείου</string>
     <string name="additem_header_merge_title">Συγχώνευση στοιχείων</string>
@@ -1338,7 +1422,7 @@
     <string name="addaccount_http_header_section">Κεφαλίδες HTTP</string>
     <string name="addaccount_http_header_type">Κεφαλίδα HTTP</string>
     <string name="addaccount_http_header_note">Μπορείτε να προσθέσετε προσαρμοσμένες κεφαλίδες HTTP που θα αποστέλλονται με κάθε αίτημα στον διακομιστή.</string>
-    <string name="addaccount_http_header_key_label">Κλειδί</string>
+    <string name="addaccount_http_header_key_label">Όνομα</string>
     <string name="addaccount_http_header_value_label">Τιμή</string>
     <string name="addaccount_http_header_add_more_button">Προσθήκη περισσότερων</string>
     <string name="addaccount_base_env_server_url_label">URL διακομιστή</string>
@@ -1464,9 +1548,9 @@
     <string name="password_strength_fair_label">Μέτριος</string>
     <string name="password_strength_weak_label">Αδύναμος</string>
     <!-- Shown next to a focused password field. -->
-    <string name="password_keyboard_hint_caps_lock">Caps Lock is on</string>
+    <string name="password_keyboard_hint_caps_lock">Το Caps Lock είναι ενεργό</string>
     <!-- Shown next to a focused password field, if the keyboard language is not English. -->
-    <string name="password_keyboard_hint_language">Keyboard language: <xliff:g id="language" example="RU">%1$s</xliff:g></string>
+    <string name="password_keyboard_hint_language">Γλώσσα πληκτρολογίου: <xliff:g id="language" example="RU">%1$s</xliff:g></string>
     <string name="passwords_very_strong_label">Πολύ ισχυροί κωδικοί πρόσβασης</string>
     <string name="passwords_strong_label">Ισχυροί κωδικοί πρόσβασης</string>
     <string name="passwords_good_label">Καλοί κωδικοί πρόσβασης</string>
@@ -1773,20 +1857,23 @@
     <string name="generator_gpg_key_email_title">Email</string>
     <string name="generator_gpg_key_modern_note">Δημιουργεί ένα κλειδί OpenPGP με κλειδιά υπογραφής/πιστοποίησης Ed25519 και ένα υποκλειδί κρυπτογράφησης X25519.</string>
     <string name="generator_gpg_key_rsa_note">Δημιουργεί ένα κλειδί OpenPGP με κλειδί πιστοποίησης RSA και ξεχωριστά υποκλειδιά RSA για υπογραφή και κρυπτογράφηση.</string>
-    <string name="generator_gpg_key_rfc9980_note">Creates a v6 OpenPGP key with <xliff:g id="signing_algorithm" example="ML-DSA-65+Ed25519">%1$s</xliff:g> signing/certification keys and an <xliff:g id="encryption_algorithm" example="ML-KEM-768+X25519">%2$s</xliff:g> encryption subkey (RFC 9980). Stays secure unless both the post-quantum and the classical algorithm are broken. GnuPG can't use it yet, and the GPG agent doesn't offer it.</string>
+    <string name="generator_gpg_key_rfc9980_note">Δημιουργεί κλειδί OpenPGP v6 με κλειδιά υπογραφής/πιστοποίησης <xliff:g id="signing_algorithm" example="ML-DSA-65+Ed25519">%1$s</xliff:g> και υποκλειδί κρυπτογράφησης <xliff:g id="encryption_algorithm" example="ML-KEM-768+X25519">%2$s</xliff:g> (RFC 9980). Παραμένει ασφαλές εκτός αν παραβιαστούν και ο μετακβαντικός και ο κλασικός αλγόριθμος. Το GnuPG δεν μπορεί να το χρησιμοποιήσει ακόμη και ο πράκτορας GPG δεν το προσφέρει.</string>
     <string name="gpg_key_version_title">Έκδοση πιστοποιητικού</string>
     <string name="gpg_key_version_v4_note">Συμβατό με το GnuPG και παλαιότερα προγράμματα-πελάτες OpenPGP.</string>
     <string name="gpg_key_version_v6_note">Χρησιμοποιεί το RFC 9580. Απαιτεί πρόγραμμα-πελάτη που υποστηρίζει πιστοποιητικά v6.</string>
     <string name="generator_gpg_key_modern_text">Σύγχρονη δομή κλειδιού OpenPGP</string>
-    <string name="generator_gpg_key_post_quantum_text">Post-quantum, needs a client that supports RFC 9980</string>
+    <string name="generator_gpg_key_post_quantum_text">Μετακβαντικό, απαιτεί πρόγραμμα-πελάτη που υποστηρίζει το RFC 9980</string>
     <string name="generator_key_length_title">Μήκος</string>
+    <string name="generator_key_curve_title">Curve</string>
     <string name="generator_key_length_item"><xliff:g id="length" example="1024">%1$s</xliff:g> bit</string>
     <string name="generator_key_rsa_note">Όλα τα προγράμματα πελάτη SSH υποστηρίζουν αυτόν τον αλγόριθμο. Για το RSA συνιστάται μέγεθος κλειδιού τουλάχιστον 2048 bit, ενώ τα 4096 bit είναι καλύτερη επιλογή. Είναι αρκετά πιθανό ο αλγόριθμος RSA να μπορεί να παραβιαστεί στην πράξη στο προβλέψιμο μέλλον.</string>
     <string name="generator_key_rsa_text">Συμβατό με όλους τους διακομιστές SSH</string>
     <string name="generator_key_ed25519_note">Αυτό είναι το ταχύτερο και πιο σύγχρονο πρότυπο. Δεν υποστηρίζεται ακόμη από όλα τα προγράμματα πελάτη SSH.</string>
     <string name="generator_key_ed25519_text">Γρήγορο και το πιο σύγχρονο πρότυπο</string>
-    <string name="generator_key_mldsa44_ed25519_note">Combines post-quantum ML-DSA-44 with Ed25519. A signature stays secure unless both algorithms are broken. Both the client and the server must support it; OpenSSH needs version 10.6 or later.</string>
-    <string name="generator_key_mldsa44_ed25519_text">Post-quantum, needs OpenSSH 10.6 or later on both ends</string>
+    <string name="generator_key_mldsa44_ed25519_note">Συνδυάζει τον μετακβαντικό ML-DSA-44 με τον Ed25519. Μια υπογραφή παραμένει ασφαλής εκτός αν παραβιαστούν και οι δύο αλγόριθμοι. Πρέπει να το υποστηρίζουν και ο πελάτης και ο διακομιστής. Το OpenSSH απαιτεί έκδοση 10.6 ή νεότερη.</string>
+    <string name="generator_key_mldsa44_ed25519_text">Μετακβαντικό, απαιτεί OpenSSH 10.6 ή νεότερο και στα δύο άκρα</string>
+    <string name="generator_key_ecdsa_note">Signs with a NIST elliptic curve. OpenSSH has supported it since 2011, and FIPS-mode systems accept it. A larger curve is stronger but slower; P-384 suits most uses.</string>
+    <string name="generator_key_ecdsa_text">NIST curves, works on FIPS-mode systems</string>
     <string name="generator_create_item_with_password_title">Δημιουργία νέας καταχώρισης σύνδεσης με τον κωδικό πρόσβασης</string>
     <string name="generator_create_item_with_username_title">Δημιουργία νέας καταχώρισης σύνδεσης με το όνομα χρήστη</string>
     <string name="generator_create_item_with_ssh_key_title">Δημιουργία νέου στοιχείου κλειδιού SSH</string>
@@ -1838,8 +1925,8 @@
     <string name="watchtower_item_unsecure_websites_text">Αλλάξτε τις διευθύνσεις URL που χρησιμοποιούν το πρωτόκολλο HTTP ώστε να χρησιμοποιούν HTTPS, καθώς το τελευταίο χρησιμοποιεί την πιο προηγμένη διαθέσιμη κρυπτογράφηση.</string>
     <string name="watchtower_item_inactive_2fa_title">Ανενεργός έλεγχος ταυτότητας δύο παραγόντων</string>
     <string name="watchtower_item_inactive_2fa_text">Ιστότοποι που υποστηρίζουν έλεγχο ταυτότητας δύο παραγόντων, αλλά δεν τον έχετε ρυθμίσει ακόμη.</string>
-    <string name="watchtower_item_unusable_2fa_title">Unusable two-factor authentication</string>
-    <string name="watchtower_item_unusable_2fa_text">Items with a one-time password that Keyguard can't generate codes from.</string>
+    <string name="watchtower_item_unusable_2fa_title">Μη χρησιμοποιήσιμος έλεγχος ταυτότητας δύο παραγόντων</string>
+    <string name="watchtower_item_unusable_2fa_text">Στοιχεία με κωδικό μίας χρήσης από τον οποίο το Keyguard δεν μπορεί να δημιουργήσει κωδικούς.</string>
     <string name="watchtower_item_inactive_passkey_title">Διαθέσιμα κλειδιά πρόσβασης</string>
     <string name="watchtower_item_inactive_passkey_text">Ιστότοποι που υποστηρίζουν κλειδιά πρόσβασης, αλλά δεν έχετε ρυθμίσει ακόμη κάποιο. Είναι πιο απλά και ασφαλή στη χρήση από έναν κωδικό πρόσβασης.</string>
     <string name="watchtower_item_incomplete_items_title">Ελλιπή στοιχεία</string>
@@ -1859,10 +1946,10 @@
     <string name="watchtower_item_compromised_accounts_title">Λογαριασμοί σε παραβιάσεις δεδομένων</string>
     <string name="watchtower_item_compromised_accounts_text">Ελέγξτε για παραβιάσεις δεδομένων με βάση ένα όνομα χρήστη ή μια διεύθυνση email.</string>
     <string name="watchtower_notification_new_alerts_title">Νέες ειδοποιήσεις του Παρατηρητηρίου</string>
-    <string name="update_available_title">Update available</string>
+    <string name="update_available_title">Διαθέσιμη ενημέρωση</string>
     <!-- Describes a new release of the app: the text of the notification and of the "Update available" item at the top of Settings. The placeholder is the version, e.g. 3.8.2. -->
     <string name="update_available_version_text">Keyguard %1$s</string>
-    <string name="notification_app_update_channel_name">App updates</string>
+    <string name="notification_app_update_channel_name">Ενημερώσεις εφαρμογής</string>
     <string name="watchtower_alerts_header_title">Νέες προειδοποιήσεις του Παρατηρητηρίου</string>
     <string name="watchtower_alerts_new_title">Νέες προειδοποιήσεις</string>
     <string name="watchtower_alerts_empty_title">Δεν υπάρχουν νέες προειδοποιήσεις</string>
@@ -1879,12 +1966,12 @@
     <string name="exportaccount_header_title">Εξαγωγή στοιχείων</string>
     <string name="exportaccount_password_label">Κωδικός πρόσβασης συμπιεσμένου αρχείου</string>
     <string name="exportaccount_format_note">Εξαγωγή θησαυροφυλακίου ως κρυπτογραφημένου συμπιεσμένου αρχείου ZIP.</string>
-    <string name="exportaccount_bitwarden_compatibility">Bitwarden compatibility</string>
-    <string name="exportaccount_bitwarden_compatibility_note">Improves compatibility with Bitwarden imports. Some data may be changed or lost in the export.</string>
+    <string name="exportaccount_bitwarden_compatibility">Συμβατότητα με Bitwarden</string>
+    <string name="exportaccount_bitwarden_compatibility_note">Βελτιώνει τη συμβατότητα με τις εισαγωγές Bitwarden. Ορισμένα δεδομένα μπορεί να αλλάξουν ή να χαθούν κατά την εξαγωγή.</string>
     <string name="exportaccount_format_title">Μορφή</string>
     <string name="exportaccount_format_zip">Συμπιεσμένο αρχείο ZIP</string>
-    <string name="exportaccount_format_zip_age">ZIP archive + age</string>
-    <string name="exportaccount_format_zip_age_note">Export vault as a ZIP archive encrypted with age. Import it into Keyguard, or decrypt it with age and extract the ZIP.</string>
+    <string name="exportaccount_format_zip_age">Αρχείο ZIP + age</string>
+    <string name="exportaccount_format_zip_age_note">Εξαγωγή του θησαυροφυλακίου ως αρχείου ZIP κρυπτογραφημένου με age. Εισαγάγετέ το στο Keyguard ή αποκρυπτογραφήστε το με age και αποσυμπιέστε το ZIP.</string>
     <string name="exportaccount_format_kdbx">Βάση δεδομένων KeePass (KDBX)</string>
     <string name="exportaccount_kdbx_password_label">Κωδικός πρόσβασης βάσης δεδομένων</string>
     <string name="exportaccount_format_kdbx_note">Εξαγωγή θησαυροφυλακίου ως βάσης δεδομένων KeePass. Οι φάκελοι μετατρέπονται σε ομάδες. Οι οργανισμοί και οι συλλογές δεν εξάγονται.</string>
@@ -1919,8 +2006,8 @@
     <string name="credential_exchange_export_credential_note">Σημείωση</string>
     <string name="credential_exchange_export_credential_fields">Προσαρμοσμένα πεδία</string>
     <string name="credential_exchange_export_credential_ssh_key">Κλειδί SSH</string>
-    <string name="credential_exchange_export_credential_gpg_key">GPG key</string>
-    <string name="credential_exchange_export_credential_environment">Environment</string>
+    <string name="credential_exchange_export_credential_gpg_key">Κλειδί GPG</string>
+    <string name="credential_exchange_export_credential_environment">Περιβάλλον</string>
     <string name="credential_exchange_export_export_button">Μεταφορά</string>
     <string name="credential_exchange_export_error_unknown">Παρουσιάστηκε πρόβλημα κατά την προετοιμασία των στοιχείων.</string>
     <string name="credential_exchange_import_review_all_items_section">Όλα τα στοιχεία</string>
@@ -1940,7 +2027,7 @@
     <string name="credential_exchange_import_error_unknown">Παρουσιάστηκε σφάλμα κατά την εισαγωγή των στοιχείων.</string>
     <string name="import_error_save">Η εισαγωγή των διαπιστευτηρίων απέτυχε.</string>
     <string name="import_success_title">Η εισαγωγή ολοκληρώθηκε</string>
-    <string name="untitled">Untitled</string>
+    <string name="untitled">Χωρίς τίτλο</string>
     <string name="import_header_text">Μεταφέρετε στοιχεία από άλλον διαχειριστή κωδικών πρόσβασης. Δεν αποθηκεύεται τίποτα μέχρι να ελέγξετε τα στοιχεία και να επιβεβαιώσετε την εισαγωγή.</string>
     <string name="import_source_device_section">Άλλη εφαρμογή σε αυτή τη συσκευή</string>
     <string name="import_source_credential_exchange_title">Ανταλλαγή διαπιστευτηρίων</string>
@@ -1960,14 +2047,14 @@
     <string name="import_source_backup_section">Αντίγραφο ασφαλείας Keyguard</string>
     <string name="import_key_file_password_text">Η βάση δεδομένων <xliff:g id="format" example="KeePass">%1$s</xliff:g> είναι κλειδωμένη. Εισαγάγετε τον κωδικό πρόσβασής της, επιλέξτε το αρχείο κλειδιού της ή και τα δύο.</string>
     <string name="import_error_wrong_password_or_key_file">Λάθος κωδικός πρόσβασης ή αρχείο κλειδιού</string>
-    <string name="import_backup_password_text">The backup is encrypted. Enter the backup password.</string>
-    <string name="import_backup_snapshots_text">Choose the snapshot to import.</string>
-    <string name="import_backup_empty_label">The snapshot has no items that can be imported.</string>
-    <string name="import_backup_error_not_found">This location has no Keyguard backup.</string>
-    <string name="import_backup_error_access_denied">The location rejected the credentials or denied access.</string>
-    <string name="import_backup_error_unreachable">The location couldn't be reached.</string>
-    <string name="import_backup_error_unreadable">The backup couldn't be read. It may be damaged, or made by a newer version of Keyguard.</string>
-    <string name="import_backup_error_empty">The backup has no snapshots.</string>
+    <string name="import_backup_password_text">Το αντίγραφο ασφαλείας είναι κρυπτογραφημένο. Εισαγάγετε τον κωδικό πρόσβασης αντιγράφων ασφαλείας.</string>
+    <string name="import_backup_snapshots_text">Επιλέξτε το στιγμιότυπο που θα εισαχθεί.</string>
+    <string name="import_backup_empty_label">Το στιγμιότυπο δεν περιέχει στοιχεία που μπορούν να εισαχθούν.</string>
+    <string name="import_backup_error_not_found">Σε αυτήν την τοποθεσία δεν υπάρχει αντίγραφο ασφαλείας του Keyguard.</string>
+    <string name="import_backup_error_access_denied">Η τοποθεσία απέρριψε τα διαπιστευτήρια ή αρνήθηκε την πρόσβαση.</string>
+    <string name="import_backup_error_unreachable">Δεν ήταν δυνατή η σύνδεση με την τοποθεσία.</string>
+    <string name="import_backup_error_unreadable">Δεν ήταν δυνατή η ανάγνωση του αντιγράφου ασφαλείας. Ίσως είναι κατεστραμμένο ή δημιουργήθηκε από νεότερη έκδοση του Keyguard.</string>
+    <string name="import_backup_error_empty">Το αντίγραφο ασφαλείας δεν περιέχει στιγμιότυπα.</string>
     <string name="import_source_authenticator_section">Εφαρμογή ελέγχου ταυτότητας</string>
     <string name="import_source_google_authenticator_text">Σαρώστε τους κωδικούς QR μιας εξαγωγής.</string>
     <string name="otp_migration_header_text">Στο <xliff:g id="app" example="Google Authenticator">%1$s</xliff:g>, εξαγάγετε τους λογαριασμούς σας και σαρώστε κάθε κωδικό QR που εμφανίζει. Τίποτα δεν αποθηκεύεται μέχρι να κάνετε εισαγωγή.</string>
@@ -2017,12 +2104,12 @@
     <string name="settingssearch_backup_location_keywords">προορισμός φάκελος διακομιστής WebDAV S3 κάδος</string>
     <string name="settingssearch_backup_password_keywords">κρυπτογράφηση κωδικός πρόσβασης ρυθμισμένος</string>
     <string name="settingssearch_build_ref_keywords">αναθεώρηση commit πηγαίος κώδικας δόμηση αναφορά</string>
-    <string name="settingssearch_app_update_level_keywords">update release new version notification</string>
-    <string name="settingssearch_app_update_delay_keywords">update release new version delay</string>
+    <string name="settingssearch_app_update_level_keywords">ενημέρωση κυκλοφορία έκδοση νέα ειδοποίηση</string>
+    <string name="settingssearch_app_update_delay_keywords">ενημέρωση κυκλοφορία έκδοση νέα καθυστέρηση</string>
     <string name="settingssearch_license_keywords">άδεια χρήσης δικαίωμα χρήσης διακριτικό</string>
     <string name="settingssearch_search_placeholder">Αναζήτηση ρυθμίσεων</string>
     <string name="settings_appearance_header_title">Εμφάνιση</string>
-    <string name="settings_behavior_header_title">Behavior</string>
+    <string name="settings_behavior_header_title">Συμπεριφορά</string>
     <string name="settings_autofill_header_title">Αυτόματη συμπλήρωση</string>
     <string name="settings_dev_header_title">Ανάπτυξη</string>
     <string name="settings_experimental_header_title">Πειραματικές λειτουργίες</string>
@@ -2098,7 +2185,7 @@
     <string name="backup_step_with_progress"><xliff:g id="step" example="Backing up attachments">%1$s</xliff:g> - <xliff:g id="progress" example="3 MB / 10 MB">%2$s</xliff:g></string>
     <string name="backup_step_preparing">Προετοιμασία αντιγράφου ασφαλείας</string>
     <string name="backup_step_opening_repository">Άνοιγμα αποθετηρίου αντιγράφων ασφαλείας</string>
-    <string name="backup_step_upgrading_encryption">Upgrading encryption</string>
+    <string name="backup_step_upgrading_encryption">Αναβάθμιση κρυπτογράφησης</string>
     <string name="backup_step_exporting_vault">Εξαγωγή δεδομένων θησαυροφυλακίου</string>
     <string name="backup_step_scanning_attachments">Σάρωση συνημμένων</string>
     <string name="backup_step_backing_up_attachments">Δημιουργία αντιγράφων ασφαλείας συνημμένων</string>
@@ -2192,10 +2279,10 @@
     <string name="pref_item_app_build_ref_title">Αναφορά δόμησης εφαρμογής</string>
     <string name="pref_item_app_changelog_title">Ιστορικό αλλαγών εφαρμογής</string>
     <string name="pref_item_app_update_level_title">Ειδοποίηση για ενημερώσεις</string>
-    <string name="app_update_level_off">Off</string>
-    <string name="app_update_level_major">Major releases</string>
-    <string name="app_update_level_minor">Major and minor releases</string>
-    <string name="app_update_level_all">All releases</string>
+    <string name="app_update_level_off">Απενεργοποιημένο</string>
+    <string name="app_update_level_major">Κύριες εκδόσεις</string>
+    <string name="app_update_level_minor">Κύριες και δευτερεύουσες εκδόσεις</string>
+    <string name="app_update_level_all">Όλες οι εκδόσεις</string>
     <!-- A title of the setting: how long a new release must be public before the app tells the user about it. -->
     <string name="pref_item_app_update_delay_title">Αναμονή μετά από κυκλοφορία</string>
     <string name="pref_item_app_update_delay_immediately_text">Άμεσα</string>
@@ -2320,7 +2407,7 @@
     <string name="pref_item_network_proxy_host_label">Κεντρικός υπολογιστής</string>
     <string name="pref_item_network_proxy_port_label">Θύρα</string>
     <!-- The page of a two-factor method can not use the network proxy, for example a SOCKS5 proxy with a password. -->
-    <string name="network_proxy_webview_unsupported">This page can't load through the network proxy. Change the proxy in Settings &gt; Other, or use another method.</string>
+    <string name="network_proxy_webview_unsupported">Αυτή η σελίδα δεν μπορεί να φορτωθεί μέσω του διακομιστή μεσολάβησης δικτύου. Αλλάξτε τον διακομιστή μεσολάβησης στις Ρυθμίσεις &gt; Άλλα ή χρησιμοποιήστε άλλη μέθοδο.</string>
     <string name="pref_item_autotype_speed_title">Ταχύτητα αυτόματης πληκτρολόγησης</string>
     <string name="pref_item_autotype_speed_fast">Γρήγορη</string>
     <string name="pref_item_autotype_speed_normal">Κανονική</string>
@@ -2374,7 +2461,7 @@
     <string name="pref_item_agent_filters_summary_active">Τα φίλτρα είναι ενεργά</string>
     <string name="pref_item_agent_history_title">Καταγραφή αιτημάτων</string>
     <string name="pref_item_generator_history_retention_title">Διαγραφή ιστορικού γεννήτριας μετά από</string>
-    <string name="settingssearch_history_retention_keywords">retention cleanup</string>
+    <string name="settingssearch_history_retention_keywords">διατήρηση εκκαθάριση</string>
     <string name="pref_item_agent_history_retention_title">Διαγραφή αρχείων καταγραφής αιτημάτων μετά από</string>
     <string name="pref_item_agent_history_retention_note">Ισχύει για τα αρχεία καταγραφής αιτημάτων του πράκτορα SSH, του πράκτορα GPG και της γραμμής εντολών.</string>
     <string name="pref_item_ssh_agent_enable_title">Ενεργοποίηση πράκτορα SSH</string>
@@ -2594,8 +2681,8 @@
     <string name="datasafety_local_settings_note">Οι ρυθμίσεις χρήστη κρυπτογραφούνται με κλειδί μοναδικό για τη συσκευή.</string>
     <string name="datasafety_local_settings_no_app_encryption_note">Οι ρυθμίσεις χρήστη αποθηκεύονται τοπικά χωρίς κρυπτογράφηση σε επίπεδο εφαρμογής.</string>
     <string name="datasafety_local_vault_section">Θησαυροφυλάκιο</string>
-    <string name="datasafety_local_encryption_algorithm_intro_v2">The Vault is encrypted with a random Key. The App password protects that Key:</string>
-    <string name="datasafety_local_encryption_algorithm_outro_v2">The Salt and the Key, encrypted with the Key-encryption key, are then stored locally on a device. Unlocking derives the Key-encryption key again to decrypt the Key.</string>
+    <string name="datasafety_local_encryption_algorithm_intro_v2">Το θησαυροφυλάκιο κρυπτογραφείται με ένα τυχαίο κλειδί. Ο κωδικός πρόσβασης εφαρμογής προστατεύει αυτό το κλειδί:</string>
+    <string name="datasafety_local_encryption_algorithm_outro_v2">Το κρυπτογραφικό αλάτι και το κλειδί, κρυπτογραφημένο με το κλειδί κρυπτογράφησης κλειδιού, αποθηκεύονται στη συνέχεια τοπικά σε μια συσκευή. Κατά το ξεκλείδωμα, το κλειδί κρυπτογράφησης κλειδιού παράγεται ξανά για να αποκρυπτογραφηθεί το κλειδί.</string>
     <string name="datasafety_local_unlocking_vault">Το ξεκλείδωμα ενός θησαυροφυλακίου σημαίνει ότι το σωστό κλειδί αποθηκεύεται στη μνήμη RAM της συσκευής, επιτρέποντας την ανάγνωση και την τροποποίηση του κρυπτογραφημένου θησαυροφυλακίου.</string>
     <string name="datasafety_local_stored_on_device_text">Τα τοπικά δεδομένα περιλαμβάνουν τις λήψεις, τις ρυθμίσεις χρήστη και το θησαυροφυλάκιο που αποθηκεύονται σε αυτήν τη συσκευή.</string>
     <string name="datasafety_local_kdf_versions_note">Η παραγωγή κλειδιών (KDF) χρησιμοποιεί τον Argon2id στην έκδοση 1 και τον PBKDF2 στην παλαιότερη έκδοση 0.</string>
@@ -2732,10 +2819,10 @@
     <string name="gpg_tools_operation_decrypt_text">Αποκρυπτογραφήστε κείμενο ή αρχεία με αποθηκευμένα ιδιωτικά κλειδιά</string>
     <string name="gpg_tools_operation_sign_text">Υπογράψτε κείμενο ή αρχεία με ένα αποθηκευμένο ιδιωτικό κλειδί</string>
     <string name="gpg_tools_operation_verify_text">Επαληθεύστε ενσωματωμένες ή αποσπασμένες υπογραφές</string>
-    <string name="gpg_tools_drop_file_to_encrypt">Drop a file to encrypt it</string>
-    <string name="gpg_tools_drop_file_to_decrypt">Drop a file to decrypt it</string>
-    <string name="gpg_tools_drop_file_to_sign">Drop a file to sign it</string>
-    <string name="gpg_tools_drop_file_to_verify">Drop a file to verify it</string>
+    <string name="gpg_tools_drop_file_to_encrypt">Αποθέστε ένα αρχείο για κρυπτογράφηση</string>
+    <string name="gpg_tools_drop_file_to_decrypt">Αποθέστε ένα αρχείο για αποκρυπτογράφηση</string>
+    <string name="gpg_tools_drop_file_to_sign">Αποθέστε ένα αρχείο για υπογραφή</string>
+    <string name="gpg_tools_drop_file_to_verify">Αποθέστε ένα αρχείο για επαλήθευση υπογραφής</string>
     <string name="gpg_tools_mode_cleartext">Απλό κείμενο</string>
     <string name="gpg_tools_mode_inline">Ενσωματωμένη</string>
     <string name="gpg_tools_mode_detached">Αποσπασμένη</string>
@@ -3155,10 +3242,10 @@
     <string name="text_diff_removed_line">Γραμμή που αφαιρέθηκε</string>
     <string name="text_diff_original_line">Αρχική γραμμή <xliff:g id="number" example="12">%1$d</xliff:g></string>
     <string name="text_diff_new_line">Νέα γραμμή <xliff:g id="number" example="12">%1$d</xliff:g></string>
-    <string name="attachment_drag_preparing">Preparing file. Keep holding to drag.</string>
-    <string name="attachment_drag_hint">Drag attachment to another app</string>
-    <string name="attachment_drag_error">Could not prepare the attachment for dragging</string>
-    <string name="drag_out_error">Could not start dragging</string>
+    <string name="attachment_drag_preparing">Προετοιμασία αρχείου. Συνεχίστε να το κρατάτε πατημένο για να το σύρετε.</string>
+    <string name="attachment_drag_hint">Σύρετε το συνημμένο σε άλλη εφαρμογή</string>
+    <string name="attachment_drag_error">Δεν ήταν δυνατή η προετοιμασία του συνημμένου για σύρσιμο</string>
+    <string name="drag_out_error">Δεν ήταν δυνατή η έναρξη του σύρσιμου</string>
     <string name="client_certificate">Πιστοποιητικό προγράμματος-πελάτη</string>
     <string name="client_certificate_not_configured">Δεν έχει ρυθμιστεί</string>
     <string name="client_certificate_add">Προσθήκη πιστοποιητικού</string>
@@ -3444,6 +3531,7 @@
     <string name="browser_extension_suggestions_shown">Εμφανίστηκαν προτάσεις του Keyguard. Πατήστε το πλήκτρο Κάτω βέλος για περιήγηση.</string>
     <string name="browser_extension_menu_available">Η αυτόματη συμπλήρωση του Keyguard είναι διαθέσιμη. Πατήστε το πλήκτρο Κάτω βέλος για να ανοίξετε το μενού.</string>
     <string name="browser_extension_menu_fill_totp">Συμπλήρωση κωδικού μίας χρήσης</string>
+    <string name="browser_extension_menu_no_totp">No matching one-time passwords</string>
     <!-- Browser extension: the popup button and the inline menu row that open the app's window with a new login for the page -->
     <string name="browser_extension_new_login">Νέα στοιχεία σύνδεσης</string>
     <!-- Browser extension: marks the login filled last on the tab, listed first on the next step of a sign-in -->
@@ -3458,9 +3546,13 @@
     <!-- Browser extension options: the menu that the extension shows next to login and payment fields -->
     <string name="browser_extension_options_inline_menu_title">Εμφάνιση του εικονιδίου Keyguard στα πεδία φορμών</string>
     <string name="browser_extension_options_auto_menu_title">Εμφάνιση προτάσεων αυτόματης συμπλήρωσης όταν ένα πεδίο φόρμας είναι ενεργό</string>
+    <string name="browser_extension_options_filter_menu_title">Filter suggestions as you type</string>
     <!-- Browser extension options: a sign-in that asks for the username on one page and for the password on the next -->
     <string name="browser_extension_options_password_step_title">Συμπλήρωση του βήματος κωδικού πρόσβασης</string>
     <string name="browser_extension_options_password_step_text">Αφού συμπληρώσετε ένα όνομα χρήστη σε ξεχωριστή σελίδα, συμπληρώνει τον κωδικό πρόσβασης στην επόμενη.</string>
+    <!-- Browser extension options: a sign-in that asks for an authenticator app code after the password -->
+    <string name="browser_extension_options_totp_step_title">Fill the one-time password step</string>
+    <string name="browser_extension_options_totp_step_text">Fills the authenticator code after your password. Some sites sign you in as soon as the code is filled.</string>
     <string name="browser_extension_options_submit_title">Σύνδεση μετά τη συμπλήρωση</string>
     <!-- Browser extension options: the save bar after a form submit; "data" because it will save more than logins -->
     <string name="browser_extension_options_save_title">Προσφορά αποθήκευσης δεδομένων</string>
@@ -3567,7 +3659,7 @@
     <string name="browser_extension_approval_totp_message">Το <xliff:g id="who" example="Work laptop">%1$s</xliff:g> θέλει έναν κωδικό μίας χρήσης για το <xliff:g id="site" example="https://example.com">%2$s</xliff:g>:</string>
     <string name="browser_extension_approval_remember_note">Το Keyguard θυμάται αυτήν την έγκριση για αυτό το στοιχείο και τον ιστότοπο: <xliff:g id="duration" example="1 hour">%1$s</xliff:g>.</string>
     <string name="browser_extension_approval_always_ask_note">Το Keyguard ρωτά κάθε φορά.</string>
-    <string name="browser_extension_approval_reprompt_note">This item asks for your master password every time.</string>
+    <string name="browser_extension_approval_reprompt_note">This item requires you to verify your identity every time.</string>
     <string name="browser_extension_approval_top_site_note">Ο ιστότοπος είναι ενσωματωμένος σε σελίδα του <xliff:g id="site" example="https://example.net">%1$s</xliff:g>.</string>
     <!-- Browser extension: the page that asks, when its host isn't the site that the prompt names -->
     <string name="browser_extension_approval_origin_note">Το αίτημα προέρχεται από το <xliff:g id="origin" example="https://login.example.com">%1$s</xliff:g>.</string>
@@ -3652,8 +3744,8 @@
     <string name="secret_scan_passphrase_message">Το <xliff:g id="path" example="~/.ssh/id_ed25519">%1$s</xliff:g> είναι κρυπτογραφημένο. Πατήστε Ακύρωση για να παραλείψετε αυτό το κλειδί.</string>
     <string name="secret_scan_passphrase_wrong_message">Λάθος φράση πρόσβασης για το <xliff:g id="path" example="~/.ssh/id_ed25519">%1$s</xliff:g>. Πατήστε Ακύρωση για να παραλείψετε αυτό το κλειδί.</string>
     <string name="auth_request_title">Αίτημα πρόσβασης</string>
-    <string name="auth_requests_title">Pending access requests</string>
-    <string name="auth_requests_empty_label">No pending requests</string>
+    <string name="auth_requests_title">Εκκρεμή αιτήματα πρόσβασης</string>
+    <string name="auth_requests_empty_label">Δεν υπάρχουν εκκρεμή αιτήματα</string>
     <string name="auth_request_device">Συσκευή</string>
     <string name="auth_request_ip_address">Διεύθυνση IP</string>
     <string name="auth_request_requested">Ζητήθηκε</string>

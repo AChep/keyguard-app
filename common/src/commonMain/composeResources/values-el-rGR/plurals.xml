@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <plurals name="account_storage_visible_files_plural">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> visible file</item>
-        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> visible files</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> ορατό αρχείο</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> ορατά αρχεία</item>
     </plurals>
     <plurals name="storage_files_plural">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> file</item>
-        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> files</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> αρχείο</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> αρχεία</item>
     </plurals>
     <plurals name="emailleak_breach_accounts_count_plural">
         <item quantity="one"><xliff:g id="number" example="1">%1$s</xliff:g> λογαριασμός</item>
@@ -77,20 +77,24 @@
         <item quantity="other"><xliff:g id="number">%1$d</xliff:g> κλειδιά GPG</item>
     </plurals>
     <plurals name="skipped_unsupported_environments_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> unsupported environment</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> unsupported environments</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> μη υποστηριζόμενο περιβάλλον</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> μη υποστηριζόμενα περιβάλλοντα</item>
     </plurals>
     <plurals name="skipped_attachments_note">
         <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> συνημμένο</item>
         <item quantity="other"><xliff:g id="number">%1$d</xliff:g> συνημμένα</item>
+    </plurals>
+    <plurals name="skipped_item_icons_note">
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> item icon</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> item icons</item>
     </plurals>
     <plurals name="skipped_password_history_note">
         <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> αποθηκευμένος προηγούμενος κωδικός πρόσβασης</item>
         <item quantity="other"><xliff:g id="number">%1$d</xliff:g> αποθηκευμένοι προηγούμενοι κωδικοί πρόσβασης</item>
     </plurals>
     <plurals name="skipped_environment_variable_references_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> item reference in an environment</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> item references in environments</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> αναφορά σε στοιχείο σε περιβάλλον</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> αναφορές σε στοιχεία σε περιβάλλοντα</item>
     </plurals>
     <plurals name="skipped_environment_references_note">
         <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> περιβάλλον με μη μεταφέρσιμες αναφορές σε στοιχεία</item>
@@ -105,20 +109,20 @@
         <item quantity="other"><xliff:g id="number">%1$d</xliff:g> στοιχεία</item>
     </plurals>
     <plurals name="skipped_undecryptable_entries_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> entry no key in your vault can decrypt</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> entries no key in your vault can decrypt</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> καταχώριση που κανένα κλειδί του θησαυροφυλακίου σας δεν μπορεί να αποκρυπτογραφήσει</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> καταχωρίσεις που κανένα κλειδί του θησαυροφυλακίου σας δεν μπορεί να αποκρυπτογραφήσει</item>
     </plurals>
     <plurals name="skipped_items_note">
         <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> στοιχείο</item>
         <item quantity="other"><xliff:g id="number">%1$d</xliff:g> στοιχεία</item>
     </plurals>
     <plurals name="skipped_import_files_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> unrecognized export file</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> unrecognized export files</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> μη αναγνωρισμένο αρχείο εξαγωγής</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> μη αναγνωρισμένα αρχεία εξαγωγής</item>
     </plurals>
     <plurals name="skipped_malformed_csv_records_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> malformed CSV record. The import may be incomplete.</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> malformed CSV records. The import may be incomplete.</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> εγγραφή CSV με εσφαλμένη μορφή. Η εισαγωγή μπορεί να είναι ελλιπής.</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> εγγραφές CSV με εσφαλμένη μορφή. Η εισαγωγή μπορεί να είναι ελλιπής.</item>
     </plurals>
     <plurals name="skipped_accounts_note">
         <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> λογαριασμός</item>
@@ -129,56 +133,56 @@
         <item quantity="other">Τα ληφθέντα δεδομένα περιέχουν <xliff:g id="number">%1$d</xliff:g> λογαριασμούς. Όλα τα στοιχεία τους εισάγονται σε αυτόν τον λογαριασμό.</item>
     </plurals>
     <plurals name="import_review_folders_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> folder</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> folders</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> φάκελος</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> φάκελοι</item>
     </plurals>
     <plurals name="import_review_logins_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> login</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> logins</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> στοιχείο σύνδεσης</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> στοιχεία σύνδεσης</item>
     </plurals>
     <plurals name="import_review_passkeys_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> passkey</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> passkeys</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> κλειδί πρόσβασης</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> κλειδιά πρόσβασης</item>
     </plurals>
     <plurals name="import_review_otp_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> one-time password</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> one-time passwords</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> κωδικός μίας χρήσης</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> κωδικοί μίας χρήσης</item>
     </plurals>
     <plurals name="import_review_cards_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> card</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> cards</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> κάρτα</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> κάρτες</item>
     </plurals>
     <plurals name="import_review_identities_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> identity</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> identities</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> ταυτότητα</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> ταυτότητες</item>
     </plurals>
     <plurals name="import_review_bank_accounts_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> bank account</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> bank accounts</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> τραπεζικός λογαριασμός</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> τραπεζικοί λογαριασμοί</item>
     </plurals>
     <plurals name="import_review_drivers_licenses_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> driver's license</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> driver's licenses</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> άδεια οδήγησης</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> άδειες οδήγησης</item>
     </plurals>
     <plurals name="import_review_passports_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> passport</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> passports</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> διαβατήριο</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> διαβατήρια</item>
     </plurals>
     <plurals name="import_review_notes_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> note</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> notes</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> σημείωση</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> σημειώσεις</item>
     </plurals>
     <plurals name="import_review_ssh_keys_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> SSH key</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> SSH keys</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> κλειδί SSH</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> κλειδιά SSH</item>
     </plurals>
     <plurals name="import_review_gpg_keys_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> GPG key</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> GPG keys</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> κλειδί GPG</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> κλειδιά GPG</item>
     </plurals>
     <plurals name="import_review_environments_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> environment</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> environments</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> περιβάλλον</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> περιβάλλοντα</item>
     </plurals>
     <plurals name="skipped_unsupported_credentials_note">
         <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> μη υποστηριζόμενο διαπιστευτήριο</item>
@@ -209,12 +213,12 @@
         <item quantity="other">Ζητήθηκε email επαλήθευσης για <xliff:g id="number">%1$s</xliff:g> διευθύνσεις</item>
     </plurals>
     <plurals name="import_backup_snapshot_items">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> item</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> items</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> στοιχείο</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> στοιχεία</item>
     </plurals>
     <plurals name="import_backup_snapshot_attachments">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> attachment</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> attachments</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> συνημμένο</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> συνημμένα</item>
     </plurals>
     <!-- Automatic backups -->
     <plurals name="pref_item_automatic_backups_retention_keep_snapshot_count">
@@ -295,8 +299,8 @@
         <item quantity="other"><xliff:g id="count" example="4">%1$d</xliff:g> λωρίδες</item>
     </plurals>
     <plurals name="changepassword_authority_not_resealed_plural">
-        <item quantity="one">This device can no longer add, remove or unlink linked devices.</item>
-        <item quantity="other">This device can no longer add, remove or unlink linked devices in <xliff:g id="count" example="2">%1$d</xliff:g> groups.</item>
+        <item quantity="one">Αυτή η συσκευή δεν μπορεί πλέον να προσθέτει συνδεδεμένες συσκευές, να τις αφαιρεί ή να καταργεί τη σύνδεσή τους.</item>
+        <item quantity="other">Αυτή η συσκευή δεν μπορεί πλέον να προσθέτει συνδεδεμένες συσκευές, να τις αφαιρεί ή να καταργεί τη σύνδεσή τους σε <xliff:g id="count" example="2">%1$d</xliff:g> ομάδες.</item>
     </plurals>
     <plurals name="browser_extension_logins_truncated_plural">
         <item quantity="one">Εμφάνιση του πρώτου <xliff:g id="count" example="1">%1$d</xliff:g> στοιχείου σύνδεσης. Ανοίξτε το Keyguard για να δείτε τα υπόλοιπα.</item>

@@ -9,7 +9,7 @@
     <!-- On click brings Keyguard app to the front -->
     <string name="show_keyguard">Visa Keyguard</string>
     <!-- On click closes the Keyguard app -->
-    <string name="quit_keyguard">Quit Keyguard</string>
+    <string name="quit_keyguard">Avsluta Keyguard</string>
     <string name="loading">Läser in…</string>
     <string name="select">Välj</string>
     <string name="open_action">Öppna</string>
@@ -22,7 +22,7 @@
     <string name="server">Server</string>
     <string name="confirm">Bekräfta</string>
     <!-- Returns to the previous step -->
-    <string name="back">Back</string>
+    <string name="back">Tillbaka</string>
     <string name="change">Ändra</string>
     <string name="website">Webbplats</string>
     <string name="phone">Telefon</string>
@@ -72,10 +72,10 @@
     <string name="file_status_downloading_failed">Nedladdningen misslyckades</string>
     <string name="file_status_download_failed_auto_resuming">Nedladdningen misslyckades, återupptas automatiskt</string>
     <string name="file_status_downloaded">Nedladdad</string>
-    <string name="file_status_available_offline">Available offline</string>
-    <string name="file_status_saving_offline">Saving for offline use</string>
-    <string name="file_status_saving_offline_failed">Couldn't save for offline use</string>
-    <string name="file_status_waiting_for_unmetered_network">Waiting for an unmetered network</string>
+    <string name="file_status_available_offline">Tillgänglig offline</string>
+    <string name="file_status_saving_offline">Sparar för offlineanvändning</string>
+    <string name="file_status_saving_offline_failed">Det gick inte att spara för offlineanvändning</string>
+    <string name="file_status_waiting_for_unmetered_network">Väntar på nätverk utan datagräns</string>
     <string name="email">E-post</string>
     <string name="email_verified">Verifierad</string>
     <string name="email_not_verified">Ej verifierad</string>
@@ -120,7 +120,7 @@
     <string name="bank_account_name_on_account">Kontoinnehavarens namn</string>
     <string name="bank_account_type">Kontotyp</string>
     <string name="bank_account_number">Kontonummer</string>
-    <!-- The number that identifies a bank, such as the ABA routing number in the US -->
+    <!-- Use the local domestic bank code, such as sort code in the UK. Branch number has a separate field. -->
     <string name="bank_account_routing_number">Clearingnummer</string>
     <string name="bank_account_branch_number">Kontorsnummer</string>
     <!-- Personal identification number of a bank account -->
@@ -131,7 +131,7 @@
     <string name="bank_account_iban">IBAN</string>
     <!-- The phone number to contact the bank -->
     <string name="bank_account_phone">Bankens telefonnummer</string>
-    <!-- A type of a bank account -->
+    <!-- Use the local term for an everyday payment account, such as current account in the UK. -->
     <string name="bank_account_type_checking">Transaktionskonto</string>
     <!-- A type of a bank account -->
     <string name="bank_account_type_savings">Sparkonto</string>
@@ -177,9 +177,10 @@
     <string name="visible">Synlig</string>
     <!-- Shows up instead of a value if a value is an empty text -->
     <string name="empty_value">Tomt</string>
-    <!-- Social Security Number -->
+    <!-- Personal ID number. Use the local name, such as BSN in the Netherlands or CPR-nummer in Denmark. -->
     <string name="ssn">PNR</string>
     <string name="city">Ort</string>
+    <!-- Use the local address term for a state, province, county or region. -->
     <string name="state">Län</string>
     <string name="info">Info</string>
     <string name="info_dialog_empty_text">Ingen ytterligare information</string>
@@ -209,9 +210,9 @@
     <string name="item_incomplete_title">Ofullständiga uppgifter</string>
     <string name="item_incomplete_text">Det här objektet saknar viktig information.</string>
     <string name="item_content_missing_text">Servern skickade objektet utan innehåll. Keyguard behåller den kopia som finns.</string>
-    <string name="item_totp_unsupported_title">Unsupported one-time password</string>
-    <string name="item_totp_unsupported_text">Keyguard can't generate codes from this one-time password. The value is kept as is.</string>
-    <string name="item_totp_unsupported_badge">Unsupported</string>
+    <string name="item_totp_unsupported_title">Engångslösenord som inte stöds</string>
+    <string name="item_totp_unsupported_text">Keyguard kan inte generera koder från det här engångslösenordet. Värdet behålls som det är.</string>
+    <string name="item_totp_unsupported_badge">Stöds inte</string>
     <string name="item">Objekt</string>
     <string name="items">Objekt</string>
     <string name="items_n"><xliff:g id="size" example="15">%1$s</xliff:g> objekt</string>
@@ -283,8 +284,8 @@
     <string name="select_linked_type">Välj en typ</string>
     <string name="select_file">Välj en fil</string>
     <string name="additem_attachments_drop_here">Släpp en fil här för att lägga till den som bilaga</string>
-    <string name="file_drop_single_file_only">Drop one file at a time</string>
-    <string name="file_drop_here">Drop a file here</string>
+    <string name="file_drop_single_file_only">Släpp en fil i taget</string>
+    <string name="file_drop_here">Släpp en fil här</string>
     <string name="addsend_drop_file_to_replace">Släpp en fil för att ersätta den valda filen</string>
     <string name="autofill">Autofyll</string>
     <string name="autofill_and_save_uri">Autofyll och spara information om appen eller webbplatsen</string>
@@ -314,7 +315,7 @@
     <string name="passkey_discoverable">Upptäckbar</string>
     <string name="passkey_user_username">Användarnamn</string>
     <string name="passkey_user_display_name">Visningsnamn</string>
-    <string name="passkey_unknown_username">Unknown username</string>
+    <string name="passkey_unknown_username">Okänt användarnamn</string>
     <string name="ignored_alerts">Ignorerade varningar</string>
     <string name="api_key">API-nyckel</string>
     <string name="api_token">API-token</string>
@@ -322,7 +323,7 @@
     <string name="destination_email">Mottagarens e-postadress</string>
     <string name="domain">Domän</string>
     <string name="add_to_home_screen">Lägg till på startskärmen</string>
-    <string name="favorite">Favorite</string>
+    <string name="favorite">Favorit</string>
     <string name="edit">Redigera</string>
     <string name="delete">Radera</string>
     <string name="remove">Ta bort</string>
@@ -340,7 +341,7 @@
     <string name="passkey_available">Nyckel tillgänglig</string>
     <string name="passkey_credential_load_failed_title">Det gick inte att läsa in nyckeln</string>
     <string name="passkey_credential_id_label">Autentiseringsuppgiftens ID</string>
-    <string name="passkey_approval_sign_in_message">Sign in to <xliff:g id="site" example="example.com">%1$s</xliff:g> with a passkey:</string>
+    <string name="passkey_approval_sign_in_message">Logga in på <xliff:g id="site" example="example.com">%1$s</xliff:g> med en inloggningsnyckel:</string>
     <string name="twofa_available">Tvåfaktorsautentisering tillgänglig</string>
     <string name="custom">Anpassade</string>
     <string name="grant_permission">Ge behörighet</string>
@@ -374,7 +375,7 @@
     <string name="encryption_hash">Hashvärde</string>
     <string name="encryption_salt">Salt</string>
     <!-- A key that encrypts another key, such as the key of the vault -->
-    <string name="encryption_key_encryption_key">Key-encryption key</string>
+    <string name="encryption_key_encryption_key">Nyckelkrypteringsnyckel</string>
     <string name="encryption_algorithm_256bit_aes">256-bitars AES</string>
     <string name="encryption_random_bits_data"><xliff:g id="length" example="64">%1$d</xliff:g> bitar slumpmässiga data</string>
     <string name="none">Ingen</string>
@@ -408,20 +409,20 @@
     <string name="filter_auth_reprompt_items">Krav på ny autentisering</string>
     <string name="filter_pending_items">Väntande</string>
     <string name="filter_failed_items">Misslyckade</string>
-    <string name="storage_title">Storage</string>
-    <string name="account_storage_personal">Personal files</string>
-    <string name="account_storage_unique">Unique files</string>
-    <string name="account_storage_kdbx">KDBX file</string>
-    <string name="account_storage_at_sync">Size at last sync</string>
-    <string name="account_storage_organization">Organization files</string>
-    <string name="account_storage_sends">File Sends</string>
-    <string name="account_storage_largest">Largest files</string>
-    <string name="account_storage_unknown_size">Size unknown</string>
-    <string name="account_storage_minimum">At least <xliff:g id="size" example="10 MB">%1$s</xliff:g></string>
+    <string name="storage_title">Lagring</string>
+    <string name="account_storage_personal">Personliga filer</string>
+    <string name="account_storage_unique">Unika filer</string>
+    <string name="account_storage_kdbx">KDBX-fil</string>
+    <string name="account_storage_at_sync">Storlek vid senaste synkronisering</string>
+    <string name="account_storage_organization">Organisationsfiler</string>
+    <string name="account_storage_sends">Filer i Sends</string>
+    <string name="account_storage_largest">Största filer</string>
+    <string name="account_storage_unknown_size">Okänd storlek</string>
+    <string name="account_storage_minimum">Minst <xliff:g id="size" example="10 MB">%1$s</xliff:g></string>
     <string name="account_storage_detail"><xliff:g id="first" example="Attachments">%1$s</xliff:g> · <xliff:g id="second" example="20">%2$s</xliff:g></string>
-    <string name="account_premium_organization">Through an organization</string>
-    <string name="account_premium_personal">Personal subscription</string>
-    <string name="account_created_date">Created on <xliff:g id="date" example="1 January 1970">%1$s</xliff:g></string>
+    <string name="account_premium_organization">Via en organisation</string>
+    <string name="account_premium_personal">Personlig prenumeration</string>
+    <string name="account_created_date">Skapad den <xliff:g id="date" example="1 January 1970">%1$s</xliff:g></string>
     <string name="bitwarden_premium">Bitwarden Premium</string>
     <string name="bitwarden_premium_required">Kräver Bitwarden premium</string>
     <string name="bitwarden_unofficial_server">Inofficiell Bitwarden-server</string>
@@ -525,7 +526,7 @@
     <string name="ciphers_action_change_passwords_title">Ändra lösenord</string>
     <string name="ciphers_action_view_password_history_title">Visa lösenordshistorik</string>
     <string name="ciphers_action_view_ssh_agent_history_title">Visa SSH-agentens historik</string>
-    <string name="ciphers_action_view_request_log_title">View request log</string>
+    <string name="ciphers_action_view_request_log_title">Visa förfrågningslogg</string>
     <string name="ciphers_action_upload_gpg_public_key_title">Ladda upp offentlig GPG-nyckel</string>
     <string name="ciphers_action_upload_gpg_public_key_confirmation_title">Ladda upp offentlig nyckel till nyckelservern?</string>
     <string name="ciphers_action_upload_gpg_public_key_confirmation_text">Keyguard skickar det här objektets ASCII-armerade offentliga GPG-nyckel till din konfigurerade nyckelserver. Den offentliga nyckeln kan innehålla fingeravtryck, användar-ID:n såsom namn och e-postadresser, undernycklar, datum och återkallelsestatus. Nyckelservern kan lagra och vidaredistribuera dessa offentliga data. Denna uppladdning begär inga verifierings-e-postmeddelanden.</string>
@@ -578,10 +579,10 @@
     <string name="file_action_open_in_file_manager_title">Öppna i en filhanterare</string>
     <string name="file_action_delete_local_title">Radera lokal fil</string>
     <string name="file_action_delete_local_many_title">Radera lokala filer</string>
-    <string name="file_action_make_available_offline_title">Make available offline</string>
-    <string name="file_action_remove_offline_copy_title">Remove offline copy</string>
+    <string name="file_action_make_available_offline_title">Gör tillgänglig offline</string>
+    <string name="file_action_remove_offline_copy_title">Ta bort offlinekopia</string>
     <string name="file_action_view_cipher_title">Visa överordnat objekt</string>
-    <string name="file_action_reveal_title">Visa i filhanteraren</string>
+    <string name="file_action_reveal_title">Visa</string>
     <string name="attachment_preview_error_unsupported_file">Den här filtypen kan inte förhandsvisas.</string>
     <string name="attachment_preview_error_unsupported_platform">Förhandsvisning av bilagor stöds inte på den här plattformen.</string>
     <string name="attachment_preview_error_size_limit">Den här bilagan överskrider storleksgränsen på <xliff:g id="size_limit" example="8.0 MiB">%1$s</xliff:g> för förhandsvisning.</string>
@@ -683,12 +684,14 @@
     <string name="field_linked_to_identity_address2"><xliff:g id="name" example="usernameField">%1$s</xliff:g> är länkat till adressrad (2)</string>
     <string name="field_linked_to_identity_address3"><xliff:g id="name" example="usernameField">%1$s</xliff:g> är länkat till adressrad (3)</string>
     <string name="field_linked_to_identity_city"><xliff:g id="name" example="usernameField">%1$s</xliff:g> är länkat till orten</string>
+    <!-- Match the local address label in state. -->
     <string name="field_linked_to_identity_state"><xliff:g id="name" example="usernameField">%1$s</xliff:g> är länkat till länet</string>
     <string name="field_linked_to_identity_postalcode"><xliff:g id="name" example="usernameField">%1$s</xliff:g> är länkat till postnumret</string>
     <string name="field_linked_to_identity_country"><xliff:g id="name" example="usernameField">%1$s</xliff:g> är länkat till landet</string>
     <string name="field_linked_to_identity_company"><xliff:g id="name" example="usernameField">%1$s</xliff:g> är länkat till företaget</string>
     <string name="field_linked_to_identity_email"><xliff:g id="name" example="usernameField">%1$s</xliff:g> är länkat till e-postadressen</string>
     <string name="field_linked_to_identity_phone"><xliff:g id="name" example="usernameField">%1$s</xliff:g> är länkat till telefonnumret</string>
+    <!-- Match the local personal ID label in ssn. -->
     <string name="field_linked_to_identity_ssn"><xliff:g id="name" example="usernameField">%1$s</xliff:g> är länkat till personnumret</string>
     <string name="field_linked_to_identity_username"><xliff:g id="name" example="usernameField">%1$s</xliff:g> är länkat till användarnamnet</string>
     <string name="field_linked_to_identity_passportnumber"><xliff:g id="name" example="usernameField">%1$s</xliff:g> är länkat till passnumret</string>
@@ -729,10 +732,10 @@
     <string name="gpg_key_import_error_reconcile">Det gick inte att slå samman GPG-nyckeln på ett säkert sätt.</string>
     <string name="key_import_passphrase_hint">Ange lösenfrasen till <xliff:g id="protocol" example="SSH">%1$s</xliff:g>-nyckeln</string>
     <string name="gpg_key_import_passphrase_dialog_message">Den här privata <xliff:g id="format_label" example="OpenPGP">%1$s</xliff:g>-nyckeln är krypterad. Keyguard lagrar den utan nyckelns lösenfras efter importen.</string>
-    <string name="gpg_key_import_component_passphrases_title">Enter subkey passphrases</string>
-    <string name="gpg_key_import_component_passphrases_dialog_message">These parts of the key use a different passphrase than the one you entered.</string>
-    <string name="gpg_key_import_component_primary_key">Primary key <xliff:g id="key_id" example="1A2B3C4D">%1$s</xliff:g></string>
-    <string name="gpg_key_import_component_passphrase_invalid">Invalid passphrase</string>
+    <string name="gpg_key_import_component_passphrases_title">Ange lösenfraser för undernycklar</string>
+    <string name="gpg_key_import_component_passphrases_dialog_message">Dessa delar av nyckeln använder en annan lösenfras än den du angav.</string>
+    <string name="gpg_key_import_component_primary_key">Primärnyckel <xliff:g id="key_id" example="1A2B3C4D">%1$s</xliff:g></string>
+    <string name="gpg_key_import_component_passphrase_invalid">Ogiltig lösenfras</string>
     <string name="gpg_key_expiry_title">Utgångsdatum</string>
     <string name="gpg_key_expiry_never">Aldrig</string>
     <string name="gpg_key_expiry_same_as_primary">Samma som primärnyckeln (<xliff:g id="expiry" example="Jan 1, 2030">%1$s</xliff:g>)</string>
@@ -792,7 +795,7 @@
     <!-- An OpenSSH certificate: a CA signature over an SSH public key -->
     <string name="ssh_certificate">Certifikat</string>
     <string name="ssh_certificate_note">Innehållet i nyckelns <xliff:g id="suffix" example="-cert.pub">%1$s</xliff:g>-fil, signerat av din certifikatutfärdare.</string>
-    <string name="ssh_certificate_principals">Identiteter</string>
+    <string name="ssh_certificate_principals">Principaler</string>
     <!-- The serial number of an SSH certificate -->
     <string name="ssh_certificate_serial">Serienummer</string>
     <string name="ssh_certificate_authority">Certifikatutfärdare</string>
@@ -803,21 +806,21 @@
     <string name="ssh_certificate_problem_key_mismatch">Det här certifikatet gäller för en annan nyckel.</string>
     <string name="ssh_certificate_problem_not_yet_valid">Det här certifikatet gäller från <xliff:g id="date" example="Jan 1, 2027">%1$s</xliff:g>.</string>
     <string name="ssh_certificate_problem_expired">Det här certifikatet gick ut den <xliff:g id="date" example="Jan 1, 2026">%1$s</xliff:g>.</string>
-    <string name="ssh_bookmark">SSH bookmark</string>
-    <string name="ssh_bookmarks">SSH bookmarks</string>
-    <string name="ssh_bookmark_invalid">Not a valid SSH bookmark</string>
+    <string name="ssh_bookmark">SSH-bokmärke</string>
+    <string name="ssh_bookmarks">SSH-bokmärken</string>
+    <string name="ssh_bookmark_invalid">Inte ett giltigt SSH-bokmärke</string>
     <string name="ssh_bookmark_placeholder">ssh://user@host:port</string>
-    <string name="ssh_bookmark_copy_command">Copy SSH command</string>
-    <string name="ssh_bookmark_connect">Connect</string>
+    <string name="ssh_bookmark_copy_command">Kopiera SSH-kommando</string>
+    <string name="ssh_bookmark_connect">Anslut</string>
     <string name="selection_n_selected">Markerade: <xliff:g id="size" example="15">%1$d</xliff:g></string>
     <string name="selection_clear_action">Avmarkera alla</string>
-    <string name="selection_deselect_action">Deselect</string>
+    <string name="selection_deselect_action">Avmarkera</string>
     <string name="selection_select_all_action">Markera alla</string>
     <string name="selection_actions_title">Åtgärder för markering</string>
     <string name="copy">Kopiera</string>
     <string name="copy_value">Kopiera värde</string>
-    <string name="copy_all">Copy all</string>
-    <string name="copy_json">Copy JSON</string>
+    <string name="copy_all">Kopiera alla</string>
+    <string name="copy_json">Kopiera JSON</string>
     <string name="copy_url">Kopiera URL</string>
     <string name="copy_uri">Kopiera URI</string>
     <string name="copy_send">Kopiera Send</string>
@@ -833,6 +836,7 @@
     <string name="copy_card_number">Kopiera kortnummer</string>
     <string name="copy_cardholder_name">Kopiera kortinnehavarens namn</string>
     <string name="copy_account_number">Kopiera kontonummer</string>
+    <!-- Match the local bank code label in bank_account_routing_number. -->
     <string name="copy_routing_number">Kopiera clearingnummer</string>
     <string name="copy_iban">Kopiera IBAN</string>
     <string name="copy_expiration_year">Kopiera utgångsår</string>
@@ -869,7 +873,7 @@
     <string name="autofill_unlock_keyguard">Lås upp Keyguard</string>
     <string name="autofill_unlock_subtitle">Ange ditt huvudlösenord för att fylla i den valda inloggningen.</string>
     <!-- Shown in the iOS AutoFill extension when the key derivation of the vault needs more memory than iOS gives the extension -->
-    <string name="autofill_unlock_password_out_of_memory">AutoFill does not have enough memory to unlock with the master password. Unlock with Face ID or Touch ID, or open Keyguard.</string>
+    <string name="autofill_unlock_password_out_of_memory">AutoFill does not have enough memory to unlock with your app password. Unlock with Face ID or Touch ID, or open Keyguard.</string>
     <string name="autofill_open_keyguard">Öppna Keyguard</string>
     <!--
         Shows up as an entry in the system credential picker when the app
@@ -1162,9 +1166,9 @@
     <string name="emailrelay_base_env_note">Ange bas-URL:en för din egen installation.</string>
     <string name="emailrelay_addyio_recipient_id_label">Mottagar-ID (valfritt)</string>
     <string name="emailrelay_addyio_recipient_id_note">ID för en verifierad mottagare på addy.io. Lämna tomt för att använda standardmottagaren.</string>
-    <string name="emailrelay_stalwart_api_key_note">Use an API key with only the authenticate and sysMaskedEmailCreate permissions.</string>
-    <string name="emailrelay_stalwart_domain_label">Domain (optional)</string>
-    <string name="emailrelay_stalwart_domain_note">Choose a domain where you have an address. Leave blank to use your account domain.</string>
+    <string name="emailrelay_stalwart_api_key_note">Använd en API-nyckel som bara har behörigheterna authenticate och sysMaskedEmailCreate.</string>
+    <string name="emailrelay_stalwart_domain_label">Domän (valfritt)</string>
+    <string name="emailrelay_stalwart_domain_note">Välj en domän där du har en adress. Lämna tomt för att använda kontots domän.</string>
     <string name="emailrelay_add_action">Lägg till e-postvidarebefordrare</string>
     <string name="emailrelay_edit_action">Redigera e-postvidarebefordrare</string>
     <string name="emailrelay_documentation_title">Dokumentation</string>
@@ -1178,17 +1182,17 @@
     <string name="wordlist_add_wordlist_title">Lägg till en ordlista</string>
     <string name="wordlist_add_wordlist_via_file_title">Läs in från en fil</string>
     <string name="wordlist_add_wordlist_via_url_title">Läs in från en URL</string>
-    <string name="wordlist_drop_file_here">Drop a file to add a wordlist</string>
+    <string name="wordlist_drop_file_here">Släpp en fil för att lägga till en ordlista</string>
     <string name="wordlist_empty_label">Inga ordlistor</string>
     <string name="wordlist_word_search_placeholder">Sök efter ord</string>
     <string name="wordlist_rename_action">Byt namn på ordlista</string>
     <string name="wordlist_words_empty_label">Den här ordlistan är tom</string>
-    <string name="wordlist_word">Word</string>
-    <string name="wordlist_words">Words</string>
-    <string name="wordlist_add_words_title">Add words</string>
-    <string name="wordlist_add_words_description">One word per line. Lines that start with #, ;, - or / are skipped.</string>
-    <string name="wordlist_edit_word_title">Edit a word</string>
-    <string name="wordlist_delete_word_confirmation_title">Delete the word?</string>
+    <string name="wordlist_word">Ord</string>
+    <string name="wordlist_words">Ord</string>
+    <string name="wordlist_add_words_title">Lägg till ord</string>
+    <string name="wordlist_add_words_description">Ett ord per rad. Rader som börjar med #, ;, - eller /, hoppas över.</string>
+    <string name="wordlist_edit_word_title">Redigera ett ord</string>
+    <string name="wordlist_delete_word_confirmation_title">Ta bort ordet?</string>
     <string name="urloverride_header_title">URL-åsidosättning</string>
     <string name="urloverride_list_header_title">URL-åsidosättningar</string>
     <string name="urloverride_list_section_title">URL-åsidosättningar</string>
@@ -1206,10 +1210,10 @@
     <string name="urlblock_expose_title">Gör data tillgängliga för autofyllningsramverket innan valvet låses upp</string>
     <string name="urlblock_expose_text">När detta är aktiverat lagras objektet utanför valvet, så att autofyllningsförslagen kan döljas helt även när valvet är låst</string>
     <!-- Blocked URIs: what a rule blocks -->
-    <string name="urlblock_scope_title">Block</string>
-    <string name="urlblock_scope_all">Autofill and saving</string>
+    <string name="urlblock_scope_title">Blockering</string>
+    <string name="urlblock_scope_all">Autofyll och sparande</string>
     <!-- Blocked URIs: the rule keeps autofill and only stops offers to save logins -->
-    <string name="urlblock_scope_save">Saving only</string>
+    <string name="urlblock_scope_save">Bara sparande</string>
     <string name="urlrule_global_label">Global</string>
     <string name="urlrule_excluded_label">Undantagen</string>
     <string name="privilegedapps_header_title">Privilegierade appar</string>
@@ -1226,7 +1230,7 @@
     <string name="setup_biometric_auth_confirm_title">Skapa ett valv</string>
     <string name="setup_button_send_crash_reports">Skicka kraschrapporter</string>
     <string name="setup_button_create_vault">Skapa ett valv</string>
-    <string name="setup_kdf_invalid_text">The advanced settings are not valid.</string>
+    <string name="setup_kdf_invalid_text">De avancerade inställningarna är inte giltiga.</string>
     <string name="setup_action_erase_data_title">Radera appdata</string>
     <string name="setup_action_erase_data_text">Stäng appen och radera alla lokala appdata</string>
     <string name="setup_erase_vault_confirmation_text">Det här raderar det lokala valvet på den här enheten permanent. Det går inte att ångra.</string>
@@ -1247,7 +1251,7 @@
     <string name="masterkdf_summary_memory"><xliff:g id="memory" example="64">%1$s</xliff:g> MiB</string>
     <!-- The key derivation of a vault created by an older version of the app -->
     <string name="masterkdf_summary_pbkdf2_legacy">PBKDF2 (äldre)</string>
-    <string name="changekdf_changed_successfully">Key derivation changed</string>
+    <string name="changekdf_changed_successfully">Nyckelhärledning ändrad</string>
     <string name="unlock_header_text">Valvet är låst. Ange ditt applösenord för att fortsätta.</string>
     <string name="unlock_button_unlock">Lås upp</string>
     <!-- A title of the system popup that asks a user to use his biometric to unlock a vault. -->
@@ -1285,6 +1289,86 @@
     <string name="syncstatus_action_review">Granska</string>
     <string name="syncstatus_action_allow">Tillåt</string>
     <string name="syncstatus_action_update">Uppdatera</string>
+    <string name="entry_icon_choose">Choose icon</string>
+    <string name="entry_icon_choose_image">Choose image…</string>
+    <string name="entry_icon_images">Custom icons</string>
+    <string name="entry_icon_image">Custom icon %1$d</string>
+    <string name="entry_icon_invalid_image">Choose a PNG, JPEG or WebP image up to 8 MiB and 16 megapixels.</string>
+    <string name="entry_icon_conflict">Rename the existing keyguard.icon.png field before choosing a custom image.</string>
+    <string name="entry_icon_automatic">Automatic</string>
+    <string name="entry_icon_category_accounts">Accounts &amp; security</string>
+    <string name="entry_icon_category_internet">Internet &amp; communication</string>
+    <string name="entry_icon_category_devices">Devices &amp; software</string>
+    <string name="entry_icon_category_files">Files &amp; documents</string>
+    <string name="entry_icon_category_other">Other</string>
+    <string name="entry_icon_world">World</string>
+    <string name="entry_icon_warning">Warning</string>
+    <string name="entry_icon_network_server">Server</string>
+    <string name="entry_icon_marked_directory">Marked folder</string>
+    <string name="entry_icon_user_communication">Communication</string>
+    <string name="entry_icon_parts">Blocks</string>
+    <string name="entry_icon_notepad">Notepad</string>
+    <string name="entry_icon_world_socket">Network</string>
+    <string name="entry_icon_identity">Identity</string>
+    <string name="entry_icon_paper_ready">Address book</string>
+    <string name="entry_icon_digicam">Camera</string>
+    <string name="entry_icon_ircommunication">Wireless</string>
+    <string name="entry_icon_multi_keys">Keys</string>
+    <string name="entry_icon_energy">Energy</string>
+    <string name="entry_icon_scanner">Scanner</string>
+    <string name="entry_icon_world_star">Bookmark</string>
+    <string name="entry_icon_cdrom">Optical disc</string>
+    <string name="entry_icon_monitor">Monitor</string>
+    <string name="entry_icon_email">Email</string>
+    <string name="entry_icon_configuration">Configuration</string>
+    <string name="entry_icon_clipboard_ready">Clipboard</string>
+    <string name="entry_icon_paper_new">New document</string>
+    <string name="entry_icon_screen">Desktop</string>
+    <string name="entry_icon_energy_careful">High voltage</string>
+    <string name="entry_icon_email_box">Mailbox</string>
+    <string name="entry_icon_disk">Disk</string>
+    <string name="entry_icon_drive">Drive</string>
+    <string name="entry_icon_paper_q">Question</string>
+    <string name="entry_icon_terminal_encrypted">Encrypted terminal</string>
+    <string name="entry_icon_console">Terminal</string>
+    <string name="entry_icon_printer">Printer</string>
+    <string name="entry_icon_program_icons">Apps</string>
+    <string name="entry_icon_run">Run</string>
+    <string name="entry_icon_settings">Settings</string>
+    <string name="entry_icon_world_computer">Computer</string>
+    <string name="entry_icon_archive">Archive</string>
+    <string name="entry_icon_home_banking">Bank</string>
+    <string name="entry_icon_drive_windows">Windows</string>
+    <string name="entry_icon_clock">Clock</string>
+    <string name="entry_icon_email_search">Search mail</string>
+    <string name="entry_icon_paper_flag">Flag</string>
+    <string name="entry_icon_memory">Memory</string>
+    <string name="entry_icon_trash_bin">Trash</string>
+    <string name="entry_icon_note">Note</string>
+    <string name="entry_icon_expired">Expired</string>
+    <string name="entry_icon_info">Information</string>
+    <string name="entry_icon_package">Package</string>
+    <string name="entry_icon_folder">Folder</string>
+    <string name="entry_icon_folder_open">Open folder</string>
+    <string name="entry_icon_folder_package">Compressed folder</string>
+    <string name="entry_icon_lock_open">Unlocked</string>
+    <string name="entry_icon_paper_locked">Locked</string>
+    <string name="entry_icon_checked">Checked</string>
+    <string name="entry_icon_pen">Pen</string>
+    <string name="entry_icon_thumbnail">Picture</string>
+    <string name="entry_icon_book">Book</string>
+    <string name="entry_icon_list">List</string>
+    <string name="entry_icon_user_key">Account</string>
+    <string name="entry_icon_tool">Tool</string>
+    <string name="entry_icon_home">Home</string>
+    <string name="entry_icon_star">Star</string>
+    <string name="entry_icon_tux">Linux</string>
+    <string name="entry_icon_feather">Feather</string>
+    <string name="entry_icon_apple">Apple</string>
+    <string name="entry_icon_wiki">Wiki</string>
+    <string name="entry_icon_money">Money</string>
+    <string name="entry_icon_certificate">Certificate</string>
+    <string name="entry_icon_black_berry">BlackBerry</string>
     <string name="additem_header_new_title">Nytt objekt</string>
     <string name="additem_header_edit_title">Redigera objekt</string>
     <string name="additem_header_merge_title">Slå ihop objekt</string>
@@ -1348,7 +1432,7 @@
     <string name="addaccount_custom_env_web_vault_url_label">URL till webbvalvets server</string>
     <string name="addaccount_custom_env_api_url_label">API-serveradress</string>
     <string name="addaccount_custom_env_icons_url_label">Ikonserveradress</string>
-    <string name="addaccount_custom_env_identity_url_label">Identitetsserveradress</string>
+    <string name="addaccount_custom_env_identity_url_label">Identitetsserver-URL</string>
     <string name="addaccount_custom_env_notifications_url_label">URL till aviseringsserver</string>
     <!-- Looks up the server published in the DNS records of the email domain and fills it in. -->
     <string name="addaccount_server_discovery_button">Hitta server automatiskt</string>
@@ -1464,9 +1548,9 @@
     <string name="password_strength_fair_label">Medelstarkt</string>
     <string name="password_strength_weak_label">Svagt</string>
     <!-- Shown next to a focused password field. -->
-    <string name="password_keyboard_hint_caps_lock">Caps Lock is on</string>
+    <string name="password_keyboard_hint_caps_lock">Caps Lock är aktiverat</string>
     <!-- Shown next to a focused password field, if the keyboard language is not English. -->
-    <string name="password_keyboard_hint_language">Keyboard language: <xliff:g id="language" example="RU">%1$s</xliff:g></string>
+    <string name="password_keyboard_hint_language">Tangentbordsspråk: <xliff:g id="language" example="RU">%1$s</xliff:g></string>
     <string name="passwords_very_strong_label">Mycket starka lösenord</string>
     <string name="passwords_strong_label">Starka lösenord</string>
     <string name="passwords_good_label">Bra lösenord</string>
@@ -1773,20 +1857,23 @@
     <string name="generator_gpg_key_email_title">E-post</string>
     <string name="generator_gpg_key_modern_note">Skapar en OpenPGP-nyckel med Ed25519-nycklar för signering/certifiering och en X25519-undernyckel för kryptering.</string>
     <string name="generator_gpg_key_rsa_note">Skapar en OpenPGP-nyckel med en RSA-certifieringsnyckel och separata RSA-undernycklar för signering och kryptering.</string>
-    <string name="generator_gpg_key_rfc9980_note">Creates a v6 OpenPGP key with <xliff:g id="signing_algorithm" example="ML-DSA-65+Ed25519">%1$s</xliff:g> signing/certification keys and an <xliff:g id="encryption_algorithm" example="ML-KEM-768+X25519">%2$s</xliff:g> encryption subkey (RFC 9980). Stays secure unless both the post-quantum and the classical algorithm are broken. GnuPG can't use it yet, and the GPG agent doesn't offer it.</string>
+    <string name="generator_gpg_key_rfc9980_note">Skapar en v6 OpenPGP-nyckel med <xliff:g id="signing_algorithm" example="ML-DSA-65+Ed25519">%1$s</xliff:g>-nycklar för signering/certifiering och en <xliff:g id="encryption_algorithm" example="ML-KEM-768+X25519">%2$s</xliff:g>-undernyckel för kryptering (RFC 9980). Förblir säker så länge inte både den postkvanta och den klassiska algoritmen knäcks. GnuPG kan inte använda den ännu, och GPG-agenten erbjuder den inte.</string>
     <string name="gpg_key_version_title">Certifikatversion</string>
     <string name="gpg_key_version_v4_note">Kompatibel med GnuPG och äldre OpenPGP-klienter.</string>
     <string name="gpg_key_version_v6_note">Använder RFC 9580. Kräver en klient som stöder v6-certifikat.</string>
     <string name="generator_gpg_key_modern_text">Modern OpenPGP-nyckelform</string>
-    <string name="generator_gpg_key_post_quantum_text">Post-quantum, needs a client that supports RFC 9980</string>
+    <string name="generator_gpg_key_post_quantum_text">Postkvant, kräver en klient som stöder RFC 9980</string>
     <string name="generator_key_length_title">Längd</string>
+    <string name="generator_key_curve_title">Curve</string>
     <string name="generator_key_length_item"><xliff:g id="length" example="1024">%1$s</xliff:g> bitar</string>
     <string name="generator_key_rsa_note">Alla SSH-klienter stöder den här algoritmen. För RSA rekommenderas en nyckellängd på minst 2048 bitar, men 4096 bitar är bättre. Det är fullt möjligt att RSA-algoritmen blir praktiskt knäckbar inom överskådlig framtid.</string>
     <string name="generator_key_rsa_text">Kompatibel med alla SSH-servrar</string>
     <string name="generator_key_ed25519_note">Det här är den snabbaste och modernaste standarden. Alla SSH-klienter stöder den ännu inte.</string>
     <string name="generator_key_ed25519_text">Snabb, toppmodern standard</string>
-    <string name="generator_key_mldsa44_ed25519_note">Combines post-quantum ML-DSA-44 with Ed25519. A signature stays secure unless both algorithms are broken. Both the client and the server must support it; OpenSSH needs version 10.6 or later.</string>
-    <string name="generator_key_mldsa44_ed25519_text">Post-quantum, needs OpenSSH 10.6 or later on both ends</string>
+    <string name="generator_key_mldsa44_ed25519_note">Kombinerar postkvant ML-DSA-44 med Ed25519. En signatur förblir säker så länge inte båda algoritmerna knäcks. Både klienten och servern måste stödja den. OpenSSH kräver version 10.6 eller senare.</string>
+    <string name="generator_key_mldsa44_ed25519_text">Postkvant, kräver OpenSSH 10.6 eller senare i båda ändar</string>
+    <string name="generator_key_ecdsa_note">Signs with a NIST elliptic curve. OpenSSH has supported it since 2011, and FIPS-mode systems accept it. A larger curve is stronger but slower; P-384 suits most uses.</string>
+    <string name="generator_key_ecdsa_text">NIST curves, works on FIPS-mode systems</string>
     <string name="generator_create_item_with_password_title">Skapa en ny inloggning med lösenordet</string>
     <string name="generator_create_item_with_username_title">Skapa en ny inloggning med användarnamnet</string>
     <string name="generator_create_item_with_ssh_key_title">Skapa nytt SSH-nyckelobjekt</string>
@@ -1838,8 +1925,8 @@
     <string name="watchtower_item_unsecure_websites_text">Ändra URL:er som använder HTTP till HTTPS, eftersom HTTPS använder den mest avancerade krypteringen som finns.</string>
     <string name="watchtower_item_inactive_2fa_title">Inaktiv tvåfaktorsautentisering</string>
     <string name="watchtower_item_inactive_2fa_text">Webbplatser som har tvåfaktorsautentisering tillgänglig men som du inte har konfigurerat än.</string>
-    <string name="watchtower_item_unusable_2fa_title">Unusable two-factor authentication</string>
-    <string name="watchtower_item_unusable_2fa_text">Items with a one-time password that Keyguard can't generate codes from.</string>
+    <string name="watchtower_item_unusable_2fa_title">Oanvändbar tvåfaktorsautentisering</string>
+    <string name="watchtower_item_unusable_2fa_text">Objekt med ett engångslösenord som Keyguard inte kan generera koder från.</string>
     <string name="watchtower_item_inactive_passkey_title">Tillgängliga nycklar</string>
     <string name="watchtower_item_inactive_passkey_text">Webbplatser som stöder nycklar men där du ännu inte har skapat någon. Det är enklare och säkrare än att använda lösenord.</string>
     <string name="watchtower_item_incomplete_items_title">Ofullständiga objekt</string>
@@ -1854,15 +1941,15 @@
     <string name="watchtower_item_trashed_items_text">Objekt som har flyttats till papperskorgen. Om du har för många objekt i papperskorgen kan det sakta ner driften av ditt valv.</string>
     <string name="watchtower_item_empty_folders_title">Tomma mappar</string>
     <string name="watchtower_item_empty_folders_text">Mappar som inte innehåller några objekt.</string>
-    <string name="watchtower_item_duplicate_items_title">Dubbletter av objekt</string>
+    <string name="watchtower_item_duplicate_items_title">Dubbletter</string>
     <string name="watchtower_item_duplicate_items_text">Hjälper dig att identifiera och eliminera dubbletter i ditt valv.</string>
     <string name="watchtower_item_compromised_accounts_title">Komprometterade konton</string>
     <string name="watchtower_item_compromised_accounts_text">Sök efter dataläckor med ett användarnamn eller en e-postadress.</string>
     <string name="watchtower_notification_new_alerts_title">Nya Watchtower-varningar</string>
-    <string name="update_available_title">Update available</string>
+    <string name="update_available_title">Uppdatering tillgänglig</string>
     <!-- Describes a new release of the app: the text of the notification and of the "Update available" item at the top of Settings. The placeholder is the version, e.g. 3.8.2. -->
     <string name="update_available_version_text">Keyguard %1$s</string>
-    <string name="notification_app_update_channel_name">App updates</string>
+    <string name="notification_app_update_channel_name">Appuppdateringar</string>
     <string name="watchtower_alerts_header_title">Nya Watchtower-varningar</string>
     <string name="watchtower_alerts_new_title">Nya varningar</string>
     <string name="watchtower_alerts_empty_title">Inga nya varningar</string>
@@ -1877,14 +1964,14 @@
     <string name="changepassword_password_changed_successfully">Lösenordet har ändrats</string>
     <string name="changepassword_master_password_title">Ändra huvudlösenord</string>
     <string name="exportaccount_header_title">Exportera objekt</string>
-    <string name="exportaccount_password_label">Lösenord för arkivet</string>
+    <string name="exportaccount_password_label">Arkivlösenord</string>
     <string name="exportaccount_format_note">Exportera valvet som ett krypterat ZIP-arkiv.</string>
-    <string name="exportaccount_bitwarden_compatibility">Bitwarden compatibility</string>
-    <string name="exportaccount_bitwarden_compatibility_note">Improves compatibility with Bitwarden imports. Some data may be changed or lost in the export.</string>
+    <string name="exportaccount_bitwarden_compatibility">Bitwarden-kompatibilitet</string>
+    <string name="exportaccount_bitwarden_compatibility_note">Förbättrar kompatibiliteten med Bitwarden-importer. Vissa data kan ändras eller gå förlorade i exporten.</string>
     <string name="exportaccount_format_title">Format</string>
     <string name="exportaccount_format_zip">ZIP-arkiv</string>
-    <string name="exportaccount_format_zip_age">ZIP archive + age</string>
-    <string name="exportaccount_format_zip_age_note">Export vault as a ZIP archive encrypted with age. Import it into Keyguard, or decrypt it with age and extract the ZIP.</string>
+    <string name="exportaccount_format_zip_age">ZIP-arkiv + age</string>
+    <string name="exportaccount_format_zip_age_note">Exportera valvet som ett ZIP-arkiv krypterat med age. Importera det i Keyguard eller dekryptera det med age och packa upp ZIP-filen.</string>
     <string name="exportaccount_format_kdbx">KeePass-databas (KDBX)</string>
     <string name="exportaccount_kdbx_password_label">Databaslösenord</string>
     <string name="exportaccount_format_kdbx_note">Exportera valvet som en KeePass-databas. Mappar blir grupper. Organisationer och samlingar exporteras inte.</string>
@@ -1919,8 +2006,8 @@
     <string name="credential_exchange_export_credential_note">Anteckning</string>
     <string name="credential_exchange_export_credential_fields">Anpassade fält</string>
     <string name="credential_exchange_export_credential_ssh_key">SSH-nyckel</string>
-    <string name="credential_exchange_export_credential_gpg_key">GPG key</string>
-    <string name="credential_exchange_export_credential_environment">Environment</string>
+    <string name="credential_exchange_export_credential_gpg_key">GPG-nyckel</string>
+    <string name="credential_exchange_export_credential_environment">Miljö</string>
     <string name="credential_exchange_export_export_button">Överför</string>
     <string name="credential_exchange_export_error_unknown">Något gick fel när objekten förbereddes.</string>
     <string name="credential_exchange_import_review_all_items_section">Alla objekt</string>
@@ -1940,7 +2027,7 @@
     <string name="credential_exchange_import_error_unknown">Något gick fel när objekten importerades.</string>
     <string name="import_error_save">Det gick inte att importera inloggningsuppgifterna.</string>
     <string name="import_success_title">Importen är klar</string>
-    <string name="untitled">Untitled</string>
+    <string name="untitled">Utan titel</string>
     <string name="import_header_text">Flytta objekt från en annan lösenordshanterare. Inget sparas förrän du har granskat objekten och bekräftat importen.</string>
     <string name="import_source_device_section">En annan app på den här enheten</string>
     <string name="import_source_credential_exchange_title">Credential Exchange</string>
@@ -1960,14 +2047,14 @@
     <string name="import_source_backup_section">Keyguard-säkerhetskopia</string>
     <string name="import_key_file_password_text"><xliff:g id="format" example="KeePass">%1$s</xliff:g>-databasen är låst. Ange lösenordet, välj nyckelfilen eller båda.</string>
     <string name="import_error_wrong_password_or_key_file">Fel lösenord eller nyckelfil</string>
-    <string name="import_backup_password_text">The backup is encrypted. Enter the backup password.</string>
-    <string name="import_backup_snapshots_text">Choose the snapshot to import.</string>
-    <string name="import_backup_empty_label">The snapshot has no items that can be imported.</string>
-    <string name="import_backup_error_not_found">This location has no Keyguard backup.</string>
-    <string name="import_backup_error_access_denied">The location rejected the credentials or denied access.</string>
-    <string name="import_backup_error_unreachable">The location couldn't be reached.</string>
-    <string name="import_backup_error_unreadable">The backup couldn't be read. It may be damaged, or made by a newer version of Keyguard.</string>
-    <string name="import_backup_error_empty">The backup has no snapshots.</string>
+    <string name="import_backup_password_text">Säkerhetskopian är krypterad. Ange lösenordet för säkerhetskopian.</string>
+    <string name="import_backup_snapshots_text">Välj ögonblicksbilden som ska importeras.</string>
+    <string name="import_backup_empty_label">Ögonblicksbilden har inga objekt som kan importeras.</string>
+    <string name="import_backup_error_not_found">Det finns ingen Keyguard-säkerhetskopia på den här platsen.</string>
+    <string name="import_backup_error_access_denied">Platsen avvisade inloggningsuppgifterna eller nekade åtkomst.</string>
+    <string name="import_backup_error_unreachable">Det gick inte att nå platsen.</string>
+    <string name="import_backup_error_unreadable">Det gick inte att läsa säkerhetskopian. Den kan vara skadad eller skapad med en nyare version av Keyguard.</string>
+    <string name="import_backup_error_empty">Säkerhetskopian har inga ögonblicksbilder.</string>
     <string name="import_source_authenticator_section">Autentiseringsapp</string>
     <string name="import_source_google_authenticator_text">Skanna QR-koderna från en export.</string>
     <string name="otp_migration_header_text">Exportera dina konton i <xliff:g id="app" example="Google Authenticator">%1$s</xliff:g> och skanna varje QR-kod som visas. Inget sparas förrän du importerar.</string>
@@ -2017,12 +2104,12 @@
     <string name="settingssearch_backup_location_keywords">mål mapp server WebDAV S3 bucket</string>
     <string name="settingssearch_backup_password_keywords">kryptering lösenord konfigurerat</string>
     <string name="settingssearch_build_ref_keywords">revision commit källkod bygge referens</string>
-    <string name="settingssearch_app_update_level_keywords">update release new version notification</string>
-    <string name="settingssearch_app_update_delay_keywords">update release new version delay</string>
+    <string name="settingssearch_app_update_level_keywords">uppdatering utgåva ny version avisering</string>
+    <string name="settingssearch_app_update_delay_keywords">uppdatering utgåva ny version fördröjning</string>
     <string name="settingssearch_license_keywords">licens rättighetskod kod</string>
     <string name="settingssearch_search_placeholder">Sök i inställningar</string>
     <string name="settings_appearance_header_title">Utseende</string>
-    <string name="settings_behavior_header_title">Behavior</string>
+    <string name="settings_behavior_header_title">Beteende</string>
     <string name="settings_autofill_header_title">Autofyll</string>
     <string name="settings_dev_header_title">Utveckling</string>
     <string name="settings_experimental_header_title">Experimentellt</string>
@@ -2098,7 +2185,7 @@
     <string name="backup_step_with_progress"><xliff:g id="step" example="Backing up attachments">%1$s</xliff:g> – <xliff:g id="progress" example="3 MB / 10 MB">%2$s</xliff:g></string>
     <string name="backup_step_preparing">Förbereder säkerhetskopia</string>
     <string name="backup_step_opening_repository">Öppnar säkerhetskopieringsarkivet</string>
-    <string name="backup_step_upgrading_encryption">Upgrading encryption</string>
+    <string name="backup_step_upgrading_encryption">Uppgraderar krypteringen</string>
     <string name="backup_step_exporting_vault">Exporterar valvdata</string>
     <string name="backup_step_scanning_attachments">Söker igenom bilagor</string>
     <string name="backup_step_backing_up_attachments">Säkerhetskopierar bilagor</string>
@@ -2192,10 +2279,10 @@
     <string name="pref_item_app_build_ref_title">Appens byggreferens</string>
     <string name="pref_item_app_changelog_title">Appens ändringslogg</string>
     <string name="pref_item_app_update_level_title">Meddela om uppdateringar</string>
-    <string name="app_update_level_off">Off</string>
-    <string name="app_update_level_major">Major releases</string>
-    <string name="app_update_level_minor">Major and minor releases</string>
-    <string name="app_update_level_all">All releases</string>
+    <string name="app_update_level_off">Av</string>
+    <string name="app_update_level_major">Större utgåvor</string>
+    <string name="app_update_level_minor">Större och mindre utgåvor</string>
+    <string name="app_update_level_all">Alla utgåvor</string>
     <!-- A title of the setting: how long a new release must be public before the app tells the user about it. -->
     <string name="pref_item_app_update_delay_title">Vänta efter en ny version</string>
     <string name="pref_item_app_update_delay_immediately_text">Direkt</string>
@@ -2320,7 +2407,7 @@
     <string name="pref_item_network_proxy_host_label">Värd</string>
     <string name="pref_item_network_proxy_port_label">Port</string>
     <!-- The page of a two-factor method can not use the network proxy, for example a SOCKS5 proxy with a password. -->
-    <string name="network_proxy_webview_unsupported">This page can't load through the network proxy. Change the proxy in Settings &gt; Other, or use another method.</string>
+    <string name="network_proxy_webview_unsupported">Den här sidan kan inte läsas in via nätverksproxyn. Ändra proxyn under Inställningar &gt; Övrigt eller använd en annan metod.</string>
     <string name="pref_item_autotype_speed_title">Hastighet för automatisk inmatning</string>
     <string name="pref_item_autotype_speed_fast">Snabb</string>
     <string name="pref_item_autotype_speed_normal">Normal</string>
@@ -2374,7 +2461,7 @@
     <string name="pref_item_agent_filters_summary_active">Filter aktiva</string>
     <string name="pref_item_agent_history_title">Begärandelogg</string>
     <string name="pref_item_generator_history_retention_title">Radera generatorhistorik efter</string>
-    <string name="settingssearch_history_retention_keywords">retention cleanup</string>
+    <string name="settingssearch_history_retention_keywords">lagringstid rensning</string>
     <string name="pref_item_agent_history_retention_title">Radera förfrågningsloggar efter</string>
     <string name="pref_item_agent_history_retention_note">Gäller förfrågningsloggar för SSH-agenten, GPG-agenten och kommandoraden.</string>
     <string name="pref_item_ssh_agent_enable_title">Aktivera SSH-agent</string>
@@ -2594,8 +2681,8 @@
     <string name="datasafety_local_settings_note">Användarinställningarna krypteras med en enhetsspecifik nyckel.</string>
     <string name="datasafety_local_settings_no_app_encryption_note">Användarinställningar lagras lokalt utan kryptering på appnivå.</string>
     <string name="datasafety_local_vault_section">Valv</string>
-    <string name="datasafety_local_encryption_algorithm_intro_v2">The Vault is encrypted with a random Key. The App password protects that Key:</string>
-    <string name="datasafety_local_encryption_algorithm_outro_v2">The Salt and the Key, encrypted with the Key-encryption key, are then stored locally on a device. Unlocking derives the Key-encryption key again to decrypt the Key.</string>
+    <string name="datasafety_local_encryption_algorithm_intro_v2">Valvet krypteras med en slumpmässig nyckel. Applösenordet skyddar nyckeln:</string>
+    <string name="datasafety_local_encryption_algorithm_outro_v2">Saltet och nyckeln, krypterad med nyckelkrypteringsnyckeln, lagras sedan lokalt på en enhet. Vid upplåsning härleds nyckelkrypteringsnyckeln på nytt för att dekryptera nyckeln.</string>
     <string name="datasafety_local_unlocking_vault">Att låsa upp ett valv innebär att rätt nyckel lagras i enhetens RAM-minne, vilket gör det möjligt att läsa och ändra det krypterade valvet.</string>
     <string name="datasafety_local_stored_on_device_text">Lokala data omfattar nedladdningar, användarinställningar och valvet som lagras på den här enheten.</string>
     <string name="datasafety_local_kdf_versions_note">Nyckelhärledningen (KDF) använder Argon2id i version 1 och PBKDF2 i den äldre versionen 0.</string>
@@ -2732,10 +2819,10 @@
     <string name="gpg_tools_operation_decrypt_text">Dekryptera text eller filer med lagrade privata nycklar</string>
     <string name="gpg_tools_operation_sign_text">Signera text eller filer med en lagrad privat nyckel</string>
     <string name="gpg_tools_operation_verify_text">Verifiera infogade eller fristående signaturer</string>
-    <string name="gpg_tools_drop_file_to_encrypt">Drop a file to encrypt it</string>
-    <string name="gpg_tools_drop_file_to_decrypt">Drop a file to decrypt it</string>
-    <string name="gpg_tools_drop_file_to_sign">Drop a file to sign it</string>
-    <string name="gpg_tools_drop_file_to_verify">Drop a file to verify it</string>
+    <string name="gpg_tools_drop_file_to_encrypt">Släpp en fil för att kryptera den</string>
+    <string name="gpg_tools_drop_file_to_decrypt">Släpp en fil för att dekryptera den</string>
+    <string name="gpg_tools_drop_file_to_sign">Släpp en fil för att signera den</string>
+    <string name="gpg_tools_drop_file_to_verify">Släpp en fil för att verifiera signaturen</string>
     <string name="gpg_tools_mode_cleartext">Klartext</string>
     <string name="gpg_tools_mode_inline">Infogad</string>
     <string name="gpg_tools_mode_detached">Fristående</string>
@@ -2948,7 +3035,7 @@
     <string name="attachment_archive_unavailable">Det går inte att öppna eller spara det här objektet.</string>
     <string name="attachment_archive_save">Spara fil</string>
     <string name="attachment_archive_back">Tillbaka</string>
-    <string name="attachment_archive_password">Arkivets lösenord</string>
+    <string name="attachment_archive_password">Arkivlösenord</string>
     <string name="attachment_archive_error_password">Felaktigt lösenord eller skadad fil. Försök igen.</string>
     <string name="attachment_archive_error_invalid">Det här ZIP-arkivet är skadat eller innehåller tvetydiga poster.</string>
     <string name="attachment_archive_error_unsupported">Det här ZIP-formatet stöds inte.</string>
@@ -3155,10 +3242,10 @@
     <string name="text_diff_removed_line">Borttagen rad</string>
     <string name="text_diff_original_line">Ursprunglig rad <xliff:g id="number" example="12">%1$d</xliff:g></string>
     <string name="text_diff_new_line">Ny rad <xliff:g id="number" example="12">%1$d</xliff:g></string>
-    <string name="attachment_drag_preparing">Preparing file. Keep holding to drag.</string>
-    <string name="attachment_drag_hint">Drag attachment to another app</string>
-    <string name="attachment_drag_error">Could not prepare the attachment for dragging</string>
-    <string name="drag_out_error">Could not start dragging</string>
+    <string name="attachment_drag_preparing">Förbereder filen. Fortsätt hålla kvar för att dra.</string>
+    <string name="attachment_drag_hint">Dra bilagan till en annan app</string>
+    <string name="attachment_drag_error">Det gick inte att förbereda bilagan för att dras</string>
+    <string name="drag_out_error">Det gick inte att börja dra</string>
     <string name="client_certificate">Klientcertifikat</string>
     <string name="client_certificate_not_configured">Inte konfigurerat</string>
     <string name="client_certificate_add">Lägg till certifikat</string>
@@ -3444,6 +3531,7 @@
     <string name="browser_extension_suggestions_shown">Keyguard-förslag visas. Tryck på pil ned för att bläddra.</string>
     <string name="browser_extension_menu_available">Keyguards autofyll är tillgängligt. Tryck på pil ned för att öppna menyn.</string>
     <string name="browser_extension_menu_fill_totp">Fyll i engångslösenord</string>
+    <string name="browser_extension_menu_no_totp">No matching one-time passwords</string>
     <!-- Browser extension: the popup button and the inline menu row that open the app's window with a new login for the page -->
     <string name="browser_extension_new_login">Ny inloggning</string>
     <!-- Browser extension: marks the login filled last on the tab, listed first on the next step of a sign-in -->
@@ -3458,9 +3546,13 @@
     <!-- Browser extension options: the menu that the extension shows next to login and payment fields -->
     <string name="browser_extension_options_inline_menu_title">Visa Keyguard-ikonen i formulärfält</string>
     <string name="browser_extension_options_auto_menu_title">Visa förslag för autofyll när ett formulärfält är i fokus</string>
+    <string name="browser_extension_options_filter_menu_title">Filter suggestions as you type</string>
     <!-- Browser extension options: a sign-in that asks for the username on one page and for the password on the next -->
     <string name="browser_extension_options_password_step_title">Fyll i lösenordssteget</string>
     <string name="browser_extension_options_password_step_text">När du har fyllt i ett användarnamn på en separat sida fylls lösenordet i på nästa.</string>
+    <!-- Browser extension options: a sign-in that asks for an authenticator app code after the password -->
+    <string name="browser_extension_options_totp_step_title">Fill the one-time password step</string>
+    <string name="browser_extension_options_totp_step_text">Fills the authenticator code after your password. Some sites sign you in as soon as the code is filled.</string>
     <string name="browser_extension_options_submit_title">Logga in efter ifyllning</string>
     <!-- Browser extension options: the save bar after a form submit; "data" because it will save more than logins -->
     <string name="browser_extension_options_save_title">Erbjud att spara data</string>
@@ -3567,7 +3659,7 @@
     <string name="browser_extension_approval_totp_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> vill ha ett engångslösenord för <xliff:g id="site" example="https://example.com">%2$s</xliff:g>:</string>
     <string name="browser_extension_approval_remember_note">Keyguard kommer ihåg det här godkännandet för det här objektet och den här webbplatsen: <xliff:g id="duration" example="1 hour">%1$s</xliff:g>.</string>
     <string name="browser_extension_approval_always_ask_note">Keyguard frågar varje gång.</string>
-    <string name="browser_extension_approval_reprompt_note">This item asks for your master password every time.</string>
+    <string name="browser_extension_approval_reprompt_note">This item requires you to verify your identity every time.</string>
     <string name="browser_extension_approval_top_site_note">Webbplatsen är inbäddad på en sida från <xliff:g id="site" example="https://example.net">%1$s</xliff:g>.</string>
     <!-- Browser extension: the page that asks, when its host isn't the site that the prompt names -->
     <string name="browser_extension_approval_origin_note">Begäran kommer från <xliff:g id="origin" example="https://login.example.com">%1$s</xliff:g>.</string>
@@ -3652,8 +3744,8 @@
     <string name="secret_scan_passphrase_message"><xliff:g id="path" example="~/.ssh/id_ed25519">%1$s</xliff:g> är krypterad. Avbryt för att hoppa över den här nyckeln.</string>
     <string name="secret_scan_passphrase_wrong_message">Fel lösenfras för <xliff:g id="path" example="~/.ssh/id_ed25519">%1$s</xliff:g>. Avbryt för att hoppa över den här nyckeln.</string>
     <string name="auth_request_title">Åtkomstbegäran</string>
-    <string name="auth_requests_title">Pending access requests</string>
-    <string name="auth_requests_empty_label">No pending requests</string>
+    <string name="auth_requests_title">Väntande åtkomstbegäranden</string>
+    <string name="auth_requests_empty_label">Inga väntande begäranden</string>
     <string name="auth_request_device">Enhet</string>
     <string name="auth_request_ip_address">IP-adress</string>
     <string name="auth_request_requested">Begärd</string>

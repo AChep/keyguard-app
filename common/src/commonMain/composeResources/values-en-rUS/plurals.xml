@@ -84,6 +84,10 @@
         <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> attachment</item>
         <item quantity="other"><xliff:g id="number">%1$d</xliff:g> attachments</item>
     </plurals>
+    <plurals name="skipped_item_icons_note">
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> item icon</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> item icons</item>
+    </plurals>
     <plurals name="skipped_password_history_note">
         <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> saved previous password</item>
         <item quantity="other"><xliff:g id="number">%1$d</xliff:g> saved previous passwords</item>

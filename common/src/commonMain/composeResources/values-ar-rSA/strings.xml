@@ -9,7 +9,7 @@
     <!-- On click brings Keyguard app to the front -->
     <string name="show_keyguard">إظهار سلاح المفاتيح</string>
     <!-- On click closes the Keyguard app -->
-    <string name="quit_keyguard">Quit Keyguard</string>
+    <string name="quit_keyguard">إنهاء Keyguard</string>
     <string name="loading">جاري التحميل…</string>
     <string name="select">تحديد</string>
     <string name="open_action">فتح</string>
@@ -22,7 +22,7 @@
     <string name="server">خادم</string>
     <string name="confirm">تأكيد</string>
     <!-- Returns to the previous step -->
-    <string name="back">Back</string>
+    <string name="back">رجوع</string>
     <string name="change">تغيير</string>
     <string name="website">موقع</string>
     <string name="phone">هاتف</string>
@@ -72,10 +72,10 @@
     <string name="file_status_downloading_failed">فشل التنزيل</string>
     <string name="file_status_download_failed_auto_resuming">فشل التنزيل، الاستئناف التلقائي</string>
     <string name="file_status_downloaded">تم التحميل</string>
-    <string name="file_status_available_offline">Available offline</string>
-    <string name="file_status_saving_offline">Saving for offline use</string>
-    <string name="file_status_saving_offline_failed">Couldn't save for offline use</string>
-    <string name="file_status_waiting_for_unmetered_network">Waiting for an unmetered network</string>
+    <string name="file_status_available_offline">متاح دون اتصال</string>
+    <string name="file_status_saving_offline">جارٍ الحفظ للاستخدام دون اتصال</string>
+    <string name="file_status_saving_offline_failed">تعذّر الحفظ للاستخدام دون اتصال</string>
+    <string name="file_status_waiting_for_unmetered_network">بانتظار شبكة بلا حد أقصى للاستخدام</string>
     <string name="email">البريد الإلكتروني</string>
     <string name="email_verified">تم التحقق</string>
     <string name="email_not_verified">لم يتم التحقق منها</string>
@@ -120,7 +120,7 @@
     <string name="bank_account_name_on_account">الاسم على الحساب</string>
     <string name="bank_account_type">نوع الحساب</string>
     <string name="bank_account_number">رقم الحساب</string>
-    <!-- The number that identifies a bank, such as the ABA routing number in the US -->
+    <!-- Use the local domestic bank code, such as sort code in the UK. Branch number has a separate field. -->
     <string name="bank_account_routing_number">رمز البنك</string>
     <string name="bank_account_branch_number">رقم الفرع</string>
     <!-- Personal identification number of a bank account -->
@@ -131,7 +131,7 @@
     <string name="bank_account_iban">IBAN</string>
     <!-- The phone number to contact the bank -->
     <string name="bank_account_phone">هاتف البنك</string>
-    <!-- A type of a bank account -->
+    <!-- Use the local term for an everyday payment account, such as current account in the UK. -->
     <string name="bank_account_type_checking">حساب جارٍ</string>
     <!-- A type of a bank account -->
     <string name="bank_account_type_savings">حساب توفير</string>
@@ -177,9 +177,10 @@
     <string name="visible">مرئي</string>
     <!-- Shows up instead of a value if a value is an empty text -->
     <string name="empty_value">فارغ</string>
-    <!-- Social Security Number -->
+    <!-- Personal ID number. Use the local name, such as BSN in the Netherlands or CPR-nummer in Denmark. -->
     <string name="ssn">رَقَم الضمان الاجتماعي</string>
     <string name="city">مدينة</string>
+    <!-- Use the local address term for a state, province, county or region. -->
     <string name="state">ولاية</string>
     <string name="info">معلومات</string>
     <string name="info_dialog_empty_text">لا توجد معلومات إضافية</string>
@@ -209,11 +210,11 @@
     <string name="item_incomplete_title">بيانات غير كاملة</string>
     <string name="item_incomplete_text">يفتقد هذا العنصر بعض المعلومات المهمة.</string>
     <string name="item_content_missing_text">أرسل الخادم هذا العنصر دون محتواه. يحتفظ Keyguard بالنسخة الموجودة لديه.</string>
-    <string name="item_totp_unsupported_title">Unsupported one-time password</string>
-    <string name="item_totp_unsupported_text">Keyguard can't generate codes from this one-time password. The value is kept as is.</string>
-    <string name="item_totp_unsupported_badge">Unsupported</string>
-    <string name="item">غرض</string>
-    <string name="items">أغراض</string>
+    <string name="item_totp_unsupported_title">رمز مرور لمرة واحدة غير مدعوم</string>
+    <string name="item_totp_unsupported_text">لا يستطيع Keyguard إنشاء رموز باستخدام رمز المرور لمرة واحدة هذا. تظل القيمة كما هي.</string>
+    <string name="item_totp_unsupported_badge">غير مدعوم</string>
+    <string name="item">عنصر</string>
+    <string name="items">عناصر</string>
     <string name="items_n"><xliff:g id="size" example="15">%1$s</xliff:g> عناصر</string>
     <string name="items_all">جميع العناصر</string>
     <string name="items_empty_label">لا توجد عناصر</string>
@@ -235,7 +236,7 @@
     <string name="collections">المجموعات</string>
     <string name="collections_empty_label">لا توجد مجموعات</string>
     <string name="collections_empty_text">المجموعات المشتركة مع هذا الحساب تظهر هنا.</string>
-    <string name="organization_none">قبو بلدي</string>
+    <string name="organization_none">خزنتي</string>
     <string name="grouping_view_items_action">عرض العناصر</string>
     <string name="organization">منظمة</string>
     <string name="organizations">المنظمات</string>
@@ -283,13 +284,13 @@
     <string name="select_linked_type">حدد النوع</string>
     <string name="select_file">حدد ملفًا</string>
     <string name="additem_attachments_drop_here">اسحب ملفاً وأفلته هنا لإضافته كمرفق</string>
-    <string name="file_drop_single_file_only">Drop one file at a time</string>
-    <string name="file_drop_here">Drop a file here</string>
+    <string name="file_drop_single_file_only">أفلِت ملفًا واحدًا في كل مرة</string>
+    <string name="file_drop_here">أفلِت ملفًا هنا</string>
     <string name="addsend_drop_file_to_replace">اسحب ملفاً وأفلته لاستبدال الملف المحدد</string>
     <string name="autofill">الملء التلقائي</string>
     <string name="autofill_and_save_uri">الملء التلقائي وحفظ معلومات التطبيق أو موقع الويب</string>
     <string name="backup_disclaimer_title">بياناتك هي مسؤوليتك.</string>
-    <string name="backup_disclaimer_text">لضمان عدم ضياعها أبدًا، اتبع قاعدة النسخ الاحتياطي 3-2-1: احتفظ بثلاث نسخ من قبوك على وسيطي تخزين مختلفين، واحتفظ بنسخة واحدة في مكان منفصل وآمن.</string>
+    <string name="backup_disclaimer_text">لضمان عدم ضياعها أبدًا، اتبع قاعدة النسخ الاحتياطي 3-2-1: احتفظ بثلاث نسخ من خزنتك على وسيطي تخزين مختلفين، واحتفظ بنسخة واحدة في مكان منفصل وآمن.</string>
     <string name="passkey">مفتاح المرور</string>
     <string name="credential_login_create_header">إنشاء بيانات دخول</string>
     <string name="credential_password_create_header">إنشاء كلمة مرور</string>
@@ -314,15 +315,15 @@
     <string name="passkey_discoverable">قابل للاكتشاف</string>
     <string name="passkey_user_username">اسم المستخدم</string>
     <string name="passkey_user_display_name">اسم العرض</string>
-    <string name="passkey_unknown_username">Unknown username</string>
+    <string name="passkey_unknown_username">اسم مستخدم غير معروف</string>
     <string name="ignored_alerts">التنبيهات التي تم تجاهلها</string>
-    <string name="api_key">مفتاح واجهة برمجة التطبيقات</string>
+    <string name="api_key">مفتاح API</string>
     <string name="api_token">رمز API</string>
     <string name="zone_id">معرّف المنطقة</string>
     <string name="destination_email">البريد الإلكتروني للوجهة</string>
     <string name="domain">اِختِصاص</string>
     <string name="add_to_home_screen">أضف إلى الشاشة الرئيسية</string>
-    <string name="favorite">Favorite</string>
+    <string name="favorite">المفضلة</string>
     <string name="edit">يحرر</string>
     <string name="delete">يمسح</string>
     <string name="remove">يزيل</string>
@@ -332,7 +333,7 @@
     <string name="pkcs12_password_note">حزمة PKCS#12 هذه مشفّرة.</string>
     <string name="reused_password">إعادة استخدام كلمة المرور</string>
     <string name="reused_passwords">إعادة استخدام كلمات المرور</string>
-    <string name="one_time_password">كلمة المرور لمرة واحدة</string>
+    <string name="one_time_password">رمز المرور لمرة واحدة</string>
     <string name="one_time_password_authenticator_key">مفتاح المصادقة</string>
     <string name="passkey_use_short">يستخدم</string>
     <string name="password_save">حفظ كلمة المرور</string>
@@ -340,7 +341,7 @@
     <string name="passkey_available">مفتاح المرور متاح</string>
     <string name="passkey_credential_load_failed_title">تعذر تحميل مفتاح المرور</string>
     <string name="passkey_credential_id_label">معرف الاعتماد</string>
-    <string name="passkey_approval_sign_in_message">Sign in to <xliff:g id="site" example="example.com">%1$s</xliff:g> with a passkey:</string>
+    <string name="passkey_approval_sign_in_message">تسجيل الدخول إلى <xliff:g id="site" example="example.com">%1$s</xliff:g> باستخدام مفتاح المرور:</string>
     <string name="twofa_available">المصادقة الثنائية متاحة</string>
     <string name="custom">مخصص</string>
     <string name="grant_permission">منح الإذن</string>
@@ -354,7 +355,7 @@
     <string name="requested_verification_email">طلبت رسالة التحقق بالبريد الإلكتروني</string>
     <string name="web_vault">قبو الويب</string>
     <string name="launch_web_vault">إطلاق قبو الويب</string>
-    <string name="local_vault">قبو محلي</string>
+    <string name="local_vault">خزنة محلية</string>
     <!-- Remember me to not have to enter OTP code second time -->
     <string name="remember_me">تذكرنى</string>
     <!-- An Archive screen -->
@@ -374,7 +375,7 @@
     <string name="encryption_hash">التجزئة</string>
     <string name="encryption_salt">ملح</string>
     <!-- A key that encrypts another key, such as the key of the vault -->
-    <string name="encryption_key_encryption_key">Key-encryption key</string>
+    <string name="encryption_key_encryption_key">مفتاح تشفير المفتاح</string>
     <string name="encryption_algorithm_256bit_aes">256 بت الخدمات المعمارية والهندسية</string>
     <string name="encryption_random_bits_data">بيانات عشوائية بحجم <xliff:g id="length" example="64">%1$d</xliff:g> بت</string>
     <string name="none">لا أحد</string>
@@ -408,20 +409,20 @@
     <string name="filter_auth_reprompt_items">إعادة المطالبة بالمصادقة</string>
     <string name="filter_pending_items">قيد الانتظار</string>
     <string name="filter_failed_items">فشل</string>
-    <string name="storage_title">Storage</string>
-    <string name="account_storage_personal">Personal files</string>
-    <string name="account_storage_unique">Unique files</string>
-    <string name="account_storage_kdbx">KDBX file</string>
-    <string name="account_storage_at_sync">Size at last sync</string>
-    <string name="account_storage_organization">Organization files</string>
-    <string name="account_storage_sends">File Sends</string>
-    <string name="account_storage_largest">Largest files</string>
-    <string name="account_storage_unknown_size">Size unknown</string>
-    <string name="account_storage_minimum">At least <xliff:g id="size" example="10 MB">%1$s</xliff:g></string>
+    <string name="storage_title">التخزين</string>
+    <string name="account_storage_personal">ملفات شخصية</string>
+    <string name="account_storage_unique">ملفات فريدة</string>
+    <string name="account_storage_kdbx">ملف KDBX</string>
+    <string name="account_storage_at_sync">الحجم عند آخر مزامنة</string>
+    <string name="account_storage_organization">ملفات المنظمة</string>
+    <string name="account_storage_sends">ملفات في «يرسل»</string>
+    <string name="account_storage_largest">أكبر الملفات</string>
+    <string name="account_storage_unknown_size">الحجم غير معروف</string>
+    <string name="account_storage_minimum">على الأقل <xliff:g id="size" example="10 MB">%1$s</xliff:g></string>
     <string name="account_storage_detail"><xliff:g id="first" example="Attachments">%1$s</xliff:g> · <xliff:g id="second" example="20">%2$s</xliff:g></string>
-    <string name="account_premium_organization">Through an organization</string>
-    <string name="account_premium_personal">Personal subscription</string>
-    <string name="account_created_date">Created on <xliff:g id="date" example="1 January 1970">%1$s</xliff:g></string>
+    <string name="account_premium_organization">عبر مؤسسة</string>
+    <string name="account_premium_personal">اشتراك شخصي</string>
+    <string name="account_created_date">أُنشئ في <xliff:g id="date" example="1 January 1970">%1$s</xliff:g></string>
     <string name="bitwarden_premium">Bitwarden Premium</string>
     <string name="bitwarden_premium_required">يتطلب Bitwarden Premium</string>
     <string name="bitwarden_unofficial_server">خادم Bitwarden غير الرسمي</string>
@@ -472,7 +473,7 @@
     <string name="account_action_sign_out_title">تسجيل الخروج</string>
     <string name="account_action_sign_in_title">تسجيل الدخول</string>
     <string name="account_action_export_vault_title">قبو التصدير</string>
-    <string name="account_action_export_individual_vault_title">تصدير قبو فردي</string>
+    <string name="account_action_export_individual_vault_title">تصدير الخزنة الفردية</string>
     <string name="account_action_hide_title">إخفاء العناصر</string>
     <string name="account_action_show_title">إظهار العناصر</string>
     <string name="account_action_hide_text">إخفاء العناصر من الشاشات الرئيسية للتطبيق</string>
@@ -525,7 +526,7 @@
     <string name="ciphers_action_change_passwords_title">تغيير كلمات المرور</string>
     <string name="ciphers_action_view_password_history_title">عرض تاريخ كلمة المرور</string>
     <string name="ciphers_action_view_ssh_agent_history_title">عرض سجل وكيل SSH</string>
-    <string name="ciphers_action_view_request_log_title">View request log</string>
+    <string name="ciphers_action_view_request_log_title">عرض سجل الطلبات</string>
     <string name="ciphers_action_upload_gpg_public_key_title">رفع المفتاح العام لـ GPG</string>
     <string name="ciphers_action_upload_gpg_public_key_confirmation_title">رفع المفتاح العام إلى خادم المفاتيح؟</string>
     <string name="ciphers_action_upload_gpg_public_key_confirmation_text">سيرسل Keyguard المفتاح العام لـ GPG المُدرَّع لهذا العنصر إلى خادم المفاتيح المُعدّ لديك. قد يتضمن المفتاح العام بصمات ومعرّفات مستخدم مثل الأسماء وعناوين البريد الإلكتروني والمفاتيح الفرعية والتواريخ وحالة الإبطال. قد يخزّن خادم المفاتيح هذه البيانات العامة ويعيد توزيعها.</string>
@@ -543,7 +544,7 @@
     <string name="ciphers_action_trash_confirmation_title">نقل إلى سلة المهملات؟</string>
     <string name="ciphers_action_restore_title">استعادة من سلة المهملات</string>
     <string name="ciphers_action_restore_confirmation_title">استعادة من سلة المهملات؟</string>
-    <string name="ciphers_action_delete_title">حذف إلى الأبد</string>
+    <string name="ciphers_action_delete_title">حذف نهائيًا</string>
     <string name="ciphers_action_delete_confirmation_title">هل تريد الحذف نهائيًا؟</string>
     <string name="ciphers_action_configure_watchtower_alerts_title">تكوين تنبيهات برج المراقبة</string>
     <string name="ciphers_action_cascade_trash_associated_items_title">نقل العناصر المرتبطة إلى سلة المهملات</string>
@@ -570,7 +571,7 @@
     <string name="sends_action_disable_text">لا يمكن الوصول إلى الإرسال المعطل عن طريق عنوان URL عام</string>
     <string name="sends_action_disable_confirmation_title">تعطيل؟</string>
     <string name="sends_action_disabled_note">تم إلغاء تفعيل هذا الإرسال، ولا يمكن لأحد الوصول إليه.</string>
-    <string name="sends_action_delete_title">حذف إلى الأبد</string>
+    <string name="sends_action_delete_title">حذف نهائيًا</string>
     <string name="sends_action_delete_confirmation_title">هل تريد الحذف نهائيًا؟</string>
     <string name="file_action_open_with_title">افتح ب…</string>
     <string name="file_action_preview_title">معاينة</string>
@@ -578,8 +579,8 @@
     <string name="file_action_open_in_file_manager_title">فتح في مدير الملفات</string>
     <string name="file_action_delete_local_title">حذف الملف المحلي</string>
     <string name="file_action_delete_local_many_title">حذف الملفات المحلية</string>
-    <string name="file_action_make_available_offline_title">Make available offline</string>
-    <string name="file_action_remove_offline_copy_title">Remove offline copy</string>
+    <string name="file_action_make_available_offline_title">إتاحة للاستخدام دون اتصال</string>
+    <string name="file_action_remove_offline_copy_title">إزالة النسخة دون اتصال</string>
     <string name="file_action_view_cipher_title">عرض العنصر الأصلي</string>
     <string name="file_action_reveal_title">إظهار</string>
     <string name="attachment_preview_error_unsupported_file">لا يمكن معاينة هذا النوع من الملفات.</string>
@@ -632,7 +633,7 @@
     <string name="attachment_preview_pem_block_malformed_text">تعذر تحليل كتلة PEM هذه.</string>
     <string name="vault_action_always_show_keyboard_title">إظهار لوحة المفاتيح دائمًا</string>
     <string name="vault_action_remember_sorting_title">تذكر طريقة الفرز</string>
-    <string name="vault_action_sync_vault_title">قبو المزامنة</string>
+    <string name="vault_action_sync_vault_title">مزامنة الخزنة</string>
     <string name="vault_action_lock_vault_title">قفل قبو</string>
     <string name="vault_action_rename_folder_title">إعادة تسمية المجلد</string>
     <string name="email_action_check_data_breach_title">التحقق من البريد الإلكتروني في خروقات البيانات المعروفة</string>
@@ -683,12 +684,14 @@
     <string name="field_linked_to_identity_address2"><xliff:g id="name" example="usernameField">%1$s</xliff:g> مرتبط بسطر العنوان 2</string>
     <string name="field_linked_to_identity_address3"><xliff:g id="name" example="usernameField">%1$s</xliff:g> مرتبط بسطر العنوان 3</string>
     <string name="field_linked_to_identity_city"><xliff:g id="name" example="usernameField">%1$s</xliff:g> مرتبط بالمدينة</string>
+    <!-- Match the local address label in state. -->
     <string name="field_linked_to_identity_state"><xliff:g id="name" example="usernameField">%1$s</xliff:g> مرتبط بالولاية</string>
     <string name="field_linked_to_identity_postalcode"><xliff:g id="name" example="usernameField">%1$s</xliff:g> مرتبط بالرمز البريدي</string>
     <string name="field_linked_to_identity_country"><xliff:g id="name" example="usernameField">%1$s</xliff:g> مرتبط بالدولة</string>
     <string name="field_linked_to_identity_company"><xliff:g id="name" example="usernameField">%1$s</xliff:g> مرتبط بالشركة</string>
     <string name="field_linked_to_identity_email"><xliff:g id="name" example="usernameField">%1$s</xliff:g> مرتبط بالبريد الإلكتروني</string>
     <string name="field_linked_to_identity_phone"><xliff:g id="name" example="usernameField">%1$s</xliff:g> مرتبط برقم الهاتف</string>
+    <!-- Match the local personal ID label in ssn. -->
     <string name="field_linked_to_identity_ssn"><xliff:g id="name" example="usernameField">%1$s</xliff:g> مرتبط برقم الضمان الاجتماعي</string>
     <string name="field_linked_to_identity_username"><xliff:g id="name" example="usernameField">%1$s</xliff:g> مرتبط باسم المستخدم</string>
     <string name="field_linked_to_identity_passportnumber"><xliff:g id="name" example="usernameField">%1$s</xliff:g> مرتبط برقم جواز السفر</string>
@@ -729,10 +732,10 @@
     <string name="gpg_key_import_error_reconcile">تعذّر دمج مفتاح GPG بأمان.</string>
     <string name="key_import_passphrase_hint">أدخل عبارة مرور مفتاح <xliff:g id="protocol" example="SSH">%1$s</xliff:g></string>
     <string name="gpg_key_import_passphrase_dialog_message">هذا المفتاح الخاص <xliff:g id="format_label" example="OpenPGP">%1$s</xliff:g> مشفّر. سيخزّنه Keyguard دون عبارة مرور المفتاح بعد الاستيراد.</string>
-    <string name="gpg_key_import_component_passphrases_title">Enter subkey passphrases</string>
-    <string name="gpg_key_import_component_passphrases_dialog_message">These parts of the key use a different passphrase than the one you entered.</string>
-    <string name="gpg_key_import_component_primary_key">Primary key <xliff:g id="key_id" example="1A2B3C4D">%1$s</xliff:g></string>
-    <string name="gpg_key_import_component_passphrase_invalid">Invalid passphrase</string>
+    <string name="gpg_key_import_component_passphrases_title">أدخل عبارات مرور المفاتيح الفرعية</string>
+    <string name="gpg_key_import_component_passphrases_dialog_message">تستخدم هذه الأجزاء من المفتاح عبارة مرور مختلفة عن التي أدخلتها.</string>
+    <string name="gpg_key_import_component_primary_key">المفتاح الأساسي <xliff:g id="key_id" example="1A2B3C4D">%1$s</xliff:g></string>
+    <string name="gpg_key_import_component_passphrase_invalid">عبارة المرور غير صالحة</string>
     <string name="gpg_key_expiry_title">انتهاء الصلاحية</string>
     <string name="gpg_key_expiry_never">أبدًا</string>
     <string name="gpg_key_expiry_same_as_primary">مثل المفتاح الأساسي (<xliff:g id="expiry" example="Jan 1, 2030">%1$s</xliff:g>)</string>
@@ -803,21 +806,21 @@
     <string name="ssh_certificate_problem_key_mismatch">هذه الشهادة تخص مفتاحًا آخر.</string>
     <string name="ssh_certificate_problem_not_yet_valid">تبدأ صلاحية هذه الشهادة في <xliff:g id="date" example="Jan 1, 2027">%1$s</xliff:g>.</string>
     <string name="ssh_certificate_problem_expired">انتهت صلاحية هذه الشهادة في <xliff:g id="date" example="Jan 1, 2026">%1$s</xliff:g>.</string>
-    <string name="ssh_bookmark">SSH bookmark</string>
-    <string name="ssh_bookmarks">SSH bookmarks</string>
-    <string name="ssh_bookmark_invalid">Not a valid SSH bookmark</string>
+    <string name="ssh_bookmark">إشارة مرجعية SSH</string>
+    <string name="ssh_bookmarks">إشارات مرجعية SSH</string>
+    <string name="ssh_bookmark_invalid">ليست إشارة مرجعية SSH صالحة</string>
     <string name="ssh_bookmark_placeholder">ssh://user@host:port</string>
-    <string name="ssh_bookmark_copy_command">Copy SSH command</string>
-    <string name="ssh_bookmark_connect">Connect</string>
+    <string name="ssh_bookmark_copy_command">نسخ أمر SSH</string>
+    <string name="ssh_bookmark_connect">اتصال</string>
     <string name="selection_n_selected">تم تحديد <xliff:g id="size" example="15">%1$d</xliff:g></string>
     <string name="selection_clear_action">إزالة التحديد</string>
-    <string name="selection_deselect_action">Deselect</string>
+    <string name="selection_deselect_action">إلغاء التحديد</string>
     <string name="selection_select_all_action">تحديد الكل</string>
     <string name="selection_actions_title">الإجراءات المحددة</string>
     <string name="copy">ينسخ</string>
     <string name="copy_value">نسخ القيمة</string>
-    <string name="copy_all">Copy all</string>
-    <string name="copy_json">Copy JSON</string>
+    <string name="copy_all">نسخ الكل</string>
+    <string name="copy_json">نسخ JSON</string>
     <string name="copy_url">انسخ عنوان URL</string>
     <string name="copy_uri">انسخ عنوان URL</string>
     <string name="copy_send">نسخ إرسال</string>
@@ -833,6 +836,7 @@
     <string name="copy_card_number">انسخ رقم البطاقة</string>
     <string name="copy_cardholder_name">انسخ اسم حامل البطاقة</string>
     <string name="copy_account_number">نسخ رقم الحساب</string>
+    <!-- Match the local bank code label in bank_account_routing_number. -->
     <string name="copy_routing_number">نسخ رمز البنك</string>
     <string name="copy_iban">نسخ IBAN</string>
     <string name="copy_expiration_year">نسخة سنة انتهاء الصلاحية</string>
@@ -869,7 +873,7 @@
     <string name="autofill_unlock_keyguard">فتح قفل المفاتيح</string>
     <string name="autofill_unlock_subtitle">أدخل كلمة المرور الرئيسية الخاصة بك لملء تسجيل الدخول المحدد.</string>
     <!-- Shown in the iOS AutoFill extension when the key derivation of the vault needs more memory than iOS gives the extension -->
-    <string name="autofill_unlock_password_out_of_memory">AutoFill does not have enough memory to unlock with the master password. Unlock with Face ID or Touch ID, or open Keyguard.</string>
+    <string name="autofill_unlock_password_out_of_memory">AutoFill does not have enough memory to unlock with your app password. Unlock with Face ID or Touch ID, or open Keyguard.</string>
     <string name="autofill_open_keyguard">افتح حارس المفاتيح</string>
     <!--
         Shows up as an entry in the system credential picker when the app
@@ -1119,7 +1123,7 @@
     <string name="emailleak_failed_to_load_status_text">فشل في التحقق من خروقات البيانات. قد تكون غير متصل حاليًا</string>
     <string name="emailleak_failed_no_api_found_text">فشل التحقق من اختراقات البيانات. نقطة النهاية غير متوفرة</string>
     <!-- Title of the 'Website data breach' dialog -->
-    <string name="websiteleak_title">اختراق البيانات</string>
+    <string name="websiteleak_title">خرق البيانات</string>
     <string name="websiteleak_note">قد تمنح بيانات الموقع المخترقة الجهات الخبيثة إمكانية الوصول إلى معلومات شخصية ومالية حساسة، مما قد يعرّض حسابات المستخدمين عبر تلك الخدمة للاختراق.</string>
     <string name="websiteleak_breach_not_found_title">لم يتم العثور على اختراقات</string>
     <string name="websiteleak_breach_found_title">تم العثور على اختراقات للموقع</string>
@@ -1162,9 +1166,9 @@
     <string name="emailrelay_base_env_note">حدد عنوان URL الأساسي للتثبيت المستضاف ذاتيًا.</string>
     <string name="emailrelay_addyio_recipient_id_label">معرّف المستلم (اختياري)</string>
     <string name="emailrelay_addyio_recipient_id_note">معرّف مستلم مُتحقَّق منه في addy.io. اتركه فارغًا لاستخدام المستلم الافتراضي.</string>
-    <string name="emailrelay_stalwart_api_key_note">Use an API key with only the authenticate and sysMaskedEmailCreate permissions.</string>
-    <string name="emailrelay_stalwart_domain_label">Domain (optional)</string>
-    <string name="emailrelay_stalwart_domain_note">Choose a domain where you have an address. Leave blank to use your account domain.</string>
+    <string name="emailrelay_stalwart_api_key_note">استخدم مفتاح API يملك صلاحيتي authenticate و sysMaskedEmailCreate فقط.</string>
+    <string name="emailrelay_stalwart_domain_label">النطاق (اختياري)</string>
+    <string name="emailrelay_stalwart_domain_note">اختر نطاقًا لديك فيه عنوان. اتركه فارغًا لاستخدام نطاق حسابك.</string>
     <string name="emailrelay_add_action">إضافة  البريد الإلكتروني</string>
     <string name="emailrelay_edit_action">تعديل البريد الإلكتروني</string>
     <string name="emailrelay_documentation_title">إرشادات الاستخدام</string>
@@ -1178,17 +1182,17 @@
     <string name="wordlist_add_wordlist_title">إضافة قائمة الكلمات</string>
     <string name="wordlist_add_wordlist_via_file_title">تحميل من ملف</string>
     <string name="wordlist_add_wordlist_via_url_title">تحميل من URL</string>
-    <string name="wordlist_drop_file_here">Drop a file to add a wordlist</string>
+    <string name="wordlist_drop_file_here">أفلت ملفًا لإضافة قائمة كلمات</string>
     <string name="wordlist_empty_label">لا توجد قوائم الكلمات</string>
     <string name="wordlist_word_search_placeholder">كلمات البحث</string>
     <string name="wordlist_rename_action">إعادة تسمية قائمة الكلمات</string>
     <string name="wordlist_words_empty_label">قائمة الكلمات هذه فارغة</string>
-    <string name="wordlist_word">Word</string>
-    <string name="wordlist_words">Words</string>
-    <string name="wordlist_add_words_title">Add words</string>
-    <string name="wordlist_add_words_description">One word per line. Lines that start with #, ;, - or / are skipped.</string>
-    <string name="wordlist_edit_word_title">Edit a word</string>
-    <string name="wordlist_delete_word_confirmation_title">Delete the word?</string>
+    <string name="wordlist_word">كلمة</string>
+    <string name="wordlist_words">كلمات</string>
+    <string name="wordlist_add_words_title">إضافة كلمات</string>
+    <string name="wordlist_add_words_description">كلمة واحدة في كل سطر. يتم تخطي الأسطر التي تبدأ بأحد الرموز # أو ; أو - أو /.</string>
+    <string name="wordlist_edit_word_title">تعديل كلمة</string>
+    <string name="wordlist_delete_word_confirmation_title">حذف الكلمة؟</string>
     <string name="urloverride_header_title">تجاوز عنوان URL</string>
     <string name="urloverride_list_header_title">تجاوزات URL</string>
     <string name="urloverride_list_section_title">تجاوزات URL</string>
@@ -1203,13 +1207,13 @@
     <string name="urlblock_delete_one_confirmation_title">حذف URI المحظور؟</string>
     <string name="urlblock_delete_many_confirmation_title">حذف عناوين URI المحظورة؟</string>
     <string name="urlblock_empty_label">لا توجد عناوين URI محظورة</string>
-    <string name="urlblock_expose_title">كشف البيانات لإطار عمل التعبئة التلقائية قبل فتح القبو</string>
-    <string name="urlblock_expose_text">في حال التفعيل، يتم تخزين العنصر خارج القبو، مما يسمح بإخفاء اقتراحات التعبئة التلقائية تمامًا حتى لو كان القبو مقفلاً.</string>
+    <string name="urlblock_expose_title">إتاحة البيانات لإطار عمل الملء التلقائي قبل فتح قفل الخزنة</string>
+    <string name="urlblock_expose_text">عند تفعيل هذا الخيار، يُخزَّن العنصر خارج الخزنة، مما يتيح إخفاء اقتراحات الملء التلقائي تمامًا حتى عندما تكون الخزنة مقفلة</string>
     <!-- Blocked URIs: what a rule blocks -->
-    <string name="urlblock_scope_title">Block</string>
-    <string name="urlblock_scope_all">Autofill and saving</string>
+    <string name="urlblock_scope_title">حظر</string>
+    <string name="urlblock_scope_all">الملء التلقائي والحفظ</string>
     <!-- Blocked URIs: the rule keeps autofill and only stops offers to save logins -->
-    <string name="urlblock_scope_save">Saving only</string>
+    <string name="urlblock_scope_save">الحفظ فقط</string>
     <string name="urlrule_global_label">عالمي</string>
     <string name="urlrule_excluded_label">مستبعد</string>
     <string name="privilegedapps_header_title">التطبيقات ذات الامتيازات</string>
@@ -1226,7 +1230,7 @@
     <string name="setup_biometric_auth_confirm_title">إنشاء قبو</string>
     <string name="setup_button_send_crash_reports">إرسال تقارير الأعطال</string>
     <string name="setup_button_create_vault">إنشاء قبو</string>
-    <string name="setup_kdf_invalid_text">The advanced settings are not valid.</string>
+    <string name="setup_kdf_invalid_text">الإعدادات المتقدمة غير صالحة.</string>
     <string name="setup_action_erase_data_title">مسح بيانات التطبيق</string>
     <string name="setup_action_erase_data_text">أغلق التطبيق وامسح جميع بيانات التطبيق المحلية</string>
     <string name="setup_erase_vault_confirmation_text">هذا يحذف المستودع المحلي بشكل دائم على هذا الجهاز. لا يمكن التراجع عن ذلك.</string>
@@ -1247,23 +1251,23 @@
     <string name="masterkdf_summary_memory"><xliff:g id="memory" example="64">%1$s</xliff:g> MiB</string>
     <!-- The key derivation of a vault created by an older version of the app -->
     <string name="masterkdf_summary_pbkdf2_legacy">PBKDF2 (قديم)</string>
-    <string name="changekdf_changed_successfully">Key derivation changed</string>
-    <string name="unlock_header_text">القبو مقفل. أدخل كلمة مرور التطبيق للمتابعة.</string>
-    <string name="unlock_button_unlock">فتح</string>
+    <string name="changekdf_changed_successfully">تم تغيير اشتقاق المفتاح</string>
+    <string name="unlock_header_text">الخزنة مقفلة. أدخل كلمة مرور التطبيق للمتابعة.</string>
+    <string name="unlock_button_unlock">فتح القفل</string>
     <!-- A title of the system popup that asks a user to use his biometric to unlock a vault. -->
-    <string name="unlock_biometric_auth_confirm_title">فتح قبو</string>
+    <string name="unlock_biometric_auth_confirm_title">فتح قفل الخزنة</string>
     <!-- A text of the system popup that asks a user to use his biometric to unlock a vault. -->
     <string name="unlock_biometric_auth_confirm_text">استخدم المصادقة البيومترية لفتح القبو.</string>
     <string name="unlock_vault_title">فتح قفْل خزنتك</string>
-    <string name="unlock_biometric_touch_id_title">فتح بواسطة معرف اللمس</string>
+    <string name="unlock_biometric_touch_id_title">فتح القفل باستخدام Touch ID</string>
     <string name="unlock_yubikey_title">فتح باستخدام YubiKey</string>
     <string name="confirm_biometric_touch_id_title">تأكيد مع معرف اللمس</string>
     <string name="confirm_yubikey_title">تأكيد مع YubiKey</string>
-    <string name="unlock_biometric_title">فتح باستخدام القياسات الحيوية</string>
-    <string name="unlock_biometric_face_id_title">فتح مع معرف الوجه</string>
+    <string name="unlock_biometric_title">فتح القفل باستخدام المصادقة البيومترية</string>
+    <string name="unlock_biometric_face_id_title">فتح القفل باستخدام Face ID</string>
     <string name="confirm_biometric_face_id_title">تأكيد مع معرف الوجه</string>
     <string name="confirm_biometric_title">تأكيد القياسات الحيوية</string>
-    <string name="unlock_biometric_auth_failed">حدث فشل في مصادقة المؤشرات الحيوية</string>
+    <string name="unlock_biometric_auth_failed">فشلت المصادقة البيومترية</string>
     <string name="unlock_biometric_key_unavailable">فتح القفْل الحيوي غير متوفر. فتح بكلمة المرور الخاصة بك في المخزن وتمكين فتح القفل الحيوي مرة أخرى في الإعدادات.</string>
     <string name="userverification_header_text">مطلوب التحقق من المستخدم. أدخل كلمة مرور التطبيق للمتابعة.</string>
     <string name="userverification_button_go">يؤكد</string>
@@ -1285,6 +1289,86 @@
     <string name="syncstatus_action_review">مراجعة</string>
     <string name="syncstatus_action_allow">سماح</string>
     <string name="syncstatus_action_update">تحديث</string>
+    <string name="entry_icon_choose">Choose icon</string>
+    <string name="entry_icon_choose_image">Choose image…</string>
+    <string name="entry_icon_images">Custom icons</string>
+    <string name="entry_icon_image">Custom icon %1$d</string>
+    <string name="entry_icon_invalid_image">Choose a PNG, JPEG or WebP image up to 8 MiB and 16 megapixels.</string>
+    <string name="entry_icon_conflict">Rename the existing keyguard.icon.png field before choosing a custom image.</string>
+    <string name="entry_icon_automatic">Automatic</string>
+    <string name="entry_icon_category_accounts">Accounts &amp; security</string>
+    <string name="entry_icon_category_internet">Internet &amp; communication</string>
+    <string name="entry_icon_category_devices">Devices &amp; software</string>
+    <string name="entry_icon_category_files">Files &amp; documents</string>
+    <string name="entry_icon_category_other">Other</string>
+    <string name="entry_icon_world">World</string>
+    <string name="entry_icon_warning">Warning</string>
+    <string name="entry_icon_network_server">Server</string>
+    <string name="entry_icon_marked_directory">Marked folder</string>
+    <string name="entry_icon_user_communication">Communication</string>
+    <string name="entry_icon_parts">Blocks</string>
+    <string name="entry_icon_notepad">Notepad</string>
+    <string name="entry_icon_world_socket">Network</string>
+    <string name="entry_icon_identity">Identity</string>
+    <string name="entry_icon_paper_ready">Address book</string>
+    <string name="entry_icon_digicam">Camera</string>
+    <string name="entry_icon_ircommunication">Wireless</string>
+    <string name="entry_icon_multi_keys">Keys</string>
+    <string name="entry_icon_energy">Energy</string>
+    <string name="entry_icon_scanner">Scanner</string>
+    <string name="entry_icon_world_star">Bookmark</string>
+    <string name="entry_icon_cdrom">Optical disc</string>
+    <string name="entry_icon_monitor">Monitor</string>
+    <string name="entry_icon_email">Email</string>
+    <string name="entry_icon_configuration">Configuration</string>
+    <string name="entry_icon_clipboard_ready">Clipboard</string>
+    <string name="entry_icon_paper_new">New document</string>
+    <string name="entry_icon_screen">Desktop</string>
+    <string name="entry_icon_energy_careful">High voltage</string>
+    <string name="entry_icon_email_box">Mailbox</string>
+    <string name="entry_icon_disk">Disk</string>
+    <string name="entry_icon_drive">Drive</string>
+    <string name="entry_icon_paper_q">Question</string>
+    <string name="entry_icon_terminal_encrypted">Encrypted terminal</string>
+    <string name="entry_icon_console">Terminal</string>
+    <string name="entry_icon_printer">Printer</string>
+    <string name="entry_icon_program_icons">Apps</string>
+    <string name="entry_icon_run">Run</string>
+    <string name="entry_icon_settings">Settings</string>
+    <string name="entry_icon_world_computer">Computer</string>
+    <string name="entry_icon_archive">Archive</string>
+    <string name="entry_icon_home_banking">Bank</string>
+    <string name="entry_icon_drive_windows">Windows</string>
+    <string name="entry_icon_clock">Clock</string>
+    <string name="entry_icon_email_search">Search mail</string>
+    <string name="entry_icon_paper_flag">Flag</string>
+    <string name="entry_icon_memory">Memory</string>
+    <string name="entry_icon_trash_bin">Trash</string>
+    <string name="entry_icon_note">Note</string>
+    <string name="entry_icon_expired">Expired</string>
+    <string name="entry_icon_info">Information</string>
+    <string name="entry_icon_package">Package</string>
+    <string name="entry_icon_folder">Folder</string>
+    <string name="entry_icon_folder_open">Open folder</string>
+    <string name="entry_icon_folder_package">Compressed folder</string>
+    <string name="entry_icon_lock_open">Unlocked</string>
+    <string name="entry_icon_paper_locked">Locked</string>
+    <string name="entry_icon_checked">Checked</string>
+    <string name="entry_icon_pen">Pen</string>
+    <string name="entry_icon_thumbnail">Picture</string>
+    <string name="entry_icon_book">Book</string>
+    <string name="entry_icon_list">List</string>
+    <string name="entry_icon_user_key">Account</string>
+    <string name="entry_icon_tool">Tool</string>
+    <string name="entry_icon_home">Home</string>
+    <string name="entry_icon_star">Star</string>
+    <string name="entry_icon_tux">Linux</string>
+    <string name="entry_icon_feather">Feather</string>
+    <string name="entry_icon_apple">Apple</string>
+    <string name="entry_icon_wiki">Wiki</string>
+    <string name="entry_icon_money">Money</string>
+    <string name="entry_icon_certificate">Certificate</string>
+    <string name="entry_icon_black_berry">BlackBerry</string>
     <string name="additem_header_new_title">عنصر جديد</string>
     <string name="additem_header_edit_title">تحرير العنصر</string>
     <string name="additem_header_merge_title">دمج العناصر</string>
@@ -1316,7 +1400,7 @@
     <string name="addsend_auth_emails_label">البريد الإلكتروني</string>
     <string name="addsend_auth_emails_placeholder">عناوين بريد إلكتروني مفصولة بفواصل</string>
     <string name="addsend_auth_emails_note">سيُطلب من المستلمين إكمال تحقق بريد إلكتروني لمرة واحدة بعد فتح الرابط.</string>
-    <string name="addaccount_promo_title">قبوك فارغ. قم بربط حساب للبدء:</string>
+    <string name="addaccount_promo_title">خزنتك فارغة. اربط حسابًا للبدء:</string>
     <string name="addaccount_promo_title_no_direct_action">خزنتك فارغة. انتقل إلى الإعدادات وأضف حسابًا للبدء.</string>
     <string name="addaccount_promo_features">هل ترغب في الحصول على أقصى استفادة من تجربتك؟ لقد أوجزنا جميع الميزات الأساسية للتطبيق أدناه. ألق نظرة لتعرف كيف يمكن أن يساعدك.</string>
     <string name="addaccount_description_short_bitwarden_text">تخزين قبو مشفر في سحابة.</string>
@@ -1326,7 +1410,7 @@
     <!--
         A note on top of the Client secret field, that explains why (and how)
         we need a user to get and type his client secret in a field below -->
-    <string name="addaccount_captcha_need_client_secret_note">لتمرير التحقق من كلمة التحقق على عميل Bitwarden غير رسمي، يجب عليك تحديد سر العميل. للعثور عليه، قم بزيارة قبو الويب / الإعدادات / مفتاح API.</string>
+    <string name="addaccount_captcha_need_client_secret_note">لاجتياز اختبار CAPTCHA في تطبيق Bitwarden غير رسمي، يجب تحديد سر العميل. للعثور عليه، انتقل إلى خزنة الويب / الإعدادات / مفتاح API.</string>
     <!-- A label on top of the Client secret field -->
     <string name="addaccount_captcha_need_client_secret_label">سر العميل</string>
     <string name="addaccount_create_an_account_title">إنشاء حساب</string>
@@ -1338,7 +1422,7 @@
     <string name="addaccount_http_header_section">رؤوس HTTP</string>
     <string name="addaccount_http_header_type">رأس HTTP</string>
     <string name="addaccount_http_header_note">يمكنك إضافة رؤوس HTTP مخصصة سيتم إرسالها مع كل طلب إلى الخادم.</string>
-    <string name="addaccount_http_header_key_label">مفتاح</string>
+    <string name="addaccount_http_header_key_label">اسم الرأس</string>
     <string name="addaccount_http_header_value_label">قيمة</string>
     <string name="addaccount_http_header_add_more_button">أضف المزيد</string>
     <string name="addaccount_base_env_server_url_label">عنوان URL للخادم</string>
@@ -1389,7 +1473,7 @@
     <string name="addkeepass_header_body">احفظ جميع كلمات المرور الخاصة بك في ملف KDBX واحد وعالي التشفير يخزن مباشرة على جهازك. لديك سيطرة كاملة على بياناتك. يمكنك تخزينه على حاسوبك، أو محرك USB، أو مزامنته بنفسك باستخدام خدمة مثل Syncthing، أو Google Drive، أو Dropbox.</string>
     <string name="addkeepass_use_at_your_own_risk_beta_text">تنفيذ KeePass لا يزال في مرحلة بيتا وقد لا يكون متوافقًا تمامًا مع عملاء KeePass القياسيين بعد. استخدمه على مسؤوليتك الخاصة. يُرجى التأكد من وجود نسخة احتياطية مصدقة من قاعدة بياناتك قبل المتابعة.</string>
     <string name="provider_2fa_authenticator">الموثق</string>
-    <string name="provider_2fa_duo_organization">الثنائي (المؤسسة)</string>
+    <string name="provider_2fa_duo_organization">Duo (المؤسسة)</string>
     <string name="provider_2fa_fido2_webauthn">مصادقة الويب FIDO2</string>
     <string name="provider_2fa_email">بريد إلكتروني</string>
     <string name="yubikey_usb_title">قم بتوصيل YubiKey عبر USB</string>
@@ -1401,7 +1485,7 @@
     <string name="yubikey_unlock_error_unsupported_title">فتح القفل باستخدام YubiKey غير مدعوم</string>
     <string name="yubikey_unlock_error_unsupported_text">جهاز YubiKey هذا أو نوع الاتصال لا يدعم فتح القفل بأسلوب التحدي والاستجابة.</string>
     <string name="yubikey_unlock_error_failed_title">فشل استخدام YubiKey</string>
-    <string name="yubikey_unlock_error_failed_text">حاول استخدام YubiKey مرة أخرى أو افتح القبو باستخدام كلمة المرور الخاصة بك.</string>
+    <string name="yubikey_unlock_error_failed_text">حاول استخدام YubiKey مرة أخرى أو افتح قفل الخزنة باستخدام كلمة المرور الخاصة بك.</string>
     <string name="yubikey_slot_picker_title">أي خانة في YubiKey تريد استخدامها؟</string>
     <string name="yubikey_slot_label">الخانة <xliff:g id="slot" example="2">%1$d</xliff:g></string>
     <string name="yubikey_slot_picker_note">تستخدم معظم المفاتيح الخانة <xliff:g id="slot" example="2">%1$d</xliff:g> للتحدي والاستجابة. سيتحقق Keyguard من الخانة قبل أن تؤكد الإعداد.</string>
@@ -1416,7 +1500,7 @@
     <string name="elevatedaccess_biometric_auth_confirm_title">تأكيد الوصول</string>
     <!-- A text of the system popup that asks a user to use his biometric to confirm access. -->
     <string name="elevatedaccess_biometric_auth_confirm_text">استخدم المصادقة البيومترية لتأكيد وصولك وفتح هذه البيانات.</string>
-    <string name="home_vault_label">قبو</string>
+    <string name="home_vault_label">الخزنة</string>
     <string name="home_favorites_label">المفضلة</string>
     <string name="home_other_label">أخرى</string>
     <string name="home_send_label">يرسل</string>
@@ -1464,9 +1548,9 @@
     <string name="password_strength_fair_label">عدل</string>
     <string name="password_strength_weak_label">ضعيف</string>
     <!-- Shown next to a focused password field. -->
-    <string name="password_keyboard_hint_caps_lock">Caps Lock is on</string>
+    <string name="password_keyboard_hint_caps_lock">Caps Lock قيد التشغيل</string>
     <!-- Shown next to a focused password field, if the keyboard language is not English. -->
-    <string name="password_keyboard_hint_language">Keyboard language: <xliff:g id="language" example="RU">%1$s</xliff:g></string>
+    <string name="password_keyboard_hint_language">لغة لوحة المفاتيح: <xliff:g id="language" example="RU">%1$s</xliff:g></string>
     <string name="passwords_very_strong_label">كلمات مرور قوية جدًا</string>
     <string name="passwords_strong_label">كلمات مرور قوية</string>
     <string name="passwords_good_label">كلمات مرور جيدة</string>
@@ -1711,7 +1795,7 @@
     <string name="vault_recents_empty_text">العناصر التي تفتحها تظهر هنا.</string>
     <string name="vault_recents_locked_text">افتح المخزن الخاص بك لمشاهدة العناصر الأخيرة.</string>
     <string name="vault_recents_reveal_action">كشف في المخزن</string>
-    <string name="vault_loading_text">تحميل المخزن…</string>
+    <string name="vault_loading_text">جارٍ تحميل الخزنة…</string>
     <string name="vault_duplicates_empty_text">عناصر مشابهة في خزانتك تظهر هنا.</string>
     <string name="vault_item_sync_failed_text">فشل مزامنة هذا العنصر</string>
     <string name="send_main_header_title">الإرسال</string>
@@ -1740,7 +1824,7 @@
     <string name="generator_passphrase_capitalize_title">الاستفادة من الحروف الكبيرة</string>
     <string name="generator_passphrase_number_title">رقم</string>
     <string name="generator_passphrase_wordlist_title">قائمة الكلمات</string>
-    <string name="generator_pin_code_type">رمز التمرير (PIN)</string>
+    <string name="generator_pin_code_type">PIN</string>
     <string name="generator_pin_code_note">يستخدم واحد من كل 10 أشخاص تقريبًا نفس رقم PIN المكون من أربعة أرقام. قم بتوليد أرقام PIN لتجنب الأرقام الشائعة.</string>
     <string name="generator_username_type">اسم المستخدم</string>
     <string name="generator_username_delimiter_title">محدد</string>
@@ -1773,20 +1857,23 @@
     <string name="generator_gpg_key_email_title">البريد الإلكتروني</string>
     <string name="generator_gpg_key_modern_note">ينشئ مفتاح OpenPGP بمفاتيح توقيع/اعتماد Ed25519 ومفتاح فرعي للتشفير X25519.</string>
     <string name="generator_gpg_key_rsa_note">ينشئ مفتاح OpenPGP بمفتاح اعتماد RSA ومفاتيح فرعية منفصلة للتوقيع والتشفير بخوارزمية RSA.</string>
-    <string name="generator_gpg_key_rfc9980_note">Creates a v6 OpenPGP key with <xliff:g id="signing_algorithm" example="ML-DSA-65+Ed25519">%1$s</xliff:g> signing/certification keys and an <xliff:g id="encryption_algorithm" example="ML-KEM-768+X25519">%2$s</xliff:g> encryption subkey (RFC 9980). Stays secure unless both the post-quantum and the classical algorithm are broken. GnuPG can't use it yet, and the GPG agent doesn't offer it.</string>
+    <string name="generator_gpg_key_rfc9980_note">ينشئ مفتاح OpenPGP v6 بمفاتيح التوقيع والتصديق <xliff:g id="signing_algorithm" example="ML-DSA-65+Ed25519">%1$s</xliff:g> ومفتاح التشفير الفرعي <xliff:g id="encryption_algorithm" example="ML-KEM-768+X25519">%2$s</xliff:g> (RFC 9980). يبقى آمنًا ما لم تُكسر خوارزمية ما بعد الكم والخوارزمية الكلاسيكية معًا. لا يستطيع GnuPG استخدامه حتى الآن، ولا يوفره وكيل GPG.</string>
     <string name="gpg_key_version_title">إصدار الشهادة</string>
     <string name="gpg_key_version_v4_note">متوافق مع GnuPG وعملاء OpenPGP الأقدم.</string>
     <string name="gpg_key_version_v6_note">يستخدم RFC 9580. يتطلب عميلاً يدعم شهادات v6.</string>
     <string name="generator_gpg_key_modern_text">بنية مفتاح OpenPGP الحديثة</string>
-    <string name="generator_gpg_key_post_quantum_text">Post-quantum, needs a client that supports RFC 9980</string>
+    <string name="generator_gpg_key_post_quantum_text">ما بعد الكم، يتطلب عميلًا يدعم RFC 9980</string>
     <string name="generator_key_length_title">الطول</string>
+    <string name="generator_key_curve_title">Curve</string>
     <string name="generator_key_length_item"><xliff:g id="length" example="1024">%1$s</xliff:g>-أجزاء</string>
     <string name="generator_key_rsa_note">تدعم جميع عملاء SSH هذه الخوارزمية. يوصى بحجم مفتاح لا يقل عن 2048 بت لـ RSA؛ 4096 بت أفضل. من المحتمل جدًا أن تصبح خوارزمية RSA قابلة للكسر عمليًا في المستقبل المنظور.</string>
     <string name="generator_key_rsa_text">متوافق مع جميع خوادم SSH</string>
     <string name="generator_key_ed25519_note">هذا هو أسرع المعايير وأكثرها حداثة. الدعم لعملاء SSH ليس عالمياً بعد.</string>
     <string name="generator_key_ed25519_text">المعايير السريعة والأحدث</string>
-    <string name="generator_key_mldsa44_ed25519_note">Combines post-quantum ML-DSA-44 with Ed25519. A signature stays secure unless both algorithms are broken. Both the client and the server must support it; OpenSSH needs version 10.6 or later.</string>
-    <string name="generator_key_mldsa44_ed25519_text">Post-quantum, needs OpenSSH 10.6 or later on both ends</string>
+    <string name="generator_key_mldsa44_ed25519_note">يجمع بين خوارزمية ML-DSA-44 من فئة ما بعد الكم وخوارزمية Ed25519. يبقى التوقيع آمنًا ما لم تُكسر الخوارزميتان معًا. يجب أن يدعمه العميل والخادم، ويتطلب OpenSSH الإصدار 10.6 أو أحدث.</string>
+    <string name="generator_key_mldsa44_ed25519_text">ما بعد الكم، يتطلب OpenSSH 10.6 أو أحدث على الطرفين</string>
+    <string name="generator_key_ecdsa_note">Signs with a NIST elliptic curve. OpenSSH has supported it since 2011, and FIPS-mode systems accept it. A larger curve is stronger but slower; P-384 suits most uses.</string>
+    <string name="generator_key_ecdsa_text">NIST curves, works on FIPS-mode systems</string>
     <string name="generator_create_item_with_password_title">إنشاء تسجيل دخول جديد بكلمة المرور</string>
     <string name="generator_create_item_with_username_title">إنشاء تسجيل دخول جديد باسم المستخدم</string>
     <string name="generator_create_item_with_ssh_key_title">إنشاء عنصر مفتاح SSH جديد</string>
@@ -1838,13 +1925,13 @@
     <string name="watchtower_item_unsecure_websites_text">قم بتغيير عناوين URL التي تستخدم بروتوكول HTTP لاستخدام بروتوكول HTTPS، حيث يستخدم الأخير التشفير الأكثر تقدمًا المتاح.</string>
     <string name="watchtower_item_inactive_2fa_title">المصادقة الثنائية غير النشطة</string>
     <string name="watchtower_item_inactive_2fa_text">المواقع التي تتوفر بها المصادقة الثنائية ولكنك لم تقم بإعدادها بعد.</string>
-    <string name="watchtower_item_unusable_2fa_title">Unusable two-factor authentication</string>
-    <string name="watchtower_item_unusable_2fa_text">Items with a one-time password that Keyguard can't generate codes from.</string>
+    <string name="watchtower_item_unusable_2fa_title">مصادقة ثنائية غير قابلة للاستخدام</string>
+    <string name="watchtower_item_unusable_2fa_text">عناصر تحتوي على رمز مرور لمرة واحدة لا يستطيع Keyguard إنشاء رموز منه.</string>
     <string name="watchtower_item_inactive_passkey_title">مفاتيح المرور المتاحة</string>
     <string name="watchtower_item_inactive_passkey_text">المواقع التي يتوفر بها مفتاح مرور ولكنك لم تقم بإعداده بعد. إنها أبسط وأكثر أمانًا من كلمة المرور.</string>
     <string name="watchtower_item_incomplete_items_title">العناصر غير المكتملة</string>
     <string name="watchtower_item_incomplete_items_text">يساعدك على تحديد البيانات المفقودة أو غير الكاملة في مخزنك. يمكن أن يشير هذا إلى الهويات ذات الأسماء المفقودة أو عمليات تسجيل الدخول بدون أسماء المستخدمين.</string>
-    <string name="watchtower_item_expiring_items_title">العناصر منتهية الصلاحية</string>
+    <string name="watchtower_item_expiring_items_title">عناصر منتهية أو توشك على الانتهاء</string>
     <string name="watchtower_item_expiring_items_text">العناصر التي انتهت صلاحيتها أو ستنتهي صلاحيتها قريبًا.</string>
     <string name="watchtower_item_duplicate_websites_title">عناوين URI مكررة</string>
     <string name="watchtower_item_duplicate_websites_text">العناصر التي تحتوي على معرف URI واحد أو أكثر يغطي نفس مواقع الويب بعد تطبيق اكتشاف المطابقة.</string>
@@ -1859,10 +1946,10 @@
     <string name="watchtower_item_compromised_accounts_title">الحسابات المخترقة</string>
     <string name="watchtower_item_compromised_accounts_text">التحقق من خروقات البيانات عن طريق اسم المستخدم أو عنوان البريد الإلكتروني.</string>
     <string name="watchtower_notification_new_alerts_title">تنبيهات المراقب الجديدة</string>
-    <string name="update_available_title">Update available</string>
+    <string name="update_available_title">تحديث متاح</string>
     <!-- Describes a new release of the app: the text of the notification and of the "Update available" item at the top of Settings. The placeholder is the version, e.g. 3.8.2. -->
     <string name="update_available_version_text">Keyguard %1$s</string>
-    <string name="notification_app_update_channel_name">App updates</string>
+    <string name="notification_app_update_channel_name">تحديثات التطبيق</string>
     <string name="watchtower_alerts_header_title">تنبيهات برج المراقبة الجديدة</string>
     <string name="watchtower_alerts_new_title">تنبيهات جديدة</string>
     <string name="watchtower_alerts_empty_title">لا توجد تنبيهات جديدة</string>
@@ -1879,12 +1966,12 @@
     <string name="exportaccount_header_title">تصدير العناصر</string>
     <string name="exportaccount_password_label">كلمة مرور الأرشيف</string>
     <string name="exportaccount_format_note">تصدير القبو كأرشيف ZIP مشفر.</string>
-    <string name="exportaccount_bitwarden_compatibility">Bitwarden compatibility</string>
-    <string name="exportaccount_bitwarden_compatibility_note">Improves compatibility with Bitwarden imports. Some data may be changed or lost in the export.</string>
+    <string name="exportaccount_bitwarden_compatibility">التوافق مع Bitwarden</string>
+    <string name="exportaccount_bitwarden_compatibility_note">يحسّن التوافق مع الاستيراد إلى Bitwarden. قد تتغير بعض البيانات أو تُفقد عند التصدير.</string>
     <string name="exportaccount_format_title">الصيغة</string>
     <string name="exportaccount_format_zip">أرشيف ZIP</string>
-    <string name="exportaccount_format_zip_age">ZIP archive + age</string>
-    <string name="exportaccount_format_zip_age_note">Export vault as a ZIP archive encrypted with age. Import it into Keyguard, or decrypt it with age and extract the ZIP.</string>
+    <string name="exportaccount_format_zip_age">أرشيف ZIP + age</string>
+    <string name="exportaccount_format_zip_age_note">تصدير الخزنة كأرشيف ZIP مشفّر باستخدام age. استورده إلى Keyguard، أو فك تشفيره باستخدام age ثم استخرج ملف ZIP.</string>
     <string name="exportaccount_format_kdbx">قاعدة بيانات KeePass ‏(KDBX)</string>
     <string name="exportaccount_kdbx_password_label">كلمة مرور قاعدة البيانات</string>
     <string name="exportaccount_format_kdbx_note">تصدير الخزنة كقاعدة بيانات KeePass. تتحول المجلدات إلى مجموعات. لا تُصدَّر المنظمات والمجموعات المشتركة.</string>
@@ -1919,8 +2006,8 @@
     <string name="credential_exchange_export_credential_note">ملاحظة</string>
     <string name="credential_exchange_export_credential_fields">حقول مخصصة</string>
     <string name="credential_exchange_export_credential_ssh_key">مفتاح SSH</string>
-    <string name="credential_exchange_export_credential_gpg_key">GPG key</string>
-    <string name="credential_exchange_export_credential_environment">Environment</string>
+    <string name="credential_exchange_export_credential_gpg_key">مفتاح GPG</string>
+    <string name="credential_exchange_export_credential_environment">البيئة</string>
     <string name="credential_exchange_export_export_button">نقل</string>
     <string name="credential_exchange_export_error_unknown">حدث خطأ أثناء تحضير العناصر.</string>
     <string name="credential_exchange_import_review_all_items_section">جميع العناصر</string>
@@ -1940,7 +2027,7 @@
     <string name="credential_exchange_import_error_unknown">حدث خطأ أثناء استيراد العناصر.</string>
     <string name="import_error_save">تعذّر استيراد بيانات الاعتماد.</string>
     <string name="import_success_title">اكتمل الاستيراد</string>
-    <string name="untitled">Untitled</string>
+    <string name="untitled">بلا عنوان</string>
     <string name="import_header_text">انقل العناصر من مدير كلمات مرور آخر. لن يُحفظ أي شيء حتى تراجع العناصر وتؤكد الاستيراد.</string>
     <string name="import_source_device_section">تطبيق آخر على هذا الجهاز</string>
     <string name="import_source_credential_exchange_title">Credential Exchange</string>
@@ -1960,14 +2047,14 @@
     <string name="import_source_backup_section">نسخة Keyguard الاحتياطية</string>
     <string name="import_key_file_password_text">قاعدة بيانات <xliff:g id="format" example="KeePass">%1$s</xliff:g> مقفلة. أدخل كلمة مرورها أو حدد ملف المفتاح الخاص بها، أو كليهما.</string>
     <string name="import_error_wrong_password_or_key_file">كلمة المرور أو ملف المفتاح غير صحيح</string>
-    <string name="import_backup_password_text">The backup is encrypted. Enter the backup password.</string>
-    <string name="import_backup_snapshots_text">Choose the snapshot to import.</string>
-    <string name="import_backup_empty_label">The snapshot has no items that can be imported.</string>
-    <string name="import_backup_error_not_found">This location has no Keyguard backup.</string>
-    <string name="import_backup_error_access_denied">The location rejected the credentials or denied access.</string>
-    <string name="import_backup_error_unreachable">The location couldn't be reached.</string>
-    <string name="import_backup_error_unreadable">The backup couldn't be read. It may be damaged, or made by a newer version of Keyguard.</string>
-    <string name="import_backup_error_empty">The backup has no snapshots.</string>
+    <string name="import_backup_password_text">النسخة الاحتياطية مشفّرة. أدخل كلمة مرور النسخ الاحتياطي.</string>
+    <string name="import_backup_snapshots_text">اختر اللقطة التي تريد استيرادها.</string>
+    <string name="import_backup_empty_label">اللقطة لا تحتوي على عناصر يمكن استيرادها.</string>
+    <string name="import_backup_error_not_found">لا توجد نسخة احتياطية لـ Keyguard في هذا الموقع.</string>
+    <string name="import_backup_error_access_denied">رفض الموقع بيانات الاعتماد أو منع الوصول.</string>
+    <string name="import_backup_error_unreachable">تعذّر الوصول إلى الموقع.</string>
+    <string name="import_backup_error_unreadable">تعذّرت قراءة النسخة الاحتياطية. قد تكون تالفة، أو أنشأها إصدار أحدث من Keyguard.</string>
+    <string name="import_backup_error_empty">النسخة الاحتياطية لا تحتوي على لقطات.</string>
     <string name="import_source_authenticator_section">تطبيق المصادقة</string>
     <string name="import_source_google_authenticator_text">امسح رموز QR التي أنشأها التصدير.</string>
     <string name="otp_migration_header_text">في <xliff:g id="app" example="Google Authenticator">%1$s</xliff:g>، صدّر حساباتك وامسح كل رمز QR يعرضه. لن يُحفظ أي شيء حتى تستورد.</string>
@@ -2017,12 +2104,12 @@
     <string name="settingssearch_backup_location_keywords">الوجهة; مكان الحفظ; مجلد; خادم; WebDAV; S3; حاوية</string>
     <string name="settingssearch_backup_password_keywords">تم تكوين كلمة مرور مشفرة</string>
     <string name="settingssearch_build_ref_keywords">مراجعة; إصدار; إيداع; commit; المصدر; الشفرة المصدرية; بناء; مرجع</string>
-    <string name="settingssearch_app_update_level_keywords">update release new version notification</string>
-    <string name="settingssearch_app_update_delay_keywords">update release new version delay</string>
+    <string name="settingssearch_app_update_level_keywords">تحديث إصدار جديد نسخة إشعار</string>
+    <string name="settingssearch_app_update_delay_keywords">تحديث إصدار جديد نسخة تأخير</string>
     <string name="settingssearch_license_keywords">الرمز المميز لاستحقاق ترخيص الترخيص</string>
     <string name="settingssearch_search_placeholder">إعدادات البحث</string>
     <string name="settings_appearance_header_title">مظهر</string>
-    <string name="settings_behavior_header_title">Behavior</string>
+    <string name="settings_behavior_header_title">السلوك</string>
     <string name="settings_autofill_header_title">الملء التلقائي</string>
     <string name="settings_dev_header_title">تطوير</string>
     <string name="settings_experimental_header_title">تجريبي</string>
@@ -2031,7 +2118,7 @@
     <string name="settings_other_header_title">آخر</string>
     <string name="settings_permissions_header_title">الأذونات</string>
     <string name="settings_security_header_title">حماية</string>
-    <string name="settings_subscriptions_header_title">بريميوم حارس المفاتيح</string>
+    <string name="settings_subscriptions_header_title">Keyguard Premium</string>
     <string name="settings_developer_header_title">المطوّر</string>
     <string name="settings_watchtower_header_title">برج المراقبة</string>
     <string name="settings_automatic_backups_header_title">النسخ الاحتياطي</string>
@@ -2058,7 +2145,7 @@
     <string name="menu_bar_search_hint">اكتب للعثور على بيانات تسجيل دخول، ثم انسخ كلمة مرورها.</string>
     <string name="menu_bar_search_no_matches_text">لا شيء يطابق "%s".</string>
     <string name="menu_bar_generate_password_hint">أنشئ كلمة مرور قوية وانسخها</string>
-    <string name="menu_bar_lock_action">قفْل</string>
+    <string name="menu_bar_lock_action">قفل</string>
     <string name="menu_bar_lock_vault_hint">قفْل المخزن الآن</string>
     <string name="menu_bar_open_main_window_action">فتح النافذة الرئيسة</string>
     <string name="pref_item_accounts_title">الحسابات</string>
@@ -2069,7 +2156,7 @@
     <string name="pref_item_security_text">القياسات الحيوية، تغيير كلمة المرور، مهلة القبو</string>
     <string name="pref_item_developer_title">المطوّر</string>
     <string name="pref_item_developer_text">وكيل SSH</string>
-    <string name="pref_item_subscription_title">بريميوم حارس المفاتيح</string>
+    <string name="pref_item_subscription_title">Keyguard Premium</string>
     <string name="pref_item_subscription_text">فتح الميزات &amp; يدعم تطوير التطبيقات</string>
     <string name="pref_item_watchtower_title">برج المراقبة</string>
     <string name="pref_item_watchtower_text">الخدمات المخترقة، وكلمات المرور الضعيفة</string>
@@ -2098,7 +2185,7 @@
     <string name="backup_step_with_progress"><xliff:g id="step" example="Backing up attachments">%1$s</xliff:g> - <xliff:g id="progress" example="3 MB / 10 MB">%2$s</xliff:g></string>
     <string name="backup_step_preparing">جارٍ إعداد النسخة الاحتياطية</string>
     <string name="backup_step_opening_repository">جارٍ فتح مستودع النسخ الاحتياطي</string>
-    <string name="backup_step_upgrading_encryption">Upgrading encryption</string>
+    <string name="backup_step_upgrading_encryption">جارٍ ترقية التشفير</string>
     <string name="backup_step_exporting_vault">جارٍ تصدير بيانات الخزنة</string>
     <string name="backup_step_scanning_attachments">جارٍ فحص المرفقات</string>
     <string name="backup_step_backing_up_attachments">جارٍ نسخ المرفقات احتياطيًا</string>
@@ -2139,7 +2226,7 @@
     <string name="pref_item_automatic_backups_import_title">الاستيراد من نسخة احتياطية</string>
     <string name="pref_item_automatic_backups_import_account_title">الاستيراد إلى</string>
     <string name="pref_item_automatic_backups_unsupported_title">منصة غير مدعومة</string>
-    <string name="pref_item_automatic_backups_unsupported_text">النسخ الاحتياطي التلقائي متاح على Android وسطح المكتب.</string>
+    <string name="pref_item_automatic_backups_unsupported_text">تتوفر النسخ الاحتياطية التلقائية على Android وأجهزة سطح المكتب وmacOS وiOS.</string>
     <string name="pref_item_automatic_backups_enable_button">تفعيل النسخ الاحتياطي</string>
     <string name="pref_item_automatic_backups_setup_intro">يحفظ النسخ الاحتياطي لقطات للخزنة في موقع تختاره. ينشئها Keyguard عند تغيّر الخزنة، ويمكنك تشغيل لقطة يدويًا في أي وقت.</string>
     <string name="pref_item_automatic_backups_details_321_title">قاعدة النسخ الاحتياطي 3-2-1</string>
@@ -2192,10 +2279,10 @@
     <string name="pref_item_app_build_ref_title">بناء التطبيق المرجع</string>
     <string name="pref_item_app_changelog_title">سجل تغيير التطبيق</string>
     <string name="pref_item_app_update_level_title">الإشعار بالتحديثات</string>
-    <string name="app_update_level_off">Off</string>
-    <string name="app_update_level_major">Major releases</string>
-    <string name="app_update_level_minor">Major and minor releases</string>
-    <string name="app_update_level_all">All releases</string>
+    <string name="app_update_level_off">إيقاف</string>
+    <string name="app_update_level_major">الإصدارات الرئيسية</string>
+    <string name="app_update_level_minor">الإصدارات الرئيسية والفرعية</string>
+    <string name="app_update_level_all">جميع الإصدارات</string>
     <!-- A title of the setting: how long a new release must be public before the app tells the user about it. -->
     <string name="pref_item_app_update_delay_title">الانتظار بعد صدور الإصدار</string>
     <string name="pref_item_app_update_delay_immediately_text">فورًا</string>
@@ -2231,7 +2318,7 @@
     <string name="pref_item_ui_scale_increase">تكبير مقياس الواجهة</string>
     <string name="pref_item_ui_scale_preview_default">الافتراضي</string>
     <string name="pref_item_ui_scale_preview_selected">المحدد</string>
-    <string name="pref_item_check_pwned_passwords_title">التحقق من وجود كلمات المرور Pwned</string>
+    <string name="pref_item_check_pwned_passwords_title">التحقق من كلمات المرور المكشوفة</string>
     <string name="pref_item_check_pwned_services_title">التحقق من خروقات البيانات</string>
     <string name="pref_item_hibp_api_token_title">رمز API لـ Have I Been Pwned</string>
     <string name="pref_item_hibp_api_token_text">استخدم HIBP مباشرةً بدلاً من وكيل Bitwarden المميّز. مفيد للخزائن المحلية فقط.</string>
@@ -2283,7 +2370,7 @@
     <string name="pref_item_lock_vault_after_reboot_title">قفل بعد إعادة التشغيل</string>
     <string name="pref_item_lock_vault_after_reboot_text">قفل القبو بعد إعادة تشغيل الجهاز</string>
     <string name="pref_item_lock_vault_after_screen_off_title">القفل عند إيقاف تشغيل الشاشة</string>
-    <string name="pref_item_lock_vault_after_screen_off_text">قم بقفل القبو بعد بضع ثوانٍ بمجرد إيقاف تشغيل الشاشة</string>
+    <string name="pref_item_lock_vault_after_screen_off_text">قفل الخزنة بعد بضع ثوانٍ من إيقاف تشغيل الشاشة</string>
     <string name="pref_item_lock_vault_after_screen_off_desktop_title">القفل عند إيقاف تشغيل الشاشة أو دخول الجهاز في وضع السكون</string>
     <string name="pref_item_lock_vault_after_screen_off_desktop_text">أغلق الخزنة عند انطفاء الشاشة أو دخول الجهاز في وضع السكون</string>
     <string name="pref_item_lock_vault_after_screen_off_windows_title">قفل الخزنة عند إطفاء الشاشة أو السكون أو تسجيل الخروج</string>
@@ -2291,10 +2378,10 @@
     <string name="pref_item_lock_vault_after_delay_title">قفل بعد تأخير</string>
     <string name="pref_item_lock_vault_after_delay_immediately_text">في الحال</string>
     <string name="pref_item_lock_vault_after_delay_never_text">أبداً</string>
-    <string name="pref_item_persist_vault_key_title">استمرار مفتاح القبو على القرص</string>
+    <string name="pref_item_persist_vault_key_title">حفظ مفتاح الخزنة على القرص</string>
     <string name="pref_item_persist_vault_key_text_on">يظل مفتاح Vault موجودًا على وحدة تخزين داخلية</string>
     <string name="pref_item_persist_vault_key_text_off">يتم قفل Vault بعد إلغاء تحميل التطبيق من الذاكرة</string>
-    <string name="pref_item_persist_vault_key_note">يعد تخزين مفتاح قبو على القرص بمثابة خطر أمني. إذا تم اختراق وحدة التخزين الداخلية للجهاز، فسيتمكن المهاجم من الوصول إلى بيانات المخزن المحلي.</string>
+    <string name="pref_item_persist_vault_key_note">يشكّل تخزين مفتاح الخزنة على القرص خطرًا أمنيًا. إذا اختُرق التخزين الداخلي للجهاز، فسيتمكن المهاجم من الوصول إلى بيانات الخزنة المحلية.</string>
     <string name="pref_item_permissions_title">الأذونات</string>
     <string name="pref_item_features_overview_title">نظرة عامة على الميزات</string>
     <string name="pref_item_url_override_title">تجاوزات URL</string>
@@ -2320,7 +2407,7 @@
     <string name="pref_item_network_proxy_host_label">المضيف</string>
     <string name="pref_item_network_proxy_port_label">المنفذ</string>
     <!-- The page of a two-factor method can not use the network proxy, for example a SOCKS5 proxy with a password. -->
-    <string name="network_proxy_webview_unsupported">This page can't load through the network proxy. Change the proxy in Settings &gt; Other, or use another method.</string>
+    <string name="network_proxy_webview_unsupported">يتعذر تحميل هذه الصفحة عبر الخادم الوكيل للشبكة. غيّر الخادم الوكيل في الإعدادات &gt; آخر، أو استخدم طريقة أخرى.</string>
     <string name="pref_item_autotype_speed_title">سرعة الإدخال التلقائي</string>
     <string name="pref_item_autotype_speed_fast">سريع</string>
     <string name="pref_item_autotype_speed_normal">عادي</string>
@@ -2374,7 +2461,7 @@
     <string name="pref_item_agent_filters_summary_active">عوامل التصفية مفعّلة</string>
     <string name="pref_item_agent_history_title">سجل الطلبات</string>
     <string name="pref_item_generator_history_retention_title">حذف سجل المولّد بعد</string>
-    <string name="settingssearch_history_retention_keywords">retention cleanup</string>
+    <string name="settingssearch_history_retention_keywords">الاحتفاظ تنظيف</string>
     <string name="pref_item_agent_history_retention_title">حذف سجلات الطلبات بعد</string>
     <string name="pref_item_agent_history_retention_note">ينطبق على سجلات طلبات وكيل SSH ووكيل GPG وسطر الأوامر.</string>
     <string name="pref_item_ssh_agent_enable_title">تفعيل وكيل SSH</string>
@@ -2410,7 +2497,7 @@
     <string name="pref_item_license_sync_already">رمز الاستحقاق الحالي نشط بالفعل</string>
     <string name="pref_item_license_sync_no_purchases">لم يتم العثور على عملية شراء مؤهلة</string>
     <string name="pref_item_license_sync_failed">تعذّر الحصول على رمز الاستحقاق</string>
-    <string name="pref_item_biometric_unlock_title">فتح البيومترية</string>
+    <string name="pref_item_biometric_unlock_title">فتح القفل بالمصادقة البيومترية</string>
     <string name="pref_item_windows_hello_unlock_title">فتح باستخدام Windows Hello</string>
     <string name="pref_item_system_auth_unlock_title">إلغاء قفل المصادقة في النظام</string>
     <string name="pref_item_biometric_unlock_require_confirmation_title">تتطلب التأكيد</string>
@@ -2511,7 +2598,7 @@
     <string name="premium_purchase_product_unavailable_text">بعض المشتريات غير متوفرة، حاول مرة أخرى لاحقاً.</string>
     <string name="premium_purchase_unverified_text">تعذر التحقق من الشراء، حاول استعادة المشتريات.</string>
     <string name="premium_purchase_failed_text">تعذر إكمال هذا الإجراء، الرجاء المحاولة مرة أخرى.</string>
-    <string name="premium_purchase_success_text">مميز "Keyguard Premium" نشط.</string>
+    <string name="premium_purchase_success_text">أصبح Keyguard Premium نشطًا.</string>
     <string name="premium_purchase_pending_text">الشراء الخاص بك في انتظار الموافقة. سيتم تفعيل النسخة الممتازة بعد الموافقة.</string>
     <string name="premium_purchase_restore_empty_text">لم يتم العثور على مشتريات نشطة لحساب Apple هذا.</string>
     <string name="premium_purchase_restore_success_text">تمت استعادة مشترياتك.</string>
@@ -2546,7 +2633,7 @@
     <string name="nav_animation_crossfade">التلاشي المتقاطع</string>
     <string name="font_atkinson_hyperlegible_text">تم تطويره خصيصًا لزيادة الوضوح للقراء ضعاف البصر ولتحسين الفهم</string>
     <string name="feat_header_title">نظرة عامة على الميزات</string>
-    <string name="feat_keyguard_premium_label">بريميوم حارس المفاتيح</string>
+    <string name="feat_keyguard_premium_label">Keyguard Premium</string>
     <string name="feat_item_multiple_accounts_title">حسابات متعددة</string>
     <string name="feat_item_multiple_accounts_text">تسجيل الدخول إلى حسابات متعددة في وقت واحد.</string>
     <string name="feat_item_two_way_sync_title">مزامنة في اتجاهين</string>
@@ -2561,7 +2648,7 @@
     <string name="feat_item_multiple_keywords_title">كلمات رئيسية متعددة</string>
     <string name="feat_item_multiple_keywords_text">ابحث عن طريق 'bitw test' للعثور على عنصر 'Bitwarden Test Account' الخاص بك.</string>
     <string name="feat_section_watchtower_title">برج المراقبة</string>
-    <string name="feat_item_pwned_passwords_title">كلمات المرور Pwned</string>
+    <string name="feat_item_pwned_passwords_title">كلمات المرور المكشوفة</string>
     <string name="feat_item_pwned_passwords_text">ابحث عن العناصر التي تحتوي على كلمات مرور تنتهك البيانات.</string>
     <string name="feat_item_password_strength_title">قوة كلمة المرور</string>
     <string name="feat_item_password_strength_text">ابحث عن العناصر ذات كلمات المرور الضعيفة.</string>
@@ -2573,7 +2660,7 @@
     <string name="feat_item_unsecure_websites_text">ابحث عن مواقع الويب التي تستخدم بروتوكول HTTP، وقم بالإصلاح التلقائي لـ HTTPS.</string>
     <string name="feat_item_incomplete_items_title">عناصر غير مكتملة</string>
     <string name="feat_item_incomplete_items_text">ابحث عن العناصر الفارغة التي قد تحتاج إلى تحديثات.</string>
-    <string name="feat_item_expiring_items_title">انتهاء صلاحية العناصر</string>
+    <string name="feat_item_expiring_items_title">عناصر منتهية أو توشك على الانتهاء</string>
     <string name="feat_item_expiring_items_text">ابحث عن العناصر منتهية الصلاحية أو التي ستنتهي صلاحيتها قريبًا.</string>
     <string name="feat_item_duplicate_items_title">العناصر المكررة</string>
     <string name="feat_item_duplicate_items_text">البحث عن العناصر المكررة ودمجها.</string>
@@ -2594,8 +2681,8 @@
     <string name="datasafety_local_settings_note">يتم تشفير إعدادات المستخدم باستخدام مفتاح خاص بالجهاز.</string>
     <string name="datasafety_local_settings_no_app_encryption_note">تُخزَّن إعدادات المستخدم محليًا دون تشفير على مستوى التطبيق.</string>
     <string name="datasafety_local_vault_section">قبو</string>
-    <string name="datasafety_local_encryption_algorithm_intro_v2">The Vault is encrypted with a random Key. The App password protects that Key:</string>
-    <string name="datasafety_local_encryption_algorithm_outro_v2">The Salt and the Key, encrypted with the Key-encryption key, are then stored locally on a device. Unlocking derives the Key-encryption key again to decrypt the Key.</string>
+    <string name="datasafety_local_encryption_algorithm_intro_v2">الخزنة مشفّرة بمفتاح عشوائي. تحمي كلمة مرور التطبيق هذا المفتاح:</string>
+    <string name="datasafety_local_encryption_algorithm_outro_v2">ثم يُخزَّن الملح والمفتاح المشفّر بمفتاح تشفير المفتاح محليًا على الجهاز. يشتق فتح القفل مفتاح تشفير المفتاح مجددًا لفك تشفير المفتاح.</string>
     <string name="datasafety_local_unlocking_vault">يعني فتح Vault تخزين المفتاح الصحيح في ذاكرة الوصول العشوائي (RAM) الخاصة بالجهاز، واكتساب القدرة على قراءة Vault المشفر وتعديله.</string>
     <string name="datasafety_local_stored_on_device_text">تشمل البيانات المحلية التنزيلات وإعدادات المستخدم والخزنة المخزّنة على هذا الجهاز.</string>
     <string name="datasafety_local_kdf_versions_note">يستخدم اشتقاق المفاتيح (KDF) خوارزمية Argon2id للإصدار 1 وخوارزمية PBKDF2 للإصدار القديم 0.</string>
@@ -2732,10 +2819,10 @@
     <string name="gpg_tools_operation_decrypt_text">فك تشفير النصوص أو الملفات باستخدام المفاتيح الخاصة المخزّنة</string>
     <string name="gpg_tools_operation_sign_text">توقيع النصوص أو الملفات باستخدام مفتاح خاص مخزّن</string>
     <string name="gpg_tools_operation_verify_text">التحقق من التوقيعات المضمّنة أو المنفصلة</string>
-    <string name="gpg_tools_drop_file_to_encrypt">Drop a file to encrypt it</string>
-    <string name="gpg_tools_drop_file_to_decrypt">Drop a file to decrypt it</string>
-    <string name="gpg_tools_drop_file_to_sign">Drop a file to sign it</string>
-    <string name="gpg_tools_drop_file_to_verify">Drop a file to verify it</string>
+    <string name="gpg_tools_drop_file_to_encrypt">أفلت ملفًا لتشفيره</string>
+    <string name="gpg_tools_drop_file_to_decrypt">أفلت ملفًا لفك تشفيره</string>
+    <string name="gpg_tools_drop_file_to_sign">أفلت ملفًا لتوقيعه</string>
+    <string name="gpg_tools_drop_file_to_verify">أفلت ملفًا للتحقق من توقيعه</string>
     <string name="gpg_tools_mode_cleartext">نص واضح</string>
     <string name="gpg_tools_mode_inline">مضمّن</string>
     <string name="gpg_tools_mode_detached">منفصل</string>
@@ -3155,10 +3242,10 @@
     <string name="text_diff_removed_line">سطر محذوف</string>
     <string name="text_diff_original_line">السطر الأصلي <xliff:g id="number" example="12">%1$d</xliff:g></string>
     <string name="text_diff_new_line">السطر الجديد <xliff:g id="number" example="12">%1$d</xliff:g></string>
-    <string name="attachment_drag_preparing">Preparing file. Keep holding to drag.</string>
-    <string name="attachment_drag_hint">Drag attachment to another app</string>
-    <string name="attachment_drag_error">Could not prepare the attachment for dragging</string>
-    <string name="drag_out_error">Could not start dragging</string>
+    <string name="attachment_drag_preparing">جارٍ تجهيز الملف. استمر في الضغط للسحب.</string>
+    <string name="attachment_drag_hint">اسحب المرفق إلى تطبيق آخر</string>
+    <string name="attachment_drag_error">تعذّر تجهيز المرفق للسحب</string>
+    <string name="drag_out_error">تعذّر بدء السحب</string>
     <string name="client_certificate">شهادة العميل</string>
     <string name="client_certificate_not_configured">غير مُهيأة</string>
     <string name="client_certificate_add">إضافة شهادة</string>
@@ -3444,6 +3531,7 @@
     <string name="browser_extension_suggestions_shown">ظهرت اقتراحات Keyguard. اضغط السهم لأسفل للتصفح.</string>
     <string name="browser_extension_menu_available">الملء التلقائي من Keyguard متاح. اضغط السهم لأسفل لفتح القائمة.</string>
     <string name="browser_extension_menu_fill_totp">ملء رمز المرور لمرة واحدة</string>
+    <string name="browser_extension_menu_no_totp">No matching one-time passwords</string>
     <!-- Browser extension: the popup button and the inline menu row that open the app's window with a new login for the page -->
     <string name="browser_extension_new_login">بيانات دخول جديدة</string>
     <!-- Browser extension: marks the login filled last on the tab, listed first on the next step of a sign-in -->
@@ -3458,9 +3546,13 @@
     <!-- Browser extension options: the menu that the extension shows next to login and payment fields -->
     <string name="browser_extension_options_inline_menu_title">إظهار أيقونة Keyguard في حقول النماذج</string>
     <string name="browser_extension_options_auto_menu_title">إظهار اقتراحات الملء التلقائي عند التركيز على حقل نموذج</string>
+    <string name="browser_extension_options_filter_menu_title">Filter suggestions as you type</string>
     <!-- Browser extension options: a sign-in that asks for the username on one page and for the password on the next -->
     <string name="browser_extension_options_password_step_title">ملء خطوة كلمة المرور</string>
     <string name="browser_extension_options_password_step_text">بعد ملء اسم المستخدم في صفحته المنفصلة، يملأ كلمة المرور في الصفحة التالية.</string>
+    <!-- Browser extension options: a sign-in that asks for an authenticator app code after the password -->
+    <string name="browser_extension_options_totp_step_title">Fill the one-time password step</string>
+    <string name="browser_extension_options_totp_step_text">Fills the authenticator code after your password. Some sites sign you in as soon as the code is filled.</string>
     <string name="browser_extension_options_submit_title">تسجيل الدخول بعد الملء</string>
     <!-- Browser extension options: the save bar after a form submit; "data" because it will save more than logins -->
     <string name="browser_extension_options_save_title">عرض حفظ البيانات</string>
@@ -3567,7 +3659,7 @@
     <string name="browser_extension_approval_totp_message">يطلب <xliff:g id="who" example="Work laptop">%1$s</xliff:g> رمز مرور لمرة واحدة لـ <xliff:g id="site" example="https://example.com">%2$s</xliff:g>:</string>
     <string name="browser_extension_approval_remember_note">يتذكّر Keyguard هذه الموافقة لهذا العنصر وهذا الموقع: <xliff:g id="duration" example="1 hour">%1$s</xliff:g>.</string>
     <string name="browser_extension_approval_always_ask_note">يسأل Keyguard في كل مرة.</string>
-    <string name="browser_extension_approval_reprompt_note">This item asks for your master password every time.</string>
+    <string name="browser_extension_approval_reprompt_note">This item requires you to verify your identity every time.</string>
     <string name="browser_extension_approval_top_site_note">الموقع مضمّن في صفحة تابعة لـ <xliff:g id="site" example="https://example.net">%1$s</xliff:g>.</string>
     <!-- Browser extension: the page that asks, when its host isn't the site that the prompt names -->
     <string name="browser_extension_approval_origin_note">الطلب صادر من <xliff:g id="origin" example="https://login.example.com">%1$s</xliff:g>.</string>
@@ -3652,8 +3744,8 @@
     <string name="secret_scan_passphrase_message"><xliff:g id="path" example="~/.ssh/id_ed25519">%1$s</xliff:g> مشفّر. ألغِ لتخطي هذا المفتاح.</string>
     <string name="secret_scan_passphrase_wrong_message">عبارة المرور غير صحيحة لـ <xliff:g id="path" example="~/.ssh/id_ed25519">%1$s</xliff:g>. ألغِ لتخطي هذا المفتاح.</string>
     <string name="auth_request_title">طلب وصول</string>
-    <string name="auth_requests_title">Pending access requests</string>
-    <string name="auth_requests_empty_label">No pending requests</string>
+    <string name="auth_requests_title">طلبات الوصول المعلقة</string>
+    <string name="auth_requests_empty_label">لا توجد طلبات معلقة</string>
     <string name="auth_request_device">الجهاز</string>
     <string name="auth_request_ip_address">عنوان IP</string>
     <string name="auth_request_requested">وقت الطلب</string>

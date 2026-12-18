@@ -120,7 +120,7 @@
     <string name="bank_account_name_on_account">Name on account</string>
     <string name="bank_account_type">Account type</string>
     <string name="bank_account_number">Account number</string>
-    <!-- The number that identifies a bank, such as the ABA routing number in the US -->
+    <!-- Use the local domestic bank code, such as sort code in the UK. Branch number has a separate field. -->
     <string name="bank_account_routing_number">Routing number</string>
     <string name="bank_account_branch_number">Branch number</string>
     <!-- Personal identification number of a bank account -->
@@ -131,7 +131,7 @@
     <string name="bank_account_iban">IBAN</string>
     <!-- The phone number to contact the bank -->
     <string name="bank_account_phone">Bank phone</string>
-    <!-- A type of a bank account -->
+    <!-- Use the local term for an everyday payment account, such as current account in the UK. -->
     <string name="bank_account_type_checking">Checking</string>
     <!-- A type of a bank account -->
     <string name="bank_account_type_savings">Savings</string>
@@ -177,9 +177,10 @@
     <string name="visible">Visible</string>
     <!-- Shows up instead of a value if a value is an empty text -->
     <string name="empty_value">Empty</string>
-    <!-- Social Security Number -->
+    <!-- Personal ID number. Use the local name, such as BSN in the Netherlands or CPR-nummer in Denmark. -->
     <string name="ssn">SSN</string>
     <string name="city">City</string>
+    <!-- Use the local address term for a state, province, county or region. -->
     <string name="state">State</string>
     <string name="info">Info</string>
     <string name="info_dialog_empty_text">No additional information</string>
@@ -440,7 +441,7 @@
     <string name="addaccount_method_manual_title">Manual login</string>
     <string name="addaccount_method_manual_text">Enter credentials on this watch</string>
     <string name="addaccount_method_keepass_wear_note">KeePass on Wear is currently a one-time sync of the database. Choosing a local database from the watch is not supported.</string>
-    <string name="addaccount_method_phone_title">Login on phone</string>
+    <string name="addaccount_method_phone_title">Sign in on phone</string>
     <string name="addaccount_method_phone_text">Use your paired Android phone</string>
     <string name="addaccount_method_phone_unavailable">No paired Android phone found</string>
     <string name="addaccount_method_phone_checking">Checking for a paired Android phone</string>
@@ -683,12 +684,14 @@
     <string name="field_linked_to_identity_address2"><xliff:g id="name" example="usernameField">%1$s</xliff:g> linked to the address line (2)</string>
     <string name="field_linked_to_identity_address3"><xliff:g id="name" example="usernameField">%1$s</xliff:g> linked to the address line (3)</string>
     <string name="field_linked_to_identity_city"><xliff:g id="name" example="usernameField">%1$s</xliff:g> linked to the city</string>
+    <!-- Match the local address label in state. -->
     <string name="field_linked_to_identity_state"><xliff:g id="name" example="usernameField">%1$s</xliff:g> linked to the state</string>
     <string name="field_linked_to_identity_postalcode"><xliff:g id="name" example="usernameField">%1$s</xliff:g> linked to the postal code</string>
     <string name="field_linked_to_identity_country"><xliff:g id="name" example="usernameField">%1$s</xliff:g> linked to the country</string>
     <string name="field_linked_to_identity_company"><xliff:g id="name" example="usernameField">%1$s</xliff:g> linked to the company</string>
     <string name="field_linked_to_identity_email"><xliff:g id="name" example="usernameField">%1$s</xliff:g> linked to the email</string>
     <string name="field_linked_to_identity_phone"><xliff:g id="name" example="usernameField">%1$s</xliff:g> linked to the phone number</string>
+    <!-- Match the local personal ID label in ssn. -->
     <string name="field_linked_to_identity_ssn"><xliff:g id="name" example="usernameField">%1$s</xliff:g> linked to the SSN</string>
     <string name="field_linked_to_identity_username"><xliff:g id="name" example="usernameField">%1$s</xliff:g> linked to the username</string>
     <string name="field_linked_to_identity_passportnumber"><xliff:g id="name" example="usernameField">%1$s</xliff:g> linked to the passport number</string>
@@ -784,7 +787,7 @@
     <string name="gpg_user_id_mutation_key_revoked_message">A revoked GPG key cannot be changed.</string>
     <string name="ssh_key_import_drop_here">Drop a file to import an SSH key or certificate</string>
     <string name="ssh_key_import_error_unsupported_format">Unsupported SSH private key format.</string>
-    <string name="ssh_key_import_error_unsupported_algorithm">Only RSA, Ed25519 and ML-DSA-44 + Ed25519 SSH keys are supported.</string>
+    <string name="ssh_key_import_error_unsupported_algorithm">Only RSA, Ed25519, ECDSA (P-256, P-384 or P-521) and ML-DSA-44 + Ed25519 SSH keys are supported.</string>
     <string name="key_import_error_read">Unable to read the selected file.</string>
     <string name="key_import_passphrase_title">Passphrase</string>
     <string name="ssh_key_import_passphrase_dialog_message">This <xliff:g id="format_label" example="OpenSSH">%1$s</xliff:g> key is encrypted.</string>
@@ -833,13 +836,14 @@
     <string name="copy_card_number">Copy card number</string>
     <string name="copy_cardholder_name">Copy cardholder name</string>
     <string name="copy_account_number">Copy account number</string>
+    <!-- Match the local bank code label in bank_account_routing_number. -->
     <string name="copy_routing_number">Copy routing number</string>
     <string name="copy_iban">Copy IBAN</string>
     <string name="copy_expiration_year">Copy expiration year</string>
     <string name="copy_expiration_month">Copy expiration month</string>
     <string name="copy_cvv_code">Copy security code</string>
     <string name="copy_otp_code">Copy one-time password</string>
-    <string name="copy_otp_secret_code">Copy secret key</string>
+    <string name="copy_otp_secret_code">Copy authenticator key</string>
     <string name="copy_unencrypted_private_key">Copy unencrypted private key</string>
     <string name="copy_public_key">Copy public key</string>
     <string name="copy_fingerprint">Copy fingerprint</string>
@@ -863,13 +867,13 @@
     <string name="copied_expiration_month">Copied an expiration month</string>
     <string name="copied_cvv_code">Copied a security code</string>
     <string name="copied_otp_code">Copied a one-time password</string>
-    <string name="copied_otp_secret_code">Copied a secret key</string>
+    <string name="copied_otp_secret_code">Copied an authenticator key</string>
     <string name="found_otp_code">Found a one-time password</string>
     <string name="found_value">Found a value</string>
     <string name="autofill_unlock_keyguard">Unlock Keyguard</string>
-    <string name="autofill_unlock_subtitle">Enter your master password to fill the selected login.</string>
+    <string name="autofill_unlock_subtitle">Enter your app password to fill the selected login.</string>
     <!-- Shown in the iOS AutoFill extension when the key derivation of the vault needs more memory than iOS gives the extension -->
-    <string name="autofill_unlock_password_out_of_memory">AutoFill does not have enough memory to unlock with the master password. Unlock with Face ID or Touch ID, or open Keyguard.</string>
+    <string name="autofill_unlock_password_out_of_memory">AutoFill does not have enough memory to unlock with your app password. Unlock with Face ID or Touch ID, or open Keyguard.</string>
     <string name="autofill_open_keyguard">Open Keyguard</string>
     <!--
         Shows up as an entry in the system credential picker when the app
@@ -1002,8 +1006,8 @@
     <string name="error_incorrect_password">Incorrect password</string>
     <string name="error_not_found">Not found</string>
     <string name="error_file_must_be_n_or_smaller">File must be <xliff:g id="size" example="500MB">%1$s</xliff:g> or smaller</string>
-    <string name="error_otp_key_must_not_be_empty">One-time password's secret key must not be empty</string>
-    <string name="error_otp_key_is_invalid">One-time password's secret key is invalid</string>
+    <string name="error_otp_key_must_not_be_empty">Authenticator key must not be empty</string>
+    <string name="error_otp_key_is_invalid">Invalid authenticator key</string>
     <string name="error_failed_file_already_exists">Failed to create a file. Replacing existing file is not allowed</string>
     <string name="error_wordlist_url_returned_web_page">The URL returned a web page, not a wordlist. Use a link to the raw file.</string>
     <string name="error_wordlist_word_exists">This word is already in the wordlist</string>
@@ -1264,7 +1268,7 @@
     <string name="confirm_biometric_face_id_title">Confirm with Face ID</string>
     <string name="confirm_biometric_title">Confirm with biometrics</string>
     <string name="unlock_biometric_auth_failed">Biometric authentication failed</string>
-    <string name="unlock_biometric_key_unavailable">Biometric unlock is unavailable. Unlock with your vault password and enable biometric unlock again in Settings.</string>
+    <string name="unlock_biometric_key_unavailable">Biometric unlock is unavailable. Unlock with your app password and enable biometric unlock again in Settings.</string>
     <string name="userverification_header_text">User verification is required. Enter your app password to continue.</string>
     <string name="userverification_button_go">Verify</string>
     <string name="syncstatus_header_title">Sync status</string>
@@ -1285,6 +1289,86 @@
     <string name="syncstatus_action_review">Review</string>
     <string name="syncstatus_action_allow">Allow</string>
     <string name="syncstatus_action_update">Update</string>
+    <string name="entry_icon_choose">Choose icon</string>
+    <string name="entry_icon_choose_image">Choose image…</string>
+    <string name="entry_icon_images">Custom icons</string>
+    <string name="entry_icon_image">Custom icon %1$d</string>
+    <string name="entry_icon_invalid_image">Choose a PNG, JPEG or WebP image up to 8 MiB and 16 megapixels.</string>
+    <string name="entry_icon_conflict">Rename the existing keyguard.icon.png field before choosing a custom image.</string>
+    <string name="entry_icon_automatic">Automatic</string>
+    <string name="entry_icon_category_accounts">Accounts &amp; security</string>
+    <string name="entry_icon_category_internet">Internet &amp; communication</string>
+    <string name="entry_icon_category_devices">Devices &amp; software</string>
+    <string name="entry_icon_category_files">Files &amp; documents</string>
+    <string name="entry_icon_category_other">Other</string>
+    <string name="entry_icon_world">World</string>
+    <string name="entry_icon_warning">Warning</string>
+    <string name="entry_icon_network_server">Server</string>
+    <string name="entry_icon_marked_directory">Marked folder</string>
+    <string name="entry_icon_user_communication">Communication</string>
+    <string name="entry_icon_parts">Blocks</string>
+    <string name="entry_icon_notepad">Notepad</string>
+    <string name="entry_icon_world_socket">Network</string>
+    <string name="entry_icon_identity">Identity</string>
+    <string name="entry_icon_paper_ready">Address book</string>
+    <string name="entry_icon_digicam">Camera</string>
+    <string name="entry_icon_ircommunication">Wireless</string>
+    <string name="entry_icon_multi_keys">Keys</string>
+    <string name="entry_icon_energy">Energy</string>
+    <string name="entry_icon_scanner">Scanner</string>
+    <string name="entry_icon_world_star">Bookmark</string>
+    <string name="entry_icon_cdrom">Optical disc</string>
+    <string name="entry_icon_monitor">Monitor</string>
+    <string name="entry_icon_email">Email</string>
+    <string name="entry_icon_configuration">Configuration</string>
+    <string name="entry_icon_clipboard_ready">Clipboard</string>
+    <string name="entry_icon_paper_new">New document</string>
+    <string name="entry_icon_screen">Desktop</string>
+    <string name="entry_icon_energy_careful">High voltage</string>
+    <string name="entry_icon_email_box">Mailbox</string>
+    <string name="entry_icon_disk">Disk</string>
+    <string name="entry_icon_drive">Drive</string>
+    <string name="entry_icon_paper_q">Question</string>
+    <string name="entry_icon_terminal_encrypted">Encrypted terminal</string>
+    <string name="entry_icon_console">Terminal</string>
+    <string name="entry_icon_printer">Printer</string>
+    <string name="entry_icon_program_icons">Apps</string>
+    <string name="entry_icon_run">Run</string>
+    <string name="entry_icon_settings">Settings</string>
+    <string name="entry_icon_world_computer">Computer</string>
+    <string name="entry_icon_archive">Archive</string>
+    <string name="entry_icon_home_banking">Bank</string>
+    <string name="entry_icon_drive_windows">Windows</string>
+    <string name="entry_icon_clock">Clock</string>
+    <string name="entry_icon_email_search">Search mail</string>
+    <string name="entry_icon_paper_flag">Flag</string>
+    <string name="entry_icon_memory">Memory</string>
+    <string name="entry_icon_trash_bin">Trash</string>
+    <string name="entry_icon_note">Note</string>
+    <string name="entry_icon_expired">Expired</string>
+    <string name="entry_icon_info">Information</string>
+    <string name="entry_icon_package">Package</string>
+    <string name="entry_icon_folder">Folder</string>
+    <string name="entry_icon_folder_open">Open folder</string>
+    <string name="entry_icon_folder_package">Compressed folder</string>
+    <string name="entry_icon_lock_open">Unlocked</string>
+    <string name="entry_icon_paper_locked">Locked</string>
+    <string name="entry_icon_checked">Checked</string>
+    <string name="entry_icon_pen">Pen</string>
+    <string name="entry_icon_thumbnail">Picture</string>
+    <string name="entry_icon_book">Book</string>
+    <string name="entry_icon_list">List</string>
+    <string name="entry_icon_user_key">Account</string>
+    <string name="entry_icon_tool">Tool</string>
+    <string name="entry_icon_home">Home</string>
+    <string name="entry_icon_star">Star</string>
+    <string name="entry_icon_tux">Linux</string>
+    <string name="entry_icon_feather">Feather</string>
+    <string name="entry_icon_apple">Apple</string>
+    <string name="entry_icon_wiki">Wiki</string>
+    <string name="entry_icon_money">Money</string>
+    <string name="entry_icon_certificate">Certificate</string>
+    <string name="entry_icon_black_berry">BlackBerry</string>
     <string name="additem_header_new_title">New item</string>
     <string name="additem_header_edit_title">Edit item</string>
     <string name="additem_header_merge_title">Merge items</string>
@@ -1298,7 +1382,7 @@
     <string name="additem_markdown_note_bold">bold</string>
     <string name="additem_markdown_render_preview">Render preview</string>
     <string name="additem_auth_reprompt_title">Auth re-prompt</string>
-    <string name="additem_auth_reprompt_text">Ask to authenticate again when you view or autofill a cipher</string>
+    <string name="additem_auth_reprompt_text">Ask to authenticate again when you view or autofill an item</string>
     <string name="additem_type_secure_note_title">Secure note</string>
     <string name="additem_login_totp_label">One-time password (TOTP)</string>
     <string name="additem_login_uri_label">Website (URI)</string>
@@ -1780,13 +1864,16 @@
     <string name="generator_gpg_key_modern_text">Modern OpenPGP key shape</string>
     <string name="generator_gpg_key_post_quantum_text">Post-quantum, needs a client that supports RFC 9980</string>
     <string name="generator_key_length_title">Length</string>
+    <string name="generator_key_curve_title">Curve</string>
     <string name="generator_key_length_item"><xliff:g id="length" example="1024">%1$s</xliff:g>-bits</string>
-    <string name="generator_key_rsa_note">All SSH clients support this algorithm. A key size of at least 2048 bits is recommended for RSA; 4096 bits is better. It is quite possible the RSA algorithm will become practically breakable in the foreseeable future.</string>
-    <string name="generator_key_rsa_text">Compatible with all SSH servers</string>
-    <string name="generator_key_ed25519_note">This is the fastest and most modern standard. Support in SSH clients is not yet universal.</string>
-    <string name="generator_key_ed25519_text">Fast and most modern standard</string>
-    <string name="generator_key_mldsa44_ed25519_note">Combines post-quantum ML-DSA-44 with Ed25519. A signature stays secure unless both algorithms are broken. Both the client and the server must support it; OpenSSH needs version 10.6 or later.</string>
-    <string name="generator_key_mldsa44_ed25519_text">Post-quantum, needs OpenSSH 10.6 or later on both ends</string>
+    <string name="generator_key_rsa_note">Works with every SSH client and server, including old ones. Keys and signatures are large, and signing is slow. Use 3072 bits or more.</string>
+    <string name="generator_key_rsa_text">Works with every server, large keys</string>
+    <string name="generator_key_ed25519_note">Fast, with short keys and signatures. OpenSSH has supported it since 2014. Some older devices and FIPS-mode systems refuse it.</string>
+    <string name="generator_key_ed25519_text">Fast and compact, widely supported</string>
+    <string name="generator_key_mldsa44_ed25519_note">Pairs post-quantum ML-DSA-44 with Ed25519. A signature stays secure unless both are broken. The client and the server both need OpenSSH 10.6 or later.</string>
+    <string name="generator_key_mldsa44_ed25519_text">Post-quantum, needs OpenSSH 10.6+ on both ends</string>
+    <string name="generator_key_ecdsa_note">Signs with a NIST elliptic curve. OpenSSH has supported it since 2011, and FIPS-mode systems accept it. A larger curve is stronger but slower; P-384 suits most uses.</string>
+    <string name="generator_key_ecdsa_text">NIST curves, works on FIPS-mode systems</string>
     <string name="generator_create_item_with_password_title">Create new login with the password</string>
     <string name="generator_create_item_with_username_title">Create new login with the username</string>
     <string name="generator_create_item_with_ssh_key_title">Create new SSH Key item</string>
@@ -1875,7 +1962,7 @@
     <string name="changepassword_disclaimer_local_note">App password never gets stored on the device nor sent over the network. It is used to generate a secret key that is used to encrypt the local data.</string>
     <string name="changepassword_disclaimer_abuse_note">Unless you suspect unauthorized access or discover malware on the device, there is no need to change the password if it is a strong, unique password.</string>
     <string name="changepassword_password_changed_successfully">Password changed successfully</string>
-    <string name="changepassword_master_password_title">Change master password</string>
+    <string name="changepassword_master_password_title">Change app password</string>
     <string name="exportaccount_header_title">Export items</string>
     <string name="exportaccount_password_label">Archive password</string>
     <string name="exportaccount_format_note">Export vault as an encrypted ZIP archive.</string>
@@ -2259,7 +2346,7 @@
     <string name="pref_item_contact_us_title">Contact us</string>
     <string name="pref_item_experimental_title">Experimental</string>
     <string name="pref_item_change_app_password_title">Change app password</string>
-    <string name="pref_item_change_master_password_action">Change master password…</string>
+    <string name="pref_item_change_master_password_action">Change app password…</string>
     <string name="pref_item_require_app_password_title">Require app password</string>
     <string name="pref_item_require_app_password_note">In addition to your regular security settings, your app password will be required after this time or when biometry settings are changed</string>
     <string name="pref_item_require_app_password_immediately_text">Immediately</string>
@@ -2431,8 +2518,8 @@
         A title of the system popup that asks a user to use his biometric to later
         be able to use it to unlock the vault. -->
     <string name="pref_item_biometric_unlock_confirm_title">Biometric unlock</string>
-    <string name="pref_item_biometric_unlock_timeout_title">Require master password after</string>
-    <string name="pref_item_biometric_unlock_description">Unlock the vault with biometrics instead of typing the master password. Turning this on requires biometric authentication.</string>
+    <string name="pref_item_biometric_unlock_timeout_title">Require app password after</string>
+    <string name="pref_item_biometric_unlock_description">Unlock the vault with biometrics instead of typing your app password. Turning this on requires biometric authentication.</string>
     <string name="pref_item_keep_screen_on_title">Keep the screen on while viewing items</string>
     <string name="pref_item_autofill_service_title">Autofill service</string>
     <string name="pref_item_autofill_service_text">Use the Android Autofill Framework to assist in filling login information into other apps on the device</string>
@@ -2548,7 +2635,7 @@
     <string name="feat_header_title">Features Overview</string>
     <string name="feat_keyguard_premium_label">Keyguard Premium</string>
     <string name="feat_item_multiple_accounts_title">Multiple Accounts</string>
-    <string name="feat_item_multiple_accounts_text">Sign-in to multiple accounts simultaneously.</string>
+    <string name="feat_item_multiple_accounts_text">Sign in to multiple accounts at once.</string>
     <string name="feat_item_two_way_sync_title">Two-way sync</string>
     <string name="feat_item_two_way_sync_text">Add or edit items and sync the changes back.</string>
     <string name="feat_item_offline_editing_title">Offline editing</string>
@@ -2562,7 +2649,7 @@
     <string name="feat_item_multiple_keywords_text">Search by 'bitw test' to find your 'Bitwarden Test Account' item.</string>
     <string name="feat_section_watchtower_title">Watchtower</string>
     <string name="feat_item_pwned_passwords_title">Pwned passwords</string>
-    <string name="feat_item_pwned_passwords_text">Find items with exposed in data breaches passwords.</string>
+    <string name="feat_item_pwned_passwords_text">Find items with passwords exposed in data breaches.</string>
     <string name="feat_item_password_strength_title">Password strength</string>
     <string name="feat_item_password_strength_text">Find items with weak passwords.</string>
     <string name="feat_item_reused_passwords_title">Reused passwords</string>
@@ -2579,7 +2666,7 @@
     <string name="feat_item_duplicate_items_text">Find and merge duplicate items.</string>
     <string name="feat_section_misc_title">Misc</string>
     <string name="feat_item_multi_selection_title">Multi-selection</string>
-    <string name="feat_item_multi_selection_text">Merge ciphers, accelerate the refactoring with batch operations.</string>
+    <string name="feat_item_multi_selection_text">Merge items or use bulk actions to organize them.</string>
     <string name="feat_item_show_barcode_title">Show as Barcode</string>
     <string name="feat_item_show_barcode_text">Encode a text as different barcodes.</string>
     <string name="feat_item_generator_title">Generator</string>
@@ -2603,7 +2690,7 @@
     <string name="datasafety_remote_text">Remote data is stored on Bitwarden servers with zero-knowledge encryption.</string>
     <string name="webdav_settings_header_title">WebDAV server configuration</string>
     <string name="webdav_settings_url_title">WebDAV URL</string>
-    <string name="webdav_settings_auth_note">If your WebDAV server requires authentication, enter your server credentials here. Do not enter your master password.</string>
+    <string name="webdav_settings_auth_note">If your WebDAV server requires authentication, enter your server credentials here. Do not enter your app password or database password.</string>
     <string name="webdav_settings_test_title">Test connection</string>
     <string name="webdav_settings_test_text">Writes and removes a small probe file to verify server access.</string>
     <string name="webdav_settings_test_text_read_only">Reads the resource to verify server access.</string>
@@ -2921,7 +3008,7 @@
     <string name="storage_missing_configuration">This build is missing its shared storage configuration. Install a correctly configured build to continue.</string>
     <string name="storage_unavailable">Keyguard cannot access its storage container. Try again. If the problem persists, check the app’s signing and App Group configuration.</string>
     <string name="storage_unwritable">Keyguard cannot write to its storage container. Check available space and storage access, then try again.</string>
-    <string name="sso_login">Log in with SSO</string>
+    <string name="sso_login">Sign in with SSO</string>
     <string name="sso_unlock">Continue</string>
     <string name="sso_unlock_note">Enter your Bitwarden master password to decrypt your account.</string>
     <string name="sso_browser_note">Complete sign-in in your browser, then return to Keyguard.</string>
@@ -3444,6 +3531,7 @@
     <string name="browser_extension_suggestions_shown">Keyguard suggestions shown. Press Down Arrow to browse.</string>
     <string name="browser_extension_menu_available">Keyguard autofill available. Press Down Arrow to open the menu.</string>
     <string name="browser_extension_menu_fill_totp">Fill one-time password</string>
+    <string name="browser_extension_menu_no_totp">No matching one-time passwords</string>
     <!-- Browser extension: the popup button and the inline menu row that open the app's window with a new login for the page -->
     <string name="browser_extension_new_login">New login</string>
     <!-- Browser extension: marks the login filled last on the tab, listed first on the next step of a sign-in -->
@@ -3458,9 +3546,13 @@
     <!-- Browser extension options: the menu that the extension shows next to login and payment fields -->
     <string name="browser_extension_options_inline_menu_title">Show the Keyguard icon in form fields</string>
     <string name="browser_extension_options_auto_menu_title">Show autofill suggestions when a form field is in focus</string>
+    <string name="browser_extension_options_filter_menu_title">Filter suggestions as you type</string>
     <!-- Browser extension options: a sign-in that asks for the username on one page and for the password on the next -->
     <string name="browser_extension_options_password_step_title">Fill the password step</string>
     <string name="browser_extension_options_password_step_text">After you fill a username on its own page, fills the password on the next one.</string>
+    <!-- Browser extension options: a sign-in that asks for an authenticator app code after the password -->
+    <string name="browser_extension_options_totp_step_title">Fill the one-time password step</string>
+    <string name="browser_extension_options_totp_step_text">Fills the authenticator code after your password. Some sites sign you in as soon as the code is filled.</string>
     <string name="browser_extension_options_submit_title">Sign in after filling</string>
     <!-- Browser extension options: the save bar after a form submit; "data" because it will save more than logins -->
     <string name="browser_extension_options_save_title">Offer to save data</string>
@@ -3567,7 +3659,7 @@
     <string name="browser_extension_approval_totp_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> wants a one-time password for <xliff:g id="site" example="https://example.com">%2$s</xliff:g>:</string>
     <string name="browser_extension_approval_remember_note">Keyguard remembers this approval for this item and site: <xliff:g id="duration" example="1 hour">%1$s</xliff:g>.</string>
     <string name="browser_extension_approval_always_ask_note">Keyguard asks every time.</string>
-    <string name="browser_extension_approval_reprompt_note">This item asks for your master password every time.</string>
+    <string name="browser_extension_approval_reprompt_note">This item requires you to verify your identity every time.</string>
     <string name="browser_extension_approval_top_site_note">The site is embedded in a page of <xliff:g id="site" example="https://example.net">%1$s</xliff:g>.</string>
     <!-- Browser extension: the page that asks, when its host isn't the site that the prompt names -->
     <string name="browser_extension_approval_origin_note">The request comes from <xliff:g id="origin" example="https://login.example.com">%1$s</xliff:g>.</string>

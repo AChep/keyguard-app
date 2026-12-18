@@ -9,7 +9,7 @@
     <!-- On click brings Keyguard app to the front -->
     <string name="show_keyguard">Mostra Keyguard</string>
     <!-- On click closes the Keyguard app -->
-    <string name="quit_keyguard">Quit Keyguard</string>
+    <string name="quit_keyguard">Surt de Keyguard</string>
     <string name="loading">S'està carregant…</string>
     <string name="select">Selecciona</string>
     <string name="open_action">Obre</string>
@@ -22,7 +22,7 @@
     <string name="server">Servidor</string>
     <string name="confirm">Confirma</string>
     <!-- Returns to the previous step -->
-    <string name="back">Back</string>
+    <string name="back">Enrere</string>
     <string name="change">Canvia</string>
     <string name="website">Lloc web</string>
     <string name="phone">Telèfon</string>
@@ -57,7 +57,7 @@
     <string name="wordlist">Llista de paraules</string>
     <string name="username">Nom d’usuari</string>
     <string name="password">Contrasenya</string>
-    <string name="app_password">Contrasenya d'aplicació</string>
+    <string name="app_password">Contrasenya de l'aplicació</string>
     <string name="current_password">Contrasenya actual</string>
     <string name="new_password">Nova Contrasenya</string>
     <string name="no_password">Sense contrasenya</string>
@@ -72,10 +72,10 @@
     <string name="file_status_downloading_failed">Ha fallat la descàrrega</string>
     <string name="file_status_download_failed_auto_resuming">La descàrrega ha fallat; es reprendrà automàticament</string>
     <string name="file_status_downloaded">Descarregat</string>
-    <string name="file_status_available_offline">Available offline</string>
-    <string name="file_status_saving_offline">Saving for offline use</string>
-    <string name="file_status_saving_offline_failed">Couldn't save for offline use</string>
-    <string name="file_status_waiting_for_unmetered_network">Waiting for an unmetered network</string>
+    <string name="file_status_available_offline">Disponible fora de línia</string>
+    <string name="file_status_saving_offline">Desant per a ús fora de línia</string>
+    <string name="file_status_saving_offline_failed">No s'ha pogut desar per a ús fora de línia</string>
+    <string name="file_status_waiting_for_unmetered_network">Esperant una xarxa sense límit de dades</string>
     <string name="email">Correu electrònic</string>
     <string name="email_verified">Verificat</string>
     <string name="email_not_verified">No verificat</string>
@@ -109,7 +109,7 @@
     <string name="card_number">Número de Targeta</string>
     <string name="card_number_empty_label">Cap número de targeta</string>
     <string name="card_type">Marca</string>
-    <string name="card_cvv">CVV</string>
+    <string name="card_cvv">Codi de seguretat</string>
     <string name="card_cvv_short_label">CVV</string>
     <string name="card_valid_from">Vàlida des de</string>
     <string name="card_valid_to">Vàlida fins a</string>
@@ -120,7 +120,7 @@
     <string name="bank_account_name_on_account">Nom del titular del compte</string>
     <string name="bank_account_type">Tipus de compte</string>
     <string name="bank_account_number">Número de compte</string>
-    <!-- The number that identifies a bank, such as the ABA routing number in the US -->
+    <!-- Use the local domestic bank code, such as sort code in the UK. Branch number has a separate field. -->
     <string name="bank_account_routing_number">Codi d’entitat</string>
     <string name="bank_account_branch_number">Número d’oficina</string>
     <!-- Personal identification number of a bank account -->
@@ -131,7 +131,7 @@
     <string name="bank_account_iban">IBAN</string>
     <!-- The phone number to contact the bank -->
     <string name="bank_account_phone">Telèfon del banc</string>
-    <!-- A type of a bank account -->
+    <!-- Use the local term for an everyday payment account, such as current account in the UK. -->
     <string name="bank_account_type_checking">Compte corrent</string>
     <!-- A type of a bank account -->
     <string name="bank_account_type_savings">Compte d’estalvis</string>
@@ -177,9 +177,10 @@
     <string name="visible">Visible</string>
     <!-- Shows up instead of a value if a value is an empty text -->
     <string name="empty_value">Buit</string>
-    <!-- Social Security Number -->
+    <!-- Personal ID number. Use the local name, such as BSN in the Netherlands or CPR-nummer in Denmark. -->
     <string name="ssn">DNI</string>
     <string name="city">Ciutat</string>
+    <!-- Use the local address term for a state, province, county or region. -->
     <string name="state">Província</string>
     <string name="info">Info</string>
     <string name="info_dialog_empty_text">No hi ha informació addicional</string>
@@ -209,9 +210,9 @@
     <string name="item_incomplete_title">Dades incompletes</string>
     <string name="item_incomplete_text">A aquest element li falta informació important.</string>
     <string name="item_content_missing_text">El servidor ha enviat aquest element sense el contingut. Keyguard conserva la còpia que té.</string>
-    <string name="item_totp_unsupported_title">Unsupported one-time password</string>
-    <string name="item_totp_unsupported_text">Keyguard can't generate codes from this one-time password. The value is kept as is.</string>
-    <string name="item_totp_unsupported_badge">Unsupported</string>
+    <string name="item_totp_unsupported_title">Contrasenya d'un sol ús no compatible</string>
+    <string name="item_totp_unsupported_text">Keyguard no pot generar codis amb aquesta contrasenya d'un sol ús. El valor es conserva tal com és.</string>
+    <string name="item_totp_unsupported_badge">No compatible</string>
     <string name="item">Element</string>
     <string name="items">Elements</string>
     <string name="items_n"><xliff:g id="size" example="15">%1$s</xliff:g> elements</string>
@@ -283,17 +284,17 @@
     <string name="select_linked_type">Seleccioneu tipus</string>
     <string name="select_file">Seleccionar fitxer</string>
     <string name="additem_attachments_drop_here">Deixa anar un fitxer aquí per afegir-lo com a fitxer adjunt</string>
-    <string name="file_drop_single_file_only">Drop one file at a time</string>
-    <string name="file_drop_here">Drop a file here</string>
+    <string name="file_drop_single_file_only">Deixa anar un sol fitxer cada vegada</string>
+    <string name="file_drop_here">Deixa anar un fitxer aquí</string>
     <string name="addsend_drop_file_to_replace">Deixa anar un fitxer per substituir el fitxer seleccionat</string>
     <string name="autofill">Emplenament automàtic</string>
     <string name="autofill_and_save_uri">Emplena i desa les dades d'apps i llocs web automàticament</string>
     <string name="backup_disclaimer_title">Les teves dades són responsabilitat teva.</string>
     <string name="backup_disclaimer_text">Per assegurar-te que no es perdin mai, segueix la regla 3-2-1 de còpies de seguretat: mantén tres còpies de la caixa forta en dos tipus de suport diferents i conserva'n una en una ubicació separada i segura.</string>
-    <string name="passkey">Passkey</string>
+    <string name="passkey">Clau d'accés</string>
     <string name="credential_login_create_header">Crea un inici de sessió</string>
     <string name="credential_password_create_header">Crea una contrasenya</string>
-    <string name="passkey_create_header">Crea una passkey</string>
+    <string name="passkey_create_header">Crea una clau d'accés</string>
     <string name="passkey_unlock_header">Desbloqueja Keyguard</string>
     <string name="passkey_auth_via_header">Confirmant la petició d'autenticació…</string>
     <string name="passkeys">Passkeys</string>
@@ -314,7 +315,7 @@
     <string name="passkey_discoverable">Detectable</string>
     <string name="passkey_user_username">Nom d’Usuari</string>
     <string name="passkey_user_display_name">Nom visible</string>
-    <string name="passkey_unknown_username">Unknown username</string>
+    <string name="passkey_unknown_username">Nom d'usuari desconegut</string>
     <string name="ignored_alerts">Alertes ignorades</string>
     <string name="api_key">Clau d'API</string>
     <string name="api_token">Token d'API</string>
@@ -322,7 +323,7 @@
     <string name="destination_email">Correu electrònic de destinació</string>
     <string name="domain">Domini</string>
     <string name="add_to_home_screen">Afegeix a la pantalla d'inici</string>
-    <string name="favorite">Favorite</string>
+    <string name="favorite">Preferit</string>
     <string name="edit">Edita</string>
     <string name="delete">Eliminar</string>
     <string name="remove">Suprimir</string>
@@ -333,14 +334,14 @@
     <string name="reused_password">Contrasenya reutilitzada</string>
     <string name="reused_passwords">Contrasenyes reutilitzades</string>
     <string name="one_time_password">Contrasenya d'un sol ús</string>
-    <string name="one_time_password_authenticator_key">Clau autenticadora</string>
+    <string name="one_time_password_authenticator_key">Clau de configuració</string>
     <string name="passkey_use_short">Utilitza</string>
     <string name="password_save">Desa la contrasenya</string>
     <string name="passkey_save">Guarda la passkey</string>
     <string name="passkey_available">Passkey disponible</string>
     <string name="passkey_credential_load_failed_title">No s'ha pogut carregar la clau d'accés</string>
     <string name="passkey_credential_id_label">Identificador de la credencial</string>
-    <string name="passkey_approval_sign_in_message">Sign in to <xliff:g id="site" example="example.com">%1$s</xliff:g> with a passkey:</string>
+    <string name="passkey_approval_sign_in_message">Inicia la sessió a <xliff:g id="site" example="example.com">%1$s</xliff:g> amb una clau d'accés:</string>
     <string name="twofa_available">Autenticació de dos factors disponible</string>
     <string name="custom">Personalitzat</string>
     <string name="grant_permission">Donar permís</string>
@@ -374,7 +375,7 @@
     <string name="encryption_hash">Hash</string>
     <string name="encryption_salt">Sal</string>
     <!-- A key that encrypts another key, such as the key of the vault -->
-    <string name="encryption_key_encryption_key">Key-encryption key</string>
+    <string name="encryption_key_encryption_key">Clau de xifratge de claus</string>
     <string name="encryption_algorithm_256bit_aes">AES de 256-bits</string>
     <string name="encryption_random_bits_data">Dades de <xliff:g id="length" example="64">%1$d</xliff:g> bits aleatòries</string>
     <string name="none">Cap</string>
@@ -408,20 +409,20 @@
     <string name="filter_auth_reprompt_items">Torna a autenticar</string>
     <string name="filter_pending_items">Pendent</string>
     <string name="filter_failed_items">Ha fallat</string>
-    <string name="storage_title">Storage</string>
-    <string name="account_storage_personal">Personal files</string>
-    <string name="account_storage_unique">Unique files</string>
-    <string name="account_storage_kdbx">KDBX file</string>
-    <string name="account_storage_at_sync">Size at last sync</string>
-    <string name="account_storage_organization">Organization files</string>
-    <string name="account_storage_sends">File Sends</string>
-    <string name="account_storage_largest">Largest files</string>
-    <string name="account_storage_unknown_size">Size unknown</string>
-    <string name="account_storage_minimum">At least <xliff:g id="size" example="10 MB">%1$s</xliff:g></string>
+    <string name="storage_title">Emmagatzematge</string>
+    <string name="account_storage_personal">Fitxers personals</string>
+    <string name="account_storage_unique">Fitxers únics</string>
+    <string name="account_storage_kdbx">Fitxer KDBX</string>
+    <string name="account_storage_at_sync">Mida a l'última sincronització</string>
+    <string name="account_storage_organization">Fitxers de l'organització</string>
+    <string name="account_storage_sends">Enviaments de fitxers</string>
+    <string name="account_storage_largest">Fitxers més grans</string>
+    <string name="account_storage_unknown_size">Mida desconeguda</string>
+    <string name="account_storage_minimum">Almenys <xliff:g id="size" example="10 MB">%1$s</xliff:g></string>
     <string name="account_storage_detail"><xliff:g id="first" example="Attachments">%1$s</xliff:g> · <xliff:g id="second" example="20">%2$s</xliff:g></string>
-    <string name="account_premium_organization">Through an organization</string>
-    <string name="account_premium_personal">Personal subscription</string>
-    <string name="account_created_date">Created on <xliff:g id="date" example="1 January 1970">%1$s</xliff:g></string>
+    <string name="account_premium_organization">Mitjançant una organització</string>
+    <string name="account_premium_personal">Subscripció personal</string>
+    <string name="account_created_date">Creat el <xliff:g id="date" example="1 January 1970">%1$s</xliff:g></string>
     <string name="bitwarden_premium">Bitwarden Premium</string>
     <string name="bitwarden_premium_required">Necessita Bitwarden premium</string>
     <string name="bitwarden_unofficial_server">Servidor de Bitwarden no oficial</string>
@@ -470,7 +471,7 @@
     <string name="account_action_change_color_title">Canvia el color</string>
     <string name="account_action_change_master_password_hint_title">Canvia la pista de contrasenya mestra</string>
     <string name="account_action_sign_out_title">Tanca la sessió</string>
-    <string name="account_action_sign_in_title">Inicia sessió</string>
+    <string name="account_action_sign_in_title">Inicia la sessió</string>
     <string name="account_action_export_vault_title">Exportar caixa forta</string>
     <string name="account_action_export_individual_vault_title">Exporta una caixa forta individual</string>
     <string name="account_action_hide_title">Amaga els elements</string>
@@ -484,7 +485,7 @@
     <string name="account_action_tfa_text">Requereix verificació d'inici de sessió amb un altre dispositiu com una clau de seguretat, aplicació d'autenticació, SMS o correu electrònic</string>
     <string name="account_action_tfa_active_status">Activa</string>
     <string name="account_action_items_title">Elements</string>
-    <string name="account_action_log_out_title">Desconnecta</string>
+    <string name="account_action_log_out_title">Tanca la sessió</string>
     <string name="account_log_out_confirmation_title">Desconnectar-se?</string>
     <string name="account_log_out_confirmation_text">Tots els elements no sincronitzats es perdran!</string>
     <string name="folder_action_change_name_title">Canvia el nom</string>
@@ -525,7 +526,7 @@
     <string name="ciphers_action_change_passwords_title">Canvia contrasenyes</string>
     <string name="ciphers_action_view_password_history_title">Veure l'historial de contrasenyes</string>
     <string name="ciphers_action_view_ssh_agent_history_title">Mostra l'historial de l'agent SSH</string>
-    <string name="ciphers_action_view_request_log_title">View request log</string>
+    <string name="ciphers_action_view_request_log_title">Mostra el registre de sol·licituds</string>
     <string name="ciphers_action_upload_gpg_public_key_title">Puja la clau pública GPG</string>
     <string name="ciphers_action_upload_gpg_public_key_confirmation_title">Vols pujar la clau pública al servidor de claus?</string>
     <string name="ciphers_action_upload_gpg_public_key_confirmation_text">Keyguard enviarà la clau pública GPG en format d'armadura ASCII d'aquest element al servidor de claus que has configurat. La clau pública pot incloure empremtes digitals, identificadors d'usuari com ara noms i adreces de correu electrònic, subclaus, dates i l'estat de revocació. El servidor de claus pot emmagatzemar i redistribuir aquestes dades públiques.</string>
@@ -570,7 +571,7 @@
     <string name="sends_action_disable_text">Opció d'enviament a través d'una URL pública desactivada</string>
     <string name="sends_action_disable_confirmation_title">Desactivar?</string>
     <string name="sends_action_disabled_note">L'enviament està desactivat, ningú hi pot accedir.</string>
-    <string name="sends_action_delete_title">Eliminar per sempre</string>
+    <string name="sends_action_delete_title">Elimina per sempre</string>
     <string name="sends_action_delete_confirmation_title">Eliminar per sempre?</string>
     <string name="file_action_open_with_title">Obre amb…</string>
     <string name="file_action_preview_title">Vista prèvia</string>
@@ -578,10 +579,10 @@
     <string name="file_action_open_in_file_manager_title">Obre a l'administrador de fitxers</string>
     <string name="file_action_delete_local_title">Elimina el fitxer local</string>
     <string name="file_action_delete_local_many_title">Elimina els fitxers locals</string>
-    <string name="file_action_make_available_offline_title">Make available offline</string>
-    <string name="file_action_remove_offline_copy_title">Remove offline copy</string>
+    <string name="file_action_make_available_offline_title">Fes-lo disponible fora de línia</string>
+    <string name="file_action_remove_offline_copy_title">Elimina la còpia fora de línia</string>
     <string name="file_action_view_cipher_title">Veure l'element pare</string>
-    <string name="file_action_reveal_title">Revel·lar</string>
+    <string name="file_action_reveal_title">Mostra</string>
     <string name="attachment_preview_error_unsupported_file">No es pot mostrar una vista prèvia d'aquest tipus de fitxer.</string>
     <string name="attachment_preview_error_unsupported_platform">Aquesta plataforma no admet la vista prèvia dels fitxers adjunts.</string>
     <string name="attachment_preview_error_size_limit">Aquest fitxer adjunt supera el límit de <xliff:g id="size_limit" example="8.0 MiB">%1$s</xliff:g> per a la vista prèvia.</string>
@@ -683,12 +684,14 @@
     <string name="field_linked_to_identity_address2"><xliff:g id="name" example="usernameField">%1$s</xliff:g> enllaços a la segona línia d'adreça</string>
     <string name="field_linked_to_identity_address3"><xliff:g id="name" example="usernameField">%1$s</xliff:g> enllaços a la tercera línia d'adreça</string>
     <string name="field_linked_to_identity_city"><xliff:g id="name" example="usernameField">%1$s</xliff:g> enllaços a la ciutat</string>
+    <!-- Match the local address label in state. -->
     <string name="field_linked_to_identity_state"><xliff:g id="name" example="usernameField">%1$s</xliff:g> enllaços a l'estat</string>
     <string name="field_linked_to_identity_postalcode"><xliff:g id="name" example="usernameField">%1$s</xliff:g> enllaços al codi postal</string>
     <string name="field_linked_to_identity_country"><xliff:g id="name" example="usernameField">%1$s</xliff:g> enllaços al país</string>
     <string name="field_linked_to_identity_company"><xliff:g id="name" example="usernameField">%1$s</xliff:g> enllaços a la companyia</string>
     <string name="field_linked_to_identity_email"><xliff:g id="name" example="usernameField">%1$s</xliff:g> enllaços al correu electrònic</string>
     <string name="field_linked_to_identity_phone"><xliff:g id="name" example="usernameField">%1$s</xliff:g> enllaços al telèfon mòbil</string>
+    <!-- Match the local personal ID label in ssn. -->
     <string name="field_linked_to_identity_ssn"><xliff:g id="name" example="usernameField">%1$s</xliff:g> enllaços a l'SSN</string>
     <string name="field_linked_to_identity_username"><xliff:g id="name" example="usernameField">%1$s</xliff:g> enllaços al nom d'usuari</string>
     <string name="field_linked_to_identity_passportnumber"><xliff:g id="name" example="usernameField">%1$s</xliff:g> enllaços al número de passaport</string>
@@ -729,10 +732,10 @@
     <string name="gpg_key_import_error_reconcile">No s'ha pogut fusionar la clau GPG de manera segura.</string>
     <string name="key_import_passphrase_hint">Introdueix la frase de contrasenya de la clau <xliff:g id="protocol" example="SSH">%1$s</xliff:g></string>
     <string name="gpg_key_import_passphrase_dialog_message">Aquesta clau privada <xliff:g id="format_label" example="OpenPGP">%1$s</xliff:g> està xifrada. Després d'importar-la, Keyguard la desarà sense la frase de contrasenya de la clau.</string>
-    <string name="gpg_key_import_component_passphrases_title">Enter subkey passphrases</string>
-    <string name="gpg_key_import_component_passphrases_dialog_message">These parts of the key use a different passphrase than the one you entered.</string>
-    <string name="gpg_key_import_component_primary_key">Primary key <xliff:g id="key_id" example="1A2B3C4D">%1$s</xliff:g></string>
-    <string name="gpg_key_import_component_passphrase_invalid">Invalid passphrase</string>
+    <string name="gpg_key_import_component_passphrases_title">Introdueix les frases de contrasenya de les subclaus</string>
+    <string name="gpg_key_import_component_passphrases_dialog_message">Aquestes parts de la clau utilitzen una frase de contrasenya diferent de la que has introduït.</string>
+    <string name="gpg_key_import_component_primary_key">Clau principal <xliff:g id="key_id" example="1A2B3C4D">%1$s</xliff:g></string>
+    <string name="gpg_key_import_component_passphrase_invalid">Frase de contrasenya no vàlida</string>
     <string name="gpg_key_expiry_title">Caducitat</string>
     <string name="gpg_key_expiry_never">Mai</string>
     <string name="gpg_key_expiry_same_as_primary">La mateixa que la de la clau principal (<xliff:g id="expiry" example="Jan 1, 2030">%1$s</xliff:g>)</string>
@@ -792,7 +795,7 @@
     <!-- An OpenSSH certificate: a CA signature over an SSH public key -->
     <string name="ssh_certificate">Certificat</string>
     <string name="ssh_certificate_note">El contingut del fitxer <xliff:g id="suffix" example="-cert.pub">%1$s</xliff:g> de la clau, signat per l&apos;autoritat de certificació que fas servir.</string>
-    <string name="ssh_certificate_principals">Noms principals</string>
+    <string name="ssh_certificate_principals">Principals</string>
     <!-- The serial number of an SSH certificate -->
     <string name="ssh_certificate_serial">Número de sèrie</string>
     <string name="ssh_certificate_authority">Autoritat de certificació</string>
@@ -803,21 +806,21 @@
     <string name="ssh_certificate_problem_key_mismatch">Aquest certificat correspon a una altra clau.</string>
     <string name="ssh_certificate_problem_not_yet_valid">Aquest certificat és vàlid a partir de <xliff:g id="date" example="Jan 1, 2027">%1$s</xliff:g>.</string>
     <string name="ssh_certificate_problem_expired">Aquest certificat va caducar el <xliff:g id="date" example="Jan 1, 2026">%1$s</xliff:g>.</string>
-    <string name="ssh_bookmark">SSH bookmark</string>
-    <string name="ssh_bookmarks">SSH bookmarks</string>
-    <string name="ssh_bookmark_invalid">Not a valid SSH bookmark</string>
+    <string name="ssh_bookmark">Marcador SSH</string>
+    <string name="ssh_bookmarks">Marcadors SSH</string>
+    <string name="ssh_bookmark_invalid">No és un marcador SSH vàlid</string>
     <string name="ssh_bookmark_placeholder">ssh://user@host:port</string>
-    <string name="ssh_bookmark_copy_command">Copy SSH command</string>
-    <string name="ssh_bookmark_connect">Connect</string>
+    <string name="ssh_bookmark_copy_command">Copia l'ordre SSH</string>
+    <string name="ssh_bookmark_connect">Connecta</string>
     <string name="selection_n_selected"><xliff:g id="size" example="15">%1$d</xliff:g> seleccionats</string>
     <string name="selection_clear_action">Desfés la selecció</string>
-    <string name="selection_deselect_action">Deselect</string>
+    <string name="selection_deselect_action">Desselecciona</string>
     <string name="selection_select_all_action">Selecciona-ho tot</string>
     <string name="selection_actions_title">Accions de selecció</string>
     <string name="copy">Copia</string>
     <string name="copy_value">Copia el valor</string>
-    <string name="copy_all">Copy all</string>
-    <string name="copy_json">Copy JSON</string>
+    <string name="copy_all">Copia-ho tot</string>
+    <string name="copy_json">Copia JSON</string>
     <string name="copy_url">Copia l'URL</string>
     <string name="copy_uri">Copia l'URI</string>
     <string name="copy_send">Copia l'enviament</string>
@@ -833,6 +836,7 @@
     <string name="copy_card_number">Copia el número de targeta</string>
     <string name="copy_cardholder_name">Copia el nom del titular</string>
     <string name="copy_account_number">Copia el número de compte</string>
+    <!-- Match the local bank code label in bank_account_routing_number. -->
     <string name="copy_routing_number">Copia el codi d’entitat</string>
     <string name="copy_iban">Copia l’IBAN</string>
     <string name="copy_expiration_year">Copia l'any d'expiració</string>
@@ -869,7 +873,7 @@
     <string name="autofill_unlock_keyguard">Desbloqueja Keyguard</string>
     <string name="autofill_unlock_subtitle">Introdueix la contrasenya mestra per emplenar l'inici de sessió seleccionat.</string>
     <!-- Shown in the iOS AutoFill extension when the key derivation of the vault needs more memory than iOS gives the extension -->
-    <string name="autofill_unlock_password_out_of_memory">AutoFill does not have enough memory to unlock with the master password. Unlock with Face ID or Touch ID, or open Keyguard.</string>
+    <string name="autofill_unlock_password_out_of_memory">AutoFill does not have enough memory to unlock with your app password. Unlock with Face ID or Touch ID, or open Keyguard.</string>
     <string name="autofill_open_keyguard">Obre Keyguard</string>
     <!--
         Shows up as an entry in the system credential picker when the app
@@ -1015,7 +1019,7 @@
     <string name="error_master_kdf_out_of_memory">No hi ha prou memòria per derivar la clau. Redueix el paràmetre de memòria de la derivació de claus.</string>
     <string name="error_master_password_changed_meanwhile">La contrasenya de l'aplicació ha canviat mentrestant. Torna-ho a provar.</string>
     <string name="error_failed_generate_otp_code">No s'ha pogut generar el codi OTP</string>
-    <string name="error_failed_create_passkey">No s'ha pogut crear la passkey</string>
+    <string name="error_failed_create_passkey">No s'ha pogut crear la clau d'accés</string>
     <string name="error_failed_create_password">No s'ha pogut crear una contrasenya</string>
     <string name="error_failed_use_passkey">No s'ha pogut autoritzar la petició</string>
     <string name="error_failed_use_password">No s'ha pogut autoritzar la sol·licitud</string>
@@ -1162,9 +1166,9 @@
     <string name="emailrelay_base_env_note">Especifiqueu l'URL base de la vostra instal·lació allotjada a un entorn propi.</string>
     <string name="emailrelay_addyio_recipient_id_label">Identificador del destinatari (opcional)</string>
     <string name="emailrelay_addyio_recipient_id_note">Identificador d'un destinatari verificat d'addy.io. Deixa el camp en blanc per fer servir el destinatari per defecte.</string>
-    <string name="emailrelay_stalwart_api_key_note">Use an API key with only the authenticate and sysMaskedEmailCreate permissions.</string>
-    <string name="emailrelay_stalwart_domain_label">Domain (optional)</string>
-    <string name="emailrelay_stalwart_domain_note">Choose a domain where you have an address. Leave blank to use your account domain.</string>
+    <string name="emailrelay_stalwart_api_key_note">Fes servir una clau d'API que només tingui els permisos authenticate i sysMaskedEmailCreate.</string>
+    <string name="emailrelay_stalwart_domain_label">Domini (opcional)</string>
+    <string name="emailrelay_stalwart_domain_note">Tria un domini en què tinguis una adreça. Deixa'l en blanc per fer servir el domini del teu compte.</string>
     <string name="emailrelay_add_action">Afegeix un redireccionador de correu electrònic</string>
     <string name="emailrelay_edit_action">Edita el redireccionador de correu electrònic</string>
     <string name="emailrelay_documentation_title">Documentació</string>
@@ -1178,17 +1182,17 @@
     <string name="wordlist_add_wordlist_title">Afegeix una llista de paraules</string>
     <string name="wordlist_add_wordlist_via_file_title">Carrega des d'un fitxer</string>
     <string name="wordlist_add_wordlist_via_url_title">Carrega des d'una URL</string>
-    <string name="wordlist_drop_file_here">Drop a file to add a wordlist</string>
+    <string name="wordlist_drop_file_here">Deixa anar un fitxer per afegir una llista de paraules</string>
     <string name="wordlist_empty_label">Cap llista de paraules</string>
     <string name="wordlist_word_search_placeholder">Cerca paraules</string>
     <string name="wordlist_rename_action">Canvia el nom de la llista de paraules</string>
     <string name="wordlist_words_empty_label">Aquesta llista de paraules és buida</string>
-    <string name="wordlist_word">Word</string>
-    <string name="wordlist_words">Words</string>
-    <string name="wordlist_add_words_title">Add words</string>
-    <string name="wordlist_add_words_description">One word per line. Lines that start with #, ;, - or / are skipped.</string>
-    <string name="wordlist_edit_word_title">Edit a word</string>
-    <string name="wordlist_delete_word_confirmation_title">Delete the word?</string>
+    <string name="wordlist_word">Paraula</string>
+    <string name="wordlist_words">Paraules</string>
+    <string name="wordlist_add_words_title">Afegeix paraules</string>
+    <string name="wordlist_add_words_description">Una paraula per línia. S'ometen les línies que comencen per #, ;, - o /.</string>
+    <string name="wordlist_edit_word_title">Edita la paraula</string>
+    <string name="wordlist_delete_word_confirmation_title">Vols eliminar la paraula?</string>
     <string name="urloverride_header_title">Sobreescriptura d'URL</string>
     <string name="urloverride_list_header_title">Sobreescriptures d'URL</string>
     <string name="urloverride_list_section_title">Sobreescriptures d'URL</string>
@@ -1206,10 +1210,10 @@
     <string name="urlblock_expose_title">Exposa les dades a l'entorn d'emplenament automàtic abans de desbloquejar la caixa forta</string>
     <string name="urlblock_expose_text">Si s'activa, l'element es desa fora de la caixa forta, cosa que permet ocultar completament els suggeriments d'emplenament automàtic encara que la caixa forta estigui bloquejada</string>
     <!-- Blocked URIs: what a rule blocks -->
-    <string name="urlblock_scope_title">Block</string>
-    <string name="urlblock_scope_all">Autofill and saving</string>
+    <string name="urlblock_scope_title">Bloqueja</string>
+    <string name="urlblock_scope_all">Emplenament automàtic i desament</string>
     <!-- Blocked URIs: the rule keeps autofill and only stops offers to save logins -->
-    <string name="urlblock_scope_save">Saving only</string>
+    <string name="urlblock_scope_save">Només desament</string>
     <string name="urlrule_global_label">Global</string>
     <string name="urlrule_excluded_label">Exclòs</string>
     <string name="privilegedapps_header_title">Aplicacions amb privilegis</string>
@@ -1221,12 +1225,12 @@
     <string name="privilegedapps_user_apps">Aplicacions de l'usuari</string>
     <string name="privilegedapps_community_apps">Aplicacions de la comunitat</string>
     <string name="setup_header_text">Crea una caixa forta encriptada on es desaran totes les dades locals.</string>
-    <string name="setup_field_app_password_label">Contrasenya d'aplicació</string>
+    <string name="setup_field_app_password_label">Contrasenya de l'aplicació</string>
     <string name="setup_checkbox_biometric_auth">Autenticació biomètrica</string>
     <string name="setup_biometric_auth_confirm_title">Crea una caixa forta</string>
     <string name="setup_button_send_crash_reports">Enviar informes d'errors</string>
     <string name="setup_button_create_vault">Crea una caixa forta</string>
-    <string name="setup_kdf_invalid_text">The advanced settings are not valid.</string>
+    <string name="setup_kdf_invalid_text">La configuració avançada no és vàlida.</string>
     <string name="setup_action_erase_data_title">Elimina les dades de l'app</string>
     <string name="setup_action_erase_data_text">Tanca l'app i elimina totes les dades locals</string>
     <string name="setup_erase_vault_confirmation_text">Això suprimeix permanentment la caixa forta local d'aquest dispositiu. Aquesta acció no es pot desfer.</string>
@@ -1247,7 +1251,7 @@
     <string name="masterkdf_summary_memory"><xliff:g id="memory" example="64">%1$s</xliff:g> MiB</string>
     <!-- The key derivation of a vault created by an older version of the app -->
     <string name="masterkdf_summary_pbkdf2_legacy">PBKDF2 (format anterior)</string>
-    <string name="changekdf_changed_successfully">Key derivation changed</string>
+    <string name="changekdf_changed_successfully">Derivació de claus canviada</string>
     <string name="unlock_header_text">La caixa forta està bloquejada. Introdueix la teva contrasenya per a continuar.</string>
     <string name="unlock_button_unlock">Desbloqueja</string>
     <!-- A title of the system popup that asks a user to use his biometric to unlock a vault. -->
@@ -1285,6 +1289,86 @@
     <string name="syncstatus_action_review">Revisa</string>
     <string name="syncstatus_action_allow">Permet</string>
     <string name="syncstatus_action_update">Actualitza</string>
+    <string name="entry_icon_choose">Choose icon</string>
+    <string name="entry_icon_choose_image">Choose image…</string>
+    <string name="entry_icon_images">Custom icons</string>
+    <string name="entry_icon_image">Custom icon %1$d</string>
+    <string name="entry_icon_invalid_image">Choose a PNG, JPEG or WebP image up to 8 MiB and 16 megapixels.</string>
+    <string name="entry_icon_conflict">Rename the existing keyguard.icon.png field before choosing a custom image.</string>
+    <string name="entry_icon_automatic">Automatic</string>
+    <string name="entry_icon_category_accounts">Accounts &amp; security</string>
+    <string name="entry_icon_category_internet">Internet &amp; communication</string>
+    <string name="entry_icon_category_devices">Devices &amp; software</string>
+    <string name="entry_icon_category_files">Files &amp; documents</string>
+    <string name="entry_icon_category_other">Other</string>
+    <string name="entry_icon_world">World</string>
+    <string name="entry_icon_warning">Warning</string>
+    <string name="entry_icon_network_server">Server</string>
+    <string name="entry_icon_marked_directory">Marked folder</string>
+    <string name="entry_icon_user_communication">Communication</string>
+    <string name="entry_icon_parts">Blocks</string>
+    <string name="entry_icon_notepad">Notepad</string>
+    <string name="entry_icon_world_socket">Network</string>
+    <string name="entry_icon_identity">Identity</string>
+    <string name="entry_icon_paper_ready">Address book</string>
+    <string name="entry_icon_digicam">Camera</string>
+    <string name="entry_icon_ircommunication">Wireless</string>
+    <string name="entry_icon_multi_keys">Keys</string>
+    <string name="entry_icon_energy">Energy</string>
+    <string name="entry_icon_scanner">Scanner</string>
+    <string name="entry_icon_world_star">Bookmark</string>
+    <string name="entry_icon_cdrom">Optical disc</string>
+    <string name="entry_icon_monitor">Monitor</string>
+    <string name="entry_icon_email">Email</string>
+    <string name="entry_icon_configuration">Configuration</string>
+    <string name="entry_icon_clipboard_ready">Clipboard</string>
+    <string name="entry_icon_paper_new">New document</string>
+    <string name="entry_icon_screen">Desktop</string>
+    <string name="entry_icon_energy_careful">High voltage</string>
+    <string name="entry_icon_email_box">Mailbox</string>
+    <string name="entry_icon_disk">Disk</string>
+    <string name="entry_icon_drive">Drive</string>
+    <string name="entry_icon_paper_q">Question</string>
+    <string name="entry_icon_terminal_encrypted">Encrypted terminal</string>
+    <string name="entry_icon_console">Terminal</string>
+    <string name="entry_icon_printer">Printer</string>
+    <string name="entry_icon_program_icons">Apps</string>
+    <string name="entry_icon_run">Run</string>
+    <string name="entry_icon_settings">Settings</string>
+    <string name="entry_icon_world_computer">Computer</string>
+    <string name="entry_icon_archive">Archive</string>
+    <string name="entry_icon_home_banking">Bank</string>
+    <string name="entry_icon_drive_windows">Windows</string>
+    <string name="entry_icon_clock">Clock</string>
+    <string name="entry_icon_email_search">Search mail</string>
+    <string name="entry_icon_paper_flag">Flag</string>
+    <string name="entry_icon_memory">Memory</string>
+    <string name="entry_icon_trash_bin">Trash</string>
+    <string name="entry_icon_note">Note</string>
+    <string name="entry_icon_expired">Expired</string>
+    <string name="entry_icon_info">Information</string>
+    <string name="entry_icon_package">Package</string>
+    <string name="entry_icon_folder">Folder</string>
+    <string name="entry_icon_folder_open">Open folder</string>
+    <string name="entry_icon_folder_package">Compressed folder</string>
+    <string name="entry_icon_lock_open">Unlocked</string>
+    <string name="entry_icon_paper_locked">Locked</string>
+    <string name="entry_icon_checked">Checked</string>
+    <string name="entry_icon_pen">Pen</string>
+    <string name="entry_icon_thumbnail">Picture</string>
+    <string name="entry_icon_book">Book</string>
+    <string name="entry_icon_list">List</string>
+    <string name="entry_icon_user_key">Account</string>
+    <string name="entry_icon_tool">Tool</string>
+    <string name="entry_icon_home">Home</string>
+    <string name="entry_icon_star">Star</string>
+    <string name="entry_icon_tux">Linux</string>
+    <string name="entry_icon_feather">Feather</string>
+    <string name="entry_icon_apple">Apple</string>
+    <string name="entry_icon_wiki">Wiki</string>
+    <string name="entry_icon_money">Money</string>
+    <string name="entry_icon_certificate">Certificate</string>
+    <string name="entry_icon_black_berry">BlackBerry</string>
     <string name="additem_header_new_title">Nou element</string>
     <string name="additem_header_edit_title">Editar element</string>
     <string name="additem_header_merge_title">Combina els elements</string>
@@ -1330,7 +1414,7 @@
     <!-- A label on top of the Client secret field -->
     <string name="addaccount_captcha_need_client_secret_label">Secret del client</string>
     <string name="addaccount_create_an_account_title">Crea un compte</string>
-    <string name="addaccount_sign_in_button">Inicia sessió</string>
+    <string name="addaccount_sign_in_button">Inicia la sessió</string>
     <string name="addaccount_region_section">Regió</string>
     <string name="addaccount_region_us_type">Estats Units</string>
     <string name="addaccount_region_eu_type">Europa</string>
@@ -1464,9 +1548,9 @@
     <string name="password_strength_fair_label">Correcta</string>
     <string name="password_strength_weak_label">Poc segura</string>
     <!-- Shown next to a focused password field. -->
-    <string name="password_keyboard_hint_caps_lock">Caps Lock is on</string>
+    <string name="password_keyboard_hint_caps_lock">Bloq Maj activat</string>
     <!-- Shown next to a focused password field, if the keyboard language is not English. -->
-    <string name="password_keyboard_hint_language">Keyboard language: <xliff:g id="language" example="RU">%1$s</xliff:g></string>
+    <string name="password_keyboard_hint_language">Idioma del teclat: <xliff:g id="language" example="RU">%1$s</xliff:g></string>
     <string name="passwords_very_strong_label">Contrasenyes molt segures</string>
     <string name="passwords_strong_label">Contrasenyes segures</string>
     <string name="passwords_good_label">Bones contrasenyes</string>
@@ -1773,20 +1857,23 @@
     <string name="generator_gpg_key_email_title">Correu electrònic</string>
     <string name="generator_gpg_key_modern_note">Crea una clau OpenPGP amb claus Ed25519 de signatura i certificació i una subclau X25519 de xifratge.</string>
     <string name="generator_gpg_key_rsa_note">Crea una clau OpenPGP amb una clau RSA de certificació i subclaus RSA independents de signatura i xifratge.</string>
-    <string name="generator_gpg_key_rfc9980_note">Creates a v6 OpenPGP key with <xliff:g id="signing_algorithm" example="ML-DSA-65+Ed25519">%1$s</xliff:g> signing/certification keys and an <xliff:g id="encryption_algorithm" example="ML-KEM-768+X25519">%2$s</xliff:g> encryption subkey (RFC 9980). Stays secure unless both the post-quantum and the classical algorithm are broken. GnuPG can't use it yet, and the GPG agent doesn't offer it.</string>
+    <string name="generator_gpg_key_rfc9980_note">Crea una clau OpenPGP v6 amb claus de signatura i certificació <xliff:g id="signing_algorithm" example="ML-DSA-65+Ed25519">%1$s</xliff:g> i una subclau de xifratge <xliff:g id="encryption_algorithm" example="ML-KEM-768+X25519">%2$s</xliff:g> (RFC 9980). Continua sent segura mentre no es trenquin alhora l'algorisme postquàntic i el clàssic. GnuPG encara no la pot fer servir i l'agent GPG no l'ofereix.</string>
     <string name="gpg_key_version_title">Versió del certificat</string>
     <string name="gpg_key_version_v4_note">Compatible amb GnuPG i clients OpenPGP antics.</string>
     <string name="gpg_key_version_v6_note">Utilitza l'RFC 9580. Requereix un client compatible amb certificats v6.</string>
     <string name="generator_gpg_key_modern_text">Estructura moderna de clau OpenPGP</string>
-    <string name="generator_gpg_key_post_quantum_text">Post-quantum, needs a client that supports RFC 9980</string>
+    <string name="generator_gpg_key_post_quantum_text">Postquàntic, requereix un client compatible amb RFC 9980</string>
     <string name="generator_key_length_title">Longitud</string>
+    <string name="generator_key_curve_title">Curve</string>
     <string name="generator_key_length_item"><xliff:g id="length" example="1024">%1$s</xliff:g>-bits</string>
     <string name="generator_key_rsa_note">Tots els clients SSH suporten aquest algoritme. Una mida de clau d'almenys 2048 bits està recomanat per a RSA; 4096 bits és millor. És bastant probable que l'algoritme RSA sigui violable en un futur no molt llunyà.</string>
     <string name="generator_key_rsa_text">Compatible amb tots els servidors SSH</string>
     <string name="generator_key_ed25519_note">Aquest és l'estàndard més ràpid i modern. El suport en clients SSH no està garantit.</string>
     <string name="generator_key_ed25519_text">Estàndard ràpid i modern</string>
-    <string name="generator_key_mldsa44_ed25519_note">Combines post-quantum ML-DSA-44 with Ed25519. A signature stays secure unless both algorithms are broken. Both the client and the server must support it; OpenSSH needs version 10.6 or later.</string>
-    <string name="generator_key_mldsa44_ed25519_text">Post-quantum, needs OpenSSH 10.6 or later on both ends</string>
+    <string name="generator_key_mldsa44_ed25519_note">Combina l'algorisme postquàntic ML-DSA-44 amb Ed25519. Una signatura continua sent segura mentre no es trenquin tots dos algorismes. Ho han d'admetre tant el client com el servidor; OpenSSH necessita la versió 10.6 o posterior.</string>
+    <string name="generator_key_mldsa44_ed25519_text">Postquàntic, requereix OpenSSH 10.6 o posterior als dos extrems</string>
+    <string name="generator_key_ecdsa_note">Signs with a NIST elliptic curve. OpenSSH has supported it since 2011, and FIPS-mode systems accept it. A larger curve is stronger but slower; P-384 suits most uses.</string>
+    <string name="generator_key_ecdsa_text">NIST curves, works on FIPS-mode systems</string>
     <string name="generator_create_item_with_password_title">Crea un nou inici de sessió amb la contrasenya</string>
     <string name="generator_create_item_with_username_title">Crea un nou inici de sessió amb l'usuari</string>
     <string name="generator_create_item_with_ssh_key_title">Crea un nou element de clau SSH</string>
@@ -1838,13 +1925,13 @@
     <string name="watchtower_item_unsecure_websites_text">Canvia les URL que fan servir HTTP en comptes d'HTTPS, ja que aquest últim fa servir els algoritmes d'encriptació més segurs possibles.</string>
     <string name="watchtower_item_inactive_2fa_title">Autenticació de dos factors inactiva</string>
     <string name="watchtower_item_inactive_2fa_text">Llocs que tenen autenticació de dos factors disponible, però als quals no l'has activada.</string>
-    <string name="watchtower_item_unusable_2fa_title">Unusable two-factor authentication</string>
-    <string name="watchtower_item_unusable_2fa_text">Items with a one-time password that Keyguard can't generate codes from.</string>
+    <string name="watchtower_item_unusable_2fa_title">Verificació en dos passos inutilitzable</string>
+    <string name="watchtower_item_unusable_2fa_text">Elements amb una contrasenya d'un sol ús amb la qual Keyguard no pot generar codis.</string>
     <string name="watchtower_item_inactive_passkey_title">Claus d'accés disponibles</string>
-    <string name="watchtower_item_inactive_passkey_text">Llocs web que tenen disponibilitat per a passkeys però els quals encara no has configurat. És més simple i segur que una contrasenya.</string>
+    <string name="watchtower_item_inactive_passkey_text">Llocs web que admeten claus d'accés, però on encara no n'has configurat cap. Són més senzilles i segures que les contrasenyes.</string>
     <string name="watchtower_item_incomplete_items_title">Elements incomplets</string>
     <string name="watchtower_item_incomplete_items_text">Ajuda a identificar dades que falten o incompletes a la teua caixa forta. Això pot dur a identitats sense nom o inicis de sessió sense nom d'usuari.</string>
-    <string name="watchtower_item_expiring_items_title">Expiració d'elements</string>
+    <string name="watchtower_item_expiring_items_title">Elements que caduquen</string>
     <string name="watchtower_item_expiring_items_text">Elements que han expirat o van a expirar prompte.</string>
     <string name="watchtower_item_duplicate_websites_title">URIs duplicades</string>
     <string name="watchtower_item_duplicate_websites_text">Elements que tenen una o més URIs que cobreixen les mateixes pàgines web després d'aplicar la detecció de coincidències.</string>
@@ -1859,10 +1946,10 @@
     <string name="watchtower_item_compromised_accounts_title">Comptes Compromesos</string>
     <string name="watchtower_item_compromised_accounts_text">Comprova filtracions de dades per nom d'usuari o direcció de correu electrònic.</string>
     <string name="watchtower_notification_new_alerts_title">Alertes noves de la Torre de Vigilància</string>
-    <string name="update_available_title">Update available</string>
+    <string name="update_available_title">Actualització disponible</string>
     <!-- Describes a new release of the app: the text of the notification and of the "Update available" item at the top of Settings. The placeholder is the version, e.g. 3.8.2. -->
     <string name="update_available_version_text">Keyguard %1$s</string>
-    <string name="notification_app_update_channel_name">App updates</string>
+    <string name="notification_app_update_channel_name">Actualitzacions de l'aplicació</string>
     <string name="watchtower_alerts_header_title">Noves alertes de watchtower</string>
     <string name="watchtower_alerts_new_title">Alertes noves</string>
     <string name="watchtower_alerts_empty_title">No hi ha alertes noves</string>
@@ -1877,14 +1964,14 @@
     <string name="changepassword_password_changed_successfully">La contrasenya s'ha canviat correctament</string>
     <string name="changepassword_master_password_title">Canvia la contrasenya mestra</string>
     <string name="exportaccount_header_title">Exportar elements</string>
-    <string name="exportaccount_password_label">Arxivar contrasenya</string>
+    <string name="exportaccount_password_label">Contrasenya de l'arxiu comprimit</string>
     <string name="exportaccount_format_note">Exporta la caixa forta com un arxiu ZIP comprimit.</string>
-    <string name="exportaccount_bitwarden_compatibility">Bitwarden compatibility</string>
-    <string name="exportaccount_bitwarden_compatibility_note">Improves compatibility with Bitwarden imports. Some data may be changed or lost in the export.</string>
+    <string name="exportaccount_bitwarden_compatibility">Compatibilitat amb Bitwarden</string>
+    <string name="exportaccount_bitwarden_compatibility_note">Millora la compatibilitat amb les importacions de Bitwarden. És possible que algunes dades es modifiquin o es perdin en l'exportació.</string>
     <string name="exportaccount_format_title">Format</string>
     <string name="exportaccount_format_zip">Arxiu ZIP</string>
-    <string name="exportaccount_format_zip_age">ZIP archive + age</string>
-    <string name="exportaccount_format_zip_age_note">Export vault as a ZIP archive encrypted with age. Import it into Keyguard, or decrypt it with age and extract the ZIP.</string>
+    <string name="exportaccount_format_zip_age">Arxiu ZIP + age</string>
+    <string name="exportaccount_format_zip_age_note">Exporta la caixa forta com a arxiu ZIP xifrat amb age. Importa'l a Keyguard o desxifra'l amb age i extreu el ZIP.</string>
     <string name="exportaccount_format_kdbx">Base de dades KeePass (KDBX)</string>
     <string name="exportaccount_kdbx_password_label">Contrasenya de la base de dades</string>
     <string name="exportaccount_format_kdbx_note">Exporta la caixa forta com a base de dades KeePass. Les carpetes es converteixen en grups. Les organitzacions i les col·leccions no s'exporten.</string>
@@ -1919,8 +2006,8 @@
     <string name="credential_exchange_export_credential_note">Nota</string>
     <string name="credential_exchange_export_credential_fields">Camps personalitzats</string>
     <string name="credential_exchange_export_credential_ssh_key">Clau SSH</string>
-    <string name="credential_exchange_export_credential_gpg_key">GPG key</string>
-    <string name="credential_exchange_export_credential_environment">Environment</string>
+    <string name="credential_exchange_export_credential_gpg_key">Clau GPG</string>
+    <string name="credential_exchange_export_credential_environment">Entorn</string>
     <string name="credential_exchange_export_export_button">Transfereix</string>
     <string name="credential_exchange_export_error_unknown">S'ha produït un error en preparar els elements.</string>
     <string name="credential_exchange_import_review_all_items_section">Tots els elements</string>
@@ -1940,7 +2027,7 @@
     <string name="credential_exchange_import_error_unknown">S'ha produït un error en importar els elements.</string>
     <string name="import_error_save">No s'han pogut importar les credencials.</string>
     <string name="import_success_title">Importació completada</string>
-    <string name="untitled">Untitled</string>
+    <string name="untitled">Sense títol</string>
     <string name="import_header_text">Trasllada elements des d'un altre gestor de contrasenyes. No es desa res fins que revisis els elements i confirmis la importació.</string>
     <string name="import_source_device_section">Una altra aplicació d'aquest dispositiu</string>
     <string name="import_source_credential_exchange_title">Intercanvi de credencials</string>
@@ -1960,14 +2047,14 @@
     <string name="import_source_backup_section">Còpia de seguretat de Keyguard</string>
     <string name="import_key_file_password_text">La base de dades de <xliff:g id="format" example="KeePass">%1$s</xliff:g> està bloquejada. Introdueix-ne la contrasenya, selecciona'n el fitxer de clau o tots dos.</string>
     <string name="import_error_wrong_password_or_key_file">Contrasenya o fitxer de clau incorrectes</string>
-    <string name="import_backup_password_text">The backup is encrypted. Enter the backup password.</string>
-    <string name="import_backup_snapshots_text">Choose the snapshot to import.</string>
-    <string name="import_backup_empty_label">The snapshot has no items that can be imported.</string>
-    <string name="import_backup_error_not_found">This location has no Keyguard backup.</string>
-    <string name="import_backup_error_access_denied">The location rejected the credentials or denied access.</string>
-    <string name="import_backup_error_unreachable">The location couldn't be reached.</string>
-    <string name="import_backup_error_unreadable">The backup couldn't be read. It may be damaged, or made by a newer version of Keyguard.</string>
-    <string name="import_backup_error_empty">The backup has no snapshots.</string>
+    <string name="import_backup_password_text">La còpia de seguretat està xifrada. Introdueix la contrasenya de la còpia de seguretat.</string>
+    <string name="import_backup_snapshots_text">Tria la instantània que vols importar.</string>
+    <string name="import_backup_empty_label">La instantània no té elements que es puguin importar.</string>
+    <string name="import_backup_error_not_found">Aquesta ubicació no conté cap còpia de seguretat de Keyguard.</string>
+    <string name="import_backup_error_access_denied">La ubicació ha rebutjat les credencials o ha denegat l'accés.</string>
+    <string name="import_backup_error_unreachable">No s'ha pogut accedir a la ubicació.</string>
+    <string name="import_backup_error_unreadable">No s'ha pogut llegir la còpia de seguretat. Pot estar malmesa o haver-la creat una versió més recent de Keyguard.</string>
+    <string name="import_backup_error_empty">La còpia de seguretat no té instantànies.</string>
     <string name="import_source_authenticator_section">Aplicació d'autenticació</string>
     <string name="import_source_google_authenticator_text">Escaneja els codis QR d'una exportació.</string>
     <string name="otp_migration_header_text">A <xliff:g id="app" example="Google Authenticator">%1$s</xliff:g>, exporta els teus comptes i escaneja tots els codis QR que mostri. No es desa res fins que importis.</string>
@@ -2017,12 +2104,12 @@
     <string name="settingssearch_backup_location_keywords">destinació carpeta servidor WebDAV S3 contenidor</string>
     <string name="settingssearch_backup_password_keywords">xifratge contrasenya configurada</string>
     <string name="settingssearch_build_ref_keywords">revisió commit codi font compilació referència</string>
-    <string name="settingssearch_app_update_level_keywords">update release new version notification</string>
-    <string name="settingssearch_app_update_delay_keywords">update release new version delay</string>
+    <string name="settingssearch_app_update_level_keywords">actualització versió nova llançament notificació</string>
+    <string name="settingssearch_app_update_delay_keywords">actualització versió nova llançament retard</string>
     <string name="settingssearch_license_keywords">llicència testimoni de dret d'ús</string>
     <string name="settingssearch_search_placeholder">Configuració de cerca</string>
     <string name="settings_appearance_header_title">Aparença</string>
-    <string name="settings_behavior_header_title">Behavior</string>
+    <string name="settings_behavior_header_title">Comportament</string>
     <string name="settings_autofill_header_title">Emplenament automàtic</string>
     <string name="settings_dev_header_title">Desenvolupament</string>
     <string name="settings_experimental_header_title">Experimental</string>
@@ -2098,7 +2185,7 @@
     <string name="backup_step_with_progress"><xliff:g id="step" example="Backing up attachments">%1$s</xliff:g> - <xliff:g id="progress" example="3 MB / 10 MB">%2$s</xliff:g></string>
     <string name="backup_step_preparing">S'està preparant la còpia de seguretat</string>
     <string name="backup_step_opening_repository">S'està obrint el repositori de còpies de seguretat</string>
-    <string name="backup_step_upgrading_encryption">Upgrading encryption</string>
+    <string name="backup_step_upgrading_encryption">S'està actualitzant el xifratge</string>
     <string name="backup_step_exporting_vault">S'estan exportant les dades de la caixa forta</string>
     <string name="backup_step_scanning_attachments">S'estan cercant els adjunts</string>
     <string name="backup_step_backing_up_attachments">S'estan fent còpies de seguretat dels adjunts</string>
@@ -2192,10 +2279,10 @@
     <string name="pref_item_app_build_ref_title">Ref. de comp. de l'app</string>
     <string name="pref_item_app_changelog_title">Llista de canvis</string>
     <string name="pref_item_app_update_level_title">Notifica les actualitzacions</string>
-    <string name="app_update_level_off">Off</string>
-    <string name="app_update_level_major">Major releases</string>
-    <string name="app_update_level_minor">Major and minor releases</string>
-    <string name="app_update_level_all">All releases</string>
+    <string name="app_update_level_off">Desactivat</string>
+    <string name="app_update_level_major">Versions principals</string>
+    <string name="app_update_level_minor">Versions principals i secundàries</string>
+    <string name="app_update_level_all">Totes les versions</string>
     <!-- A title of the setting: how long a new release must be public before the app tells the user about it. -->
     <string name="pref_item_app_update_delay_title">Espera després d'una versió</string>
     <string name="pref_item_app_update_delay_immediately_text">Immediatament</string>
@@ -2258,9 +2345,9 @@
     <string name="pref_item_privacy_policy_title">Política de privadesa</string>
     <string name="pref_item_contact_us_title">Contacta'ns</string>
     <string name="pref_item_experimental_title">Experimental</string>
-    <string name="pref_item_change_app_password_title">Canvia la contrasenya de l'app</string>
+    <string name="pref_item_change_app_password_title">Canvia la contrasenya de l'aplicació</string>
     <string name="pref_item_change_master_password_action">Canvia la contrasenya mestra…</string>
-    <string name="pref_item_require_app_password_title">Requereix la contrasenya d'app</string>
+    <string name="pref_item_require_app_password_title">Demana la contrasenya de l'aplicació</string>
     <string name="pref_item_require_app_password_note">A més de la teva configuració de seguretat habitual, la teva contrasenya de l'app serà requerida després d'aquest temps, o quan es canviï la configuració de biometria</string>
     <string name="pref_item_require_app_password_immediately_text">Immediatament</string>
     <string name="pref_item_require_app_password_never_text">Mai</string>
@@ -2320,7 +2407,7 @@
     <string name="pref_item_network_proxy_host_label">Amfitrió</string>
     <string name="pref_item_network_proxy_port_label">Port</string>
     <!-- The page of a two-factor method can not use the network proxy, for example a SOCKS5 proxy with a password. -->
-    <string name="network_proxy_webview_unsupported">This page can't load through the network proxy. Change the proxy in Settings &gt; Other, or use another method.</string>
+    <string name="network_proxy_webview_unsupported">Aquesta pàgina no es pot carregar a través del servidor intermediari de xarxa. Canvia el servidor intermediari a Configuració &gt; Altres o fes servir un altre mètode.</string>
     <string name="pref_item_autotype_speed_title">Velocitat de l'escriptura automàtica</string>
     <string name="pref_item_autotype_speed_fast">Ràpida</string>
     <string name="pref_item_autotype_speed_normal">Normal</string>
@@ -2374,7 +2461,7 @@
     <string name="pref_item_agent_filters_summary_active">Filtres actius</string>
     <string name="pref_item_agent_history_title">Registre de sol·licituds</string>
     <string name="pref_item_generator_history_retention_title">Suprimeix l'historial del generador després de</string>
-    <string name="settingssearch_history_retention_keywords">retention cleanup</string>
+    <string name="settingssearch_history_retention_keywords">retenció neteja</string>
     <string name="pref_item_agent_history_retention_title">Suprimeix els registres de sol·licituds després de</string>
     <string name="pref_item_agent_history_retention_note">S'aplica als registres de sol·licituds de l'agent SSH, l'agent GPG i la línia d'ordres.</string>
     <string name="pref_item_ssh_agent_enable_title">Activa l'agent SSH</string>
@@ -2573,7 +2660,7 @@
     <string name="feat_item_unsecure_websites_text">Troba llocs web que fan servir el protocol HTTP, canvia automàticament a HTTPS.</string>
     <string name="feat_item_incomplete_items_title">Elements incomplets</string>
     <string name="feat_item_incomplete_items_text">Troba elements buits que poden necessitar actualitzacions.</string>
-    <string name="feat_item_expiring_items_title">Elements a expirar</string>
+    <string name="feat_item_expiring_items_title">Elements que caduquen</string>
     <string name="feat_item_expiring_items_text">Troba elements que van a expirar o que falta poc perquè ho facin.</string>
     <string name="feat_item_duplicate_items_title">Elements duplicats</string>
     <string name="feat_item_duplicate_items_text">Busca i mescla elements duplicats.</string>
@@ -2594,8 +2681,8 @@
     <string name="datasafety_local_settings_note">La configuració d'usuari s'encripta amb una clau única del dispositiu.</string>
     <string name="datasafety_local_settings_no_app_encryption_note">La configuració de l'usuari es desa localment sense xifratge a nivell d'aplicació.</string>
     <string name="datasafety_local_vault_section">Caixa forta</string>
-    <string name="datasafety_local_encryption_algorithm_intro_v2">The Vault is encrypted with a random Key. The App password protects that Key:</string>
-    <string name="datasafety_local_encryption_algorithm_outro_v2">The Salt and the Key, encrypted with the Key-encryption key, are then stored locally on a device. Unlocking derives the Key-encryption key again to decrypt the Key.</string>
+    <string name="datasafety_local_encryption_algorithm_intro_v2">La caixa forta es xifra amb una clau aleatòria. La contrasenya de l'aplicació protegeix aquesta clau:</string>
+    <string name="datasafety_local_encryption_algorithm_outro_v2">Després, la sal i la clau, xifrada amb la clau de xifratge de claus, es desen localment al dispositiu. En desbloquejar, es torna a derivar la clau de xifratge de claus per desxifrar la clau.</string>
     <string name="datasafety_local_unlocking_vault">Desbloquejar una caixa forta vol dir desar una clau correcta a la RAM del dispositiu, guanyant l'habilitat de llegir i modificar la caixa forta encriptada.</string>
     <string name="datasafety_local_stored_on_device_text">Les dades locals inclouen les baixades, la configuració de l'usuari i la caixa forta desades en aquest dispositiu.</string>
     <string name="datasafety_local_kdf_versions_note">La derivació de claus (KDF) fa servir Argon2id a la versió 1 i PBKDF2 a la versió antiga 0.</string>
@@ -2732,10 +2819,10 @@
     <string name="gpg_tools_operation_decrypt_text">Desxifra text o fitxers amb les claus privades desades</string>
     <string name="gpg_tools_operation_sign_text">Signa text o fitxers amb una clau privada desada</string>
     <string name="gpg_tools_operation_verify_text">Verifica signatures integrades o separades</string>
-    <string name="gpg_tools_drop_file_to_encrypt">Drop a file to encrypt it</string>
-    <string name="gpg_tools_drop_file_to_decrypt">Drop a file to decrypt it</string>
-    <string name="gpg_tools_drop_file_to_sign">Drop a file to sign it</string>
-    <string name="gpg_tools_drop_file_to_verify">Drop a file to verify it</string>
+    <string name="gpg_tools_drop_file_to_encrypt">Deixa anar un fitxer per xifrar-lo</string>
+    <string name="gpg_tools_drop_file_to_decrypt">Deixa anar un fitxer per desxifrar-lo</string>
+    <string name="gpg_tools_drop_file_to_sign">Deixa anar un fitxer per signar-lo</string>
+    <string name="gpg_tools_drop_file_to_verify">Deixa anar un fitxer per verificar-ne la signatura</string>
     <string name="gpg_tools_mode_cleartext">Text en clar</string>
     <string name="gpg_tools_mode_inline">Integrada</string>
     <string name="gpg_tools_mode_detached">Separada</string>
@@ -2948,7 +3035,7 @@
     <string name="attachment_archive_unavailable">No es pot obrir ni desar aquesta entrada.</string>
     <string name="attachment_archive_save">Desa el fitxer</string>
     <string name="attachment_archive_back">Enrere</string>
-    <string name="attachment_archive_password">Contrasenya del fitxer comprimit</string>
+    <string name="attachment_archive_password">Contrasenya de l'arxiu comprimit</string>
     <string name="attachment_archive_error_password">La contrasenya és incorrecta o el fitxer està malmès. Torna-ho a provar.</string>
     <string name="attachment_archive_error_invalid">Aquest arxiu ZIP està malmès o conté entrades ambigües.</string>
     <string name="attachment_archive_error_unsupported">Aquest format ZIP no és compatible.</string>
@@ -3155,10 +3242,10 @@
     <string name="text_diff_removed_line">Línia eliminada</string>
     <string name="text_diff_original_line">Línia original <xliff:g id="number" example="12">%1$d</xliff:g></string>
     <string name="text_diff_new_line">Línia nova <xliff:g id="number" example="12">%1$d</xliff:g></string>
-    <string name="attachment_drag_preparing">Preparing file. Keep holding to drag.</string>
-    <string name="attachment_drag_hint">Drag attachment to another app</string>
-    <string name="attachment_drag_error">Could not prepare the attachment for dragging</string>
-    <string name="drag_out_error">Could not start dragging</string>
+    <string name="attachment_drag_preparing">S'està preparant el fitxer. Mantén premut per arrossegar.</string>
+    <string name="attachment_drag_hint">Arrossega l'adjunt a una altra aplicació</string>
+    <string name="attachment_drag_error">No s'ha pogut preparar l'adjunt per arrossegar-lo</string>
+    <string name="drag_out_error">No s'ha pogut començar l'arrossegament</string>
     <string name="client_certificate">Certificat de client</string>
     <string name="client_certificate_not_configured">No configurat</string>
     <string name="client_certificate_add">Afegeix un certificat</string>
@@ -3444,6 +3531,7 @@
     <string name="browser_extension_suggestions_shown">Suggeriments de Keyguard mostrats. Prem la fletxa avall per explorar-los.</string>
     <string name="browser_extension_menu_available">Emplenament automàtic de Keyguard disponible. Prem la fletxa avall per obrir el menú.</string>
     <string name="browser_extension_menu_fill_totp">Emplena la contrasenya d'un sol ús</string>
+    <string name="browser_extension_menu_no_totp">No matching one-time passwords</string>
     <!-- Browser extension: the popup button and the inline menu row that open the app's window with a new login for the page -->
     <string name="browser_extension_new_login">Nou inici de sessió</string>
     <!-- Browser extension: marks the login filled last on the tab, listed first on the next step of a sign-in -->
@@ -3458,9 +3546,13 @@
     <!-- Browser extension options: the menu that the extension shows next to login and payment fields -->
     <string name="browser_extension_options_inline_menu_title">Mostra la icona de Keyguard als camps del formulari</string>
     <string name="browser_extension_options_auto_menu_title">Mostra suggeriments d'emplenament automàtic quan un camp del formulari té el focus</string>
+    <string name="browser_extension_options_filter_menu_title">Filter suggestions as you type</string>
     <!-- Browser extension options: a sign-in that asks for the username on one page and for the password on the next -->
     <string name="browser_extension_options_password_step_title">Emplena el pas de la contrasenya</string>
     <string name="browser_extension_options_password_step_text">Després d'emplenar un nom d'usuari en una pàgina pròpia, emplena la contrasenya a la pàgina següent.</string>
+    <!-- Browser extension options: a sign-in that asks for an authenticator app code after the password -->
+    <string name="browser_extension_options_totp_step_title">Fill the one-time password step</string>
+    <string name="browser_extension_options_totp_step_text">Fills the authenticator code after your password. Some sites sign you in as soon as the code is filled.</string>
     <string name="browser_extension_options_submit_title">Inicia la sessió després d'emplenar</string>
     <!-- Browser extension options: the save bar after a form submit; "data" because it will save more than logins -->
     <string name="browser_extension_options_save_title">Ofereix desar dades</string>
@@ -3567,7 +3659,7 @@
     <string name="browser_extension_approval_totp_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> vol una contrasenya d'un sol ús per a <xliff:g id="site" example="https://example.com">%2$s</xliff:g>:</string>
     <string name="browser_extension_approval_remember_note">Keyguard recorda aquesta aprovació per a aquest element i lloc: <xliff:g id="duration" example="1 hour">%1$s</xliff:g>.</string>
     <string name="browser_extension_approval_always_ask_note">Keyguard ho demana cada vegada.</string>
-    <string name="browser_extension_approval_reprompt_note">This item asks for your master password every time.</string>
+    <string name="browser_extension_approval_reprompt_note">This item requires you to verify your identity every time.</string>
     <string name="browser_extension_approval_top_site_note">El lloc està incrustat en una pàgina de <xliff:g id="site" example="https://example.net">%1$s</xliff:g>.</string>
     <!-- Browser extension: the page that asks, when its host isn't the site that the prompt names -->
     <string name="browser_extension_approval_origin_note">La sol·licitud prové de <xliff:g id="origin" example="https://login.example.com">%1$s</xliff:g>.</string>
@@ -3652,8 +3744,8 @@
     <string name="secret_scan_passphrase_message">El fitxer <xliff:g id="path" example="~/.ssh/id_ed25519">%1$s</xliff:g> està xifrat. Cancel·la per ometre aquesta clau.</string>
     <string name="secret_scan_passphrase_wrong_message">Frase de contrasenya incorrecta per a <xliff:g id="path" example="~/.ssh/id_ed25519">%1$s</xliff:g>. Cancel·la per ometre aquesta clau.</string>
     <string name="auth_request_title">Sol·licitud d'accés</string>
-    <string name="auth_requests_title">Pending access requests</string>
-    <string name="auth_requests_empty_label">No pending requests</string>
+    <string name="auth_requests_title">Sol·licituds d'accés pendents</string>
+    <string name="auth_requests_empty_label">No hi ha sol·licituds pendents</string>
     <string name="auth_request_device">Dispositiu</string>
     <string name="auth_request_ip_address">Adreça IP</string>
     <string name="auth_request_requested">Data de la sol·licitud</string>

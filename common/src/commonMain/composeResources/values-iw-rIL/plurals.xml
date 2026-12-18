@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <plurals name="account_storage_visible_files_plural">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> visible file</item>
-        <item quantity="two"><xliff:g id="count" example="3">%1$d</xliff:g> visible files</item>
-        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> visible files</item>
+        <item quantity="one">קבצים גלויים: <xliff:g id="count" example="1">%1$d</xliff:g></item>
+        <item quantity="two">קבצים גלויים: <xliff:g id="count" example="3">%1$d</xliff:g></item>
+        <item quantity="other">קבצים גלויים: <xliff:g id="count" example="3">%1$d</xliff:g></item>
     </plurals>
     <plurals name="storage_files_plural">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> file</item>
-        <item quantity="two"><xliff:g id="count" example="3">%1$d</xliff:g> files</item>
-        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> files</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> קובץ</item>
+        <item quantity="two"><xliff:g id="count" example="3">%1$d</xliff:g> קבצים</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> קבצים</item>
     </plurals>
     <plurals name="emailleak_breach_accounts_count_plural">
         <item quantity="one"><xliff:g id="number" example="1">%1$s</xliff:g> חשבון</item>
@@ -96,14 +96,19 @@
         <item quantity="other"><xliff:g id="number">%1$d</xliff:g> מפתחות GPG</item>
     </plurals>
     <plurals name="skipped_unsupported_environments_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> unsupported environment</item>
-        <item quantity="two"><xliff:g id="number">%1$d</xliff:g> unsupported environments</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> unsupported environments</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> סביבה שאינה נתמכת</item>
+        <item quantity="two"><xliff:g id="number">%1$d</xliff:g> סביבות שאינן נתמכות</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> סביבות שאינן נתמכות</item>
     </plurals>
     <plurals name="skipped_attachments_note">
         <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> קובץ מצורף</item>
         <item quantity="two"><xliff:g id="number">%1$d</xliff:g> קבצים מצורפים</item>
         <item quantity="other"><xliff:g id="number">%1$d</xliff:g> קבצים מצורפים</item>
+    </plurals>
+    <plurals name="skipped_item_icons_note">
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> item icon</item>
+        <item quantity="two"><xliff:g id="number">%1$d</xliff:g> item icons</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> item icons</item>
     </plurals>
     <plurals name="skipped_password_history_note">
         <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> סיסמה קודמת שמורה</item>
@@ -111,9 +116,9 @@
         <item quantity="other"><xliff:g id="number">%1$d</xliff:g> סיסמאות קודמות שמורות</item>
     </plurals>
     <plurals name="skipped_environment_variable_references_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> item reference in an environment</item>
-        <item quantity="two"><xliff:g id="number">%1$d</xliff:g> item references in environments</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> item references in environments</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> הפניה לפריט בסביבה</item>
+        <item quantity="two"><xliff:g id="number">%1$d</xliff:g> הפניות לפריטים בסביבות</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> הפניות לפריטים בסביבות</item>
     </plurals>
     <plurals name="skipped_environment_references_note">
         <item quantity="one">מספר הסביבות עם הפניות לפריטים שאינן ניתנות להעברה: <xliff:g id="number" example="1">%1$d</xliff:g></item>
@@ -131,9 +136,9 @@
         <item quantity="other"><xliff:g id="number">%1$d</xliff:g> פריטים</item>
     </plurals>
     <plurals name="skipped_undecryptable_entries_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> entry no key in your vault can decrypt</item>
-        <item quantity="two"><xliff:g id="number">%1$d</xliff:g> entries no key in your vault can decrypt</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> entries no key in your vault can decrypt</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> רשומה שאף מפתח בכספת שלך אינו יכול לפענח</item>
+        <item quantity="two"><xliff:g id="number">%1$d</xliff:g> רשומות שאף מפתח בכספת שלך אינו יכול לפענח</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> רשומות שאף מפתח בכספת שלך אינו יכול לפענח</item>
     </plurals>
     <plurals name="skipped_items_note">
         <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> פריט</item>
@@ -141,14 +146,14 @@
         <item quantity="other"><xliff:g id="number">%1$d</xliff:g> פריטים</item>
     </plurals>
     <plurals name="skipped_import_files_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> unrecognized export file</item>
-        <item quantity="two"><xliff:g id="number">%1$d</xliff:g> unrecognized export files</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> unrecognized export files</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> קובץ ייצוא שלא זוהה</item>
+        <item quantity="two"><xliff:g id="number">%1$d</xliff:g> קובצי ייצוא שלא זוהו</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> קובצי ייצוא שלא זוהו</item>
     </plurals>
     <plurals name="skipped_malformed_csv_records_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> malformed CSV record. The import may be incomplete.</item>
-        <item quantity="two"><xliff:g id="number">%1$d</xliff:g> malformed CSV records. The import may be incomplete.</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> malformed CSV records. The import may be incomplete.</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> רשומת CSV פגומה. ייתכן שהייבוא אינו שלם.</item>
+        <item quantity="two"><xliff:g id="number">%1$d</xliff:g> רשומות CSV פגומות. ייתכן שהייבוא אינו שלם.</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> רשומות CSV פגומות. ייתכן שהייבוא אינו שלם.</item>
     </plurals>
     <plurals name="skipped_accounts_note">
         <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> חשבון</item>
@@ -161,69 +166,69 @@
         <item quantity="other">הנתונים שהתקבלו כוללים <xliff:g id="number">%1$d</xliff:g> חשבונות; כל הפריטים שבהם מיובאים לחשבון הזה.</item>
     </plurals>
     <plurals name="import_review_folders_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> folder</item>
-        <item quantity="two"><xliff:g id="number">%1$d</xliff:g> folders</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> folders</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> תיקייה</item>
+        <item quantity="two"><xliff:g id="number">%1$d</xliff:g> תיקיות</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> תיקיות</item>
     </plurals>
     <plurals name="import_review_logins_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> login</item>
-        <item quantity="two"><xliff:g id="number">%1$d</xliff:g> logins</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> logins</item>
+        <item quantity="one">פרטי התחברות שמורים: <xliff:g id="number" example="1">%1$d</xliff:g></item>
+        <item quantity="two">פרטי התחברות שמורים: <xliff:g id="number">%1$d</xliff:g></item>
+        <item quantity="other">פרטי התחברות שמורים: <xliff:g id="number">%1$d</xliff:g></item>
     </plurals>
     <plurals name="import_review_passkeys_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> passkey</item>
-        <item quantity="two"><xliff:g id="number">%1$d</xliff:g> passkeys</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> passkeys</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> מפתח גישה</item>
+        <item quantity="two"><xliff:g id="number">%1$d</xliff:g> מפתחות גישה</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> מפתחות גישה</item>
     </plurals>
     <plurals name="import_review_otp_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> one-time password</item>
-        <item quantity="two"><xliff:g id="number">%1$d</xliff:g> one-time passwords</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> one-time passwords</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> סיסמה חד־פעמית</item>
+        <item quantity="two"><xliff:g id="number">%1$d</xliff:g> סיסמאות חד־פעמיות</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> סיסמאות חד־פעמיות</item>
     </plurals>
     <plurals name="import_review_cards_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> card</item>
-        <item quantity="two"><xliff:g id="number">%1$d</xliff:g> cards</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> cards</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> כרטיס</item>
+        <item quantity="two"><xliff:g id="number">%1$d</xliff:g> כרטיסים</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> כרטיסים</item>
     </plurals>
     <plurals name="import_review_identities_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> identity</item>
-        <item quantity="two"><xliff:g id="number">%1$d</xliff:g> identities</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> identities</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> זהות</item>
+        <item quantity="two"><xliff:g id="number">%1$d</xliff:g> זהויות</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> זהויות</item>
     </plurals>
     <plurals name="import_review_bank_accounts_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> bank account</item>
-        <item quantity="two"><xliff:g id="number">%1$d</xliff:g> bank accounts</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> bank accounts</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> חשבון בנק</item>
+        <item quantity="two"><xliff:g id="number">%1$d</xliff:g> חשבונות בנק</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> חשבונות בנק</item>
     </plurals>
     <plurals name="import_review_drivers_licenses_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> driver's license</item>
-        <item quantity="two"><xliff:g id="number">%1$d</xliff:g> driver's licenses</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> driver's licenses</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> רישיון נהיגה</item>
+        <item quantity="two"><xliff:g id="number">%1$d</xliff:g> רישיונות נהיגה</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> רישיונות נהיגה</item>
     </plurals>
     <plurals name="import_review_passports_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> passport</item>
-        <item quantity="two"><xliff:g id="number">%1$d</xliff:g> passports</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> passports</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> דרכון</item>
+        <item quantity="two"><xliff:g id="number">%1$d</xliff:g> דרכונים</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> דרכונים</item>
     </plurals>
     <plurals name="import_review_notes_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> note</item>
-        <item quantity="two"><xliff:g id="number">%1$d</xliff:g> notes</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> notes</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> הערה</item>
+        <item quantity="two"><xliff:g id="number">%1$d</xliff:g> הערות</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> הערות</item>
     </plurals>
     <plurals name="import_review_ssh_keys_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> SSH key</item>
-        <item quantity="two"><xliff:g id="number">%1$d</xliff:g> SSH keys</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> SSH keys</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> מפתח SSH</item>
+        <item quantity="two"><xliff:g id="number">%1$d</xliff:g> מפתחות SSH</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> מפתחות SSH</item>
     </plurals>
     <plurals name="import_review_gpg_keys_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> GPG key</item>
-        <item quantity="two"><xliff:g id="number">%1$d</xliff:g> GPG keys</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> GPG keys</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> מפתח GPG</item>
+        <item quantity="two"><xliff:g id="number">%1$d</xliff:g> מפתחות GPG</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> מפתחות GPG</item>
     </plurals>
     <plurals name="import_review_environments_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> environment</item>
-        <item quantity="two"><xliff:g id="number">%1$d</xliff:g> environments</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> environments</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> סביבה</item>
+        <item quantity="two"><xliff:g id="number">%1$d</xliff:g> סביבות</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> סביבות</item>
     </plurals>
     <plurals name="skipped_unsupported_credentials_note">
         <item quantity="one">פרטי כניסה לא נתמכים: <xliff:g id="number" example="1">%1$d</xliff:g></item>
@@ -261,14 +266,14 @@
         <item quantity="other">מספר הכתובות שעבורן התבקש דוא״ל אימות: <xliff:g id="number">%1$s</xliff:g></item>
     </plurals>
     <plurals name="import_backup_snapshot_items">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> item</item>
-        <item quantity="two"><xliff:g id="number">%1$d</xliff:g> items</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> items</item>
+        <item quantity="one">פריטים: <xliff:g id="number" example="1">%1$d</xliff:g></item>
+        <item quantity="two">פריטים: <xliff:g id="number">%1$d</xliff:g></item>
+        <item quantity="other">פריטים: <xliff:g id="number">%1$d</xliff:g></item>
     </plurals>
     <plurals name="import_backup_snapshot_attachments">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> attachment</item>
-        <item quantity="two"><xliff:g id="number">%1$d</xliff:g> attachments</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> attachments</item>
+        <item quantity="one">קבצים מצורפים: <xliff:g id="number" example="1">%1$d</xliff:g></item>
+        <item quantity="two">קבצים מצורפים: <xliff:g id="number">%1$d</xliff:g></item>
+        <item quantity="other">קבצים מצורפים: <xliff:g id="number">%1$d</xliff:g></item>
     </plurals>
     <!-- Automatic backups -->
     <plurals name="pref_item_automatic_backups_retention_keep_snapshot_count">
@@ -368,9 +373,9 @@
         <item quantity="other"><xliff:g id="count" example="4">%1$d</xliff:g> מסלולים</item>
     </plurals>
     <plurals name="changepassword_authority_not_resealed_plural">
-        <item quantity="one">This device can no longer add, remove or unlink linked devices.</item>
-        <item quantity="two">This device can no longer add, remove or unlink linked devices in <xliff:g id="count" example="2">%1$d</xliff:g> groups.</item>
-        <item quantity="other">This device can no longer add, remove or unlink linked devices in <xliff:g id="count" example="2">%1$d</xliff:g> groups.</item>
+        <item quantity="one">מכשיר זה כבר לא יכול להוסיף, להסיר או לנתק מכשירים מקושרים.</item>
+        <item quantity="two">מכשיר זה כבר לא יכול להוסיף, להסיר או לנתק מכשירים מקושרים ב־<xliff:g id="count" example="2">%1$d</xliff:g> קבוצות.</item>
+        <item quantity="other">מכשיר זה כבר לא יכול להוסיף, להסיר או לנתק מכשירים מקושרים ב־<xliff:g id="count" example="2">%1$d</xliff:g> קבוצות.</item>
     </plurals>
     <plurals name="browser_extension_logins_truncated_plural">
         <item quantity="one">מוצגת רשומת הכניסה הראשונה (<xliff:g id="count" example="1">%1$d</xliff:g>). יש לפתוח את Keyguard כדי לראות את השאר.</item>

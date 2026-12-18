@@ -73,7 +73,7 @@
     <string name="file_status_download_failed_auto_resuming">下载失败，正在自动续传</string>
     <string name="file_status_downloaded">已下载</string>
     <string name="file_status_available_offline">可供离线使用</string>
-    <string name="file_status_saving_offline">保存以便离线使用</string>
+    <string name="file_status_saving_offline">正在保存以供离线使用</string>
     <string name="file_status_saving_offline_failed">无法保存以便离线使用</string>
     <string name="file_status_waiting_for_unmetered_network">正在等待不计费的网络</string>
     <string name="email">电子邮件</string>
@@ -120,7 +120,7 @@
     <string name="bank_account_name_on_account">账户名</string>
     <string name="bank_account_type">账户类型</string>
     <string name="bank_account_number">账户号码</string>
-    <!-- The number that identifies a bank, such as the ABA routing number in the US -->
+    <!-- Use the local domestic bank code, such as sort code in the UK. Branch number has a separate field. -->
     <string name="bank_account_routing_number">联行号</string>
     <string name="bank_account_branch_number">分行号码</string>
     <!-- Personal identification number of a bank account -->
@@ -131,7 +131,7 @@
     <string name="bank_account_iban">IBAN</string>
     <!-- The phone number to contact the bank -->
     <string name="bank_account_phone">银行电话</string>
-    <!-- A type of a bank account -->
+    <!-- Use the local term for an everyday payment account, such as current account in the UK. -->
     <string name="bank_account_type_checking">支票账户</string>
     <!-- A type of a bank account -->
     <string name="bank_account_type_savings">储蓄账户</string>
@@ -177,9 +177,10 @@
     <string name="visible">可见</string>
     <!-- Shows up instead of a value if a value is an empty text -->
     <string name="empty_value">空</string>
-    <!-- Social Security Number -->
+    <!-- Personal ID number. Use the local name, such as BSN in the Netherlands or CPR-nummer in Denmark. -->
     <string name="ssn">社会保险号码（SSN）</string>
     <string name="city">城市</string>
+    <!-- Use the local address term for a state, province, county or region. -->
     <string name="state">州/省</string>
     <string name="info">信息</string>
     <string name="info_dialog_empty_text">无附加信息</string>
@@ -372,7 +373,7 @@
     <!-- Encryption key -->
     <string name="encryption_key">密钥</string>
     <string name="encryption_hash">哈希值</string>
-    <string name="encryption_salt">盐</string>
+    <string name="encryption_salt">盐值</string>
     <!-- A key that encrypts another key, such as the key of the vault -->
     <string name="encryption_key_encryption_key">密钥加密密钥</string>
     <string name="encryption_algorithm_256bit_aes">256 位 AES</string>
@@ -441,8 +442,8 @@
     <string name="addaccount_method_manual_text">请在此手表上输入凭据</string>
     <string name="addaccount_method_keepass_wear_note">KeePass on Wear 目前仅支持一次性数据库同步。不支持从手表选择本地数据库。</string>
     <string name="addaccount_method_phone_title">手机登录</string>
-    <string name="addaccount_method_phone_text">使用已配对的安卓手机</string>
-    <string name="addaccount_method_phone_unavailable">未找到已配对的安卓手机</string>
+    <string name="addaccount_method_phone_text">使用已配对的 Android 手机</string>
+    <string name="addaccount_method_phone_unavailable">未找到已配对的 Android 手机</string>
     <string name="addaccount_method_phone_checking">正在检查已配对的 Android 手机</string>
     <string name="addaccount_method_phone_services_unavailable">Google Play 服务不可用。请重新打开此界面后再试。</string>
     <string name="addaccount_method_phone_waiting">正在等待手机</string>
@@ -578,7 +579,7 @@
     <string name="file_action_open_in_file_manager_title">通过文件管理器打开</string>
     <string name="file_action_delete_local_title">删除本地文件</string>
     <string name="file_action_delete_local_many_title">删除本地文件</string>
-    <string name="file_action_make_available_offline_title">离线可用</string>
+    <string name="file_action_make_available_offline_title">设为离线可用</string>
     <string name="file_action_remove_offline_copy_title">移除离线副本</string>
     <string name="file_action_view_cipher_title">查看父条目</string>
     <string name="file_action_reveal_title">显示</string>
@@ -683,12 +684,14 @@
     <string name="field_linked_to_identity_address2"><xliff:g id="name" example="usernameField">%1$s</xliff:g> 已被关联至地址行 2</string>
     <string name="field_linked_to_identity_address3"><xliff:g id="name" example="usernameField">%1$s</xliff:g> 已被关联至地址行 3</string>
     <string name="field_linked_to_identity_city"><xliff:g id="name" example="usernameField">%1$s</xliff:g> 已被关联至城市</string>
+    <!-- Match the local address label in state. -->
     <string name="field_linked_to_identity_state"><xliff:g id="name" example="usernameField">%1$s</xliff:g> 已被关联至州/省</string>
     <string name="field_linked_to_identity_postalcode"><xliff:g id="name" example="usernameField">%1$s</xliff:g> 已被关联至邮政编码</string>
     <string name="field_linked_to_identity_country"><xliff:g id="name" example="usernameField">%1$s</xliff:g> 已被关联至国家/地区</string>
     <string name="field_linked_to_identity_company"><xliff:g id="name" example="usernameField">%1$s</xliff:g> 已被关联至公司</string>
     <string name="field_linked_to_identity_email"><xliff:g id="name" example="usernameField">%1$s</xliff:g> 已被关联至电子邮件</string>
     <string name="field_linked_to_identity_phone"><xliff:g id="name" example="usernameField">%1$s</xliff:g> 已被关联至手机号码</string>
+    <!-- Match the local personal ID label in ssn. -->
     <string name="field_linked_to_identity_ssn"><xliff:g id="name" example="usernameField">%1$s</xliff:g> 已被关联至社会保险号码（SSN）</string>
     <string name="field_linked_to_identity_username"><xliff:g id="name" example="usernameField">%1$s</xliff:g> 已被关联至用户名</string>
     <string name="field_linked_to_identity_passportnumber"><xliff:g id="name" example="usernameField">%1$s</xliff:g> 已被关联至护照号码</string>
@@ -833,6 +836,7 @@
     <string name="copy_card_number">复制卡号</string>
     <string name="copy_cardholder_name">复制持卡人姓名</string>
     <string name="copy_account_number">复制账号</string>
+    <!-- Match the local bank code label in bank_account_routing_number. -->
     <string name="copy_routing_number">复制联行号</string>
     <string name="copy_iban">复制 IBAN</string>
     <string name="copy_expiration_year">复制过期年份</string>
@@ -1184,7 +1188,7 @@
     <string name="wordlist_word_search_placeholder">搜索助记词</string>
     <string name="wordlist_rename_action">重命名词表</string>
     <string name="wordlist_words_empty_label">此词表为空</string>
-    <string name="wordlist_word">单词 </string>
+    <string name="wordlist_word">单词</string>
     <string name="wordlist_words">单词</string>
     <string name="wordlist_add_words_title">添加单词</string>
     <string name="wordlist_add_words_description">每行一个单词。以 #、;、- 或 / 开头的行会被忽略。</string>
@@ -1286,6 +1290,86 @@
     <string name="syncstatus_action_review">查看</string>
     <string name="syncstatus_action_allow">允许</string>
     <string name="syncstatus_action_update">更新</string>
+    <string name="entry_icon_choose">Choose icon</string>
+    <string name="entry_icon_choose_image">Choose image…</string>
+    <string name="entry_icon_images">Custom icons</string>
+    <string name="entry_icon_image">Custom icon %1$d</string>
+    <string name="entry_icon_invalid_image">Choose a PNG, JPEG or WebP image up to 8 MiB and 16 megapixels.</string>
+    <string name="entry_icon_conflict">Rename the existing keyguard.icon.png field before choosing a custom image.</string>
+    <string name="entry_icon_automatic">Automatic</string>
+    <string name="entry_icon_category_accounts">Accounts &amp; security</string>
+    <string name="entry_icon_category_internet">Internet &amp; communication</string>
+    <string name="entry_icon_category_devices">Devices &amp; software</string>
+    <string name="entry_icon_category_files">Files &amp; documents</string>
+    <string name="entry_icon_category_other">Other</string>
+    <string name="entry_icon_world">World</string>
+    <string name="entry_icon_warning">Warning</string>
+    <string name="entry_icon_network_server">Server</string>
+    <string name="entry_icon_marked_directory">Marked folder</string>
+    <string name="entry_icon_user_communication">Communication</string>
+    <string name="entry_icon_parts">Blocks</string>
+    <string name="entry_icon_notepad">Notepad</string>
+    <string name="entry_icon_world_socket">Network</string>
+    <string name="entry_icon_identity">Identity</string>
+    <string name="entry_icon_paper_ready">Address book</string>
+    <string name="entry_icon_digicam">Camera</string>
+    <string name="entry_icon_ircommunication">Wireless</string>
+    <string name="entry_icon_multi_keys">Keys</string>
+    <string name="entry_icon_energy">Energy</string>
+    <string name="entry_icon_scanner">Scanner</string>
+    <string name="entry_icon_world_star">Bookmark</string>
+    <string name="entry_icon_cdrom">Optical disc</string>
+    <string name="entry_icon_monitor">Monitor</string>
+    <string name="entry_icon_email">Email</string>
+    <string name="entry_icon_configuration">Configuration</string>
+    <string name="entry_icon_clipboard_ready">Clipboard</string>
+    <string name="entry_icon_paper_new">New document</string>
+    <string name="entry_icon_screen">Desktop</string>
+    <string name="entry_icon_energy_careful">High voltage</string>
+    <string name="entry_icon_email_box">Mailbox</string>
+    <string name="entry_icon_disk">Disk</string>
+    <string name="entry_icon_drive">Drive</string>
+    <string name="entry_icon_paper_q">Question</string>
+    <string name="entry_icon_terminal_encrypted">Encrypted terminal</string>
+    <string name="entry_icon_console">Terminal</string>
+    <string name="entry_icon_printer">Printer</string>
+    <string name="entry_icon_program_icons">Apps</string>
+    <string name="entry_icon_run">Run</string>
+    <string name="entry_icon_settings">Settings</string>
+    <string name="entry_icon_world_computer">Computer</string>
+    <string name="entry_icon_archive">Archive</string>
+    <string name="entry_icon_home_banking">Bank</string>
+    <string name="entry_icon_drive_windows">Windows</string>
+    <string name="entry_icon_clock">Clock</string>
+    <string name="entry_icon_email_search">Search mail</string>
+    <string name="entry_icon_paper_flag">Flag</string>
+    <string name="entry_icon_memory">Memory</string>
+    <string name="entry_icon_trash_bin">Trash</string>
+    <string name="entry_icon_note">Note</string>
+    <string name="entry_icon_expired">Expired</string>
+    <string name="entry_icon_info">Information</string>
+    <string name="entry_icon_package">Package</string>
+    <string name="entry_icon_folder">Folder</string>
+    <string name="entry_icon_folder_open">Open folder</string>
+    <string name="entry_icon_folder_package">Compressed folder</string>
+    <string name="entry_icon_lock_open">Unlocked</string>
+    <string name="entry_icon_paper_locked">Locked</string>
+    <string name="entry_icon_checked">Checked</string>
+    <string name="entry_icon_pen">Pen</string>
+    <string name="entry_icon_thumbnail">Picture</string>
+    <string name="entry_icon_book">Book</string>
+    <string name="entry_icon_list">List</string>
+    <string name="entry_icon_user_key">Account</string>
+    <string name="entry_icon_tool">Tool</string>
+    <string name="entry_icon_home">Home</string>
+    <string name="entry_icon_star">Star</string>
+    <string name="entry_icon_tux">Linux</string>
+    <string name="entry_icon_feather">Feather</string>
+    <string name="entry_icon_apple">Apple</string>
+    <string name="entry_icon_wiki">Wiki</string>
+    <string name="entry_icon_money">Money</string>
+    <string name="entry_icon_certificate">Certificate</string>
+    <string name="entry_icon_black_berry">BlackBerry</string>
     <string name="additem_header_new_title">新条目</string>
     <string name="additem_header_edit_title">编辑条目</string>
     <string name="additem_header_merge_title">合并条目</string>
@@ -1781,6 +1865,7 @@
     <string name="generator_gpg_key_modern_text">现代 OpenPGP 密钥形态</string>
     <string name="generator_gpg_key_post_quantum_text">后量子，需要支持 RFC 9980 的客户端</string>
     <string name="generator_key_length_title">长度</string>
+    <string name="generator_key_curve_title">Curve</string>
     <string name="generator_key_length_item"><xliff:g id="length" example="1024">%1$s</xliff:g>-位</string>
     <string name="generator_key_rsa_note">所有 SSH 客户端都支持这种算法。对于 RSA，推荐至少使用 2048 位的密钥大小；4096 位则更好。在可预见的将来，RSA 算法很可能真的会被破解。</string>
     <string name="generator_key_rsa_text">兼容所有 SSH 服务器</string>
@@ -1788,6 +1873,8 @@
     <string name="generator_key_ed25519_text">速度快，而且是最现代的标准</string>
     <string name="generator_key_mldsa44_ed25519_note">将后量子 ML-DSA-44 与 Ed25519 结合。除非两种算法都被攻破，否则签名仍然安全。客户端和服务器都必须支持；OpenSSH 需要 10.6 或更高版本。</string>
     <string name="generator_key_mldsa44_ed25519_text">后量子，两端都需要 OpenSSH 10.6 或更高版本</string>
+    <string name="generator_key_ecdsa_note">Signs with a NIST elliptic curve. OpenSSH has supported it since 2011, and FIPS-mode systems accept it. A larger curve is stronger but slower; P-384 suits most uses.</string>
+    <string name="generator_key_ecdsa_text">NIST curves, works on FIPS-mode systems</string>
     <string name="generator_create_item_with_password_title">使用此密码新建登录条目</string>
     <string name="generator_create_item_with_username_title">使用此用户名新建登录条目</string>
     <string name="generator_create_item_with_ssh_key_title">创建新的 SSH 密钥条目</string>
@@ -1967,7 +2054,7 @@
     <string name="import_backup_snapshots_text">选择要导入的快照。</string>
     <string name="import_backup_empty_label">快照没有可以导入的条目。</string>
     <string name="import_backup_error_not_found">此位置没有 Keyguard 备份。</string>
-    <string name="import_backup_error_access_denied">该地点拒绝了凭据或拒绝访问。</string>
+    <string name="import_backup_error_access_denied">存储位置未接受提供的凭据，或拒绝了访问请求。</string>
     <string name="import_backup_error_unreachable">无法连接到该位置。</string>
     <string name="import_backup_error_unreadable">备份无法读取。它可能已损坏，或由更新版本的 Keyguard 创建。</string>
     <string name="import_backup_error_empty">备份没有快照。</string>
@@ -2735,10 +2822,10 @@
     <string name="gpg_tools_operation_decrypt_text">使用存储的私钥解密文本或文件</string>
     <string name="gpg_tools_operation_sign_text">使用存储的私钥签名文本或文件</string>
     <string name="gpg_tools_operation_verify_text">验证内联签名或分离签名</string>
-    <string name="gpg_tools_drop_file_to_encrypt">拖放文件以加密它</string>
+    <string name="gpg_tools_drop_file_to_encrypt">将文件拖放到此处以加密</string>
     <string name="gpg_tools_drop_file_to_decrypt">将文件拖放到此处以解密</string>
-    <string name="gpg_tools_drop_file_to_sign">拖放一个文件以签名它</string>
-    <string name="gpg_tools_drop_file_to_verify">拖放文件以验证它</string>
+    <string name="gpg_tools_drop_file_to_sign">将文件拖放到此处以签名</string>
+    <string name="gpg_tools_drop_file_to_verify">将文件拖放到此处以验证签名</string>
     <string name="gpg_tools_mode_cleartext">明文</string>
     <string name="gpg_tools_mode_inline">内联</string>
     <string name="gpg_tools_mode_detached">分离</string>
@@ -3447,6 +3534,7 @@
     <string name="browser_extension_suggestions_shown">已显示 Keyguard 建议。按向下键浏览。</string>
     <string name="browser_extension_menu_available">Keyguard 自动填充可用。按向下键打开菜单。</string>
     <string name="browser_extension_menu_fill_totp">填充一次性密码</string>
+    <string name="browser_extension_menu_no_totp">No matching one-time passwords</string>
     <!-- Browser extension: the popup button and the inline menu row that open the app's window with a new login for the page -->
     <string name="browser_extension_new_login">新建登录</string>
     <!-- Browser extension: marks the login filled last on the tab, listed first on the next step of a sign-in -->
@@ -3461,9 +3549,13 @@
     <!-- Browser extension options: the menu that the extension shows next to login and payment fields -->
     <string name="browser_extension_options_inline_menu_title">在表单字段中显示 Keyguard 图标</string>
     <string name="browser_extension_options_auto_menu_title">表单字段获得焦点时显示自动填充建议</string>
+    <string name="browser_extension_options_filter_menu_title">Filter suggestions as you type</string>
     <!-- Browser extension options: a sign-in that asks for the username on one page and for the password on the next -->
     <string name="browser_extension_options_password_step_title">填充密码步骤</string>
     <string name="browser_extension_options_password_step_text">在单独页面填写用户名后，会在下一步填写密码。</string>
+    <!-- Browser extension options: a sign-in that asks for an authenticator app code after the password -->
+    <string name="browser_extension_options_totp_step_title">Fill the one-time password step</string>
+    <string name="browser_extension_options_totp_step_text">Fills the authenticator code after your password. Some sites sign you in as soon as the code is filled.</string>
     <string name="browser_extension_options_submit_title">填充后登录</string>
     <!-- Browser extension options: the save bar after a form submit; "data" because it will save more than logins -->
     <string name="browser_extension_options_save_title">提示保存数据</string>
@@ -3663,7 +3755,7 @@
     <string name="auth_request_unknown_device">未知设备</string>
     <string name="auth_request_confirm">确认访问</string>
     <string name="auth_request_deny">拒绝访问</string>
-    <string name="auth_request_fingerprint_note">仅当指纹短语与另一台设备上的相同时才确认访问。</string>
+    <string name="auth_request_fingerprint_note">仅当此设备上显示的指纹短语与另一台设备上的完全一致时，才批准访问。</string>
     <string name="auth_request_confirmed">访问已批准</string>
     <string name="auth_request_denied">访问已拒绝</string>
     <string name="auth_request_expired_note">此访问请求已过期。</string>

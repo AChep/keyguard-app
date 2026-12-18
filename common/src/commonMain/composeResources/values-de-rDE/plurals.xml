@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <plurals name="account_storage_visible_files_plural">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> visible file</item>
-        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> visible files</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> sichtbare Datei</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> sichtbare Dateien</item>
     </plurals>
     <plurals name="storage_files_plural">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> file</item>
-        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> files</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> Datei</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> Dateien</item>
     </plurals>
     <plurals name="emailleak_breach_accounts_count_plural">
         <item quantity="one"><xliff:g id="number" example="1">%1$s</xliff:g> Konto</item>
@@ -84,6 +84,10 @@
         <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> Anhang</item>
         <item quantity="other"><xliff:g id="number">%1$d</xliff:g> Anhänge</item>
     </plurals>
+    <plurals name="skipped_item_icons_note">
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> item icon</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> item icons</item>
+    </plurals>
     <plurals name="skipped_password_history_note">
         <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> zuvor gespeichertes Passwort</item>
         <item quantity="other"><xliff:g id="number">%1$d</xliff:g> zuvor gespeicherte Passwörter</item>
@@ -105,8 +109,8 @@
         <item quantity="other"><xliff:g id="number">%1$d</xliff:g> Elemente</item>
     </plurals>
     <plurals name="skipped_undecryptable_entries_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> entry no key in your vault can decrypt</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> entries no key in your vault can decrypt</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> Eintrag, den kein Schlüssel in Ihrem Tresor entschlüsseln kann</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> Einträge, die kein Schlüssel in Ihrem Tresor entschlüsseln kann</item>
     </plurals>
     <plurals name="skipped_items_note">
         <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> Element</item>
@@ -133,8 +137,8 @@
         <item quantity="other"><xliff:g id="number">%1$d</xliff:g> Ordner</item>
     </plurals>
     <plurals name="import_review_logins_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> Anmeldung</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> Anmeldungen</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> Login-Eintrag</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> Login-Einträge</item>
     </plurals>
     <plurals name="import_review_passkeys_note">
         <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> Passkey</item>
@@ -161,8 +165,8 @@
         <item quantity="other"><xliff:g id="number">%1$d</xliff:g> Führerscheine</item>
     </plurals>
     <plurals name="import_review_passports_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> Ausweis</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> Ausweise</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> Reisepass</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> Reisepässe</item>
     </plurals>
     <plurals name="import_review_notes_note">
         <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> Notiz</item>

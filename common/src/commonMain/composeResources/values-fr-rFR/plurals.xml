@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <plurals name="account_storage_visible_files_plural">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> visible file</item>
-        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> visible files</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> fichier visible</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> fichiers visibles</item>
     </plurals>
     <plurals name="storage_files_plural">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> file</item>
-        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> files</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> fichier</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> fichiers</item>
     </plurals>
     <plurals name="emailleak_breach_accounts_count_plural">
         <item quantity="one"><xliff:g id="number" example="1">%1$s</xliff:g> compte</item>
@@ -84,6 +84,10 @@
         <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> pièce jointe</item>
         <item quantity="other"><xliff:g id="number">%1$d</xliff:g> pièces jointes</item>
     </plurals>
+    <plurals name="skipped_item_icons_note">
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> item icon</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> item icons</item>
+    </plurals>
     <plurals name="skipped_password_history_note">
         <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> ancien mot de passe enregistré</item>
         <item quantity="other"><xliff:g id="number">%1$d</xliff:g> anciens mots de passe enregistrés</item>
@@ -105,8 +109,8 @@
         <item quantity="other"><xliff:g id="number">%1$d</xliff:g> éléments</item>
     </plurals>
     <plurals name="skipped_undecryptable_entries_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> entry no key in your vault can decrypt</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> entries no key in your vault can decrypt</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> entrée qu'aucune clé de votre coffre-fort ne peut déchiffrer</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> entrées qu'aucune clé de votre coffre-fort ne peut déchiffrer</item>
     </plurals>
     <plurals name="skipped_items_note">
         <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> élément</item>

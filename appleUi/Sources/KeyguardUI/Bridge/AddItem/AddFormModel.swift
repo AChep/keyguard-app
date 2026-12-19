@@ -175,6 +175,10 @@ final class AddFormModel: SnapshotObserving {
     }
 
     /// Writes text into a create-form field identified by its `AddTextFieldSnapshot.id`.
+    func editAddField(id: String, revision: Int32, text: String) {
+        session?.editAddField(id: id, revision: revision, text: text)
+    }
+
     func setAddField(id: String, text: String) {
         session?.setAddField(id: id, text: text)
     }
@@ -202,6 +206,38 @@ final class AddFormModel: SnapshotObserving {
     func dropFile(onItem itemId: String, url: URL) {
         let file = url.fileNameAndSize
         session?.dropFileOnAddItem(itemId: itemId, uri: url.absoluteString, name: file.name, size: file.size)
+    }
+
+    func requestEditorExit() {
+        session?.requestEditorExit()
+    }
+
+    func answerEditorExit(id: String, discard: Bool) {
+        session?.answerEditorExit(id: id, discard: discard)
+    }
+
+    func dismissValidation(id: String) {
+        session?.dismissValidation(id: id)
+    }
+
+    func openEditorReview(token: String) {
+        session?.openEditorReview(token: token)
+    }
+
+    func chooseEditorValue(token: String, id: String, keepMine: Bool) {
+        session?.chooseEditorValue(token: token, id: id, keepMine: keepMine)
+    }
+
+    func cancelEditorReview(id: String) {
+        session?.cancelEditorReview(id: id)
+    }
+
+    func applyEditorChoices(token: String) {
+        session?.applyEditorChoices(token: token)
+    }
+
+    func retryEditorRead() {
+        session?.retryEditorRead()
     }
 
     func submitAddItem() {

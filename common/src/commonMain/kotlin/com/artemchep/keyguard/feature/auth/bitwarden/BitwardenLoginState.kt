@@ -1,22 +1,18 @@
 package com.artemchep.keyguard.feature.auth.bitwarden
 
-import androidx.compose.runtime.Immutable
 import arrow.optics.optics
 import com.artemchep.keyguard.feature.auth.bitwarden.sso.BitwardenSsoRoute
 import com.artemchep.keyguard.feature.auth.common.TextFieldModel
 import com.artemchep.keyguard.feature.filepicker.FilePickerIntent
 import com.artemchep.keyguard.feature.filepicker.FilePickerResult
+import com.artemchep.keyguard.presentation.editor.EditorAction
 import com.artemchep.keyguard.provider.bitwarden.ServerEnv
-import com.artemchep.keyguard.provider.bitwarden.ServerHeader
-import com.artemchep.keyguard.ui.FlatItemAction
 import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.emptyFlow
 
-@Immutable
 @optics
 data class LoginState(
     val email: TextFieldModel,
@@ -27,6 +23,8 @@ data class LoginState(
     val regionItems: ImmutableList<BitwardenLoginRegionItem> = persistentListOf(),
     val items: List<LoginStateItem> = emptyList(),
     val isLoading: Boolean = false,
+    val editor: com.artemchep.keyguard.feature.editor.EditorState = com.artemchep.keyguard.feature.editor.EditorState(),
+    val onAuthenticated: () -> Unit = {},
     val onRegisterClick: (() -> Unit)? = null,
     val onLoginClick: (() -> Unit)? = null,
     /** `false` when this login flow cannot offer SSO, e.g. on watches. */
@@ -37,7 +35,6 @@ data class LoginState(
 ) {
     companion object;
 
-    @Immutable
     @optics
     data class SideEffect(
         val filePickerIntentFlow: Flow<FilePickerIntent<*>> = emptyFlow(),
@@ -54,7 +51,6 @@ data class LoginState(
  * Looks up the server published in the DNS records of the email's domain
  * and fills it in. Nothing is looked up until the user asks for it.
  */
-@Immutable
 data class LoginServerDiscovery(
     val isLoading: Boolean = false,
     /** `null` while the form is busy. */
@@ -65,37 +61,37 @@ sealed interface LoginStateItem {
     val id: String
 
     interface HasOptions<T> {
-        val options: List<FlatItemAction>
+        val options: List<EditorAction>
 
         /**
          * Copies the data class replacing the old options with a
          * provided ones.
          */
         fun withOptions(
-            options: List<FlatItemAction>,
+            options: List<EditorAction>,
         ): T
     }
 
     interface HasState<T> {
-        val state: LocalStateItem<T>
+        val state: StateFlow<T>
     }
 
     data class Url(
         override val id: String,
-        override val options: List<FlatItemAction> = emptyList(),
-        override val state: LocalStateItem<State>,
+        override val options: List<EditorAction> = emptyList(),
+        override val state: StateFlow<State>,
     ) : LoginStateItem, HasOptions<Url>, HasState<Url.State> {
-        override fun withOptions(options: List<FlatItemAction>): Url =
+        override fun withOptions(options: List<EditorAction>): Url =
             copy(
                 options = options,
             )
 
         data class State(
-            override val options: List<FlatItemAction> = emptyList(),
+            override val options: List<EditorAction> = emptyList(),
             val label: String,
             val text: TextFieldModel,
         ) : HasOptions<State> {
-            override fun withOptions(options: List<FlatItemAction>): State =
+            override fun withOptions(options: List<EditorAction>): State =
                 copy(
                     options = options,
                 )
@@ -104,20 +100,20 @@ sealed interface LoginStateItem {
 
     data class HttpHeader(
         override val id: String,
-        override val options: List<FlatItemAction> = emptyList(),
-        override val state: LocalStateItem<State>,
+        override val options: List<EditorAction> = emptyList(),
+        override val state: StateFlow<State>,
     ) : LoginStateItem, HasOptions<HttpHeader>, HasState<HttpHeader.State> {
-        override fun withOptions(options: List<FlatItemAction>): HttpHeader =
+        override fun withOptions(options: List<EditorAction>): HttpHeader =
             copy(
                 options = options,
             )
 
         data class State(
-            override val options: List<FlatItemAction> = emptyList(),
+            override val options: List<EditorAction> = emptyList(),
             val label: TextFieldModel,
             val text: TextFieldModel,
         ) : HasOptions<State> {
-            override fun withOptions(options: List<FlatItemAction>) =
+            override fun withOptions(options: List<EditorAction>) =
                 copy(
                     options = options,
                 )
@@ -126,10 +122,10 @@ sealed interface LoginStateItem {
 
     data class MutualTls(
         override val id: String,
-        override val options: List<FlatItemAction> = emptyList(),
-        override val state: LocalStateItem<State>,
+        override val options: List<EditorAction> = emptyList(),
+        override val state: StateFlow<State>,
     ) : LoginStateItem, HasOptions<MutualTls>, HasState<MutualTls.State> {
-        override fun withOptions(options: List<FlatItemAction>): MutualTls =
+        override fun withOptions(options: List<EditorAction>): MutualTls =
             copy(
                 options = options,
             )
@@ -142,7 +138,7 @@ sealed interface LoginStateItem {
         )
 
         data class State(
-            override val options: List<FlatItemAction> = emptyList(),
+            override val options: List<EditorAction> = emptyList(),
             val certificateMetadata: CertificateMetadata? = null,
             /** An imported file, or a certificate of the system's store. */
             val certificate: ServerEnv.MutualTls? = null,
@@ -154,7 +150,7 @@ sealed interface LoginStateItem {
             /** Opens the certificate chooser of the system. */
             val onChooseSystem: (() -> Unit)? = null,
         ) : HasOptions<State> {
-            override fun withOptions(options: List<FlatItemAction>) =
+            override fun withOptions(options: List<EditorAction>) =
                 copy(
                     options = options,
                 )
@@ -179,27 +175,6 @@ sealed interface LoginStateItem {
     data class Add(
         override val id: String,
         val text: String,
-        val actions: List<FlatItemAction>,
+        val actions: List<EditorAction>,
     ) : LoginStateItem
 }
-
-data class LocalStateItem<T>(
-    val flow: StateFlow<T>,
-    val populator: CreateRequest.(T) -> CreateRequest = { this },
-)
-
-data class CreateRequest(
-    val error: Boolean = false,
-    val region: BitwardenLoginRegion? = null,
-    // base environment
-    val baseUrl: String? = null,
-    // custom environment
-    val webVaultUrl: String? = null,
-    val apiUrl: String? = null,
-    val identityUrl: String? = null,
-    val iconsUrl: String? = null,
-    val notificationsUrl: String? = null,
-    val mutualTls: ServerEnv.MutualTls? = null,
-    // headers
-    val headers: PersistentList<ServerHeader> = persistentListOf(),
-)

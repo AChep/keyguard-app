@@ -68,9 +68,9 @@ the **Sends** list.
 | **When accessing the item, hide the text by default** | Text sends only. Recipients reveal the text themselves. |
 | **Max access count** | The link stops working after this many views |
 | **Who can view** | **Anyone with the link** (default), **Anyone with the link + password**, or **Specific people**. Specific people verify their email with a one-time code after opening the link. |
-| **Email(s)** | For **Specific people**: the allowed addresses, separated by commas |
+| **Email(s)** | For **Specific people**, enter one or more email addresses separated by commas |
 | **Deletion date** | When Bitwarden deletes the send: from 1 hour to 30 days, or a **Custom** date up to 31 days away. Default 7 days. |
-| **Expiration date** | When the link stops working. The send stays in your list until its deletion date. Default **Never**. |
+| **Expiration date** | When the link stops working. Choose **Never** (default) or a time on or before the deletion date. The send stays in your list until deletion. |
 | **Hide email address** | Hides your email address from recipients |
 | **Deactivate** | Turns the link off without deleting the send |
 

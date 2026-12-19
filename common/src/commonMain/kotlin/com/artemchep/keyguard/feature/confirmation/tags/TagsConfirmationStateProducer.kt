@@ -10,7 +10,7 @@ import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
 import com.artemchep.keyguard.feature.navigation.state.navigatePopSelf
 import com.artemchep.keyguard.feature.navigation.state.produceScreenState
 import com.artemchep.keyguard.feature.tags.tagUsage
-import com.artemchep.keyguard.feature.tags.tagsFieldFlow
+import com.artemchep.keyguard.feature.tags.tagsField
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -56,14 +56,14 @@ fun RememberStateFlowScope.tagsConfirmationStateProducer(
     args: TagsConfirmationRoute.Args,
     transmitter: RouteResultTransmitter<TagsConfirmationResult>,
     getCiphers: GetCiphers,
-): Flow<TagsConfirmationState> = tagsFieldFlow(
+): Flow<TagsConfirmationState> = tagsField(
     key = "tags",
     initial = args.initialTags,
     catalogFlow = getCiphers()
         .map(::tagUsage)
         .distinctUntilChanged()
         .flowOn(Dispatchers.Default),
-)
+).models
     .map { tags ->
         val onConfirm = transmitter
             .partially1(

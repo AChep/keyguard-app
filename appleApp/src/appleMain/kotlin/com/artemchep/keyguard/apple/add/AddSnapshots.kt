@@ -2,6 +2,8 @@ package com.artemchep.keyguard.apple.add
 
 import com.artemchep.keyguard.apple.model.TagsFieldSnapshot
 import com.artemchep.keyguard.apple.model.TextFieldSnapshot
+import com.artemchep.keyguard.feature.editor.EditorState
+import com.artemchep.keyguard.presentation.editor.ConflictChoice
 
 enum class AddItemKind {
     TITLE,
@@ -34,6 +36,9 @@ data class AddActionSnapshot(
     val id: String,
     val title: String,
     val selected: Boolean,
+    val toggle: Boolean = false,
+    val danger: Boolean = false,
+    val text: String? = null,
 )
 
 data class AddIconOptionSnapshot(
@@ -67,6 +72,8 @@ data class AddAutofillSnapshot(
     val uris: List<String>,
 )
 
+enum class AddTextPurpose { TEXT, CODE, DIGITS, EMAIL, PHONE, CARD_NUMBER }
+
 data class AddTextFieldSnapshot(
     val field: TextFieldSnapshot,
     val label: String?,
@@ -77,6 +84,7 @@ data class AddTextFieldSnapshot(
      * Write the generated value back through [AddFormSession.setAddFieldText], not [AddFormSession.setAddField].
      */
     val autofill: AddAutofillSnapshot? = null,
+    val purpose: AddTextPurpose = AddTextPurpose.TEXT,
 ) {
     // Flat accessors for the SwiftUI add form over the shared [TextFieldSnapshot].
     val id get() = field.id
@@ -177,11 +185,86 @@ data class AddOwnershipSnapshot(
     val canPick: Boolean,
 )
 
+data class EditorValidationIssueSnapshot(
+    val fieldId: String?,
+    val label: String,
+    val message: String,
+)
+
+data class EditorReviewItemSnapshot(
+    val id: String,
+    val label: String,
+    val mine: String?,
+    val saved: String?,
+    val canKeep: Boolean,
+    val mineSelected: Boolean,
+    val savedSelected: Boolean,
+    val changed: Boolean,
+    val explanation: String?,
+) {
+    override fun toString() = "EditorReviewItemSnapshot([redacted])"
+}
+
+data class EditorStateSnapshot(
+    val dirty: Boolean,
+    val saving: Boolean,
+    val validationId: String?,
+    val validationErrors: List<EditorValidationIssueSnapshot>,
+    val exitId: String?,
+    val reviewToken: String?,
+    val unavailable: Boolean,
+    val canSaveAsNew: Boolean,
+    val canRetry: Boolean,
+    val reviewId: String?,
+    val reviewCount: Int,
+    val reviewRowIds: List<String>,
+    val reviewItems: List<EditorReviewItemSnapshot>,
+    val applyToken: String?,
+    val saveAgain: Boolean,
+    val alreadyCurrent: Boolean,
+    val favorite: Boolean?,
+)
+
+internal fun com.artemchep.keyguard.feature.editor.EditorState.toSnapshot(
+    favorite: Boolean? = null,
+) = EditorStateSnapshot(
+    favorite = favorite,
+    dirty = dirty,
+    saving = saving,
+    validationId = validationDialog?.id,
+    validationErrors = validation.errors.map { EditorValidationIssueSnapshot(it.fieldId, it.label, it.message) },
+    exitId = exitId,
+    reviewToken = review?.token,
+    unavailable = unavailable,
+    canSaveAsNew = deleted != null,
+    canRetry = retry != null,
+    reviewId = review?.dialog?.id,
+    reviewCount = review?.fieldIds.orEmpty().size,
+    reviewRowIds = review?.rowIds.orEmpty().toList(),
+    reviewItems = review?.dialog?.items.orEmpty().map {
+        EditorReviewItemSnapshot(
+            id = it.id,
+            label = it.label,
+            mine = it.mine,
+            saved = it.saved,
+            canKeep = it.canKeep,
+            mineSelected = it.selected == ConflictChoice.KeepMine,
+            savedSelected = it.selected == ConflictChoice.UseLatest,
+            changed = it.changed,
+            explanation = it.explanation,
+        )
+    },
+    applyToken = review?.dialog?.applyToken,
+    saveAgain = saveFeedback == EditorState.SaveFeedback.SaveAgain,
+    alreadyCurrent = saveFeedback == EditorState.SaveFeedback.AlreadyCurrent,
+)
+
 /** Shared by the cipher and Send forms. Submit via [AddFormSession.submitAddItem] when [canSave] is true. */
 data class AddItemFormSnapshot(
     val loaded: Boolean,
     val title: String,
     val canSave: Boolean,
+    val editor: EditorStateSnapshot? = null,
     /** Null while loading or when the form has no ownership. */
     val ownership: AddOwnershipSnapshot?,
     val merge: AddMergeSnapshot? = null,

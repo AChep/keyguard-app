@@ -207,7 +207,7 @@ private suspend fun VaultwardenFixture.syncRequests(engine: KeyguardSyncEngine):
  * The engine compares dates in deciseconds, so it takes an edit within ~100 ms of the
  * server's last write for no change. People do not edit that fast; the test waits instead.
  */
-private suspend fun waitPastServerWrite() = delay(300.milliseconds)
+internal suspend fun waitPastServerWrite() = delay(300.milliseconds)
 
 /** A login that Keyguard created and has not uploaded yet, as `AddCipher` stores it. */
 private fun VaultwardenFixture.newLoginCipher(

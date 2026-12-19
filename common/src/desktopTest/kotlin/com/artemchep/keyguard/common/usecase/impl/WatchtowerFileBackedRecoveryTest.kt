@@ -3,6 +3,9 @@ package com.artemchep.keyguard.common.usecase.impl
 import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.DWatchtowerAlertType
+import com.artemchep.keyguard.core.store.bitwarden.BitwardenSend
+import com.artemchep.keyguard.core.store.bitwarden.BitwardenService
+import com.artemchep.keyguard.data.Database
 import com.artemchep.keyguard.provider.bitwarden.usecase.ResetAllWatchtowerAlertImpl
 import com.artemchep.keyguard.test.TestGetCheckPinPasswords
 import com.artemchep.keyguard.test.withTempDirectory
@@ -19,16 +22,36 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class WatchtowerFileBackedRecoveryTest {
+    /** Reconstruct the on-disk schema before the entry icon and editor draft migrations. */
+    private suspend fun WatchtowerFileBackedFixture.prepareVersion35() {
+        database().transaction {
+            sqlDriver.execute(null, "DROP TABLE editorDraft", 0)
+            sqlDriver.execute(null, "ALTER TABLE send DROP COLUMN dataRevCounter", 0)
+            sqlDriver.execute(null, "DROP TABLE entryIcon", 0)
+            sqlDriver.execute(null, "PRAGMA user_version = 35", 0)
+        }
+    }
+
     @Test
     fun `an existing version 35 vault keeps its read alerts across a whole-vault rescan and reopen`() = runTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val processor = wholeVaultAlerts(MutableStateFlow("1"))
         withTempDirectory("watchtower-legacy-alerts") { path ->
             val file = path.resolve("vault.db").toFile()
+            val send = BitwardenSend(
+                accountId = WATCHTOWER_TEST_ACCOUNT.id,
+                sendId = "legacy-send",
+                accessId = "access",
+                revisionDate = WATCHTOWER_TEST_DAY,
+                service = BitwardenService(),
+                name = "Legacy Send",
+                notes = null,
+                accessCount = 0,
+            )
             val initial = WatchtowerFileBackedFixture(file, this, dispatcher, dispatcher)
-            try {
+            val original = try {
                 initial.seed(logins = 1)
-                assertEquals(35L, initial.schemaVersion)
+                initial.database().sendQueries.insert(data = send, sendId = send.sendId, accountId = send.accountId)
                 val queries = initial.database().watchtowerThreatQueries
                 queries.upsert(
                     value = "login-0",
@@ -40,17 +63,25 @@ class WatchtowerFileBackedRecoveryTest {
                     cipherDataRevCounter = 0L,
                 )
                 queries.markAsRead("login-0")
+                initial.prepareVersion35()
+                assertEquals(35L, initial.schemaVersion)
+                queries.getThreats().executeAsOne().also { assertTrue(it.read) }
             } finally {
                 initial.close()
             }
 
             val reopened = WatchtowerFileBackedFixture(file, this, dispatcher, dispatcher)
             try {
-                val queries = reopened.database().watchtowerThreatQueries
-                val original = queries.getThreats().executeAsOne()
+                val db = reopened.database()
+                assertEquals(Database.Schema.version, reopened.schemaVersion)
+                assertEquals(watchtowerLogin(0), db.cipherQueries.getByCipherId("login-0").executeAsOne().data_)
+                val migrated = db.sendQueries.getBySendId(send.sendId).executeAsOne()
+                assertEquals(send, migrated.data_)
+                assertEquals(0L, migrated.dataRevCounter)
+                val queries = db.watchtowerThreatQueries
+                assertEquals(original, queries.getThreats().executeAsOne())
                 reopened.start(listOf(processor))
                 advanceUntilIdle()
-                assertEquals(35L, reopened.schemaVersion)
                 assertEquals(original.copy(version = "1"), queries.getThreats().executeAsOne())
             } finally {
                 reopened.close()

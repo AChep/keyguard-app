@@ -1,6 +1,8 @@
 package com.artemchep.keyguard.provider.bitwarden.usecase
 
 import com.artemchep.keyguard.common.model.DSend
+import com.artemchep.keyguard.common.model.create.EditSource
+import com.artemchep.keyguard.common.model.create.SendVersion
 import com.artemchep.keyguard.common.service.logging.LogRepository
 import com.artemchep.keyguard.common.usecase.GetSends
 import com.artemchep.keyguard.common.usecase.WindowCoroutineScope
@@ -10,6 +12,7 @@ import com.artemchep.keyguard.provider.bitwarden.repository.BitwardenSendReposit
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -41,4 +44,11 @@ class GetSendsImpl(
         .shareIn(windowCoroutineScope, SharingStarted.WhileSubscribed(5000L), replay = 1)
 
     override fun invoke(): Flow<List<DSend>> = sharedFlow
+
+    override fun observeForEdit(accountId: String, id: String): Flow<EditSource<DSend, SendVersion>?> =
+        sendRepository.observeForEdit(id)
+            .map { row -> row?.takeIf { it.first.accountId == accountId && it.first.sendId == id } }
+            .distinctUntilChangedBy { it?.second }
+            .map { row -> row?.let { (send, counter) -> EditSource(send.toDomain(), SendVersion(send, counter)) } }
+            .flowOn(dispatcher)
 }

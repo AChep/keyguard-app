@@ -19,6 +19,7 @@ import com.artemchep.keyguard.feature.auth.common.util.validateEmail
 import com.artemchep.keyguard.feature.auth.common.util.validateInteger
 import com.artemchep.keyguard.provider.bitwarden.crypto.makeSendCryptoKey
 import com.artemchep.keyguard.provider.bitwarden.crypto.makeSendCryptoKeyMaterial
+import com.artemchep.keyguard.provider.bitwarden.sync.v2.core.SyncDiffer
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadCoordinator
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadFile
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadTarget
@@ -61,6 +62,14 @@ class AddSendImpl(
                 }
                 .associateBy { it.sendId }
 
+            map.forEach { (sendId, request) ->
+                database.verifyDeletedCopy(sendId, request)
+                request.expectedVersion?.let { expected ->
+                    val row = oldSendsMap[sendId]
+                    expected.verify(row?.data_, row?.dataRevCounter, request.ownership?.accountId)
+                }
+            }
+
             val models = map
                 .map { (sendId, request) ->
                     val old = oldSendsMap[sendId]?.data_
@@ -95,6 +104,16 @@ class AddSendImpl(
                 removedPendingUploads = removedPendingUploads,
             ) {
                 dao.transaction {
+                    map.forEach { (sendId, request) ->
+                        database.verifyDeletedCopy(sendId, request)
+                        request.expectedVersion?.let { expected ->
+                            val row = sendId?.let { dao.getBySendId(it).executeAsOneOrNull() }
+                            expected.verify(row?.data_, row?.dataRevCounter, request.ownership?.accountId)
+                        }
+                        if (request.expectedVersion != null || request.copyOfDeleted != null) {
+                            request.draftLease?.let { database.editorDraftQueries.remove(it) }
+                        }
+                    }
                     models.forEach { prepared ->
                         val send = prepared.send
                         dao.insert(
@@ -284,12 +303,13 @@ private suspend fun BitwardenSend.Companion.of(
             base64Service.encodeToString(it)
         }
 
+    val pendingPassword = old?.changes?.passwordBase64 as? BitwardenOptionalStringNullable.Some
     val authType = kotlin.run {
         request.authType?.toBitwarden()
             // infer the auth type
             ?: when {
                 // new items
-                newPasswordBase64 != null -> BitwardenSend.AuthType.Password
+                newPasswordBase64 != null || pendingPassword?.value != null -> BitwardenSend.AuthType.Password
                 request.emails.isNotEmpty() -> BitwardenSend.AuthType.Email
                 // old items
                 old?.password != null -> BitwardenSend.AuthType.Password
@@ -311,7 +331,8 @@ private suspend fun BitwardenSend.Companion.of(
     }
 
     // Make sure that the password is set
-    if (authType == BitwardenSend.AuthType.Password && (newPasswordBase64 == null && old?.password == null)) {
+    val missingPassword = newPasswordBase64 == null && pendingPassword?.value == null && old?.password == null
+    if (authType == BitwardenSend.AuthType.Password && missingPassword) {
         val msg = "A Send must have a password for the 'Password' access type!"
         throw IllegalStateException(msg)
     }
@@ -321,7 +342,7 @@ private suspend fun BitwardenSend.Companion.of(
         accountId = accountId,
         sendId = cipherId,
         accessId = old?.accessId.orEmpty(),
-        revisionDate = now,
+        revisionDate = SyncDiffer.localEditRevision(now, old?.revisionDate, old?.service?.remote?.revisionDate),
         createdDate = createdDate,
         deletedDate = deletedDate,
         expirationDate = expirationDate,
@@ -345,6 +366,7 @@ private suspend fun BitwardenSend.Companion.of(
         changes = BitwardenSend.Changes(
             passwordBase64 = newPasswordBase64
                 ?.let(BitwardenOptionalStringNullable::Some)
+                ?: pendingPassword?.takeIf { authType == BitwardenSend.AuthType.Password }
                 ?: BitwardenOptionalStringNullable.None,
         ),
         disabled = request.disabled,

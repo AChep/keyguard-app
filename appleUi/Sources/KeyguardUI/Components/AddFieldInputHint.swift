@@ -1,9 +1,25 @@
+import KeyguardShared
+
 enum AddFieldInputHint {
-    /// Plain text (name, custom text/value, note).
     case plain
     case username
     case password
     case url
-    /// Base32 authenticator secret.
     case totp
+    case code
+    case digits
+    case email
+    case phone
+    case cardNumber
+
+    init(purpose: AddTextPurpose) {
+        switch purpose {
+        case .code: self = .code
+        case .digits: self = .digits
+        case .email: self = .email
+        case .phone: self = .phone
+        case .cardNumber: self = .cardNumber
+        default: self = .plain
+        }
+    }
 }

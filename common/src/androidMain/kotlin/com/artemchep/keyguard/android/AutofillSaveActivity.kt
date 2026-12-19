@@ -21,12 +21,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.key
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -39,6 +37,9 @@ import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.di.KeyguardKoinOwner
 import com.artemchep.keyguard.feature.home.vault.add.AddRoute
 import com.artemchep.keyguard.feature.home.vault.add.of
+import com.artemchep.keyguard.feature.navigation.LocalNavigationHost
+import com.artemchep.keyguard.feature.navigation.registerActivityExit
+import com.artemchep.keyguard.feature.navigation.requestExit
 import com.artemchep.keyguard.platform.recordLog
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.res.Res
@@ -90,6 +91,11 @@ class AutofillSaveActivity : BaseActivity(), KeyguardKoinOwner {
 
     @Composable
     override fun Content() {
+        val navigationHost = LocalNavigationHost.current
+        DisposableEffect(navigationHost) {
+            val unregister = navigationHost.registerActivityExit(::finish)
+            onDispose { unregister() }
+        }
         CompositionLocalProvider(
             LocalAppMode provides AppMode.Save(
                 type = DSecret.Type.Login,
@@ -117,13 +123,10 @@ class AutofillSaveActivity : BaseActivity(), KeyguardKoinOwner {
                                 text = "Save form data",
                                 style = MaterialTheme.typography.titleLarge,
                             )
-                            val context by rememberUpdatedState(newValue = LocalContext.current)
                             TextButton(
                                 modifier = Modifier
                                     .padding(start = Dimens.horizontalPadding),
-                                onClick = {
-                                    context.closestActivityOrNull?.finish()
-                                },
+                                onClick = { navigationHost.requestExit(::finish) },
                             ) {
                                 Icon(Icons.Outlined.Close, null)
                                 Spacer(

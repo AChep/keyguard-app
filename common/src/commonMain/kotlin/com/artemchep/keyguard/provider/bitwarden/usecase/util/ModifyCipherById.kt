@@ -9,6 +9,7 @@ import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.core.store.bitwarden.login
 import com.artemchep.keyguard.data.bitwarden.Cipher
 import kotlin.time.Clock
+import kotlin.time.Instant
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 import kotlinx.coroutines.Dispatchers
@@ -76,25 +77,7 @@ class ModifyCipherById(
                 }
 
                 if (updateRevisionDate) {
-                    // Password revision date:
-                    // When we edit or create an item with a password, we must set the
-                    // passwords revision date. Otherwise you loose the info of when the
-                    // password was created.
-                    val newData = BitwardenCipher.login.notNull.modify(new.data_) { login ->
-                        val passwordRevisionDate = login.passwordRevisionDate
-                            ?: new.data_.revisionDate
-                                .takeIf {
-                                    login.password != null ||
-                                            new.data_.passwordHistory.isNotEmpty()
-                                }
-                        login.copy(passwordRevisionDate = passwordRevisionDate)
-                    }
-
-                    new = new.copy(
-                        data_ = newData.copy(
-                            revisionDate = now,
-                        ),
-                    )
+                    new = new.copy(data_ = new.data_.withRevisionDate(now))
                 }
                 new
             }
@@ -141,3 +124,12 @@ class ModifyCipherById(
             get() = hasPremiumProvider()
     }
 }
+
+/** Preserve the password's original date when advancing its item's revision. */
+internal fun BitwardenCipher.withRevisionDate(now: Instant): BitwardenCipher =
+    BitwardenCipher.login.notNull.modify(this) { login ->
+        val passwordDate = login.passwordRevisionDate ?: revisionDate.takeIf {
+            login.password != null || passwordHistory.isNotEmpty()
+        }
+        login.copy(passwordRevisionDate = passwordDate)
+    }.copy(revisionDate = now)

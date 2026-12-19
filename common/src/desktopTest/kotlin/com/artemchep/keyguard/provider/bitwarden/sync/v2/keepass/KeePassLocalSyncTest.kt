@@ -163,22 +163,22 @@ class KeePassLocalSyncTest {
         },
         includeLargest = true,
     ).first().databaseBytes
-
-    /** No network transport is available to this coordinator. */
-    private fun createOfflineCoordinator(
-        db: Database,
-        fileService: FileServiceImpl,
-    ) = KeePassSyncCoordinator(
-        logRepository = LogRepositoryBridge(emptyList()),
-        cryptoGenerator = testCryptoGenerator,
-        base32Service = testBase32Service,
-        base64Service = testBase64Service,
-        fileService = fileService,
-        getPasswordStrength = UploadTestPasswordStrength,
-        json = testJson,
-        db = TestVaultDatabaseManager(db),
-        pendingUploadCoordinator = FailingPendingUploadCoordinator,
-        stagingSpoolFactory = DefaultStagingSpoolFactory(),
-        gpgCertificateMaterialReconciler = NativeGpgCertificateMaterialReconciler,
-    )
 }
+
+/** No network transport is available to this coordinator. */
+internal fun createOfflineCoordinator(
+    db: Database,
+    fileService: FileServiceImpl,
+) = KeePassSyncCoordinator(
+    logRepository = LogRepositoryBridge(emptyList()),
+    cryptoGenerator = testCryptoGenerator,
+    base32Service = testBase32Service,
+    base64Service = testBase64Service,
+    fileService = fileService,
+    getPasswordStrength = UploadTestPasswordStrength,
+    json = testJson,
+    db = TestVaultDatabaseManager(db),
+    pendingUploadCoordinator = FailingPendingUploadCoordinator,
+    stagingSpoolFactory = DefaultStagingSpoolFactory(),
+    gpgCertificateMaterialReconciler = NativeGpgCertificateMaterialReconciler,
+)

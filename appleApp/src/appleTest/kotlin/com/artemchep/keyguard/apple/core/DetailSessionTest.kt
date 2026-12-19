@@ -5,6 +5,27 @@ import kotlin.test.assertEquals
 
 class DetailSessionTest {
     @Test
+    fun `root SSO can close without a form and a closed session never approves another exit`() {
+        val source = Source()
+        var approved = 0
+        source.observe({}, {})
+        fun request() = source.session.requestExit({ approved++ }) { handler, proceed ->
+            handler()
+            proceed()
+        }
+        request()
+        assertEquals(1, approved)
+        var guarded = 0
+        source.publish("form") { guarded++ }
+        request()
+        assertEquals(1, guarded)
+        assertEquals(2, approved)
+        source.session.close()
+        request()
+        assertEquals(2, approved)
+    }
+
+    @Test
     fun `forms keep draft actions and completion independent`() {
         val first = Source()
         val second = Source()

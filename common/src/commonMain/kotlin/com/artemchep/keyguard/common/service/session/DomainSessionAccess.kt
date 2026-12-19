@@ -11,6 +11,7 @@ import com.artemchep.keyguard.common.service.backup.BackupConfigRepository
 import com.artemchep.keyguard.common.service.backup.BackupRunner
 import com.artemchep.keyguard.common.service.crypto.GpgKeyMetadataResolver
 import com.artemchep.keyguard.common.service.download.KeePassAttachmentSourceLoader
+import com.artemchep.keyguard.common.service.editor.EditorDraftStore
 import com.artemchep.keyguard.common.service.exposedaccount.ExposedAccountSyncer
 import com.artemchep.keyguard.common.service.gpgagent.GpgPublicKeySyncer
 import com.artemchep.keyguard.common.service.history.HistoryRetentionWorker
@@ -64,6 +65,7 @@ class AppWorkerSessionDependencies(
     val gpgPublicKeySyncer: GpgPublicKeySyncer,
     val gpgKeyserverRefreshWorker: GpgKeyserverRefreshWorker,
     val historyRetentionWorker: HistoryRetentionWorker,
+    val editorDraftStore: EditorDraftStore,
     val licenseSyncer: LicenseSyncer,
     val appLinkWorker: AppLinkWorker,
     val offlineAttachmentReconciler: OfflineAttachmentReconciler,

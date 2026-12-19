@@ -62,6 +62,118 @@ class NavigationPileTest {
     }
 
     @Test
+    fun `quitting waits for all committed draft cleanups and disposal cancels the close`() {
+        val host = NavigationHost()
+        val pending = mutableListOf<() -> Unit>()
+        var closed = 0
+        repeat(2) { host.exitPrompt.commit { done -> pending += done } }
+        host.requestExit { closed++ }
+        pending[1]()
+        assertEquals(0, closed)
+        pending[0]()
+        assertEquals(1, closed)
+
+        host.exitPrompt.commit { done -> pending += done }
+        host.requestExit { closed++ }
+        host.exitPrompt.dispose()
+        pending.last()()
+        assertEquals(1, closed)
+    }
+
+    @Test
+    fun `a covered editor only discards after all guards and the final validation agree`() {
+        val host = ExitPrompt()
+        var valid = true
+        var discarded = 0
+        var closed = 0
+        val first: ExitGuard = { vote ->
+            vote.onCommit { done ->
+                discarded++
+                done()
+            }
+            vote.present(vote)
+        }
+        val second: ExitGuard = { it.present(it) }
+        fun leave() = listOf(first, second).requestExit(host, { valid }) { closed++ }
+        leave()
+        val stale = requireNotNull(host.question)
+        stale(true)
+        stale(true)
+        requireNotNull(host.question)(false)
+        assertEquals(0, discarded)
+        leave()
+        requireNotNull(host.question)(true)
+        valid = false
+        requireNotNull(host.question)(true)
+        assertEquals(0, discarded)
+        valid = true
+        leave()
+        repeat(2) { requireNotNull(host.question)(true) }
+        assertEquals(1, discarded)
+        assertEquals(1, closed)
+    }
+
+    @Test
+    fun `only actual removal asks and cancelling or answering twice leaves a coherent stack`() {
+        val pile = pile()
+        pile.dispatch(NavigationIntent.NavigateToRoute(ItemRoute("draft")))
+        val draft = pile.value.last().value.last() as NavigationEntryImpl
+        val replies = mutableListOf<(Boolean) -> Unit>()
+        draft.guardExit { replies += it }
+        pile.dispatch(NavigationIntent.NavigateToRoute(ItemRoute("picker")))
+        pile.dispatch(NavigationIntent.Pop)
+        assertTrue(replies.isEmpty())
+        pile.dispatch(NavigationIntent.Pop)
+        assertFalse(draft.isDestroyed)
+        replies.single()(false)
+        replies.single()(true)
+        assertFalse(draft.isDestroyed)
+        pile.dispatch(NavigationIntent.PopById(draft.id, exclusive = false))
+        assertEquals(2, replies.size)
+        replies.last()(true)
+        assertTrue(draft.isDestroyed)
+    }
+
+    @Test
+    fun `guarded composite commits all at once and stale approvals cannot overwrite a new stack`() {
+        val pile = pile()
+        pile.dispatch(NavigationIntent.NavigateToRoute(ItemRoute("draft")))
+        val draft = pile.value.last().value.last() as NavigationEntryImpl
+        val replies = mutableListOf<(Boolean) -> Unit>()
+        draft.guardExit { replies += it }
+        val before = pile.value
+        val composite = NavigationIntent.Composite(
+            listOf(NavigationIntent.Pop, NavigationIntent.NavigateToRoute(ItemRoute("replacement"))),
+        )
+        pile.dispatch(composite)
+        assertSame(before, pile.value)
+        pile.dispatch(NavigationIntent.NavigateToRoute(ItemRoute("picker")))
+        replies.single()(true)
+        assertEquals(3, pile.value.last().value.size)
+        pile.dispatch(NavigationIntent.Pop)
+        pile.dispatch(composite)
+        replies.last()(true)
+        assertTrue(draft.isDestroyed)
+        assertEquals(2, pile.value.last().value.size)
+    }
+
+    @Test
+    fun `root replacement consults a nested editor and cancellation keeps both owners`() {
+        val pile = pile()
+        val root = pile.entry(ROUTER_ID)
+        val nested = root.getOrCreate("nested") { pile() }
+        val child = nested.entry(ROUTER_ID) as NavigationEntryImpl
+        var calls = 0
+        val release = child.guardExit { calls++; it(false) }
+        pile.dispatch(NavigationIntent.ReplaceRoot(ItemRoute("new")))
+        assertEquals(1, calls)
+        assertFalse(root.isDestroyed)
+        release()
+        pile.dispatch(NavigationIntent.ReplaceRoot(ItemRoute("new")))
+        assertTrue(root.isDestroyed)
+    }
+
+    @Test
     fun `a composite that goes to the parent creates no entry`() {
         val pile = pile()
         val before = liveChildren

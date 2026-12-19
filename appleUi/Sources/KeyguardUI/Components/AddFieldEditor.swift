@@ -5,8 +5,10 @@ import KeyguardShared
 /// field, forwarding edits by id. Hidden fields get a reveal toggle.
 struct AddFieldEditor: View {
     let field: AddTextFieldSnapshot
+    var focusRequest: Binding<String?> = .constant(nil)
+    @FocusState private var focused: Bool
     let fallbackLabel: String?
-    /// iOS input hints derived from the owning row's kind.
+    /// Specialized rows can supply a hint in addition to the shared text purpose.
     var hint: AddFieldInputHint = .plain
     let onChange: (String) -> Void
     let onAutofill: (String) -> Void
@@ -53,6 +55,10 @@ struct AddFieldEditor: View {
                 Text(error)
                     .font(.footnote)
                     .foregroundStyle(.red)
+            } else if field.field.vlType == "WARNING", let warning = field.field.vlText {
+                Text(warning)
+                    .font(.footnote)
+                    .foregroundStyle(.orange)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -69,6 +75,11 @@ struct AddFieldEditor: View {
             if editable {
                 buffer = field.value
             }
+        }
+        .onChange(of: focusRequest.wrappedValue, initial: true) { _, id in
+            guard id == field.id else { return }
+            focused = true
+            focusRequest.wrappedValue = nil
         }
         .disabled(!field.field.editable)
         .id(field.id)
@@ -93,12 +104,14 @@ struct AddFieldEditor: View {
                 .font(.body)
                 .scrollContentBackground(.hidden)
                 .frame(minHeight: 72, maxHeight: 180)
+                .focused($focused)
                 .accessibilityLabel(label ?? field.placeholder ?? "")
             #else
             TextField(label ?? "", text: binding, prompt: field.placeholder.map { Text($0) }, axis: .vertical)
                 .lineLimit(3...)
                 .textFieldStyle(.automatic)
                 .inputHints(hint)
+                .focused($focused)
                 .accessibilityLabel(label ?? field.placeholder ?? "")
             #endif
         } else if field.hidden {
@@ -107,11 +120,13 @@ struct AddFieldEditor: View {
                     TextField(label ?? "", text: binding, prompt: field.placeholder.map { Text($0) })
                         .textFieldStyle(.automatic)
                         .inputHints(hint)
+                        .focused($focused)
                         .accessibilityLabel(label ?? field.placeholder ?? "")
                 } else {
                     SecureField(label ?? "", text: binding, prompt: field.placeholder.map { Text($0) })
                         .textFieldStyle(.automatic)
                         .inputHints(hint)
+                        .focused($focused)
                         .accessibilityLabel(label ?? field.placeholder ?? "")
                 }
                 DetailIconButton(
@@ -129,6 +144,7 @@ struct AddFieldEditor: View {
                 TextField(label ?? "", text: binding, prompt: field.placeholder.map { Text($0) })
                     .textFieldStyle(.automatic)
                     .inputHints(hint)
+                    .focused($focused)
                     .accessibilityLabel(label ?? field.placeholder ?? "")
                 autofillButton
             }
@@ -136,6 +152,7 @@ struct AddFieldEditor: View {
             TextField(label ?? "", text: binding, prompt: field.placeholder.map { Text($0) })
                 .textFieldStyle(.automatic)
                 .inputHints(hint)
+                .focused($focused)
                 .accessibilityLabel(label ?? field.placeholder ?? "")
         }
     }
@@ -165,7 +182,18 @@ private extension View {
                 .textContentType(.URL)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
-        case .totp:
+        case .email:
+            self
+                .keyboardType(.emailAddress)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+        case .phone:
+            self.keyboardType(.phonePad).autocorrectionDisabled()
+        case .digits:
+            self.keyboardType(.numberPad).autocorrectionDisabled()
+        case .cardNumber:
+            self.keyboardType(.numberPad).textContentType(.creditCardNumber).autocorrectionDisabled()
+        case .code, .totp:
             // Base32 secret: no content type (it is not an AutoFill field), no
             // capitalization, no autocorrect — any of which would mangle the key.
             self
@@ -176,7 +204,7 @@ private extension View {
         switch hint {
         case .plain:
             self
-        case .username, .password, .url, .totp:
+        case .username, .password, .url, .totp, .code, .email, .phone, .digits, .cardNumber:
             self.autocorrectionDisabled()
         }
         #endif

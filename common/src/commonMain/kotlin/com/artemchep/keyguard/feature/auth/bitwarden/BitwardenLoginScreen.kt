@@ -1,6 +1,5 @@
 package com.artemchep.keyguard.feature.auth.bitwarden
 
-import com.artemchep.keyguard.feature.auth.certificate.ClientCertificateField
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Box
@@ -53,6 +52,9 @@ import com.artemchep.keyguard.common.model.fold
 import com.artemchep.keyguard.common.model.getShapeState
 import com.artemchep.keyguard.feature.auth.bitwarden.sso.BitwardenSsoRoute
 import com.artemchep.keyguard.feature.auth.bitwarden.twofactor.BitwardenLoginTwofaRouteFactory
+import com.artemchep.keyguard.feature.auth.certificate.ClientCertificateField
+import com.artemchep.keyguard.feature.editor.ui.asFlatAction
+import com.artemchep.keyguard.feature.filepicker.FilePickerEffect
 import com.artemchep.keyguard.feature.home.vault.component.Section
 import com.artemchep.keyguard.feature.navigation.LocalNavigationController
 import com.artemchep.keyguard.feature.navigation.NavigationIcon
@@ -73,9 +75,8 @@ import com.artemchep.keyguard.ui.DefaultFab
 import com.artemchep.keyguard.ui.DropdownMenuItemFlat
 import com.artemchep.keyguard.ui.EmailFlatTextField
 import com.artemchep.keyguard.ui.ExpandedIfNotEmpty
-import com.artemchep.keyguard.feature.filepicker.FilePickerEffect
-import com.artemchep.keyguard.ui.FakeFlatTextField
 import com.artemchep.keyguard.ui.FabState
+import com.artemchep.keyguard.ui.FakeFlatTextField
 import com.artemchep.keyguard.ui.FlatSimpleNote
 import com.artemchep.keyguard.ui.KeyguardDropdownMenu
 import com.artemchep.keyguard.ui.KeyguardLoadingIndicator
@@ -96,10 +97,9 @@ import com.artemchep.keyguard.ui.theme.combineAlpha
 import com.artemchep.keyguard.ui.toolbar.LargeToolbar
 import com.artemchep.keyguard.ui.toolbar.util.ToolbarBehavior
 import com.artemchep.keyguard.ui.util.HorizontalDivider
-import kotlin.collections.firstOrNull
-import kotlinx.coroutines.flow.map
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.currentKoinScope
+import kotlin.collections.firstOrNull
 
 @Composable
 fun BitwardenLoginScreen(
@@ -129,6 +129,7 @@ fun BitwardenLoginScreen(
 ) {
     val controller by rememberUpdatedState(LocalNavigationController.current)
     val bitwardenLoginTwofaRouteFactory = currentKoinScope().get<BitwardenLoginTwofaRouteFactory>()
+    com.artemchep.keyguard.feature.editor.ui.EditorDialog(state.editor)
     CollectedEffect(state.effects.onSuccessFlow) {
         // Notify that we have successfully logged in, and that
         // the caller can now decide what to do.
@@ -140,6 +141,7 @@ fun BitwardenLoginScreen(
         val receiver = registerRouteResultReceiver(
             route = route,
         ) {
+            state.onAuthenticated()
             controller.queue(NavigationIntent.Pop)
             transmitter.invoke(Unit)
         }
@@ -562,7 +564,7 @@ private fun LoginItemUrl(
     item: LoginStateItem.Url,
     shapeState: Int,
 ) {
-    val field by item.state.flow.collectAsState()
+    val field by item.state.collectAsState()
     UrlFlatTextField(
         modifier = modifier
             .padding(
@@ -582,13 +584,8 @@ private fun LoginItemField(
     item: LoginStateItem.HttpHeader,
     shapeState: Int,
 ) {
-    val field by item.state.flow.collectAsState()
-    val localState by remember(item.state.flow) {
-        item.state.flow
-            .map { a ->
-                a.options + item.options
-            }
-    }.collectAsState(null)
+    val field by item.state.collectAsState()
+    val actions = (field.options + item.options).map { it.asFlatAction() }
     BiFlatTextField(
         modifier = modifier
             .padding(
@@ -601,7 +598,7 @@ private fun LoginItemField(
         shapeState = shapeState,
         trailing = {
             OptionsButton(
-                actions = localState.orEmpty(),
+                actions = actions,
             )
         },
     )
@@ -612,7 +609,7 @@ private fun LoginItemMutualTls(
     modifier: Modifier = Modifier,
     item: LoginStateItem.MutualTls,
 ) {
-    val field by item.state.flow.collectAsState()
+    val field by item.state.collectAsState()
     Column(
         modifier = modifier,
     ) {
@@ -745,7 +742,7 @@ private fun LoginItemAdd(
         ) {
             item.actions.forEachIndexed { index, action ->
                 DropdownMenuItemFlat(
-                    action = action,
+                    action = action.asFlatAction(),
                 )
             }
         }

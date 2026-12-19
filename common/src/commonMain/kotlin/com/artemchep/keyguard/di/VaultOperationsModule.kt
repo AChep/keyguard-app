@@ -780,8 +780,6 @@ internal class VaultOperationsModule {
                     modifyDatabase = get(),
                     addFolder = get(),
                     resolveFolderHierarchyMode = get(),
-                    archiveCipherById = get(),
-                    trashCipherById = get(),
                     cryptoGenerator = get(),
                     getPasswordStrength = get(),
                     gpgKeyMetadataResolver = getOrNull(),

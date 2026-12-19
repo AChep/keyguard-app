@@ -63,8 +63,8 @@ import com.artemchep.keyguard.feature.localization.textResource
 import com.artemchep.keyguard.feature.navigation.LocalNavigationController
 import com.artemchep.keyguard.feature.navigation.NavigationIcon
 import com.artemchep.keyguard.feature.navigation.RouteResultTransmitter
-import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
+import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.ui.CollectedEffect
 import com.artemchep.keyguard.ui.DefaultFab
 import com.artemchep.keyguard.ui.FabState
@@ -110,6 +110,7 @@ fun KeePassLoginScreen(
     state: KeePassLoginState,
 ) {
     val controller by rememberUpdatedState(LocalNavigationController.current)
+    com.artemchep.keyguard.feature.editor.ui.EditorDialog(state.editor)
     CollectedEffect(state.sideEffects.onSuccessFlow) {
         // Notify that we have successfully logged in, and that
         // the caller can now decide what to do.

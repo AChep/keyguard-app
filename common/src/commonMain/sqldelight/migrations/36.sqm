@@ -1,0 +1,18 @@
+ALTER TABLE send ADD COLUMN dataRevCounter INTEGER NOT NULL DEFAULT 0;
+
+-- Local recovery only. Never export drafts as vault items or settings.
+CREATE TABLE editorDraft (
+  id TEXT NOT NULL PRIMARY KEY,
+  accountId TEXT NOT NULL,
+  cipherId TEXT,
+  sendId TEXT,
+  kind TEXT NOT NULL,
+  owner TEXT,
+  lease TEXT NOT NULL,
+  updatedAt INTEGER NOT NULL,
+  payload TEXT,
+  CHECK ((cipherId IS NULL) != (sendId IS NULL)),
+  FOREIGN KEY (accountId) REFERENCES account(accountId) ON DELETE CASCADE,
+  FOREIGN KEY (cipherId) REFERENCES cipher(cipherId) ON DELETE CASCADE,
+  FOREIGN KEY (sendId) REFERENCES send(sendId) ON DELETE CASCADE
+);

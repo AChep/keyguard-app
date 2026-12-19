@@ -25,10 +25,11 @@ data class WearBitwardenLoginRoute(
             onSuccess = {
                 transmitter(Unit)
             },
-            onTwoFactor = { twoFactorArgs ->
+            onTwoFactor = { twoFactorArgs, onAuthenticated ->
                 val route = registerRouteResultReceiver(
                     route = WearBitwardenLoginTwofaRoute(args = twoFactorArgs),
                 ) {
+                    onAuthenticated()
                     navigationController.queue(NavigationIntent.Pop)
                     transmitter(Unit)
                 }

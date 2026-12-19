@@ -43,6 +43,25 @@ class NavigationHostAndroidTest {
     }
 
     @Test
+    fun `activity exit handles Back only after the nested router is done`() {
+        val dispatcher = OnBackPressedDispatcher { error("unexpected system fallback") }
+        val host = NavigationHost()
+        dispatcher.addNavigationHostCallback(host)
+        var closed = 0
+        var popped = 0
+        val removeRouter = host.registerBackTarget(canPop = { true }) { popped++ }
+        val removeExit = host.registerActivityExit { closed++ }
+        dispatcher.onBackPressed()
+        assertEquals(1, popped)
+        assertEquals(0, closed)
+        removeRouter()
+        dispatcher.onBackPressed()
+        assertEquals(1, closed)
+        removeExit()
+        assertFalse(dispatcher.hasEnabledCallbacks())
+    }
+
+    @Test
     fun `a press that nothing can handle reaches the fallback`() {
         var fallbackCalls = 0
         val dispatcher = OnBackPressedDispatcher { fallbackCalls++ }

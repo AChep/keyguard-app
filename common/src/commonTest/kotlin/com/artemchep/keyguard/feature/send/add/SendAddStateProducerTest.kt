@@ -6,9 +6,11 @@ import com.artemchep.keyguard.feature.auth.common.TextCell
 import com.artemchep.keyguard.feature.auth.common.TextFieldHandle
 import com.artemchep.keyguard.feature.filepicker.FilePickerResult
 import com.artemchep.keyguard.feature.fileupload.BITWARDEN_FILE_UPLOAD_MAX_BYTES
+import com.artemchep.keyguard.feature.home.vault.add.AddStateTestScope
 import com.artemchep.keyguard.platform.leParseUri
 import com.artemchep.keyguard.test.createSend
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -18,82 +20,38 @@ import kotlin.time.Instant
 
 class SendAddStateProducerTest {
     @Test
-    fun `prefilled text send requires an eligible account`() {
-        val output = CreateSendRequest(
-            type = DSend.Type.Text,
-            title = "Login",
-            text = CreateSendRequest.Text(text = "username"),
-            now = TEST_INSTANT,
+    fun prefilledTextAndExistingFileRequireAnEligibleAccount() = runTest {
+        val cases = listOf(
+            SendAddRoute.Args(DSend.Type.Text, name = "Login", text = "username"),
+            SendAddRoute.Args(DSend.Type.File, initialValue = createExistingFileSend()),
         )
-        assertFalse(canSaveSend(output, initialValue = null))
-        assertFalse(canSaveSend(output.copy(ownership = CreateSendRequest.Ownership(null)), null))
-        assertFalse(canSaveSend(output.copy(ownership = CreateSendRequest.Ownership("")), null))
-        assertTrue(canSaveSend(output.copy(ownership = CreateSendRequest.Ownership("bitwarden")), null))
+        for (args in cases) {
+            val account = MutableStateFlow(SendOwnershipData(null))
+            val form = SendForm(AddStateTestScope(backgroundScope), args, account)
+            assertFalse(form.readyToSave)
+            account.value = SendOwnershipData("")
+            assertFalse(form.readyToSave)
+            account.value = SendOwnershipData("bitwarden")
+            assertTrue(form.readyToSave)
+            assertFalse(form.validator()(form.capture()).hasErrors)
+        }
     }
 
     @Test
-    fun `existing file send still requires an eligible account`() {
-        val output = CreateSendRequest(type = DSend.Type.File, now = TEST_INSTANT)
-        val existing = createExistingFileSend()
-        assertFalse(canSaveSend(output, existing))
-        assertTrue(canSaveSend(output.copy(ownership = CreateSendRequest.Ownership("bitwarden")), existing))
-    }
-
-    @Test
-    fun `existing file send can still be saved without a local file`() {
-        val canSave = canSaveFileSend(
-            output = CreateSendRequest(
-                type = DSend.Type.File,
-                now = TEST_INSTANT,
-            ),
-            initialValue = createExistingFileSend(),
+    fun newFileSendRequiresASelectionAndNonblankName() = runTest {
+        val form = SendForm(
+            AddStateTestScope(backgroundScope),
+            SendAddRoute.Args(DSend.Type.File, name = "Send"),
+            MutableStateFlow(SendOwnershipData("bitwarden")),
         )
-
-        assertTrue(canSave)
-    }
-
-    @Test
-    fun `new file send requires a selected file and non blank name`() {
-        assertFalse(
-            canSaveFileSend(
-                output = CreateSendRequest(
-                    type = DSend.Type.File,
-                    file = CreateSendRequest.File(
-                        name = "invoice.pdf",
-                    ),
-                    now = TEST_INSTANT,
-                ),
-                initialValue = null,
-            ),
-        )
-
-        assertFalse(
-            canSaveFileSend(
-                output = CreateSendRequest(
-                    type = DSend.Type.File,
-                    file = CreateSendRequest.File(
-                        uri = "content://send/file",
-                        name = "   ",
-                    ),
-                    now = TEST_INSTANT,
-                ),
-                initialValue = null,
-            ),
-        )
-
-        assertTrue(
-            canSaveFileSend(
-                output = CreateSendRequest(
-                    type = DSend.Type.File,
-                    file = CreateSendRequest.File(
-                        uri = "content://send/file",
-                        name = "invoice.pdf",
-                    ),
-                    now = TEST_INSTANT,
-                ),
-                initialValue = null,
-            ),
-        )
+        val validate = form.validator()
+        form.fileName.onChange("invoice.pdf")
+        assertEquals(SendFields.attachmentId, validate(form.capture()).errors.single().fieldId)
+        form.fileUri.value = "content://send/file"
+        form.fileName.onChange("  ")
+        assertEquals(SendFields.attachmentId, validate(form.capture()).errors.single().fieldId)
+        form.fileName.onChange("invoice.pdf")
+        assertFalse(validate(form.capture()).hasErrors)
     }
 
     @Test

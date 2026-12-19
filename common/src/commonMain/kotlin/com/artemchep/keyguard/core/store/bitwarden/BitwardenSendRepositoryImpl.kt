@@ -2,6 +2,7 @@ package com.artemchep.keyguard.core.store.bitwarden
 
 import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
+import app.cash.sqldelight.coroutines.mapToOneOrNull
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.effectMap
 import com.artemchep.keyguard.common.service.database.DatabaseDispatcher
@@ -14,6 +15,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class BitwardenSendRepositoryImpl(
     private val databaseManager: VaultDatabaseManager,
     private val dispatcher: CoroutineDispatcher,
@@ -31,6 +33,13 @@ class BitwardenSendRepositoryImpl(
                 .map {
                     it.map { it.data_ }
                 }
+        }
+
+    override fun observeForEdit(id: String) = databaseManager.get().asFlow()
+        .flatMapLatest { db ->
+            db.sendQueries.getBySendId(id).asFlow()
+                .mapToOneOrNull(dispatcher)
+                .map { row -> row?.let { it.data_ to it.dataRevCounter } }
         }
 
     override fun put(model: BitwardenSend): IO<Unit> = databaseManager

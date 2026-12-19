@@ -164,6 +164,16 @@ class NavigationEntryImpl internal constructor(
         }
     }
 
+    private val guards = MutableStateFlow<List<ExitGuard>>(emptyList())
+
+    internal fun guardExit(guard: ExitGuard): () -> Unit {
+        guards.update { it + guard }
+        return { guards.update { it - guard } }
+    }
+
+    internal fun exitGuards(): List<ExitGuard> =
+        subStacks.values.flatMap { it.exitGuards } + guards.value
+
     override val subStacks = mutableMapOf<String, NavigationPile>()
 
     override fun getOrCreate(

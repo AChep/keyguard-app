@@ -164,6 +164,14 @@ final class BitwardenLoginModel: SnapshotObserving {
         source.completeSso(browserId: browserId, callback: callback, failed: failed)
     }
 
+    func requestLoginExit(onApproved: @escaping () -> Void) {
+        source.requestLoginExit(onApproved: onApproved)
+    }
+
+    func answerLoginExit(id: String, discard: Bool) {
+        source.answerLoginExit(id: id, discard: discard)
+    }
+
     func submitLogin() {
         source.submitLogin()
     }

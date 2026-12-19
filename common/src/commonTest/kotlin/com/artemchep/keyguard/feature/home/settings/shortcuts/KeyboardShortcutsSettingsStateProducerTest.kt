@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.feature.home.settings.shortcuts
 
+import com.artemchep.keyguard.feature.navigation.ExitGuard
 import com.artemchep.keyguard.common.exception.GlobalShortcutException
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.model.GlobalShortcutAction
@@ -364,10 +365,7 @@ private class ShortcutTestScope(
 
     override fun message(exception: Throwable): Unit = error("Unused")
 
-    override fun interceptExit(
-        isEnabledFlow: Flow<Boolean>,
-        callback: ((Boolean) -> Unit) -> Unit,
-    ): Unit = error("Unused")
+    override fun interceptExit(callback: ExitGuard): Unit = error("Unused")
 
     // The recorder intercepts Back; these tests don't press it.
     override fun interceptBackPress(interceptorFlow: Flow<(() -> Unit)?>): () -> Unit = {}

@@ -1,9 +1,19 @@
 import Foundation
+import SwiftUI
 import KeyguardShared
 import XCTest
 @testable import KeyguardUI
 
 final class AddFormPresentationTests: XCTestCase {
+    func testSharedTextPurposesSelectNativeInputHints() {
+        XCTAssertEqual(AddFieldInputHint(purpose: .text), .plain)
+        XCTAssertEqual(AddFieldInputHint(purpose: .code), .code)
+        XCTAssertEqual(AddFieldInputHint(purpose: .digits), .digits)
+        XCTAssertEqual(AddFieldInputHint(purpose: .email), .email)
+        XCTAssertEqual(AddFieldInputHint(purpose: .phone), .phone)
+        XCTAssertEqual(AddFieldInputHint(purpose: .cardNumber), .cardNumber)
+    }
+
     @MainActor
     func testTwoEditorsKeepTheirSnapshotsCompletionAndPickersIndependent() async throws {
         let first = AddFormPresentation()
@@ -85,9 +95,64 @@ final class AddFormPresentationTests: XCTestCase {
         presentation.close()
     }
 
-    private func snapshot(_ title: String) -> AddItemFormSnapshot {
+    func testDeletedItemOffersSaveAsNew() {
+        let editor = EditorStateSnapshot(
+            dirty: true, saving: false, validationId: nil, validationErrors: [],
+            exitId: nil, reviewToken: nil, unavailable: false, canSaveAsNew: true, canRetry: false,
+            reviewId: nil, reviewCount: 0, reviewRowIds: [], reviewItems: [], applyToken: nil,
+            saveAgain: false, alreadyCurrent: false, favorite: nil
+        )
+        XCTAssertEqual(editor.primaryActionTitle, L10n.editorSaveAsNew)
+    }
+
+    @MainActor
+    func testReviewFollowsLiveSelectionsAndClearsOnLock() async throws {
+        let probe = AddFormProbe()
+        let model = probe.makeModel()
+        model.startAddFormObservation(observe: probe.observe)
+        func review(selected: Bool) -> EditorStateSnapshot {
+            let item = EditorReviewItemSnapshot(
+                id: "title", label: "Name", mine: "Draft", saved: "Stored",
+                canKeep: true, mineSelected: selected, savedSelected: false, changed: false, explanation: nil
+            )
+            return EditorStateSnapshot(
+                dirty: true, saving: false, validationId: nil, validationErrors: [],
+                exitId: nil, reviewToken: "v2", unavailable: false, canSaveAsNew: false,
+                canRetry: false, reviewId: "sheet",
+                reviewCount: 1, reviewRowIds: ["title"], reviewItems: [item],
+                applyToken: selected ? "selection" : nil,
+                saveAgain: false, alreadyCurrent: false, favorite: nil
+            )
+        }
+        probe.publish(snapshot("Editor", editor: review(selected: false)))
+        try await settle()
+        XCTAssertEqual(model.addForm.editor?.primaryActionTitle, L10n.editorReview)
+        XCTAssertNil(model.addForm.editor?.applyToken)
+        let sheet = EditorReviewSheet(id: "sheet").environment(model).dynamicTypeSize(.accessibility1)
+        #if os(macOS)
+        let host = NSHostingView(rootView: sheet)
+        host.frame = NSRect(x: 0, y: 0, width: 520, height: 500)
+        host.layoutSubtreeIfNeeded()
+        XCTAssertGreaterThan(host.fittingSize.height, 0)
+        #else
+        let host = UIHostingController(rootView: sheet)
+        host.view.frame = CGRect(x: 0, y: 0, width: 390, height: 640)
+        host.view.layoutIfNeeded()
+        XCTAssertGreaterThan(host.sizeThatFits(in: host.view.bounds.size).height, 0)
+        #endif
+        probe.publish(snapshot("Editor", editor: review(selected: true)))
+        try await settle()
+        XCTAssertEqual(model.addForm.editor?.applyToken, "selection")
+        XCTAssertEqual(model.addForm.editor?.reviewItems.first?.mineSelected, true)
+        model.stopAddFormObservation()
+        probe.publish(snapshot("Editor", editor: review(selected: true)))
+        try await settle()
+        XCTAssertNil(model.addForm.editor)
+    }
+
+    private func snapshot(_ title: String, editor: EditorStateSnapshot? = nil) -> AddItemFormSnapshot {
         AddItemFormSnapshot(
-            loaded: true, title: title, canSave: true, ownership: nil, merge: nil, iconPicker: nil,
+            loaded: true, title: title, canSave: true, editor: editor, ownership: nil, merge: nil, iconPicker: nil,
             items: [], actions: [], fileDropText: nil
         )
     }

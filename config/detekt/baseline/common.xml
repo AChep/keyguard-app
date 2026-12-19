@@ -6,7 +6,6 @@
     <ID>ComplexCondition:AndroidFileDropStorage.kt:AndroidFileDropStorage$char.isLetterOrDigit() || char == '.' || char == '_' || char == '-'</ID>
     <ID>ComplexCondition:AttachmentPreviewMinimapModel.kt:lineCount &lt;= 0 || fullHeightPx &lt;= 0f || maxRowPitchPx &lt;= 0f || fullHeightPx.isNaN() || maxRowPitchPx.isNaN()</ID>
     <ID>ComplexCondition:AttachmentPreviewStateProducer.kt:bytes.size &gt;= 3 &amp;&amp; bytes[0] == 0xEF.toByte() &amp;&amp; bytes[1] == 0xBB.toByte() &amp;&amp; bytes[2] == 0xBF.toByte()</ID>
-    <ID>ComplexCondition:BitwardenLoginStateProducer.kt:args.env.baseUrl.isNotBlank() || args.env.webVaultUrl.isNotBlank() || args.env.apiUrl.isNotBlank() || args.env.identityUrl.isNotBlank() || args.env.iconsUrl.isNotBlank() || args.env.notificationsUrl.isNotBlank() || args.env.headers.isNotEmpty()</ID>
     <ID>ComplexCondition:CipherIdentityItems.kt:cipherIdentity.address1 != null || cipherIdentity.address2 != null || cipherIdentity.address3 != null || cipherIdentity.city != null || cipherIdentity.state != null || cipherIdentity.postalCode != null || cipherIdentity.country != null</ID>
     <ID>ComplexCondition:CipherIdentityItems.kt:cipherIdentity.company != null || cipherIdentity.ssn != null || cipherIdentity.passportNumber != null || cipherIdentity.licenseNumber != null</ID>
     <ID>ComplexCondition:CipherLink.kt:CipherLink.Companion$remoteCipherId.isEmpty() || remoteCipherId.any { it == '/' || it == '?' || it == '#' }</ID>
@@ -46,13 +45,10 @@
     <ID>CyclomaticComplexMethod:CipherIdentityItems.kt:internal fun RememberStateFlowScope.cipherIdentityItems</ID>
     <ID>CyclomaticComplexMethod:CipherMapping.kt:internal fun BitwardenCipher.Field.LinkedId.Companion.of</ID>
     <ID>CyclomaticComplexMethod:AddCipher.kt:private suspend fun BitwardenCipher.Companion.of: BitwardenCipher</ID>
-    <ID>CyclomaticComplexMethod:AddScreen.kt:context(addScope: AddScreenScope) @Composable fun AnyField</ID>
+    <ID>CyclomaticComplexMethod:EditorItems.kt:@Composable context(editorScope: EditorScreenScope) fun EditorItemContent</ID>
     <ID>CyclomaticComplexMethod:AddSend.kt:private suspend fun BitwardenSend.Companion.of: BitwardenSend</ID>
-    <ID>CyclomaticComplexMethod:AddStateProducer.kt:private suspend fun RememberStateFlowScope.produceCardState: TmpCard</ID>
-    <ID>CyclomaticComplexMethod:AddStateProducer.kt:private suspend fun RememberStateFlowScope.produceGpgKeyState: TmpGpgKey</ID>
-    <ID>CyclomaticComplexMethod:AddStateProducer.kt:private suspend fun RememberStateFlowScope.produceSshKeyState: TmpSshKey</ID>
-    <ID>CyclomaticComplexMethod:AddStateProducer.kt:suspend fun &lt;T, Argument&gt; RememberStateFlowScope.foo: Flow&lt;List&lt;AddStateItem&gt;&gt;</ID>
-    <ID>CyclomaticComplexMethod:AddStateProducer.kt:suspend fun RememberStateFlowScope.addCipherStateProducer: Flow&lt;Loadable&lt;AddState&gt;&gt;</ID>
+    <ID>CyclomaticComplexMethod:GpgKeySection.kt:internal suspend fun RememberStateFlowScope.produceGpgKeySection: GpgKeySection</ID>
+    <ID>CyclomaticComplexMethod:SshKeySection.kt:internal suspend fun RememberStateFlowScope.produceSshKeySection: SshKeySection</ID>
     <ID>CyclomaticComplexMethod:AgentManager.kt:AgentManager$private suspend fun startLocked: Process</ID>
     <ID>CyclomaticComplexMethod:AndroidAppFDroidParser.kt:AndroidAppFDroidParser$private fun parseHtml: AppStoreListingInfo?</ID>
     <ID>CyclomaticComplexMethod:AppleFolderBackupObjectStore.kt:AppleFolderBackupObjectStore$override suspend fun list: BackupObjectListPage</ID>
@@ -74,7 +70,6 @@
     <ID>CyclomaticComplexMethod:BcGpgOpenPgpServiceTestOracle.kt:BcGpgOpenPgpServiceTestOracle$private fun pipeSignedPgpMessage: GpgOpenPgpVerification</ID>
     <ID>CyclomaticComplexMethod:BiometricPromptEffect.kt:private fun mapBiometricPromptErrorCode</ID>
     <ID>CyclomaticComplexMethod:BitwardenLoginStateProducer.kt:@OptIn(ExperimentalCoroutinesApi::class) suspend fun RememberStateFlowScope.bitwardenLoginStateProducer: Flow&lt;Loadable&lt;LoginState&gt;&gt;</ID>
-    <ID>CyclomaticComplexMethod:BitwardenLoginStateProducer.kt:suspend fun &lt;T, Argument&gt; RememberStateFlowScope.foo: Flow&lt;List&lt;LoginStateItem&gt;&gt;</ID>
     <ID>CyclomaticComplexMethod:BitwardenLoginTwofaScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun LoginTwofaScreenContent</ID>
     <ID>CyclomaticComplexMethod:BitwardenSyncV2TestServer.kt:BitwardenSyncV2TestServer$private fun MockRequestHandleScope.handle</ID>
     <ID>CyclomaticComplexMethod:CipherDecoder.kt:fun BitwardenCipher.Companion.encrypted</ID>
@@ -161,8 +156,6 @@
     <ID>CyclomaticComplexMethod:SearchTextField.kt:@Composable fun SearchTextField</ID>
     <ID>CyclomaticComplexMethod:SecureStorageCoordinator.kt:SecureStorageCoordinator$private suspend fun &lt;P : Any&gt; probeStore: P</ID>
     <ID>CyclomaticComplexMethod:SecureStorageFailureClassifier.kt:internal fun classifySecureStorageFailure: SecureStorageDisposition</ID>
-    <ID>CyclomaticComplexMethod:SendAddStateProducer.kt:private suspend fun RememberStateFlowScope.produceOptionsState: TmpOptions</ID>
-    <ID>CyclomaticComplexMethod:SendAddStateProducer.kt:suspend fun RememberStateFlowScope.sendAddStateProducer: Flow&lt;Loadable&lt;SendAddState&gt;&gt;</ID>
     <ID>CyclomaticComplexMethod:SendListFilter.kt:suspend fun &lt; Output : Any, Secret, &gt; RememberStateFlowScope.createFilterItemsFlow: Flow&lt;OurFilterResult&gt;</ID>
     <ID>CyclomaticComplexMethod:SendListScreen.kt:@Composable fun VaultSendItemText</ID>
     <ID>CyclomaticComplexMethod:SendListStateProducer.kt:suspend fun RememberStateFlowScope.sendListScreenStateProducer: Flow&lt;SendListState&gt;</ID>
@@ -211,8 +204,6 @@
     <ID>EmptyClassBlock:DNotification.kt:DNotification${ }</ID>
     <ID>EmptyClassBlock:DSend.kt:DSend.Companion${ }</ID>
     <ID>EmptyClassBlock:QuickSearchState.kt:QuickSearchState${ }</ID>
-    <ID>EmptyDefaultConstructor:AddStateProducer.kt:AddStateItemPasskeyFactory</ID>
-    <ID>EmptyDefaultConstructor:AddStateProducer.kt:AddStateItemTagTextFactory</ID>
     <ID>EmptyDefaultConstructor:CommentPlaceholder.kt:CommentPlaceholder</ID>
     <ID>EmptyDefaultConstructor:ElevatedAccessRoute.kt:ElevatedAccessRoute</ID>
     <ID>EmptyDefaultConstructor:EnvironmentPlaceholder.kt:EnvironmentPlaceholder</ID>
@@ -246,8 +237,6 @@
     <ID>ForbiddenComment:AccountPwnageRepositoryImpl.kt:AccountPwnageRepositoryImpl$// TODO: dfsdf</ID>
     <ID>ForbiddenComment:AccountViewStateProducer.kt:// TODO:</ID>
     <ID>ForbiddenComment:AddAccountImpl.kt:AddAccountImpl$// TODO: Validate that the old account matches a new one.</ID>
-    <ID>ForbiddenComment:AddScreen.kt:// TODO: Long note moves a lot when you focus then field, because</ID>
-    <ID>ForbiddenComment:AddStateProducer.kt:// TODO: Support hide password option</ID>
     <ID>ForbiddenComment:AddUriCipher.kt:AddUriCipherImpl$// TODO: Fix me!!!</ID>
     <ID>ForbiddenComment:AppPickerStateProducer.kt:// FIXME: Double check that this is a correct way to get the info about the package.</ID>
     <ID>ForbiddenComment:AppPrivilegedAppRepositoryImpl.kt:AppPrivilegedAppRepositoryImpl$// TODO: Would be nice to surface Build.TYPE instead</ID>
@@ -294,7 +283,6 @@
     <ID>ForbiddenComment:changePasswordAction.kt:// TODO: Where do I put 'after' callback?</ID>
     <ID>ForbiddenComment:getMonetNeutralColor.kt:// TODO: Support properly populating all the difference surfaces</ID>
     <ID>FunctionNaming:AddRoute.kt:fun LeAddRoute: Route</ID>
-    <ID>FunctionNaming:AddScreen.kt:context(addScope: AddScreenScope) fun LazyListScope.AddScreenItems</ID>
     <ID>FunctionNaming:AutomaticBackupsEnabledSection.kt:internal fun AutomaticBackupsListScope.AutomaticBackupsEnabledContent</ID>
     <ID>FunctionNaming:ChangePasswordScreen.kt:private fun LazyListScope.ChangePasswordContent</ID>
     <ID>FunctionNaming:ChangePasswordScreen.kt:private fun LazyListScope.ChangePasswordContentSkeleton</ID>
@@ -308,7 +296,6 @@
     <ID>FunctionNaming:PasswordFilterItem.kt:@JvmName("FlatItemActionNullable") fun CopyText.FlatItemAction</ID>
     <ID>FunctionNaming:PasswordFilterItem.kt:fun CopyText.FlatItemAction</ID>
     <ID>FunctionNaming:toColorInt.kt:fun RGBToHSL</ID>
-    <ID>FunctionOnlyReturningConstant:AddScreen.kt:private fun getAnyFieldShapeStateOtherPredicate</ID>
     <ID>FunctionOnlyReturningConstant:CanModify.kt:fun BitwardenService.canDelete</ID>
     <ID>FunctionParameterNaming:AddCipher.kt:_fido2Credentials: List&lt;DSecret.Login.Fido2Credentials&gt;? = old?.login?.fido2Credentials ?.map { credentials -&gt; credentials.toDomain() }</ID>
     <ID>FunctionParameterNaming:AddCipher.kt:_password: String? = old?.login?.password</ID>
@@ -370,31 +357,20 @@
     <ID>LongMethod:AddCipher.kt:private suspend fun BitwardenCipher.Companion.of: BitwardenCipher</ID>
     <ID>LongMethod:AddCipherPendingUploadPreparationTest.kt:AddCipherPendingUploadPreparationTest$@Test fun `new staged attachment uses plain size from coordinator result`</ID>
     <ID>LongMethod:AddKeePassAccountImpl.kt:AddKeePassAccountImpl$override fun invoke: IO&lt;AccountId&gt;</ID>
-    <ID>LongMethod:AddScreen.kt:@Composable fun ToolbarContent</ID>
+    <ID>LongMethod:EditorOwnershipToolbar.kt:@Composable fun EditorOwnershipToolbar</ID>
     <ID>LongMethod:AddScreen.kt:@Composable private fun AddScreenMergeItem</ID>
     <ID>LongMethod:AddScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable private fun AddScreenContent</ID>
-    <ID>LongMethod:AddScreen.kt:context(addScope: AddScreenScope) @Composable fun AnyField</ID>
-    <ID>LongMethod:AddScreen.kt:context(addScope: AddScreenScope) @Composable private fun AttachmentTextField</ID>
-    <ID>LongMethod:AddScreen.kt:context(addScope: AddScreenScope) @Composable private fun FieldLinkedIdField</ID>
-    <ID>LongMethod:AddScreen.kt:context(addScope: AddScreenScope) @Composable private fun GpgKeyField</ID>
-    <ID>LongMethod:AddScreen.kt:context(addScope: AddScreenScope) @Composable private fun NoteTextField</ID>
-    <ID>LongMethod:AddScreen.kt:context(addScope: AddScreenScope) @Composable private fun SshKeyField</ID>
-    <ID>LongMethod:AddScreen.kt:context(addScope: AddScreenScope) @OptIn(ExperimentalLayoutApi::class) @Composable private fun PasswordTextField</ID>
+    <ID>LongMethod:EditorItems.kt:@Composable context(editorScope: EditorScreenScope) fun EditorItemContent</ID>
+    <ID>LongMethod:EditorLinkedFields.kt:@Composable context(editorScope: EditorScreenScope) internal fun AttachmentTextField</ID>
+    <ID>LongMethod:EditorCustomFields.kt:@Composable context(editorScope: EditorScreenScope) private fun CustomLinkedField</ID>
+    <ID>LongMethod:EditorKeyFields.kt:@Composable context(editorScope: EditorScreenScope) internal fun GpgKeyField</ID>
+    <ID>LongMethod:EditorCredentialFields.kt:@Composable context(editorScope: EditorScreenScope) internal fun NoteTextField</ID>
+    <ID>LongMethod:EditorKeyFields.kt:@Composable context(editorScope: EditorScreenScope) internal fun SshKeyField</ID>
+    <ID>LongMethod:EditorCredentialFields.kt:@OptIn(ExperimentalLayoutApi::class) @Composable context(editorScope: EditorScreenScope) internal fun PasswordTextField</ID>
     <ID>LongMethod:AddSend.kt:AddSendImpl$override fun invoke: IO&lt;List&lt;String&gt;&gt;</ID>
     <ID>LongMethod:AddSend.kt:private suspend fun BitwardenSend.Companion.of: BitwardenSend</ID>
-    <ID>LongMethod:AddStateProducer.kt:AddStateItemFieldLinkedIdFactory$override fun RememberStateFlowScope.add: AddStateItem.Field&lt;CreateRequest&gt;</ID>
-    <ID>LongMethod:AddStateProducer.kt:AddStateItemFieldTextFactory$override fun RememberStateFlowScope.add: AddStateItem.Field&lt;CreateRequest&gt;</ID>
-    <ID>LongMethod:AddStateProducer.kt:AddStateItemUriFactory$override fun RememberStateFlowScope.add: AddStateItem.Url&lt;CreateRequest&gt;</ID>
-    <ID>LongMethod:AddStateProducer.kt:private suspend fun RememberStateFlowScope.produceCardState: TmpCard</ID>
-    <ID>LongMethod:AddStateProducer.kt:private suspend fun RememberStateFlowScope.produceGpgKeyState: TmpGpgKey</ID>
-    <ID>LongMethod:AddStateProducer.kt:private suspend fun RememberStateFlowScope.produceIdentityState: TmpIdentity</ID>
-    <ID>LongMethod:AddStateProducer.kt:private suspend fun RememberStateFlowScope.produceLoginState: TmpLogin</ID>
-    <ID>LongMethod:AddStateProducer.kt:private suspend fun RememberStateFlowScope.produceOwnershipFlow: Flow&lt;AddState.Ownership&gt;</ID>
-    <ID>LongMethod:AddStateProducer.kt:private suspend fun RememberStateFlowScope.produceSshKeyState: TmpSshKey</ID>
-    <ID>LongMethod:AddStateProducer.kt:suspend fun &lt;Item&gt; RememberStateFlowScope.createItem2: Item</ID>
-    <ID>LongMethod:AddStateProducer.kt:suspend fun &lt;T, Argument&gt; RememberStateFlowScope.foo: Flow&lt;List&lt;AddStateItem&gt;&gt;</ID>
-    <ID>LongMethod:AddStateProducer.kt:suspend fun RememberStateFlowScope.addCipherStateProducer: Flow&lt;Loadable&lt;AddState&gt;&gt;</ID>
-    <ID>LongMethod:AddStateProducer.kt:suspend fun createItem4</ID>
+    <ID>LongMethod:GpgKeySection.kt:internal suspend fun RememberStateFlowScope.produceGpgKeySection: GpgKeySection</ID>
+    <ID>LongMethod:SshKeySection.kt:internal suspend fun RememberStateFlowScope.produceSshKeySection: SshKeySection</ID>
     <ID>LongMethod:AddUriCipher.kt:AddUriCipherImpl$override fun invoke: IO&lt;Boolean&gt;</ID>
     <ID>LongMethod:AgentApprovalContent.kt:@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3ExpressiveApi::class) @Composable fun AgentApprovalContent</ID>
     <ID>LongMethod:AgentManager.kt:AgentManager$private suspend fun startLocked: Process</ID>
@@ -443,8 +419,6 @@
     <ID>LongMethod:BitwardenCryptoBenchmarkTest.kt:BitwardenCryptoBenchmarkTest$private fun buildBenchmarkCases: List&lt;BenchmarkCase&gt;</ID>
     <ID>LongMethod:BitwardenLoginScreen.kt:@Composable fun ColumnScope.LoginContent</ID>
     <ID>LongMethod:BitwardenLoginStateProducer.kt:@OptIn(ExperimentalCoroutinesApi::class) suspend fun RememberStateFlowScope.bitwardenLoginStateProducer: Flow&lt;Loadable&lt;LoginState&gt;&gt;</ID>
-    <ID>LongMethod:BitwardenLoginStateProducer.kt:AddStateItemFieldFactory$override suspend fun RememberStateFlowScope.add: LoginStateItem.HttpHeader</ID>
-    <ID>LongMethod:BitwardenLoginStateProducer.kt:suspend fun &lt;T, Argument&gt; RememberStateFlowScope.foo: Flow&lt;List&lt;LoginStateItem&gt;&gt;</ID>
     <ID>LongMethod:BitwardenLoginTwofaScreen.kt:@Composable private fun ColumnScope.LoginOtpScreenContentAuthenticator</ID>
     <ID>LongMethod:BitwardenLoginTwofaScreen.kt:@Composable private fun ColumnScope.LoginOtpScreenContentEmail</ID>
     <ID>LongMethod:BitwardenLoginTwofaScreen.kt:@Composable private fun ColumnScope.LoginOtpScreenContentEmailNewDevice</ID>
@@ -663,10 +637,7 @@
     <ID>LongMethod:SearchTextField.kt:@Composable fun SearchTextField</ID>
     <ID>LongMethod:SecureStorageFailureClassifier.kt:internal fun classifySecureStorageFailure: SecureStorageDisposition</ID>
     <ID>LongMethod:SendAddScreen.kt:@Composable fun SendAddScreen</ID>
-    <ID>LongMethod:SendAddStateProducer.kt:private suspend fun RememberStateFlowScope.produceFileState: TmpFile</ID>
-    <ID>LongMethod:SendAddStateProducer.kt:private suspend fun RememberStateFlowScope.produceOptionsState: TmpOptions</ID>
-    <ID>LongMethod:SendAddStateProducer.kt:private suspend fun RememberStateFlowScope.produceOwnershipFlow: Flow&lt;SendAddState.Ownership&gt;</ID>
-    <ID>LongMethod:SendAddStateProducer.kt:suspend fun RememberStateFlowScope.sendAddStateProducer: Flow&lt;Loadable&lt;SendAddState&gt;&gt;</ID>
+    <ID>LongMethod:SendOwnership.kt:internal suspend fun RememberStateFlowScope.produceOwnershipFlow: Pair&lt;OwnershipHandle&lt;SendOwnershipData&gt;, Flow&lt;SendAddState.Ownership&gt;&gt;</ID>
     <ID>LongMethod:SendListFilter.kt:suspend fun &lt; Output : Any, Secret, &gt; RememberStateFlowScope.createFilterItemsFlow: Flow&lt;OurFilterResult&gt;</ID>
     <ID>LongMethod:SendListScreen.kt:@Composable fun SendListScreen</ID>
     <ID>LongMethod:SendListScreen.kt:@Composable fun VaultSendItemText</ID>
@@ -900,10 +871,9 @@
     <ID>MagicNumber:AccountViewScreen.kt:0.45f</ID>
     <ID>MagicNumber:AddScreen.kt:0.4f</ID>
     <ID>MagicNumber:AddScreen.kt:0.75f</ID>
-    <ID>MagicNumber:AddScreen.kt:1.5f</ID>
-    <ID>MagicNumber:AddScreen.kt:16</ID>
-    <ID>MagicNumber:AddScreenScope.kt:AddScreenScope$100L</ID>
-    <ID>MagicNumber:AddStateProducer.kt:5000L</ID>
+    <ID>MagicNumber:EditorChoiceFields.kt:1.5f</ID>
+    <ID>MagicNumber:EditorCredentialFields.kt:16</ID>
+    <ID>MagicNumber:EditorScreenScope.kt:EditorScreenScope$100L</ID>
     <ID>MagicNumber:AgentApprovalContent.kt:200L</ID>
     <ID>MagicNumber:AgentManager.kt:AgentManager$3</ID>
     <ID>MagicNumber:AnimatedFabVisibility.kt:0.01f</ID>
@@ -928,7 +898,6 @@
     <ID>MagicNumber:BitwardenLoginScreen.kt:0.3f</ID>
     <ID>MagicNumber:BitwardenLoginScreen.kt:0.88f</ID>
     <ID>MagicNumber:BitwardenLoginScreen.kt:0.8f</ID>
-    <ID>MagicNumber:BitwardenLoginStateProducer.kt:5000L</ID>
     <ID>MagicNumber:BitwardenLoginTwofaScreen.kt:0.33f</ID>
     <ID>MagicNumber:BitwardenLoginTwofaScreen.kt:0.70f</ID>
     <ID>MagicNumber:BitwardenTokenRepositoryImpl.kt:ServiceTokenRepositoryImpl$1000L</ID>
@@ -1442,7 +1411,6 @@
     <ID>MatchingDeclarationName:VaultViewRoute.kt:SendViewRoute : Route</ID>
     <ID>MatchingDeclarationName:WebDavKeePassUrl.kt:WebDavKeePassFileUrl</ID>
     <ID>MatchingDeclarationName:getHttpCode.kt:CodeException : IOException</ID>
-    <ID>MaxLineLength:AddStateProducer.kt:(populatorFlows.map { it.second } + ownershipPopulator + mergePopulator + favouritePopulator + typePopulator)</ID>
     <ID>MaxLineLength:AutoSizeText.kt:*</ID>
     <ID>MaxLineLength:AutomaticBackupsStatusSection.kt:stringResource(Res.string.pref_item_automatic_backups_include_attachments_disabled_summary)</ID>
     <ID>MaxLineLength:AutomaticBackupsStatusSection.kt:stringResource(Res.string.pref_item_automatic_backups_include_attachments_enabled_summary)</ID>
@@ -1569,7 +1537,6 @@
     <ID>NestedBlockDepth:SecureStorageCoordinator.kt:SecureStorageCoordinator$private suspend fun &lt;P : Any&gt; probeStore: P</ID>
     <ID>NestedBlockDepth:VaultListDecorators.kt:suspend fun decorateVaultItems: List&lt;VaultItem2&gt;</ID>
     <ID>NewLineAtEndOfFile:AccountListSelection.kt:com.artemchep.keyguard.feature.home.settings.accounts.AccountListSelection.kt</ID>
-    <ID>NewLineAtEndOfFile:AddScreenScope.kt:com.artemchep.keyguard.feature.add.AddScreenScope.kt</ID>
     <ID>NewLineAtEndOfFile:AndroidAppFDroidParser.kt:com.artemchep.keyguard.common.service.app.parser.AndroidAppFDroidParser.kt</ID>
     <ID>NewLineAtEndOfFile:BackupConfigRepositoryImpl.kt:com.artemchep.keyguard.common.service.backup.BackupConfigRepositoryImpl.kt</ID>
     <ID>NewLineAtEndOfFile:BiometricKeyDecryptUseCaseImpl.kt:com.artemchep.keyguard.common.usecase.impl.BiometricKeyDecryptUseCaseImpl.kt</ID>
@@ -1683,7 +1650,6 @@
     <ID>ReturnCount:BitwardenCipher.kt:DiffApplierByLoginPasswordRevision$private fun LoginPasswordRevision.takeIfNewerRevisionThan: LoginPasswordRevision?</ID>
     <ID>ReturnCount:BitwardenCipherAttachmentExt.kt:internal fun BitwardenCipher.reconcilePendingLocalAttachments: PendingLocalAttachmentReconciliationResult</ID>
     <ID>ReturnCount:BitwardenCipherAttachmentExt.kt:internal fun findRemoteAttachmentReplacement: BitwardenCipher.Attachment.Remote?</ID>
-    <ID>ReturnCount:BitwardenLoginStateProducer.kt:fun: CreateRequest</ID>
     <ID>ReturnCount:BitwardenSendFileExt.kt:private fun BitwardenSend.hasCompletedPendingSendFileUpload: Boolean</ID>
     <ID>ReturnCount:CanPreviewAttachmentImpl.kt:CanPreviewAttachmentImpl$override fun invoke: AttachmentPreviewPolicy</ID>
     <ID>ReturnCount:CipherCrypto.kt:private fun BitwardenCipher.Field.decodeKeePassIconOrNull: KeePassIcon?</ID>
@@ -1817,7 +1783,6 @@
     <ID>ReturnCount:SecureDataStoreKeyValueStore.kt:private fun probeDecryptable: EncryptedFile</ID>
     <ID>ReturnCount:SecureStorageFailureClassifier.kt:internal fun classifyKeyStoreFailure: SecureStorageDisposition?</ID>
     <ID>ReturnCount:SecureStorageFailureClassifier.kt:internal fun classifySecureStorageFailure: SecureStorageDisposition</ID>
-    <ID>ReturnCount:SendAddStateProducer.kt:private suspend fun RememberStateFlowScope.produceFileState: TmpFile</ID>
     <ID>ReturnCount:Sha256Fingerprint.kt:internal fun String.normalizeSha256FingerprintOrNull: String?</ID>
     <ID>ReturnCount:SshAgentPublicKeyCodec.kt:fun sshPublicKeysMatch: Boolean</ID>
     <ID>ReturnCount:SshAgentPublicKeyNormalizer.kt:fun parseSshAgentPublicKeyMaterial: SshAgentPublicKeyMaterial?</ID>
@@ -1967,8 +1932,6 @@
     <ID>TooGenericExceptionCaught:http.kt:f: Exception</ID>
     <ID>TooManyFunctions:AddCipher.kt:com.artemchep.keyguard.provider.bitwarden.usecase.AddCipher.kt</ID>
     <ID>TooManyFunctions:AddKeePassAccountImplTest.kt:AddKeePassAccountImplTest</ID>
-    <ID>TooManyFunctions:AddScreen.kt:com.artemchep.keyguard.feature.add.AddScreen.kt</ID>
-    <ID>TooManyFunctions:AddStateProducer.kt:com.artemchep.keyguard.feature.home.vault.add.AddStateProducer.kt</ID>
     <ID>TooManyFunctions:AgentCallerAuthorizationTest.kt:AgentCallerAuthorizationTest</ID>
     <ID>TooManyFunctions:AndroidSshAgentCallerIdentityTest.kt:AndroidSshAgentCallerIdentityTest</ID>
     <ID>TooManyFunctions:AndroidTreeBackupObjectStore.kt:AndroidTreeBackupObjectStore : BackupObjectStore</ID>
@@ -2064,7 +2027,6 @@
     <ID>TooManyFunctions:RememberStateFlowScopeImpl.kt:RememberStateFlowScopeImpl : RememberStateFlowScopeZygoteTranslatorScopeCoroutineScope</ID>
     <ID>TooManyFunctions:ReorderableLazyList.kt:ReorderableLazyListState</ID>
     <ID>TooManyFunctions:RichResult.kt:com.artemchep.keyguard.common.model.RichResult.kt</ID>
-    <ID>TooManyFunctions:SendAddStateProducer.kt:com.artemchep.keyguard.feature.send.add.SendAddStateProducer.kt</ID>
     <ID>TooManyFunctions:SendSyncOps.kt:SendSyncOps : EntitySyncOps</ID>
     <ID>TooManyFunctions:SendUtil.kt:SendUtil</ID>
     <ID>TooManyFunctions:ServerEnvApi.kt:com.artemchep.keyguard.provider.bitwarden.api.builder.ServerEnvApi.kt</ID>
@@ -2130,12 +2092,7 @@
     <ID>UnusedParameter:AccountViewStateProducer.kt:clipboardService: ClipboardService</ID>
     <ID>UnusedParameter:AccountViewStateProducer.kt:syncSupervisor: SupervisorRead</ID>
     <ID>UnusedParameter:AddCipher.kt:request: CreateRequest</ID>
-    <ID>UnusedParameter:AddScreen.kt:index: Int</ID>
-    <ID>UnusedParameter:AddScreen.kt:item: AddStateItem</ID>
-    <ID>UnusedParameter:AddScreen.kt:shapeState: Int</ID>
     <ID>UnusedParameter:AddSend.kt:old: BitwardenSend? = null</ID>
-    <ID>UnusedParameter:AddStateProducer.kt:clipboardService: ClipboardService</ID>
-    <ID>UnusedParameter:AddStateProducer.kt:getTotpCode: GetTotpCode</ID>
     <ID>UnusedParameter:AppScreen.kt:state: VaultState.Loading</ID>
     <ID>UnusedParameter:AttachmentsStateProducer.kt:translatorScope: TranslatorScope</ID>
     <ID>UnusedParameter:AttachmentsStateProducer.kt:vaultViewRouteFactory: VaultViewRouteFactory</ID>
@@ -2190,13 +2147,6 @@
     <ID>UnusedParameter:RememberScreenStateFlow.kt:args: Array&lt;Any?&gt; = emptyArray()</ID>
     <ID>UnusedParameter:RemoveFolderById.kt:RemoveFolderByIdImpl$onCiphersConflict: RemoveFolderById.OnCiphersConflict</ID>
     <ID>UnusedParameter:SecureStorageFailureClassifier.kt:stage: SecureStorageStage</ID>
-    <ID>UnusedParameter:SendAddStateProducer.kt:clipboardService: ClipboardService</ID>
-    <ID>UnusedParameter:SendAddStateProducer.kt:getCollections: GetCollections</ID>
-    <ID>UnusedParameter:SendAddStateProducer.kt:getFolders: GetFolders</ID>
-    <ID>UnusedParameter:SendAddStateProducer.kt:getGravatarUrl: GetGravatarUrl</ID>
-    <ID>UnusedParameter:SendAddStateProducer.kt:getOrganizations: GetOrganizations</ID>
-    <ID>UnusedParameter:SendAddStateProducer.kt:getSends: GetSends</ID>
-    <ID>UnusedParameter:SendAddStateProducer.kt:getTotpCode: GetTotpCode</ID>
     <ID>UnusedParameter:SendListFilter.kt:koinScope: Scope</ID>
     <ID>UnusedParameter:SendListItemMapping.kt:appIcons: Boolean</ID>
     <ID>UnusedParameter:SendListItemMapping.kt:copy: CopyText</ID>

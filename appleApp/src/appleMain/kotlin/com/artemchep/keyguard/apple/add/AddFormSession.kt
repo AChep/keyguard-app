@@ -4,13 +4,14 @@ import com.artemchep.keyguard.apple.core.CoreContext
 import com.artemchep.keyguard.apple.core.DetailSession
 import com.artemchep.keyguard.apple.core.KeyguardCancellable
 import com.artemchep.keyguard.apple.core.filePickerResultOf
-import com.artemchep.keyguard.apple.model.invokeAction
 import com.artemchep.keyguard.apple.dialog.DialogController
 import com.artemchep.keyguard.apple.generator.GeneratorController
-import com.artemchep.keyguard.apple.generator.GeneratorSnapshot
 import com.artemchep.keyguard.apple.generator.GeneratorSession
+import com.artemchep.keyguard.apple.generator.GeneratorSnapshot
+import com.artemchep.keyguard.apple.model.invokeAction
 import com.artemchep.keyguard.feature.generator.GeneratorRoute
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
+import com.artemchep.keyguard.presentation.editor.ConflictChoice
 
 /** One cipher or Send editor and its children. Methods and callbacks are main-confined. */
 // Swift-facing actions stay on the same owner so no child can outlive its editor.
@@ -57,11 +58,44 @@ class AddFormSession internal constructor(
 
     fun setAddField(id: String, text: String) = session.withActions { it.fields[id]?.invoke(text) }
 
+    fun editAddField(id: String, revision: Int, text: String) = session.withActions { actions ->
+        if (actions.textRevisions[id] == revision) actions.fields[id]?.invoke(text)
+    }
+
     fun setAddSwitch(id: String, value: Boolean) = session.withActions { it.switches[id]?.invoke(value) }
 
     fun invokeAddAction(id: String) = session.withActions { it.actions.invokeAction(id) }
 
     fun scanAddTotp(id: String, value: String) = session.withActions { it.totpScan[id]?.invoke(value) }
+
+    fun requestEditorExit() = session.withActions { it.requestExit?.invoke() }
+
+    fun answerEditorExit(id: String, discard: Boolean) = session.withActions {
+        it.editor?.takeIf { editor -> editor.exitId == id }?.answerExit?.invoke(discard)
+    }
+
+    fun dismissValidation(id: String) = session.withActions {
+        it.editor?.validationDialog?.takeIf { dialog -> dialog.id == id }?.dismiss?.invoke()
+    }
+
+    fun retryEditorRead() = session.withActions { it.editor?.retry?.invoke() }
+
+    fun openEditorReview(token: String) = session.withActions {
+        it.editor?.review?.takeIf { review -> review.token == token }?.open?.invoke()
+    }
+
+    fun chooseEditorValue(token: String, id: String, keepMine: Boolean) = session.withActions {
+        val review = it.editor?.review?.takeIf { review -> review.token == token }
+        review?.dialog?.choose?.invoke(id, if (keepMine) ConflictChoice.KeepMine else ConflictChoice.UseLatest)
+    }
+
+    fun cancelEditorReview(id: String) = session.withActions {
+        it.editor?.review?.dialog?.takeIf { dialog -> dialog.id == id }?.cancel?.invoke()
+    }
+
+    fun applyEditorChoices(token: String) = session.withActions {
+        it.editor?.review?.dialog?.takeIf { dialog -> dialog.applyToken == token }?.apply?.invoke()
+    }
 
     fun submitAddItem() = session.withActions { it.save?.invoke() }
 

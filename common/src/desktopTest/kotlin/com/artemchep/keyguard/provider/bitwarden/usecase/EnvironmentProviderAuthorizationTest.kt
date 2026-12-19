@@ -17,12 +17,10 @@ import com.artemchep.keyguard.common.service.environment.EnvironmentOperationGua
 import com.artemchep.keyguard.common.service.environment.EnvironmentServiceException
 import com.artemchep.keyguard.common.usecase.AddFolder
 import com.artemchep.keyguard.common.usecase.AddFolderRequest
-import com.artemchep.keyguard.common.usecase.ArchiveCipherById
 import com.artemchep.keyguard.common.usecase.GetCanWrite
 import com.artemchep.keyguard.common.usecase.GetWriteAccess
 import com.artemchep.keyguard.common.usecase.QueueSyncById
 import com.artemchep.keyguard.common.usecase.ResolveFolderHierarchyMode
-import com.artemchep.keyguard.common.usecase.TrashCipherById
 import com.artemchep.keyguard.copy.Base64ServiceJvm
 import com.artemchep.keyguard.data.Database
 import com.artemchep.keyguard.feature.confirmation.organization.FolderInfo
@@ -237,12 +235,6 @@ class EnvironmentProviderAuthorizationTest {
             modifyDatabase = modifyDatabase,
             addFolder = addFolder,
             resolveFolderHierarchyMode = resolveHierarchy,
-            archiveCipherById = object : ArchiveCipherById {
-                override fun invoke(ids: Set<String>) = io(Unit)
-            },
-            trashCipherById = object : TrashCipherById {
-                override fun invoke(ids: Set<String>) = io(Unit)
-            },
             cryptoGenerator = UploadTestCryptoGenerator,
             getPasswordStrength = UploadTestPasswordStrength,
             gpgKeyMetadataResolver = null,

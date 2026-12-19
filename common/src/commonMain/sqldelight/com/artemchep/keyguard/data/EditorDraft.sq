@@ -1,0 +1,50 @@
+-- Local recovery only. Never export drafts as vault items or settings.
+CREATE TABLE editorDraft (
+  id TEXT NOT NULL PRIMARY KEY,
+  accountId TEXT NOT NULL,
+  cipherId TEXT,
+  sendId TEXT,
+  kind TEXT NOT NULL,
+  owner TEXT,
+  lease TEXT NOT NULL,
+  updatedAt INTEGER NOT NULL,
+  payload TEXT,
+  CHECK ((cipherId IS NULL) != (sendId IS NULL)),
+  FOREIGN KEY (accountId) REFERENCES account(accountId) ON DELETE CASCADE,
+  FOREIGN KEY (cipherId) REFERENCES cipher(cipherId) ON DELETE CASCADE,
+  FOREIGN KEY (sendId) REFERENCES send(sendId) ON DELETE CASCADE
+);
+
+findPendingSendEdit:
+SELECT 1 FROM editorDraft
+WHERE accountId = :accountId AND sendId IS NOT NULL
+  AND (owner IS NOT NULL OR payload IS NOT NULL)
+LIMIT 1;
+
+findDraft:
+SELECT * FROM editorDraft
+WHERE accountId = :accountId AND kind = :kind
+  AND (cipherId = :cipherId AND sendId = :sendId)
+  AND (id = :id OR owner IS NULL OR owner != :owner)
+ORDER BY (id = :id) DESC, updatedAt DESC
+LIMIT 1;
+
+reserve:
+INSERT INTO editorDraft(id, accountId, cipherId, sendId, kind, owner, lease, updatedAt)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+
+claim:
+UPDATE editorDraft SET owner = :owner, lease = :lease WHERE id = :id;
+
+checkpoint:
+UPDATE editorDraft SET payload = :payload, updatedAt = :updatedAt WHERE lease = :lease;
+
+release:
+UPDATE editorDraft SET owner = NULL WHERE lease = :lease;
+
+remove:
+DELETE FROM editorDraft WHERE lease = :lease;
+
+prune:
+DELETE FROM editorDraft WHERE (owner IS NULL OR owner != :owner)
+  AND (payload IS NULL OR updatedAt < :cutoff);

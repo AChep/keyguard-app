@@ -130,6 +130,8 @@ internal class WatchtowerFileBackedFixture(
 
     suspend fun database() = manager.get().bind()
 
+    val sqlDriver: SqlDriver get() = driver
+
     val schemaVersion
         get() = driver.executeQuery(
             identifier = null,

@@ -17,6 +17,24 @@ import kotlin.test.assertTrue
 
 class KeePassLoginStateProducerTest {
     @Test
+    fun `submit reads and validates the latest password before the next render`() {
+        var latest = "new"
+        val submissions = mutableListOf<String>()
+        val action = createKeePassLoginAction(
+            mode = "open",
+            dbFile = KeePassLoginState.FileItem.File("content://db", "db", 12L),
+            keyFile = null,
+            webDav = null,
+            passwordValidated = Validated.Success("previous"),
+            passwordNow = { latest },
+        ) { _, _, _, _, _, _, password -> submissions += password }
+        assertNotNull(action).onClick()
+        latest = ""
+        action.onClick()
+        assertEquals(listOf("new"), submissions)
+    }
+
+    @Test
     fun `valid mode file and password create action`() {
         val dbFile = KeePassLoginState.FileItem.File(
             uri = "content://db",

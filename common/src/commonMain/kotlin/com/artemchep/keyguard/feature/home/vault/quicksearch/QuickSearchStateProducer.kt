@@ -23,10 +23,10 @@ import com.artemchep.keyguard.common.usecase.GetWebsiteIcons
 import com.artemchep.keyguard.common.usecase.filterHiddenProfiles
 import com.artemchep.keyguard.common.util.flow.persistingStateIn
 import com.artemchep.keyguard.feature.attachments.SelectableItemState
+import com.artemchep.keyguard.feature.auth.addAccountAction
 import com.artemchep.keyguard.feature.auth.bitwarden.BitwardenLoginRouteFactory
 import com.artemchep.keyguard.feature.auth.common.TextCell
 import com.artemchep.keyguard.feature.auth.common.TextFieldModel
-import com.artemchep.keyguard.feature.auth.keepass.KeePassLoginRoute
 import com.artemchep.keyguard.feature.generator.history.mapLatestScoped
 import com.artemchep.keyguard.feature.home.settings.accounts.model.AccountType
 import com.artemchep.keyguard.feature.home.vault.model.VaultItem2
@@ -41,10 +41,8 @@ import com.artemchep.keyguard.feature.home.vault.search.query.applyVaultSearchQu
 import com.artemchep.keyguard.feature.home.vault.search.query.highlight.QueryHighlighting
 import com.artemchep.keyguard.feature.home.vault.search.query.highlight.VaultSearchQueryHighlighter
 import com.artemchep.keyguard.feature.home.vault.search.sort.AlphabeticalSort
-import com.artemchep.keyguard.feature.navigation.NavigationIntent
 import com.artemchep.keyguard.feature.navigation.keyboard.KeyShortcut
 import com.artemchep.keyguard.feature.navigation.keyboard.interceptKeyEvents
-import com.artemchep.keyguard.feature.navigation.registerRouteResultReceiver
 import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
 import com.artemchep.keyguard.feature.navigation.state.TranslatorScope
 import com.artemchep.keyguard.feature.navigation.state.produceScreenState
@@ -478,16 +476,7 @@ private fun RememberStateFlowScope.quickSearchAddAccountAction(
 ): ((AccountType) -> Unit)? = if (hasAccounts) {
     null
 } else {
-    { type ->
-        val routeMain = when (type) {
-            AccountType.BITWARDEN -> bitwardenLoginRouteFactory.create()
-            AccountType.KEEPASS -> KeePassLoginRoute
-        }
-        val route = registerRouteResultReceiver(routeMain) {
-            navigate(NavigationIntent.Pop)
-        }
-        navigate(NavigationIntent.NavigateToRoute(route))
-    }
+    addAccountAction(bitwardenLoginRouteFactory, ::navigate)
 }
 
 private suspend fun TranslatorScope.quickSearchSelectionState(

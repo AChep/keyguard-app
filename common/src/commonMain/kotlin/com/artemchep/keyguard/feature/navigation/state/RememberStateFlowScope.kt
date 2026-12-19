@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.feature.navigation.state
 
+import com.artemchep.keyguard.feature.navigation.ExitGuard
 import com.artemchep.keyguard.common.model.ToastMessage
 import com.artemchep.keyguard.common.usecase.CopyText
 import com.artemchep.keyguard.feature.loading.LoadingTask
@@ -112,10 +113,7 @@ interface RememberStateFlowScope : RememberStateFlowScopeSub, CoroutineScope, Tr
      * call the callback with `true` if you can go back, `false` if that
      * should be ignored.
      */
-    fun interceptExit(
-        isEnabledFlow: Flow<Boolean>,
-        callback: ((Boolean) -> Unit) -> Unit,
-    )
+    fun interceptExit(callback: ExitGuard)
 
     /**
      * Register a back press interceptor. Once registered, the view model subscribes to

@@ -17,6 +17,8 @@ protocol KeePassLoginSource: AnyObject {
     func pickKeePassKeyFile()
     func clearKeePassKeyFile()
     func setKeePassPassword(text: String)
+    func requestLoginExit(onApproved: @escaping () -> Void)
+    func answerLoginExit(id: String, discard: Bool)
     func submitKeePassLogin()
     /// The WebDAV, S3 and Google Drive settings sheets of a remote database.
     var remoteSettings: any RemoteSettingsSource { get }

@@ -74,6 +74,14 @@ internal fun OnBackPressedDispatcher.addNavigationHostCallback(
     }
 }
 
+/** Let nested routers pop first. At the root, Back must ask the same guards as Close. */
+internal fun NavigationHost.registerActivityExit(close: () -> Unit): () -> Unit =
+    registerBackTarget(
+        depth = { -1 },
+        canPop = { true },
+        onBack = { requestExit(close) },
+    )
+
 private fun BackEventCompat.toNavigationBackEvent() = NavigationBackEvent(
     progress = progress,
     swipeEdge = when (swipeEdge) {

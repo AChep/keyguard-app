@@ -30,6 +30,14 @@ final class FormFieldEditingTests: XCTestCase {
         host.rootView = editor(value: "Generated", revision: 1, onChange: { edits.append($0) })
         await settle(host)
         XCTAssertEqual(field.stringValue, "Generated")
+
+        host.rootView = editor(value: "Remote", revision: 2, onChange: { edits.append($0) })
+        await settle(host)
+        XCTAssertEqual(field.stringValue, "Remote")
+        let refreshed = try XCTUnwrap(field.currentEditor() as? NSTextView)
+        refreshed.insertText("!", replacementRange: NSRange(location: refreshed.string.utf16.count, length: 0))
+        await settle(host)
+        XCTAssertEqual(edits.last, "Remote!")
     }
 
     func testNotesAcceptReturnAsANewline() async throws {
@@ -97,7 +105,7 @@ final class FormFieldEditingTests: XCTestCase {
                             id: "field", text: value, textRevision: revision, placeholder: "Placeholder",
                             error: error, vlType: nil, vlText: nil, editable: true
                         ),
-                        label: "Field", hidden: hidden, multiline: multiline, autofill: nil
+                        label: "Field", hidden: hidden, multiline: multiline, autofill: nil, purpose: .text
                     ),
                     fallbackLabel: nil, onChange: onChange, onAutofill: { _ in }
                 )

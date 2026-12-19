@@ -39,6 +39,7 @@ kotlin {
             dependencies {
                 implementation(libs.koin.core)
                 implementation(project(":common"))
+                implementation(project(":standard:presentation"))
                 // Device-to-device sync over WebRTC; `common` stays without it for Wear OS.
                 implementation(project(":util:webrtc"))
                 implementation(project(":feature:p2p-webrtc"))
@@ -55,7 +56,6 @@ kotlin {
             implementation(project(":util:agent-ipc"))
             implementation(project(":util:launch-at-login"))
             implementation(project(":util:instance"))
-            implementation(project(":standard:presentation"))
         }
 
         // Runtime tests for the Apple bridge; `iosTest` holds the graph tests

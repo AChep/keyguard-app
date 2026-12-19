@@ -5,6 +5,8 @@ import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.model.AccountId
 import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentReconciler
 import com.artemchep.keyguard.common.service.database.vault.VaultDatabaseManager
+import com.artemchep.keyguard.common.service.editor.DraftTarget
+import com.artemchep.keyguard.common.service.editor.EditorDraftStore
 import com.artemchep.keyguard.data.Database
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.UploadTestMarkBackupAsDirty
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.UploadTestUnusedFileService
@@ -12,6 +14,8 @@ import com.artemchep.keyguard.provider.bitwarden.sync.v2.UploadTestVaultDatabase
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.UploadTestWatchdog
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.createUploadTestDatabase
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.insertAccount
+import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.insertLocalCipher
+import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.testBitwardenCipher
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadGarbageCollector
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -26,11 +30,26 @@ import kotlin.test.assertNull
 
 @Suppress("FunctionNaming")
 class RemoveAccountPendingUploadCleanupTest {
+    private suspend fun Database.seedDraft(accountId: String) {
+        val cipher = testBitwardenCipher("item-$accountId", accountId = accountId)
+        insertLocalCipher(this, cipher)
+        val target = DraftTarget(accountId, "note", cipherId = cipher.cipherId)
+        val store = EditorDraftStore(UploadTestVaultDatabaseManager(this))
+        assertNotNull(store.open(target, null)).checkpoint("unsaved")
+        assertEquals("unsaved", draftPayload(accountId))
+    }
+
+    private fun Database.draftPayload(accountId: String) = editorDraftQueries
+        .findDraft(accountId, "note", "item-$accountId", null, "", "other-session")
+        .executeAsOneOrNull()?.payload
+
     @Test
     fun `single account removal purges only after its row is deleted`() = runTest {
         val database = createUploadTestDatabase()
         insertAccount(database, accountId = "account-1")
         insertAccount(database, accountId = "account-2")
+        database.seedDraft("account-1")
+        database.seedDraft("account-2")
         val garbageCollector = RecordingPendingUploadGarbageCollector(database)
         val offlineAttachments = RecordingOfflineAttachmentReconciler()
         val removeAccount = RemoveAccountByIdImpl(
@@ -46,6 +65,8 @@ class RemoveAccountPendingUploadCleanupTest {
 
         assertNull(database.findAccount("account-1"))
         assertNotNull(database.findAccount("account-2"))
+        assertNull(database.draftPayload("account-1"))
+        assertEquals("unsaved", database.draftPayload("account-2"))
         assertEquals(listOf("account-1"), garbageCollector.purgeAccountIds)
         assertEquals(listOf(false), garbageCollector.accountExistedAtPurge)
         assertEquals(listOf("account-1"), offlineAttachments.purgeAccountIds)
@@ -56,6 +77,8 @@ class RemoveAccountPendingUploadCleanupTest {
         val database = createUploadTestDatabase()
         insertAccount(database, accountId = "account-1")
         insertAccount(database, accountId = "account-2")
+        database.seedDraft("account-1")
+        database.seedDraft("account-2")
         val garbageCollector = RecordingPendingUploadGarbageCollector(database)
         val offlineAttachments = RecordingOfflineAttachmentReconciler()
         val removeAccounts = RemoveAccountsImpl(
@@ -69,6 +92,8 @@ class RemoveAccountPendingUploadCleanupTest {
         removeAccounts().bind()
 
         assertEquals(emptyList(), database.accountQueries.get().executeAsList())
+        assertNull(database.draftPayload("account-1"))
+        assertNull(database.draftPayload("account-2"))
         assertEquals(
             setOf("account-1", "account-2"),
             garbageCollector.purgeAccountIds.toSet(),

@@ -24,13 +24,12 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.graphics.shapes.RoundedPolygon
 import com.artemchep.keyguard.common.model.getShapeState
+import com.artemchep.keyguard.feature.auth.addAccountAction
 import com.artemchep.keyguard.feature.auth.bitwarden.BitwardenLoginRouteFactory
-import com.artemchep.keyguard.feature.auth.keepass.KeePassLoginRoute
 import com.artemchep.keyguard.feature.home.settings.accounts.AccountListState
 import com.artemchep.keyguard.feature.home.settings.accounts.AccountsSelection
 import com.artemchep.keyguard.feature.home.settings.accounts.accountListScreenState
 import com.artemchep.keyguard.feature.home.settings.accounts.model.AccountItem
-import com.artemchep.keyguard.feature.home.settings.accounts.model.AccountType
 import com.artemchep.keyguard.feature.home.settings.autofill.AutofillSettingsRouteFactory
 import com.artemchep.keyguard.feature.home.settings.display.UiSettingsRouteFactory
 import com.artemchep.keyguard.feature.home.settings.other.OtherSettingsRouteFactory
@@ -44,7 +43,6 @@ import com.artemchep.keyguard.feature.navigation.NavigationIcon
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
 import com.artemchep.keyguard.feature.navigation.Route
 import com.artemchep.keyguard.feature.navigation.navigationNextEntryOrNull
-import com.artemchep.keyguard.feature.navigation.registerRouteResultReceiver
 import com.artemchep.keyguard.ui.rememberListScreenState
 import com.artemchep.keyguard.feature.twopane.LocalHasDetailPane
 import com.artemchep.keyguard.platform.CurrentPlatform
@@ -101,12 +99,6 @@ fun SettingListScreen() {
     val securitySettingsRouteFactory = currentKoinScope().get<SecuritySettingsRouteFactory>()
     val uiSettingsRouteFactory = currentKoinScope().get<UiSettingsRouteFactory>()
     val otherSettingsRouteFactory = currentKoinScope().get<OtherSettingsRouteFactory>()
-    val r1 = registerRouteResultReceiver(bitwardenLoginRouteFactory.create()) {
-        controller.queue(NavigationIntent.Pop)
-    }
-    val r2 = registerRouteResultReceiver(KeePassLoginRoute) {
-        controller.queue(NavigationIntent.Pop)
-    }
 
     val accountsState = remember {
         val initialState = AccountListState()
@@ -118,13 +110,7 @@ fun SettingListScreen() {
     )
     val accountListState = remember(accountListStateWrapper) {
         accountListStateWrapper.unwrap(
-            onAddAccount = { accountType ->
-                val route = when (accountType) {
-                    AccountType.BITWARDEN -> r1
-                    AccountType.KEEPASS -> r2
-                }
-                controller.queue(NavigationIntent.NavigateToRoute(route))
-            },
+            onAddAccount = addAccountAction(bitwardenLoginRouteFactory) { controller.queue(it) },
         )
     }
     // Side effect:

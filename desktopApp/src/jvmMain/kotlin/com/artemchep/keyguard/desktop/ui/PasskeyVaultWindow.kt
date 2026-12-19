@@ -34,6 +34,7 @@ import com.artemchep.keyguard.feature.localization.TextHolder
 import com.artemchep.keyguard.feature.navigation.LocalNavigationStore
 import com.artemchep.keyguard.feature.navigation.NavigationHost
 import com.artemchep.keyguard.feature.navigation.NavigationStore
+import com.artemchep.keyguard.feature.navigation.requestExit
 import com.artemchep.keyguard.platform.lifecycle.LePlatformLifecycleProvider
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.ic_keyguard
@@ -113,7 +114,7 @@ internal fun ApplicationScope.VaultRequestWindow(
     val navigationStore = remember(requestId) { NavigationStore() }
     PopupComposeWindow(
         title = title,
-        onCloseRequest = onCancel,
+        onCloseRequest = { navigationHost.requestExit(onCancel) },
         state = rememberWindowState(
             size = DpSize(480.dp, 640.dp),
             position = WindowPosition(Alignment.Center),

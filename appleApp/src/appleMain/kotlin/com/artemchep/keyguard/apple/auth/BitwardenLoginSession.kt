@@ -3,8 +3,8 @@ package com.artemchep.keyguard.apple.auth
 import arrow.core.right
 import com.artemchep.keyguard.apple.add.AddFilePickerRequest
 import com.artemchep.keyguard.apple.core.CoreContext
-import com.artemchep.keyguard.apple.core.FilePickerBridge
 import com.artemchep.keyguard.apple.core.DetailSession
+import com.artemchep.keyguard.apple.core.FilePickerBridge
 import com.artemchep.keyguard.apple.core.KeyguardCancellable
 import com.artemchep.keyguard.apple.core.collectOnMain
 import com.artemchep.keyguard.apple.core.filePickerResultOf
@@ -42,13 +42,13 @@ import com.artemchep.keyguard.feature.localization.textResource
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
 import com.artemchep.keyguard.feature.navigation.RouteResultTransmitter
 import com.artemchep.keyguard.platform.LeContext
+import com.artemchep.keyguard.presentation.editor.EditorAction
 import com.artemchep.keyguard.provider.bitwarden.api.builder.buildWebVaultUrl
 import com.artemchep.keyguard.provider.bitwarden.usecase.DiscoverBitwardenServer
 import com.artemchep.keyguard.provider.bitwarden.usecase.internal.AddAccount
 import com.artemchep.keyguard.provider.bitwarden.usecase.internal.BitwardenSsoService
 import com.artemchep.keyguard.provider.bitwarden.usecase.internal.RequestEmailTfa
 import com.artemchep.keyguard.res.*
-import com.artemchep.keyguard.ui.FlatItemAction
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -233,9 +233,9 @@ class BitwardenLoginSession internal constructor(
                 .flatMapLatest { login ->
                     val innerFlows = login.items.mapNotNull { item ->
                         when (item) {
-                            is LoginStateItem.Url -> item.state.flow
-                            is LoginStateItem.HttpHeader -> item.state.flow
-                            is LoginStateItem.MutualTls -> item.state.flow
+                            is LoginStateItem.Url -> item.state
+                            is LoginStateItem.HttpHeader -> item.state
+                            is LoginStateItem.MutualTls -> item.state
                             else -> null
                         }
                     }
@@ -270,11 +270,11 @@ class BitwardenLoginSession internal constructor(
         actionHandlers: LinkedHashMap<String, () -> Unit>,
         fileDropHandlers: LinkedHashMap<String, (FilePickerResult) -> Unit>,
     ): LoginSnapshot {
-        suspend fun List<FlatItemAction>.toSnapshots(itemId: String): List<LoginActionSnapshot> {
+        fun List<EditorAction>.toSnapshots(itemId: String): List<LoginActionSnapshot> {
             val keys = ActionKeyAllocator(itemId)
             return map { action ->
-                val title = textResource(action.title, leContext)
-                val actionId = keys.keyFor(action, title)
+                val title = action.title
+                val actionId = keys.keyFor(action.id)
                 action.onClick?.let { actionHandlers[actionId] = it }
                 LoginActionSnapshot(
                     id = actionId,
@@ -389,6 +389,8 @@ class BitwardenLoginSession internal constructor(
         }
 
         return LoginSnapshot(
+            hasUnsavedChanges = login.editor.dirty,
+            exitId = login.editor.exitId,
             email = email,
             password = password,
             clientSecret = clientSecret,
@@ -418,6 +420,14 @@ class BitwardenLoginSession internal constructor(
     fun clickLoginRegister() = form.withActions { it.state.onRegisterClick?.invoke() }
 
     fun startSso() = form.withActions { it.state.onSsoClick?.invoke() }
+
+    fun requestLoginExit(onApproved: () -> Unit) = form.requestExit(onApproved) { actions, proceed ->
+        actions.state.editor.requestExit(proceed)
+    }
+
+    fun answerLoginExit(id: String, discard: Boolean) = form.withActions {
+        it.state.editor.takeIf { editor -> editor.exitId == id }?.answerExit?.invoke(discard)
+    }
 
     fun submitLogin() = form.withActions { it.state.onLoginClick?.invoke() }
 

@@ -1,9 +1,8 @@
 package com.artemchep.keyguard.feature.auth.keepass
 
-import androidx.compose.runtime.Immutable
 import arrow.optics.optics
-import com.artemchep.keyguard.feature.auth.common.TextFieldModel
 import com.artemchep.keyguard.feature.auth.bitwarden.BitwardenLoginEvent
+import com.artemchep.keyguard.feature.auth.common.TextFieldModel
 import com.artemchep.keyguard.feature.filepicker.FilePickerIntent
 import com.artemchep.keyguard.feature.localization.TextHolder
 import com.artemchep.keyguard.platform.parcelize.LeParcelable
@@ -14,7 +13,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.serialization.Serializable
 
-@Immutable
 @optics
 data class KeePassLoginState(
     val dbFileState: StateFlow<FileItem>,
@@ -25,21 +23,19 @@ data class KeePassLoginState(
     val tabsState: StateFlow<Tabs>,
     val sideEffects: SideEffect = SideEffect(),
     val isLoading: Boolean = false,
+    val editor: com.artemchep.keyguard.feature.editor.EditorState = com.artemchep.keyguard.feature.editor.EditorState(),
     val onLoginClick: (() -> Unit)? = null,
 ) {
     companion object;
 
-    @Immutable
     data class Action(
         val onClick: () -> Unit,
     )
 
-    @Immutable
     data class Tabs(
         val items: ImmutableList<KeePassLoginType>,
     )
 
-    @Immutable
     data class DatabaseLocation(
         val type: Type,
         val items: ImmutableList<Item>,
@@ -51,7 +47,6 @@ data class KeePassLoginState(
             GoogleDrive,
         }
 
-        @Immutable
         data class Item(
             val type: Type,
             val title: TextHolder,
@@ -80,7 +75,6 @@ data class KeePassLoginState(
         val pathStyle: Boolean,
     ) : LeParcelable
 
-    @Immutable
     data class FileItem(
         val onClick: () -> Unit,
         val onClear: (() -> Unit)? = null,
@@ -96,7 +90,6 @@ data class KeePassLoginState(
         ) : LeParcelable
     }
 
-    @Immutable
     data class SideEffect(
         val filePickerIntentFlow: Flow<FilePickerIntent<*>> = emptyFlow(),
         val onSuccessFlow: Flow<Unit> = emptyFlow(),

@@ -2,7 +2,7 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>CyclomaticComplexMethod:AddItemController.kt:AddItemController$private suspend fun buildAddItemSnapshot: AddItemFormSnapshot</ID>
+    <ID>CyclomaticComplexMethod:AddFormSnapshotBuilder.kt:AddFormSnapshotBuilder$private suspend fun itemSnapshot: AddItemSnapshot</ID>
     <ID>CyclomaticComplexMethod:DialogController.kt:DialogController$fun navigationInterceptor: (NavigationIntent) -&gt; Boolean</ID>
     <ID>CyclomaticComplexMethod:GeneratorController.kt:GeneratorController$private suspend fun buildGeneratorSnapshot: GeneratorSnapshot</ID>
     <ID>CyclomaticComplexMethod:GpgToolsSession.kt:GpgToolsSession$fun observeGpgTools: KeyguardCancellable</ID>
@@ -13,12 +13,9 @@
     <ID>CyclomaticComplexMethod:NavigationStackController.kt:NavigationStackController$private fun startEntry</ID>
     <ID>CyclomaticComplexMethod:QuickCopyController.kt:QuickCopyController$suspend fun quickCopyCipherField</ID>
     <ID>CyclomaticComplexMethod:WatchtowerController.kt:WatchtowerController$private suspend fun buildWatchtowerSnapshot: WatchtowerSnapshot</ID>
-    <ID>LargeClass:AddItemController.kt:AddItemController</ID>
     <ID>LargeClass:DialogController.kt:DialogController</ID>
     <ID>LargeClass:NavigationStackController.kt:NavigationStackController</ID>
     <ID>LargeClass:WatchtowerController.kt:WatchtowerController</ID>
-    <ID>LongMethod:AddItemController.kt:AddItemController$@OptIn(ExperimentalCoroutinesApi::class) private fun observeCipherForm: KeyguardCancellable</ID>
-    <ID>LongMethod:AddItemController.kt:AddItemController$private suspend fun buildAddItemSnapshot: AddItemFormSnapshot</ID>
     <ID>LongMethod:AppearanceController.kt:AppearanceController$fun observeAppearanceSettings: KeyguardCancellable</ID>
     <ID>LongMethod:AuthController.kt:AuthController$fun observeUnlockOptions: KeyguardCancellable</ID>
     <ID>LongMethod:BackupsController.kt:BackupsController$fun observeBackupSettings: KeyguardCancellable</ID>

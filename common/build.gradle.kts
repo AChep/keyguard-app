@@ -244,6 +244,7 @@ kotlin {
 
         // Shared by the JVM and Apple tests. Tests that need the JVM go to `jvmTest`.
         getByName("commonTest") {
+            kotlin.srcDir("src/commonTest/editorFixtures")
             dependencies {
                 implementation(libs.kotlinx.coroutines.test)
                 implementation(libs.ktor.ktor.client.mock)
@@ -270,6 +271,9 @@ kotlin {
         }
 
         sharedAppleTest()
+        // Android host tests have SDK stubs, so exercise bitmap decoding on the Skia targets.
+        getByName("appleTest").kotlin.srcDir("src/skiaTest/kotlin")
+        getByName("desktopTest").kotlin.srcDir("src/skiaTest/kotlin")
         getByName("appleTest").kotlin.srcDir("src/appleTestFixtures/kotlin")
         if (mtlsTests) {
             getByName("appleTest").kotlin.srcDirs("src/mtlsTest/kotlin", "src/mtlsAppleTest/kotlin")
@@ -429,6 +433,21 @@ kotlin.compilerOptions.freeCompilerArgs.addAll(
 )
 kotlin.sourceSets.commonMain {
     kotlin.srcDir("build/generated/ksp/metadata/commonMain/kotlin")
+}
+
+registerJvmBenchmark(
+    "editorBenchmark",
+    "Measures editor latency, thread allocations, draft persistence and lifecycle retention.",
+    "com.artemchep.keyguard.feature.editor.benchmark.*",
+) {
+    forwardSystemProperties(
+        listOf("keyguard.editor.benchmark.warmup", "keyguard.editor.benchmark.samples"),
+    )
+    benchmarkReport(
+        "keyguard.editor.benchmark.output",
+        layout.buildDirectory.file("reports/editor/benchmark.csv"),
+        clearExisting = true,
+    )
 }
 
 val vaultSearchBenchmarkProperties = listOf(

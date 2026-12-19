@@ -19,18 +19,23 @@ import com.artemchep.keyguard.common.usecase.Fido2UnlockAvailability
 import com.artemchep.keyguard.common.usecase.WindowCoroutineScope
 import com.artemchep.keyguard.common.usecase.YubiKeyUnlockAvailability
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.produceIn
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class GetUnlockAvailabilityImplTest {
@@ -101,6 +106,13 @@ class GetUnlockAvailabilityImplTest {
         picker.cancel()
         fallback.cancel()
         runCurrent()
+        // The preference flow finishes cancellation on Dispatchers.Default. The
+        // sharing coroutine clears its replay only after that upstream stops.
+        withContext(Dispatchers.Default) {
+            withTimeout(5.seconds) {
+                while (get().replayCache.isNotEmpty()) delay(10)
+            }
+        }
         assertEquals(0, fingerprint.subscriptionCount.value)
         assertEquals(0, status.subscriptionCount.value)
         fingerprint.value = null

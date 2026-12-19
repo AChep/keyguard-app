@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.feature.masterkdf
 
+import com.artemchep.keyguard.feature.navigation.ExitGuard
 import com.artemchep.keyguard.common.model.ToastMessage
 import com.artemchep.keyguard.common.usecase.CopyText
 import com.artemchep.keyguard.feature.loading.LoadingTask
@@ -85,10 +86,7 @@ internal class MasterKdfTestScope(
         errors += exception
     }
 
-    override fun interceptExit(
-        isEnabledFlow: Flow<Boolean>,
-        callback: ((Boolean) -> Unit) -> Unit,
-    ): Unit = error("Unused")
+    override fun interceptExit(callback: ExitGuard): Unit = error("Unused")
 
     override fun interceptBackPress(interceptorFlow: Flow<(() -> Unit)?>): () -> Unit = error("Unused")
 

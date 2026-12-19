@@ -35,7 +35,7 @@ internal class KeyguardSyncEngine private constructor(
     private val directory: File,
     private val sqlManager: ClosingSqlManager,
     initialToken: BitwardenToken,
-    private val db: VaultDatabaseManager,
+    val db: VaultDatabaseManager,
     private val engine: SyncByBitwardenTokenV2Impl,
 ) : AutoCloseable {
     /** The account row as of the last [sync]; a sync may refresh the access token. */

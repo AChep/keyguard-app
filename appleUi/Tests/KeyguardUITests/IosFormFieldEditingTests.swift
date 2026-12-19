@@ -37,6 +37,14 @@ final class IosFormFieldEditingTests: XCTestCase {
         host.rootView = editor(value: "Generated", revision: 1, onChange: { edits.append($0) })
         await settle(host.view)
         XCTAssertEqual(field.text, "Generated")
+
+        host.rootView = editor(value: "Remote", revision: 2, onChange: { edits.append($0) })
+        await settle(host.view)
+        XCTAssertEqual(field.text, "Remote")
+        field.selectedTextRange = field.textRange(from: field.endOfDocument, to: field.endOfDocument)
+        field.insertText("!")
+        await settle(host.view)
+        XCTAssertEqual(edits.last, "Remote!")
     }
 
     private func editor(
@@ -50,7 +58,7 @@ final class IosFormFieldEditingTests: XCTestCase {
                             id: "field", text: value, textRevision: revision, placeholder: "Placeholder",
                             error: error, vlType: nil, vlText: nil, editable: true
                         ),
-                        label: "Field", hidden: false, multiline: false, autofill: nil
+                        label: "Field", hidden: false, multiline: false, autofill: nil, purpose: .text
                     ),
                     fallbackLabel: nil, onChange: onChange, onAutofill: { _ in }
                 )

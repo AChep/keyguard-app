@@ -27,6 +27,9 @@ data class CreateSendRequest(
     val file: File = File(),
     // other
     val now: Instant,
+    val draftLease: String? = null,
+    val expectedVersion: SendVersion? = null,
+    val copyOfDeleted: DeletedItem? = null,
 ) {
     companion object;
 

@@ -82,7 +82,7 @@ struct FormFieldsPreview: View {
                     error: showError ? "Synthetic validation message." : nil,
                     vlType: nil, vlText: nil, editable: true
                 ),
-                label: title, hidden: hidden, multiline: multiline, autofill: nil
+                label: title, hidden: hidden, multiline: multiline, autofill: nil, purpose: .text
             ),
             fallbackLabel: nil, hint: hint,
             onChange: { value.wrappedValue = $0 },

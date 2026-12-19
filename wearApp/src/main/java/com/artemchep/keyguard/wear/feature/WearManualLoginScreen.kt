@@ -55,6 +55,7 @@ import com.artemchep.keyguard.feature.auth.bitwarden.LoginState
 import com.artemchep.keyguard.feature.auth.bitwarden.LoginStateItem
 import com.artemchep.keyguard.feature.auth.bitwarden.produceBitwardenLoginScreenState
 import com.artemchep.keyguard.feature.auth.bitwarden.twofactor.BitwardenLoginTwofaRoute
+import com.artemchep.keyguard.feature.editor.ui.asFlatAction
 import com.artemchep.keyguard.feature.localization.textResource
 import com.artemchep.keyguard.feature.navigation.LocalNavigationController
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
@@ -93,14 +94,13 @@ import com.artemchep.keyguard.wear.ui.WearListLabel
 import com.artemchep.keyguard.wear.ui.WearScaffoldScreen
 import com.artemchep.keyguard.wear.ui.WearSectionHeader
 import com.artemchep.keyguard.wear.ui.surfaceTransformation
-import kotlinx.coroutines.flow.map
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun WearManualLoginScreen(
     args: BitwardenLoginRoute.Args,
     onSuccess: () -> Unit,
-    onTwoFactor: (BitwardenLoginTwofaRoute.Args) -> Unit,
+    onTwoFactor: (BitwardenLoginTwofaRoute.Args, onAuthenticated: () -> Unit) -> Unit,
 ) {
     val localNetworkPermission = rememberLocalNetworkPermission()
     val loadableState = produceBitwardenLoginScreenState(args = args)
@@ -108,6 +108,7 @@ fun WearManualLoginScreen(
         Loadable.Loading -> WearLoadingScreen()
         is Loadable.Ok -> {
             val state = loadableState.value
+            com.artemchep.keyguard.feature.editor.ui.EditorDialog(state.editor)
             val updatedOnLoginClick by rememberUpdatedState(state.onLoginClick)
             val focusManager = LocalFocusManager.current
             val focusRequester = remember { FocusRequester() }
@@ -142,7 +143,9 @@ fun WearManualLoginScreen(
             LaunchedEffect(state) {
                 state.effects.onErrorFlow.collect { error ->
                     when (error) {
-                        is BitwardenLoginEvent.Error.OtpRequired -> currentOnTwoFactor(error.args)
+                        is BitwardenLoginEvent.Error.OtpRequired -> {
+                            currentOnTwoFactor(error.args, state.onAuthenticated)
+                        }
                     }
                 }
             }
@@ -472,7 +475,7 @@ private fun TransformingLazyColumnItemScope.WearBitwardenLoginItemUrl(
     shapeState: Int,
     transformationSpec: TransformationSpec,
 ) {
-    val field by item.state.flow.collectAsState()
+    val field by item.state.collectAsState()
     UrlFlatTextField(
         modifier = Modifier
             .fillMaxWidth()
@@ -489,13 +492,8 @@ private fun TransformingLazyColumnItemScope.WearBitwardenLoginItemField(
     shapeState: Int,
     transformationSpec: TransformationSpec,
 ) {
-    val field by item.state.flow.collectAsState()
-    val localState by remember(item.state.flow) {
-        item.state.flow
-            .map { a ->
-                a.options + item.options
-            }
-    }.collectAsState(null)
+    val field by item.state.collectAsState()
+    val actions = (field.options + item.options).map { it.asFlatAction() }
     BiFlatTextField(
         modifier = Modifier
             .fillMaxWidth()
@@ -505,7 +503,7 @@ private fun TransformingLazyColumnItemScope.WearBitwardenLoginItemField(
         value = field.text,
         trailing = {
             OptionsButton(
-                actions = localState.orEmpty(),
+                actions = actions,
             )
         },
     )
@@ -565,7 +563,7 @@ private fun TransformingLazyColumnItemScope.WearBitwardenLoginItemAdd(
         ) {
             item.actions.forEach { action ->
                 DropdownMenuItemFlat(
-                    action = action,
+                    action = action.asFlatAction(),
                 )
             }
         }

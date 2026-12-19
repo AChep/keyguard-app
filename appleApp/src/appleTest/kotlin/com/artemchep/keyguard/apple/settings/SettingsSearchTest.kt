@@ -53,13 +53,21 @@ class SettingsSearchTest {
         val hardwareTargets = setOf(
             SettingsSearchTarget.BIOMETRIC, SettingsSearchTarget.BIOMETRIC_TIMEOUT,
             SettingsSearchTarget.FIDO2, SettingsSearchTarget.YUBIKEY,
+            SettingsSearchTarget.AUTO_UNLOCK_METHOD, SettingsSearchTarget.AUTO_UNLOCK_FALLBACK,
         )
         assertFalse(ios.any { it.target in hardwareTargets })
         assertTrue(ios.any { it.target == SettingsSearchTarget.EXTERNAL_BROWSER })
         assertFalse(ios.any { it.target == SettingsSearchTarget.MINIMIZE })
         assertFalse(ios.any { it.target == SettingsSearchTarget.LAUNCH_AT_LOGIN })
 
+        assertTrue(catalog(macOS = true, fido2 = true).any { it.target == SettingsSearchTarget.AUTO_UNLOCK_METHOD })
+        assertFalse(catalog(macOS = false, fido2 = true).any { it.target == SettingsSearchTarget.AUTO_UNLOCK_METHOD })
         val mac = catalog(macOS = true, biometric = true, fido2 = true, yubiKey = true)
+        assertTrue(mac.any { it.target == SettingsSearchTarget.AUTO_UNLOCK_METHOD })
+        assertTrue(mac.any { it.target == SettingsSearchTarget.AUTO_UNLOCK_FALLBACK })
+        val biometricOnly = catalog(macOS = true, biometric = true)
+        assertTrue(biometricOnly.any { it.target == SettingsSearchTarget.AUTO_UNLOCK_METHOD })
+        assertFalse(biometricOnly.any { it.target == SettingsSearchTarget.AUTO_UNLOCK_FALLBACK })
         assertTrue(mac.any { it.target == SettingsSearchTarget.LAUNCH_AT_LOGIN })
         assertTrue(mac.any { it.target == SettingsSearchTarget.MINIMIZE })
         assertTrue(mac.any { it.target == SettingsSearchTarget.GPG_SCOPE })

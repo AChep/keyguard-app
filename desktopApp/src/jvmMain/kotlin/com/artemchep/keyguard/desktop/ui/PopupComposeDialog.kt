@@ -9,24 +9,26 @@ import java.awt.Dialog.ModalityType
 import java.awt.Window
 
 /**
- * Let compositors manage approval windows in Linux Wayland sessions, including
- * XWayland. Preserve popup behavior for other or unknown sessions.
+ * A Linux Wayland session, including XWayland. Other or unknown sessions
+ * keep the default popup behavior.
  */
-internal val agentApprovalWindowType: Window.Type by lazy {
-    resolveAgentApprovalWindowType(
+internal val isLinuxWaylandSession: Boolean by lazy {
+    resolveLinuxWaylandSession(
         platform = CurrentPlatform,
         sessionType = System.getenv("XDG_SESSION_TYPE"),
     )
 }
 
-internal fun resolveAgentApprovalWindowType(
+internal fun resolveLinuxWaylandSession(
     platform: Platform,
     sessionType: String?,
-): Window.Type = if (platform is Platform.Desktop.Linux && sessionType == "wayland") {
-    Window.Type.NORMAL
-} else {
-    Window.Type.POPUP
-}
+): Boolean = platform is Platform.Desktop.Linux && sessionType == "wayland"
+
+/**
+ * Let compositors manage approval windows in Linux Wayland sessions.
+ */
+internal val agentApprovalWindowType: Window.Type
+    get() = if (isLinuxWaylandSession) Window.Type.NORMAL else Window.Type.POPUP
 
 @OptIn(ExperimentalComposeUiApi::class)
 internal fun ComposeDialog.initPopupComposeDialog(

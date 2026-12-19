@@ -1,6 +1,7 @@
 package com.artemchep.keyguard.ui
 
 import androidx.compose.runtime.staticCompositionLocalOf
+import com.artemchep.keyguard.common.service.session.VaultSessionLocker
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -32,6 +33,16 @@ class WindowSystemPrompts {
         }
     }
 }
+
+/**
+ * Holds a prompt and the vault session for as long as the [block] runs.
+ * The prompt pauses the window: without the session a short lock timeout
+ * would lock the vault under the prompt.
+ */
+suspend fun <T> WindowSystemPrompts.track(
+    sessionLocker: VaultSessionLocker,
+    block: suspend () -> T,
+): T = sessionLocker.keepAliveWhile { track(block) }
 
 /**
  * The prompts of the current window. A window that does not care

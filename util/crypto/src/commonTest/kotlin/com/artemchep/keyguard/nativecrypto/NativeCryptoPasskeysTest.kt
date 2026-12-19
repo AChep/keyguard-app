@@ -9,19 +9,72 @@ import kotlin.test.assertTrue
 
 class NativeCryptoPasskeysTest {
     @Test
-    fun `generated ES256 key inspects and signs through the native boundary`() {
-        val generated = NativeCrypto.passkeys.generate(NativePasskeyAlgorithm.ES256)
+    fun `private key inputs are capped at eight KiB before inspection and signing`() {
+        for ((size, reason) in listOf(
+            8_192 to NativePasskeyKeyError.MALFORMED,
+            8_193 to NativePasskeyKeyError.RESOURCE_LIMIT,
+        )) {
+            val bytes = ByteArray(size)
+            val inspected = NativeCrypto.passkeys.inspect(bytes)
+            assertEquals(NativePasskeyKeyInspectionResult.Error(reason), inspected)
+            val signed = NativeCrypto.passkeys.sign(NativePasskeyAlgorithm.ML_DSA_65, bytes, byteArrayOf(1))
+            assertEquals(NativePasskeySignResult.Error(reason), signed)
+        }
+    }
+
+    @Test
+    fun `generated ECDSA keys inspect and sign through the native boundary`() {
+        checkKey(NativePasskeyAlgorithm.ES256, NativePasskeyKeyProfile.EC_P256, 32)
+        checkKey(NativePasskeyAlgorithm.ES384, NativePasskeyKeyProfile.EC_P384, 48)
+    }
+
+    @Test
+    fun `ML-DSA uses seed-only PKCS8 and fixed-width raw keys and signatures`() {
+        for ((algorithm, publicSize, signatureSize) in listOf(
+            Triple(NativePasskeyAlgorithm.ML_DSA_44, 1312, 2420),
+            Triple(NativePasskeyAlgorithm.ML_DSA_65, 1952, 3309),
+        )) {
+            val key = NativeCrypto.passkeys.generate(algorithm)
+            try {
+                assertEquals(54, key.privateKeyPkcs8.size)
+                assertTrue(key.publicKeySpki.isNotEmpty())
+                assertEquals(publicSize, key.publicKeyRaw.size)
+                assertTrue(key.publicKeyX.isEmpty() && key.publicKeyY.isEmpty())
+                val inspected = assertIs<NativePasskeyKeyInspectionResult.Success>(
+                    NativeCrypto.passkeys.inspect(key.privateKeyPkcs8),
+                ).keyMaterial
+                try {
+                    assertEquals(algorithm.profile, inspected.profile)
+                    assertContentEquals(key.privateKeyPkcs8, inspected.privateKeyPkcs8)
+                    assertContentEquals(key.publicKeyRaw, inspected.publicKeyRaw)
+                    assertContentEquals(key.publicKeySpki, inspected.publicKeySpki)
+                } finally {
+                    inspected.clear()
+                }
+                val signature = assertIs<NativePasskeySignResult.Success>(
+                    NativeCrypto.passkeys.sign(algorithm, key.privateKeyPkcs8, byteArrayOf(1)),
+                ).signature
+                assertEquals(signatureSize, signature.size)
+            } finally {
+                key.clear()
+            }
+            assertTrue(key.publicKeyRaw.all { it == 0.toByte() })
+        }
+    }
+
+    private fun checkKey(algorithm: NativePasskeyAlgorithm, profile: NativePasskeyKeyProfile, size: Int) {
+        val generated = NativeCrypto.passkeys.generate(algorithm)
         try {
-            assertEquals(NativePasskeyKeyProfile.EC_P256, generated.profile)
-            assertEquals(32, generated.publicKeyX.size)
-            assertEquals(32, generated.publicKeyY.size)
+            assertEquals(profile, generated.profile)
+            assertEquals(size, generated.publicKeyX.size)
+            assertEquals(size, generated.publicKeyY.size)
             assertTrue(generated.publicKeySpki.isNotEmpty())
 
             val inspected = assertIs<NativePasskeyKeyInspectionResult.Success>(
                 NativeCrypto.passkeys.inspect(generated.privateKeyPkcs8),
             ).keyMaterial
             try {
-                assertEquals(NativePasskeyKeyProfile.EC_P256, inspected.profile)
+                assertEquals(profile, inspected.profile)
                 assertContentEquals(generated.privateKeyPkcs8, inspected.privateKeyPkcs8)
                 assertContentEquals(generated.publicKeyX, inspected.publicKeyX)
                 assertContentEquals(generated.publicKeyY, inspected.publicKeyY)
@@ -32,13 +85,13 @@ class NativeCryptoPasskeysTest {
 
             val signature = assertIs<NativePasskeySignResult.Success>(
                 NativeCrypto.passkeys.sign(
-                    algorithm = NativePasskeyAlgorithm.ES256,
+                    algorithm = algorithm,
                     privateKeyPkcs8 = generated.privateKeyPkcs8,
                     data = "authenticator-data".encodeToByteArray(),
                 ),
-            ).signatureDer
+            ).signature
             try {
-                assertTrue(signature.size in 8..80)
+                assertTrue(signature.size in 8..(8 + 2 * size))
                 assertEquals(0x30.toByte(), signature.first())
             } finally {
                 signature.fill(0)
@@ -74,6 +127,43 @@ class NativeCryptoPasskeysTest {
     }
 
     @Test
+    fun `P-384 inspection rejects and scrubs P-256 sized coordinates`() {
+        val material = validMaterialProto().copy(profile = PasskeyKeyProfileProto.EC_P384)
+        val error = assertFailsWith<NativeCryptoException> {
+            NativeCryptoPasskeys.decodeInspectionResult(
+                operation = "test_inspect",
+                result = PasskeyKeyInspectionProto(keyMaterial = material),
+            )
+        }
+        assertEquals(NativeCryptoErrorCode.MALFORMED_RESPONSE, error.code)
+        assertScrubbed(material)
+    }
+
+    @Test
+    fun `inspection rejects and scrubs mixed public key representations`() {
+        for (profile in listOf(PasskeyKeyProfileProto.EC_P256, PasskeyKeyProfileProto.ML_DSA_44)) {
+            val key = validMaterialProto().copy(profile = profile, publicKeyRaw = ByteArray(1312) { 1 })
+            assertFailsWith<NativeCryptoException> {
+                NativeCryptoPasskeys.decodeInspectionResult("inspect", PasskeyKeyInspectionProto(keyMaterial = key))
+            }
+            assertScrubbed(key)
+        }
+    }
+
+    @Test
+    fun `ML-DSA rejects and scrubs truncated signatures`() {
+        val truncated = ByteArray(3308) { 1 }
+        assertFailsWith<NativeCryptoException> {
+            NativeCryptoPasskeys.decodeSignResult(
+                "sign",
+                NativePasskeyAlgorithm.ML_DSA_65,
+                PasskeySignResultProto(signature = PasskeySignatureProto(PasskeyAlgorithmProto.ML_DSA_65, truncated)),
+            )
+        }
+        assertTrue(truncated.all { it == 0.toByte() })
+    }
+
+    @Test
     fun `successful inspection transfers key material ownership`() {
         val material = validMaterialProto()
         val result = assertIs<NativePasskeyKeyInspectionResult.Success>(
@@ -103,7 +193,7 @@ class NativeCryptoPasskeysTest {
                 result = PasskeySignResultProto(
                     signature = PasskeySignatureProto(
                         algorithm = PasskeyAlgorithmProto.ES256,
-                        signatureDer = signature,
+                        signature = signature,
                     ),
                     error = PasskeyKeyErrorProto.MALFORMED,
                 ),
@@ -127,5 +217,6 @@ class NativeCryptoPasskeysTest {
         assertTrue(material.publicKeyX.all { it == 0.toByte() })
         assertTrue(material.publicKeyY.all { it == 0.toByte() })
         assertTrue(material.publicKeySpki.all { it == 0.toByte() })
+        assertTrue(material.publicKeyRaw.all { it == 0.toByte() })
     }
 }

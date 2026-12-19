@@ -53,7 +53,7 @@ pub(crate) fn execute(
     let configured = status[5] & (1 << (request.slot - 1)) != 0;
     match &request.operation {
         Operation::Inspect => return Ok(vec![u8::from(configured)]),
-        Operation::ChallengeResponse if !configured => return Err(Error::NotConfigured),
+        Operation::ChallengeResponse { .. } if !configured => return Err(Error::NotConfigured),
         Operation::Provision {
             overwrite: false, ..
         } if configured => return Err(Error::ConfirmationRequired),
@@ -113,7 +113,13 @@ impl<T: Transport> Session<'_, T> {
         }
         let payload = challenge_payload(&request.challenge);
         self.send(if request.slot == 1 { 0x30 } else { 0x38 }, &payload)?;
-        self.response()
+        let require_touch_wait = matches!(
+            request.operation,
+            Operation::ChallengeResponse {
+                require_touch_wait: true
+            }
+        );
+        self.response(require_touch_wait)
     }
     fn send(&mut self, command: u8, payload: &[u8; 64]) -> Result<(), Error> {
         for report in reports(command, payload).iter() {
@@ -142,14 +148,19 @@ impl<T: Transport> Session<'_, T> {
             self.wait()?;
         }
     }
-    fn response(&mut self) -> Result<Vec<u8>, Error> {
+    fn response(&mut self, require_touch_wait: bool) -> Result<Vec<u8>, Error> {
         let mut data = Zeroizing::new(Vec::with_capacity(28));
         let mut sequence = 0;
-        let mut touched = false;
+        let mut waiting_for_touch = false;
         loop {
             let report = self.read()?;
             let flags = report[7];
             if flags & RESP_PENDING_FLAG != 0 {
+                // A configured HMAC slot may reply without user interaction. For an
+                // automatic challenge, reject it before collecting any response bytes.
+                if require_touch_wait && !waiting_for_touch {
+                    return Err(Error::Rejected);
+                }
                 let received = flags & SEQUENCE_MASK;
                 if received == sequence {
                     if sequence >= 4 {
@@ -168,13 +179,14 @@ impl<T: Transport> Session<'_, T> {
             } else if flags == 0 {
                 return Err(if !data.is_empty() {
                     Error::Protocol
-                } else if touched {
+                } else if waiting_for_touch {
                     Error::Timeout
                 } else {
                     Error::Rejected
                 });
             } else {
-                touched |= flags & RESP_TIMEOUT_WAIT_FLAG != 0;
+                waiting_for_touch |= flags & RESP_TIMEOUT_WAIT_FLAG != 0
+                    && (!require_touch_wait || flags & SLOT_WRITE_FLAG == 0);
             }
             self.wait()?;
         }
@@ -342,6 +354,39 @@ mod tests {
         fake.reads.extend(response_reports(false));
         assert_eq!(run(&mut fake, &[2, 2, 0, 1, 1]), Ok(vec![7; 20]));
         assert_eq!(fake.writes.last(), Some(&RESET_REPORT));
+    }
+    #[test]
+    fn automatic_challenge_requires_a_touch_wait_for_this_request() {
+        for slot in [1, 2] {
+            for wait in [None, Some(0x80), Some(0xa0), Some(0x2f)] {
+                let mut fake = Fake::new([Ok(status(3)); 3]);
+                if let Some(flags) = wait {
+                    fake.reads.push_back(Ok([0, 0, 0, 0, 0, 0, 0, flags]));
+                }
+                fake.reads.extend(response_reports(false));
+                let expected = if wait == Some(0x2f) {
+                    Ok(vec![7; 20])
+                } else {
+                    Err(Error::Rejected)
+                };
+                assert_eq!(run(&mut fake, &[2, slot, 2, 1, 1]), expected);
+                assert_eq!(fake.writes.last(), Some(&RESET_REPORT));
+            }
+        }
+    }
+    #[test]
+    fn automatic_challenge_times_out_when_the_key_stops_waiting() {
+        for (flags, wait, expected) in [
+            (2, 0x2f, Error::Timeout),
+            (2, 0xa0, Error::Rejected),
+            (0, 0xa0, Error::Timeout),
+        ] {
+            let mut fake = Fake::new([Ok(status(2)); 3]);
+            fake.reads
+                .extend([Ok([0, 0, 0, 0, 0, 0, 0, wait]), Ok(status(2))]);
+            assert_eq!(run(&mut fake, &[2, 2, flags, 1, 1]), Err(expected));
+            assert_eq!(fake.writes.last(), Some(&RESET_REPORT));
+        }
     }
     #[test]
     fn disconnect_resets_and_propagates_error() {

@@ -106,6 +106,7 @@ internal class ApplicationIntegrationsModule {
                 rewrapMasterKeyUseCase = get(),
                 cryptoGenerator = get(),
                 cipherEncryptor = get(),
+                desktopAutoUnlock = getOrNull(),
                 yubiKeyUnlockAvailability = get(),
                 fido2UnlockAvailability = get(),
                 fido2UnlockService = get(),

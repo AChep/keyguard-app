@@ -30,8 +30,9 @@ Minimizes the window after you copy a value. Linux, macOS and Windows only.
 
 ### Close to system tray
 
-Closing the window keeps Keyguard running in the system tray, if the desktop
-has one. Linux, macOS and Windows only.
+Closing the window keeps Keyguard running in the system tray.
+On Linux, the tray must support StatusNotifierItem. Without one, closing the
+window quits Keyguard. Linux, macOS and Windows only.
 
 ## Links and screen
 

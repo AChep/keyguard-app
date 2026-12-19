@@ -11,7 +11,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -118,7 +117,6 @@ class ExportExecutionTest {
             cancelled += exportId
             progress.value = DownloadProgress.Complete(CancellationException().left())
         }
-        override fun getProgressFlowByExportId(exportId: String): Flow<Flow<DownloadProgress>?> =
-            flowOf(progress)
+        override fun getNotificationProgress(exportId: String): Flow<DownloadProgress> = progress
     }
 }

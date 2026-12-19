@@ -11,18 +11,27 @@ import com.artemchep.keyguard.common.model.CliAgentUsageHistoryResponseType
 import com.artemchep.keyguard.common.model.DCollection
 import com.artemchep.keyguard.common.model.DEquivalentDomains
 import com.artemchep.keyguard.common.model.DFolder
+import com.artemchep.keyguard.common.model.DGeneratorEmailRelay
 import com.artemchep.keyguard.common.model.DGlobalUrlBlock
 import com.artemchep.keyguard.common.model.DSecret
+import com.artemchep.keyguard.common.model.FileResource
 import com.artemchep.keyguard.common.model.MatchDetection
 import com.artemchep.keyguard.common.model.PasswordGeneratorConfig
 import com.artemchep.keyguard.common.model.UrlBlockScope
+import com.artemchep.keyguard.common.model.icon.EntryImage
 import com.artemchep.keyguard.common.service.agent.AGENT_APPROVAL_WINDOW_NEVER_ASK
+import com.artemchep.keyguard.common.service.logging.LogRepositoryBridge
+import com.artemchep.keyguard.common.service.text.TextService
+import com.artemchep.keyguard.common.service.tld.impl.TldServiceImpl
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenService
+import com.artemchep.keyguard.core.store.bitwarden.KeePassIcon
 import com.artemchep.keyguard.feature.browserextension.protocol.BrowserVaultState
 import com.artemchep.keyguard.test.createProfile
 import com.artemchep.keyguard.test.createSecret
+import com.artemchep.keyguard.util.io.toSource
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -30,10 +39,17 @@ import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import kotlin.time.TestTimeSource
+import kotlin.uuid.Uuid
+import kotlinx.collections.immutable.persistentMapOf
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeout
+import kotlinx.io.Source
+import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
@@ -42,6 +58,437 @@ import kotlinx.serialization.json.jsonPrimitive
 /** The requests of a paired extension that reach the vault, README section 5. */
 @Suppress("LargeClass", "TooManyFunctions")
 class BrowserVaultOperationsTest {
+    @Test
+    fun `icons are opt in and save preview requires one eligible login`() = browserTest { scope ->
+        val fixture = BrowserFixture(scope)
+        val png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGMQDJ35HwADeQH/CRbg0gAAAABJRU5ErkJggg=="
+        val login = fixture.login("a").copy(customIcon = KeePassIcon.World, iconImage = EntryImage(png))
+        fixture.ciphers.value = listOf(login)
+        val client = paired(fixture)
+        assertNull(client.call(suggest(10, PAGE)).items().single()["icon"])
+        val request = """{"id":11,"type":"suggest","url":"$PAGE","include_icons":true}"""
+        val icon = client.call(request).items().single().getValue("icon").jsonObject
+        assertEquals("World", icon.string("predefined"))
+        assertEquals(png, icon.string("png"))
+
+        fun preview(id: Int) = """{"id":$id,"type":"save_preview","url":"$PAGE","username":"alice"}"""
+        assertEquals(icon, client.call(preview(12))["icon"])
+        val search = """{"id":13,"type":"search","url":"$PAGE","query":"alice","include_icons":true}"""
+        val links = """{"id":14,"type":"list_links","query":"alice","include_icons":true}"""
+        for (call in listOf(search, links)) {
+            assertEquals(icon, client.call(call).items().single()["icon"])
+        }
+        fixture.login("b")
+        assertNull(client.call(preview(15))["icon"])
+        fixture.ciphers.value = listOf(login.copy(reprompt = true))
+        assertNull(client.call(preview(16))["icon"])
+        fixture.ciphers.value = listOf(login)
+        fixture.urlBlocks.value = listOf(urlBlock(UrlBlockScope.SAVE))
+        assertNull(client.call(preview(17))["icon"])
+        fixture.lock()
+        assertEquals("vault_locked", client.callSkippingEvents(preview(18)).string("error"))
+    }
+
+    @Test
+    fun `a listing cannot return icons from a retired vault`() = browserTest { scope ->
+        for (type in listOf("suggest", "search")) {
+            val fixture = BrowserFixture(scope)
+            fixture.ciphers.value = listOf(fixture.login("a").copy(customIcon = KeePassIcon.World))
+            val client = paired(fixture)
+            fixture.beforeCollectionsRead = fixture::retire
+            val request = """{"id":10,"type":"$type","url":"$PAGE","query":"alice","include_icons":true}"""
+            val response = client.callSkippingEvents(request)
+            assertEquals("vault_locked", response.string("error"), type)
+            assertNull(response["items"])
+        }
+    }
+
+    @Test
+    fun `only valid portable icons are offered and the predefined choice survives invalid previews`() {
+        val login = createSecret("a").copy(customIcon = KeePassIcon.Key)
+        val reference = EntryImage.fromKeePass("account", Uuid.random())
+        for (image in listOf(reference, EntryImage(""), EntryImage("YQ=="), EntryImage("A".repeat(3000)))) {
+            val item = login.copy(iconImage = image)
+            assertNull(item.browserIcon(true))
+            val custom = item.copy(customIcon = KeePassIcon.World)
+            assertNull(custom.browserIcon(false))
+            val icon = checkNotNull(custom.browserIcon(true))
+            assertEquals("World", icon.predefined)
+            assertNull(icon.png)
+        }
+    }
+
+    @Test
+    fun `save preview requires an editable URI match and a username`() = browserTest { scope ->
+        val fixture = BrowserFixture(scope)
+        val login = fixture.login("a").copy(name = "Example", customIcon = KeePassIcon.World)
+        fixture.ciphers.value = listOf(login)
+        val client = paired(fixture)
+        fun preview(id: Int, url: String = PAGE, username: String = "alice") =
+            """{"id":$id,"type":"save_preview","url":"$url","username":"$username"}"""
+        assertEquals("invalid_request", client.call(preview(10, url = "invalid")).string("error"))
+        assertNull(client.call(preview(11, username = ""))["icon"])
+        fixture.canWrite.value = false
+        assertNull(client.call(preview(12))["icon"])
+        fixture.canWrite.value = true
+        fixture.ciphers.value = listOf(login.copy(uris = emptyList()))
+        assertNull(client.call(preview(13))["icon"])
+    }
+
+    private val activeCard = DSecret.Card(number = "4242424242424242", expMonth = "12", expYear = "2099")
+
+    @Test
+    fun `card expiry is inclusive and requires a valid month and year`() {
+        val today = LocalDate(2026, 12, 31)
+        fun eligible(month: String?, year: String?) =
+            activeCard.copy(expMonth = month, expYear = year).isActiveForAutofill(today)
+
+        assertTrue(eligible("12", "2026"))
+        assertTrue(eligible(" 12 ", " 26 "))
+        assertTrue(eligible("1", "27"))
+        assertFalse(eligible("11", "26"))
+        assertFalse(activeCard.copy(expYear = "2026").isActiveForAutofill(LocalDate(2027, 1, 1)))
+        for (month in listOf(null, "", "00", "13", "001", "+1", "Jan")) {
+            assertFalse(eligible(month, "2027"))
+        }
+        for (year in listOf(null, "", "7", "027", "+027", "20270", "20xx")) {
+            assertFalse(eligible("01", year))
+        }
+    }
+
+    @Test
+    fun `a card with a start date is eligible from the first day of that month`() {
+        val card = activeCard.copy(fromMonth = "02", fromYear = "27")
+        assertFalse(card.isActiveForAutofill(LocalDate(2027, 1, 31)))
+        assertTrue(card.isActiveForAutofill(LocalDate(2027, 2, 1)))
+        assertFalse(card.copy(fromYear = null).isActiveForAutofill(LocalDate(2027, 2, 1)))
+    }
+
+    @Test
+    fun `only active cards are paged and a stale selection cannot fill an expired card`() = browserTest { scope ->
+        val fixture = BrowserFixture(scope)
+        val item = fixture.login("a").copy(
+            type = DSecret.Type.Card,
+            login = null,
+            card = activeCard,
+            customIcon = KeePassIcon.Money,
+        )
+        val expired = activeCard.copy(expYear = "2000")
+        fixture.ciphers.value = listOf(
+            item.copy(id = "expired", name = "Expired", favorite = true, card = expired),
+            item.copy(id = "future", card = activeCard.copy(fromMonth = "01", fromYear = "2099")),
+            item.copy(id = "incomplete", card = activeCard.copy(expMonth = null)),
+            item,
+        )
+        val client = paired(fixture)
+        val page = """"origin":"https://shop.example","targets":{"number":"https://shop.example"}"""
+        val cards = """{"id":10,"type":"suggest_cards",$page,"include_icons":true}"""
+        val inline = client.call(cards).items().single()
+        assertEquals("Money", inline.getValue("icon").jsonObject.string("predefined"))
+        assertNull(inline["details"])
+        val popup = client.call("""{"id":11,"type":"suggest_cards",$page,"include_details":true}""").items()
+        assertEquals(item.name, popup.single().getValue("details").jsonObject.string("title"))
+        assertTrue(client.call("""{"id":12,"type":"suggest_cards",$page,"offset":1}""").items().isEmpty())
+        fixture.ciphers.value = listOf(item.copy(card = expired))
+        val handle = checkNotNull(inline.string("handle"))
+        val fill = """{"id":13,"type":"fill_card",$page,"handle":"$handle"}"""
+        assertEquals("not_allowed", client.call(fill).string("error"))
+    }
+
+    @Test
+    fun `cards bind masked suggestions to their destinations and always ask before release`() = browserTest { scope ->
+        val fixture = BrowserFixture(scope, approvalWindow = AGENT_APPROVAL_WINDOW_NEVER_ASK)
+        val item = fixture.login("a").copy(
+            type = DSecret.Type.Card,
+            login = null,
+            card = activeCard.copy(number = "4242 4242 4242 4242", code = "012", cardholderName = "Test"),
+        )
+        fixture.ciphers.value = listOf(item)
+        val client = paired(fixture)
+        val targets = """{"number":"https://pay.example","code":"https://pay.example"}"""
+        val page = """"origin":"https://shop.example","targets":$targets"""
+        val list = """{"id":10,"type":"suggest_cards",$page}"""
+        assertEquals("not_allowed", client.call(list.replace("https:", "http:")).string("error"))
+        val suggestion = client.call(list).items().single()
+        assertEquals("4242", suggestion.string("last4"))
+        assertTrue(suggestion.keys.all { it in setOf("last4", "brand", "handle") })
+        val handle = checkNotNull(suggestion.string("handle"))
+        val request = """{"id":11,"type":"fill_card","handle":"$handle",$page}"""
+        assertEquals("not_allowed", client.call(request.replace("pay.", "other.")).string("error"))
+        assertEquals("invalid_request", client.call(fill(12, handle, PAGE)).string("error"))
+        client.send(request)
+        val prompt = fixture.service.approvals.first { it.isNotEmpty() }.single()
+        val operation = assertIs<BrowserOperation.FillCard>(prompt.operation)
+        assertEquals("https://pay.example", operation.targets.code)
+        assertEquals(Duration.ZERO, operation.release.approvalWindow)
+        assertTrue(operation.release.matched)
+        fixture.service.respondToApproval(prompt.id, approved = true)
+        val response = checkNotNull(client.receive())
+        assertEquals("4242424242424242", response.string("number"))
+        assertEquals("012", response.string("code"))
+        assertNull(response["name"])
+        client.send(request)
+        val next = fixture.service.approvals.first { it.isNotEmpty() }.single()
+        fixture.ciphers.value = emptyList()
+        fixture.service.respondToApproval(next.id, approved = true)
+        assertEquals("not_allowed", client.receive()?.string("error"))
+    }
+
+    @Test
+    fun `a card is not filled once the vault locks while the user is asked`() = browserTest { scope ->
+        val fixture = BrowserFixture(scope)
+        fixture.ciphers.value = listOf(
+            fixture.login("a").copy(type = DSecret.Type.Card, login = null, card = activeCard),
+        )
+        val client = paired(fixture)
+        val page = """"origin":"https://shop.example","targets":{"number":"https://shop.example"}"""
+        val handle = client.call("""{"id":10,"type":"suggest_cards",$page}""").items().single().string("handle")
+        client.send("""{"id":11,"type":"fill_card",$page,"handle":"$handle"}""")
+        val prompt = fixture.service.approvals.first { it.isNotEmpty() }.single()
+        // The session ends in place, so the prompt isn't denied first: the check after it refuses.
+        fixture.retire()
+        fixture.service.respondToApproval(prompt.id, approved = true)
+        assertEquals("vault_locked", client.receiveResponse(11).string("error"))
+    }
+
+    @Test
+    fun `only the popup requests card item labels and no payment values accompany them`() = browserTest { scope ->
+        val fixture = BrowserFixture(scope)
+        fixture.folders.value = listOf(folder("f", "Banking"), folder("f", "Other", "other"))
+        val card = fixture.login("a", name = "Travel").copy(
+            type = DSecret.Type.Card,
+            login = null,
+            folderId = "f",
+            revisionDate = Instant.parse("2026-01-02T03:04:05Z"),
+            card = activeCard.copy(cardholderName = "Test", code = "123"),
+        )
+        fixture.ciphers.value = listOf(card, card.copy(id = "b", name = "Work card", favorite = true))
+        val client = paired(fixture)
+        val page = """"origin":"https://shop.example","targets":{"number":"https://shop.example"}"""
+        val inline = client.call("""{"id":10,"type":"suggest_cards",$page}""").items()
+        assertTrue(inline.all { "details" !in it })
+        val popup = client.call("""{"id":11,"type":"suggest_cards",$page,"include_details":true}""").items()
+        assertEquals("Work card", popup.first().getValue("details").jsonObject.string("title"))
+        val item = popup.last()
+        assertTrue(item.keys.all { it in setOf("handle", "last4", "brand", "details") })
+        val details = item.getValue("details").jsonObject
+        assertEquals(setOf("title", "account", "folder", "revision_date"), details.keys)
+        assertEquals("Travel", details.string("title"))
+        assertEquals("Work", details.string("account"))
+        assertEquals("Banking", details.string("folder"))
+        assertEquals("2026-01-02T03:04:05Z", details.string("revision_date"))
+    }
+
+    @Test
+    fun `payment card approval checks identity and blocked providers even in private windows`() = browserTest { scope ->
+        val fixture = BrowserFixture(scope)
+        val item = fixture.login("a", reprompt = true).copy(
+            type = DSecret.Type.Card,
+            login = null,
+            card = activeCard.copy(code = "123"),
+        )
+        fixture.ciphers.value = listOf(item, item.copy(id = "b", archivedDate = Instant.fromEpochSeconds(1)))
+        val client = paired(fixture)
+        val targets = """{"number":"https://pay.example"}"""
+        val page = """"origin":"https://shop.example","targets":$targets,"private_window":true"""
+        val list = """{"id":10,"type":"suggest_cards",$page}"""
+        val handle = client.call(list).items().single().string("handle")
+        val request = """{"id":11,"type":"fill_card","handle":"$handle",$page}"""
+        client.send(request)
+        val denied = fixture.service.approvals.first { it.isNotEmpty() }.single()
+        assertTrue(denied.requiresIdentity)
+        fixture.service.respondToApproval(denied.id, approved = true)
+        assertEquals("user_denied", client.receive()?.string("error"))
+        client.send(request)
+        val prompt = fixture.service.approvals.first { it.isNotEmpty() }.single()
+        fixture.urlBlocks.value = listOf(
+            DGlobalUrlBlock(
+                name = "Provider",
+                description = "",
+                uri = "https://pay.example",
+                mode = MatchDetection.Host,
+                createdDate = Instant.fromEpochSeconds(0),
+                enabled = true,
+                exposed = false,
+            ),
+        )
+        assertTrue(fixture.service.confirmIdentity(prompt.id) { true })
+        fixture.service.respondToApproval(prompt.id, approved = true)
+        assertEquals("not_allowed", client.receive()?.string("error"))
+        assertEquals("not_allowed", client.call(list).string("error"))
+        assertTrue(fixture.recorded().none { it.request == CliAgentUsageHistoryRequestType.BROWSER_FILL_CARD })
+    }
+
+    private fun paymentDomains() = TldServiceImpl(
+        textService = object : TextService {
+            override suspend fun readFromResources(fileResource: FileResource): Source {
+                require(fileResource == FileResource.publicSuffixList)
+                return "uk\nco.uk".toSource()
+            }
+
+            override fun readFromFile(uri: String): Source = error("Not used in this test.")
+        },
+        logRepository = LogRepositoryBridge(emptyList()),
+    )
+
+    @Test
+    fun `hosted cards bind merchant expiry and provider subdomains to one approval`() = browserTest { scope ->
+        val fixture = BrowserFixture(scope, tldService = paymentDomains())
+        fixture.ciphers.value = listOf(
+            fixture.login("a").copy(
+                type = DSecret.Type.Card,
+                login = null,
+                card = activeCard.copy(code = "012"),
+            ),
+        )
+        val client = paired(fixture)
+        val shop = "https://shop.example"
+        val number = "https://pan.provider.co.uk"
+        val code = "https://cvv.provider.co.uk"
+        val targets = """{"number":"$number","code":"$code","month":"$shop","year":"$shop"}"""
+        val page = """"origin":"$shop","targets":$targets"""
+        val list = """{"id":10,"type":"suggest_cards",$page}"""
+        for (other in listOf(shop, "https://other.co.uk", "$code:8443", "http://cvv.provider.co.uk")) {
+            assertEquals("not_allowed", client.call(list.replace(code, other)).string("error"))
+        }
+        val mixed = list.replace(""""year":"$shop""", """"year":"$number""")
+        assertEquals("not_allowed", client.call(mixed).string("error"))
+        val handle = client.call(list).items().single().string("handle")
+        val request = """{"id":11,"type":"fill_card","handle":"$handle",$page}"""
+        assertEquals("not_allowed", client.call(request.replace(code, number)).string("error"))
+        client.send(request)
+        val prompt = fixture.service.approvals.first { it.isNotEmpty() }.single()
+        val recipients = assertIs<BrowserOperation.FillCard>(prompt.operation).targets
+        assertEquals(code, recipients.code)
+        assertEquals(shop, recipients.month)
+        assertEquals(number, recipients.number)
+        fixture.service.respondToApproval(prompt.id, approved = true)
+        assertEquals("012", client.receive()?.string("code"))
+        client.send(request)
+        val next = fixture.service.approvals.first { it.isNotEmpty() }.single()
+        fixture.urlBlocks.value = listOf(
+            DGlobalUrlBlock(
+                name = "CVV host",
+                description = "",
+                uri = code,
+                mode = MatchDetection.Host,
+                createdDate = Instant.fromEpochSeconds(0),
+                enabled = true,
+                exposed = false,
+            ),
+        )
+        fixture.service.respondToApproval(next.id, approved = true)
+        assertEquals("not_allowed", client.receive()?.string("error"))
+        assertEquals("not_allowed", client.call(list).string("error"))
+    }
+
+    @Test
+    fun `vault favorites come first in normal and private windows and still require approval`() = browserTest { scope ->
+        val fixture = BrowserFixture(scope)
+        val card = fixture.login("a").copy(
+            type = DSecret.Type.Card,
+            login = null,
+            card = activeCard.copy(brand = "Visa"),
+        )
+        fixture.ciphers.value = listOf(
+            card.copy(id = "b", favorite = false, card = activeCard.copy(number = "5555555555554444")),
+            card.copy(favorite = true),
+        )
+        val client = paired(fixture)
+        val origin = "https://shop.example"
+        val page = """"origin":"$origin","targets":{"number":"$origin","brand":"$origin"}"""
+        val list = """{"id":10,"type":"suggest_cards",$page}"""
+        val items = client.call(list).items()
+        val expected = listOf("4242", "4444")
+        assertEquals(expected, items.map { it.string("last4") })
+        val privateItems = client.call("""{"id":11,"type":"suggest_cards",$page,"private_window":true}""").items()
+        assertEquals(expected, privateItems.map { it.string("last4") })
+        val handle = checkNotNull(items.first().string("handle"))
+        client.send("""{"id":12,"type":"fill_card",$page,"handle":"$handle"}""")
+        val prompt = fixture.service.approvals.first { it.isNotEmpty() }.single()
+        assertEquals(origin, assertIs<BrowserOperation.FillCard>(prompt.operation).targets.brand)
+        fixture.service.respondToApproval(prompt.id, approved = true)
+        assertEquals("Visa", client.receive()?.string("brand"))
+    }
+
+    private val provider = DGeneratorEmailRelay(
+        id = "123",
+        name = "Personal",
+        type = "test",
+        data = persistentMapOf("apiKey" to "example-key"),
+        createdDate = Instant.fromEpochSeconds(1),
+    )
+
+    private val listAliasProviders = """{"id":10,"type":"list_email_alias_providers","url":"$PAGE"}"""
+
+    private fun createAlias(handle: String, url: String = PAGE, privateWindow: Boolean = false) =
+        """{"id":11,"type":"create_email_alias","handle":"$handle","url":"$url","private_window":$privateWindow}"""
+
+    private suspend fun BrowserClient.provider(): JsonObject =
+        (callSkippingEvents(listAliasProviders).getValue("providers") as JsonArray).single().jsonObject
+
+    @Test
+    fun `aliases omit the site and record only normal windows`() = browserTest { scope ->
+        val fixture = BrowserFixture(scope)
+        fixture.aliasProviders.value = listOf(provider, provider.copy(id = "2", type = "missing"))
+        fixture.urlBlocks.value = listOf(urlBlock(UrlBlockScope.SAVE))
+        val client = paired(fixture)
+        val entry = client.provider()
+        assertEquals(setOf("handle", "name", "service"), entry.keys)
+        assertEquals("Personal", entry.string("name"))
+        assertEquals("Test Provider", entry.string("service"))
+        assertTrue(fixture.generated.isEmpty())
+        val handle = checkNotNull(entry.string("handle"))
+        assertEquals("alias@example.net", client.call(createAlias(handle, privateWindow = true)).string("alias"))
+        assertTrue(fixture.generatorHistory.isEmpty())
+        val (context, config) = fixture.generated.single()
+        assertNull(context.host)
+        assertEquals(provider, assertIs<PasswordGeneratorConfig.EmailRelay>(config).config)
+        assertEquals("alias@example.net", client.call(createAlias(handle)).string("alias"))
+        val history = fixture.generatorHistory.single()
+        assertTrue(history.isEmailRelay && history.isUsername && !history.isPassword)
+        assertEquals("alias@example.net", history.value.message())
+        fixture.awaitRecorded(CliAgentUsageHistoryRequestType.BROWSER_CREATE_EMAIL_ALIAS).single()
+    }
+
+    @Test
+    fun `provider handles respect edits locks origins and blocks`() = browserTest { scope ->
+        val fixture = BrowserFixture(scope)
+        fixture.aliasProviders.value = listOf(provider)
+        val client = paired(fixture)
+        val handle = checkNotNull(client.provider().string("handle"))
+        assertEquals("invalid_request", client.call(createAlias(handle, "https://sub.example.com")).string("error"))
+        fixture.urlBlocks.value = listOf(urlBlock(UrlBlockScope.ALL))
+        assertEquals("not_allowed", client.call(listAliasProviders).string("error"))
+        assertEquals("not_allowed", client.call(createAlias(handle)).string("error"))
+        fixture.urlBlocks.value = emptyList()
+        fixture.aliasProviders.value = listOf(provider.copy(data = persistentMapOf("apiKey" to "other")))
+        assertEquals("invalid_request", client.call(createAlias(handle)).string("error"))
+        fixture.aliasProviders.value = listOf(provider)
+        fixture.lock()
+        assertEquals("vault_locked", client.callSkippingEvents(createAlias(handle)).string("error"))
+        fixture.unlock()
+        assertEquals("invalid_request", client.callSkippingEvents(createAlias(handle)).string("error"))
+        assertTrue(fixture.generated.isEmpty())
+    }
+
+    @Test
+    fun `provider failures are opaque and a lock during creation withholds the address`() = browserTest { scope ->
+        val fixture = BrowserFixture(scope)
+        fixture.aliasProviders.value = listOf(provider)
+        val client = paired(fixture)
+        val handle = checkNotNull(client.provider().string("handle"))
+        fixture.createAlias = { error("private provider details") }
+        val failure = client.call(createAlias(handle))
+        assertEquals("not_allowed", failure.string("error"))
+        assertEquals(setOf("id", "ok", "error"), failure.keys)
+        fixture.createAlias = {
+            fixture.lock()
+            "withheld@example.net"
+        }
+        assertEquals("vault_locked", client.callSkippingEvents(createAlias(handle)).string("error"))
+    }
+
     @Test
     fun `suggest lists the logins of the page's site with their handles`() = browserTest { scope ->
         val fixture = BrowserFixture(scope)
@@ -218,7 +665,7 @@ class BrowserVaultOperationsTest {
         assertTrue(fixture.urlBlocks.value.isEmpty())
 
         val other = fixture.connect()
-        other.call("""{"id":1,"type":"hello","protocol":1,"capabilities":[]}""")
+        other.call("""{"id":1,"type":"hello","protocol":2,"capabilities":[]}""")
         assertEquals("not_supported", other.call(neverSave(2, PAGE)).string("error"))
     }
 
@@ -400,7 +847,7 @@ class BrowserVaultOperationsTest {
     fun `suggest leaves out a URI past the length cap, and counts it`() = browserTest { scope ->
         val fixture = BrowserFixture(scope)
         val login = fixture.login("a")
-        val long = "data:text/plain," + "a".repeat(BrowserVaultOperations.MAX_SUGGESTION_URI_LENGTH)
+        val long = "data:text/plain," + "a".repeat(BrowserVaultOperations.MAX_ITEM_URI_LENGTH)
         val uris = listOf("https://example.com", long, "https://site.org")
         fixture.ciphers.value = listOf(login.copy(uris = uris.map { DSecret.Uri(uri = it) }))
         val client = paired(fixture)
@@ -534,6 +981,54 @@ class BrowserVaultOperationsTest {
         // A fill still releases the password.
         val handle = checkNotNull(items.getValue("Hidden").string("handle"))
         assertEquals("secret-a", client.call(fill(12, handle, PAGE)).string("password"))
+    }
+
+    @Test
+    fun `popup links are page independent and omit credentials patterns and hidden items`() = browserTest { scope ->
+        val fixture = BrowserFixture(scope)
+        val plain = fixture.login("plain", name = "Personal")
+        val favorite = fixture.login("fav", name = "Work")
+        val pattern = DSecret.Uri(uri = "https://example.com/.*", match = DSecret.Uri.MatchType.RegularExpression)
+        val site = DSecret.Uri(uri = "https://example.com/projects")
+        fixture.ciphers.value = listOf(
+            plain,
+            favorite.copy(
+                favorite = true,
+                uris = listOf(pattern, DSecret.Uri(uri = "androidapp://test"), site, site),
+            ),
+            favorite.copy(id = "other", favorite = true, name = "Another"),
+            favorite.copy(id = "app", favorite = true, uris = listOf(pattern)),
+            favorite.copy(id = "private", favorite = true, uris = listOf(DSecret.Uri(uri = "https://u:p@example.org"))),
+            favorite.copy(id = "archive", favorite = true, archivedDate = Instant.fromEpochSeconds(1)),
+        )
+        val client = paired(fixture)
+        val favorites = """{"id":10,"type":"list_links"}"""
+        val items = client.call(favorites).items()
+        assertEquals(listOf("Another", "Work"), items.names())
+        assertEquals(setOf("name", "uris"), items.last().keys)
+        assertEquals("""["https://example.com/projects"]""", items.last()["uris"].toString())
+        assertEquals(listOf("Work"), client.call("""{"id":11,"type":"list_links","offset":1}""").items().names())
+        assertEquals(listOf("Personal"), client.call("""{"id":12,"type":"list_links","query":"per"}""").items().names())
+        assertEquals("invalid_request", client.call("""{"id":13,"type":"list_links","offset":-1}""").string("error"))
+        fixture.lock()
+        assertEquals("vault_locked", client.callSkippingEvents(favorites).string("error"))
+    }
+
+    @Test
+    fun `link pages include favorites beyond the page search cap`() = browserTest { scope ->
+        val fixture = BrowserFixture(scope)
+        val item = fixture.login("base", name = "Base")
+        fixture.ciphers.value = List(51) { i ->
+            item.copy(id = i.toString(), name = "Favorite $i", favorite = true)
+        }
+        val client = paired(fixture)
+        val first = client.call("""{"id":10,"type":"list_links"}""")
+        assertEquals(50, first.items().size)
+        assertEquals(true, first.bool("truncated"))
+        val last = client.call("""{"id":11,"type":"list_links","offset":50}""")
+        assertEquals(false, last.bool("truncated"))
+        assertEquals(1, last.items().size)
+        assertEquals(51, (first.items() + last.items()).names().toSet().size)
     }
 
     @Test
@@ -921,6 +1416,168 @@ class BrowserVaultOperationsTest {
     }
 
     @Test
+    fun `a totp step uses an existing grant without asking or granting access`() = browserTest { scope ->
+        val fixture = BrowserFixture(scope)
+        fixture.login("a", totp = TOTP)
+        val client = paired(fixture)
+        val handle = client.handle(10, PAGE)
+        assertEquals("not_allowed", client.call(totpStep(11, handle)).string("error"))
+        approve(fixture, client, fill(12, handle, PAGE))
+        assertEquals("123456", client.call(totpStep(13, handle)).string("code"))
+        assertEquals("not_allowed", client.call(totpStep(14, handle, topOrigin = SHOP_ORIGIN)).string("error"))
+    }
+
+    @Test
+    fun `a totp step requires a matched top-level HTTPS page even with never ask`() = browserTest { scope ->
+        val fixture = BrowserFixture(scope, approvalWindow = AGENT_APPROVAL_WINDOW_NEVER_ASK)
+        val login = fixture.login("a", uri = HTTP_PAGE, totp = TOTP)
+        val client = paired(fixture)
+        val http = client.handle(10, HTTP_PAGE)
+        assertEquals("123456", client.call(totp(11, http, HTTP_PAGE)).string("code"))
+        assertEquals("not_allowed", client.call(totpStep(12, http, HTTP_PAGE)).string("error"))
+
+        fixture.ciphers.value = listOf(login.copy(uris = listOf(DSecret.Uri(uri = PAGE))))
+        val handle = client.handle(13, PAGE)
+        val framed = totpStep(14, handle, topOrigin = "https://www.example.com")
+        assertEquals("not_allowed", client.call(framed).string("error"))
+        fixture.ciphers.value = listOf(login.copy(uris = emptyList()))
+        assertEquals("not_allowed", client.call(totpStep(15, handle)).string("error"))
+        assertTrue(fixture.service.approvals.value.isEmpty())
+    }
+
+    @Test
+    fun `a totp step checks the item again after waiting for rollover`() = browserTest { scope ->
+        val fixture = BrowserFixture(scope, approvalWindow = AGENT_APPROVAL_WINDOW_NEVER_ASK)
+        val login = fixture.login("a", totp = TOTP)
+        val client = paired(fixture)
+        val handle = client.handle(10, PAGE)
+        fixture.totpAt = {
+            fixture.ciphers.value = listOf(login.copy(reprompt = true))
+            "123456" to 25.milliseconds
+        }
+        assertEquals("not_allowed", client.call(totpStep(11, handle)).string("error"))
+        assertTrue(fixture.autofillHistory.isEmpty())
+    }
+
+    @Test
+    fun `a cancelled totp step stops waiting for rollover without recording a use`() = browserTest { scope ->
+        val fixture = BrowserFixture(scope, approvalWindow = AGENT_APPROVAL_WINDOW_NEVER_ASK)
+        fixture.login("a", totp = TOTP)
+        val client = paired(fixture)
+        val handle = client.handle(10, PAGE)
+        val generated = CompletableDeferred<Unit>()
+        fixture.totpAt = {
+            generated.complete(Unit)
+            "123456" to 3.seconds
+        }
+        client.send(totpStep(11, handle))
+        withTimeout(TIMEOUT) { generated.await() }
+        client.send("""{"id":12,"type":"cancel","target":11}""")
+        assertEquals("cancelled", client.receiveResponse(11).string("error"))
+        assertTrue(fixture.autofillHistory.isEmpty())
+        val log = fixture.awaitRecorded(CliAgentUsageHistoryRequestType.BROWSER_TOTP).single()
+        assertEquals(CliAgentUsageHistoryResponseType.CANCELLED, log.response)
+    }
+
+    @Test
+    fun `a totp step rechecks a grant that expired during rollover`() = browserTest { scope ->
+        val time = TestTimeSource()
+        val fixture = BrowserFixture(scope, timeSource = time, approvalWindow = 10.seconds)
+        fixture.login("a", totp = TOTP)
+        val client = paired(fixture)
+        val handle = client.handle(10, PAGE)
+        approve(fixture, client, fill(11, handle, PAGE))
+        fixture.totpAt = {
+            time += 11.seconds
+            "123456" to 25.milliseconds
+        }
+        assertEquals("not_allowed", client.call(totpStep(12, handle)).string("error"))
+    }
+
+    @Test
+    fun `a lock during rollover stops the totp step`() = browserTest { scope ->
+        val fixture = BrowserFixture(scope, approvalWindow = AGENT_APPROVAL_WINDOW_NEVER_ASK)
+        fixture.login("a", totp = TOTP)
+        val client = paired(fixture)
+        val handle = client.handle(10, PAGE)
+        fixture.totpAt = {
+            fixture.lock()
+            "123456" to 25.milliseconds
+        }
+        assertEquals("vault_locked", client.callSkippingEvents(totpStep(11, handle)).string("error"))
+        assertTrue(fixture.autofillHistory.isEmpty())
+    }
+
+    @Test
+    fun `a totp step refuses a final code outside its usable window`() = browserTest { scope ->
+        val fixture = BrowserFixture(scope, approvalWindow = AGENT_APPROVAL_WINDOW_NEVER_ASK)
+        fixture.login("a", totp = TOTP)
+        val client = paired(fixture)
+        val handle = client.handle(10, PAGE)
+        listOf(1.seconds, 30.seconds + 250.milliseconds).forEachIndexed { index, remaining ->
+            var first = true
+            fixture.totpAt = {
+                val lifetime = if (first) 20.seconds else remaining
+                first = false
+                "123456" to lifetime
+            }
+            assertEquals("not_allowed", client.call(totpStep(11 + index, handle)).string("error"))
+        }
+        assertTrue(fixture.autofillHistory.isEmpty())
+    }
+
+    @Test
+    fun `a totp step waits for the start of a code rounded into the next period`() = browserTest { scope ->
+        val fixture = BrowserFixture(scope, approvalWindow = AGENT_APPROVAL_WINDOW_NEVER_ASK)
+        fixture.login("a", totp = TOTP)
+        val client = paired(fixture)
+        val handle = client.handle(10, PAGE)
+        var start: Instant? = null
+        fixture.totpAt = { now ->
+            val boundary = start ?: (now + 250.milliseconds).also { start = it }
+            "654321" to (boundary + 30.seconds - now)
+        }
+        assertEquals("654321", client.call(totpStep(11, handle)).string("code"))
+        assertTrue(Clock.System.now() >= checkNotNull(start))
+    }
+
+    @Test
+    fun `a private totp step waits for the new code and leaves no history`() = browserTest { scope ->
+        val fixture = BrowserFixture(scope, approvalWindow = AGENT_APPROVAL_WINDOW_NEVER_ASK)
+        fixture.login("a", totp = TOTP)
+        val client = paired(fixture)
+        val handle = client.handle(10, PAGE)
+        var expiration: Instant? = null
+        fixture.totpAt = { now ->
+            val end = expiration ?: (now + 100.milliseconds).also { expiration = it }
+            if (now < end) "123456" to (end - now) else "654321" to 30.seconds
+        }
+        val request = """{"id":11,"type":"totp_step","handle":"$handle","url":"$PAGE","private_window":true}"""
+        assertEquals("654321", client.call(request).string("code"))
+        assertTrue(fixture.autofillHistory.isEmpty())
+        assertTrue(fixture.recorded().none { it.request == CliAgentUsageHistoryRequestType.BROWSER_TOTP })
+    }
+
+    @Test
+    fun `a totp step respects never ask, re-prompt and ask every time`() = browserTest { scope ->
+        val fixture = BrowserFixture(scope, approvalWindow = AGENT_APPROVAL_WINDOW_NEVER_ASK)
+        val login = fixture.login("a", totp = TOTP)
+        val client = paired(fixture)
+        val handle = client.handle(10, PAGE)
+        assertEquals("123456", client.call(totpStep(11, handle)).string("code"))
+        fixture.ciphers.value = listOf(login.copy(reprompt = true))
+        assertEquals("not_allowed", client.call(totpStep(12, handle)).string("error"))
+
+        val always = BrowserFixture(scope, approvalWindow = Duration.ZERO)
+        always.login("a", totp = TOTP)
+        val other = paired(always)
+        val item = other.handle(10, PAGE)
+        approve(always, other, fill(11, item, PAGE))
+        assertEquals("not_allowed", other.call(totpStep(12, item)).string("error"))
+        assertEquals("123456", approve(always, other, totp(13, item)).string("code"))
+    }
+
+    @Test
     fun `totp releases the current code of a time-based token`() = browserTest { scope ->
         val fixture = BrowserFixture(scope)
         fixture.login("a", totp = TOTP)
@@ -943,6 +1600,73 @@ class BrowserVaultOperationsTest {
             val handle = checkNotNull(items.getValue(name).string("handle"))
             assertEquals("invalid_request", client.call(totp(id, handle)).string("error"))
         }
+    }
+
+    @Test
+    fun `a fill that asks for the totp releases the current code too, once the user approves`() = browserTest { scope ->
+        val fixture = BrowserFixture(scope)
+        fixture.login("a", totp = TOTP)
+        val client = paired(fixture)
+        val handle = client.handle(10, PAGE)
+
+        val response = approve(fixture, client, fill(11, handle, PAGE, totp = true))
+        assertEquals(setOf("id", "ok", "username", "password", "totp"), response.keys)
+        assertEquals("secret-a", response.string("password"))
+        assertEquals("123456", response.string("totp"))
+    }
+
+    @Test
+    fun `a fill that asks for the totp releases no code while auto-copy is off`() = browserTest { scope ->
+        val fixture = BrowserFixture(scope, approvalWindow = AGENT_APPROVAL_WINDOW_NEVER_ASK)
+        fixture.copyTotp.value = false
+        fixture.login("a", totp = TOTP)
+        val client = paired(fixture)
+        val handle = client.handle(10, PAGE)
+
+        assertEquals(setOf("id", "ok", "username", "password"), client.call(fill(11, handle, PAGE, totp = true)).keys)
+        // The user's own "Fill one-time password" still gets the code.
+        assertEquals("123456", client.call(totp(12, handle)).string("code"))
+    }
+
+    @Test
+    fun `a fill that doesn't ask for the totp releases no code`() = browserTest { scope ->
+        val fixture = BrowserFixture(scope, approvalWindow = AGENT_APPROVAL_WINDOW_NEVER_ASK)
+        fixture.login("a", totp = TOTP)
+        val client = paired(fixture)
+        val handle = client.handle(10, PAGE)
+
+        assertEquals(setOf("id", "ok", "username", "password"), client.call(fill(11, handle, PAGE)).keys)
+    }
+
+    @Test
+    fun `a fill that asks for the totp of an item without a TOTP still fills`() = browserTest { scope ->
+        val fixture = BrowserFixture(scope, approvalWindow = AGENT_APPROVAL_WINDOW_NEVER_ASK)
+        fixture.login("b", username = "bob")
+        fixture.login("c", username = "carol", totp = HOTP)
+        val client = paired(fixture)
+        val items = client.call(suggest(10, PAGE)).items().associateBy { it.string("name") }
+
+        // Without a TOTP, or with a counter-based one.
+        for ((id, name) in listOf(11 to "Login b", 12 to "Login c")) {
+            val handle = checkNotNull(items.getValue(name).string("handle"))
+            val response = client.call(fill(id, handle, PAGE, totp = true))
+            assertEquals(setOf("id", "ok", "username", "password"), response.keys, name)
+        }
+    }
+
+    @Test
+    fun `a fill that asks for the totp still fills when the code can't be generated`() = browserTest { scope ->
+        val fixture = BrowserFixture(scope, approvalWindow = AGENT_APPROVAL_WINDOW_NEVER_ASK)
+        fixture.totpCodeFails = true
+        fixture.login("a", totp = TOTP)
+        val client = paired(fixture)
+        val handle = client.handle(10, PAGE)
+
+        val response = client.call(fill(11, handle, PAGE, totp = true))
+        assertEquals(setOf("id", "ok", "username", "password"), response.keys)
+        assertEquals("secret-a", response.string("password"))
+        // The `totp` request has no code to answer with.
+        assertEquals("invalid_request", client.call(totp(12, handle)).string("error"))
     }
 
     @Test
@@ -1052,7 +1776,7 @@ class BrowserVaultOperationsTest {
     fun `save needs the capability`() = browserTest { scope ->
         val fixture = BrowserFixture(scope)
         val client = fixture.connect()
-        client.call("""{"id":1,"type":"hello","protocol":1,"capabilities":[]}""")
+        client.call("""{"id":1,"type":"hello","protocol":2,"capabilities":[]}""")
         assertEquals("not_supported", client.call(save(2, PAGE, "bob")).string("error"))
     }
 
@@ -1163,13 +1887,19 @@ private fun suggestNoKinds(id: Int, url: String) = """{"id":$id,"type":"suggest"
 private fun suggestPasskeys(id: Int) =
     """{"id":$id,"type":"suggest","url":"$PAGE","kinds":["login","passkey"],"rp_id":"example.com"}"""
 
-private fun fill(id: Int, handle: String, url: String, topOrigin: String? = null) =
-    """{"id":$id,"type":"fill","handle":"$handle","url":"$url"${topOriginField(topOrigin)}}"""
+/** A `fill` of [url]; with [totp], it asks for the item's one-time password too. */
+private fun fill(id: Int, handle: String, url: String, topOrigin: String? = null, totp: Boolean = false) =
+    """{"id":$id,"type":"fill","handle":"$handle","url":"$url"${topOriginField(topOrigin)}${totpField(totp)}}"""
+
+private fun totpStep(id: Int, handle: String, url: String = PAGE, topOrigin: String? = null) =
+    """{"id":$id,"type":"totp_step","handle":"$handle","url":"$url"${topOriginField(topOrigin)}}"""
 
 private fun totp(id: Int, handle: String, url: String = PAGE, topOrigin: String? = null) =
     """{"id":$id,"type":"totp","handle":"$handle","url":"$url"${topOriginField(topOrigin)}}"""
 
 private fun topOriginField(origin: String?) = origin?.let { ""","top_origin":"$it"""" }.orEmpty()
+
+private fun totpField(totp: Boolean) = if (totp) ""","totp":true""" else ""
 
 /** A `fill` of [url] in a private window. */
 private fun privateFill(id: Int, handle: String, url: String = PAGE) =

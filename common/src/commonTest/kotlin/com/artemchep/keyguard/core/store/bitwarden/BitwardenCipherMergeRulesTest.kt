@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.core.store.bitwarden
 
+import com.artemchep.keyguard.common.model.icon.EntryImage
 import com.artemchep.keyguard.common.service.patch.ModelDiffUtil
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -7,6 +8,24 @@ import kotlin.test.assertNull
 import kotlin.time.Instant
 
 class BitwardenCipherMergeRulesTest {
+    @Test
+    fun `merge preserves an icon reset alongside remote notes`() {
+        val base = loginCipher().copy(customIcon = KeePassIcon.Warning)
+        val local = base.copy(customIcon = null, iconImage = EntryImage.None)
+        val remote = base.copy(notes = "Updated")
+
+        assertEquals(remote.copy(customIcon = null, iconImage = EntryImage.None), merge(base, local, remote))
+    }
+
+    @Test
+    fun `a conflicting remote icon wins together with its image`() {
+        val base = loginCipher()
+        val local = base.copy(customIcon = KeePassIcon.Warning, iconImage = EntryImage.None)
+        val remote = base.copy(customIcon = KeePassIcon.World, iconImage = EntryImage("remote"))
+
+        assertEquals(remote, merge(base, local, remote))
+    }
+
     @Test
     fun `merge keeps local password rotation and remote totp setup`() {
         val oldPasswordStrength = passwordStrength(

@@ -16,6 +16,7 @@ import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.io.runCatchingNonFatal
 import com.artemchep.keyguard.common.model.KEEPASS_FILE_UPLOAD_MAX_BYTES
 import com.artemchep.keyguard.common.model.KEEPASS_FILE_UPLOAD_TOO_LARGE_MESSAGE
+import com.artemchep.keyguard.common.model.icon.EntryImage
 import com.artemchep.keyguard.common.service.crypto.CryptoGenerator
 import com.artemchep.keyguard.common.service.crypto.GpgKeyMetadataResolver
 import com.artemchep.keyguard.common.service.file.FileService
@@ -96,8 +97,16 @@ class KeePassCipherCodec(
     private val cryptoGenerator: CryptoGenerator,
     private val base32Service: Base32Service,
     private val base64Service: Base64Service,
-    private val fileService: FileService,
-    private val pendingUploadCoordinator: PendingUploadCoordinator,
+    /**
+     * Reads the local attachments [encode] writes; `null` for a codec that
+     * only decodes, such as the import's.
+     */
+    private val fileService: FileService?,
+    /**
+     * Reads the staged attachments [encode] writes; `null` for a codec that
+     * only decodes.
+     */
+    private val pendingUploadCoordinator: PendingUploadCoordinator?,
     private val getPasswordStrength: GetPasswordStrength,
     private val json: Json,
     private val gpgKeyMetadataResolver: GpgKeyMetadataResolver? = null,
@@ -287,9 +296,13 @@ class KeePassCipherCodec(
                 Uuid.parse(local.cipherId)
             }.getOrElse { Uuid.random() }
         val icon = local.customIcon?.toPredefinedIcon()
-            ?: remote?.icon
+            ?: remote?.icon?.takeIf { local.iconImage == null }
             ?: PredefinedIcon.Key
-        val customIconUuid = remote?.customIconUuid
+        val customIconUuid = if (local.iconImage == null) {
+            remote?.customIconUuid
+        } else {
+            local.iconImage.localReference(local.accountId)?.uuid
+        }
         val foregroundColor = remote?.foregroundColor
         val backgroundColor = remote?.backgroundColor
         val overrideUrl = remote?.overrideUrl.orEmpty()
@@ -622,6 +635,7 @@ class KeePassCipherCodec(
                 providerId = CipherSourceProviderIds.KEEPASS,
                 bindings = sourceBindings,
             ).takeIf { it.bindings.isNotEmpty() },
+            iconImage = EntryImage.fromKeePass(accountId, remote.customIconUuid),
             customIcon = remote.icon.toKeePassIcon()
                 .takeIf { it != KeePassIcon.Key },
             favorite = favorite,
@@ -714,7 +728,8 @@ class KeePassCipherCodec(
 
         val prefix = "FIDO2 Credentials Blob #"
         login.fido2Credentials
-            .filterNot { fido2 -> fido2.credentialId in passkeys.encodedCredentialIds }
+            // Credential IDs can repeat across sites. Only KPEX's first credential was written.
+            .drop(passkeys.encodedCount)
             .forEachIndexed { index, fido2 ->
                 val key = "$prefix$index"
                 val value = run {
@@ -940,7 +955,9 @@ class KeePassCipherCodec(
             "A staged KeePass attachment must have an encryption key."
         }.let(base64Service::decode)
         val data = fileKey.useAndClear { borrowedFileKey ->
-            pendingUploadCoordinator.readPlaintext(
+            requireNotNull(pendingUploadCoordinator) {
+                "A decode-only KeePass codec can not read attachments."
+            }.readPlaintext(
                 pendingUpload = pendingUpload,
                 fileKey = borrowedFileKey,
             )
@@ -951,8 +968,11 @@ class KeePassCipherCodec(
         return data
     }
 
-    private fun readAttachmentDataFromUri(uri: String): ByteArray =
-        fileService.readFromFile(uri).use { source ->
+    private fun readAttachmentDataFromUri(uri: String): ByteArray = requireNotNull(fileService) {
+        "A decode-only KeePass codec can not read attachments."
+    }
+        .readFromFile(uri)
+        .use { source ->
             val buffer = ByteArray(ATTACHMENT_BUFFER_SIZE)
             val output = Buffer()
             var total = 0L

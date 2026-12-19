@@ -7,7 +7,7 @@
     </item>
     <item android:gravity="center">
         <inset
-            android:drawable="@drawable/ic_lock_outline"
+            android:drawable="@drawable/ic_keyguard_logo"
             android:inset="4dp" />
     </item>
 </layer-list>

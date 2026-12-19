@@ -13,6 +13,7 @@ import com.artemchep.keyguard.common.model.DWatchtowerAlertType
 import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.common.model.PasswordStrength
 import com.artemchep.keyguard.common.model.formatH2
+import com.artemchep.keyguard.common.model.isSkippedPinCode
 import com.artemchep.keyguard.common.model.isWatchtowerEligible
 import com.artemchep.keyguard.common.service.filter.AddCipherFilter
 import com.artemchep.keyguard.common.service.filter.GetCipherFilters
@@ -20,6 +21,7 @@ import com.artemchep.keyguard.common.usecase.CipherDuplicatesCheck
 import com.artemchep.keyguard.common.usecase.DismissNotificationsByChannel
 import com.artemchep.keyguard.common.usecase.GetAccounts
 import com.artemchep.keyguard.common.usecase.GetCheckPasskeys
+import com.artemchep.keyguard.common.usecase.GetCheckPinPasswords
 import com.artemchep.keyguard.common.usecase.GetCheckPwnedPasswords
 import com.artemchep.keyguard.common.usecase.GetCheckPwnedServices
 import com.artemchep.keyguard.common.usecase.GetCheckTwoFA
@@ -101,6 +103,7 @@ fun produceWatchtowerState(
         getCheckPwnedServices = get(),
         getCheckTwoFA = get(),
         getCheckPasskeys = get(),
+        getCheckPinPasswords = get(),
         getWatchtowerAlerts = get(),
         getWatchtowerUnreadAlerts = get(),
         cipherDuplicatesCheck = get(),
@@ -143,6 +146,7 @@ fun produceWatchtowerState(
     getCheckPwnedServices: GetCheckPwnedServices,
     getCheckTwoFA: GetCheckTwoFA,
     getCheckPasskeys: GetCheckPasskeys,
+    getCheckPinPasswords: GetCheckPinPasswords,
     getWatchtowerAlerts: GetWatchtowerAlerts,
     getWatchtowerUnreadAlerts: GetWatchtowerUnreadAlerts,
     cipherDuplicatesCheck: CipherDuplicatesCheck,
@@ -173,6 +177,7 @@ fun produceWatchtowerState(
         getCheckPwnedServices = getCheckPwnedServices,
         getCheckTwoFA = getCheckTwoFA,
         getCheckPasskeys = getCheckPasskeys,
+        getCheckPinPasswords = getCheckPinPasswords,
         getWatchtowerAlerts = getWatchtowerAlerts,
         getWatchtowerUnreadAlerts = getWatchtowerUnreadAlerts,
         cipherDuplicatesCheck = cipherDuplicatesCheck,
@@ -199,6 +204,7 @@ suspend fun RememberStateFlowScope.watchtowerStateProducer(
     getCheckPwnedServices: GetCheckPwnedServices,
     getCheckTwoFA: GetCheckTwoFA,
     getCheckPasskeys: GetCheckPasskeys,
+    getCheckPinPasswords: GetCheckPinPasswords,
     getWatchtowerAlerts: GetWatchtowerAlerts,
     getWatchtowerUnreadAlerts: GetWatchtowerUnreadAlerts,
     cipherDuplicatesCheck: CipherDuplicatesCheck,
@@ -570,71 +576,75 @@ suspend fun RememberStateFlowScope.watchtowerStateProducer(
         navigate(intent)
     }
 
-    val passwordStrengthFlow = filteredCiphersFlow
-        .combine(
-            getWatchtowerUnreadAlerts(),
-        ) { holder, alerts ->
-            val new = alerts
-                .count { alert ->
-                    if (alert.type != DWatchtowerAlertType.WEAK_PASSWORD) {
-                        return@count false
-                    }
-                    val exists = holder.list
-                        .any { it.id == alert.cipherId.id }
-                    return@count exists
+    val passwordStrengthFlow = combine(
+        filteredCiphersFlow,
+        getWatchtowerUnreadAlerts(),
+        getCheckPinPasswords(),
+    ) { holder, alerts, checkPinPasswords ->
+        // With the PIN checks off, the PIN passwords are left
+        // unrated, same as the items without a password.
+        val ciphers = holder.list
+            .filterNot { it.login?.password.isSkippedPinCode(checkPinPasswords) }
+        val new = alerts
+            .count { alert ->
+                if (alert.type != DWatchtowerAlertType.WEAK_PASSWORD) {
+                    return@count false
                 }
-            val items = holder
-                .list
-                .mapNotNull { secret -> secret.login?.passwordStrength?.score }
-                .groupBy { it }
-                .mapValues {
-                    it.value.size
-                }
-                .run {
-                    val m = toMutableMap()
-                    m.getOrPut(PasswordStrength.Score.VeryStrong) { 0 }
-                    m.getOrPut(PasswordStrength.Score.Strong) { 0 }
-                    m.getOrPut(PasswordStrength.Score.Good) { 0 }
-                    m.getOrPut(PasswordStrength.Score.Fair) { 0 }
-                    m.getOrPut(PasswordStrength.Score.Weak) { 0 }
-                    m
-                }
-                .map {
-                    val onClick = if (it.value > 0) {
-                        val filter = holder.filterConfig?.filter
-                            ?: DFilter.All
-                        onClick {
-                            onClickPasswordStrength(
-                                filter = filter,
-                                score = it.key,
-                            )
-                        }
-                    } else {
-                        null
-                    }
-                    val new = if (it.key == PasswordStrength.Score.Weak) {
-                        new
-                    } else 0
-                    WatchtowerState.Content.PasswordStrength.Item(
-                        score = it.key,
-                        count = it.value,
-                        new = new,
-                        onClick = onClick,
-                    )
-                }
-                .sortedByDescending { it.score }
-            // If none of the items have a password strength score
-            // then just hide the whole section.
-            if (items.all { it.count == 0 }) {
-                return@combine Loadable.Ok(null)
+                val exists = ciphers
+                    .any { it.id == alert.cipherId.id }
+                return@count exists
             }
-
-            val state = WatchtowerState.Content.PasswordStrength(
-                revision = holder.filterConfig?.id ?: 0,
-                items = items,
-            )
-            Loadable.Ok(state)
+        val items = ciphers
+            .mapNotNull { secret -> secret.login?.passwordStrength?.score }
+            .groupBy { it }
+            .mapValues {
+                it.value.size
+            }
+            .run {
+                val m = toMutableMap()
+                m.getOrPut(PasswordStrength.Score.VeryStrong) { 0 }
+                m.getOrPut(PasswordStrength.Score.Strong) { 0 }
+                m.getOrPut(PasswordStrength.Score.Good) { 0 }
+                m.getOrPut(PasswordStrength.Score.Fair) { 0 }
+                m.getOrPut(PasswordStrength.Score.Weak) { 0 }
+                m
+            }
+            .map {
+                val onClick = if (it.value > 0) {
+                    val filter = holder.filterConfig?.filter
+                        ?: DFilter.All
+                    onClick {
+                        onClickPasswordStrength(
+                            filter = filter,
+                            score = it.key,
+                        )
+                    }
+                } else {
+                    null
+                }
+                val new = if (it.key == PasswordStrength.Score.Weak) {
+                    new
+                } else 0
+                WatchtowerState.Content.PasswordStrength.Item(
+                    score = it.key,
+                    count = it.value,
+                    new = new,
+                    onClick = onClick,
+                )
+            }
+            .sortedByDescending { it.score }
+        // If none of the items have a password strength score
+        // then just hide the whole section.
+        if (items.all { it.count == 0 }) {
+            return@combine Loadable.Ok(null)
         }
+
+        val state = WatchtowerState.Content.PasswordStrength(
+            revision = holder.filterConfig?.id ?: 0,
+            items = items,
+        )
+        Loadable.Ok(state)
+    }
         .crashlyticsMap(
             transform = { e ->
                 val msg = "Failed to process password strength list!"

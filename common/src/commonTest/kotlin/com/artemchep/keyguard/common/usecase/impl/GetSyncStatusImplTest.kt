@@ -3,6 +3,7 @@ package com.artemchep.keyguard.common.usecase.impl
 import com.artemchep.keyguard.common.model.AccountId
 import com.artemchep.keyguard.common.model.AccountTask
 import com.artemchep.keyguard.common.model.DAccount
+import com.artemchep.keyguard.common.model.DAppUpdate
 import com.artemchep.keyguard.common.model.DFolder
 import com.artemchep.keyguard.common.model.DMeta
 import com.artemchep.keyguard.common.model.DProfile
@@ -13,6 +14,7 @@ import com.artemchep.keyguard.common.service.permission.Permission
 import com.artemchep.keyguard.common.service.permission.PermissionService
 import com.artemchep.keyguard.common.service.permission.PermissionState
 import com.artemchep.keyguard.common.usecase.GetAccounts
+import com.artemchep.keyguard.common.usecase.GetAppUpdate
 import com.artemchep.keyguard.common.usecase.GetCiphers
 import com.artemchep.keyguard.common.usecase.GetFolders
 import com.artemchep.keyguard.common.usecase.GetLocalNetworkAccessHint
@@ -202,6 +204,26 @@ class GetSyncStatusImplTest {
         assertEquals(listOf(Permission.POST_NOTIFICATIONS), permissions())
     }
 
+    @Test
+    fun `an app update is a suggestion`() = runTest {
+        val env = Env()
+        env.localNetwork.value = declined(Permission.LOCAL_NETWORK)
+        val update = DAppUpdate(version = "3.8.2", url = null, eligibleTag = "r20261116")
+        env.appUpdate.value = update
+
+        val status = env.collect(this)
+
+        // The update comes after the permission hints.
+        val issue = status().issues.last()
+        assertEquals(DSyncStatus.Issue.AppUpdate(update), issue)
+        assertEquals(0, status().problemCount)
+        assertEquals(DSyncStatus.State.UP_TO_DATE, status().state)
+
+        env.appUpdate.value = null
+        runCurrent()
+        assertEquals(emptyList<DSyncStatus.Issue>(), status().issues.filterIsInstance<DSyncStatus.Issue.AppUpdate>())
+    }
+
     private class Env {
         val accounts = MutableStateFlow(
             listOf(
@@ -218,6 +240,7 @@ class GetSyncStatusImplTest {
         val localNetwork = MutableStateFlow<PermissionState>(PermissionState.Granted)
         val notifications = MutableStateFlow<PermissionState>(PermissionState.Granted)
         val showLocalNetworkHint = MutableStateFlow(true)
+        val appUpdate = MutableStateFlow<DAppUpdate?>(null)
 
         fun collect(scope: TestScope): () -> DSyncStatus {
             val getStatus = GetSyncStatusImpl(
@@ -255,6 +278,9 @@ class GetSyncStatusImplTest {
                 },
                 getLocalNetworkAccessHint = object : GetLocalNetworkAccessHint {
                     override fun invoke(): Flow<Boolean> = showLocalNetworkHint
+                },
+                getAppUpdate = object : GetAppUpdate {
+                    override fun invoke(): Flow<DAppUpdate?> = appUpdate
                 },
             )
             var status: DSyncStatus? = null

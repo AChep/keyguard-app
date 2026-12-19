@@ -5,6 +5,7 @@ import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.DWatchtowerAlertType
 import com.artemchep.keyguard.common.model.GpgKeyserverVerificationStatus
 import com.artemchep.keyguard.common.model.ignores
+import com.artemchep.keyguard.common.model.isWatchtowerEligible
 import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpPublicKey
 import com.artemchep.keyguard.common.service.crypto.GpgPublicKeyInfo
 import com.artemchep.keyguard.common.service.crypto.GpgPublicKeyParseError
@@ -17,10 +18,9 @@ import com.artemchep.keyguard.common.service.gpgagent.GpgAgentKeyMetadata
 import com.artemchep.keyguard.common.service.gpgagent.getGpgAgentFingerprint
 import com.artemchep.keyguard.common.service.gpgagent.getGpgAgentPrivateKeyArmored
 import com.artemchep.keyguard.common.service.gpgagent.getGpgAgentPublicKeyArmored
-import com.artemchep.keyguard.common.service.gpgagent.isUsableAgentKey
+import com.artemchep.keyguard.common.service.gpgagent.hasStoredSecretMaterial
 import com.artemchep.keyguard.common.service.gpgagent.normalizeGpgFingerprint
 import com.artemchep.keyguard.common.service.gpgagent.parseGpgAgentMetadataOrNull
-import com.artemchep.keyguard.common.service.gpgagent.routableAgentKeys
 import com.artemchep.keyguard.common.service.gpgkeyserver.GpgKeyserverStateEvaluator
 import com.artemchep.keyguard.common.service.gpgkeyserver.GpgKeyserverStateRepository
 import com.artemchep.keyguard.common.service.gpgkeyserver.hasUnbackedRevocationEvidence
@@ -57,6 +57,9 @@ class WatchtowerGpgKeyUnusable internal constructor(
     override val type: Long
         get() = DWatchtowerAlertType.GPG_KEY_UNUSABLE.value
 
+    override fun appliesTo(cipher: DSecret): Boolean =
+        cipher.isGpgWatchtowerTarget(DWatchtowerAlertType.GPG_KEY_UNUSABLE)
+
     override fun version(): Flow<String> = gpgWatchtowerDailyVersion(GPG_KEYS_VERSION)
 
     override suspend fun process(
@@ -85,6 +88,9 @@ class WatchtowerWeakGpgKey internal constructor(
 ) : WatchtowerClientTyped {
     override val type: Long
         get() = DWatchtowerAlertType.WEAK_GPG_KEY.value
+
+    override fun appliesTo(cipher: DSecret): Boolean =
+        cipher.isGpgWatchtowerTarget(DWatchtowerAlertType.WEAK_GPG_KEY)
 
     // Weakness can be expiry-driven, so re-evaluate daily like the sibling
     // WatchtowerGpgKeyUnusable rather than emitting a single static version.
@@ -121,6 +127,9 @@ class WatchtowerGpgKeyPublishing internal constructor(
 ) : WatchtowerClientTyped {
     override val type: Long
         get() = DWatchtowerAlertType.GPG_KEY_PUBLISHING.value
+
+    override fun appliesTo(cipher: DSecret): Boolean =
+        cipher.isGpgWatchtowerTarget(DWatchtowerAlertType.GPG_KEY_PUBLISHING)
 
     // Resolve with the entire vault, not the current processing batch: a designated
     // revoker can be a different cipher, including a cipher with private material.
@@ -306,8 +315,9 @@ internal class GpgWatchtowerPolicy(
             if (metadata == null) {
                 add(GpgWatchtowerIssue.MISSING_AGENT_METADATA.code)
             } else {
-                val hasAgentKey = metadata.routableAgentKeys.any { it.isUsableAgentKey }
-                if (!hasAgentKey) {
+                // A stored private key must store a secret component. Agent
+                // routing is not required: RFC 9980 keys have no keygrip.
+                if (!metadata.hasStoredSecretMaterial) {
                     add(GpgWatchtowerIssue.MISSING_AGENT_KEY.code)
                 }
                 val publicFingerprints = key.publicPartFingerprints()
@@ -443,6 +453,9 @@ private fun gpgKeyPublishingIssue(
         "stale".takeIf { ageSeconds == null || ageSeconds >= GPG_KEYSERVER_STALE_DAYS * SECONDS_IN_DAY }
     }
 }
+
+private fun DSecret.isGpgWatchtowerTarget(type: DWatchtowerAlertType): Boolean =
+    isWatchtowerEligible && !ignores(type) && isGpgWatchtowerTarget()
 
 internal fun DSecret.isGpgWatchtowerTarget(): Boolean =
     type == DSecret.Type.GpgKey ||

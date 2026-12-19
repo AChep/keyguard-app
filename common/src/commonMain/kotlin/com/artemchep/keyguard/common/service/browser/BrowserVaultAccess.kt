@@ -4,8 +4,11 @@ import com.artemchep.keyguard.common.model.MasterSession
 import com.artemchep.keyguard.common.service.session.BrowserExtensionSessionAccess
 import com.artemchep.keyguard.common.service.session.BrowserExtensionSessionDependencies
 import com.artemchep.keyguard.common.usecase.GetVaultSession
+import com.artemchep.keyguard.feature.browserextension.protocol.BrowserError
 import com.artemchep.keyguard.feature.browserextension.protocol.BrowserVaultState
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
@@ -41,7 +44,7 @@ internal class BrowserVaultAccess(
     fun currentState(): BrowserVaultState = vaultStateOf(currentKey() != null)
 
     /** The unlocked vault session, or `null` while it is locked. */
-    private fun currentKey(): MasterSession.Key? =
+    fun currentKey(): MasterSession.Key? =
         (getVaultSession.valueOrNull as? MasterSession.Key)
             ?.takeIf { it.session.active.value }
 
@@ -57,6 +60,12 @@ internal class BrowserVaultAccess(
 
     /** Whether the [key] is the unlocked vault session. */
     fun isCurrent(key: MasterSession.Key): Boolean = currentKey() === key
+
+    /** Refuses with `vault_locked` unless the [key] is still the unlocked vault session. */
+    suspend fun requireCurrent(key: MasterSession.Key) {
+        currentCoroutineContext().ensureActive()
+        if (!isCurrent(key)) fail(BrowserError.VAULT_LOCKED)
+    }
 }
 
 /** An unlocked vault session, and what the operations read in it. */

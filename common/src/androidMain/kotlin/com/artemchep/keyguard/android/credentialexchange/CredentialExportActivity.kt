@@ -22,6 +22,7 @@ import androidx.lifecycle.lifecycleScope
 import com.artemchep.keyguard.android.BaseActivity
 import com.artemchep.keyguard.android.CredentialScaffold
 import com.artemchep.keyguard.android.closestActivityOrNull
+import com.artemchep.keyguard.android.isUserVerifiedBySession
 import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.io.runCatchingNonFatal
 import com.artemchep.keyguard.common.io.throwIfFatalOrCancellation
@@ -51,7 +52,6 @@ import com.artemchep.keyguard.platform.recordLog
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.res.Res
 import kotlin.time.Clock
-import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.mapNotNull
@@ -446,25 +446,6 @@ class CredentialExportActivity : BaseActivity(), KeyguardKoinOwner {
         }
     }
 }
-
-/**
- * Whether the vault session itself already proves the user is present, which lets
- * the export screen skip its own verification gate.
- *
- * True only when the session was created *after* this request arrived **and** the
- * master password was typed rather than restored: the user authenticated seconds
- * ago, in response to this very transfer, so asking again asks the same question
- * twice. A session restored from disk ([MasterSession.Key.Persisted]) proves
- * nothing about who is holding the phone, and one that predates [startedAt] was not
- * created for this request — both keep the gate.
- *
- * Mirrors the rule `PasskeyGetActivity` applies to `requiresUserVerification`.
- */
-internal fun isUserVerifiedBySession(
-    session: MasterSession.Key,
-    startedAt: Instant,
-): Boolean = session.createdAt > startedAt &&
-        session.origin is MasterSession.Key.Authenticated
 
 /**
  * Runs [parse] over input another application handed over, folding a non-fatal

@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8" standalone="yes"?>
 <!--
   Seed of the KeePassXC export in the import corpus: synthetic entries only.
-  generate.py imports it with keepassxc-cli and exports the database as CSV.
+  generate.py imports it with keepassxc-cli, adds an attachment, and keeps
+  the database as well as its CSV export.
   Fixed UUIDs and times keep the CSV stable from one run to the next.
 -->
 <KeePassFile>

@@ -1,12 +1,12 @@
 package com.artemchep.keyguard.feature.browserextension.protocol
 
-/** The constants of `browserExtension/protocol/README.md`, version 1. */
+/** The constants of `browserExtension/protocol/README.md`, version 2. */
 object BrowserProtocol {
-    /** The protocol versions this app speaks. */
-    val VERSIONS: IntRange = 1..1
-
-    /** The suite ID, the first frame of a session: `Noise_XX_25519_ChaChaPoly_SHA256`. */
-    const val SUITE_ID: Byte = 3
+    /**
+     * The protocol versions this app speaks. Version 1 sessions are paired by
+     * their static key alone, which version 2 no longer trusts with the vault.
+     */
+    val VERSIONS: IntRange = 2..2
 
     /** The largest frame of the stream: one Noise message. */
     const val MAX_FRAME_SIZE: Int = 65_535
@@ -39,6 +39,9 @@ object BrowserProtocol {
     /** The size of a pairing nonce and of its commitment, in bytes. */
     const val NONCE_SIZE: Int = 32
 
+    /** The size of a run token, in bytes, see README section 8. */
+    const val RUN_TOKEN_SIZE: Int = 32
+
     /** The longest name an extension suggests for itself, in characters. */
     const val MAX_NAME_LENGTH: Int = 64
 
@@ -47,11 +50,6 @@ object BrowserProtocol {
 
     /** How deep the arrays and objects of a message nest at most. */
     const val MAX_DEPTH: Int = 64
-
-    private const val PROLOGUE_PREFIX = "keyguard-browser/v1\n"
-
-    /** The prologue of a session of the extension of [origin]. */
-    fun prologue(origin: String): ByteArray = (PROLOGUE_PREFIX + origin).encodeToByteArray()
 
     /**
      * The version of a session with an extension whose highest is
@@ -69,6 +67,13 @@ enum class BrowserTransport {
 
 /** The origins of the extensions, as the agent validates them. */
 object BrowserOrigin {
+    /**
+     * The origin of every Safari extension over WebSocket: the scheme
+     * without a host. Safari picks a new host on every launch, so the agent
+     * passes this instead of the header, and a pairing outlives the launch.
+     */
+    const val SAFARI_WEBSOCKET = "safari-web-extension://"
+
     private const val CHROME_PREFIX = "chrome-extension://"
     private const val MOZ_PREFIX = "moz-extension://"
     private const val CHROME_ID_LENGTH = 32
@@ -94,23 +99,26 @@ object BrowserOrigin {
     }
 
     /**
-     * An origin of WebSocket, the `Origin` header as written:
-     * `chrome-extension://` with 32 letters `a` to `p`, without a trailing
-     * `/`; or `moz-extension://` with 1 to 64 characters of `0`-`9`, `a`-`z`
-     * and `-`. Only the form: the agent checks which extensions may connect.
-     * No origin of native messaging passes.
+     * An origin of WebSocket, as the agent passes it: the `Origin` header
+     * as written, `chrome-extension://` with 32 letters `a` to `p`, without
+     * a trailing `/`, or `moz-extension://` with 1 to 64 characters of
+     * `0`-`9`, `a`-`z` and `-`; or [SAFARI_WEBSOCKET] for any Safari
+     * extension. Only the form: the agent checks which extensions may
+     * connect. No origin of native messaging passes.
      */
     fun isValidWebSocket(origin: String): Boolean = when {
         origin.startsWith(CHROME_PREFIX) -> isChromiumId(origin.removePrefix(CHROME_PREFIX))
         origin.startsWith(MOZ_PREFIX) -> isMozExtensionHost(origin.removePrefix(MOZ_PREFIX))
-        else -> false
+        else -> origin == SAFARI_WEBSOCKET
     }
 
     /**
-     * Whether [origin] is of a Firefox extension over WebSocket. Firefox picks
-     * its host at random per profile, so it names no extension.
+     * Whether [origin], over WebSocket, names no extension: Firefox picks its
+     * `moz-extension` host at random per profile, and every Safari extension
+     * has [SAFARI_WEBSOCKET].
      */
-    fun isMozExtension(origin: String): Boolean = origin.startsWith(MOZ_PREFIX)
+    fun namesNoExtension(origin: String): Boolean =
+        origin.startsWith(MOZ_PREFIX) || origin == SAFARI_WEBSOCKET
 
     private fun isChromiumId(id: String): Boolean =
         id.length == CHROME_ID_LENGTH && id.all { it in 'a'..'p' }
@@ -134,6 +142,9 @@ object BrowserOrigin {
 enum class BrowserError(val code: String) {
     VAULT_LOCKED("vault_locked"),
     UNPAIRED("unpaired"),
+
+    /** The session is paired, but holds no run token of the browser's current run. */
+    UNAUTHORIZED("unauthorized"),
     UPDATE_REQUIRED("update_required"),
     USER_DENIED("user_denied"),
     APPROVAL_TIMEOUT("approval_timeout"),
@@ -161,6 +172,12 @@ class BrowserProtocolException(reason: String) : Exception(reason)
 enum class BrowserCapability(val wireName: String) {
     PASSKEYS("passkeys"),
     SAVE("save"),
+    SAVE_PREVIEW("save_preview"),
+    EMAIL_ALIASES("email_aliases"),
+    LINKS("links"),
+    CARDS("cards"),
+    KEYS("keys"),
+    TOTP_STEP("totp_step"),
     ;
 
     companion object {
@@ -176,10 +193,13 @@ enum class BrowserGate {
     /** An unpaired session. */
     UNPAIRED,
 
-    /** A paired session. */
+    /** A paired session, with or without a run token. */
     PAIRED,
 
-    /** A paired session, while the vault is unlocked. */
+    /** A paired session that holds the run token of the browser's run. */
+    AUTHORIZED,
+
+    /** Authorized, while the vault is unlocked. */
     UNLOCKED,
 
     /** Unlocked, and the user approves the release. */
@@ -187,19 +207,20 @@ enum class BrowserGate {
     ;
 
     /** The error that refuses a request of this gate, or `null` when the session passes it. */
-    fun check(paired: Boolean, unlocked: Boolean): BrowserError? = when (this) {
+    fun check(paired: Boolean, authorized: Boolean, unlocked: Boolean): BrowserError? = when (this) {
         NONE -> null
         UNPAIRED -> BrowserError.INVALID_REQUEST.takeIf { paired }
         PAIRED -> BrowserError.UNPAIRED.takeUnless { paired }
-        UNLOCKED, APPROVAL -> when {
+        AUTHORIZED, UNLOCKED, APPROVAL -> when {
             !paired -> BrowserError.UNPAIRED
-            !unlocked -> BrowserError.VAULT_LOCKED
+            !authorized -> BrowserError.UNAUTHORIZED
+            this != AUTHORIZED && !unlocked -> BrowserError.VAULT_LOCKED
             else -> null
         }
     }
 }
 
-/** The requests of version 1, README section 5. */
+/** The requests of version 2, README section 5. */
 enum class BrowserRequestType(
     val wireName: String,
     val gate: BrowserGate,
@@ -212,20 +233,37 @@ enum class BrowserRequestType(
     CANCEL("cancel", BrowserGate.NONE),
     PAIR_COMMIT("pair_commit", BrowserGate.UNPAIRED),
     PAIR_REVEAL("pair_reveal", BrowserGate.UNPAIRED),
-    UNLOCK("unlock", BrowserGate.PAIRED),
+    PAIR_CONFIRM("pair_confirm", BrowserGate.UNPAIRED),
+
+    /** Starts the confirmation of a new run of a paired browser, README section 8. */
+    AUTHORIZE_COMMIT("authorize_commit", BrowserGate.PAIRED),
+    AUTHORIZE_REVEAL("authorize_reveal", BrowserGate.PAIRED),
+
+    /** Presents the run token of the browser's run. */
+    AUTHORIZE("authorize", BrowserGate.PAIRED),
+    UNLOCK("unlock", BrowserGate.AUTHORIZED),
     SUGGEST("suggest", BrowserGate.UNLOCKED),
     SEARCH("search", BrowserGate.UNLOCKED),
+    LIST_LINKS("list_links", BrowserGate.UNLOCKED, BrowserCapability.LINKS),
+    SUGGEST_CARDS("suggest_cards", BrowserGate.UNLOCKED, BrowserCapability.CARDS),
+    FILL_CARD("fill_card", BrowserGate.APPROVAL, BrowserCapability.CARDS),
+    SUGGEST_KEYS("suggest_keys", BrowserGate.UNLOCKED, BrowserCapability.KEYS),
+    FILL_KEY("fill_key", BrowserGate.APPROVAL, BrowserCapability.KEYS),
     FILL("fill", BrowserGate.APPROVAL),
     TOTP("totp", BrowserGate.APPROVAL),
-    GENERATE("generate", BrowserGate.PAIRED),
+    TOTP_STEP("totp_step", BrowserGate.APPROVAL, BrowserCapability.TOTP_STEP),
+    GENERATE("generate", BrowserGate.AUTHORIZED),
+    LIST_EMAIL_ALIAS_PROVIDERS("list_email_alias_providers", BrowserGate.UNLOCKED, BrowserCapability.EMAIL_ALIASES),
+    CREATE_EMAIL_ALIAS("create_email_alias", BrowserGate.UNLOCKED, BrowserCapability.EMAIL_ALIASES),
+    SAVE_PREVIEW("save_preview", BrowserGate.UNLOCKED, BrowserCapability.SAVE_PREVIEW),
     SAVE("save", BrowserGate.UNLOCKED, BrowserCapability.SAVE),
 
     /** Adds a blocked URI that stops saving on the site of the page. */
     NEVER_SAVE("never_save", BrowserGate.UNLOCKED, BrowserCapability.SAVE),
-    // Paired: a passkey request shows the unlock prompt while the vault is
-    // locked, then asks the user as the approval gate does.
-    PASSKEY_GET("passkey_get", BrowserGate.PAIRED, BrowserCapability.PASSKEYS),
-    PASSKEY_CREATE("passkey_create", BrowserGate.PAIRED, BrowserCapability.PASSKEYS),
+    // Authorized: a passkey request shows the unlock prompt while the vault
+    // is locked, then asks the user as the approval gate does.
+    PASSKEY_GET("passkey_get", BrowserGate.AUTHORIZED, BrowserCapability.PASSKEYS),
+    PASSKEY_CREATE("passkey_create", BrowserGate.AUTHORIZED, BrowserCapability.PASSKEYS),
     ;
 
     companion object {

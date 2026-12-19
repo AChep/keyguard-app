@@ -3,6 +3,9 @@ package com.artemchep.keyguard.apple.lists
 import com.artemchep.keyguard.apple.KeyguardCore
 import com.artemchep.keyguard.apple.core.CoreControllers
 import com.artemchep.keyguard.apple.core.KeyguardCancellable
+import com.artemchep.keyguard.util.webauthn.crypto.NativePasskeyCrypto
+import com.artemchep.keyguard.util.webauthn.crypto.PasskeySignatureAlgorithm
+import com.artemchep.keyguard.util.webauthn.registrationAlgorithms
 
 /**
  * The AutoFill credential provider: suggestions, credentials, one-time codes and passkeys. Reached
@@ -12,6 +15,11 @@ import com.artemchep.keyguard.apple.core.KeyguardCancellable
 class KeyguardAutofillCore internal constructor(
     private val controllers: CoreControllers,
 ) {
+    companion object {
+        fun supportsPasskeyRegistration(coseAlgorithm: Int): Boolean =
+            PasskeySignatureAlgorithm.fromCoseOrNull(coseAlgorithm) in NativePasskeyCrypto.registrationAlgorithms
+    }
+
     private val autofillController get() = controllers.autofillController
     private val passkeyController get() = controllers.passkeyController
 
@@ -100,6 +108,8 @@ class KeyguardAutofillCore internal constructor(
      * Attaches a new passkey ("none" attestation) to the login [cipherRecordId] (`accountId|cipherId`). Null when
      * the login is gone or read-only, or saving fails; crypto errors throw. [prfRequested] creates a passkey that
      * supports the PRF, and [prfFirst] and [prfSecond] are the PRF inputs, if the request has any.
+     * [coseAlgorithm] is the provider's first supported choice from the request.
+     * An unsupported algorithm throws before generating a key.
      */
     @Throws(Exception::class)
     suspend fun createPasskey(
@@ -109,6 +119,7 @@ class KeyguardAutofillCore internal constructor(
         userName: String?,
         userDisplayName: String?,
         userHandle: ByteArray,
+        coseAlgorithm: Int,
         userVerification: String?,
         userVerified: Boolean,
         prfRequested: Boolean,
@@ -122,6 +133,7 @@ class KeyguardAutofillCore internal constructor(
             userName = userName,
             userDisplayName = userDisplayName,
             userHandle = userHandle,
+            coseAlgorithm = coseAlgorithm,
             userVerification = userVerification,
             userVerified = userVerified,
             prfRequested = prfRequested,

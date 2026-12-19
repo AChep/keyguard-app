@@ -9,6 +9,18 @@ import kotlinx.serialization.protobuf.ProtoBuf
 public enum class NativeSshKeyType {
     RSA,
     ED25519,
+
+    /** OpenSSH `ssh-mldsa44-ed25519`: ML-DSA-44 and Ed25519 composite. */
+    MLDSA44_ED25519,
+
+    /** OpenSSH `ecdsa-sha2-nistp256`: ECDSA on P-256 with SHA-256. */
+    ECDSA_P256,
+
+    /** OpenSSH `ecdsa-sha2-nistp384`: ECDSA on P-384 with SHA-384. */
+    ECDSA_P384,
+
+    /** OpenSSH `ecdsa-sha2-nistp521`: ECDSA on P-521 with SHA-512. */
+    ECDSA_P521,
 }
 
 public class NativeSshKeyMaterial(
@@ -110,14 +122,25 @@ public object NativeCryptoSsh {
     private const val MAX_SIGN_DATA_BYTES: Int = 1024 * 1024
     private const val MIN_RSA_SIGNATURE_BYTES: Int = 128
     private const val MAX_RSA_SIGNATURE_BYTES: Int = 1024
-    private const val RSA_1024_KEY_BITS: Int = 1024
     private const val RSA_2048_KEY_BITS: Int = 2048
     private const val RSA_3072_KEY_BITS: Int = 3072
     private const val RSA_4096_KEY_BITS: Int = 4096
     private const val ED25519_SIGNATURE_BYTES: Int = 64
+    private const val MLDSA44_ED25519_SIGNATURE_BYTES: Int =
+        ML_DSA_44_SIGNATURE_BYTES + ED25519_SIGNATURE_BYTES
     private const val SSH_STRING_LENGTH_BYTES: Int = Int.SIZE_BYTES
     private const val BITS_PER_BYTE: Int = 8
     private const val BYTE_MASK: Int = 0xff
+
+    // An ECDSA signature is mpint(r) || mpint(s) (RFC 5656 section 3.1.2).
+    // An mpint is a 4-byte length and 1 to scalar length + 1 bytes; the
+    // extra byte is the leading zero of a value with its high bit set. P-521
+    // scalars are 66 bytes with at most 1 bit in the top byte, so they never
+    // need it.
+    private const val ECDSA_MIN_SIGNATURE_BYTES: Int = 2 * (SSH_STRING_LENGTH_BYTES + 1)
+    private const val ECDSA_P256_MAX_SIGNATURE_BYTES: Int = 2 * (SSH_STRING_LENGTH_BYTES + 32 + 1)
+    private const val ECDSA_P384_MAX_SIGNATURE_BYTES: Int = 2 * (SSH_STRING_LENGTH_BYTES + 48 + 1)
+    private const val ECDSA_P521_MAX_SIGNATURE_BYTES: Int = 2 * (SSH_STRING_LENGTH_BYTES + 66)
 
     /**
      * Canonical SSH algorithm names shared by every consumer of the native
@@ -125,9 +148,13 @@ public object NativeCryptoSsh {
      * `keyguard-crypto-core/src/ssh_keys.rs`.
      */
     public const val ALGORITHM_SSH_ED25519: String = "ssh-ed25519"
+    public const val ALGORITHM_SSH_MLDSA44_ED25519: String = "ssh-mldsa44-ed25519"
     public const val ALGORITHM_SSH_RSA: String = "ssh-rsa"
     public const val ALGORITHM_RSA_SHA2_256: String = "rsa-sha2-256"
     public const val ALGORITHM_RSA_SHA2_512: String = "rsa-sha2-512"
+    public const val ALGORITHM_ECDSA_SHA2_NISTP256: String = "ecdsa-sha2-nistp256"
+    public const val ALGORITHM_ECDSA_SHA2_NISTP384: String = "ecdsa-sha2-nistp384"
+    public const val ALGORITHM_ECDSA_SHA2_NISTP521: String = "ecdsa-sha2-nistp521"
 
     /**
      * ssh-agent `SSH_AGENT_RSA_SHA2_*` signature flags consumed by [sign];
@@ -143,7 +170,6 @@ public object NativeCryptoSsh {
      * UI must be present in this set.
      */
     public val SUPPORTED_RSA_KEY_BITS: Set<Int> = setOf(
-        RSA_1024_KEY_BITS,
         RSA_2048_KEY_BITS,
         RSA_3072_KEY_BITS,
         RSA_4096_KEY_BITS,
@@ -160,6 +186,17 @@ public object NativeCryptoSsh {
 
             NativeSshKeyType.ED25519 -> require(rsaBits == null) {
                 "Ed25519 generation does not accept an RSA key size"
+            }
+
+            NativeSshKeyType.MLDSA44_ED25519 -> require(rsaBits == null) {
+                "ML-DSA-44 + Ed25519 generation does not accept an RSA key size"
+            }
+
+            NativeSshKeyType.ECDSA_P256,
+            NativeSshKeyType.ECDSA_P384,
+            NativeSshKeyType.ECDSA_P521,
+            -> require(rsaBits == null) {
+                "ECDSA generation does not accept an RSA key size"
             }
         }
         return decodeMaterial(
@@ -237,6 +274,10 @@ public object NativeCryptoSsh {
      * records with missing CRT values are completed inside the native sensitive
      * backend before export. Ed25519 is normalized to the broadly interoperable
      * RFC 8410 v1 form; RSA uses an explicit NULL rsaEncryption parameter.
+     * ECDSA uses the v1 form with a named curve, and its ECPrivateKey holds
+     * the public point.
+     * Keyguard does not support the PKCS#8 form of `ssh-mldsa44-ed25519`
+     * (RFC 10073) and refuses it.
      */
     public fun exportCxf(
         privateKeyPem: String,
@@ -259,6 +300,8 @@ public object NativeCryptoSsh {
         return try {
             val type = value.type.toPublic("ssh_key_export_cxf")
             if (
+                // Keyguard does not support the PKCS#8 form of the composite key.
+                type == NativeSshKeyType.MLDSA44_ED25519 ||
                 value.privateKeyPkcs8.isEmpty() ||
                 value.privateKeyPkcs8.size > MAX_KEY_BYTES
             ) {
@@ -299,8 +342,20 @@ public object NativeCryptoSsh {
         val value = decodePayload<SshSignatureProto>("ssh_agent_sign", payload)
         val validSignatureSize = when (value.algorithm) {
             ALGORITHM_SSH_ED25519 -> value.signature.size == ED25519_SIGNATURE_BYTES
+            ALGORITHM_SSH_MLDSA44_ED25519 ->
+                value.signature.size == MLDSA44_ED25519_SIGNATURE_BYTES
+
             ALGORITHM_SSH_RSA, ALGORITHM_RSA_SHA2_256, ALGORITHM_RSA_SHA2_512 ->
                 value.signature.size in MIN_RSA_SIGNATURE_BYTES..MAX_RSA_SIGNATURE_BYTES
+
+            ALGORITHM_ECDSA_SHA2_NISTP256 ->
+                value.signature.size in ECDSA_MIN_SIGNATURE_BYTES..ECDSA_P256_MAX_SIGNATURE_BYTES
+
+            ALGORITHM_ECDSA_SHA2_NISTP384 ->
+                value.signature.size in ECDSA_MIN_SIGNATURE_BYTES..ECDSA_P384_MAX_SIGNATURE_BYTES
+
+            ALGORITHM_ECDSA_SHA2_NISTP521 ->
+                value.signature.size in ECDSA_MIN_SIGNATURE_BYTES..ECDSA_P521_MAX_SIGNATURE_BYTES
 
             else -> false
         }
@@ -316,6 +371,8 @@ public object NativeCryptoSsh {
      * into its X.509 SubjectPublicKeyInfo DER form. The native `ssh-key`
      * parser is the single validator: it binds the declared type prefix to
      * the embedded key blob and rejects malformed or trailing wire data.
+     * Keyguard does not support the SubjectPublicKeyInfo form of
+     * `ssh-mldsa44-ed25519` (RFC 10073) and refuses it.
      */
     public fun decodePublicKey(publicKeyOpenSsh: String): NativeSshPublicKey {
         require(publicKeyOpenSsh.isNotEmpty()) { "SSH public key must not be empty" }
@@ -333,7 +390,12 @@ public object NativeCryptoSsh {
             payload = payload,
         )
         val type = value.type.toPublic("ssh_public_key_decode")
-        if (value.spkiDer.isEmpty() || value.spkiDer.size > MAX_KEY_BYTES) {
+        if (
+            // Keyguard does not support the SubjectPublicKeyInfo form of the composite key.
+            type == NativeSshKeyType.MLDSA44_ED25519 ||
+            value.spkiDer.isEmpty() ||
+            value.spkiDer.size > MAX_KEY_BYTES
+        ) {
             malformed("ssh_public_key_decode")
         }
         return NativeSshPublicKey(
@@ -341,6 +403,10 @@ public object NativeCryptoSsh {
             algorithmName = when (type) {
                 NativeSshKeyType.RSA -> ALGORITHM_SSH_RSA
                 NativeSshKeyType.ED25519 -> ALGORITHM_SSH_ED25519
+                NativeSshKeyType.MLDSA44_ED25519 -> ALGORITHM_SSH_MLDSA44_ED25519
+                NativeSshKeyType.ECDSA_P256 -> ALGORITHM_ECDSA_SHA2_NISTP256
+                NativeSshKeyType.ECDSA_P384 -> ALGORITHM_ECDSA_SHA2_NISTP384
+                NativeSshKeyType.ECDSA_P521 -> ALGORITHM_ECDSA_SHA2_NISTP521
             },
             spkiDer = value.spkiDer,
         )
@@ -348,7 +414,7 @@ public object NativeCryptoSsh {
 
     /**
      * Describes an OpenSSH certificate line ("<type>-cert-v01@openssh.com
-     * <base64> [comment]"). Pass the item's [publicKeyOpenSsh] to learn
+     * <base64> [comment]", or "ssh-mldsa44-ed25519-cert ..."). Pass the item's [publicKeyOpenSsh] to learn
      * whether the certificate certifies it. Throws a [NativeCryptoException]
      * for anything that is not a certificate.
      */
@@ -556,11 +622,19 @@ public object NativeCryptoSsh {
 private fun NativeSshKeyType.toProto(): SshKeyTypeProto = when (this) {
     NativeSshKeyType.RSA -> SshKeyTypeProto.RSA
     NativeSshKeyType.ED25519 -> SshKeyTypeProto.ED25519
+    NativeSshKeyType.MLDSA44_ED25519 -> SshKeyTypeProto.MLDSA44_ED25519
+    NativeSshKeyType.ECDSA_P256 -> SshKeyTypeProto.ECDSA_P256
+    NativeSshKeyType.ECDSA_P384 -> SshKeyTypeProto.ECDSA_P384
+    NativeSshKeyType.ECDSA_P521 -> SshKeyTypeProto.ECDSA_P521
 }
 
 private fun SshKeyTypeProto.toPublic(operation: String): NativeSshKeyType = when (this) {
     SshKeyTypeProto.RSA -> NativeSshKeyType.RSA
     SshKeyTypeProto.ED25519 -> NativeSshKeyType.ED25519
+    SshKeyTypeProto.MLDSA44_ED25519 -> NativeSshKeyType.MLDSA44_ED25519
+    SshKeyTypeProto.ECDSA_P256 -> NativeSshKeyType.ECDSA_P256
+    SshKeyTypeProto.ECDSA_P384 -> NativeSshKeyType.ECDSA_P384
+    SshKeyTypeProto.ECDSA_P521 -> NativeSshKeyType.ECDSA_P521
     SshKeyTypeProto.UNSPECIFIED -> malformed(operation)
 }
 

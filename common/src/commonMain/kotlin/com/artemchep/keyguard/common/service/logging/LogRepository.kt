@@ -8,6 +8,15 @@ interface LogRepository : LogRepositoryBase
 private const val MAX_LOGGED_CAUSES = 4
 
 /**
+ * Returns the types of this failure and its causes, joined with " <- ".
+ * Exported logs must not carry names or URLs, which failure messages may
+ * contain, so the messages of the failures are left out.
+ */
+internal fun Throwable.causeTypeChain(): String = causeChain()
+    .take(MAX_LOGGED_CAUSES)
+    .joinToString(separator = " <- ") { it::class.simpleName ?: "Throwable" }
+
+/**
  * Logs the [message] followed by the types of the [failure] and its causes.
  * Exported logs must not carry names or URLs, which failure messages may
  * contain, so the messages of the failures are left out.
@@ -17,9 +26,7 @@ fun LogRepository.postFailure(
     message: String,
     failure: Throwable,
 ) {
-    val types = failure.causeChain()
-        .take(MAX_LOGGED_CAUSES)
-        .joinToString(separator = " <- ") { it::class.simpleName ?: "Throwable" }
+    val types = failure.causeTypeChain()
     post(
         tag = tag,
         message = "$message: $types",

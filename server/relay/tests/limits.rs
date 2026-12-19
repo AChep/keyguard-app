@@ -845,3 +845,63 @@ async fn a_non_reading_ping_client_is_disconnected() {
     writer.abort();
     _ = writer.await;
 }
+
+#[tokio::test]
+async fn a_client_that_stops_reading_is_closed_once_its_queued_bytes_overflow() {
+    let relay = Relay::start(Config {
+        queued_bytes: 256 * 1024,
+        bytes_per_sec: 64 << 20,
+        msgs_per_sec: 10_000,
+        egress_bytes_per_sec: 1 << 30,
+        ..test_config()
+    })
+    .await;
+    let mut sender = relay.connect().await;
+    let mut stuck = relay.connect().await;
+    let room = room_id(1);
+    join(&mut sender, &room).await;
+    join(&mut stuck, &room).await;
+    assert_eq!(
+        recv_json(&mut sender).await,
+        presence(1, &stuck.peer, "join")
+    );
+
+    // `stuck` never reads. Past what the socket buffers take, 256 KiB of frames wait,
+    // far fewer than the 128 frames the queue may hold.
+    let frame = forward_frame(1, &stuck.peer, &vec![0; 60_000]);
+    for _ in 0..1_000 {
+        send_binary(&mut sender, frame.clone()).await;
+    }
+    relay
+        .wait_for_metric(
+            "keyguard_relay_websocket_queue_overflows_total{reason=\"bytes\"}",
+            1.0,
+        )
+        .await;
+    // Its frames are dropped at once, and it is gone.
+    relay
+        .wait_for_metric("keyguard_relay_queued_bytes", 0.0)
+        .await;
+    relay.wait_for_metrics(1, 1).await;
+    assert_eq!(
+        relay
+            .metrics()
+            .await
+            .metric("keyguard_relay_websocket_closes_total{reason=\"slow_consumer\"}"),
+        1.0
+    );
+    assert_eq!(
+        relay
+            .metrics()
+            .await
+            .metric("keyguard_relay_websocket_send_failures_total{reason=\"timeout\"}"),
+        0.0
+    );
+    // The sender stays, and sees the leave.
+    assert_eq!(
+        recv_json(&mut sender).await,
+        presence(1, &stuck.peer, "leave")
+    );
+    send_json(&mut sender, json!({"t": "ping"})).await;
+    assert_eq!(recv_json(&mut sender).await, json!({"t": "pong"}));
+}

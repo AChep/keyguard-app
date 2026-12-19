@@ -346,6 +346,28 @@ describe("fill", () => {
     expect(byId("cur").value).toBe("");
   });
 
+  it("keeps a manual fill in the selected group when the same form has two codes", async () => {
+    render(
+      '<form><input id="other" autocomplete="one-time-code"><div><input id="first" maxlength="1">' +
+        '<input maxlength="1">'.repeat(5) +
+        "</div></form>",
+    );
+    const result = await fillOtp(formOf("first"), "012345", check, byId("first"));
+    expect(result.written.map((field) => field.value).join("")).toBe("012345");
+    expect(byId("other").value).toBe("");
+  });
+
+  it.each(['maxlength="1"', ""])(
+    "distributes a manual code across two rows of explicitly marked boxes with %s",
+    async (length) => {
+      const row = "<div>" + ('<input autocomplete="one-time-code" ' + length + ">").repeat(3) + "</div>";
+      render("<form>" + row + row + "</form>");
+      const fields = Array.from(document.querySelectorAll("input"));
+      await fillOtp(detectFormOf(fields[3]!, detectOptions)!, "012345", check, fields[3]);
+      expect(fields.map((field) => field.value)).toEqual(Array.from("012345"));
+    },
+  );
+
   it("fills a one-time code into one field, or one digit per box", async () => {
     render(`
       <form id="one"><input id="code" autocomplete="one-time-code"></form>

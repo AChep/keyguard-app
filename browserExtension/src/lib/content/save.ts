@@ -16,6 +16,8 @@ import {
   type DetectOptions,
   type FormRoot,
 } from "./detect";
+import { autocompleteTokens } from "./fieldHints";
+import { decidePayment, paymentFeatures, reservedForPayment } from "./paymentClassifier";
 import type { FilledValue } from "./fill";
 
 /** What a submitted form would save, or `null` when there's nothing new. */
@@ -170,8 +172,12 @@ export class SaveTracker {
 
   private onInput(event: Event) {
     const input = inputOf(event.composedPath()[0]);
-    if (input === null || !isPasswordField(input, this.options)) return;
-    if (this.isTrusted(event) && !isIgnored(input)) this.typed.add(input);
+    if (input === null || !this.isTrusted(event) || isIgnored(input) || !isPasswordField(input, this.options)) return;
+    // Screen individual keystrokes cheaply. At submission check() reclassifies
+    // the whole form, including payment hints that need neighboring controls.
+    const tokens = autocompleteTokens(input);
+    const decision = decidePayment(paymentFeatures(input, undefined, tokens));
+    if (!reservedForPayment(decision, tokens)) this.typed.add(input);
   }
 
   private onSubmit(event: Event) {

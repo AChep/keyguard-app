@@ -1,0 +1,16 @@
+# The relay's reverse proxy for PROXY=caddy runs: TLS with a throwaway local CA, as the
+# README's Caddy example does with a real certificate. The generator's TLS originator
+# is a trusted proxy, so Caddy appends to the synthetic X-Forwarded-For instead of
+# replacing it, and the relay still sees one address per simulated device.
+{
+	auto_https disable_redirects
+	admin off
+	servers {
+		trusted_proxies static 172.30.0.0/16
+	}
+}
+
+https://relay.test:443 {
+	tls internal
+	reverse_proxy kg-relay:7400
+}

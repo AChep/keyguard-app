@@ -12,6 +12,7 @@ from pathlib import Path
 import re
 import time
 
+from . import keyboard
 from . import keyguard
 from . import page as page_module
 from . import ui
@@ -19,7 +20,7 @@ from .cdp import CdpError
 from .device import AdbError, Device
 from .page import PageError, PageFields
 from .rdp import RdpError
-from .sites import Site
+from .sites import TOTP_STEP_SECONDS, Site, totp
 
 
 # Verdicts, best first. BLOCKED and the HARNESS_ ones never count against Keyguard.
@@ -30,10 +31,12 @@ VERDICTS = {
     "WRONG_FIELD": "values landed in fields they do not belong to",
     "WRONG_ENTRY": "another site's login was filled",
     "FALSE_POSITIVE": "Keyguard offered a suggestion for a field that is not a login",
+    "SITE_UNKNOWN": "Keyguard's keyboard could not tell the page's website",
     "NO_MATCH": "Keyguard saw the form but matched no vault entry",
     "NO_DATASET": "Keyguard got the request but offered nothing",
     "NO_REQUEST": "Keyguard never got a fill request",
     "NO_SUGGESTION_UI": "Keyguard answered, but no suggestion appeared on screen",
+    "NO_KEYBOARD": "Keyguard's keyboard did not show its panel",
     "NO_FORM": "no login form on screen; an agent must navigate",
     "BLOCKED": "the site refused the visit (captcha, bot wall, down)",
     "HARNESS_ERROR": "the harness itself failed",
@@ -70,6 +73,14 @@ BLOCKED_SIGNS = re.compile(
     re.IGNORECASE,
 )
 PAGE_TEXT_LIMIT = 400
+# Seconds to wait for the keyboard's panel to show a state, and to change it after a tap.
+PANEL_SECONDS = 10
+# A code typed digit by digit is read again after this many settles while its last box
+# is still empty.
+CODE_SETTLES = 3
+# Codes this many steps back still count: the keyboard generated the code before the
+# harness read the boxes.
+CODE_STEPS_BACK = 2
 
 
 @dataclass
@@ -102,14 +113,16 @@ def run_case(
     repeat: int = 0,
     evidence: bool = False,
     settle: float = SETTLE_SECONDS,
+    keyboard_app: str | None = None,
 ) -> CaseResult:
     """Runs one case. With `evidence`, also keeps the system's autofill log, its state
-    right after the tap, and screenshots at set times after it."""
+    right after the tap, and screenshots at set times after it. With `keyboard_app`,
+    the keyboard of that app fills the form instead of the autofill suggestion."""
     started = time.monotonic()
     out_dir.mkdir(parents=True, exist_ok=True)
     result = CaseResult(site=site.id, browser=browser.id, verdict="HARNESS_ERROR", detail="", repeat=repeat)
     try:
-        _run(device, browser, site, browsers, out_dir, result, evidence, settle)
+        _run(device, browser, site, browsers, out_dir, result, evidence, settle, keyboard_app)
     except (AdbError, CdpError, RdpError, PageError, keyguard.KeyguardError) as e:
         result.verdict = "HARNESS_ERROR"
         result.detail = str(e)
@@ -150,6 +163,7 @@ def _run(
     result: CaseResult,
     evidence: bool,
     settle: float,
+    keyboard_app: str | None,
 ) -> None:
     for other in browsers.values():
         if other.id != browser.id:
@@ -182,6 +196,9 @@ def _run(
     result.target_field = target
 
     result.overlays = dismiss_overlays(device, browser)
+    if keyboard_app is not None:
+        _run_keyboard(device, browser, site, keyboard_app, out_dir, result, target, settle)
+        return
     # A page that focuses its field on load opens the keyboard, which scrolls the
     # page under a tap placed a moment earlier: start without it.
     hide_keyboard(device)
@@ -252,6 +269,166 @@ def _run(
         result.detail = "; ".join(filter(None, ["the suggestion showed on the second focus only", result.detail]))
     elif second_focus:
         result.detail = "no suggestion to pick on two focuses"
+
+
+def _run_keyboard(
+    device: Device,
+    browser,
+    site: Site,
+    app: str,
+    out_dir: Path,
+    result: CaseResult,
+    target: int,
+    settle: float,
+) -> None:
+    """Fills the form with Keyguard's keyboard: picks the site's item, then taps its
+    fill keys, or types its code digit by digit from the Fields view. The autofill
+    service stays Keyguard's, as the keyboard learns the page's website from the
+    browser's fill requests."""
+    hide_keyboard(device)
+    # A fill that ends with the password switches back to the previous keyboard.
+    keyboard.use(device, app, keyboard.KEYGUARD)
+    page_module.tap_field(device, browser.package, browser.engine, target, browser.top_bar)
+    panel = keyboard.wait_for_panel(device, PANEL_SECONDS)
+    device.screencap(out_dir / "panel.png")
+    result.probe = keyguard.probe_lines(device)
+    tapped = _read_fields(device, browser)
+    if not tapped.fields[target]["focused"]:
+        result.verdict, result.detail = "HARNESS_ERROR", f"the tap missed field [{target}]"
+        return
+    if site.flow == "code":
+        result.verdict, result.detail = _type_code(device, browser, site, panel, out_dir, settle)
+        return
+
+    key = "password" if tapped.fields[target]["type"] == "password" else "username"
+    failure = _fill_key(device, site, panel, key)
+    if failure is not None:
+        result.verdict, result.detail = failure
+        return
+    filled = 1
+    time.sleep(settle)
+    after = _read_fields(device, browser)
+    password = next(
+        (i for i, f in enumerate(after.fields) if f["type"] == "password" and _shown(f)), None,
+    )
+    if key == "username" and site.flow == "single" and password is not None:
+        # The keyboard moves on to the password field itself when the username
+        # field's action is Next. Otherwise the user taps it.
+        if not after.fields[password]["focused"]:
+            page_module.tap_field(device, browser.package, browser.engine, password, browser.top_bar)
+        panel = keyboard.wait_for_panel(
+            device, PANEL_SECONDS, until=lambda p: "kb:fill:password" in p.nodes,
+        )
+        device.screencap(out_dir / "password-panel.png")
+        failure = _fill_key(device, site, panel, "password")
+        if failure is not None:
+            verdict, detail = failure
+            result.verdict, result.detail = verdict, f"on the password field: {detail}".rstrip(": ")
+            result.fields_after = after.fields
+            return
+        filled += 1
+        time.sleep(settle)
+        after = _read_fields(device, browser)
+    result.fields_after = after.fields
+    result.verdict, result.detail = judge(site, after, target, filled=filled)
+
+
+def _fill_key(device: Device, site: Site, panel: keyboard.Panel | None, key: str) -> tuple[str, str] | None:
+    """Picks the site's item on the panel and taps its fill `key`. Returns the verdict
+    of a panel that offers no such fill, or None after the tap."""
+    panel, failure = _select_item(device, site, panel)
+    if failure is not None:
+        return failure
+    if not keyboard.tap(device, panel, f"kb:fill:{key}"):
+        return "NOT_FILLED", f"the item has no {key} key"
+    return None
+
+
+def _type_code(
+    device: Device,
+    browser,
+    site: Site,
+    panel: keyboard.Panel | None,
+    out_dir: Path,
+    settle: float,
+) -> tuple[str, str]:
+    """Types the site's one-time code digit by digit from the Fields view of its item."""
+    panel, failure = _select_item(device, site, panel)
+    if failure is not None:
+        return failure
+    keyboard.tap(device, panel, keyboard.FIELDS_KEY)
+    panel = keyboard.wait_for_panel(device, PANEL_SECONDS, until=lambda p: p.state == "fields")
+    if panel is not None:
+        panel = keyboard.scroll_to_field(device, panel, keyboard.CODE_DIGITS_FIELD)
+    device.screencap(out_dir / "fields-panel.png")
+    if panel is None or not keyboard.tap(device, panel, keyboard.CODE_DIGITS_FIELD):
+        return "NOT_FILLED", "the Fields view offers no code digit by digit"
+    for _ in range(CODE_SETTLES):
+        time.sleep(settle)
+        after = _read_fields(device, browser)
+        boxes = _code_boxes(after)
+        if boxes and boxes[-1]["value"]:
+            break
+    return judge_code(site, after, time.time())
+
+
+def _select_item(
+    device: Device,
+    site: Site,
+    panel: keyboard.Panel | None,
+) -> tuple[keyboard.Panel | None, tuple[str, str] | None]:
+    """Selects the site's item on the panel. Returns the panel after it, and the
+    verdict of a panel that lists no such item."""
+    failure = panel_verdict(panel)
+    if failure is not None:
+        return panel, failure
+    item = panel.item_for(site.username)
+    if item is None:
+        return panel, ("NO_MATCH", f"none of the panel's {len(panel.items)} items is the site's")
+    if not item.selected:
+        device.tap(*item.center)
+        panel = keyboard.wait_for_panel(
+            device, PANEL_SECONDS,
+            until=lambda p: (i := p.item_for(site.username)) is not None and i.selected,
+        )
+    return panel, None
+
+
+def panel_verdict(panel: keyboard.Panel | None) -> tuple[str, str] | None:
+    """The verdict of a panel that offers no items to fill, or None if it does."""
+    if panel is None:
+        return "NO_KEYBOARD", "the panel did not show"
+    return {
+        "items": None,
+        "site-unknown": ("SITE_UNKNOWN", ""),
+        "empty": ("NO_MATCH", "the panel lists no items"),
+        "loading": ("NO_DATASET", "the panel kept loading"),
+        "switch-away": ("NO_DATASET", "the panel only offers to switch keyboards"),
+        "locked": ("HARNESS_ERROR", "the vault is locked; run `prepare`"),
+        "blocked": ("HARNESS_ERROR", "the vault blocks this website"),
+    }.get(panel.state, ("HARNESS_ERROR", f"the panel shows '{panel.state}'"))
+
+
+def _code_boxes(fields: PageFields) -> list[dict]:
+    return [f for f in fields.fields if f["visible"] and page_module.in_top_document(f)]
+
+
+def judge_code(site: Site, after: PageFields, at: float) -> tuple[str, str]:
+    """The verdict of a code typed digit by digit, one digit per box, at the Unix time
+    `at`."""
+    values = [f["value"] or "" for f in _code_boxes(after)]
+    if not any(values):
+        return "NOT_FILLED", ""
+    codes = [totp(site.otp_secret, at - TOTP_STEP_SECONDS * back) for back in range(CODE_STEPS_BACK + 1)]
+    for code in codes:
+        if values == list(code):
+            return "PASS", ""
+    # The boxes up to the last one that holds anything.
+    typed = max(i + 1 for i, value in enumerate(values) if value)
+    for code in codes:
+        if values[:typed] == list(code[:typed]):
+            return "PARTIAL", f"{typed} of {len(code)} digits"
+    return "WRONG_FIELD", f"the boxes read {values}"
 
 
 def _pick_suggestion(device: Device, browser, screenshot: Path, settle: float) -> PageFields | None:

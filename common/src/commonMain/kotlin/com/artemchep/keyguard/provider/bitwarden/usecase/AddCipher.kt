@@ -16,6 +16,7 @@ import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.canDelete
 import com.artemchep.keyguard.common.model.canEdit
 import com.artemchep.keyguard.common.model.create.CreateRequest
+import com.artemchep.keyguard.common.model.icon.EntryImage
 import com.artemchep.keyguard.common.service.sshagent.bookmarks.withSshBookmarkFields
 import com.artemchep.keyguard.common.service.cipherlink.canonicalizeCipherLinkIds
 import com.artemchep.keyguard.common.service.crypto.CryptoGenerator
@@ -777,6 +778,11 @@ private suspend fun BitwardenCipher.Companion.of(
         name = request.title,
         notes = request.note?.takeIf { it.isNotEmpty() },
         customIcon = customIcon,
+        iconImage = when {
+            request.iconImage != null -> request.iconImage.forAccount(accountId)
+            request.customIcon != null -> EntryImage.None
+            else -> old?.iconImage
+        },
         favorite = favourite,
         ignoredAlerts = old?.ignoredAlerts.orEmpty(),
         fields = fields,

@@ -14,6 +14,7 @@ import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flattenConcat
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.shareIn
@@ -51,6 +52,7 @@ class GetWatchtowerAlertsImpl(
         }
         .asFlow()
         .flattenConcat()
+        .distinctUntilChanged()
         .shareIn(
             scope = GlobalScope,
             started = SharingStarted.WhileSubscribed(5000),

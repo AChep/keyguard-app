@@ -34,8 +34,13 @@ fn com_shortcut_round_trip_stale_repair_and_cleanup() {
     assert_eq!(std::fs::read(&path).unwrap(), initial);
     target.arguments.push("upgraded argument");
     assert_eq!(run(root.path(), Query, &target).unwrap(), Status::Stale);
+    let canonical = launcher.canonicalize().unwrap();
+    target.executable = canonical.to_str().unwrap();
+    assert_eq!(run(root.path(), Query, &target).unwrap(), Status::Stale);
+    target.executable = launcher.to_str().unwrap();
     assert_eq!(run(root.path(), Enable, &target).unwrap(), Status::Enabled);
     assert_ne!(std::fs::read(&path).unwrap(), initial);
+    assert_eq!(run(root.path(), Query, &target).unwrap(), Status::Enabled);
     std::fs::remove_file(&launcher).unwrap();
     assert_eq!(run(root.path(), Query, &target).unwrap(), Status::Stale);
     assert_eq!(

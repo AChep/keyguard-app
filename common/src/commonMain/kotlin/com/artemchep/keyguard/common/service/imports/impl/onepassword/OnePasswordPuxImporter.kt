@@ -15,6 +15,7 @@ import com.artemchep.keyguard.common.service.imports.ImportResult
 import com.artemchep.keyguard.common.service.imports.ImportSkipReason
 import com.artemchep.keyguard.common.service.imports.impl.ImportAttachmentExtractor
 import com.artemchep.keyguard.common.service.imports.impl.ImportPlanBuilder
+import com.artemchep.keyguard.common.service.imports.impl.ImportKeys
 import com.artemchep.keyguard.common.service.imports.impl.Importer
 import com.artemchep.keyguard.common.service.imports.impl.decodeFromJsonElement
 import com.artemchep.keyguard.common.service.imports.impl.decodeFromString
@@ -134,7 +135,7 @@ internal class OnePasswordPuxImporter(
         val fieldType: String? = null,
     )
 
-    override fun parse(
+    override suspend fun parse(
         input: ImportInput,
         password: Password?,
         now: Instant,
@@ -173,6 +174,7 @@ internal class OnePasswordPuxImporter(
     override suspend fun <T> extract(
         input: ImportInput,
         password: Password?,
+        keys: ImportKeys,
         refs: Set<String>,
         sink: ImportAttachmentSink<T>,
     ): Map<String, T> = input.extractArchiveEntries(password, refs, sink)

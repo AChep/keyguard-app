@@ -47,7 +47,7 @@ internal class DashlaneImporter : Importer {
         extensions = listOf("zip", IMPORT_EXTENSION_CSV),
     )
 
-    override fun parse(
+    override suspend fun parse(
         input: ImportInput,
         password: Password?,
         now: Instant,

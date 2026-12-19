@@ -31,6 +31,19 @@ describe("pairing code", () => {
     expect(code).toBe(pairing.code);
   });
 
+  it("derives the commitment and code of a run confirmation as in the vectors", async () => {
+    const authorization = vector.authorization;
+    const nonce = fromHex(authorization.extension_nonce);
+    expect(toHex(await pairingCommit(nonce, "authorize"))).toBe(authorization.commit);
+    // A pairing commitment is not a confirmation's.
+    expect(toHex(await pairingCommit(nonce))).not.toBe(authorization.commit);
+    const confirm = { ...input, appNonce: fromHex(authorization.app_nonce), purpose: "authorize" as const };
+    expect(toHex(pairingCodeInfo(confirm))).toBe(authorization.sas_info);
+    const { code, okm } = await pairingCode(confirm);
+    expect(toHex(okm)).toBe(authorization.sas_okm);
+    expect(code).toBe(authorization.code);
+  });
+
   it("sorts the static keys, so the roles don't change the code", async () => {
     const swapped = { ...input, extensionPublicKey: input.appPublicKey, appPublicKey: input.extensionPublicKey };
     expect(pairingCodeInfo(swapped)).toEqual(pairingCodeInfo(input));

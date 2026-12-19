@@ -10,6 +10,7 @@ import com.artemchep.keyguard.common.service.permission.Permission
 import com.artemchep.keyguard.common.service.permission.PermissionService
 import com.artemchep.keyguard.common.service.permission.PermissionState
 import com.artemchep.keyguard.common.usecase.GetAccounts
+import com.artemchep.keyguard.common.usecase.GetAppUpdate
 import com.artemchep.keyguard.common.usecase.GetCiphers
 import com.artemchep.keyguard.common.usecase.GetFolders
 import com.artemchep.keyguard.common.usecase.GetLocalNetworkAccessHint
@@ -37,6 +38,7 @@ class GetSyncStatusImpl(
     private val getSends: GetSends,
     private val syncSupervisor: SupervisorRead,
     private val getLocalNetworkAccessHint: GetLocalNetworkAccessHint,
+    private val getAppUpdate: GetAppUpdate,
 ) : GetSyncStatus {
     /** Per account counts of the entities that are not synced or failed to sync. */
     private data class Counts(
@@ -53,14 +55,22 @@ class GetSyncStatusImpl(
                     .maxOrNull()
             }
             .distinctUntilChanged()
+        val appUpdateIssueFlow = getAppUpdate()
+            .map { update ->
+                update?.let(DSyncStatus.Issue::AppUpdate)
+            }
+            .distinctUntilChanged()
         return combine(
             getAccountsFlow(),
             getPermissionIssuesFlow(),
+            appUpdateIssueFlow,
             lastSyncTimestampFlow,
-        ) { accounts, permissionIssues, lastSyncTimestamp ->
+        ) { accounts, permissionIssues, appUpdateIssue, lastSyncTimestamp ->
             DSyncStatus(
                 accounts = accounts,
-                issues = accounts.flatMap(::createAccountIssues) + permissionIssues,
+                issues = accounts.flatMap(::createAccountIssues) +
+                        permissionIssues +
+                        listOfNotNull(appUpdateIssue),
                 lastSyncTimestamp = lastSyncTimestamp,
             )
         }

@@ -16,16 +16,25 @@ import com.artemchep.keyguard.feature.fido2.Fido2Prompt
 @optics
 data class UnlockState(
     val sideEffects: SideEffects,
+    val options: Options,
     val password: TextFieldModel,
-    val biometric: Biometric? = null,
-    val yubiKey: YubiKey? = null,
-    val fido2: Fido2? = null,
-    val lockReason: String? = null,
-    val isLoading: Boolean = false,
-    val actions: ImmutableList<ContextItem> = persistentListOf(),
     val unlockVaultByMasterPassword: (() -> Unit)? = null,
 ) {
     companion object
+
+    /** Shared across unlock windows. Password text and submission stay local to each form. */
+    @Immutable
+    data class Options(
+        val biometric: Biometric? = null,
+        val yubiKey: YubiKey? = null,
+        val fido2: Fido2? = null,
+        val lockReason: String? = null,
+        val isLoading: Boolean = false,
+        val actions: ImmutableList<ContextItem> = persistentListOf(),
+    ) {
+        val hasAlternativeUnlock: Boolean
+            get() = biometric != null || yubiKey != null || fido2 != null
+    }
 
     @Immutable
     @optics

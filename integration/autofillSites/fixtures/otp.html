@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Local one-time code</title>
+  <style>
+    body { font-family: sans-serif; margin: 0 auto; max-width: 28rem; padding: 2rem 1rem; }
+    .digits { display: flex; gap: 0.5rem; margin-top: 1rem; }
+    input { box-sizing: border-box; font-size: 1.5rem; padding: 0.5rem 0; text-align: center; width: 3rem; }
+    button { font-size: 1rem; margin-top: 1.5rem; padding: 0.75rem; width: 100%; }
+  </style>
+</head>
+<body>
+  <!-- A code split into one box per digit. Like most such forms, a box that gets a
+       digit moves the focus to the next one; nothing else runs. -->
+  <h1>Enter the code</h1>
+  <form id="code" action="#" onsubmit="return false">
+    <div class="digits">
+      <input id="digit-1" name="digit-1" inputmode="numeric" maxlength="1" autocomplete="one-time-code" aria-label="Digit 1">
+      <input id="digit-2" name="digit-2" inputmode="numeric" maxlength="1" aria-label="Digit 2">
+      <input id="digit-3" name="digit-3" inputmode="numeric" maxlength="1" aria-label="Digit 3">
+      <input id="digit-4" name="digit-4" inputmode="numeric" maxlength="1" aria-label="Digit 4">
+      <input id="digit-5" name="digit-5" inputmode="numeric" maxlength="1" aria-label="Digit 5">
+      <input id="digit-6" name="digit-6" inputmode="numeric" maxlength="1" aria-label="Digit 6">
+    </div>
+    <button type="submit">Verify</button>
+  </form>
+  <script>
+    const digits = [...document.querySelectorAll(".digits input")];
+    digits.forEach((input, i) => input.addEventListener("input", () => {
+      if (input.value.length === 1 && i + 1 < digits.length) {
+        digits[i + 1].focus();
+      }
+    }));
+  </script>
+</body>
+</html>

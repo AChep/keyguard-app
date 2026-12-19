@@ -65,6 +65,7 @@ class PlatformVaultModule {
                     db = get(),
                     queueSyncById = get(),
                     queueSyncAll = get(),
+                    authRequestRepository = get(),
                 )
             }
             scoped<VaultDatabaseManager> {

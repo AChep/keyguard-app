@@ -212,6 +212,7 @@ kotlin {
                 api(project(":feature:agent-setup"))
                 implementation(project(":util:csv"))
                 implementation(project(":util:gzip"))
+                implementation(libs.squareup.okio)
                 implementation(project(":util:messagepack"))
                 implementation(project(":util:network-cost"))
                 api(project(":feature:cli"))
@@ -256,6 +257,9 @@ kotlin {
         }
 
         sharedAppleMain()
+        // Both Compose desktop and Apple use Skia to decode imported icons.
+        getByName("appleMain").kotlin.srcDir("src/skiaMain/kotlin")
+        getByName("desktopMain").kotlin.srcDir("src/skiaMain/kotlin")
         getByName("appleMain").dependencies {
             api(libs.ionspin.bignum)
             api(libs.cash.sqldelight.native.driver)
@@ -323,6 +327,7 @@ kotlin {
                 implementation(libs.kotlinx.coroutines.swing)
                 implementation(libs.google.zxing.javase)
                 implementation(libs.harawata.appdirs)
+                implementation(libs.icu4j)
                 implementation(libs.directory.watcher)
                 implementation(libs.commons.lang3)
                 implementation(libs.java.jna)
@@ -481,6 +486,12 @@ val watchtowerBenchmarkProperties = listOf(
     "keyguard.watchtower.benchmark.warmup-iterations",
     "keyguard.watchtower.benchmark.measurement-iterations",
 )
+
+tasks.named<Test>("desktopTest") {
+    val stress = providers.environmentVariable("KEYGUARD_WATCHTOWER_STRESS").getOrElse("0")
+    inputs.property("KEYGUARD_WATCHTOWER_STRESS", stress)
+    environment("KEYGUARD_WATCHTOWER_STRESS", stress)
+}
 
 registerJvmBenchmark(
     "watchtowerBenchmark",

@@ -18,6 +18,8 @@ import { abortable } from "./fakeApp";
 
 export const ID = "abcdefghijklmnopabcdefghijklmnop";
 export const LOGIN_URL = "https://login.example.com/sign-in";
+/** The window of the tab `tabs.get` tells of. */
+export const TAB_WINDOW = 3;
 export const LOGIN_ORIGIN = "https://login.example.com";
 
 /** The site icon the fake browser has for page [url] of tab [tabId], see PageDeps.siteIcon. */
@@ -178,7 +180,9 @@ export interface Sent {
 }
 
 /** The app and the browser around a PageController. */
-export function setup(options: { documentIds?: boolean; status?: ExtensionStatus; capabilities?: Capability[] } = {}) {
+export function setup(
+  options: { locale?: string; documentIds?: boolean; status?: ExtensionStatus; capabilities?: Capability[] } = {},
+) {
   let clock = 1_000_000;
   let tokens = 0;
   const sent: Sent[] = [];
@@ -190,6 +194,8 @@ export function setup(options: { documentIds?: boolean; status?: ExtensionStatus
     suggest: [item("h1", { has_totp: true }), item("h2", { username: undefined })] as SuggestItem[],
     unlocks: 0,
     popups: 0,
+    /** The window of the last popup the background opened; `undefined` for the current one. */
+    popupWindow: undefined as number | undefined,
     /** Whether the tab is in a private window, as `tabs.get` tells the popup's calls and the shortcut. */
     incognito: false,
     /** Whether the tab is the selected one of its window, as `tabs.get` tells. */
@@ -201,6 +207,7 @@ export function setup(options: { documentIds?: boolean; status?: ExtensionStatus
         case "guard":
         case "fill":
         case "fill_totp":
+        case "fill_email_alias":
         case "fill_password":
           return { ok: true };
         default:
@@ -224,12 +231,16 @@ export function setup(options: { documentIds?: boolean; status?: ExtensionStatus
     unlocking: null as Promise<void> | null,
     /** The signals of `unlock` and of requests, by type: an abort sends `cancel`. */
     signals: [] as { type: string; signal: AbortSignal | undefined }[],
-    /** The site icon of a page of a tab; throws as `tabs.get` does for a closed tab. */
-    siteIcon: (tabId: number, url: string): string | null => iconOf(url, tabId),
+    /** The site icon of a page of a tab, for the popup or in the page; throws as `tabs.get` does for a closed tab. */
+    siteIcon: (tabId: number, url: string, _inPage: boolean): string | null => iconOf(url, tabId),
     /** What happens while `tabs.get` looks the tab up, the next time only. */
     tabLookup: null as (() => Promise<void>) | null,
     /** What the background wrote to the clipboard, see PageDeps.copyText. */
     copies: [] as string[],
+    /** What a clipboard write throws, as when the clipboard is unavailable. */
+    copyError: null as Error | null,
+    /** What a clipboard write waits for before it lands. */
+    copyGate: null as Promise<void> | null,
   };
 
   const app: AppAccess = {
@@ -259,6 +270,7 @@ export function setup(options: { documentIds?: boolean; status?: ExtensionStatus
           return { blocked: false, save_blocked: false, truncated: false, items: state.suggest };
         case "fill":
           return { username: "ann", password: `secret-${fields.handle as string}` };
+        case "totp_step":
         case "totp":
           return { code: "123456" };
         case "generate":
@@ -274,6 +286,7 @@ export function setup(options: { documentIds?: boolean; status?: ExtensionStatus
 
   const deps: PageDeps = {
     extensionId: ID,
+    locale: options.locale,
     app,
     options: new OptionsStore(fakeBrowser.storage.local),
     passkeys: {
@@ -295,6 +308,7 @@ export function setup(options: { documentIds?: boolean; status?: ExtensionStatus
     },
     sendToTab: async (tabId, message) => {
       sent.push({ tabId, message });
+      if (message.kind === "card_probe" || message.kind === "menu_probe") return state.contentScript(message);
       if (message.kind === "frame_guard") {
         // The parent that holds the frame reports, as a message of its own.
         const answer = state.contentScript(message);
@@ -322,12 +336,19 @@ export function setup(options: { documentIds?: boolean; status?: ExtensionStatus
       const meanwhile = state.tabLookup;
       state.tabLookup = null;
       await meanwhile?.();
-      return { url: LOGIN_URL, incognito: state.incognito, active: state.active };
+      return { url: LOGIN_URL, incognito: state.incognito, active: state.active, windowId: TAB_WINDOW };
     },
-    siteIcon: async (tabId, url) => state.siteIcon(tabId, url),
+    siteIcon: async (tabId, url, inPage) => state.siteIcon(tabId, url, inPage),
     tabs: new TabWatch(),
-    openPopup: async () => void state.popups++,
-    copyText: async (text) => void state.copies.push(text),
+    openPopup: async (windowId) => {
+      state.popups++;
+      state.popupWindow = windowId;
+    },
+    copyText: async (text) => {
+      if (state.copyGate !== null) await state.copyGate;
+      if (state.copyError !== null) throw state.copyError;
+      state.copies.push(text);
+    },
     documentIds: options.documentIds ?? true,
     now: () => clock,
     randomToken: () => (++tokens).toString(16).padStart(32, "0"),
@@ -341,8 +362,8 @@ export function setup(options: { documentIds?: boolean; status?: ExtensionStatus
    * Opens a menu for a field, as the content script of [sender] would, and
    * binds its page. [details]: the token of the card beside it, unbound.
    */
-  async function openMenu(role: string, sender = contentSender(), webauthn = false) {
-    const result = (await fromContent(pages, { kind: "menu_open", role, webauthn }, sender)) as {
+  async function openMenu(role: string, sender = contentSender(), webauthn = false, aliasTarget?: string) {
+    const result = (await fromContent(pages, { kind: "menu_open", role, webauthn, aliasTarget }, sender)) as {
       token: string;
       details: string;
     };

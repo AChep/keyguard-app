@@ -16,4 +16,16 @@ sealed interface KeyPairConfig {
         override val type: KeyPair.Type
             get() = KeyPair.Type.ED25519
     }
+
+    data object Mldsa44Ed25519 : KeyPairConfig {
+        override val type: KeyPair.Type
+            get() = KeyPair.Type.MLDSA44_ED25519
+    }
+
+    data class Ecdsa(
+        val curve: KeyPairGenerator.EcdsaCurve,
+    ) : KeyPairConfig {
+        override val type: KeyPair.Type
+            get() = curve.type
+    }
 }

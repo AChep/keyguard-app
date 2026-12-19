@@ -8,7 +8,9 @@ import com.artemchep.keyguard.common.service.logging.LogRepositoryBridge
 import com.artemchep.keyguard.common.service.sshagent.SshAgentPublicKeyRepository
 import com.artemchep.keyguard.common.service.sshagent.SshAgentPublicKeyRow
 import com.artemchep.keyguard.common.service.sshagent.TEST_ED25519_USER_CERTIFICATE
+import com.artemchep.keyguard.common.service.sshagent.TestEcdsaCurve
 import com.artemchep.keyguard.common.service.sshagent.buildOpenSshPublicKey
+import com.artemchep.keyguard.common.service.sshagent.generateEcdsaSshKeyPair
 import com.artemchep.keyguard.common.service.sshagent.testGetSshAgentCiphers
 import com.artemchep.keyguard.common.usecase.GetSshAgent
 import com.artemchep.keyguard.common.usecase.GetSshAgentDisplayKeyNames
@@ -41,14 +43,20 @@ class SshAgentPublicKeySyncerImplTest {
         )
         val publicOnly = signer.copy(id = "public-only", sshKey = signer.sshKey?.copy(privateKey = null))
         val unsupported = createSshSecret(
-            id = "ec",
-            name = "ECDSA",
-            publicKey = buildOpenSshPublicKey("ecdsa-sha2-nistp256", seed = 2),
-            fingerprint = "SHA256:ec",
+            id = "dsa",
+            name = "DSA",
+            publicKey = buildOpenSshPublicKey("ssh-dss", seed = 2),
+            fingerprint = "SHA256:dss",
+        )
+        val fido = createSshSecret(
+            id = "sk",
+            name = "FIDO",
+            publicKey = buildOpenSshPublicKey("sk-ecdsa-sha2-nistp256@openssh.com", seed = 3),
+            fingerprint = "SHA256:sk",
         )
         val syncer = createSyncer(
             repository = repository,
-            ciphers = MutableStateFlow(listOf(publicOnly, unsupported, signer)),
+            ciphers = MutableStateFlow(listOf(publicOnly, unsupported, fido, signer)),
             sshAgentEnabled = MutableStateFlow(true),
             displayKeyNames = MutableStateFlow(true),
             filter = MutableStateFlow(SshAgentFilter()),
@@ -58,6 +66,39 @@ class SshAgentPublicKeySyncerImplTest {
         try {
             runCurrent()
             assertEquals(listOf("signer"), repository.keys.map { it.cipherId })
+        } finally {
+            job.cancel()
+        }
+    }
+
+    @Test
+    fun `syncer caches ECDSA keys on every curve`() = runTest {
+        val repository = RecordingSshAgentPublicKeyRepository()
+        val keys = TestEcdsaCurve.entries.associateWith(::generateEcdsaSshKeyPair)
+        val syncer = createSyncer(
+            repository = repository,
+            ciphers = MutableStateFlow(
+                keys.map { (curve, key) ->
+                    createSshSecret(
+                        id = curve.name,
+                        name = curve.name,
+                        publicKey = key.publicKeyOpenSsh,
+                        fingerprint = "SHA256:${curve.name}",
+                    )
+                },
+            ),
+            sshAgentEnabled = MutableStateFlow(true),
+            displayKeyNames = MutableStateFlow(true),
+            filter = MutableStateFlow(SshAgentFilter()),
+            defaultDispatcher = StandardTestDispatcher(testScheduler),
+        )
+        val job = syncer.launch(this)
+        try {
+            runCurrent()
+            assertEquals(
+                keys.map { (curve, key) -> Triple(curve.name, curve.algorithm, key.publicKeyOpenSsh) }.toSet(),
+                repository.keys.map { Triple(it.cipherId, it.keyType, it.publicKey) }.toSet(),
+            )
         } finally {
             job.cancel()
         }

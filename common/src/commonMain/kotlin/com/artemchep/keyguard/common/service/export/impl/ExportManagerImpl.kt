@@ -6,7 +6,6 @@ import arrow.core.left
 import arrow.core.right
 import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.io.throwIfFatalOrCancellation
-import com.artemchep.keyguard.common.model.DFilter
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.DownloadAttachmentRequest
 import com.artemchep.keyguard.common.model.fileName
@@ -37,6 +36,7 @@ import kotlin.concurrent.atomics.AtomicLong
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.time.Clock
 import kotlinx.collections.immutable.persistentMapOf
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -50,12 +50,14 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.io.Sink
+
+// Bound the results left behind if a platform observer never starts.
+private const val MAX_PENDING_EXPORT_RESULTS = 16
 
 open class ExportManagerBase(
     private val windowCoroutineScope: WindowCoroutineScope,
@@ -68,41 +70,37 @@ open class ExportManagerBase(
     private val downloadSourceLoader: DownloadAttachmentSourceLoader,
     private val downloadAttachmentMetadata: DownloadAttachmentMetadata,
     private val vaultSessionLocker: VaultSessionLocker,
-    private val onLaunch: ExportManager.(String) -> Unit,
+    private val onLaunch: (ExportManager.(String) -> Unit)? = null,
 ) : ExportManager {
     private data class PoolEntry(
         val id: String,
-        val scope: CoroutineScope,
+        val scope: CoroutineScope?,
         val flow: Flow<DownloadProgress>,
     )
 
     private val sink =
         MutableStateFlow(persistentMapOf<String, PoolEntry>())
 
-    override fun getProgressFlowByExportId(
-        exportId: String,
-    ): Flow<Flow<DownloadProgress>?> = sink
-        .map { state ->
-            state.values
-                .firstOrNull { it.id == exportId }?.flow
+    override fun getNotificationProgress(exportId: String): Flow<DownloadProgress>? {
+        val flow = sink.value[exportId]?.flow ?: return null
+        return flow.onEach { status ->
+            if (status is DownloadProgress.Complete) {
+                sink.update { entries ->
+                    if (entries[exportId]?.flow === flow) entries.removing(exportId) else entries
+                }
+            }
         }
+    }
 
     override fun cancel(exportId: String) {
-        val entry = sink.value.values
-                .firstOrNull { it.id == exportId }
-        entry?.scope?.cancel()
+        sink.value[exportId]?.scope?.cancel()
     }
 
     override suspend fun queue(
         request: ExportRequest,
     ): ExportManager.QueueResult {
-        val entry = invoke2(
-            filter = request.filter,
-            password = request.password,
-            exportAttachments = request.attachments,
-            format = request.format,
-        )
-        onLaunch(entry.id)
+        val entry = launchExport(request)
+        onLaunch?.invoke(this, entry.id)
         return ExportManager.QueueResult(
             exportId = entry.id,
             flow = entry.flow,
@@ -110,12 +108,7 @@ open class ExportManagerBase(
     }
 
     @Suppress("TooGenericExceptionCaught")
-    private suspend fun invoke2(
-        filter: DFilter,
-        password: String,
-        exportAttachments: Boolean,
-        format: ExportFormat,
-    ) = kotlin.run {
+    private fun launchExport(request: ExportRequest): PoolEntry {
         val id = cryptoGenerator.uuid()
 
         val sharedScope = CoroutineScope(
@@ -133,43 +126,59 @@ open class ExportManagerBase(
             },
         )
         // Register before starting, and retain the terminal value for late subscribers.
-        sink.update { it.put(id, entry) }
+        sink.update { it.putting(id, entry) }
         // UNDISPATCHED enters try/finally even if the window scope is already cancelled,
         // so cancellation completes progress and removes the registered entry.
         sharedScope.launch(start = CoroutineStart.UNDISPATCHED) {
             try {
-                coroutineScope {
-                    val keepAlive = launch { vaultSessionLocker.keepAlive() }
-                    try {
-                        channelFlow {
-                            send(invoke(filter, password, exportAttachments, format))
-                        }.collect { progress.value = it }
-                    } finally {
-                        keepAlive.cancel()
-                    }
+                vaultSessionLocker.keepAliveWhile {
+                    channelFlow {
+                        send(writeExport(request))
+                    }.collect { progress.value = it }
                 }
             } catch (e: Throwable) {
                 progress.value = DownloadProgress.Complete(e.left())
                 e.throwIfFatalOrCancellation()
             } finally {
-                sink.update { it.remove(id) }
                 sharedScope.cancel()
+                finishExport(entry, progress.value)
             }
         }
-        entry
+        return entry
     }
 
-    private suspend fun ProducerScope<DownloadProgress>.invoke(
-        filter: DFilter,
-        password: String,
-        exportAttachments: Boolean,
-        format: ExportFormat,
+    private fun finishExport(entry: PoolEntry, progress: DownloadProgress) {
+        // WorkManager and the desktop notifier may look up the ID after the
+        // writer exits. Keep only the unconsumed flow, never its scope.
+        sink.update { entries ->
+            if (entries[entry.id] !== entry) return@update entries
+
+            val remaining = entries.removing(entry.id)
+            if (onLaunch == null || progress !is DownloadProgress.Complete ||
+                progress.result.leftOrNull() is CancellationException
+            ) {
+                return@update remaining
+            }
+
+            val pending = remaining.values.filter { it.scope == null }
+            val trimmed = if (pending.size >= MAX_PENDING_EXPORT_RESULTS) {
+                remaining.removing(pending.first().id)
+            } else {
+                remaining
+            }
+            trimmed.putting(entry.id, entry.copy(scope = null))
+        }
+    }
+
+    private suspend fun ProducerScope<DownloadProgress>.writeExport(
+        request: ExportRequest,
     ): DownloadProgress.Complete {
-        val data = exportVaultDataService.create(filter)
+        val format = request.format
+        val data = exportVaultDataService.create(request.filter)
 
         // Obtain a list of attachments to
         // download.
-        val attachments = if (exportAttachments) {
+        val attachments = if (request.attachments) {
             createAttachmentList(data.ciphers)
         } else {
             null
@@ -204,10 +213,9 @@ open class ExportManagerBase(
             val uri = dirsService.saveToDownloads(fileName) { os ->
                 when (format) {
                     ExportFormat.Zip, ExportFormat.ZipAge -> writeZip(
-                        useAge = format == ExportFormat.ZipAge,
+                        request = request,
                         sink = os,
                         data = data,
-                        password = password,
                         attachments = attachments,
                         onDownloadUpdated = onDownloadUpdated,
                     )
@@ -215,7 +223,7 @@ open class ExportManagerBase(
                     ExportFormat.Kdbx -> writeKdbx(
                         sink = os,
                         data = data,
-                        password = password,
+                        password = request.password,
                         attachments = attachments,
                         onDownloadUpdated = onDownloadUpdated,
                     )
@@ -231,16 +239,13 @@ open class ExportManagerBase(
     }
 
     private suspend fun writeZip(
-        useAge: Boolean,
+        request: ExportRequest,
         sink: Sink,
         data: ExportVaultData,
-        password: String,
         attachments: AttachmentList?,
         onDownloadUpdated: () -> Unit,
     ) {
-        // Map vault data to the JSON export
-        // in the target type.
-        val json = exportVaultDataService.exportJson(data)
+        val json = exportVaultDataService.exportJson(data, request.jsonTarget)
 
         val entriesAttachments = attachments?.attachments.orEmpty()
             .map { entry ->
@@ -257,15 +262,15 @@ open class ExportManagerBase(
                 },
             ),
         ) + entriesAttachments
-        if (useAge) {
-            writeAgeArchive(sink, AgePassword(password), entries)
+        if (request.format == ExportFormat.ZipAge) {
+            writeAgeArchive(sink, AgePassword(request.password), entries)
             return
         }
         zipService.zip(
             outputStream = sink,
             config = ZipConfig(
                 encryption = ZipConfig.Encryption(
-                    password = password,
+                    password = request.password,
                 ),
             ),
             entries = entries,

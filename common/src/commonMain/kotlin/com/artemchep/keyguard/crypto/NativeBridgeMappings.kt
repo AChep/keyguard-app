@@ -66,8 +66,30 @@ internal fun NativeOpenPgpMetadataResolution.toDomain(): GpgAgentMetadataResolut
                     }
                 }
                 .toMap(),
+            signingFingerprints = toAuthorizedSigningFingerprints(),
         ),
     )
+}
+
+private fun NativeOpenPgpMetadataResolution.toAuthorizedSigningFingerprints(): Set<String> {
+    if (policyRevision != GpgAgentAuthorizationSnapshot.SUPPORTED_POLICY_REVISION) {
+        return emptySet()
+    }
+    return certificates
+        .asSequence()
+        .flatMap { certificate ->
+            certificate.index.components.asSequence()
+                .filter { component -> component.storedSecretMaterial }
+                .filter { component ->
+                    certificate.policy.any { policy ->
+                        policy.fingerprint == component.fingerprint &&
+                            policy.revocationStatus == NativeOpenPgpRevocationStatus.NOT_REVOKED &&
+                            NativeOpenPgpPolicyUse.SIGN_NEW_DATA in policy.allowedNewDataUses
+                    }
+                }
+        }
+        .map { component -> component.fingerprint.normalizeGpgFingerprint() }
+        .toSet()
 }
 
 private fun NativeOpenPgpMetadataResolution.toAuthorizedAgentKeys(): List<GpgAgentKeyMetadataKey> =
@@ -187,9 +209,17 @@ internal fun NativeOpenPgpRevocationStatus.toDomain(): GpgRevocationStatus = whe
 internal fun NativeSshKeyType.toDomain(): KeyPair.Type = when (this) {
     NativeSshKeyType.RSA -> KeyPair.Type.RSA
     NativeSshKeyType.ED25519 -> KeyPair.Type.ED25519
+    NativeSshKeyType.MLDSA44_ED25519 -> KeyPair.Type.MLDSA44_ED25519
+    NativeSshKeyType.ECDSA_P256 -> KeyPair.Type.ECDSA_P256
+    NativeSshKeyType.ECDSA_P384 -> KeyPair.Type.ECDSA_P384
+    NativeSshKeyType.ECDSA_P521 -> KeyPair.Type.ECDSA_P521
 }
 
 internal fun KeyPair.Type.toNative(): NativeSshKeyType = when (this) {
     KeyPair.Type.RSA -> NativeSshKeyType.RSA
     KeyPair.Type.ED25519 -> NativeSshKeyType.ED25519
+    KeyPair.Type.MLDSA44_ED25519 -> NativeSshKeyType.MLDSA44_ED25519
+    KeyPair.Type.ECDSA_P256 -> NativeSshKeyType.ECDSA_P256
+    KeyPair.Type.ECDSA_P384 -> NativeSshKeyType.ECDSA_P384
+    KeyPair.Type.ECDSA_P521 -> NativeSshKeyType.ECDSA_P521
 }

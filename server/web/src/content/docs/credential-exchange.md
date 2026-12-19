@@ -89,11 +89,13 @@ The review screen counts what Keyguard skips.
 
 A passkey is skipped when:
 
-- Its key isn't ECDSA on the P-256 curve. The format carries the private key
-  without naming its algorithm, so both sides assume this one. This applies in
-  both directions.
-- It has no user handle. The format requires one, and a passkey synced from a
-  server can lack it.
+- Its key format is unsupported. Keyguard accepts ECDSA on P-256 or P-384
+  and ML-DSA-44 or ML-DSA-65. ML-DSA keys must include a seed. Keyguard
+  checks any expanded key against the seed and keeps only the seed on
+  import and export. On export, the private key must match the stored
+  algorithm and curve.
+- It has no user handle on export. On import, Keyguard accepts an empty
+  handle. The site must then name the passkey when you sign in.
 - Its signature counter isn't zero. The format requires these to be left out.
   This rule applies to exports only; an imported passkey gets a counter of
   zero. See [How Keyguard handles passkeys](/docs/passkeys/#how-keyguard-handles-passkeys).
@@ -105,9 +107,9 @@ A passkey is skipped when:
 ### SSH keys
 
 An SSH key transfers only if its private key converts to the form the format
-requires, and only for RSA and Ed25519 keys. A passphrase-protected private
-key can't convert, nor can one whose public key is missing or of another type.
-The same rule applies in both directions.
+requires, and only for RSA, Ed25519 and ECDSA keys. A passphrase-protected
+private key can't convert, nor can one whose public key is missing or of
+another type. The same rule applies in both directions.
 
 ### One-time passwords
 

@@ -1181,7 +1181,7 @@ async fn a_directory_that_never_worked_answers_503_while_rooms_work() {
     let relay = Fixture::connect(config).await;
     assert_eq!(
         relay.client.welcome["features"],
-        json!(["room-forward", "mailbox"])
+        json!(["room-forward", "mailbox", "mailbox-queue"])
     );
     let answer = relay.put("state", 1, 1, "state").await;
     expect_refusal(&answer, 503, "storage_unavailable");
@@ -1244,7 +1244,10 @@ async fn the_welcome_frame_advertises_storage_only_when_configured() {
     storage(&mut config).ttl_seconds = 7_200;
     let relay = Fixture::start(config).await;
     let welcome = &relay.client.welcome;
-    assert_eq!(welcome["features"], json!(["room-forward", "mailbox"]));
+    assert_eq!(
+        welcome["features"],
+        json!(["room-forward", "mailbox", "mailbox-queue"])
+    );
     assert_eq!(welcome["limits"]["mailboxStateBytes"], 1_048_576);
     assert_eq!(welcome["limits"]["mailboxBlobBytes"], 17_825_792);
     assert_eq!(welcome["limits"]["mailboxTtlSeconds"], 7_200);

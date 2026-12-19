@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <title>Keyguard for macOS</title>
+  <!-- Master artwork. After editing, run xcode/scripts/generate-macos-icon.sh
+       from the repository root and pnpm generate:favicons from server/web. -->
+  <defs>
+    <linearGradient id="blue" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#45C4E9"/>
+      <stop offset="1" stop-color="#1895CD"/>
+    </linearGradient>
+    <linearGradient id="glint" x1="0.15" y1="0" x2="0.85" y2="1">
+      <stop stop-color="#ECFFFF" stop-opacity="0.85"/>
+      <stop offset="0.28" stop-color="#EBFFFF" stop-opacity="0"/>
+      <stop offset="0.72" stop-color="#EBFFFF" stop-opacity="0"/>
+      <stop offset="1" stop-color="#A5EBFF" stop-opacity="0.52"/>
+    </linearGradient>
+    <linearGradient id="bevel" x1="0.43" y1="0" x2="0.57" y2="1">
+      <stop stop-color="#FFF"/>
+      <stop offset="0.5" stop-color="#FFF" stop-opacity="0.83"/>
+      <stop offset="1" stop-color="#D6FDFF" stop-opacity="0.5"/>
+    </linearGradient>
+    <linearGradient id="graphite" x1="0.45" y1="0" x2="0.55" y2="1">
+      <stop stop-color="#344F65"/>
+      <stop offset="0.29" stop-color="#0E1E2F"/>
+      <stop offset="0.5" stop-color="#102235"/>
+      <stop offset="0.67" stop-color="#213E53"/>
+      <stop offset="0.87" stop-color="#041326"/>
+    </linearGradient>
+    <linearGradient id="reflection" x1="0.1" y1="0" x2="0.9" y2="0.5">
+      <stop stop-color="#BCFAFF" stop-opacity="0.32"/>
+      <stop offset="0.33" stop-color="#CDF6FF" stop-opacity="0"/>
+      <stop offset="0.79" stop-color="#9FDCFF" stop-opacity="0"/>
+      <stop offset="1" stop-color="#B2EDFF" stop-opacity="0.13"/>
+    </linearGradient>
+    <linearGradient id="ink" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#020B22"/>
+      <stop offset="1" stop-color="#124668"/>
+    </linearGradient>
+    <linearGradient id="porcelain" x1="0.38" y1="0" x2="0.62" y2="1">
+      <stop stop-color="#FFFFFF"/>
+      <stop offset="0.48" stop-color="#E1F6FF"/>
+      <stop offset="1" stop-color="#96D7FF"/>
+    </linearGradient>
+    <linearGradient id="edge" x1="0" y1="0.9" x2="0.8" y2="0">
+      <stop stop-color="#DCF8FF" stop-opacity="0"/>
+      <stop offset="0.45" stop-color="#1489D2" stop-opacity="0.15"/>
+      <stop offset="1" stop-color="#6EDBFF" stop-opacity="0.05"/>
+    </linearGradient>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="8"/>
+    </filter>
+    <filter id="ambient" x="-40%" y="-40%" width="180%" height="180%" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="23"/>
+    </filter>
+    <path id="tile" d="M362 100H662C756 100 818 106 867 155C917 205 924 265 924 362V662C924 759 917 819 867 869C818 918 756 924 662 924H362C268 924 206 918 157 869C107 819 100 759 100 662V362C100 265 107 205 157 155C206 106 268 100 362 100Z"/>
+    <clipPath id="inside"><use xlink:href="#tile"/></clipPath>
+    <path id="lock" clip-rule="evenodd" fill-rule="evenodd" d="
+    M296 438H728Q788 438 788 498V638C788 758 694 852 574 852H450C330 852 236 758 236 638V498Q236 438 296 438Z
+    M512 526A77 77 0 0 1 547 671.6V723Q547 746 524 746H500Q477 746 477 723V671.6A77 77 0 0 1 512 526Z"/>
+    <clipPath id="rim"><use xlink:href="#lock" clip-rule="evenodd"/></clipPath>
+  </defs>
+  <g id="Background">
+    <use xlink:href="#tile" fill="#001630" opacity="0.21" transform="translate(0 14)" filter="url(#ambient)"/>
+    <use xlink:href="#tile" fill="url(#blue)"/>
+    <g clip-path="url(#inside)" fill="none" stroke="url(#glint)">
+      <use xlink:href="#tile" stroke-width="32" filter="url(#soft)"/>
+      <use xlink:href="#tile" stroke-width="7"/>
+    </g>
+  </g>
+  <g transform="translate(100 100) scale(0.8046875)">
+    <g id="Shackle">
+      <path d="M314 462V390A178 178 0 0 1 492 212H532A178 178 0 0 1 710 390V462" fill="none" stroke="#003769" stroke-width="92" transform="translate(0 18)" opacity="0.22" filter="url(#ambient)"/>
+      <path fill="url(#graphite)" d="M268 500V390A224 224 0 0 1 492 166H532A224 224 0 0 1 756 390V500H664V390A132 132 0 0 0 532 258H492A132 132 0 0 0 360 390V500Z"/>
+      <path fill="url(#reflection)" d="M275 470V390A217 217 0 0 1 492 173H532A217 217 0 0 1 749 390V470H725V390A193 193 0 0 0 532 197H492A193 193 0 0 0 299 390V470Z"/>
+      <path d="M276 455V390A216 216 0 0 1 492 174H532A216 216 0 0 1 748 390V455" fill="none" stroke="url(#glint)" stroke-width="9" opacity="0.56"/>
+    </g>
+    <g id="Keyhole">
+      <rect x="398" y="482" width="228" height="306" rx="94" fill="url(#ink)"/>
+    </g>
+    <g id="Body">
+      <use xlink:href="#lock" fill="#00235E" opacity="0.22" transform="translate(0 20)" filter="url(#ambient)"/>
+      <use xlink:href="#lock" fill="url(#porcelain)"/>
+      <path fill="url(#edge)" d="M690 438H728Q788 438 788 498V638C788 758 694 852 574 852H450C330 852 236 758 236 638C246 749 330 826 450 826H548C658 826 750 738 750 626V498Q750 438 690 438Z"/>
+      <g clip-path="url(#rim)" fill="none" stroke="url(#bevel)" opacity="0.8">
+        <use xlink:href="#lock" stroke-width="26" filter="url(#soft)"/>
+        <use xlink:href="#lock" stroke-width="14"/>
+      </g>
+    </g>
+  </g>
+</svg>

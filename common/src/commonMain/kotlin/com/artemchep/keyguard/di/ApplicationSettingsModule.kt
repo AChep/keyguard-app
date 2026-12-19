@@ -45,6 +45,8 @@ import com.artemchep.keyguard.common.usecase.GetBrowserExtensionRemovedConnector
 import com.artemchep.keyguard.common.usecase.GetBrowserExtensionWebSocket
 import com.artemchep.keyguard.common.usecase.GetAutofillDefaultMatchDetection
 import com.artemchep.keyguard.common.usecase.GetAutofillInlineSuggestions
+import com.artemchep.keyguard.common.usecase.GetAutofillKeyboardMoveToNextField
+import com.artemchep.keyguard.common.usecase.GetAutofillKeyboardSwitchBack
 import com.artemchep.keyguard.common.usecase.GetAutofillManualSelection
 import com.artemchep.keyguard.common.usecase.GetAutofillPasskeysEnabled
 import com.artemchep.keyguard.common.usecase.GetAutofillRespectAutofillOff
@@ -53,6 +55,7 @@ import com.artemchep.keyguard.common.usecase.GetAutofillSaveUri
 import com.artemchep.keyguard.common.usecase.GetAutotypeSpeed
 import com.artemchep.keyguard.common.usecase.GetCanWrite
 import com.artemchep.keyguard.common.usecase.GetCheckPasskeys
+import com.artemchep.keyguard.common.usecase.GetCheckPinPasswords
 import com.artemchep.keyguard.common.usecase.GetCheckPwnedServices
 import com.artemchep.keyguard.common.usecase.GetCheckTwoFA
 import com.artemchep.keyguard.common.usecase.GetCliApprovalTimeout
@@ -103,6 +106,7 @@ import com.artemchep.keyguard.common.usecase.GetNavAnimation
 import com.artemchep.keyguard.common.usecase.GetNavAnimationVariants
 import com.artemchep.keyguard.common.usecase.GetNavLabel
 import com.artemchep.keyguard.common.usecase.GetOnboardingLastVisitInstant
+import com.artemchep.keyguard.common.usecase.GetPasskeyRelayServer
 import com.artemchep.keyguard.common.usecase.GetPasskeys
 import com.artemchep.keyguard.common.usecase.GetPassphrase
 import com.artemchep.keyguard.common.usecase.GetPersistedNavItemsConfig
@@ -139,6 +143,8 @@ import com.artemchep.keyguard.common.usecase.PutAttachmentsOfflineMaxSize
 import com.artemchep.keyguard.common.usecase.PutAttachmentsOfflineNetwork
 import com.artemchep.keyguard.common.usecase.PutAutofillDefaultMatchDetection
 import com.artemchep.keyguard.common.usecase.PutAutofillInlineSuggestions
+import com.artemchep.keyguard.common.usecase.PutAutofillKeyboardMoveToNextField
+import com.artemchep.keyguard.common.usecase.PutAutofillKeyboardSwitchBack
 import com.artemchep.keyguard.common.usecase.PutAutofillManualSelection
 import com.artemchep.keyguard.common.usecase.PutAutofillPasskeysEnabled
 import com.artemchep.keyguard.common.usecase.PutAutofillRespectAutofillOff
@@ -146,6 +152,7 @@ import com.artemchep.keyguard.common.usecase.PutAutofillSaveRequest
 import com.artemchep.keyguard.common.usecase.PutAutofillSaveUri
 import com.artemchep.keyguard.common.usecase.PutAutotypeSpeed
 import com.artemchep.keyguard.common.usecase.PutCheckPasskeys
+import com.artemchep.keyguard.common.usecase.PutCheckPinPasswords
 import com.artemchep.keyguard.common.usecase.PutCheckPwnedServices
 import com.artemchep.keyguard.common.usecase.PutCheckTwoFA
 import com.artemchep.keyguard.common.usecase.PutCliApprovalTimeout
@@ -183,6 +190,7 @@ import com.artemchep.keyguard.common.usecase.PutMinimizeOnCopy
 import com.artemchep.keyguard.common.usecase.PutNavAnimation
 import com.artemchep.keyguard.common.usecase.PutNavItemsConfig
 import com.artemchep.keyguard.common.usecase.PutNavLabel
+import com.artemchep.keyguard.common.usecase.PutPasskeyRelayServer
 import com.artemchep.keyguard.common.usecase.PutOnboardingLastVisitInstant
 import com.artemchep.keyguard.common.usecase.PutScreenState
 import com.artemchep.keyguard.common.usecase.PutSshAgent
@@ -222,6 +230,8 @@ import com.artemchep.keyguard.common.usecase.impl.GetBrowserExtensionWebSocketIm
 import com.artemchep.keyguard.common.usecase.impl.GetBrowserExtensionRemovedConnectorsImpl
 import com.artemchep.keyguard.common.usecase.impl.GetAutofillDefaultMatchDetectionImpl
 import com.artemchep.keyguard.common.usecase.impl.GetAutofillInlineSuggestionsImpl
+import com.artemchep.keyguard.common.usecase.impl.GetAutofillKeyboardMoveToNextFieldImpl
+import com.artemchep.keyguard.common.usecase.impl.GetAutofillKeyboardSwitchBackImpl
 import com.artemchep.keyguard.common.usecase.impl.GetAutofillManualSelectionImpl
 import com.artemchep.keyguard.common.usecase.impl.GetAutofillPasskeysEnabledImpl
 import com.artemchep.keyguard.common.usecase.impl.GetAutofillRespectAutofillOffImpl
@@ -230,6 +240,7 @@ import com.artemchep.keyguard.common.usecase.impl.GetAutofillSaveUriImpl
 import com.artemchep.keyguard.common.usecase.impl.GetAutotypeSpeedImpl
 import com.artemchep.keyguard.common.usecase.impl.GetCanWriteImpl
 import com.artemchep.keyguard.common.usecase.impl.GetCheckPasskeysImpl
+import com.artemchep.keyguard.common.usecase.impl.GetCheckPinPasswordsImpl
 import com.artemchep.keyguard.common.usecase.impl.GetCheckPwnedServicesImpl
 import com.artemchep.keyguard.common.usecase.impl.GetCheckTwoFAImpl
 import com.artemchep.keyguard.common.usecase.impl.GetCliApprovalTimeoutImpl
@@ -280,6 +291,7 @@ import com.artemchep.keyguard.common.usecase.impl.GetNavAnimationImpl
 import com.artemchep.keyguard.common.usecase.impl.GetNavAnimationVariantsImpl
 import com.artemchep.keyguard.common.usecase.impl.GetNavLabelImpl
 import com.artemchep.keyguard.common.usecase.impl.GetOnboardingLastVisitInstantImpl
+import com.artemchep.keyguard.common.usecase.impl.GetPasskeyRelayServerImpl
 import com.artemchep.keyguard.common.usecase.impl.GetPasskeysImpl
 import com.artemchep.keyguard.common.usecase.impl.GetPersistedNavItemsConfigImpl
 import com.artemchep.keyguard.common.usecase.impl.GetPinCodeImpl
@@ -316,6 +328,8 @@ import com.artemchep.keyguard.common.usecase.impl.PutAttachmentsOfflineMaxSizeIm
 import com.artemchep.keyguard.common.usecase.impl.PutAttachmentsOfflineNetworkImpl
 import com.artemchep.keyguard.common.usecase.impl.PutAutofillDefaultMatchDetectionImpl
 import com.artemchep.keyguard.common.usecase.impl.PutAutofillInlineSuggestionsImpl
+import com.artemchep.keyguard.common.usecase.impl.PutAutofillKeyboardMoveToNextFieldImpl
+import com.artemchep.keyguard.common.usecase.impl.PutAutofillKeyboardSwitchBackImpl
 import com.artemchep.keyguard.common.usecase.impl.PutAutofillManualSelectionImpl
 import com.artemchep.keyguard.common.usecase.impl.PutAutofillPasskeysEnabledImpl
 import com.artemchep.keyguard.common.usecase.impl.PutAutofillRespectAutofillOffImpl
@@ -323,6 +337,7 @@ import com.artemchep.keyguard.common.usecase.impl.PutAutofillSaveRequestImpl
 import com.artemchep.keyguard.common.usecase.impl.PutAutofillSaveUriImpl
 import com.artemchep.keyguard.common.usecase.impl.PutAutotypeSpeedImpl
 import com.artemchep.keyguard.common.usecase.impl.PutCheckPasskeysImpl
+import com.artemchep.keyguard.common.usecase.impl.PutCheckPinPasswordsImpl
 import com.artemchep.keyguard.common.usecase.impl.PutCheckPwnedServicesImpl
 import com.artemchep.keyguard.common.usecase.impl.PutCheckTwoFAImpl
 import com.artemchep.keyguard.common.usecase.impl.PutCliApprovalTimeoutImpl
@@ -360,6 +375,7 @@ import com.artemchep.keyguard.common.usecase.impl.PutMinimizeOnCopyImpl
 import com.artemchep.keyguard.common.usecase.impl.PutNavAnimationImpl
 import com.artemchep.keyguard.common.usecase.impl.PutNavItemsConfigImpl
 import com.artemchep.keyguard.common.usecase.impl.PutNavLabelImpl
+import com.artemchep.keyguard.common.usecase.impl.PutPasskeyRelayServerImpl
 import com.artemchep.keyguard.common.usecase.impl.PutOnboardingLastVisitInstantImpl
 import com.artemchep.keyguard.common.usecase.impl.PutScreenStateImpl
 import com.artemchep.keyguard.common.usecase.impl.PutSshAgentApprovalCachePolicyImpl
@@ -387,6 +403,7 @@ internal class ApplicationSettingsModule {
         single<GetTwoFaImpl>() bind GetTwoFa::class
 
         single<GetPasskeysImpl>() bind GetPasskeys::class
+        single<GetPasskeyRelayServerImpl>() bind GetPasskeyRelayServer::class
 
         single<GetPinCodeImpl>() bind GetPinCode::class
 
@@ -402,6 +419,10 @@ internal class ApplicationSettingsModule {
 
         single<GetAutofillInlineSuggestionsImpl>() bind GetAutofillInlineSuggestions::class
 
+        single<GetAutofillKeyboardMoveToNextFieldImpl>() bind GetAutofillKeyboardMoveToNextField::class
+
+        single<GetAutofillKeyboardSwitchBackImpl>() bind GetAutofillKeyboardSwitchBack::class
+
         single<GetAutofillManualSelectionImpl>() bind GetAutofillManualSelection::class
 
         single<GetAutofillRespectAutofillOffImpl>() bind GetAutofillRespectAutofillOff::class
@@ -416,11 +437,15 @@ internal class ApplicationSettingsModule {
 
         single<GetCheckTwoFAImpl>() bind GetCheckTwoFA::class
 
+        single<GetCheckPinPasswordsImpl>() bind GetCheckPinPasswords::class
+
         single<GetCheckPasskeysImpl>() bind GetCheckPasskeys::class
 
         single<PutCheckPwnedServicesImpl>() bind PutCheckPwnedServices::class
 
         single<PutCheckTwoFAImpl>() bind PutCheckTwoFA::class
+
+        single<PutCheckPinPasswordsImpl>() bind PutCheckPinPasswords::class
 
         single<PutCheckPasskeysImpl>() bind PutCheckPasskeys::class
 
@@ -429,6 +454,7 @@ internal class ApplicationSettingsModule {
         single<PutNavAnimationImpl>() bind PutNavAnimation::class
 
         single<PutNavLabelImpl>() bind PutNavLabel::class
+        single<PutPasskeyRelayServerImpl>() bind PutPasskeyRelayServer::class
 
         single<PutNavItemsConfigImpl>() bind PutNavItemsConfig::class
 
@@ -579,6 +605,10 @@ internal class ApplicationSettingsModule {
         single<PutAutofillDefaultMatchDetectionImpl>() bind PutAutofillDefaultMatchDetection::class
 
         single<PutAutofillInlineSuggestionsImpl>() bind PutAutofillInlineSuggestions::class
+
+        single<PutAutofillKeyboardMoveToNextFieldImpl>() bind PutAutofillKeyboardMoveToNextField::class
+
+        single<PutAutofillKeyboardSwitchBackImpl>() bind PutAutofillKeyboardSwitchBack::class
 
         single<PutAutofillManualSelectionImpl>() bind PutAutofillManualSelection::class
 

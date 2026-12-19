@@ -10,6 +10,7 @@ import com.artemchep.keyguard.util.signalr.HubConnectionState
 import com.artemchep.keyguard.util.signalr.hubConnection
 import com.artemchep.keyguard.util.signalr.internal.protocols.MessagePackHubProtocol
 import io.ktor.client.HttpClient
+import io.ktor.client.plugins.retry
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.onEach
 
@@ -41,6 +42,13 @@ suspend fun notificationsHub(
 
             protocol = MessagePackHubProtocol()
             skipNegotiate = true
+            // The notifications supervisor owns reconnects and their
+            // backoff. A retried upgrade would multiply it.
+            webSocketRequest = {
+                retry {
+                    noRetry()
+                }
+            }
         },
     )
         .events()
@@ -122,9 +130,10 @@ private fun HubConnectionCloseReason.toThrowableOrNull(): Throwable? = when (thi
         -> null
 
     is HubConnectionCloseReason.ServerClosed -> {
-        val error = error
-            ?: "Server closed"
-        IllegalStateException(error)
+        NotificationsHubClosedException(
+            error = error,
+            allowReconnect = allowReconnect,
+        )
     }
 
     is HubConnectionCloseReason.Failed -> {

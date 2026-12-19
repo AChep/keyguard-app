@@ -41,6 +41,11 @@ SELECT *
 FROM attachmentOffline
 WHERE accountId = :accountId;
 
+getStoredSize:
+SELECT COUNT(*) AS files, COALESCE(SUM(plainSize), 0) AS bytes
+FROM attachmentOffline
+WHERE accountId = :accountId AND fileId IS NOT NULL AND plainSize IS NOT NULL;
+
 getByTag:
 SELECT *
 FROM attachmentOffline

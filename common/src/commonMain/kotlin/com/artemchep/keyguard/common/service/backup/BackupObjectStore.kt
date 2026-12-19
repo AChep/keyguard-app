@@ -2,6 +2,7 @@ package com.artemchep.keyguard.common.service.backup
 
 import com.artemchep.keyguard.common.exception.Readable
 import com.artemchep.keyguard.common.model.NoAnalytics
+import com.artemchep.keyguard.common.service.deleteProbeQuietly
 import com.artemchep.keyguard.feature.localization.TextHolder
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.error_backup_storage_full
@@ -435,7 +436,7 @@ interface BackupObjectStore {
     suspend fun test(): BackupObjectStoreTestResult {
         val probeKey = createBackupObjectStoreTestKey()
         val payload = BACKUP_OBJECT_STORE_TEST_PAYLOAD
-        var writeCompleted = false
+        var needsCleanup = false
 
         try {
             val writtenInfo = write(
@@ -444,7 +445,7 @@ interface BackupObjectStore {
             ) { sink ->
                 sink.write(payload)
             }
-            writeCompleted = true
+            needsCleanup = true
             writtenInfo.requireAtomicCleanupComplete()
             verifyBackupObjectStoreSize(
                 key = probeKey,
@@ -503,35 +504,26 @@ interface BackupObjectStore {
             }
 
             delete(probeKey)
-            val deleted = if (capabilities.strongReadAfterWrite) {
-                val absent = isBackupObjectStoreTestProbeAbsent(probeKey)
-                if (!absent) {
-                    throw BackupObjectStoreException.VerificationFailed(
-                        key = probeKey,
-                        reason = "probe object is still visible after delete",
-                    )
-                }
-                true
-            } else {
-                true
+            if (capabilities.strongReadAfterWrite && !isBackupObjectStoreTestProbeAbsent(probeKey)) {
+                throw BackupObjectStoreException.VerificationFailed(
+                    key = probeKey,
+                    reason = "probe object is still visible after delete",
+                )
             }
+            needsCleanup = false
 
             return BackupObjectStoreTestResult(
                 probeKey = probeKey,
                 bytesWritten = payload.size.toLong(),
                 bytesRead = readBytes.size.toLong(),
                 listed = listed,
-                deleted = deleted,
+                deleted = true,
                 rangeRead = rangeRead,
                 capabilities = capabilities,
             )
         } finally {
-            if (writeCompleted) {
-                try {
-                    delete(probeKey)
-                } catch (_: Exception) {
-                    // Best-effort cleanup must not hide the primary probe failure.
-                }
+            if (needsCleanup) {
+                deleteProbeQuietly { delete(probeKey) }
             }
         }
     }

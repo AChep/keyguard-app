@@ -76,8 +76,8 @@ python3 scripts/run_autofill_sites.py --device emulator-5590 prepare
 python3 scripts/run_autofill_sites.py --device emulator-5590 run --browsers brave,firefox
 ```
 
-`prepare` creates or unlocks the vault, adds one login per site of `sites.toml`, turns off the
-vault's auto-lock and makes Keyguard the autofill service. Run it again after installing a build:
+`prepare` picks Gboard, creates or unlocks the vault, adds one login per site of `sites.toml`,
+turns off the vault's auto-lock and makes Keyguard the autofill service. Run it again after installing a build:
 an update locks the vault. After changing the site list, clear the app first:
 `adb shell pm clear com.artemchep.keyguard.debug`.
 
@@ -100,6 +100,8 @@ start and device; `current` points at the latest. The folder keeps `run.json` (v
 | `NO_DATASET` | Keyguard got the request but offered nothing; `detail` has its reason |
 | `NO_REQUEST` | Keyguard never got a fill request |
 | `NO_SUGGESTION_UI` | Keyguard answered, but its suggestion was not the keyboard's first |
+| `NO_KEYBOARD` | Keyboard mode: Keyguard's keyboard did not show its panel |
+| `SITE_UNKNOWN` | Keyboard mode: the keyboard could not tell the page's website |
 | `NO_FORM` | No login form on screen: an agent must navigate |
 | `BLOCKED` | No form: a captcha, a bot wall, or a site this network cannot reach |
 | `HARNESS_ERROR` | The harness failed, such as a tap that missed; fix it, not the verdict |
@@ -155,6 +157,31 @@ python3 scripts/run_autofill_sites.py --device emulator-5590 run --browsers brav
   answers at once with one fixed login for `local-login`, and logs the same probe line. If a
   problem shows with it too, it is not Keyguard's. `use-service keyguard` switches back.
 
+## Keyboard mode
+
+`run --keyboard` fills with Keyguard's own keyboard instead of the autofill suggestion. Each
+case picks the keyboard (`ime set`), taps the field, and reads the keyboard's panel from a dump
+of every window (`uiautomator dump --windows`); the panel's test tags (`kb:state:<state>`,
+`kb:item:<n>`, `kb:fill:<key>`, `kb:fields`, `kb:field:<field>`) are its resource ids. It selects
+the site's item, taps Username, then Password on the password field, and judges the fields as
+an autofill case does. The autofill service stays Keyguard's: the keyboard learns the page's
+website from the browser's fill requests.
+
+- A panel that lists no items maps to a verdict: no items is `NO_MATCH`, an unknown website
+  `SITE_UNKNOWN`, a locked vault `HARNESS_ERROR`.
+- The site `local-otp` (`fixtures/otp.html`) holds a code split into six boxes, and runs in
+  keyboard mode only (`modes` in `sites.toml`). Its login has one-time codes; the case types the
+  code digit by digit from the Fields view and checks the boxes against the current code.
+- Negative cases do not run: the user picks the keyboard, so its offer on such a field is no
+  false positive.
+- A fill that ends with the password switches back to the previous keyboard, so every case
+  picks Keyguard's keyboard again. `use-keyboard keyguard|gboard` picks one by hand.
+
+```sh
+python3 scripts/run_autofill_sites.py --device emulator-5590 run --keyboard \
+  --browsers brave,chrome,firefox --sites local-login,local-otp,github
+```
+
 ## Commands for agents
 
 All but `report` and `timeline` take `--device <serial>`. `observe` saves a screenshot and prints
@@ -174,6 +201,7 @@ the screen's elements, numbered for `tap <n>`.
 | `calibrate <browser>` | Checks the tap placement with a test tap; the page sees it |
 | `evaluate <browser> <js>` | Runs a JavaScript expression in the page, prints the result |
 | `use-service keyguard\|control` | Picks the autofill service |
+| `use-keyboard keyguard\|gboard` | Picks the keyboard |
 | `timeline <case folder>` | The system's fill steps of an evidence case |
 
 ## Known limits

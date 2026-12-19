@@ -659,6 +659,14 @@ pub(super) fn session_key_algorithm_matches(
         ) | (PublicKeyAlgorithm::ECDH, PkeskBytes::Ecdh { .. })
             | (PublicKeyAlgorithm::X25519, PkeskBytes::X25519 { .. })
             | (PublicKeyAlgorithm::X448, PkeskBytes::X448 { .. })
+            | (
+                PublicKeyAlgorithm::MlKem768X25519,
+                PkeskBytes::MlKem768X25519 { .. }
+            )
+            | (
+                PublicKeyAlgorithm::MlKem1024X448,
+                PkeskBytes::MlKem1024X448 { .. }
+            )
     )
 }
 
@@ -709,6 +717,10 @@ pub(super) fn decrypt_session_key(
         PublicKeyAlgorithm::RSA | PublicKeyAlgorithm::RSAEncrypt
     ) {
         AwsLcRsaSecretKey::new(packet)
+            .ok()?
+            .decrypt(&password, values, typ)
+    } else if is_ml_kem_algorithm(packet.algorithm()) {
+        AwsLcPqSecretKey::new(packet)
             .ok()?
             .decrypt(&password, values, typ)
     } else {

@@ -1,17 +1,12 @@
 package com.artemchep.keyguard.apple.settings
 
-import com.artemchep.keyguard.common.usecase.Fido2UnlockAvailability
-
-import com.artemchep.keyguard.common.model.BiometricAuthException
-import com.artemchep.keyguard.common.model.ToastMessage
-import com.artemchep.keyguard.common.usecase.ShowMessage
-import kotlinx.coroutines.CancellationException
-import org.jetbrains.compose.resources.getString
 import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.io.launchIn
-import com.artemchep.keyguard.common.model.BiometricStatus
-import com.artemchep.keyguard.common.service.vault.FingerprintReadRepository
-import com.artemchep.keyguard.common.usecase.BiometricStatusUseCase
+import com.artemchep.keyguard.common.model.AutoUnlockMethod
+import com.artemchep.keyguard.common.model.BiometricAuthException
+import com.artemchep.keyguard.common.model.ToastMessage
+import com.artemchep.keyguard.common.model.UnlockAvailability
+import com.artemchep.keyguard.common.service.settings.SettingsReadWriteRepository
 import com.artemchep.keyguard.common.usecase.DisableBiometric
 import com.artemchep.keyguard.common.usecase.EnableBiometric
 import com.artemchep.keyguard.common.usecase.GetBiometricTimeout
@@ -23,6 +18,7 @@ import com.artemchep.keyguard.common.usecase.GetGeneratorHistoryRetention
 import com.artemchep.keyguard.common.usecase.GetGravatar
 import com.artemchep.keyguard.common.usecase.GetMasterKdf
 import com.artemchep.keyguard.common.usecase.GetHistoryRetentionVariants
+import com.artemchep.keyguard.common.usecase.GetUnlockAvailability
 import com.artemchep.keyguard.common.usecase.GetVaultLockAfterReboot
 import com.artemchep.keyguard.common.usecase.GetVaultLockAfterTimeout
 import com.artemchep.keyguard.common.usecase.GetVaultLockAfterTimeoutVariants
@@ -37,7 +33,8 @@ import com.artemchep.keyguard.common.usecase.PutVaultLockAfterReboot
 import com.artemchep.keyguard.common.usecase.PutVaultLockAfterTimeout
 import com.artemchep.keyguard.common.usecase.PutVaultPersist
 import com.artemchep.keyguard.common.usecase.PutWebsiteIcons
-import com.artemchep.keyguard.common.usecase.YubiKeyUnlockAvailability
+import com.artemchep.keyguard.common.usecase.ShowMessage
+import com.artemchep.keyguard.feature.home.settings.component.autoUnlockOptions
 import com.artemchep.keyguard.feature.home.settings.component.formatHistoryRetention
 import com.artemchep.keyguard.feature.home.settings.component.formatMasterKdfSummary
 import com.artemchep.keyguard.feature.localization.textResource
@@ -51,16 +48,19 @@ import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.ui.format
 import kotlin.time.Duration
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.getString
 
 /** Items the common providers hide on Apple are intentionally not surfaced. */
 internal class SecurityController(
     private val ctx: CoreContext,
 ) {
+    private val settings: SettingsReadWriteRepository by lazy { ctx.koin.get() }
     private val getVaultPersist: GetVaultPersist by lazy { ctx.koin.get() }
     private val putVaultPersist: PutVaultPersist by lazy { ctx.koin.get() }
     private val getVaultLockAfterReboot: GetVaultLockAfterReboot by lazy { ctx.koin.get() }
@@ -80,14 +80,12 @@ internal class SecurityController(
     private val putGeneratorHistoryRetention: PutGeneratorHistoryRetention by lazy { ctx.koin.get() }
     private val getGravatar: GetGravatar by lazy { ctx.koin.get() }
     private val putGravatar: PutGravatar by lazy { ctx.koin.get() }
-    private val biometricStatusUseCase: BiometricStatusUseCase by lazy { ctx.koin.get() }
-    private val fingerprintReadRepository: FingerprintReadRepository by lazy { ctx.koin.get() }
+    private val getUnlockAvailability: GetUnlockAvailability by lazy { ctx.koin.get() }
     private val getBiometricTimeout: GetBiometricTimeout by lazy { ctx.koin.get() }
     private val getBiometricTimeoutVariants: GetBiometricTimeoutVariants by lazy { ctx.koin.get() }
     private val putBiometricTimeout: PutBiometricTimeout by lazy { ctx.koin.get() }
     private val enableBiometric: EnableBiometric by lazy { ctx.koin.get() }
     private val disableBiometric: DisableBiometric by lazy { ctx.koin.get() }
-    private val yubiKeyUnlockAvailability: YubiKeyUnlockAvailability by lazy { ctx.koin.get() }
     private val getMasterKdf: GetMasterKdf by lazy { ctx.koin.get() }
 
     private var latestLockTimeoutVariants: List<Duration> = emptyList()
@@ -95,15 +93,10 @@ internal class SecurityController(
     private var latestClipboardAutoClearVariants: List<Duration> = emptyList()
     private var latestBiometricTimeoutVariants: List<Duration> = emptyList()
 
-    private data class BiometricSettings(
-        val supported: Boolean,
-        val enabled: Boolean,
+    private data class UnlockSettings(
+        val availability: UnlockAvailability,
         val timeout: Duration,
         val timeoutVariants: List<Duration>,
-        val yubiKeySupported: Boolean,
-        val yubiKeyEnabled: Boolean,
-        val fido2Supported: Boolean,
-        val fido2Enabled: Boolean,
     )
 
     fun observeSecuritySettings(
@@ -133,40 +126,32 @@ internal class SecurityController(
             getWebsiteIcons(),
             getGravatar(),
         ) { conceal, websiteIcons, gravatar -> Triple(conceal, websiteIcons, gravatar) }
-        val biometricFlow = combine(
-            biometricStatusUseCase(),
-            fingerprintReadRepository.get(),
+        val unlockFlow = combine(
+            getUnlockAvailability(),
             getBiometricTimeout(),
             getBiometricTimeoutVariants(),
-        ) { status, tokens, timeout, variants ->
-            val enabled = tokens?.biometric != null
-            BiometricSettings(
-                supported = status is BiometricStatus.Available,
-                enabled = enabled,
+        ) { availability, timeout, variants ->
+            UnlockSettings(
+                availability = availability,
                 timeout = timeout,
-                timeoutVariants = variants.takeIf { enabled }.orEmpty(),
-                yubiKeySupported = yubiKeyUnlockAvailability.isSupported(),
-                yubiKeyEnabled = tokens?.yubiKey != null,
-                fido2Supported = ctx.koin.get<Fido2UnlockAvailability>().isSupported(),
-                fido2Enabled = tokens?.fido2 != null,
+                timeoutVariants = variants.takeIf { availability.methods.biometric.enrolled }.orEmpty(),
             )
         }
-        val visualsAndBiometricFlow = combine(
-            visualsFlow,
-            biometricFlow,
-        ) { visuals, biometric -> visuals to biometric }
+        val visualsAndUnlockFlow = combine(visualsFlow, unlockFlow) { visuals, unlock -> visuals to unlock }
         val job = ctx.scope.launch {
             combine(
                 vaultFlow,
                 historyRetentionFlow,
                 lockFlow,
                 clipFlow,
-                visualsAndBiometricFlow,
-            ) { (persist, lockAfterReboot, masterKdfSummary), (retention, variants), lock, clip, (visuals, biometric) ->
+                visualsAndUnlockFlow,
+            ) { (persist, lockAfterReboot, masterKdfSummary), (retention, variants), lock, clip, (visuals, unlock) ->
                 latestHistoryRetentionVariants = variants
                 latestLockTimeoutVariants = lock.second
                 latestClipboardAutoClearVariants = clip.second
-                latestBiometricTimeoutVariants = biometric.timeoutVariants
+                latestBiometricTimeoutVariants = unlock.timeoutVariants
+                val methods = unlock.availability.methods
+                val fallback = unlock.availability.biometricFallback
                 SecuritySettingsSnapshot(
                     loaded = true,
                     vaultPersist = persist,
@@ -195,25 +180,39 @@ internal class SecurityController(
                     conceal = visuals.first,
                     websiteIcons = visuals.second,
                     gravatar = visuals.third,
-                    biometricUnlockSupported = biometric.supported,
-                    biometricUnlockEnabled = biometric.enabled,
-                    biometricTimeoutTitle = biometricTimeoutTitle(biometric.timeout, leContext),
-                    biometricTimeoutOptions = biometric.timeoutVariants.map { duration ->
+                    biometricUnlockSupported = methods.biometric.supported,
+                    biometricUnlockEnabled = methods.biometric.enrolled,
+                    biometricTimeoutTitle = biometricTimeoutTitle(unlock.timeout, leContext),
+                    biometricTimeoutOptions = unlock.timeoutVariants.map { duration ->
                         SettingOptionSnapshot(
                             id = duration.inWholeMilliseconds.toString(),
                             title = biometricTimeoutTitle(duration, leContext),
-                            selected = duration == biometric.timeout,
+                            selected = duration == unlock.timeout,
                         )
                     },
-                    yubiKeyUnlockSupported = biometric.yubiKeySupported,
-                    yubiKeyUnlockEnabled = biometric.yubiKeyEnabled,
-                    fido2UnlockSupported = biometric.fido2Supported,
-                    fido2UnlockEnabled = biometric.fido2Enabled,
+                    yubiKeyUnlockSupported = methods.yubiKey.supported,
+                    yubiKeyUnlockEnabled = methods.yubiKey.enrolled,
+                    autoUnlockOptions = unlock.availability.autoUnlockOptions(leContext).map {
+                        SettingOptionSnapshot(id = it.method.key, title = it.title, selected = it.selected)
+                    },
+                    autoUnlockFallbackVisible = fallback != null,
+                    autoUnlockFallback = fallback == true,
+                    fido2UnlockSupported = methods.fido2.supported,
+                    fido2UnlockEnabled = methods.fido2.enrolled,
                     masterKdfSummary = masterKdfSummary,
                 )
             }.collect { onChange(it) }
         }
         return KeyguardCancellable(job)
+    }
+
+    fun setAutoUnlockMethod(value: String) {
+        val method = AutoUnlockMethod.entries.firstOrNull { it.key == value } ?: return
+        settings.setAutoUnlockMethod(method).launchIn(ctx.scope)
+    }
+
+    fun setAutoUnlockFallback(value: Boolean) {
+        settings.setAutoUnlockBiometricFallback(value).launchIn(ctx.scope)
     }
 
     fun setBiometricUnlock(value: Boolean) {

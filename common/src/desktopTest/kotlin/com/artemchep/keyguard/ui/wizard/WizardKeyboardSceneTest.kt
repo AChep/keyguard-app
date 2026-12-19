@@ -67,7 +67,7 @@ class WizardKeyboardSceneTest {
         val data = AutomaticBackupsPreviewData.setup(store = AutomaticBackupsPreviewData.localStore)
         withSetup({ data }) {
             assertEquals(listOf(LOCAL_FOLDER), focusedTexts())
-            repeat(3) { press(Key.DirectionDown) }
+            repeat(4) { press(Key.DirectionDown) }
             assertEquals(listOf(CHOOSE_FOLDER), focusedTexts())
             press(Key.DirectionDown)
             assertEquals(listOf(CONTINUE), focusedTexts())
@@ -75,9 +75,9 @@ class WizardKeyboardSceneTest {
             press(Key.DirectionUp)
             assertEquals(listOf(CHOOSE_FOLDER), focusedTexts())
             press(Key.DirectionUp)
-            assertEquals(listOf(S3), focusedTexts())
+            assertEquals(listOf(GOOGLE_DRIVE), focusedTexts())
 
-            repeat(2) { press(Key.DirectionUp) }
+            repeat(3) { press(Key.DirectionUp) }
             assertEquals(listOf(LOCAL_FOLDER), focusedTexts())
             press(Key.DirectionUp)
             assertEquals(listOf(BACK), focused()[SemanticsProperties.ContentDescription])
@@ -212,6 +212,8 @@ private const val LOCAL_FOLDER = "Local folder"
 private const val WEBDAV = "WebDAV server"
 
 private const val S3 = "S3-compatible storage"
+
+private const val GOOGLE_DRIVE = "Google Drive"
 
 private const val CHOOSE_FOLDER = "Choose folder…"
 

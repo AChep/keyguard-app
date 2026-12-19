@@ -11,6 +11,7 @@ import com.artemchep.keyguard.common.usecase.CipherUrlBroadCheck
 import com.artemchep.keyguard.common.usecase.CipherUrlDuplicateCheck
 import com.artemchep.keyguard.common.usecase.GetAutofillDefaultMatchDetection
 import com.artemchep.keyguard.common.usecase.GetBreaches
+import com.artemchep.keyguard.common.usecase.GetCheckPinPasswords
 import com.artemchep.keyguard.common.usecase.GetPasskeys
 import com.artemchep.keyguard.common.usecase.GetTwoFa
 import com.artemchep.keyguard.common.usecase.GetWatchtowerAlerts
@@ -32,4 +33,5 @@ class CipherFilterContext(
     val cipherUrlDuplicateCheck: CipherUrlDuplicateCheck,
     val cipherUrlBroadCheck: CipherUrlBroadCheck,
     val getWatchtowerAlerts: GetWatchtowerAlerts,
+    val getCheckPinPasswords: GetCheckPinPasswords,
 )

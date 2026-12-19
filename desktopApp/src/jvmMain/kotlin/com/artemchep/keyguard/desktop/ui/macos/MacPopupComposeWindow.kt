@@ -16,7 +16,10 @@ import androidx.compose.ui.window.DialogWindowScope
 import androidx.compose.ui.window.WindowDecoration
 import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.WindowState
+import com.artemchep.keyguard.common.service.logging.LogLevel
+import com.artemchep.keyguard.common.service.logging.LogRepository
 import com.artemchep.keyguard.desktop.ui.initPopupComposeDialog
+import com.artemchep.keyguard.desktop.util.windowFocusLogPrefix
 import com.artemchep.keyguard.platform.LocalWindowRev
 import com.artemchep.keyguard.platform.WindowRev
 import java.awt.Dialog.ModalityType
@@ -26,6 +29,9 @@ import java.awt.event.ComponentEvent
 import java.awt.event.WindowAdapter
 import java.awt.event.WindowEvent
 import javax.swing.JDialog
+import org.koin.compose.koinInject
+
+private const val MAC_POPUP_TAG = "MacPopupWindow"
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -52,8 +58,18 @@ internal fun MacOwnerlessPopupComposeWindow(
     val currentState = rememberUpdatedState(state)
     val currentOnCloseRequest = rememberUpdatedState(onCloseRequest)
 
-    val overlaySessionActive by rememberMacPopupOverlaySession(visible, focusRequestKey)
-    val popupVisible = visible && overlaySessionActive
+    // Log these: a popup that never shows leaves no other trace.
+    val logRepository = koinInject<LogRepository>()
+    val onProblem: (String) -> Unit = { message ->
+        val prefix = windowFocusLogPrefix(focusTag, focusRequestId)
+        logRepository.post(MAC_POPUP_TAG, "$prefix $message", LogLevel.WARNING)
+    }
+    val canShowPopup by rememberMacPopupOverlaySession(
+        visible = visible,
+        requestKey = focusRequestKey,
+        onProblem = onProblem,
+    )
+    val popupVisible = visible && canShowPopup
 
     SwingDialog(
         visible = popupVisible,
@@ -114,6 +130,7 @@ internal fun MacOwnerlessPopupComposeWindow(
             tag = focusTag,
             requestId = focusRequestId,
             onFocusAcquired = onFocusAcquired,
+            onProblem = onProblem,
         )
 
         val windowRev = remember(focusRequestKey) {

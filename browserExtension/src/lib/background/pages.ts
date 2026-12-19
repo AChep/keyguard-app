@@ -12,15 +12,16 @@
 //   first matches, asked for as the token is issued, wait with the token: only
 //   the page it binds gets them.
 // - Fills and passkey picks follow a user gesture: a trusted click in the menu (checked by the
-//   menu page, then the content script's clickjacking checks, and without
-//   IntersectionObserver v2 those of the frame's parents of another origin), a click in the
+//   menu page, then the content scripts of the popup and the field, including
+//   each parent on the route from an embedded field), a click in the
 //   popup, or the keyboard shortcut. Nothing fills on page load, but the
-//   password step of a sign-in one of those started, see
-//   [PageController.passwordStep]. Save and Never of the save bar, and the
+//   password and OTP steps of a sign-in one of those started, see
+//   [SignInCoordinator]. Save and Never of the save bar, and the
 //   copies of the card beside the menu, take the same checks.
-// - The card's copies go to the clipboard from here ([PageDeps.copyText]):
-//   neither the card's page nor the content script gets the value. A linked
-//   URI, which the card shows, goes the same way, after the same checks.
+// - The card's copies, and a login fill's one-time password, go to the
+//   clipboard from here ([PageDeps.copyText]): neither the card's page nor
+//   the content script gets the value. A linked URI, which the card shows,
+//   goes the same way, after the same checks.
 // - What the background remembers of a page, as the login filled last on a
 //   tab, is kept by the page's exact origin.
 // - A request for a page in a private window says so (`private_window`): the
@@ -30,9 +31,10 @@
 //   app's prompt closes: when the menu or the save bar that asked closes (the
 //   user dismissed it, or its frame navigated), or for the shortcut and the
 //   popup's fill, when the tab closes or leaves the page.
+import { SignInCoordinator, toMenuItem, type SignInSelection } from "./signIn";
+import { CardFills, type CardFrame, type CardList } from "./cards";
 import {
   copiesPassword,
-  fillValues,
   matchedFirst,
   privateWindow,
   searchQuery,
@@ -52,6 +54,9 @@ import {
   MENU_PORT,
   SAVE_BAR_PAGE,
   SAVE_BAR_PORT,
+  isAutomaticMenuRole,
+  isKeyRole,
+  keyKindOf,
   parseContentRequest,
   parseDocumentResult,
   parseMenuDetailsRequest,
@@ -61,8 +66,9 @@ import {
   type ContentCommand,
   type ContentRequest,
   type DocumentCommand,
+  type FillCommand,
   type FieldRole,
-  type FillTarget,
+  type KeyRole,
   type FrameCheck,
   type GuardedPopup,
   type MenuDetailsEvent,
@@ -76,13 +82,14 @@ import {
   type SaveBarRequest,
   type SaveCandidate,
 } from "../page/messages";
+import { filterSuggestions, otpChoices, type MenuFilter } from "./menuSuggestions";
+import { EmailAliases } from "./aliases";
 import type { CallHandlers, ExtensionStatus, PageCallMethod, PageSearch, PageSuggestions } from "./api";
 import { CallFailure, callErrorOf } from "./calls";
 import {
   frameOf,
   frameTarget,
   isOwnPage,
-  originOf,
   sameDocument,
   sameFrame,
   sameSite,
@@ -92,20 +99,12 @@ import {
   type TabInfo,
   type TabWatch,
 } from "./frames";
+import { MenuRoute } from "./menuRoute";
 import { MenuDetailsController, type MenuDetailsLink, type MenuDetailsSession } from "./menuDetails";
 
 /** A token binds an embedded page for this long after the content script asked. */
 export const TOKEN_TTL_MS = 10_000;
-/** "Fill TOTP" follows a login fill on the same tab for this long. */
-export const TOTP_WINDOW_MS = 2 * 60_000;
-/** The next step of a sign-in lists the login filled last on the tab first for this long. */
-export const CONTINUE_WINDOW_MS = 5 * 60_000;
-/**
- * The password step of a sign-in gets the password of a login whose username
- * alone was filled in the tab's top frame for this long, see
- * [PageController.passwordStep].
- */
-export const PASSWORD_STEP_WINDOW_MS = 2 * 60_000;
+export { CONTINUE_WINDOW_MS, PASSWORD_STEP_WINDOW_MS } from "./signIn";
 /** A save bar stays offered, across navigations, for this long. */
 export const SAVE_TTL_MS = 2 * 60_000;
 /** The username of a username-first step counts for its password step for this long. */
@@ -147,6 +146,7 @@ export interface PagePort {
 
 export interface PageDeps {
   extensionId: string;
+  locale?: string;
   app: AppAccess;
   options: OptionsStore;
   passkeys: ConditionalPasskeys;
@@ -164,20 +164,22 @@ export interface PageDeps {
   tab(tabId: number): Promise<TabInfo>;
   /**
    * The URL of the icon of the site of [url], a page in tab [tabId], from what
-   * the browser reports of the tab, see ./siteIcon.ts; `null` for none.
+   * the browser reports of the tab, for the popup or [inPage], see
+   * ./siteIcon.ts; `null` for none.
    */
-  siteIcon(tabId: number, url: string): Promise<string | null>;
+  siteIcon(tabId: number, url: string, inPage: boolean): Promise<string | null>;
   /**
    * Cancels the requests of the shortcut and of the popup's fill when their
    * tab closes or leaves the page; tells the popup's lists their tab closed.
    */
   tabs: TabWatch;
   /**
-   * `action.openPopup()`. Firefox before 149 opens it only while it handles
-   * the user's input: call it before anything awaits.
+   * `action.openPopup()`, in window [windowId] or else the current one.
+   * Firefox before 149 opens it only while it handles the user's input: call
+   * it before anything awaits, or else as a best effort.
    */
-  openPopup(): Promise<void>;
-  /** Writes [text] to the clipboard, for a copy of the card beside the menu, see ./clipboard.ts. */
+  openPopup(windowId?: number): Promise<void>;
+  /** Writes [text] to the clipboard, for a copy of the card beside the menu or a login fill's one-time password, see ./clipboard.ts. */
   copyText(text: string): Promise<void>;
   /** Whether `tabs.sendMessage` takes a `documentId`: Chromium does, Firefox doesn't. */
   documentIds: boolean;
@@ -199,7 +201,10 @@ interface FormReport {
 }
 
 /** A content script's answer to a probe. */
-type ProbeReport = Extract<ContentRequest, { kind: "focus_report" | "top_report" | "form_report" | "frame_report" }>;
+type ProbeReport = Extract<
+  ContentRequest,
+  { kind: "card_report" | "focus_report" | "top_report" | "form_report" | "frame_report" | "menu_parent" }
+>;
 
 /** A probe in flight, see [PageController.probeFrames]. */
 interface Probe {
@@ -210,7 +215,17 @@ interface Probe {
 
 /** What an issued token binds, by its kind: a menu and its card share their [MenuDetailsLink]. */
 type TokenKind =
-  { kind: "save_bar" } | { kind: "menu"; link: MenuDetailsLink } | { kind: "menu_details"; link: MenuDetailsLink };
+  | { kind: "save_bar" }
+  | {
+      kind: "menu";
+      input: MenuInput;
+      link: MenuDetailsLink;
+      rendererId: number;
+      anchorId?: string;
+      automatic: boolean;
+      filter: boolean;
+    }
+  | { kind: "menu_details"; link: MenuDetailsLink };
 
 /**
  * The child pages of an embedded page, as the card of the inline menu: their
@@ -225,12 +240,35 @@ export interface ChildPages {
   readonly sessions: Set<PageSession>;
 }
 
-type IssuedToken = TokenKind & TokenFields & { issuedAt: number };
+type IssuedToken = TokenKind & TokenFields & { issuedAt: number; expiry?: ReturnType<typeof setTimeout> };
 
 /** An [IssuedToken] of [kind]. */
 type TokenOf<K extends IssuedToken["kind"]> = Extract<IssuedToken, { kind: K }>;
 
+/** Tracks discovery as well as the idle route, until a menu takes it over. */
+interface InlineIcon {
+  id: string;
+  frame: FrameRef;
+  route?: MenuRoute;
+  unwatch(): void;
+}
+
+/** A menu, bound or still loading, as [PageController.dismissMenus] matches it. */
+interface MenuOwner {
+  automatic?: boolean;
+  /** The field's document. */
+  frame: FrameRef;
+  rendererId: number;
+  link: MenuDetailsLink;
+}
+
+/** The document that holds a menu: the top one of its route, or the field's. */
+function rendererOf({ frame, link }: { frame: FrameRef; link: MenuDetailsLink }): FrameRef {
+  return link.route?.renderer ?? frame;
+}
+
 interface TokenFields {
+  aliasTarget?: string;
   frame: FrameRef;
   role: FieldRole | null;
   /** The field has the `webauthn` autocomplete token. */
@@ -239,7 +277,7 @@ interface TokenFields {
   focus?: boolean;
   /** The menu's `popup_shown` came before its page bound. */
   shown?: boolean;
-  /** The menu's first matches, asked for as the token was issued; see [PageController.prefetchMenu]. */
+  /** First matches requested on focus or as this token was issued. */
   prefetch?: MenuPrefetch;
   /** The pages that the page of this token owns. */
   children?: ChildPages;
@@ -261,16 +299,34 @@ interface MenuFetch {
   logins: Promise<ResponseOf<"suggest">>;
   /** The passkeys of the page's conditional request: none once [PASSKEY_WAIT_MS] passed. Never fails. */
   passkeys: Promise<MenuPasskey[]>;
+  passkeyAbort: AbortController;
   icon: Promise<string | null>;
 }
 
-/** A menu's first [MenuFetch], started with its token: the app answers while the menu's page loads. */
+/** Initial requests, owned by the focus attempt, then the token, then the bound menu. */
 interface MenuPrefetch {
-  fetch: MenuFetch;
+  fetch: MenuFetch | { cards: Promise<CardList | null> } | { keys: Promise<ResponseOf<"suggest_keys">> };
   /** Cancels its requests: the token expired or was replaced, its tab closed, or the app's state changed. */
   abort: AbortController;
   /** The app session it asked; handles die with theirs. */
   sessionId: number | null;
+}
+
+/** The same input follows one opening through settings, token issuance and binding. */
+interface MenuInput extends MenuFilter {
+  frame: FrameRef;
+  id?: string;
+  role: FieldRole;
+}
+
+interface MenuPreparation {
+  id: string;
+  frame: FrameRef;
+  role: FieldRole;
+  webauthn: boolean;
+  prefetch: MenuPrefetch;
+  expiry: ReturnType<typeof setTimeout>;
+  ready: boolean;
 }
 
 /** What every embedded page's session has, see [PageController.end]. */
@@ -288,8 +344,19 @@ export interface EmbeddedSession {
 
 /** An inline menu, from its bind until it closes. */
 export interface MenuSession extends EmbeddedSession {
+  input: MenuInput;
+  automatic: boolean;
+  /** Whether typing filters the rows, see `filterInlineMenu` of ../options/store.ts. */
+  filter: boolean;
+  cards?: CardList | null;
+  /** The handles of the keys a key field's menu shows. */
+  keyHandles?: Set<string>;
+  aliasTarget?: string;
   kind: "menu";
+  /** The field's document. Only this document can receive the fill. */
   frame: FrameRef;
+  /** The document holding the menu and its details card. */
+  renderer: FrameRef;
   role: FieldRole;
   webauthn: boolean;
   /** The items the menu shows, by handle. */
@@ -305,6 +372,7 @@ export interface MenuSession extends EmbeddedSession {
 }
 
 interface SaveBarSession extends EmbeddedSession {
+  preview?: { abort: AbortController; offer: number; current: () => boolean };
   kind: "save_bar";
   frame: FrameRef;
 }
@@ -349,24 +417,6 @@ interface PendingSave {
   at: number;
 }
 
-/** The last login fill on a tab, for the next step of a sign-in and "Fill TOTP". */
-interface FillMemory {
-  handle: string;
-  /** The item filled, when it has a TOTP: what "Fill TOTP" shows. */
-  totp: MenuItem | null;
-  /** The origin of the page filled: only its pages get the memory. */
-  origin: string;
-  /**
-   * The username of a login with a password that the fill wrote alone in
-   * the top frame, on a username step or a sign-in form: the next page there
-   * may get the password, for that account, see [PageController.passwordStep].
-   * `null` for other fills, and once tried.
-   */
-  passwordStep: string | null;
-  at: number;
-  sessionId: number | null;
-}
-
 /** An item the popup lists: what its fill and its copy of the password need. */
 type ListedItem = MenuItem & Pick<SuggestItem, "has_password" | "password_hidden">;
 
@@ -378,20 +428,6 @@ interface Listed {
 
 function newChildPages(): ChildPages {
   return { tokens: new Set(), sessions: new Set() };
-}
-
-/** Of a login that a fill remembers, what the menu shows. */
-function toMenuItem(item: MenuItem): MenuItem {
-  return {
-    handle: item.handle,
-    name: item.name,
-    ...(item.username !== undefined ? { username: item.username } : {}),
-    account: item.account,
-    has_totp: item.has_totp,
-    reprompt: item.reprompt,
-    matched: item.matched,
-    ...(item.favorite ? { favorite: true } : {}),
-  };
 }
 
 /** The passkeys of an item of a `suggest` with `"passkey"`. */
@@ -425,16 +461,16 @@ function currentUrl(frame: FrameRef, reported: string | undefined): string | nul
   return url.origin === frame.origin ? url.href : null;
 }
 
-/** Whether two usernames name the same account: as typed, the case and the spaces around may differ. */
-function sameAccount(a: string, b: string): boolean {
-  return a.trim().toLowerCase() === b.trim().toLowerCase();
-}
-
 export class PageController {
   private readonly tokens = new Map<string, IssuedToken>();
   private readonly menus = new Set<MenuSession>();
   private readonly saveBars = new Set<SaveBarSession>();
-  private readonly fills = new Map<number, FillMemory>();
+  private readonly cards: CardFills;
+  private readonly popupCards = new Map<number, CardList>();
+  private readonly aliases: EmailAliases;
+  private readonly signIns: SignInCoordinator;
+  /** A lock retires pending reads even when the connection survives an unlock. */
+  private vaultRevision = 0;
   private readonly listed = new Map<number, Listed>();
   private readonly saves = new Map<number, PendingSave>();
   /** The username of a username-first step on a tab, by the origin of its page. */
@@ -444,6 +480,8 @@ export class PageController {
   private searching: AbortController | null = null;
   /** The last [PendingSave.offer]. */
   private offers = 0;
+  /** The copies of [copyTotp] in flight, which a reload would cut. */
+  private copying = 0;
   private readonly now: () => number;
   private readonly randomToken: () => string;
   /** The cards beside the menus. */
@@ -451,11 +489,51 @@ export class PageController {
 
   /** The popup's calls about a tab's page, see ./api.ts. */
   readonly calls: Pick<CallHandlers, PageCallMethod> = {
+    alias_options: async ({ tabId, origin }) => {
+      const { url, incognito } = await this.popupPage(tabId, origin);
+      return this.aliases.options(tabId, url, incognito);
+    },
+    create_alias: async ({ tabId, origin, handle }) => {
+      const { url, incognito } = await this.popupPage(tabId, origin);
+      const alias = await this.aliases.create(tabId, url, handle, incognito);
+      await this.popupPage(tabId, origin);
+      const recent = this.aliases.get(tabId, origin);
+      if (recent?.alias !== alias) throw new CallFailure("origin");
+      const copied = await this.deps.copyText(alias).then(
+        () => true,
+        () => false,
+      );
+      return { ...recent, copied };
+    },
+    suggest_cards: async ({ tabId, origin, more }) => {
+      const current = this.vaultGuard();
+      await this.popupPage(tabId, origin);
+      const list = await this.cards.list(tabId, undefined, more ? this.popupCards.get(tabId) : undefined);
+      if (!current()) throw new CallFailure("disconnected");
+      this.popupCards.delete(tabId);
+      if (!list || list.plan.page.origin !== origin) return null;
+      this.popupCards.set(tabId, list);
+      return list.response;
+    },
+    fill_card: async ({ tabId, origin, handle }) => {
+      const { url } = await this.popupPage(tabId, origin);
+      const list = this.popupCards.get(tabId);
+      if (!list || list.plan.page.origin !== origin) throw new CallFailure("origin");
+      this.popupCards.delete(tabId);
+      await this.deps.tabs.run(tabId, url.href, (signal) => this.cards.fill(list, handle, signal));
+      return null;
+    },
     suggest: ({ tabId }) => this.suggest(tabId),
     search: ({ tabId, query }) => this.search(tabId, query),
     fill: ({ tabId, handle, origin }) => this.fillPopup(tabId, handle, origin),
     create: ({ tabId, origin }) => this.createPopup(tabId, origin),
   };
+
+  private readonly starting = new Map<number, MenuInput>();
+  private readonly preparing = new Map<number, MenuPreparation>();
+  private readonly routes = new Map<string, MenuRoute>();
+  /** At most one passive icon per tab. A menu takes ownership of its route on open. */
+  private readonly icons = new Map<number, InlineIcon>();
 
   private readonly menuPage: EmbeddedPage<MenuSession, MenuRequest> = {
     path: MENU_PAGE,
@@ -464,9 +542,12 @@ export class PageController {
     handle: (menu, request) => this.onMenuRequest(menu, request),
     ended: (menu) => {
       this.menus.delete(menu);
+      this.stopRoute(menu.details);
       this.details.menuEnded(menu);
     },
-    close: (menu) => void this.notify(menu.frame, { kind: "menu_close" }),
+    close: (menu) => {
+      if (!menu.details.route) void this.notify(menu.frame, { kind: "menu_close" });
+    },
     // The card would hide what the action brings up, as the app's prompt.
     beforeAction: (menu) => this.details.hideDetails(menu),
     // The card of the row the menu still selects shows again.
@@ -486,13 +567,41 @@ export class PageController {
     parse: parseSaveBarRequest,
     bind: (port, issued) => this.bindSaveBar(port, issued),
     handle: (bar, request) => this.onSaveBarRequest(bar, request),
-    ended: (bar) => this.saveBars.delete(bar),
+    ended: (bar) => {
+      bar.preview?.abort.abort();
+      this.saveBars.delete(bar);
+    },
     close: (bar) => void this.notify(bar.frame, { kind: "save_bar_close" }),
   };
 
   constructor(private readonly deps: PageDeps) {
+    this.cards = new CardFills(
+      deps,
+      async (tabId, signal) => {
+        const frames: CardFrame[] = [];
+        await this.probeFrames(
+          tabId,
+          (probe) => deps.sendToTab(tabId, { kind: "card_probe", probe }),
+          (frame, answer) => {
+            if (answer.kind === "card_report") frames.push({ frame, report: answer.report });
+            return false;
+          },
+          signal,
+        );
+        return frames;
+      },
+      (frame, command) => this.send(frame, command),
+    );
     this.now = deps.now ?? Date.now;
+    this.aliases = new EmailAliases(deps.app, deps.tabs, this.now);
     this.randomToken = deps.randomToken ?? randomToken;
+    this.signIns = new SignInCoordinator(deps, {
+      pageOf: (frame) => this.pageOf(frame),
+      fill: (frame, command) => this.fill(frame, command),
+      copyTotp: (code) => void this.copyTotp(code),
+      now: this.now,
+      randomToken: this.randomToken,
+    });
     this.details = new MenuDetailsController({
       post: (port, event) => this.post(port, event),
       notify: (frame, command) => this.notify(frame, command),
@@ -510,12 +619,15 @@ export class PageController {
   /**
    * Whether the user is in the middle of something here, which a reload of
    * the extension would cut: an inline menu or a save bar open or about to
-   * bind, a save offered, a probe, or a fill or list of the shortcut or the
-   * popup.
+   * bind, a save offered, a probe, a fill or list of the shortcut or the
+   * popup, or the copy of a one-time password after a fill.
    */
   get busy(): boolean {
     const now = this.now();
     return (
+      this.copying > 0 ||
+      this.starting.size > 0 ||
+      this.preparing.size > 0 ||
       this.menus.size > 0 ||
       this.saveBars.size > 0 ||
       this.saves.size > 0 ||
@@ -542,9 +654,9 @@ export class PageController {
   }
 
   /** The icon of the site of [page], a page of its tab, see [PageDeps.siteIcon]; `null` on any failure. */
-  private async siteIcon(page: Pick<FrameRef, "tabId" | "url">): Promise<string | null> {
+  private async siteIcon(page: Pick<FrameRef, "tabId" | "url">, inPage: boolean): Promise<string | null> {
     try {
-      return await this.deps.siteIcon(page.tabId, page.url);
+      return await this.deps.siteIcon(page.tabId, page.url, inPage);
     } catch {
       // The tab closed, or the extension can't see it.
       return null;
@@ -560,23 +672,175 @@ export class PageController {
     const frame = frameOf(sender, this.deps.extensionId, request.doc);
     if (frame === null) return request.kind === "menu_open" ? { error: "unsupported_page" } : null;
     switch (request.kind) {
-      case "menu_open": {
-        if (!(await this.deps.options.options()).inlineMenu) return { error: "not_allowed" };
-        // One menu per frame: a new one replaces the old, with its child pages.
-        for (const menu of this.menus) if (sameFrame(menu.frame, frame)) this.end(menu, { notify: false });
+      case "menu_icon":
+        if (frame.frameId === 0) return false;
+        return this.showIcon(frame, request);
+      case "menu_filter": {
+        const target = this.filterTarget(frame, request.id);
+        if (!target || target.input.query === request.query) return null;
+        const before = target.input.query;
+        target.input.query = request.query;
+        target.input.showAll = false;
+        if (target.menu) this.refilterMenu(target.menu, before);
+        return null;
+      }
+      case "menu_cancel": {
+        const start = this.starting.get(frame.tabId);
+        if (start?.id === request.id && sameDocument(start.frame, frame)) this.starting.delete(frame.tabId);
+        const pending = this.preparing.get(frame.tabId);
+        if (pending?.id === request.id && sameDocument(pending.frame, frame)) this.cancelPreparation(pending);
         for (const [key, issued] of this.tokens)
-          if (issued.kind === "menu" && sameFrame(issued.frame, frame)) this.drop(key);
-        // For the page the user is on, see [currentUrl].
+          if (issued.kind === "menu" && issued.input.id === request.id && sameDocument(issued.frame, frame))
+            this.drop(key);
+        return null;
+      }
+      case "menu_prepare":
+      case "menu_open": {
+        const start: MenuInput = { frame, id: request.id, role: request.role };
+        if (request.kind === "menu_open") start.query = request.query;
+        this.starting.set(frame.tabId, start);
+        let options;
+        try {
+          options = await this.deps.options.options();
+          if (this.starting.get(frame.tabId) !== start) return null;
+        } finally {
+          if (this.starting.get(frame.tabId) === start) this.starting.delete(frame.tabId);
+        }
+        const automatic = request.kind === "menu_prepare" || request.trigger === "focus";
+        if (
+          !options.inlineMenu ||
+          (request.role === "card" && !options.cards) ||
+          (automatic && !options.autoShowInlineMenu)
+        )
+          return { error: "not_allowed" };
         const page = { ...frame, url: currentUrl(frame, request.url) ?? frame.url };
-        const prefetch = this.prefetchMenu(page, request.webauthn);
+        if (request.kind === "menu_prepare") return this.prepareMenu(page, request);
+        const prepared = this.takePreparation(page, request);
+        if (automatic && !prepared) return null;
+        const anchor = request.anchor;
+        // Replace the menu of this field document and any sharing its renderer.
+        const rendererId = anchor ? 0 : frame.frameId;
+        this.dismissMenus(
+          (it) => sameFrame(it.frame, frame) || (it.frame.tabId === frame.tabId && it.rendererId === rendererId),
+          anchor ? undefined : frame,
+        );
+        const prefetch =
+          prepared ?? (request.role === "card" ? undefined : this.prefetchMenu(page, request.webauthn, request.role));
         // The card beside the menu is its child page.
         const link = this.details.newLink();
         const children = newChildPages();
         const { role, webauthn } = request;
-        return {
-          token: this.issue({ kind: "menu", frame: page, role, webauthn, prefetch, link, children }),
+        const aliasTarget =
+          frame.frameId === 0 && frame.origin.startsWith("https://") && (role === "username" || role === "email")
+            ? request.aliasTarget
+            : undefined;
+        const tokens = {
+          token: this.issue({
+            kind: "menu",
+            frame: page,
+            rendererId,
+            anchorId: anchor?.id,
+            input: start,
+            automatic,
+            filter: options.filterInlineMenu,
+            role,
+            webauthn,
+            ...(aliasTarget ? { aliasTarget } : {}),
+            prefetch,
+            link,
+            children,
+          }),
           details: this.issue({ kind: "menu_details", frame: page, role: null, link, parent: children }),
         };
+        if (!anchor || frame.frameId === 0) return tokens;
+        const icon = this.icons.get(frame.tabId);
+        const route =
+          icon?.id === anchor.id && sameDocument(icon.frame, frame) ? this.takeIcon(frame.tabId) : undefined;
+        const parents = route ? null : await this.menuParents(frame, anchor.path);
+        const pending = this.tokens.get(tokens.token);
+        if (pending?.kind !== "menu") return null;
+        const active = route ?? (parents && this.newRoute(anchor.id, parents, frame));
+        if (active) {
+          link.route = active;
+          this.routes.set(active.id, active);
+          const result = await active.mount(anchor, tokens.token, tokens.details);
+          if (result === "mounted") return { mounted: true };
+          if (this.tokens.get(tokens.token) !== pending) return null;
+          if (result === "cancelled" || !anchor.canFit) {
+            this.drop(tokens.token);
+            return null;
+          }
+          this.routes.delete(active.id);
+          delete link.route;
+          active.releaseParents();
+        } else if (!anchor.canFit) {
+          this.drop(tokens.token);
+          return null;
+        }
+        // A parent can lack site access or be unable to host the popup.
+        pending.rendererId = frame.frameId;
+        return tokens;
+      }
+      case "menu_field_focus": {
+        const start = this.starting.get(frame.tabId);
+        if (start && !sameDocument(start.frame, frame)) this.starting.delete(frame.tabId);
+        const preparing = this.preparing.get(frame.tabId);
+        if (preparing && !sameDocument(preparing.frame, frame)) this.cancelPreparation(preparing);
+        const icon = this.icons.get(frame.tabId);
+        if (icon && !sameDocument(icon.frame, frame)) void this.takeIcon(frame.tabId)?.stop(false);
+        this.dismissMenus((it) => it.frame.tabId === frame.tabId && !sameDocument(it.frame, frame));
+        return null;
+      }
+      case "menu_icon_click":
+      case "menu_move":
+      case "menu_dismiss":
+      case "menu_refocus": {
+        const icon = this.icons.get(frame.tabId);
+        const idle = icon?.id === request.id;
+        const route = idle ? icon.route : this.routes.get(request.id);
+        if (!route) {
+          if (idle) {
+            if (request.kind === "menu_dismiss" && sameDocument(icon.frame, frame)) this.takeIcon(frame.tabId);
+            return null;
+          }
+          // Escape can precede the first parent response and route creation.
+          if (request.kind === "menu_dismiss") {
+            for (const [key, issued] of this.tokens)
+              if (issued.kind === "menu" && issued.anchorId === request.id && sameDocument(issued.frame, frame)) {
+                this.drop(key);
+                return null;
+              }
+          }
+          // A suspended worker may have forgotten an idle route. Only the exact
+          // anchor can respond, and only the top frame can activate its button.
+          if (
+            request.kind === "menu_dismiss" ||
+            (request.kind === "menu_move" && request.iconOnly) ||
+            (request.kind === "menu_icon_click" && frame.frameId === 0)
+          )
+            await this.deps
+              .sendToTab(frame.tabId, {
+                kind: "menu_reset",
+                id: request.id,
+                action:
+                  request.kind === "menu_icon_click" ? "activate" : request.kind === "menu_move" ? "refresh" : "stop",
+              })
+              .catch(() => undefined);
+          return null;
+        }
+        const depth = route.depth(frame);
+        if (depth < 0) return null;
+        if (request.kind === "menu_icon_click") {
+          if (depth === 0) await this.notify(route.source, { kind: "menu_activate", id: route.id });
+        } else if (request.kind === "menu_move") route.move(depth, request.box);
+        else if (request.kind === "menu_refocus") {
+          await this.notify(route.renderer, { kind: "menu_take_focus", id: route.id });
+        } else {
+          if (idle) this.takeIcon(frame.tabId);
+          void route.stop(request.restore === true && (depth === 0 || sameDocument(route.source, frame)));
+          this.dismissMenus((it) => it.link.route === route);
+        }
+        return null;
       }
       case "save_candidate":
         await this.offerSave(frame, request.candidate);
@@ -584,39 +848,48 @@ export class PageController {
       case "username_step":
         this.usernames.set(frame.tabId, { username: request.username, origin: frame.origin, at: this.now() });
         return null;
-      case "password_step":
-        // For the page the user is on, as for menu_open.
-        await this.passwordStep(
-          { ...frame, url: currentUrl(frame, request.url) ?? frame.url },
-          request.step,
-          request.account,
-        );
+      case "totp_pending":
+        return this.signIns.pendingTotp(frame);
+      case "totp_cancel":
+        this.signIns.cancelTotp(frame, request.step);
         return null;
+      case "totp_step":
+      case "password_step": {
+        const url = currentUrl(frame, request.url);
+        if (!url) return null;
+        const page = { ...frame, url };
+        if (request.kind === "totp_step") await this.signIns.totpStep(page, request.step, request.account);
+        else await this.signIns.passwordStep(page, request.step, request.account);
+        return null;
+      }
       case "save_bar_open":
         if (frame.frameId !== 0 || this.pendingSave(frame.tabId) === null) return null;
         return { token: this.issue({ kind: "save_bar", frame, role: null }) };
       case "menu_focus":
         // Only the menu of the sender's document; one still binding gets it once bound.
-        for (const menu of this.menus) if (sameDocument(menu.frame, frame)) this.post(menu.port, { kind: "focus" });
+        for (const menu of this.menus) if (sameDocument(menu.renderer, frame)) this.post(menu.port, { kind: "focus" });
         for (const issued of this.tokens.values())
-          if (issued.kind === "menu" && sameDocument(issued.frame, frame)) issued.focus = true;
+          if (issued.kind === "menu" && sameDocument(rendererOf(issued), frame)) issued.focus = true;
         return null;
       case "popup_shown":
         // As for menu_focus: the popup of the sender's document.
         if (request.popup === "menu_details") {
-          for (const menu of this.menus) if (sameDocument(menu.frame, frame)) this.details.detailsShown(menu, request);
+          for (const menu of this.menus)
+            if (sameDocument(menu.renderer, frame)) this.details.detailsShown(menu, request);
           return null;
         }
         // The menu's click gate starts now: the frame was hidden till then.
-        for (const menu of this.menus) if (sameDocument(menu.frame, frame)) this.post(menu.port, { kind: "shown" });
+        for (const menu of this.menus) if (sameDocument(menu.renderer, frame)) this.post(menu.port, { kind: "shown" });
         for (const issued of this.tokens.values())
-          if (issued.kind === "menu" && sameDocument(issued.frame, frame)) issued.shown = true;
+          if (issued.kind === "menu" && sameDocument(rendererOf(issued), frame)) issued.shown = true;
         return null;
       case "menu_blur":
-        for (const menu of this.menus) if (sameDocument(menu.frame, frame)) this.details.dropSelection(menu);
+        for (const menu of this.menus) if (sameDocument(menu.renderer, frame)) this.details.dropSelection(menu);
         return null;
+      case "menu_parent":
       case "focus_report":
       case "top_report":
+      case "card_report":
       case "form_report":
       case "frame_report": {
         const probe = this.probes.get(request.probe);
@@ -626,6 +899,90 @@ export class PageController {
     }
   }
 
+  /**
+   * Close both bound menus and those still loading without taking focus back.
+   * A local replacement takes down the old popup itself, in the same document.
+   */
+  private dismissMenus(matches: (menu: MenuOwner) => boolean, localReplacement?: FrameRef) {
+    const close = ({ frame, rendererId, link }: MenuOwner) => {
+      if (link.route) void link.route.stop(false);
+      else if (rendererId === frame.frameId && (!localReplacement || !sameDocument(frame, localReplacement)))
+        void this.notify(frame, { kind: "menu_close", restore: false });
+    };
+    for (const menu of this.menus) {
+      const owner = {
+        automatic: menu.automatic,
+        frame: menu.frame,
+        rendererId: menu.renderer.frameId,
+        link: menu.details,
+      };
+      if (!matches(owner)) continue;
+      close(owner);
+      this.end(menu, { notify: false });
+    }
+    for (const [key, issued] of this.tokens) {
+      if (issued.kind !== "menu" || !matches(issued)) continue;
+      close(issued);
+      this.drop(key);
+    }
+  }
+
+  private stopRoute(link: MenuDetailsLink) {
+    if (!link.route) return;
+    this.routes.delete(link.route.id);
+    void link.route.stop();
+  }
+
+  private newRoute(id: string, parents: FrameRef[], frame: FrameRef) {
+    return new MenuRoute(id, [...parents, frame], (target, command) => this.send(target, command));
+  }
+
+  private takeIcon(tabId: number): MenuRoute | undefined {
+    const icon = this.icons.get(tabId);
+    if (!icon) return;
+    this.icons.delete(tabId);
+    icon.unwatch();
+    return icon.route;
+  }
+
+  private async showIcon(frame: FrameRef, { id, path }: Extract<ContentRequest, { kind: "menu_icon" }>) {
+    const { tabId } = frame;
+    void this.takeIcon(tabId)?.stop(false);
+    const watch = this.deps.tabs.watch(tabId, frame.topOrigin ?? undefined);
+    const icon: InlineIcon = { id, frame, unwatch: watch.stop };
+    this.icons.set(tabId, icon);
+    watch.signal.addEventListener("abort", () => void this.takeIcon(tabId)?.stop(false));
+    const parents = await this.menuParents(frame, path);
+    if (this.icons.get(tabId) !== icon) return false;
+    if (parents) {
+      icon.route = this.newRoute(id, parents, frame);
+      if (await icon.route.showIcon(path)) return true;
+    }
+    if (this.icons.get(tabId) === icon) this.takeIcon(tabId)?.releaseParents();
+    return false;
+  }
+
+  /** Resolve the ancestor chain once. Subsequent messages target those exact documents. */
+  private async menuParents(source: FrameRef, path: number[]): Promise<FrameRef[] | null> {
+    const parents = new Map<number, FrameRef>();
+    await this.probeFrames(
+      source.tabId,
+      (probe) => this.deps.sendToTab(source.tabId, { kind: "menu_probe", probe, path }).catch(() => undefined),
+      (parent, report) => {
+        if (
+          report.kind !== "menu_parent" ||
+          report.depth >= path.length ||
+          (report.depth === 0) !== (parent.frameId === 0) ||
+          sameFrame(parent, source)
+        )
+          return false;
+        parents.set(report.depth, parent);
+        return parents.size === path.length;
+      },
+    );
+    return parents.size === path.length ? path.map((_, i) => parents.get(i)!) : null;
+  }
+
   private issue(token: TokenKind & TokenFields): string {
     const now = this.now();
     for (const [key, issued] of this.tokens) if (!this.live(issued, now)) this.drop(key);
@@ -633,10 +990,10 @@ export class PageController {
     const issued: IssuedToken = { ...token, issuedAt: now };
     this.tokens.set(key, issued);
     issued.parent?.tokens.add(key);
-    if (issued.prefetch !== undefined) {
-      // A token nobody takes keeps neither requests nor matches past its time.
-      setTimeout(() => {
-        if (this.tokens.get(key) === issued) this.dropPrefetch(issued);
+    if (issued.kind === "menu") {
+      // A blocked or unloaded menu page must leave no layout watches behind.
+      issued.expiry = setTimeout(() => {
+        if (this.tokens.get(key) === issued) this.drop(key);
       }, TOKEN_TTL_MS);
     }
     return key;
@@ -650,9 +1007,14 @@ export class PageController {
       this.drop(key);
       return null;
     }
+    this.removeToken(key, issued);
+    return issued as TokenOf<K>;
+  }
+
+  private removeToken(key: string, issued: IssuedToken) {
     this.tokens.delete(key);
     issued.parent?.tokens.delete(key);
-    return issued as TokenOf<K>;
+    clearTimeout(issued.expiry);
   }
 
   /** Whether [issued] has not expired yet. */
@@ -667,8 +1029,8 @@ export class PageController {
   private drop(key: string) {
     const issued = this.tokens.get(key);
     if (issued === undefined) return;
-    this.tokens.delete(key);
-    issued.parent?.tokens.delete(key);
+    this.removeToken(key, issued);
+    if (issued.kind === "menu") this.stopRoute(issued.link);
     this.dropPrefetch(issued);
     if (issued.children !== undefined) this.closeChildren(issued.children);
   }
@@ -733,25 +1095,58 @@ export class PageController {
 
   /** The app's status changed: menus show the new state, and those still binding ask again for another session or state. */
   statusChanged(): void {
+    this.popupCards.clear();
+    this.aliases.reset();
     const { snapshot, sessionId } = this.deps.app;
+    this.signIns.statusChanged();
+    for (const pending of this.preparing.values())
+      if (snapshot.kind !== "unlocked" || pending.prefetch.sessionId !== sessionId) this.cancelPreparation(pending);
+    if (snapshot.kind !== "unlocked") {
+      this.dismissMenus((owner) => !!owner.automatic);
+      this.listed.clear();
+      this.vaultRevision++;
+      for (const menu of this.menus) {
+        menu.items.clear();
+        menu.cards = null;
+      }
+    }
     for (const issued of this.tokens.values()) {
       if (snapshot.kind !== "unlocked" || issued.prefetch?.sessionId !== sessionId) this.dropPrefetch(issued);
+    }
+    for (const bar of this.saveBars) {
+      const save = this.pendingSave(bar.frame.tabId);
+      if (!save && !bar.busy) this.end(bar, { notify: true });
+      else void this.previewSave(bar, save);
     }
     for (const menu of this.menus) void this.refreshMenu(menu);
   }
 
   /** A frame's conditional passkey request came or went: its `webauthn` menus list passkeys or stop. */
   conditionalChanged(frame: FrameRef): void {
+    // A conditional request may arrive while logins are loading. Keep those
+    // results and replace only the passkeys, up to the point the menu binds.
+    const update = (source: FrameRef, prefetch?: MenuPrefetch) => {
+      if (!prefetch || !("logins" in prefetch.fetch) || !sameFrame(source, frame)) return;
+      const { fetch, abort } = prefetch;
+      fetch.passkeyAbort.abort();
+      fetch.passkeyAbort = new AbortController();
+      fetch.passkeys = this.suggestPasskeys(source, true, abort.signal, fetch.passkeyAbort);
+    };
+    const pending = this.preparing.get(frame.tabId);
+    if (pending?.webauthn) update(pending.frame, pending.prefetch);
     for (const issued of this.tokens.values()) {
-      if (issued.kind === "menu" && issued.webauthn === true && sameFrame(issued.frame, frame))
-        this.dropPrefetch(issued);
+      if (issued.kind === "menu" && issued.webauthn) update(issued.frame, issued.prefetch);
     }
     for (const menu of this.menus) if (menu.webauthn && sameFrame(menu.frame, frame)) void this.refreshMenu(menu);
   }
 
   /** A tab closed: forget it. */
   tabRemoved(tabId: number): void {
-    this.fills.delete(tabId);
+    this.starting.delete(tabId);
+    const pending = this.preparing.get(tabId);
+    if (pending) this.cancelPreparation(pending);
+    this.signIns.tabRemoved(tabId);
+    this.popupCards.delete(tabId);
     this.listed.delete(tabId);
     this.saves.delete(tabId);
     this.usernames.delete(tabId);
@@ -814,12 +1209,28 @@ export class PageController {
 
   // region Inline menu
 
+  /** Usually already bound. Only look through unbound tokens for early input. */
+  private filterTarget(frame: FrameRef, id: string): { input: MenuInput; menu?: MenuSession } | undefined {
+    const matches = (input: MenuInput) =>
+      input.id === id && input.role === "username" && sameDocument(input.frame, frame);
+    for (const menu of this.menus) if (matches(menu.input)) return { input: menu.input, menu };
+    const start = this.starting.get(frame.tabId);
+    if (start && matches(start)) return { input: start };
+    for (const issued of this.tokens.values())
+      if (issued.kind === "menu" && matches(issued.input)) return { input: issued.input };
+  }
+
   private bindMenu(port: PagePort, issued: TokenOf<"menu">): MenuSession {
     const menu: MenuSession = {
       kind: "menu",
       port,
       frame: issued.frame,
+      renderer: rendererOf(issued),
       role: issued.role ?? "username",
+      input: issued.input,
+      automatic: issued.automatic,
+      filter: issued.filter,
+      ...(issued.aliasTarget ? { aliasTarget: issued.aliasTarget } : {}),
       webauthn: issued.webauthn === true,
       items: new Map(),
       shown: { kind: "loading" },
@@ -837,8 +1248,11 @@ export class PageController {
     // The early requests are the menu's now: closing it cancels them.
     const prefetch = issued.prefetch;
     issued.prefetch = undefined;
-    if (prefetch !== undefined)
-      menu.abort.signal.addEventListener("abort", () => prefetch.abort.abort(), { once: true });
+    if (prefetch !== undefined) {
+      // Keep only the controller, so a locked menu can release the initial results.
+      const { abort } = prefetch;
+      menu.abort.signal.addEventListener("abort", () => abort.abort(), { once: true });
+    }
     void this.refreshMenu(menu, prefetch);
     return menu;
   }
@@ -847,7 +1261,33 @@ export class PageController {
   private showMenu(menu: MenuSession, view: MenuView) {
     if (menu.abort.signal.aborted) return;
     menu.shown = view;
-    this.post(menu.port, { kind: "view", view });
+    this.presentMenu(menu);
+  }
+
+  /** Shows the menu's rows for its new input; [before] is the query it had. */
+  private refilterMenu(menu: MenuSession, before = menu.input.query) {
+    if (menu.shown.kind !== "items") return;
+    // Unfiltered, only the aliases go as the field gets text, or come back as
+    // it's cleared: the rows stay.
+    if (!menu.filter) {
+      if (!before !== !menu.input.query) this.presentMenu(menu);
+      return;
+    }
+    this.details.deselectDetails(menu);
+    this.presentMenu(menu, true);
+  }
+
+  /** The view the menu shows: its rows that the typed username kept, unless it doesn't filter. */
+  private shownView(menu: MenuSession): MenuView {
+    const input = menu.filter ? menu.input : { ...menu.input, showAll: true };
+    const view = filterSuggestions(menu.shown, input, this.deps.locale);
+    // Only a list that filters can tell what it kept by its height.
+    return view.kind === "items" ? { ...view, fixedHeight: menu.filter } : view;
+  }
+
+  private presentMenu(menu: MenuSession, refiltered = false) {
+    const view = this.shownView(menu);
+    this.post(menu.port, { kind: "view", view, ...(refiltered ? { refiltered } : {}) });
     this.details.viewShown(menu, view);
   }
 
@@ -872,6 +1312,7 @@ export class PageController {
         ? prefetch.fetch
         : null;
     if (early === null) prefetch?.abort.abort();
+    if (menu.automatic && status.kind !== "unlocked") return this.end(menu, { notify: true });
     if (status.kind === "locked") {
       this.showMenu(menu, { kind: "locked", unlocking: status.unlocking });
       return;
@@ -880,19 +1321,38 @@ export class PageController {
       this.showMenu(menu, { kind: "status", status });
       return;
     }
-    if (menu.items.size === 0 && menu.passkeys.size === 0) this.showMenu(menu, { kind: "loading" });
+    if (!menu.automatic && menu.items.size === 0 && menu.passkeys.size === 0) this.showMenu(menu, { kind: "loading" });
+    if (menu.role === "card") {
+      menu.cards = null;
+      try {
+        const list = await (early && "cards" in early
+          ? early.cards
+          : this.cards.list(menu.frame.tabId, menu.frame, undefined, menu.abort.signal));
+        if (!latest()) return;
+        if (menu.automatic && !list?.response.items.length) return this.end(menu, { notify: true });
+        menu.cards = list;
+        this.showMenu(menu, { kind: "cards", ...(list?.response ?? { items: [], truncated: false }) });
+      } catch (error) {
+        if (!latest()) return;
+        if (menu.automatic) return this.end(menu, { notify: true });
+        this.post(menu.port, { kind: "error", error: callErrorOf(error) });
+      }
+      return;
+    }
+    if (isKeyRole(menu.role)) return this.refreshKeys(menu, menu.role, latest, early);
     const host = hostOf(menu.frame.url);
     const {
       logins,
       passkeys,
       icon: iconRequest,
-    } = early ?? this.fetchMenu(menu.frame, menu.webauthn, menu.abort.signal);
+    } = early && "logins" in early ? early : this.fetchMenu(menu.frame, menu.webauthn, menu.abort.signal);
     let response: ResponseOf<"suggest">;
     let icon: string | null;
     try {
       [response, icon] = await Promise.all([logins, iconRequest]);
     } catch (error) {
       if (latest()) {
+        if (menu.automatic) return this.end(menu, { notify: true });
         console.warn("Keyguard: the menu's suggest failed", error);
         this.post(menu.port, { kind: "error", error: callErrorOf(error) });
       }
@@ -900,6 +1360,7 @@ export class PageController {
     }
     if (!latest()) return;
     if (response.blocked) {
+      if (menu.automatic) return this.end(menu, { notify: true });
       menu.items.clear();
       menu.passkeys.clear();
       this.showMenu(menu, { kind: "blocked", host });
@@ -907,14 +1368,14 @@ export class PageController {
     }
     const keys = await passkeys;
     if (!latest()) return;
-    const matches = menu.role === "otp" ? response.items.filter((item) => item.has_totp) : response.items;
+    const { matches, remembered, useful } = this.menuChoices(menu.role, menu.frame, response, keys);
+    if (menu.automatic && !useful) return this.end(menu, { notify: true });
     const { items, last } = isSignInRole(menu.role)
       ? this.lastFirst(menu.frame.tabId, menu.frame.url, matches)
       : { items: matches, last: null };
     const ordered = matchedFirst(items);
     menu.items = new Map(ordered.map((item) => [item.handle, item]));
     menu.passkeys = new Map(keys.map((passkey) => [passkey.handle, passkey]));
-    const remembered = menu.role === "otp" ? this.rememberedTotp(menu.frame) : null;
     this.showMenu(menu, {
       kind: "items",
       role: menu.role,
@@ -922,32 +1383,189 @@ export class PageController {
       items: ordered.map(toMenuItem),
       last,
       truncated: response.truncated,
-      totp: remembered === null ? null : toMenuItem(remembered),
+      // Prefer the latest artwork while this login is still listed.
+      totp:
+        remembered === null
+          ? null
+          : toMenuItem(response.items.find((item) => item.handle === remembered.handle && item.has_totp) ?? remembered),
       passkeys: keys,
       icon,
       create: this.canCreate(response),
     });
+    if (menu.aliasTarget && this.deps.app.supports("email_aliases")) {
+      const frame = menu.frame;
+      const aliases = await this.aliases
+        .options(frame.tabId, new URL(frame.url), frame.privateWindow, menu.abort.signal)
+        .catch(() => null);
+      if (latest() && aliases && (aliases.providers.length || aliases.recent) && menu.shown.kind === "items") {
+        this.showMenu(menu, { ...menu.shown, aliases });
+      }
+    }
+  }
+
+  /**
+   * The keys of a key field's menu, see [refreshMenu]: an automatic menu
+   * without any closes, as on a blocked page.
+   */
+  private async refreshKeys(
+    menu: MenuSession,
+    role: KeyRole,
+    latest: () => boolean,
+    early: MenuPrefetch["fetch"] | null,
+  ) {
+    menu.keyHandles = new Set();
+    let response: ResponseOf<"suggest_keys">;
+    try {
+      response = await (early && "keys" in early ? early.keys : this.suggestKeys(menu.frame, role, menu.abort.signal));
+    } catch (error) {
+      if (!latest()) return;
+      if (menu.automatic) return this.end(menu, { notify: true });
+      this.post(menu.port, { kind: "error", error: callErrorOf(error) });
+      return;
+    }
+    if (!latest()) return;
+    if (menu.automatic && (response.blocked || response.items.length === 0)) return this.end(menu, { notify: true });
+    if (response.blocked) {
+      this.showMenu(menu, { kind: "blocked", host: hostOf(menu.frame.url) });
+      return;
+    }
+    menu.keyHandles = new Set(response.items.map((item) => item.handle));
+    this.showMenu(menu, { kind: "keys", role, items: response.items });
+  }
+
+  /** The keys of [role] for [frame]'s page; `not_supported` from an app without the `keys` capability. */
+  private async suggestKeys(frame: FrameRef, role: KeyRole, signal: AbortSignal) {
+    if (!this.deps.app.supports("keys")) throw new CallFailure("not_supported");
+    return this.deps.app.request(
+      "suggest_keys",
+      { url: frame.url, include_icons: true, kind: keyKindOf(role), ...privateWindow(frame.privateWindow) },
+      signal,
+    );
+  }
+
+  /** Leave the icon alone until there is a useful first view. An explicit open can
+   * take the same requests while they are still in flight. */
+  private async prepareMenu(
+    frame: FrameRef,
+    { id, role, webauthn }: Extract<ContentRequest, { kind: "menu_prepare" }>,
+  ) {
+    if (!isAutomaticMenuRole(role)) return false;
+    const previous = this.preparing.get(frame.tabId);
+    if (previous) this.cancelPreparation(previous);
+    const prefetch = this.prefetchMenu(frame, webauthn, role);
+    if (!prefetch) return false;
+    const pending: MenuPreparation = {
+      id,
+      role,
+      frame,
+      webauthn,
+      prefetch,
+      ready: false,
+      expiry: setTimeout(() => this.cancelPreparation(pending), TOKEN_TTL_MS),
+    };
+    this.preparing.set(frame.tabId, pending);
+    try {
+      const { fetch } = prefetch;
+      if ("cards" in fetch) pending.ready = !!(await fetch.cards)?.response.items.length;
+      else if ("keys" in fetch) {
+        const response = await fetch.keys;
+        pending.ready = !response.blocked && response.items.length > 0;
+      } else {
+        const response = await fetch.logins;
+        if (response.blocked) return false;
+        let lookup: Promise<MenuPasskey[]>;
+        let passkeys: MenuPasskey[];
+        do {
+          lookup = fetch.passkeys;
+          passkeys = await lookup;
+        } while (lookup !== fetch.passkeys);
+        pending.ready = this.menuChoices(role, frame, response, passkeys).useful;
+      }
+      return pending.ready && this.preparing.get(frame.tabId) === pending;
+    } catch {
+      // Automatic opens never raise connection errors or unlock prompts.
+      return false;
+    } finally {
+      if (!pending.ready) this.cancelPreparation(pending);
+    }
+  }
+
+  /**
+   * The logins a menu of [role] lists, with its remembered TOTP item. Preparing
+   * and refreshing apply the same `useful` threshold, before filtering rows.
+   */
+  private menuChoices(role: FieldRole, frame: FrameRef, response: ResponseOf<"suggest">, passkeys: MenuPasskey[]) {
+    const { matches, remembered } =
+      role === "otp"
+        ? otpChoices(this.signIns.rememberedTotp(frame), response)
+        : { matches: role === "email" ? [] : response.items, remembered: null };
+    const useful = matches.some((item) => item.matched) || passkeys.length > 0 || remembered !== null;
+    return { matches, remembered, useful };
+  }
+
+  /** Transfer the lookup only to the same opening, document, page and app session. */
+  private takePreparation(
+    frame: FrameRef,
+    request: Extract<ContentRequest, { kind: "menu_open" }>,
+  ): MenuPrefetch | undefined {
+    const pending = this.preparing.get(frame.tabId);
+    if (!pending) return;
+    if (
+      pending.id !== request.id ||
+      !sameDocument(pending.frame, frame) ||
+      pending.frame.url !== frame.url ||
+      pending.role !== request.role ||
+      pending.webauthn !== request.webauthn ||
+      (request.trigger === "focus" && !pending.ready) ||
+      this.deps.app.snapshot.kind !== "unlocked" ||
+      pending.prefetch.sessionId !== this.deps.app.sessionId
+    ) {
+      // A stale automatic reply must leave a newer field's lookup alone.
+      if (request.trigger !== "focus") this.cancelPreparation(pending);
+      return;
+    }
+    clearTimeout(pending.expiry);
+    this.preparing.delete(frame.tabId);
+    return pending.prefetch;
+  }
+
+  private cancelPreparation(pending: MenuPreparation) {
+    if (this.preparing.get(pending.frame.tabId) !== pending) return;
+    clearTimeout(pending.expiry);
+    this.preparing.delete(pending.frame.tabId);
+    pending.prefetch.abort.abort();
   }
 
   /** Starts the requests of a menu refresh for [frame]: the logins, the passkeys and the site's icon, at once. */
   private fetchMenu(frame: FrameRef, webauthn: boolean, signal: AbortSignal): MenuFetch {
-    const passkeys = this.suggestPasskeys(frame, webauthn, signal);
-    const icon = this.siteIcon(frame);
-    const logins = this.deps.app.request("suggest", { url: frame.url, ...privateWindow(frame.privateWindow) }, signal);
-    return { logins, passkeys, icon };
+    const passkeyAbort = new AbortController();
+    const passkeys = this.suggestPasskeys(frame, webauthn, signal, passkeyAbort);
+    const icon = this.siteIcon(frame, true);
+    const logins = this.deps.app.request(
+      "suggest",
+      { url: frame.url, include_icons: true, ...privateWindow(frame.privateWindow) },
+      signal,
+    );
+    return { logins, passkeys, passkeyAbort, icon };
   }
 
   /**
-   * Starts the first refresh of the menu of [frame] as its token is issued, so
-   * the app answers while the menu's page loads. Only with the vault
-   * unlocked: the menu shows any other state at once.
+   * Prepares automatic suggestions or overlaps a manual open with the first lookup.
+   * Only explicit menus show locked and disconnected states.
    */
-  private prefetchMenu(frame: FrameRef, webauthn: boolean): MenuPrefetch | undefined {
+  private prefetchMenu(frame: FrameRef, webauthn: boolean, role: FieldRole): MenuPrefetch | undefined {
     if (this.deps.app.snapshot.kind !== "unlocked") return undefined;
+    if (isKeyRole(role) && !this.deps.app.supports("keys")) return undefined;
     const abort = new AbortController();
-    const fetch = this.fetchMenu(frame, webauthn, abort.signal);
+    const fetch: MenuPrefetch["fetch"] =
+      role === "card"
+        ? { cards: this.cards.list(frame.tabId, frame, undefined, abort.signal) }
+        : isKeyRole(role)
+          ? { keys: this.suggestKeys(frame, role, abort.signal) }
+          : this.fetchMenu(frame, webauthn, abort.signal);
     // A token nobody takes leaves its failure unread.
-    fetch.logins.catch(() => undefined);
+    if ("logins" in fetch) fetch.logins.catch(() => undefined);
+    if ("keys" in fetch) fetch.keys.catch(() => undefined);
     return { fetch, abort, sessionId: this.deps.app.sessionId };
   }
 
@@ -958,11 +1576,15 @@ export class PageController {
    * aren't offered for filling. An RP ID the app refuses lists none. Past
    * [PASSKEY_WAIT_MS], the request is cancelled and lists none.
    */
-  private async suggestPasskeys(frame: FrameRef, webauthn: boolean, signal: AbortSignal): Promise<MenuPasskey[]> {
+  private async suggestPasskeys(
+    frame: FrameRef,
+    webauthn: boolean,
+    signal: AbortSignal,
+    abort: AbortController,
+  ): Promise<MenuPasskey[]> {
     const conditional =
       webauthn && this.deps.app.supports("passkeys") ? this.deps.passkeys.conditionalFor(frame) : null;
     if (conditional === null) return [];
-    const abort = new AbortController();
     const cancel = () => abort.abort();
     signal.addEventListener("abort", cancel, { once: true });
     const timer = setTimeout(cancel, this.deps.passkeyWaitMs ?? PASSKEY_WAIT_MS);
@@ -986,23 +1608,67 @@ export class PageController {
     switch (request.kind) {
       case "bind":
         return;
-      case "fill": {
-        const item = menu.items.get(request.handle);
-        if (item === undefined) return this.post(menu.port, { kind: "error", error: "invalid_request" });
+      case "show_all":
+        if (menu.busy || menu.shown.kind !== "items" || !menu.input.query?.trim() || menu.input.showAll) return;
+        menu.input.showAll = true;
+        this.refilterMenu(menu);
+        return;
+      case "more_cards":
+      case "fill_card": {
+        const current = this.vaultGuard();
+        const refresh = menu.refreshes;
+        const list = menu.cards;
+        if (!list || menu.shown.kind !== "cards") return;
         return this.act(menu, async (signal) => {
           if (!(await this.guardMenu(menu))) return;
-          await this.fillLogin(frame, item.handle, item, "menu", signal);
+          if (request.kind === "more_cards") {
+            if (!current() || refresh !== menu.refreshes) return;
+            const next = await this.cards.list(frame.tabId, frame, list, signal);
+            if (!current() || refresh !== menu.refreshes) return;
+            if (!next) throw new CallFailure("origin");
+            menu.cards = next;
+            this.showMenu(menu, { kind: "cards", ...next.response });
+          } else {
+            await this.cards.fill(list, request.handle, signal, frame);
+            this.end(menu, { notify: true });
+          }
         });
       }
+      case "fill_key": {
+        const shown = menu.shown;
+        if (shown.kind !== "keys" || !menu.keyHandles?.has(request.handle))
+          return this.post(menu.port, { kind: "error", error: "invalid_request" });
+        const { role } = shown;
+        return this.act(menu, async (signal) => {
+          if (!(await this.guardMenu(menu))) return;
+          const page = await this.pageOf(frame);
+          const response = await this.deps.app.request("fill_key", { handle: request.handle, ...page }, signal);
+          await this.fill(frame, { kind: "fill_key", role, key: response.public_key, name: response.name });
+          this.end(menu, { notify: true });
+        });
+      }
+      case "fill": {
+        const current = this.vaultGuard();
+        const item = menu.role === "otp" ? undefined : menu.items.get(request.handle);
+        if (item === undefined) return this.post(menu.port, { kind: "error", error: "invalid_request" });
+        return this.act(menu, (signal) =>
+          this.signIns.select(frame.tabId, "menu", async (selection) => {
+            if (!(await this.guardMenu(menu)) || !current()) return;
+            await this.signIns.login(selection, frame, item.handle, item, "menu", signal);
+          }),
+        );
+      }
       case "totp": {
-        const item = menu.items.get(request.handle) ?? this.rememberedTotp(frame) ?? undefined;
+        const item = menu.items.get(request.handle) ?? this.signIns.rememberedTotp(frame) ?? undefined;
         if (item === undefined || item.handle !== request.handle || !item.has_totp) {
           return this.post(menu.port, { kind: "error", error: "invalid_request" });
         }
-        return this.act(menu, async (signal) => {
-          if (!(await this.guardMenu(menu))) return;
-          await this.fillTotp(frame, item.handle, "menu", signal);
-        });
+        return this.act(menu, (signal) =>
+          this.signIns.select(frame.tabId, "menu", async (selection) => {
+            if (!(await this.guardMenu(menu))) return;
+            await this.signIns.manualTotp(selection, frame, item.handle, "menu", signal);
+          }),
+        );
       }
       case "passkey": {
         const passkey = menu.passkeys.get(request.handle);
@@ -1017,10 +1683,53 @@ export class PageController {
           this.end(menu, { notify: true });
         });
       }
+      case "create_alias":
+      case "reuse_alias": {
+        const target = menu.aliasTarget;
+        // Only the aliases the menu shows: a username query hides them.
+        const shown = this.shownView(menu);
+        const options = shown.kind === "items" ? shown.aliases : undefined;
+        if (
+          !target ||
+          !options ||
+          (request.kind === "create_alias" && !options.providers.some((it) => it.handle === request.handle))
+        ) {
+          return this.post(menu.port, { kind: "error", error: "invalid_request" });
+        }
+        return this.act(menu, async (signal) => {
+          const current = async () =>
+            !signal.aborted &&
+            (await this.deps.tab(frame.tabId)).active === true &&
+            (await this.guardMenu(menu, "menu", target)) &&
+            !signal.aborted &&
+            menu.frame === frame;
+          if (!(await current())) return;
+          const url = new URL(frame.url);
+          const alias =
+            request.kind === "create_alias"
+              ? await this.aliases.create(frame.tabId, url, request.handle, frame.privateWindow)
+              : (await this.aliases.options(frame.tabId, url, frame.privateWindow, signal)).recent?.alias;
+          if (request.kind === "reuse_alias" && alias !== options.recent?.alias) {
+            void this.refreshMenu(menu);
+            return;
+          }
+          if (!alias || !(await current()) || this.aliases.get(frame.tabId, frame.origin)?.alias !== alias) {
+            if (!signal.aborted) void this.refreshMenu(menu);
+            return;
+          }
+          await this.fill(frame, {
+            kind: "fill_email_alias",
+            target: "menu",
+            aliasTarget: target,
+            url: frame.url,
+            alias,
+          });
+        });
+      }
       case "generate":
         if (menu.role !== "new-password") return this.post(menu.port, { kind: "error", error: "invalid_request" });
         return this.act(menu, async (signal) => {
-          await this.guard(frame);
+          if (!(await this.guardMenu(menu))) return;
           const { password } = await this.deps.app.request(
             "generate",
             { url: frame.url, ...privateWindow(frame.privateWindow) },
@@ -1048,7 +1757,7 @@ export class PageController {
         return;
       case "resize":
         // The content script keeps the menu's frame within its bounds.
-        await this.notify(frame, { kind: "menu_resize", height: request.height });
+        await this.notify(menu.renderer, { kind: "menu_resize", height: request.height });
         return;
       case "select":
         this.details.selectDetails(menu, request);
@@ -1070,7 +1779,7 @@ export class PageController {
    * errors. The action's signal aborts when the page closes.
    */
   private async act(session: PageSession, action: (signal: AbortSignal) => Promise<void>) {
-    if (session.busy) return;
+    if (session.busy || session.abort.signal.aborted) return;
     session.busy = true;
     const page = this.hooks(session.kind);
     page.beforeAction?.(session);
@@ -1100,10 +1809,10 @@ export class PageController {
    * content script reads it: an about:blank or srcdoc frame, whose own URL
    * isn't the page's, keeps [frame]'s.
    */
-  private async guard(frame: FrameRef, popup: GuardedPopup = "menu"): Promise<string> {
+  private async guard(frame: FrameRef, popup: GuardedPopup = "menu", aliasTarget?: string): Promise<string> {
     let answer: unknown;
     try {
-      answer = await this.send(frame, { kind: "guard", popup });
+      answer = await this.send(frame, { kind: "guard", popup, ...(aliasTarget ? { aliasTarget } : {}) });
     } catch {
       // The frame navigated or closed since, as for [fill].
       throw new CallFailure("origin");
@@ -1154,8 +1863,13 @@ export class PageController {
    * the matches for the new one, and Space shows a card again. Nothing fills
    * or copies till they come, nor after a refresh that fails. False then.
    */
-  private async guardMenu(menu: MenuSession, popup: GuardedPopup = "menu"): Promise<boolean> {
-    const url = await this.guard(menu.frame, popup);
+  private async guardMenu(menu: MenuSession, popup: GuardedPopup = "menu", aliasTarget?: string): Promise<boolean> {
+    const route = menu.details.route;
+    const reported = route
+      ? (await Promise.all([route.check(), this.guard(menu.renderer, popup)]))[0]
+      : await this.guard(menu.frame, popup, aliasTarget);
+    const url = currentUrl(menu.frame, reported);
+    if (url === null) throw new CallFailure("origin");
     if (url === menu.frame.url) return true;
     menu.frame = { ...menu.frame, url };
     // The passkeys too: the old URL's `suggest` listed them, past its blocked URIs.
@@ -1198,14 +1912,8 @@ export class PageController {
     );
   }
 
-  /**
-   * Sends values to the one document they're for. Resolves with whether a
-   * `fill` wrote the username alone of a sign-in, see [DocumentResult].
-   */
-  private async fill(
-    frame: FrameRef,
-    command: Extract<DocumentCommand, { kind: "fill" | "fill_totp" | "fill_password" }>,
-  ): Promise<boolean> {
+  /** Sends values to one document. Only its reply can confirm what was actually written. */
+  private async fill(frame: FrameRef, command: FillCommand | Extract<DocumentCommand, { kind: "fill_key" }>) {
     let answer: unknown;
     try {
       answer = await this.send(frame, command);
@@ -1217,7 +1925,7 @@ export class PageController {
     if (answer === null) throw new CallFailure("unknown");
     const result = parseDocumentResult(answer, "no_form");
     if (!result.ok) throw new CallFailure(result.reason);
-    return result.passwordStep === true;
+    return result;
   }
 
   /** Sends a command that has no answer, ignoring a document that's gone. */
@@ -1226,7 +1934,7 @@ export class PageController {
   }
 
   /**
-   * The page of a `fill` or `totp` for [frame]: its URL, and the origin of the
+   * The page of a `fill`, `totp` or `fill_key` for [frame]: its URL, and the origin of the
    * tab's top frame when the frame is embedded in another origin's page, for
    * the app's prompt. Both from the browser's senders: when the tab's URL
    * doesn't tell, the top frame's answer to a probe does. Refuses, before
@@ -1245,60 +1953,29 @@ export class PageController {
     };
   }
 
-  /**
-   * A login fill into [frame]: the app releases [handle] for the frame's page
-   * (see [pageOf], which may refuse first), its document gets the values, and
-   * the tab remembers the fill, with [item] for "Fill TOTP". See
-   * [submitsAfterFill] for the sign-in that may follow.
-   */
-  private async fillLogin(
-    frame: FrameRef,
-    handle: string,
-    item: MenuItem | undefined,
-    target: FillTarget,
-    signal?: AbortSignal,
-  ) {
-    const page = await this.pageOf(frame);
-    const values = fillValues(await this.deps.app.request("fill", { handle, ...page }, signal));
-    const submit = await this.submitsAfterFill(frame);
-    const usernameAlone = await this.fill(frame, { kind: "fill", target, ...values, ...(submit ? { submit } : {}) });
-    // The username alone of a login with a password, in the top frame, as on a username-first step.
-    const passwordStep =
-      frame.frameId === 0 && values.password !== undefined && usernameAlone ? (values.username ?? null) : null;
-    this.rememberFill(frame, handle, item, passwordStep);
+  /** Whether a deferred result still belongs to this unlocked session. */
+  private vaultGuard() {
+    const { app } = this.deps;
+    const { sessionId } = app;
+    const revision = this.vaultRevision;
+    return () => app.snapshot.kind === "unlocked" && app.sessionId === sessionId && this.vaultRevision === revision;
   }
 
   /**
-   * Whether a login fill of [frame] asks its document to sign in after it:
-   * with the option on, in the tab the user is on. Never in a background
-   * tab, where nobody sees what it submits. One-time code and generated
-   * password fills never do.
+   * Copies [totp], the one-time password of a login fill's response, once
+   * the document filled: the app sends it when the user wants it copied. The
+   * fill doesn't wait for it, and a failed copy doesn't fail the fill.
    */
-  private async submitsAfterFill(frame: FrameRef): Promise<boolean> {
-    // Not when a read fails: a tab that closed fails the fill anyway.
-    return (await this.activeTabWith(frame, "submitAfterFill")) !== null;
-  }
-
-  /** The tab of [frame] when [option] is on and it's the active tab, read in that order; `null` else, or when a read fails. */
-  private async activeTabWith(
-    frame: FrameRef,
-    option: "fillPasswordStep" | "submitAfterFill",
-  ): Promise<TabInfo | null> {
+  private async copyTotp(totp: string | undefined) {
+    if (totp === undefined) return;
+    this.copying++;
     try {
-      if (!(await this.deps.options.options())[option]) return null;
-      const tab = await this.deps.tab(frame.tabId);
-      return tab.active === true ? tab : null;
-    } catch {
-      // The options can't be read, or the tab closed.
-      return null;
+      await this.deps.copyText(totp);
+    } catch (error) {
+      console.warn("Keyguard: the one-time password's copy failed", error);
+    } finally {
+      this.copying--;
     }
-  }
-
-  /** A one-time code fill into [frame], as for [fillLogin]. */
-  private async fillTotp(frame: FrameRef, handle: string, target: FillTarget, signal?: AbortSignal) {
-    const page = await this.pageOf(frame);
-    const { code } = await this.deps.app.request("totp", { handle, ...page }, signal);
-    await this.fill(frame, { kind: "fill_totp", target, code });
   }
 
   /**
@@ -1307,9 +1984,21 @@ export class PageController {
    * popup listed. A tab with nothing to fill releases nothing.
    */
   async fillTab(tabId: number, url: string, handle: string, signal?: AbortSignal): Promise<void> {
-    const frame = await this.formFrame(tabId, url);
-    const listed = this.listed.get(tabId);
-    await this.fillLogin(frame, handle, listed?.suggest.get(handle) ?? listed?.search.get(handle), "page", signal);
+    await this.signIns.select(tabId, "popup", (selection) => this.fillPage(selection, url, handle, signal));
+  }
+
+  private async fillPage(selection: SignInSelection, url: string, handle: string, signal?: AbortSignal): Promise<void> {
+    const probeSignal = signal ? AbortSignal.any([signal, selection.abort.signal]) : selection.abort.signal;
+    const frame = await this.formFrame(selection.tabId, url, probeSignal);
+    const listed = this.listed.get(selection.tabId);
+    await this.signIns.login(
+      selection,
+      frame,
+      handle,
+      listed?.suggest.get(handle) ?? listed?.search.get(handle),
+      "page",
+      signal,
+    );
   }
 
   /**
@@ -1321,15 +2010,15 @@ export class PageController {
    * the frame's URL against the handle's site. Injects the content script once
    * if the tab has none.
    */
-  private async formFrame(tabId: number, url: string): Promise<FrameRef> {
-    let reports = await this.probeForms(tabId);
+  private async formFrame(tabId: number, url: string, signal: AbortSignal): Promise<FrameRef> {
+    let reports = await this.probeForms(tabId, signal);
     if (reports === null) {
       try {
         await this.deps.injectContentScript(tabId);
       } catch {
         throw new CallFailure("unsupported_page");
       }
-      reports = await this.probeForms(tabId);
+      reports = await this.probeForms(tabId, signal);
       if (reports === null) throw new CallFailure("unsupported_page");
     }
     const [best] = reports
@@ -1345,11 +2034,15 @@ export class PageController {
   }
 
   /**
-   * The fill shortcut: a fresh `suggest` for the frame with focus, then its
-   * best match into the focused form: on a username or password field, the
-   * login used last, see [lastFirst]. On a one-time-code field it fills the
-   * code of the login filled on this tab within TOTP_WINDOW_MS. Its prompts
-   * close when the tab closes or leaves the page.
+   * The fill shortcut uses the best match for the focused form. On a
+   * username or password field it prefers the login used last, see [lastFirst].
+   * On a code field it fills only a code, from the recent login or a single
+   * match, see [otpChoices]. Prompts close when the tab closes or leaves the page.
+   *
+   * Matched logins only: with none, or on a blocked page, it opens the inline
+   * menu of the focused login field, with focus in it; else, or when the menu
+   * doesn't open, it tries the popup, which lists the suggested ones. See
+   * [openPicker]. An email, card or key field opens its menu at once.
    *
    * Without a vault to fill from, as when Keyguard isn't paired or running,
    * it opens the popup instead: at once, before anything awaits, so call it
@@ -1361,41 +2054,57 @@ export class PageController {
       await this.deps.openPopup().catch(() => undefined);
       return;
     }
-    const tab = await this.deps.tab(tabId);
-    await this.deps.tabs.run(tabId, tab.url, (signal) => this.fillFocused(tabId, tab, signal));
+    await this.signIns.select(tabId, "shortcut", async (selection) => {
+      const tab = await this.deps.tab(tabId);
+      if (selection.abort.signal.aborted) return;
+      await this.deps.tabs.run(tabId, tab.url, (signal) =>
+        this.fillFocused(selection, tab, AbortSignal.any([signal, selection.abort.signal])),
+      );
+    });
   }
 
-  private async fillFocused(tabId: number, tab: TabInfo, signal: AbortSignal): Promise<void> {
+  private async fillFocused(selection: SignInSelection, tab: TabInfo, signal: AbortSignal): Promise<void> {
+    const { tabId } = selection;
     const app = this.deps.app;
     if (app.snapshot.kind === "locked") await app.unlock(signal);
     if (app.snapshot.kind !== "unlocked") return;
-    const report = await this.probe(tabId);
+    const current = this.vaultGuard();
+    const report = await this.probe(tabId, signal);
+    if (signal.aborted || !current()) return;
     if (report === null) {
       // No content script has focus, as in a tab opened before the install:
       // the best login form of the tab, as for the popup.
       const url = tab.url;
-      if (url === undefined || webUrl(url) === null) return;
-      const best = await this.bestItem(url, tab.incognito, signal);
-      if (best === null) return;
-      await this.fillLogin(await this.formFrame(tabId, url), best.handle, best, "page", signal);
+      const best = url === undefined || webUrl(url) === null ? null : await this.bestItem(url, tab.incognito, signal);
+      if (!current()) return;
+      if (best === null || url === undefined) return this.openPicker(tabId, null, signal);
+      const frame = await this.formFrame(tabId, url, signal);
+      if (current()) await this.signIns.login(selection, frame, best.handle, best, "page", signal);
       return;
     }
     const { frame, role } = report;
-    const remembered = role === "otp" ? this.rememberedTotp(frame) : null;
-    if (remembered !== null) {
-      await this.fillTotp(frame, remembered.handle, "focused", signal);
-      return;
+    if (role === "email" || role === "card" || (role !== null && isKeyRole(role)))
+      return this.openPicker(tabId, frame, signal);
+    if (role === "otp") {
+      const remembered = this.signIns.rememberedTotp(frame);
+      const response = remembered
+        ? undefined
+        : await this.deps.app.request("suggest", { url: frame.url, ...privateWindow(frame.privateWindow) }, signal);
+      const { shortcut } = otpChoices(remembered, response);
+      if (!shortcut) return this.openPicker(tabId, frame, signal);
+      return this.signIns.manualTotp(selection, frame, shortcut.handle, "focused", signal);
     }
     const best = await this.bestItem(frame.url, frame.privateWindow, signal, isSignInRole(role) ? tabId : undefined);
-    if (best === null) return;
-    await this.fillLogin(frame, best.handle, best, "focused", signal);
+    if (!current()) return;
+    if (best === null) await this.openPicker(tabId, role === null ? null : frame, signal);
+    else await this.signIns.login(selection, frame, best.handle, best, "focused", signal);
   }
 
   /**
-   * The match for [url], a page in a private window or not, to fill: on a
-   * sign-in step of tab [tabId], the login used last, see [lastFirst], then
-   * one with a password, then the first. Matched logins first: a suggested
-   * one only when none matches, and the app prompts for it.
+   * The matched login for [url], a page in a private window or not, to fill:
+   * on a sign-in step of tab [tabId], the login used last, see [lastFirst],
+   * then one with a password, then the first. `null` for none, or when the
+   * page is blocked: a suggested login isn't one to fill without a look.
    */
   private async bestItem(
     url: string,
@@ -1403,16 +2112,46 @@ export class PageController {
     signal: AbortSignal,
     tabId?: number,
   ): Promise<SuggestItem | null> {
-    const response = await this.deps.app.request("suggest", { url, ...privateWindow(isPrivate) }, signal);
+    // The code step may no longer list this login. Remember its artwork for Fill TOTP.
+    const response = await this.deps.app.request(
+      "suggest",
+      { url, include_icons: true, ...privateWindow(isPrivate) },
+      signal,
+    );
     if (response.blocked) return null;
-    const last = tabId === undefined ? null : this.lastFirst(tabId, url, response.items).last;
     const matched = response.items.filter((item) => item.matched);
-    const items = matched.length > 0 ? matched : response.items;
-    return items.find((item) => item.handle === last) ?? items.find((item) => item.has_password) ?? items[0] ?? null;
+    const last = tabId === undefined ? null : this.lastFirst(tabId, url, matched).last;
+    return (
+      matched.find((item) => item.handle === last) ?? matched.find((item) => item.has_password) ?? matched[0] ?? null
+    );
+  }
+
+  /**
+   * The shortcut with nothing to fill: the inline menu of the focused login
+   * field of [focused], with focus in it; else, or when it doesn't open, the
+   * popup, best effort, see [PageDeps.openPopup]: only while tab [tabId] is
+   * still the selected one, and in its window, as the popup shows the selected
+   * tab's page. Nothing once [signal] aborts.
+   */
+  private async openPicker(tabId: number, focused: FrameRef | null, signal: AbortSignal): Promise<void> {
+    if (signal.aborted) return;
+    if (focused !== null && (await this.openFocusedMenu(focused))) return;
+    const tab = await this.deps.tab(tabId).catch(() => null);
+    if (signal.aborted || tab?.active !== true) return;
+    await this.deps.openPopup(tab.windowId).catch(() => undefined);
+  }
+
+  /** Has the content script of [frame] open the menu of its focused field, see `menu_open_focused`; whether it did. */
+  private async openFocusedMenu(frame: FrameRef): Promise<boolean> {
+    try {
+      return parseDocumentResult(await this.send(frame, { kind: "menu_open_focused" }), "field_gone").ok;
+    } catch {
+      return false;
+    }
   }
 
   /** Asks every frame of a tab which one has focus. */
-  private async probe(tabId: number): Promise<{ frame: FrameRef; role: FieldRole | null } | null> {
+  private async probe(tabId: number, signal: AbortSignal): Promise<{ frame: FrameRef; role: FieldRole | null } | null> {
     let focused = null as { frame: FrameRef; role: FieldRole | null } | null;
     await this.probeFrames(
       tabId,
@@ -1423,6 +2162,7 @@ export class PageController {
         focused = { frame, role: report.role };
         return true;
       },
+      signal,
     );
     return focused;
   }
@@ -1454,7 +2194,7 @@ export class PageController {
    * have one once the top frame answers with a writable form or the time is
    * up; `null` when no frame has a content script.
    */
-  private async probeForms(tabId: number): Promise<FormReport[] | null> {
+  private async probeForms(tabId: number, signal: AbortSignal): Promise<FormReport[] | null> {
     const reports: FormReport[] = [];
     const sent = await this.probeFrames(
       tabId,
@@ -1464,7 +2204,9 @@ export class PageController {
         reports.push({ frame, focusedAt: report.focused_at, writable: report.writable });
         return frame.frameId === 0 && report.writable;
       },
+      signal,
     );
+    if (signal.aborted) throw new ProtocolError("cancelled");
     // As in a tab opened before the install.
     return sent ? reports : null;
   }
@@ -1472,16 +2214,20 @@ export class PageController {
   /**
    * Sends a probe with [send], then hands the answers of the frames of tab
    * [tabId] to [report] until it returns true or the time is up. False, at
-   * once, when [send] fails.
+   * once, when [send] fails or the caller cancels.
    */
   private probeFrames(
     tabId: number,
     send: (probe: string) => Promise<unknown>,
     report: Probe["report"],
+    signal?: AbortSignal,
   ): Promise<boolean> {
+    if (signal?.aborted) return Promise.resolve(false);
     const probe = this.randomToken();
     return new Promise((resolve) => {
+      const cancel = () => done(false);
       const done = (sent: boolean) => {
+        signal?.removeEventListener("abort", cancel);
         clearTimeout(timer);
         this.probes.delete(probe);
         resolve(sent);
@@ -1495,142 +2241,17 @@ export class PageController {
           return true;
         },
       });
-      send(probe).catch(() => done(false));
+      signal?.addEventListener("abort", cancel, { once: true });
+      send(probe).catch(cancel);
     });
   }
 
-  /**
-   * Each login fill replaces the tab's memory: the next step of a sign-in and
-   * "Fill TOTP" are for the account filled last. [item] is the item filled,
-   * where the caller listed it. [passwordStep]: see [FillMemory.passwordStep].
-   */
-  private rememberFill(frame: FrameRef, handle: string, item: MenuItem | undefined, passwordStep: string | null) {
-    this.fills.set(frame.tabId, {
-      handle,
-      totp: item?.has_totp === true ? toMenuItem(item) : null,
-      origin: frame.origin,
-      passwordStep,
-      at: this.now(),
-      sessionId: this.deps.app.sessionId,
-    });
+  cancelTotpSteps(): void {
+    this.signIns.cancelTotpSteps();
   }
 
-  /**
-   * The login filled last on this tab within [windowMs], for a page of [url]
-   * of its origin: another origin, even of the same site as the app sees it,
-   * gets nothing. Forgotten with its session, whose handles died, or after
-   * the longest window.
-   */
-  private lastFill(tabId: number, url: string, windowMs: number): FillMemory | null {
-    const memory = this.fills.get(tabId);
-    if (memory === undefined) return null;
-    const age = this.now() - memory.at;
-    if (
-      memory.sessionId !== this.deps.app.sessionId ||
-      age > Math.max(TOTP_WINDOW_MS, CONTINUE_WINDOW_MS, PASSWORD_STEP_WINDOW_MS)
-    ) {
-      this.fills.delete(tabId);
-      return null;
-    }
-    return age <= windowMs && memory.origin === originOf(url) ? memory : null;
-  }
-
-  /**
-   * [items], the matches for [url], with the login used last first, and its
-   * handle. That's the login filled on the tab within CONTINUE_WINDOW_MS, as
-   * on the next step of a sign-in, or else the app's `last_used` item, used
-   * last on this device. The tab's own fill wins: two tabs may sign in to two
-   * accounts of a site. Only reorders: one that [items] lacks isn't added.
-   */
-  lastFirst<T extends Pick<SuggestItem, "handle" | "last_used">>(
-    tabId: number,
-    url: string,
-    items: readonly T[],
-  ): { items: T[]; last: string | null } {
-    const handle = this.lastFill(tabId, url, CONTINUE_WINDOW_MS)?.handle;
-    const last = items.find((item) => item.handle === handle) ?? items.find((item) => item.last_used === true);
-    if (last === undefined) return { items: [...items], last: null };
-    return { items: [last, ...items.filter((item) => item !== last)], last: last.handle };
-  }
-
-  /** The item of a login fill on this tab within TOTP_WINDOW_MS, for "Fill TOTP": only one with a TOTP. */
-  private rememberedTotp(frame: FrameRef): MenuItem | null {
-    return this.lastFill(frame.tabId, frame.url, TOTP_WINDOW_MS)?.totp ?? null;
-  }
-
-  /**
-   * A `password_step` of [frame], whose field its document bound to
-   * [token]: fills the password of the login whose username alone a fill
-   * wrote there, without a click. Only when all hold:
-   * - the option is on;
-   * - [frame] is the tab's top frame: a frame's page may be laid out by
-   *   another site's above it;
-   * - that fill was in the top frame, on the same origin, in this app
-   *   session, within PASSWORD_STEP_WINDOW_MS;
-   * - the step shows no account, [account], or that fill's;
-   * - the vault is unlocked: nothing prompts to unlock;
-   * - the tab is the active one.
-   * Each still holds once the app released the password, just before it's
-   * sent.
-   * One try per username fill: a page that asks again, as after a wrong
-   * password, gets nothing. Its failures stay here: nobody asked for it.
-   */
-  private async passwordStep(frame: FrameRef, token: string, account: string | undefined): Promise<void> {
-    if (this.passwordStepFill(frame, account) === null) return;
-    try {
-      const tab = await this.activeTabWith(frame, "fillPasswordStep");
-      if (tab === null) return;
-      // Checked again, and taken, with no wait in between: two requests never both fill.
-      const memory = this.passwordStepFill(frame, account);
-      if (memory === null || this.deps.app.snapshot.kind !== "unlocked") return;
-      memory.passwordStep = null;
-      // As the shortcut's fill: the tab closing or leaving the origin cancels it.
-      await this.deps.tabs.run(frame.tabId, tab.url, (signal) => this.fillStep(frame, memory, token, signal));
-    } catch {
-      // The tab closed, the user declined, or the page changed.
-    }
-  }
-
-  /**
-   * The fill of the password step [token] of [frame] with the password of
-   * [memory]'s login, as for [fillLogin]: the document fills the field it
-   * reported, if [stepHolds] once the app released the password.
-   */
-  private async fillStep(frame: FrameRef, memory: FillMemory, token: string, signal: AbortSignal) {
-    const page = await this.pageOf(frame);
-    const { password } = await this.deps.app.request("fill", { handle: memory.handle, ...page }, signal);
-    const submit = await this.submitsAfterFill(frame);
-    if (!(await this.stepHolds(frame, memory))) return;
-    await this.fill(frame, {
-      kind: "fill",
-      target: "step",
-      step: token,
-      ...fillValues({ password }),
-      ...(submit ? { submit } : {}),
-    });
-    this.rememberFill(frame, memory.handle, memory.totp ?? undefined, null);
-  }
-
-  /**
-   * Whether the fill of the password step of [frame] for [memory] may still
-   * go: while the app asked, the user may have moved to another tab, locked
-   * the vault or turned the option off, or another fill replaced this one.
-   * The reads go first: nothing waits between the checks and the send.
-   */
-  private async stepHolds(frame: FrameRef, memory: FillMemory): Promise<boolean> {
-    return (
-      (await this.activeTabWith(frame, "fillPasswordStep")) !== null &&
-      this.deps.app.snapshot.kind === "unlocked" &&
-      this.lastFill(frame.tabId, frame.url, PASSWORD_STEP_WINDOW_MS) === memory
-    );
-  }
-
-  /** The tab's memory of a username fill whose password step [frame], showing [account], may be, see [passwordStep]. */
-  private passwordStepFill(frame: FrameRef, account: string | undefined): FillMemory | null {
-    if (frame.frameId !== 0) return null;
-    const memory = this.lastFill(frame.tabId, frame.url, PASSWORD_STEP_WINDOW_MS);
-    const username = memory?.passwordStep ?? null;
-    return username !== null && (account === undefined || sameAccount(account, username)) ? memory : null;
+  lastFirst<T extends Pick<SuggestItem, "handle" | "last_used">>(tabId: number, url: string, items: readonly T[]) {
+    return this.signIns.lastFirst(tabId, url, items);
   }
 
   // endregion
@@ -1647,9 +2268,16 @@ export class PageController {
     if (url === null) return { kind: "unsupported" };
     // The tab may close while the app answers, see [list].
     return this.deps.tabs.run(tabId, undefined, async (tab): Promise<PageSuggestions> => {
-      const iconRequest = this.siteIcon({ tabId, url: url.href });
-      const response = await this.deps.app.request("suggest", { url: url.href, ...privateWindow(info.incognito) });
+      const current = this.vaultGuard();
+      const iconRequest = this.siteIcon({ tabId, url: url.href }, false);
+      const response = await this.deps.app.request("suggest", {
+        url: url.href,
+        include_icons: true,
+        ...privateWindow(info.incognito),
+      });
       if (response.blocked) return { kind: "blocked", host: url.hostname };
+      const icon = await iconRequest;
+      if (!current()) throw new CallFailure("disconnected");
       this.list(tabId, "suggest", response.items, tab);
       const { items, last } = this.lastFirst(tabId, url.href, response.items);
       return {
@@ -1659,8 +2287,9 @@ export class PageController {
         truncated: response.truncated,
         items: matchedFirst(items),
         last,
-        icon: await iconRequest,
+        icon,
         create: this.canCreate(response),
+        ...(this.deps.app.supports("email_aliases") ? { aliases: true as const } : {}),
       };
     });
   }
@@ -1677,12 +2306,14 @@ export class PageController {
       if (url === null) return { kind: "unsupported" };
       if (query === null) return { kind: "items", origin: url.origin, truncated: false, items: [] };
       return await this.deps.tabs.run(tabId, undefined, async (tab): Promise<PageSearch> => {
+        const current = this.vaultGuard();
         const response = await this.deps.app.request(
           "search",
-          { query, url: url.href, ...privateWindow(info.incognito) },
+          { query, url: url.href, include_icons: true, ...privateWindow(info.incognito) },
           abort.signal,
         );
         if (response.blocked) return { kind: "blocked", host: url.hostname };
+        if (!current()) throw new CallFailure("disconnected");
         this.list(tabId, "search", response.items, tab);
         return { kind: "items", origin: url.origin, truncated: response.truncated, items: response.items };
       });
@@ -1719,8 +2350,11 @@ export class PageController {
    * The popup closes as the app prompts: the tab is what still waits.
    */
   private async fillPopup(tabId: number, handle: string, origin: unknown): Promise<null> {
-    const { url } = await this.popupPage(tabId, origin);
-    await this.deps.tabs.run(tabId, url.href, (signal) => this.fillTab(tabId, url.href, handle, signal));
+    await this.signIns.select(tabId, "popup", async (selection) => {
+      const { url } = await this.popupPage(tabId, origin);
+      if (selection.abort.signal.aborted) return;
+      await this.deps.tabs.run(tabId, url.href, (signal) => this.fillPage(selection, url.href, handle, signal));
+    });
     return null;
   }
 
@@ -1749,7 +2383,7 @@ export class PageController {
     if (url === null || !this.deps.app.supports("save")) return;
     if (!(await this.deps.options.options()).savePrompts) return;
     // From the tab of the submitted page: the bar may show on the page that follows.
-    const [blocked, icon] = await Promise.all([this.isSaveBlocked(frame), this.siteIcon(frame)]);
+    const [blocked, icon] = await Promise.all([this.isSaveBlocked(frame), this.siteIcon(frame, true)]);
     // Saving is blocked there, as after "Never for this site": the app would refuse this one.
     if (blocked) return;
     // The username step of the same origin only.
@@ -1822,6 +2456,9 @@ export class PageController {
   }
 
   private showSaveBar(bar: SaveBarSession, save: PendingSave) {
+    // A view replaces its artwork, even when re-showing the same offer.
+    bar.preview?.abort.abort();
+    bar.preview = undefined;
     this.post(bar.port, {
       kind: "view",
       offer: save.offer,
@@ -1829,6 +2466,30 @@ export class PageController {
       username: save.candidate.username ?? null,
       icon: save.icon,
     });
+    void this.previewSave(bar, save);
+  }
+
+  /** The original frame and username only. Never send a password to preview an update. */
+  private async previewSave(bar: SaveBarSession, save: PendingSave | null) {
+    const { app } = this.deps;
+    const username = save?.candidate.username;
+    const eligible = username && app.snapshot.kind === "unlocked" && app.supports("save_preview");
+    if (bar.preview) {
+      if (eligible && bar.preview.current() && bar.preview.offer === save?.offer) return;
+      bar.preview.abort.abort();
+      this.post(bar.port, { kind: "artwork", offer: bar.preview.offer, icon: null });
+      bar.preview = undefined;
+    }
+    if (!save || !username || !eligible) return;
+    const abort = new AbortController();
+    const { offer, frame } = save;
+    const current = this.vaultGuard();
+    bar.preview = { abort, offer, current };
+    const result = await app
+      .request("save_preview", { url: frame.url, username, ...privateWindow(frame.privateWindow) }, abort.signal)
+      .catch(() => null);
+    if (abort.signal.aborted || !current() || this.pendingSave(bar.frame.tabId)?.offer !== offer) return;
+    if (result?.icon) this.post(bar.port, { kind: "artwork", offer, icon: result.icon });
   }
 
   private async onSaveBarRequest(bar: SaveBarSession, request: SaveBarRequest) {

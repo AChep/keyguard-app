@@ -188,7 +188,7 @@ final class AppDelegateTests: XCTestCase {
     }
 
     func testClosingBackgroundPanelsDoesNotQuitAndMainCloseHonorsPreferences() async {
-        var preferences = StartupPreferences(loaded: true)
+        var preferences = StartupPreferences(loaded: true, closeToTray: false)
         var menuBarOnly = false
         var started = false
         var services = isolatedServices()
@@ -516,7 +516,7 @@ final class AppDelegateTests: XCTestCase {
         services.siblingBundleIdentifier = nil
         services.acquireInstance = { _ in StartupTestInstance() }
         services.startCore = { _ in }
-        services.preferences = { StartupPreferences(loaded: true) }
+        services.preferences = { StartupPreferences(loaded: true, closeToTray: false) }
         services.applyDockMode = { _ in }
         services.menuBarOnly = { false }
         services.showMainWindow = { $0() }

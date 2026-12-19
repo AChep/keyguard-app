@@ -43,6 +43,8 @@ final class WatchtowerModel: SnapshotObserving {
 
     func setCheckPasskeys(_ value: Bool) { core.watchtower.setCheckPasskeys(value: value) }
 
+    func setCheckPinPasswords(_ value: Bool) { core.watchtower.setCheckPinPasswords(value: value) }
+
     func isValidHibpApiToken(_ token: String) -> Bool { core.watchtower.isValidHibpApiToken(token: token) }
 
     func setHibpApiToken(_ token: String) -> Bool {

@@ -1,7 +1,9 @@
 package com.artemchep.keyguard.common.service.browser
 
+import com.artemchep.keyguard.common.io.runCatchingUnlessCancelled
 import com.artemchep.keyguard.common.model.CliAgentUsageHistoryRequestType
 import com.artemchep.keyguard.common.service.crypto.CryptoGenerator
+import com.artemchep.keyguard.feature.browserextension.protocol.AuthorizeCommitRequest
 import com.artemchep.keyguard.feature.browserextension.protocol.BrowserError
 import com.artemchep.keyguard.feature.browserextension.protocol.BrowserProtocol
 import com.artemchep.keyguard.feature.browserextension.protocol.BrowserReply
@@ -12,8 +14,11 @@ import com.artemchep.keyguard.feature.browserextension.protocol.PairCommitRespon
 import com.artemchep.keyguard.feature.browserextension.protocol.PairRevealRequest
 import com.artemchep.keyguard.feature.browserextension.protocol.browserOk
 import kotlin.io.encoding.Base64
+import kotlin.time.Duration.Companion.minutes
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * The pairing of an unpaired session, README section 8: `pair_commit`, then
@@ -21,10 +26,16 @@ import kotlinx.atomicfu.locks.synchronized
  * new attempt with fresh nonces; the session shows one prompt at a time.
  * Attempts the user doesn't see are scarce app-wide for each transport, see
  * [BrowserPairingAttempts].
+ *
+ * With [BrowserPairingCode.Purpose.AUTHORIZE], the same steps confirm a new
+ * run of a paired browser: `authorize_commit`, then `authorize_reveal`. That
+ * prompt names no browser, needs no WebSocket pairing window and shows while
+ * the vault is locked too.
  */
 @Suppress("LongParameterList") // One dependency per concern of the pairing.
 internal class BrowserPairingFlow(
     private val vaultAccess: BrowserVaultAccess,
+    private val pairings: BrowserPairings,
     private val approvals: BrowserApprovals,
     private val attempts: BrowserPairingAttempts,
     /** Whether the session's transport takes a new attempt now; WebSocket only within its pairing window. */
@@ -36,7 +47,13 @@ internal class BrowserPairingFlow(
     private val handshakeHash: ByteArray,
     private val appStatic: ByteArray,
     private val extensionStatic: ByteArray,
+    private val purpose: BrowserPairingCode.Purpose,
+    /** The existing pairing for the authorization prompt and its history entry. */
+    private val currentPairing: () -> BrowserPairing?,
 ) {
+    private val pairs: Boolean get() = purpose != BrowserPairingCode.Purpose.AUTHORIZE
+    private val requiresConfirmation = pairs && purpose != BrowserPairingCode.Purpose.PAIR
+
     private class Attempt(
         val commit: ByteArray,
         val appNonce: ByteArray,
@@ -46,6 +63,16 @@ internal class BrowserPairingFlow(
     )
 
     private val lock = SynchronizedObject()
+    private var confirmation: BrowserCodeConfirmation? = null
+
+    /** The browser user confirmed this attempt after seeing the code on both displays. */
+    fun confirm(request: PairRevealRequest): BrowserReply = synchronized(lock) {
+        if (confirmation?.confirm(request.nonce) == true) {
+            browserOk()
+        } else {
+            BrowserReply.Error(BrowserError.INVALID_REQUEST)
+        }
+    }
 
     // Guarded by the lock.
     private var attempt: Attempt? = null
@@ -55,15 +82,24 @@ internal class BrowserPairingFlow(
 
     /** Takes the extension's commitment and answers with the app's nonce. */
     fun commit(request: PairCommitRequest): BrowserReply {
-        val commit = request.commit.decodeNonceOrNull()
-            ?.takeIf { request.name.countCodePoints() in 1..BrowserProtocol.MAX_NAME_LENGTH }
+        val name = request.name.takeIf { it.countCodePoints() in 1..BrowserProtocol.MAX_NAME_LENGTH }
+            ?: return BrowserReply.Error(BrowserError.INVALID_REQUEST)
+        return commit(request.commit, name)
+    }
+
+    /** Takes the commitment of `authorize_commit` and answers with the app's nonce. */
+    fun commit(request: AuthorizeCommitRequest): BrowserReply = commit(request.commit, name = "")
+
+    private fun commit(encodedCommit: String, name: String): BrowserReply {
+        val commit = encodedCommit.decodeNonceOrNull()
         return when {
             commit == null -> BrowserReply.Error(BrowserError.INVALID_REQUEST)
             // Outside of the WebSocket pairing window.
-            !pairingAllowed() -> BrowserReply.Error(BrowserError.NOT_ALLOWED)
+            pairs && !pairingAllowed() -> BrowserReply.Error(BrowserError.NOT_ALLOWED)
             // A locked app pairs nothing.
-            vaultAccess.currentState() != BrowserVaultState.UNLOCKED -> BrowserReply.Error(BrowserError.VAULT_LOCKED)
-            else -> start(commit, request.name)
+            pairs && vaultAccess.currentState() != BrowserVaultState.UNLOCKED ->
+                BrowserReply.Error(BrowserError.VAULT_LOCKED)
+            else -> start(commit, name)
         }
     }
 
@@ -72,7 +108,10 @@ internal class BrowserPairingFlow(
         val started = synchronized(lock) {
             // One prompt at a time: while an attempt is revealed, another takes no slot.
             val slot = if (!revealing) attempts.take() else null
-            if (slot != null) attempt = Attempt(commit, nonce, name, slot)
+            if (slot != null) {
+                attempt = Attempt(commit, nonce, name, slot)
+                if (requiresConfirmation) confirmation = BrowserCodeConfirmation(Base64.encode(nonce))
+            }
             slot != null
         }
         return if (started) {
@@ -90,10 +129,12 @@ internal class BrowserPairingFlow(
      *
      * @param pair Stores the pairing of the session's extension under a name,
      *   and pairs the session; throws [BrowserRequestException] when it can't.
+     *   For [BrowserPairingCode.Purpose.AUTHORIZE], gets an empty name and
+     *   returns the session's pairing.
      */
     suspend fun reveal(
         request: PairRevealRequest,
-        pair: suspend (name: String) -> BrowserPairing,
+        pair: suspend (BrowserPairingDecision) -> BrowserPairing,
     ): BrowserReply {
         // Each attempt is revealed once, whatever the outcome.
         val attempt = synchronized(lock) {
@@ -107,7 +148,10 @@ internal class BrowserPairingFlow(
                 ?.let { nonce -> reveal(attempt, nonce, pair) }
                 ?: BrowserReply.Error(BrowserError.INVALID_REQUEST)
         } finally {
-            synchronized(lock) { revealing = false }
+            synchronized(lock) {
+                revealing = false
+                confirmation = null
+            }
         }
     }
 
@@ -115,15 +159,20 @@ internal class BrowserPairingFlow(
     private suspend fun reveal(
         attempt: Attempt,
         nonce: ByteArray,
-        pair: suspend (name: String) -> BrowserPairing,
+        pair: suspend (BrowserPairingDecision) -> BrowserPairing,
     ): BrowserReply {
-        var paired: BrowserPairing? = null
-        return requestLog.recorded(session, { paired }, CliAgentUsageHistoryRequestType.BROWSER_PAIR) {
+        var paired = if (pairs) null else currentPairing()
+        val type = if (pairs) {
+            CliAgentUsageHistoryRequestType.BROWSER_PAIR
+        } else {
+            CliAgentUsageHistoryRequestType.BROWSER_AUTHORIZE
+        }
+        return requestLog.recorded(session, { paired }, type) {
             when {
-                !BrowserPairingCode.matches(attempt.commit, nonce, cryptoGenerator) ->
+                !BrowserPairingCode.matches(attempt.commit, nonce, cryptoGenerator, purpose) ->
                     BrowserReply.Error(BrowserError.SECURITY)
 
-                vaultAccess.currentState() != BrowserVaultState.UNLOCKED ->
+                pairs && vaultAccess.currentState() != BrowserVaultState.UNLOCKED ->
                     BrowserReply.Error(BrowserError.VAULT_LOCKED)
 
                 else -> {
@@ -134,6 +183,7 @@ internal class BrowserPairingFlow(
                         appNonce = attempt.appNonce,
                         extensionNonce = nonce,
                         crypto = cryptoGenerator,
+                        purpose = purpose,
                     )
                     prompt(code, suggestedName(attempt.name), attempt.slot, pair) { pairing ->
                         paired = pairing
@@ -147,23 +197,46 @@ internal class BrowserPairingFlow(
         code: String,
         suggestedName: String,
         slot: BrowserPairingAttempts.Slot,
-        pair: suspend (name: String) -> BrowserPairing,
+        pair: suspend (BrowserPairingDecision) -> BrowserPairing,
         onPaired: (BrowserPairing) -> Unit,
     ): BrowserReply {
-        val approval = approvals.ask(
-            session = session(),
-            pairingName = null,
-            operation = BrowserOperation.Pair(code = code, suggestedName = suggestedName),
-        )
+        val browser = synchronized(lock) { confirmation }
+        val enrollment = if (requiresConfirmation) {
+            // A local storage or vault error is not an abandoned comparison. Cancellation still counts.
+            runCatchingUnlessCancelled { pairings.prepareEnrollment(extensionStatic, session().origin) }
+                .onFailure { attempts.release(slot) }
+                .getOrThrow()
+        } else {
+            null
+        }
+        val previous = enrollment?.outside?.pairing
+        val approval = if (pairs) {
+            approvals.ask(
+                session = session(),
+                pairingName = previous?.name,
+                operation = BrowserOperation.Pair(
+                    code = code,
+                    suggestedName = previous?.name ?: suggestedName,
+                    verifying = previous != null,
+                ),
+            )
+        } else {
+            approvals.ask(
+                session = session(),
+                pairingName = currentPairing()?.name,
+                operation = BrowserOperation.Authorize(code = code),
+            )
+        }
         // The prompt stayed until the user answered it, it timed out, or a
         // lock denied it. One the session ended or cancelled may have closed
         // unseen: it counts.
         attempts.release(slot)
         return when (approval) {
             is BrowserApproval.Approved -> {
+                if (requiresConfirmation) checkNotNull(browser).await()
                 val name = approval.name?.boundedName() ?: suggestedName
                 // A refusal answers with its error, see [BrowserRequestLog.recorded].
-                onPaired(pair(name))
+                onPaired(pair(BrowserPairingDecision(name, enrollment)))
                 browserOk()
             }
 
@@ -180,6 +253,19 @@ internal class BrowserPairingFlow(
         return browser?.boundedName()
             ?: extensionName.boundedName()
             ?: extensionName
+    }
+}
+
+/** One browser confirmation per pairing attempt, including when the desktop approves first. */
+internal class BrowserCodeConfirmation(private val nonce: String) {
+    private val answer = CompletableDeferred<Unit>()
+
+    fun confirm(value: String): Boolean = value == nonce && answer.complete(Unit)
+
+    suspend fun await() {
+        if (withTimeoutOrNull(1.minutes) { answer.await() } == null) {
+            throw BrowserRequestException(BrowserError.APPROVAL_TIMEOUT)
+        }
     }
 }
 

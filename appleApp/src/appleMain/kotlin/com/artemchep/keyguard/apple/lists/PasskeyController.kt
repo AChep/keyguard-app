@@ -20,7 +20,6 @@ import com.artemchep.keyguard.util.webauthn.WebAuthnAuthenticator
 import com.artemchep.keyguard.util.webauthn.WebAuthnPrfRegistrationInput
 import com.artemchep.keyguard.util.webauthn.WebAuthnPrfValues
 import com.artemchep.keyguard.util.webauthn.WebAuthnRegistrationRequest
-import com.artemchep.keyguard.util.webauthn.crypto.PasskeySignatureAlgorithm
 import com.artemchep.keyguard.util.webauthn.entity.CreatePasskeyPubKeyCredParams
 import com.artemchep.keyguard.util.webauthn.findExcludedPasskeyCredentialOrNull
 import com.artemchep.keyguard.util.webauthn.wireIfCanAnswer
@@ -121,6 +120,7 @@ internal class PasskeyController(
         userName: String?,
         userDisplayName: String?,
         userHandle: ByteArray,
+        coseAlgorithm: Int,
         userVerification: String?,
         userVerified: Boolean,
         prfRequested: Boolean,
@@ -146,9 +146,8 @@ internal class PasskeyController(
                 userDisplayName = userDisplayName,
                 userVerification = userVerification,
                 discoverable = true,
-                // The provider rejects requests without ES256 before presenting consent.
                 pubKeyCredParams = listOf(
-                    CreatePasskeyPubKeyCredParams(PasskeySignatureAlgorithm.ES256.coseValue.toDouble(), "public-key"),
+                    CreatePasskeyPubKeyCredParams(coseAlgorithm.toDouble(), "public-key"),
                 ),
                 prf = if (prfRequested) {
                     WebAuthnPrfRegistrationInput(

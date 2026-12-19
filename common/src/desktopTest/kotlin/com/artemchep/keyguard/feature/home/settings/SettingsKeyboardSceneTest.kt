@@ -363,7 +363,8 @@ class SettingsKeyboardSceneTest {
     fun settingListRestoresTheAccountRowWhenItsDetailCloses() {
         listOf(
             NavigationComposeHarness.WIDE_WIDTH to NavigationComposeHarness.WIDE_HEIGHT,
-            NavigationComposeHarness.NARROW_WIDTH to NavigationComposeHarness.NARROW_HEIGHT,
+            // A phone wide enough for two columns of accounts.
+            PHONE_WIDTH to NavigationComposeHarness.NARROW_HEIGHT,
         ).forEach { (width, height) ->
             withNavigationHarness {
                 val route = SettingListAccountsTestRoute(listOf("Alpha", "Beta", "Gamma"))
@@ -393,6 +394,8 @@ class SettingsKeyboardSceneTest {
         }
     }
 }
+
+private const val PHONE_WIDTH = 412
 
 /** The keyboard focus restore of the Settings list with its saved scroll position. */
 class SettingListScrollKeyboardSceneTest {

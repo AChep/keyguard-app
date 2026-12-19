@@ -1,0 +1,3 @@
+file	fingerprint	encryption_subkey	uid	aead
+ed25519.asc	A430DA6D3FF76C984DCF0A77C09936F120DF57A7	0002F3A64F939B30B85DF4314DB1BF7A899ED2F1	Keyguard import corpus (pass, ed25519) <pass-ed25519@example.com>	yes
+rsa3072.asc	A2CC195DAF7652CB98D864797A2285CE2377AA87	236056952029F3844D5EDF088B4ABC3754953CDC	Keyguard import corpus (pass, rsa3072) <pass-rsa3072@example.org>	no

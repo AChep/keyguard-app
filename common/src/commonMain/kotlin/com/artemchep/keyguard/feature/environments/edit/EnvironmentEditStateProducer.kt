@@ -8,6 +8,7 @@ import androidx.compose.material.icons.outlined.TextFields
 import androidx.compose.runtime.Composable
 import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.common.model.ToastMessage
+import com.artemchep.keyguard.common.model.getOrNull
 import com.artemchep.keyguard.common.service.environment.EnvironmentAccess
 import com.artemchep.keyguard.common.service.environment.EnvironmentMcp
 import com.artemchep.keyguard.common.service.environment.EnvironmentMounts
@@ -22,6 +23,7 @@ import com.artemchep.keyguard.common.usecase.GetFolders
 import com.artemchep.keyguard.common.usecase.GetOrganizations
 import com.artemchep.keyguard.common.usecase.GetProfiles
 import com.artemchep.keyguard.common.usecase.GetWebsiteIcons
+import com.artemchep.keyguard.feature.add.keyboard.editorSaveShortcuts
 import com.artemchep.keyguard.feature.add.ownershipPickerFlow
 import com.artemchep.keyguard.feature.auth.common.TextFieldModel
 import com.artemchep.keyguard.feature.confirmation.ConfirmationRouteFactory
@@ -132,7 +134,7 @@ fun produceEnvironmentEditState(
         environmentId,
     ),
 ) {
-    environmentEditStateProducer(
+    val stateFlow = environmentEditStateProducer(
         environmentId = environmentId,
         environmentRepository = environmentRepository,
         environmentAccess = environmentAccess,
@@ -147,7 +149,13 @@ fun produceEnvironmentEditState(
         getAppIcons = getAppIcons,
         getWebsiteIcons = getWebsiteIcons,
         fileService = fileService,
+    ).shareInScreenScope()
+
+    editorSaveShortcuts(
+        onSave = stateFlow.map { it.getOrNull()?.enabledSave },
     )
+
+    stateFlow
 }
 
 private class EnvironmentEditStrings(

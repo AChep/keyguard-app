@@ -1,5 +1,5 @@
 // Clipboard writes from the background: an offscreen document on Chromium,
-// the event page's DOM on Firefox.
+// the event page's DOM on Firefox, the app extension on Safari.
 import { describe, expect, it } from "vitest";
 import {
   ClipboardUnavailable,
@@ -19,6 +19,11 @@ describe("clipboardRoute", () => {
     expect(clipboardRoute({ firefox: false, offscreen: false, document: true })).toBe("document");
     expect(clipboardRoute({ firefox: false, offscreen: false, document: false })).toBeNull();
     expect(clipboardRoute({ firefox: true, offscreen: false, document: false })).toBeNull();
+  });
+
+  it("routes Safari through its app extension, DOM or not", () => {
+    expect(clipboardRoute({ firefox: false, safari: true, offscreen: false, document: true })).toBe("native");
+    expect(clipboardRoute({ firefox: false, safari: true, offscreen: false, document: false })).toBe("native");
   });
 });
 
@@ -85,6 +90,34 @@ describe("ClipboardWriter", () => {
     await writer.write("secret");
     expect(written).toEqual(["secret"]);
     await expect(new ClipboardWriter({ route: null }).write("x")).rejects.toBeInstanceOf(ClipboardUnavailable);
+  });
+
+  it("writes through the app extension on Safari", async () => {
+    const sent: unknown[][] = [];
+    const writer = new ClipboardWriter({
+      route: "native",
+      sendNativeMessage: async (...args) => {
+        sent.push(args);
+        return { ok: true };
+      },
+    });
+    await writer.write("secret");
+    expect(sent).toEqual([["com.artemchep.keyguard", { command: "copy", text: "secret" }]]);
+  });
+
+  it.each([
+    ["an error", async () => ({ ok: false, error: "pasteboard" })],
+    ["another answer", async () => undefined],
+    ["a failed call", async () => Promise.reject(new Error("No native handler"))],
+    [
+      "no API",
+      () => {
+        throw new TypeError("sendNativeMessage is not a function");
+      },
+    ],
+  ])("fails as unavailable on Safari for %s", async (_name, sendNativeMessage) => {
+    const writer = new ClipboardWriter({ route: "native", sendNativeMessage });
+    await expect(writer.write("x")).rejects.toBeInstanceOf(ClipboardUnavailable);
   });
 
   it("answers only its own messages in the offscreen document", () => {

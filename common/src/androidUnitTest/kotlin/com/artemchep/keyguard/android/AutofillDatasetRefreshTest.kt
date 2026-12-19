@@ -2,6 +2,7 @@ package com.artemchep.keyguard.android
 
 import arrow.core.Either
 import arrow.core.right
+import com.artemchep.keyguard.android.autofill.loadAutofillFields
 import com.artemchep.keyguard.common.model.AutofillHint
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.TotpCode

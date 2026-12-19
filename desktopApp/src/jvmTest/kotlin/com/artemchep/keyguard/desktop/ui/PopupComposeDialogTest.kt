@@ -9,29 +9,30 @@ import java.awt.GraphicsEnvironment
 import java.awt.Window
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import org.junit.Assume.assumeFalse
 
 @OptIn(ExperimentalComposeUiApi::class)
 class PopupComposeDialogTest {
     @Test
-    fun `linux wayland approvals use normal windows in native and flatpak builds`() {
+    fun `linux wayland sessions are detected in native and flatpak builds`() {
         listOf(false, true).forEach { isFlatpak ->
-            assertEquals(
-                Window.Type.NORMAL,
-                resolveAgentApprovalWindowType(
+            assertTrue(
+                resolveLinuxWaylandSession(
                     platform = Platform.Desktop.Linux(isFlatpak = isFlatpak),
                     sessionType = "wayland",
                 ),
+                "Flatpak: $isFlatpak",
             )
         }
     }
 
     @Test
-    fun `other and unknown linux sessions keep popup windows`() {
+    fun `other and unknown linux sessions are not wayland`() {
         listOf("x11", "tty", "unspecified", "", null).forEach { sessionType ->
-            assertEquals(
-                Window.Type.POPUP,
-                resolveAgentApprovalWindowType(
+            assertFalse(
+                resolveLinuxWaylandSession(
                     platform = Platform.Desktop.Linux.native,
                     sessionType = sessionType,
                 ),
@@ -47,9 +48,8 @@ class PopupComposeDialogTest {
             Platform.Desktop.MacOS.Jvm(majorVersion = 26),
             Platform.Desktop.Other,
         ).forEach { platform ->
-            assertEquals(
-                Window.Type.POPUP,
-                resolveAgentApprovalWindowType(
+            assertFalse(
+                resolveLinuxWaylandSession(
                     platform = platform,
                     sessionType = "wayland",
                 ),
@@ -59,24 +59,22 @@ class PopupComposeDialogTest {
     }
 
     @Test
-    fun `linux wayland approvals use a normal window and generic popups stay popups`() {
+    fun `linux wayland approvals use an opaque normal window and generic popups stay popups`() {
         assumeFalse("Native window tests require a display", GraphicsEnvironment.isHeadless())
         var agent: ComposeDialog? = null
         var generic: ComposeDialog? = null
         try {
             EventQueue.invokeAndWait {
+                // What a Linux Wayland session gets for an approval.
                 agent = ComposeDialog().also { dialog ->
                     dialog.initPopupComposeDialog(
                         decoration = WindowDecoration.Undecorated(),
-                        transparent = true,
+                        transparent = false,
                         resizable = false,
                         enabled = true,
                         focusable = true,
                         alwaysOnTop = true,
-                        type = resolveAgentApprovalWindowType(
-                            platform = Platform.Desktop.Linux.native,
-                            sessionType = "wayland",
-                        ),
+                        type = Window.Type.NORMAL,
                     )
                 }
                 generic = ComposeDialog().also { dialog ->
@@ -91,6 +89,7 @@ class PopupComposeDialogTest {
                 }
             }
             assertEquals(Window.Type.NORMAL, agent!!.type)
+            assertTrue(agent!!.isOpaque)
             assertEquals(Window.Type.POPUP, generic!!.type)
         } finally {
             EventQueue.invokeAndWait {

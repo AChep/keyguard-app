@@ -43,7 +43,8 @@
   /** Shows or hides the hint. */
   let hintTimer: ReturnType<typeof setTimeout> | undefined;
 
-  // A grant from the buttons comes back through `permissions.onAdded`.
+  // A grant from the buttons comes back through `permissions.onAdded`, and
+  // from the request itself, where Safari lacks the event.
   $effect(() => {
     granted = undefined;
     return observeSiteAccess(browser, url, (next) => (granted = next));
@@ -69,13 +70,26 @@
 
   // The requests start in the click itself: they need the user's gesture.
   function allowSite() {
-    void requestSite(browser, url).catch(() => {});
+    void requestSite(browser, url).then(grantedFor(url), () => {});
     menu?.hidePopover();
   }
 
   function allowAll() {
-    void requestAllSites(browser).catch(() => {});
+    // Every website: whichever page the popup shows by then.
+    void requestAllSites(browser).then(
+      (ok) => {
+        if (ok) granted = true;
+      },
+      () => {},
+    );
     menu?.hidePopover();
+  }
+
+  /** Shows a grant for [target] at once, unless the popup moved on to another page. */
+  function grantedFor(target: string | undefined) {
+    return (ok: boolean) => {
+      if (ok && url === target) granted = true;
+    };
   }
 
   /** Shows the hint above the label after [delay] ms, as a tooltip waits out a passing pointer. */

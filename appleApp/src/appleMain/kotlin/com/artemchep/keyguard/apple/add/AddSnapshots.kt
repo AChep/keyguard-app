@@ -36,6 +36,27 @@ data class AddActionSnapshot(
     val selected: Boolean,
 )
 
+data class AddIconOptionSnapshot(
+    val id: String,
+    val title: String,
+    val systemImage: String,
+    val png: String? = null,
+)
+
+data class AddIconGroupSnapshot(
+    val id: String,
+    val title: String,
+    val icons: List<AddIconOptionSnapshot>,
+)
+
+data class AddIconPickerSnapshot(
+    val title: String,
+    val selected: AddIconOptionSnapshot,
+    val automatic: AddIconOptionSnapshot,
+    val chooseImage: AddIconOptionSnapshot,
+    val groups: List<AddIconGroupSnapshot>,
+)
+
 /**
  * Arguments for [AddFormSession.observeAutofillGenerator]; [uris] is the cipher's URI context for the
  * username / email generators.
@@ -164,6 +185,7 @@ data class AddItemFormSnapshot(
     /** Null while loading or when the form has no ownership. */
     val ownership: AddOwnershipSnapshot?,
     val merge: AddMergeSnapshot? = null,
+    val iconPicker: AddIconPickerSnapshot? = null,
     val items: List<AddItemSnapshot>,
     val actions: List<AddActionSnapshot>,
     /**

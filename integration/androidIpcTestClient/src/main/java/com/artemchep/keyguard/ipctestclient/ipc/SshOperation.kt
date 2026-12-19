@@ -47,7 +47,11 @@ enum class SshOperation(
     companion object {
         val SUPPORTED: List<SshOperation> = entries.filter { it.supported }
 
-        /** Every hash selector declared by SSH Authentication API v1. */
+        /**
+         * Every hash selector declared by SSH Authentication API v1. Ed25519
+         * and ECDSA keys accept each one: Ed25519 ignores it, and ECDSA always
+         * signs with the hash of its curve.
+         */
         val API_HASH_ALGORITHMS = listOf(
             SshAuthenticationApi.SHA1,
             SshAuthenticationApi.SHA224,

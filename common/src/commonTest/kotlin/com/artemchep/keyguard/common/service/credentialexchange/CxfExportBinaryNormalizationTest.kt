@@ -10,6 +10,7 @@ import com.artemchep.keyguard.common.service.credentialexchange.impl.mapRpId
 import com.artemchep.keyguard.common.service.credentialexchange.impl.mapUserHandle
 import com.artemchep.keyguard.util.webauthn.PasskeyBase64
 import com.artemchep.keyguard.util.webauthn.crypto.NativePasskeyCrypto
+import com.artemchep.keyguard.util.webauthn.crypto.PasskeyKeyProfile
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -20,7 +21,7 @@ import kotlin.test.assertNull
  * The three passkey binary mappers, and every way `mapSshKey` can refuse a key.
  *
  * `mapCredentialId` and `mapUserHandle` normalize base64 while `mapKey`
- * additionally requires a validated EC P-256 PKCS#8 key. That decides whether
+ * additionally requires a validated EC PKCS#8 key. That decides whether
  * a synced passkey survives the export or is skipped.
  */
 class CxfExportBinaryNormalizationTest {
@@ -101,7 +102,7 @@ class CxfExportBinaryNormalizationTest {
     private val keyCases = listOf(
         Case(CXF_TEST_PASSKEY_KEY_URL, CXF_TEST_PASSKEY_KEY_URL),
         Case(CXF_TEST_PASSKEY_KEY_STANDARD, CXF_TEST_PASSKEY_KEY_URL),
-        // Decodable bytes are not enough: the value must be EC P-256 PKCS#8.
+        // Decodable bytes are not enough: the value must be EC PKCS#8.
         Case("AAECAwQFBg", null),
         Case("AAECAwQFBg==", null),
         Case("-w", null),
@@ -118,7 +119,7 @@ class CxfExportBinaryNormalizationTest {
         keyCases.forEach { case ->
             assertEquals(
                 case.expected,
-                mapKey(case.input, NativePasskeyCrypto),
+                mapKey(case.input, NativePasskeyCrypto, PasskeyKeyProfile.EC_P256),
                 "input: ${case.input}",
             )
         }

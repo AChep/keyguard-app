@@ -11,7 +11,6 @@ import com.artemchep.keyguard.common.io.launchIn
 import com.artemchep.keyguard.common.io.toIO
 import com.artemchep.keyguard.common.model.DOrganization
 import com.artemchep.keyguard.common.model.DSecret
-import com.artemchep.keyguard.ui.icons.iconImageVector
 import com.artemchep.keyguard.common.model.login
 import com.artemchep.keyguard.common.model.password
 import com.artemchep.keyguard.common.model.passwordRevisionDate
@@ -19,6 +18,7 @@ import com.artemchep.keyguard.common.model.passwordStrength
 import com.artemchep.keyguard.common.usecase.CopyText
 import com.artemchep.keyguard.common.usecase.GetTotpCode
 import com.artemchep.keyguard.common.util.PROTOCOL_ANDROID_APP
+import com.artemchep.keyguard.core.store.bitwarden.KeePassIcon
 import com.artemchep.keyguard.feature.favicon.AppIconUrl
 import com.artemchep.keyguard.feature.home.vault.component.VaultViewTotpBadge
 import com.artemchep.keyguard.feature.home.vault.component.obscureCardNumber
@@ -33,6 +33,8 @@ import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.ui.FlatItemAction
 import com.artemchep.keyguard.ui.concealedText
+import com.artemchep.keyguard.ui.icons.iconImageVector
+import com.artemchep.keyguard.ui.icons.presentation
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.flow.StateFlow
@@ -371,31 +373,22 @@ private fun holderAndIssuerText(
 fun DSecret.toVaultItemIcon(
     appIcons: Boolean,
     websiteIcons: Boolean,
-): VaultItemIcon = kotlin.run {
+): VaultItemIcon {
+    val fallback = fallbackIcon(appIcons, websiteIcons)
+    return iconImage?.png?.let { VaultItemIcon.CustomImage(it, fallback) } ?: fallback
+}
+
+private fun DSecret.fallbackIcon(appIcons: Boolean, websiteIcons: Boolean): VaultItemIcon = kotlin.run {
+    customIcon?.takeUnless { it == KeePassIcon.Key }?.let { icon ->
+        return VaultItemIcon.VectorIcon(
+            imageVector = icon.presentation().vector(),
+            predefined = icon,
+        )
+    }
     val fallbackIcon = kotlin.run fallbackIcon@{
-        // 1. Top priority is a custom card specific icon,
-        // aka Visa/Mastercard/etc.
-        run {
-            val cardIcon = card
-                ?.creditCardType
-                ?.icon
-            if (cardIcon != null) {
-                return@fallbackIcon VaultItemIcon.ImageIcon(
-                    imageRes = cardIcon,
-                )
-            }
+        card?.creditCardType?.icon?.let {
+            return@fallbackIcon VaultItemIcon.ImageIcon(imageRes = it)
         }
-        // 2. Custom icon if set
-        run {
-            val customIcon = customIcon
-                ?.iconImageVector()
-            if (customIcon != null) {
-                return@fallbackIcon VaultItemIcon.VectorIcon(
-                    imageVector = customIcon,
-                )
-            }
-        }
-        // 3. Name-based icon
         if (name.isNotBlank()) {
             return@fallbackIcon VaultItemIcon.TextIcon.short(name)
         }

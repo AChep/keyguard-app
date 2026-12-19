@@ -38,6 +38,7 @@ class NativeCryptoOpenPgpValidationTest {
         for ((kind, version) in listOf(
             NativeOpenPgpKeyKind.LEGACY_ED25519_X25519 to NativeOpenPgpKeyVersion.V6,
             NativeOpenPgpKeyKind.ED25519_X25519 to NativeOpenPgpKeyVersion.V4,
+            NativeOpenPgpKeyKind.ML_DSA_65_ML_KEM_768 to NativeOpenPgpKeyVersion.V4,
         )) {
             assertInvalidInput {
                 NativeCrypto.openPgp.generateKey(

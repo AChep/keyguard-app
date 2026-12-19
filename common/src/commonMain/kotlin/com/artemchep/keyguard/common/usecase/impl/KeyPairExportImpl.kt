@@ -21,7 +21,7 @@ class KeyPairExportImpl(
     override fun invoke(
         keyPair: KeyPair,
     ): IO<String?> = ioEffect {
-        val filePrefix = "id_${keyPair.type.key}"
+        val filePrefix = keyPair.type.fileName
         val fileName = kotlin.run {
             val now = Clock.System.now()
             val dt = dateFormatter.formatDateTimeMachine(now)

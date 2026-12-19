@@ -54,10 +54,15 @@ class VaultSessionLocker(
 
     /** Keep the session alive until the caller is cancelled, then resume idle locking. */
     suspend fun keepAlive() {
+        keepAliveWhile { awaitCancellation() }
+    }
+
+    /** Keep the session alive while the [block] runs, then resume idle locking. */
+    suspend fun <T> keepAliveWhile(block: suspend () -> T): T {
         keepAliveCount.update { it + 1 }
         try {
             start()
-            awaitCancellation()
+            return block()
         } finally {
             keepAliveCount.update { it - 1 }
         }

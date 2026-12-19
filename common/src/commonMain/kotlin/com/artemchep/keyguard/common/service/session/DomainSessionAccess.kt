@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.common.service.session
 
+import com.artemchep.keyguard.common.service.browser.BrowserEmailAliases
 import com.artemchep.keyguard.common.service.download.BitwardenAttachmentSourceLoader
 import com.artemchep.keyguard.common.NotificationsWorker
 import com.artemchep.keyguard.common.model.CipherFilterContext
@@ -38,6 +39,7 @@ import com.artemchep.keyguard.common.usecase.AddUrlBlock
 import com.artemchep.keyguard.common.usecase.BlockedUrlCheck
 import com.artemchep.keyguard.common.usecase.GetAccounts
 import com.artemchep.keyguard.common.usecase.CipherUrlCheck
+import com.artemchep.keyguard.common.usecase.GetAutofillCopyTotp
 import com.artemchep.keyguard.common.usecase.GetAutofillDefaultMatchDetection
 import com.artemchep.keyguard.common.usecase.GetCiphers
 import com.artemchep.keyguard.common.usecase.GetLicensePremium
@@ -162,6 +164,7 @@ fun interface BrowserExtensionSessionAccess {
 /** What the operations of the browser extensions read and write in the vault. */
 @Suppress("LongParameterList") // One dependency per concern of the operations.
 class BrowserExtensionSessionDependencies(
+    val emailAliases: BrowserEmailAliases,
     val getCiphers: GetCiphers,
     val getProfiles: GetProfiles,
     val getSuggestions: GetSuggestions<Any?>,
@@ -171,6 +174,8 @@ class BrowserExtensionSessionDependencies(
     val blockedUrlCheck: BlockedUrlCheck,
     val cipherUrlCheck: CipherUrlCheck,
     val getAutofillDefaultMatchDetection: GetAutofillDefaultMatchDetection,
+    /** Whether a login fill also releases the item's current one-time password. */
+    val getAutofillCopyTotp: GetAutofillCopyTotp,
     val getTotpCode: GetTotpCode,
     val addCipherUsedAutofillHistory: AddCipherUsedAutofillHistory,
     /** Orders the logins of a page by their last use on this device. */

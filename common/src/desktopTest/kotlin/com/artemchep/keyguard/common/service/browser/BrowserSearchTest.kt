@@ -22,6 +22,7 @@ import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 /** The `search` request, and the release of the items it finds, README section 5. */
 @Suppress("TooManyFunctions")
@@ -83,10 +84,13 @@ class BrowserSearchTest {
         assertEquals(false, response.bool("blocked"))
         assertEquals(false, response.bool("truncated"))
         assertEquals(setOf("My GitHub", "Login user", "Login host", "Login bare"), response.names().toSet())
-        // What `suggest` lists, without passkeys.
+        // An unmatched result still lists its linked URI.
         val item = response.items().single { it.string("name") == "My GitHub" }
-        val fields = setOf("handle", "name", "username", "account", "has_password", "has_totp", "reprompt", "matched")
+        val fields = setOf(
+            "handle", "name", "username", "account", "has_password", "has_totp", "reprompt", "matched", "uris",
+        )
         assertEquals(fields, item.keys)
+        assertEquals("https://code.example.org", (item.getValue("uris") as JsonArray).single().jsonPrimitive.content)
         assertEquals("alice", item.string("username"))
         assertEquals("Work", item.string("account"))
         assertEquals(true, item.bool("has_password"))
@@ -97,6 +101,35 @@ class BrowserSearchTest {
         // Nothing reaches the request log.
         delay(100)
         assertTrue(fixture.recorded().none { it.request != CliAgentUsageHistoryRequestType.BROWSER_PAIR })
+    }
+
+    @Test
+    fun `search lists linked URIs in order and counts those it skips`() = browserTest { scope ->
+        val fixture = BrowserFixture(scope)
+        val long = "data:text/plain," + "a".repeat(BrowserVaultOperations.MAX_ITEM_URI_LENGTH)
+        val uris = listOf("https://example.com", long) + (1..5).map { "https://site$it.org" }
+        val many = fixture.login("many")
+        val hidden = fixture.login("long", uri = long)
+        val none = fixture.login("none")
+        fixture.ciphers.value = listOf(
+            many.copy(uris = uris.map { DSecret.Uri(uri = it) }),
+            hidden,
+            none.copy(uris = emptyList()),
+        )
+        val client = paired(fixture)
+
+        val items = client.call(search(10, "login")).items().associateBy { it.string("name") }
+        val item = items.getValue(many.name)
+        assertEquals(true, item.bool("matched"))
+        assertEquals(
+            uris.filterNot { it == long }.take(5),
+            (item.getValue("uris") as JsonArray).map { it.jsonPrimitive.content },
+        )
+        assertEquals(7, item.int("uri_count"))
+        assertNull(items.getValue(hidden.name)["uris"])
+        assertEquals(1, items.getValue(hidden.name).int("uri_count"))
+        assertNull(items.getValue(none.name)["uris"])
+        assertNull(items.getValue(none.name)["uri_count"])
     }
 
     @Test

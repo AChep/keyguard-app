@@ -13,6 +13,8 @@ import coil3.SingletonImageLoader
 import com.artemchep.keyguard.BuildConfig
 import com.artemchep.keyguard.Main
 import com.artemchep.keyguard.android.CredentialProviderGetRequestHandler
+import com.artemchep.keyguard.android.autofill.AutofillFillContextStore
+import com.artemchep.keyguard.android.autofillkeyboard.AutofillKeyboardCarriedContextStore
 import com.artemchep.keyguard.android.companion.CompanionBitwardenLoginDependencies
 import com.artemchep.keyguard.common.AppWorker
 import com.artemchep.keyguard.common.di.ImageLoaderFactory
@@ -64,6 +66,9 @@ class AndroidDiStartupSmokeTest {
             assertNotNull(koin.get<GetTotpCode>())
             assertNotNull(koin.get<GetAutofillDefaultMatchDetection>().invoke().first())
             assertNotNull(koin.get<GetAutofillInlineSuggestions>().invoke().first())
+            // The fill keyboard resolves these before an Activity or unlocked vault exists.
+            assertSame(koin.get<AutofillFillContextStore>(), koin.get<AutofillFillContextStore>())
+            assertSame(koin.get<AutofillKeyboardCarriedContextStore>(), koin.get<AutofillKeyboardCarriedContextStore>())
             // The watch sign-in screen resolves these before the vault is unlocked.
             koin.get<CompanionBitwardenLoginDependencies>().use { assertNotNull(it) }
 

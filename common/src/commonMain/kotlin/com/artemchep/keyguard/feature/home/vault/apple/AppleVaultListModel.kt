@@ -56,7 +56,7 @@ data class AppleVaultRowContent(
     val flags: Int,
     /** SF Symbol name of the cipher-type fallback icon; `""` for non-item rows. */
     val typeSymbol: String,
-    /** The website icon key (see `VaultItemIcon.iconKey`); `""` when the row renders the initials / type icon. */
+    /** A local symbol or website icon key. Empty for initials or the type icon. */
     val iconKey: String,
     /** The short name-derived initials shown when [iconKey] is empty or fails; `""` if none. */
     val iconInitials: String,

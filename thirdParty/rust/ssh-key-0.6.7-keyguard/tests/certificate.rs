@@ -36,6 +36,10 @@ const ED25519_CERT_WITH_P256_CA_EXAMPLE: &str =
 const ED25519_CERT_WITH_RSA_CA_EXAMPLE: &str =
     include_str!("examples/id_ed25519-cert-with-rsa-ca.pub");
 
+/// Keyguard: ML-DSA-44 + Ed25519 OpenSSH certificate signed by an ML-DSA-44 +
+/// Ed25519 certificate authority.
+const MLDSA44_ED25519_CERT_EXAMPLE: &str = include_str!("examples/id_mldsa44_ed25519-cert.pub");
+
 /// RSA (4096-bit) OpenSSH Certificate
 const RSA_4096_CERT_EXAMPLE: &str = include_str!("examples/id_rsa_4096-cert.pub");
 
@@ -409,5 +413,29 @@ fn verify_rsa_certificate_signature() {
             hash: Some(HashAlg::Sha512)
         },
         cert.signature().algorithm()
+    );
+}
+
+#[test]
+fn decode_mldsa44_ed25519_openssh() {
+    let cert = Certificate::from_str(MLDSA44_ED25519_CERT_EXAMPLE).unwrap();
+    assert!(
+        matches!(cert.algorithm(), Algorithm::Other(name) if name.as_str() == "ssh-mldsa44-ed25519")
+    );
+    assert_eq!(1312 + 32, cert.public_key().other().unwrap().as_ref().len());
+    assert_eq!(7, cert.serial());
+    assert_eq!("keyguard-mldsa44-ed25519-user", cert.key_id());
+    assert_eq!(&["test-user"], cert.valid_principals());
+    // `ssh-keygen -L` prints the same CA fingerprint.
+    assert_eq!(
+        "SHA256:ZPmYCF4rwN8emMFyy9IrhQCvcokSTsAF72UXWtApxJw",
+        &cert
+            .signature_key()
+            .fingerprint(Default::default())
+            .to_string(),
+    );
+    assert_eq!(
+        MLDSA44_ED25519_CERT_EXAMPLE.trim_end(),
+        cert.to_openssh().unwrap()
     );
 }

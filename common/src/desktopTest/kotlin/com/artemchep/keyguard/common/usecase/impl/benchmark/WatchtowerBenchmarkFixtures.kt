@@ -51,6 +51,7 @@ import com.artemchep.keyguard.common.usecase.GetAutofillDefaultMatchDetection
 import com.artemchep.keyguard.common.usecase.GetBreaches
 import com.artemchep.keyguard.common.usecase.GetBreachesLatestDate
 import com.artemchep.keyguard.common.usecase.GetCheckPasskeys
+import com.artemchep.keyguard.common.usecase.GetCheckPinPasswords
 import com.artemchep.keyguard.common.usecase.GetCheckPwnedPasswords
 import com.artemchep.keyguard.common.usecase.GetCheckPwnedServices
 import com.artemchep.keyguard.common.usecase.GetCheckTwoFA
@@ -126,7 +127,9 @@ internal class WatchtowerBenchmarkFixtures(
     private val gpgStates = createGpgStates(corpus)
 
     private val clients: Map<DWatchtowerAlertType, WatchtowerClientTyped> = mapOf(
-        DWatchtowerAlertType.WEAK_PASSWORD to WatchtowerPasswordStrength(),
+        DWatchtowerAlertType.WEAK_PASSWORD to WatchtowerPasswordStrength(
+            getCheckPinPasswords = BenchmarkCheckPinPasswords,
+        ),
         DWatchtowerAlertType.WEAK_SSH_KEY to WatchtowerSshKeyStrength(
             cipherSshKeyWeakCheck = CipherSshKeyWeakCheckImpl(BenchmarkKeyPairGenerator),
         ),
@@ -152,6 +155,7 @@ internal class WatchtowerBenchmarkFixtures(
             checkPasswordSetLeak = BenchmarkPasswordSetLeak,
             getBreachesLatestDate = BenchmarkBreachesLatestDate,
             getCheckPwnedPasswords = BenchmarkCheckPwnedPasswords,
+            getCheckPinPasswords = BenchmarkCheckPinPasswords,
         ),
         DWatchtowerAlertType.PWNED_WEBSITE to WatchtowerWebsitePwned(
             getAutofillDefaultMatchDetection = BenchmarkDefaultMatchDetection,
@@ -562,6 +566,10 @@ private object BenchmarkCheckPwnedPasswords : GetCheckPwnedPasswords {
     override fun invoke(): Flow<Boolean> = flowOf(true)
 }
 
+private object BenchmarkCheckPinPasswords : GetCheckPinPasswords {
+    override fun invoke(): Flow<Boolean> = flowOf(true)
+}
+
 private object BenchmarkCheckPwnedServices : GetCheckPwnedServices {
     override fun invoke(): Flow<Boolean> = flowOf(true)
 }
@@ -612,6 +620,10 @@ private object BenchmarkKeyPairGenerator : KeyPairGenerator {
     override fun rsa(length: KeyPairGenerator.RsaLength): KeyParameterRawZero = unsupported()
 
     override fun ed25519(): KeyParameterRawZero = unsupported()
+
+    override fun mldsa44Ed25519(): KeyParameterRawZero = unsupported()
+
+    override fun ecdsa(curve: KeyPairGenerator.EcdsaCurve): KeyParameterRawZero = unsupported()
 
     override fun parse(privateKey: String, publicKey: String): KeyParameterRawZero = unsupported()
 

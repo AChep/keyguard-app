@@ -56,6 +56,41 @@ fn checked_in_openpgp_fixtures_match_the_reviewed_manifest() {
             "cade1a0b5b8963632b0892e971d4dad346fccb703b20c63201d1562babed77f0",
         ),
         (
+            "rfc9980-mldsa65-detached-signature.asc",
+            include_bytes!("fixtures/openpgp/rfc9980-mldsa65-detached-signature.asc"),
+            "884dba2c0eb4e8f734cd4792469f7afdba8e91ed2b2edb6d73d521fd3777a09e",
+        ),
+        (
+            "rfc9980-mldsa65-message.asc",
+            include_bytes!("fixtures/openpgp/rfc9980-mldsa65-message.asc"),
+            "a7ab9045726483b8d8adf010ae5a8d10f706724b5ad7db8bbc009bfc4ad45ede",
+        ),
+        (
+            "rfc9980-mldsa65-secret.asc",
+            include_bytes!("fixtures/openpgp/rfc9980-mldsa65-secret.asc"),
+            "c813f57accfd2154f9187b99a8a15a6c5c76ba25a9e5e82b994539d4f4a10574",
+        ),
+        (
+            "rfc9980-mldsa87-message.asc",
+            include_bytes!("fixtures/openpgp/rfc9980-mldsa87-message.asc"),
+            "52c29b6dac12d5323d9397108a580bfa9986b018f3465af629ff56448879c6fc",
+        ),
+        (
+            "rfc9980-mldsa87-secret.asc",
+            include_bytes!("fixtures/openpgp/rfc9980-mldsa87-secret.asc"),
+            "619c178155787ea4bbdb5247ba29f47de061679364fcb01a2470f0118957fb6b",
+        ),
+        (
+            "rfc9980-mlkem768-v4-message.asc",
+            include_bytes!("fixtures/openpgp/rfc9980-mlkem768-v4-message.asc"),
+            "20ee5036459b6bbd9c467283785dcbf450487703fffe556569c9a6a6614a862d",
+        ),
+        (
+            "rfc9980-mlkem768-v4-secret.asc",
+            include_bytes!("fixtures/openpgp/rfc9980-mlkem768-v4-secret.asc"),
+            "cffaeafad410070f35ad703b5fed2d8f10ff59c06f441b470ef4d5da9af8ec1e",
+        ),
+        (
             "secp256k1-high-s-secret.asc",
             include_bytes!("fixtures/openpgp/secp256k1-high-s-secret.asc"),
             "144cae2bf3d8e5d752f1794914e5d05d99a7add1da4eb414d5fb21e33c97f21b",

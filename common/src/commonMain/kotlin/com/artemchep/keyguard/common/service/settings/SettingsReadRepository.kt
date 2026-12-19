@@ -10,11 +10,13 @@ import com.artemchep.keyguard.common.model.AppTheme
 import com.artemchep.keyguard.common.model.AppUpdateLevel
 import com.artemchep.keyguard.common.model.AppVersionLog
 import com.artemchep.keyguard.common.model.AttachmentsOfflineNetwork
+import com.artemchep.keyguard.common.model.AutoUnlockSettings
 import com.artemchep.keyguard.common.model.AutotypeSpeed
 import com.artemchep.keyguard.common.model.GpgAgentFilter
 import com.artemchep.keyguard.common.model.GpgKeyserverConfig
 import com.artemchep.keyguard.common.model.NavAnimation
 import com.artemchep.keyguard.common.model.NavItemsConfig
+import com.artemchep.keyguard.common.model.PasskeyRelayServer
 import com.artemchep.keyguard.common.model.SshAgentFilter
 import com.artemchep.keyguard.common.service.agent.AgentApprovalCacheConfigProvider
 import com.artemchep.keyguard.common.service.agent.AgentApprovalCachePolicy
@@ -49,6 +51,10 @@ interface SettingsReadRepository {
 
     fun getAutofillInlineSuggestions(): Flow<Boolean>
 
+    fun getAutofillKeyboardMoveToNextField(): Flow<Boolean>
+
+    fun getAutofillKeyboardSwitchBack(): Flow<Boolean>
+
     fun getAutofillManualSelection(): Flow<Boolean>
 
     fun getAutofillRespectAutofillOff(): Flow<Boolean>
@@ -56,6 +62,8 @@ interface SettingsReadRepository {
     fun getAutofillSaveRequest(): Flow<Boolean>
 
     fun getAutofillSaveUri(): Flow<Boolean>
+
+    fun getPasskeyRelayServer(): Flow<PasskeyRelayServer?>
 
     fun getAdvertisePasskeysSupport(): Flow<Boolean>
 
@@ -72,6 +80,8 @@ interface SettingsReadRepository {
     fun getVaultScreenLock(): Flow<Boolean>
 
     fun getBiometricTimeout(): Flow<Duration?>
+
+    fun getAutoUnlockSettings(): Flow<AutoUnlockSettings>
 
     fun getBiometricRequireConfirmation(): Flow<Boolean>
 
@@ -90,6 +100,8 @@ interface SettingsReadRepository {
     fun getCheckPwnedServices(): Flow<Boolean>
 
     fun getCheckTwoFA(): Flow<Boolean>
+
+    fun getCheckPinPasswords(): Flow<Boolean>
 
     fun getCheckPasskeys(): Flow<Boolean>
 

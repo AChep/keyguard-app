@@ -353,12 +353,34 @@ class SshKeyImportServiceJvmTest {
     }
 
     @Test
+    fun `imports unencrypted PKCS8 ECDSA private key`() {
+        val result = service.`import`(
+            SshKeyImportRequest(
+                content = PKCS8_ECDSA,
+                fileName = "id_ecdsa",
+                passphrase = null,
+            ),
+        )
+        val keyPair = assertIs<SshKeyImportResult.Success>(result).keyPair
+
+        assertEquals(com.artemchep.keyguard.common.model.KeyPair.Type.ECDSA_P256, keyPair.type)
+        // From `ssh-keygen -y` and `ssh-keygen -l -E sha256`.
+        assertEquals(
+            "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBP/AtGkvjPGbffNU6RNgCPND+hPNQu+" +
+                "FCDT9e2wJymncUQXeCycklld70oQ3GvmlDdB7FnRBxRIT/NaPHnOEJ58=",
+            keyPair.publicKey.ssh,
+        )
+        assertEquals("SHA256:1dKkUBasRBrIflnlDUr6QrwhlLh451H1er6i3S85Obg", keyPair.publicKey.fingerprint)
+        assertTrue(keyPair.privateKey.ssh.startsWith("-----BEGIN OPENSSH PRIVATE KEY-----\n"))
+    }
+
+    @Test
     fun `rejects unsupported algorithm in a supported container`() {
         assertEquals(
             SshKeyImportResult.Error(SshKeyImportError.UnsupportedAlgorithm),
             service.`import`(
                 SshKeyImportRequest(
-                    content = PKCS8_ECDSA,
+                    content = PKCS8_ECDSA_SECP256K1,
                     fileName = "id_ecdsa",
                     passphrase = null,
                 ),
@@ -464,6 +486,28 @@ class SshKeyImportServiceJvmTest {
         assertEquals(generated.publicKey.fingerprint, imported.publicKey.fingerprint)
     }
 
+    @Test
+    fun `generated ECDSA keys round-trip through import on every curve`() {
+        com.artemchep.keyguard.common.service.crypto.KeyPairGenerator.EcdsaCurve.entries.forEach { curve ->
+            val generated = keyPairGenerator.populate(
+                keyPairGenerator.ecdsa(curve),
+            )
+
+            val result = service.`import`(
+                SshKeyImportRequest(
+                    content = generated.privateKey.ssh,
+                    fileName = "generated_ecdsa",
+                    passphrase = null,
+                ),
+            )
+            val imported = assertIs<SshKeyImportResult.Success>(result).keyPair
+
+            assertEquals(curve.type, imported.type)
+            assertEquals(generated.publicKey.ssh, imported.publicKey.ssh)
+            assertEquals(generated.publicKey.fingerprint, imported.publicKey.fingerprint)
+        }
+    }
+
     private fun assertImported(
         request: SshKeyImportRequest,
         type: com.artemchep.keyguard.common.model.KeyPair.Type,
@@ -471,7 +515,7 @@ class SshKeyImportServiceJvmTest {
         val result = service.`import`(request)
         val success = assertIs<SshKeyImportResult.Success>(result)
         assertEquals(type, success.keyPair.type)
-        assertTrue(success.keyPair.publicKey.ssh.startsWith("ssh-"))
+        assertTrue(success.keyPair.publicKey.ssh.startsWith("${type.sshAlgorithm} "))
         assertTrue(success.keyPair.publicKey.fingerprint.startsWith("SHA256:"))
         assertTrue(success.keyPair.privateKey.ssh.contains("PRIVATE KEY"))
     }
@@ -705,6 +749,16 @@ class SshKeyImportServiceJvmTest {
             MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgSO8998+yUgpmRqyc
             qJZdKVyBBPyJafnyrkXpW4QF52+hRANCAAT/wLRpL4zxm33zVOkTYAjzQ/oTzULv
             hQg0/XtsCcpp3FEF3gsnJJZXe9KENxr5pQ3QexZ0QcUSE/zWjx5zhCef
+            -----END PRIVATE KEY-----
+        """.trimIndent()
+
+        // Generated for this test with
+        // `openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:secp256k1`.
+        private val PKCS8_ECDSA_SECP256K1 = """
+            -----BEGIN PRIVATE KEY-----
+            MIGEAgEAMBAGByqGSM49AgEGBSuBBAAKBG0wawIBAQQgPhxnupHAMDkoMHetXJIh
+            k6ib2ePYQzHui3V5b36Hd9ehRANCAATqdhbxfrtf5SIy4ZaycznfaYTjW6A1Mcde
+            gQPzw4w2SWMWKAx80C73UB6Y5iQd2j+sTjPGMLgRUDE1xfWYe5fm
             -----END PRIVATE KEY-----
         """.trimIndent()
 

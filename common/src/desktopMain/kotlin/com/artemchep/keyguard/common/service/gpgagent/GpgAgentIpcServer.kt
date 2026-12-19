@@ -1,6 +1,7 @@
 package com.artemchep.keyguard.common.service.gpgagent
 
 import com.artemchep.keyguard.common.service.agent.AGENT_APPROVAL_PROMPT_TIMEOUT
+import com.artemchep.keyguard.common.service.agent.AgentApprovalBroker
 import com.artemchep.keyguard.common.service.agent.AgentIpcAuthenticator
 import com.artemchep.keyguard.common.service.agent.AgentIpcMessages
 import com.artemchep.keyguard.common.service.agent.AgentIpcServerHost
@@ -54,7 +55,8 @@ class GpgAgentIpcServer(
         scope: CoroutineScope,
         sessionId: String = "",
         maxConcurrentConnections: Int = 8,
-        onApprovalRequest: suspend (GpgAgentApprovalPrompt) -> Boolean = { true },
+        onApprovalRequest: suspend (GpgAgentApprovalPrompt) -> AgentApprovalBroker.Result =
+            { AgentApprovalBroker.Result.Approved },
         approvalTimeout: suspend () -> Duration = { AGENT_APPROVAL_PROMPT_TIMEOUT },
         pendingUsageHistoryQueue: PendingUsageHistoryQueue? = null,
         gpgPublicKeyRepository: GpgPublicKeyRepository = GpgPublicKeyRepositoryEmpty,

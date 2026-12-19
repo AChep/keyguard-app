@@ -1,0 +1,57 @@
+---
+import HeroKeystream from './HeroKeystream.astro';
+---
+
+<div aria-hidden="true" class="relative isolate mx-auto aspect-square w-full max-w-56 sm:max-w-64 md:max-w-[30rem]">
+  <div class="field absolute -inset-x-1/3 -inset-y-[12%] -z-10">
+    <HeroKeystream />
+  </div>
+  <svg class="size-full text-primary" viewBox="0 0 480 480" fill="currentColor">
+    <defs>
+      <path id="glint" d="M0 -25 C3 -6 6 -3 21 0 C6 3 3 6 0 25 C-3 6 -6 3 -21 0 C-6 -3 -3 -6 0 -25Z" />
+      <clipPath id="lock-body">
+        <path d="M108 251a36 36 0 0 1 36-36h192a36 36 0 0 1 36 36v66a106 106 0 0 1-106 106h-52a106 106 0 0 1-106-106Z" />
+      </clipPath>
+    </defs>
+    <g transform="rotate(-9 240 240)">
+      <path d="M154 165v-14a86 86 0 0 1 172 0v86" fill="none" stroke="var(--ink)" stroke-width="38" stroke-linecap="round" />
+      <g clip-path="url(#lock-body)">
+        <rect x="108" y="215" width="264" height="208" fill="#a3e4fc" />
+        <circle cx="314" cy="265" r="23" fill="#e6f8ff" />
+        <path d="M108 263c94 0 112 82 264 82v78H108Z" fill="#54c7f7" />
+        <path d="M108 370c145 0 160-84 264-84v137H108Z" fill="#0fadf1" />
+        <path d="M108 318c113 0 143 80 264 80v25H108Z" fill="#0787cf" />
+      </g>
+      <path d="M225 327a34 34 0 1 1 30 0v22a7 7 0 0 1-7 7h-16a7 7 0 0 1-7-7Z" fill="#10384a" />
+    </g>
+    <g transform="translate(380 112)"><use href="#glint" /></g>
+    <g transform="translate(408 79) scale(.46)" opacity=".6"><use href="#glint" /></g>
+    <g transform="translate(62 278) scale(.72)" opacity=".8"><use href="#glint" /></g>
+  </svg>
+</div>
+
+<style>
+  .field {
+    display: var(--keystream-display, block);
+    mask-image: radial-gradient(ellipse closest-side, black 60%, transparent);
+  }
+
+  svg { --ink: #10384a; }
+  :global(.dark) svg { --ink: var(--on-primary-container); }
+
+  @media (prefers-reduced-motion: no-preference) {
+    svg { animation: appear .45s ease-out both; }
+    use { animation: sparkle .55s .35s ease-out both; }
+    g:nth-of-type(3) use { animation-delay: .5s; }
+    g:nth-of-type(4) use { animation-delay: .2s; }
+  }
+
+  @keyframes appear {
+    from { opacity: 0; }
+  }
+
+  @keyframes sparkle {
+    from { transform: scale(0); }
+    65% { transform: scale(1.15); }
+  }
+</style>

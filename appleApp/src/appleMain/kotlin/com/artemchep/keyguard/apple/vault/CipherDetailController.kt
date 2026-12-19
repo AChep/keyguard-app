@@ -156,6 +156,7 @@ internal class CipherDetailController(
                 changeCipherNameById = get(),
                 changeCipherPasswordById = get(),
                 checkPasswordLeak = get(),
+                getCheckPinPasswords = get(),
                 retryCipher = get(),
                 executeCommand = get(),
                 copyCipherById = get(),

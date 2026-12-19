@@ -29,9 +29,10 @@ class AndroidWebViewProxy(
         ) : Result
 
         /**
-         * The web views can not use the proxy: the WebView is too old, the
-         * proxy is a SOCKS5 proxy with credentials, which WebView does not send,
-         * or WebView rejects the address of the proxy.
+         * The web views can not use the proxy: no WebView is installed, the
+         * WebView is too old, the proxy is a SOCKS5 proxy with credentials,
+         * which WebView does not send, or WebView rejects the address of the
+         * proxy.
          */
         data object Unsupported : Result
     }
@@ -57,8 +58,10 @@ class AndroidWebViewProxy(
             return@withLock Result.Ready(proxy = null)
         }
 
-        val isSupported = WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE) &&
-            !(proxy.mode == NetworkProxyConfig.Mode.SOCKS5 && proxy.hasCredentials)
+        val isSupported = !(proxy.mode == NetworkProxyConfig.Mode.SOCKS5 && proxy.hasCredentials) &&
+            // Without a WebView package the feature check throws.
+            WebView.getCurrentWebViewPackage() != null &&
+            WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE)
         if (!isSupported) {
             return@withLock Result.Unsupported
         }

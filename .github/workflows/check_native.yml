@@ -19,18 +19,36 @@ on:
         required: false
         default: false
         type: boolean
-  # Always produce the aggregate check, even when no native paths changed.
+  # Skip changes that scripts/classify_native_changes.py never selects a
+  # check for: docs, the website, store listings, translations, bundled data
+  # and the browser extension (except its Noise vectors). Not a required
+  # check, so a skipped run blocks nothing.
   push:
     branches: [master]
+    paths: &native-paths
+      - "**"
+      - "!**/*.md"
+      - "!browserExtension/**"
+      - "!common/src/commonMain/composeResources/files/**"
+      - "!common/src/commonMain/composeResources/values-*/**"
+      - "!listing/**"
+      - "!server/web/**"
+      - ".github/native-crypto-*"
+      - "docs/security/native-crypto-*"
+      - "browserExtension/protocol/vectors/**"
   pull_request:
     branches: [master]
+    paths: *native-paths
 
 permissions:
   contents: read
 
+# Each master push diffs against its own `before` commit, so a cancelled push
+# run would leave its commits unchecked. PR and manual runs still cancel
+# older runs on the same ref.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event_name == 'push' && github.sha || github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'push' }}
 
 jobs:
   changes:
@@ -171,6 +189,12 @@ jobs:
             --package ssh-key --no-default-features \
             --features keyguard-decryption,std \
             --test encrypted_private_key --locked
+          # Keyguard's ECDSA scalar patch is checked byte for byte here. The
+          # upstream DSA test needs an ssh-keygen that still reads DSA keys.
+          cargo test \
+            --package ssh-key --no-default-features \
+            --features ecdsa,keyguard-decryption,std \
+            --test private_key --locked -- --skip encode_dsa_openssh
           # Certificate signing and RSA conversion require features excluded
           # from the application's decryption-only configuration.
           cargo test \
@@ -433,6 +457,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup_gradle
         with:
+          cache-group: desktop
           cache-write-only: ${{ inputs.cache-write-only || false }}
       - uses: ./.github/actions/setup_python
       - name: "Test Windows package layout and process cleanup"
@@ -634,6 +659,7 @@ jobs:
         run: >-
           ${{ matrix.gradle }} --max-workers=1
           "-Pkeyguard.nativeCargo.cargoOffline=true"
+          "-Pkeyguard.safariExtension=false"
           :desktopApp:createDistributable
       - name: "Verify desktop bundle"
         if: needs.changes.outputs.desktop == 'true'
@@ -647,7 +673,7 @@ jobs:
       - name: "Run macOS native consumer regressions"
         if: matrix.platform == 'macos' && matrix.arch == 'aarch64' && (needs.changes.outputs.apple == 'true' || needs.changes.outputs.apple_regressions == 'true')
         run: >-
-          python3 scripts/run_mtls_tests.py -- ./gradlew --continue --max-workers=1
+          python3 scripts/run_mtls_tests.py -- ./gradlew --continue
           -Pkeyguard.nativeCargo.cargoOffline=true
           :util:agent-ipc:macosArm64Test
           :util:crypto:macosArm64Test
@@ -669,7 +695,7 @@ jobs:
       - name: "Link native consumers for device and simulator"
         if: matrix.platform == 'macos' && matrix.arch == 'aarch64' && needs.changes.outputs.apple == 'true'
         run: >-
-          ./gradlew --max-workers=1
+          ./gradlew
           -Pkeyguard.nativeCargo.cargoOffline=true
           :appleApp:linkDebugTestIosArm64
           :appleApp:linkDebugTestIosSimulatorArm64
@@ -773,7 +799,7 @@ jobs:
       - name: "Run iOS native smoke on full manual checks"
         if: github.event_name == 'workflow_dispatch' && inputs.coverage == 'full' && matrix.platform == 'macos' && matrix.arch == 'aarch64'
         run: >-
-          ./gradlew --max-workers=1
+          ./gradlew
           -Pkeyguard.nativeCargo.cargoOffline=true
           :appleApp:iosSimulatorArm64Test
       - name: "Verify final Apple consumers and C archives"
@@ -841,6 +867,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup_gradle
         with:
+          cache-group: android
           cache-write-only: ${{ inputs.cache-write-only || false }}
       - uses: ./.github/actions/setup_android_ndk
       - uses: ./.github/actions/setup_rust
@@ -913,6 +940,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup_gradle
         with:
+          cache-group: android
           cache-write-only: ${{ inputs.cache-write-only || false }}
       - uses: ./.github/actions/setup_android_ndk
       - uses: ./.github/actions/setup_rust

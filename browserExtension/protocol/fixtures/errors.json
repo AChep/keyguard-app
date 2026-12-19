@@ -10,6 +10,11 @@
     "error": "unpaired"
   },
   {
+    "id": 28,
+    "ok": false,
+    "error": "unauthorized"
+  },
+  {
     "id": 17,
     "ok": false,
     "error": "user_denied"

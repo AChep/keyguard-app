@@ -1,112 +1,76 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import Icon from '../components/Icon.astro';
+import LifetimeCheckout from '../components/LifetimeCheckout.astro';
+import PremiumLock from '../components/PremiumLock.astro';
 import { readPurchaseConfig } from '../lib/purchaseConfig';
 
 const config = readPurchaseConfig(import.meta.env);
 
-const button = 'rounded-full px-5 py-2.5 text-sm font-semibold transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50';
-const primaryButton = `${button} bg-primary text-on-primary`;
-const secondaryButton = `${button} bg-surface-container-high text-on-surface`;
+const link = 'font-medium text-on-surface underline decoration-outline underline-offset-4 hover:decoration-primary';
 ---
 
-<BaseLayout title="Purchase" description="Buy a Keyguard Premium lifetime license, or find other ways to get Premium.">
+<BaseLayout title="Purchase" description="Get a lifetime Keyguard Premium license. Edit your vault, use multiple accounts and link devices with a single purchase.">
   <meta slot="head" name="referrer" content="no-referrer" />
 
-  <section class="mx-auto max-w-5xl px-6 py-16 sm:py-20" data-purchase data-config={JSON.stringify(config)}>
-    <header class="text-center">
-      <h1 class="text-4xl font-semibold tracking-tight text-on-surface">Keyguard Premium</h1>
-    </header>
-
-    <div class="mx-auto mt-12 max-w-xl">
-      <section aria-labelledby="lifetime-title" class="surface-card rounded-2xl p-6">
-        <header class="flex items-center gap-3">
-          <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-container text-on-primary-container">
-            <Icon name="key" class="h-5 w-5" />
-          </div>
-          <div class="min-w-0">
-            <div class="flex flex-wrap items-center gap-x-2">
-              <h2 id="lifetime-title" class="opsz-text text-xl font-semibold text-on-surface">Lifetime license</h2>
-              {(config.enabled || config.previewEnabled) && config.environment === 'sandbox' && (
-                <span class="rounded-full border border-outline-variant px-2 py-0.5 text-xs font-medium text-on-surface-variant">
-                  Test checkout
-                </span>
-              )}
-            </div>
-          </div>
-        </header>
-
-        <div data-price-status role="status" aria-live="polite" aria-atomic="true" class="mt-5">
-          <p class="flex flex-wrap items-baseline gap-x-2 text-on-surface">
-            <span data-price class="text-3xl font-semibold tracking-tight empty:hidden"></span>
-            <span data-price-currency class="text-sm text-on-surface-variant empty:hidden"></span>
+  <div data-purchase data-config={JSON.stringify(config)}>
+    <section id="purchase" class="hero overflow-hidden">
+      <div class="mx-auto grid max-w-6xl items-center px-5 pt-4 pb-12 sm:px-6 md:grid-cols-2 md:py-14 lg:py-16">
+        <div class="art md:col-start-2 md:row-start-1">
+          <PremiumLock />
+        </div>
+        <div class="relative mx-auto max-w-lg text-center md:col-start-1 md:row-start-1 md:mx-0 md:text-left">
+          <h1 class="opsz-text text-[clamp(2rem,10.5vw,3.5rem)] leading-[.99] font-medium tracking-[-.05em] md:text-[clamp(4rem,7.4vw,5.5rem)]">
+            Keyguard <span class="premium md:block">Premium</span>
+          </h1>
+          <p class="intro mt-5 max-w-md text-base leading-relaxed text-balance text-on-surface-variant max-md:mx-auto sm:text-lg">
+            Edit your vault, use multiple accounts and sync settings across devices. Pay once, with no renewals.
           </p>
-          <p data-price-message class="mt-1 text-sm text-on-surface-variant">Price unavailable</p>
-          <button type="button" data-price-retry hidden class="mt-2 text-sm font-medium text-primary underline underline-offset-4 disabled:opacity-50">Retry price</button>
+          <LifetimeCheckout config={config} />
         </div>
+      </div>
+    </section>
 
-        <div role="status" aria-live="polite" aria-atomic="true" class="mt-6">
-          <h3 data-status-title class="opsz-text font-semibold text-on-surface empty:hidden">{config.enabled ? '' : 'Web checkout is unavailable'}</h3>
-          <p data-status-message class="mt-1 text-sm leading-relaxed text-on-surface-variant empty:hidden">{config.enabled
-            ? "Your license key appears here after payment. It isn't sent by email."
-            : ''}</p>
-        </div>
-        <div class="mt-5 flex flex-wrap gap-3">
-          <button type="button" data-start disabled class={primaryButton}>Buy lifetime license</button>
-          <button type="button" data-resume hidden class={primaryButton}>Continue checkout</button>
-          <button type="button" data-retry hidden class={secondaryButton}>Check payment status</button>
-        </div>
-        <noscript>
-          <p class="mt-4 text-sm text-on-surface-variant">Enable JavaScript to view pricing and use web checkout.</p>
-        </noscript>
-        <div data-license hidden class="mt-6">
-          <label for="license-key" class="text-sm font-medium text-on-surface">Your license key</label>
-          <textarea id="license-key" data-license-key readonly rows="5" spellcheck="false" class="mt-2 w-full resize-none rounded-xl border border-outline-variant bg-surface p-3 font-mono text-sm leading-relaxed text-on-surface focus:outline-2 focus:outline-primary"></textarea>
-          <div class="mt-3 flex flex-wrap gap-3">
-            <button type="button" data-copy class={primaryButton}>Copy key</button>
-            <button type="button" data-download class={secondaryButton}>Download key</button>
-          </div>
-          <p data-copy-status role="status" class="mt-3 text-sm text-on-surface-variant empty:hidden"></p>
-          <p class="mt-4 text-sm leading-relaxed text-on-surface-variant">
-            If you lose your license key, contact
-            <a href="mailto:keyguard@artemchep.com" class="font-medium text-primary hover:opacity-80">keyguard@artemchep.com</a>.
-            Send your message from the email address used at checkout, or include a valid payment reference.
+    <div class="mx-auto max-w-6xl px-6">
+      <section class="split border-t border-outline-variant" aria-labelledby="why-title">
+        <div>
+          <h2 id="why-title" class="opsz-text text-3xl font-medium tracking-tight sm:text-4xl">Why pay for Keyguard?</h2>
+          <p class="mt-4 max-w-sm leading-relaxed text-on-surface-variant">
+            Artem Chepurnyi builds and maintains Keyguard independently. Your purchase funds bug fixes,
+            new features and maintenance of the Bitwarden and KeePass integrations. It also helps
+            cover the cost of running Keyguard’s relay server.
           </p>
         </div>
-        <p data-reference hidden class="mt-5 break-all text-xs text-on-surface-variant"></p>
-
-        {config.legalLinks.length > 0 && (
-          <div class="mt-6 border-t border-outline-variant pt-4 text-sm leading-relaxed text-on-surface-variant">
-            <ul class="flex flex-wrap gap-x-5 gap-y-2">
-              {config.legalLinks.map((link) => (
-                <li><a href={link.href} class="font-medium text-primary hover:opacity-80" rel="noreferrer">{link.label}</a></li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </section>
-
-      <section aria-labelledby="why-title" class="mt-14">
-        <h2 id="why-title" class="opsz-text text-xl font-semibold text-on-surface">Why not free?</h2>
-        <div class="mt-3 space-y-3 text-sm leading-relaxed text-on-surface-variant">
-          <p>
-            Keyguard is built by one developer, Artem Chepurnyi. Premium pays for the time it takes to fix bugs,
-            keep up with platform changes, maintain the Bitwarden and KeePass integrations, and build new features.
-          </p>
+        <div class="divide-y divide-outline-variant">
+          {config.enabled && (
+            <details>
+              <summary>Can I buy Premium in the app?</summary>
+              <p>Yes. Go to <strong>Settings → Keyguard Premium</strong> to buy a lifetime license or subscribe. Google Play offers 3-month and 1-year subscriptions.</p>
+            </details>
+          )}
+          <details>
+            <summary>Already paid through Google Play?</summary>
+            <p>To use Premium with another Google account, <a class={link} href="/docs/license-keys/#create-a-key-from-google-play">create a key on the device you used to buy it</a>. You don’t need to pay again.</p>
+          </details>
+          <details>
+            <summary>Does license verification require internet access?</summary>
+            <p>
+              No. You buy and receive your key online, but you can activate it offline.
+              Keyguard uses a built-in public key to verify the license’s digital signature on your device.
+              Lifetime keys never expire.
+            </p>
+            <p>
+              Online, Keyguard checks for renewals, refunds and revocations without sending vault data.
+              If a check fails, Keyguard keeps the last known <a class={link} href="/docs/license-keys/#license-status">license status</a>.
+            </p>
+          </details>
+          <details>
+            <summary>What if I lose my web purchase key?</summary>
+            <p>Email <a class={link} href="mailto:keyguard@artemchep.com">keyguard@artemchep.com</a> with your Paddle receipt to recover your key.</p>
+          </details>
         </div>
-      </section>
-
-      <section aria-labelledby="options-title" class="mt-10">
-        <h2 id="options-title" class="opsz-text text-xl font-semibold text-on-surface">Other ways to get Premium</h2>
-        <p class="mt-3 text-sm leading-relaxed text-on-surface-variant">
-          You can also subscribe or buy a lifetime license in <strong class="font-medium text-on-surface">Settings &gt; Keyguard Premium</strong>.
-          Google Play subscriptions last 3 months or 1 year. If you already purchased through Google Play,
-          <a href="/docs/license-keys/#create-a-key-from-google-play" class="font-medium text-primary hover:opacity-80">create a license key</a>
-          on that device to use Premium with another Google account.
-        </p>
       </section>
     </div>
-  </section>
+  </div>
 </BaseLayout>
 
 <script>
@@ -114,3 +78,80 @@ const secondaryButton = `${button} bg-surface-container-high text-on-surface`;
   const root = document.querySelector<HTMLElement>('[data-purchase]');
   if (root) mountPurchase(root);
 </script>
+
+<style>
+  @media (prefers-reduced-motion: reduce) {
+    :global(html) { scroll-behavior: auto; }
+  }
+
+  .premium {
+    color: transparent;
+    background: linear-gradient(110deg, color-mix(in srgb, var(--primary) 66%, #00428e), color-mix(in srgb, var(--primary) 83%, #00428e) 75%);
+    background-clip: text;
+  }
+
+  :global(.dark) .premium {
+    color: var(--primary);
+    background: none;
+  }
+
+  /* Pause the background canvas while payment is in progress. */
+  .hero:has([data-start][hidden]) {
+    --keystream-display: none;
+  }
+
+  .hero:has([data-start][hidden]) .intro {
+    display: none;
+  }
+
+  @media (width < 48rem) {
+    .hero:has([data-start][hidden]) .art { display: none; }
+    .hero:has([data-start][hidden]) h1 { font-size: 1.75rem; margin-top: 1.5rem; }
+  }
+
+  .split {
+    display: grid;
+    gap: 2rem;
+    padding-block: clamp(3rem, 6vw, 5rem);
+  }
+
+  @media (width >= 48rem) {
+    .split { grid-template-columns: 4fr 5fr; }
+  }
+
+  details p {
+    margin-top: .375rem;
+    line-height: 1.65;
+    color: var(--on-surface-variant);
+  }
+
+  strong { font-weight: 500; color: var(--on-surface); }
+  details { padding-block: 1.15rem; }
+  details:first-child { padding-top: 0; }
+
+  summary {
+    font: 600 1.125rem/1.6 var(--font-display);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    cursor: pointer;
+  }
+
+  summary::-webkit-details-marker { display: none; }
+  summary::after {
+    content: '+' / '';
+    color: var(--on-surface-variant);
+    font: 400 1.5rem/1 var(--font-sans);
+  }
+
+  details[open] summary::after { transform: rotate(45deg); }
+
+  @media (prefers-reduced-motion: no-preference) {
+    summary::after { transition: transform .2s; }
+    details[open] p { animation: reveal .22s ease-out; }
+    @keyframes reveal {
+      from { opacity: 0; transform: translateY(-.35rem); }
+    }
+  }
+</style>

@@ -32,10 +32,12 @@ conditions: save a new one instead.
 To show a custom filter in the navigation bar, see
 [Navigation items](/docs/appearance/#navigation-items).
 
-On Android, each custom filter is a shortcut that can be added to the home screen:
+:::platform{android description="Add a custom filter as a shortcut."}
+Each custom filter is a shortcut that can be added to the home screen:
 
 1. Open the vault's menu and select **Custom filters**.
 2. Select the filter, then **Add to Home screen**.
+:::
 
 ## Filter sections
 
@@ -48,4 +50,4 @@ On Android, each custom filter is a shortcut that can be added to the home scree
 | **Tag** | Items with a tag. **No tag** matches untagged items. |
 | **Folder** | Items in a folder. **No folder** matches items outside any folder. |
 | **Collection** | Items in a collection. **No collection** matches items outside any collection. |
-| **Miscellaneous** | **One-time password**, **Attachments**, **Passkeys**, **Auth re-prompt**, **Pending** for unsynced changes, **Failed** for failed syncs, and **Ignored alerts** |
+| **Miscellaneous** | **Favorites**, **One-time password**, **Attachments**, **Passkeys**, **Auth re-prompt**, **Pending** for unsynced changes, **Failed** for failed syncs, and **Ignored alerts** |

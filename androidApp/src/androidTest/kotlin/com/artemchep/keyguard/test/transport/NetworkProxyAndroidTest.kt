@@ -100,10 +100,20 @@ class NetworkProxyAndroidTest {
     }
 
     @Test
-    fun webViewDoesNotLoadThroughAProxyItRejects(): Unit = runBlocking {
-        // An IPv4 address out of range: WebView throws on the proxy rule.
+    fun webViewNeverLoadsAroundAnInvalidProxy(): Unit = runBlocking {
+        // An IPv4 address out of range.
         proxySetting.unlock(http(port = 8080).copy(host = "192.168.0.257"))
-        assertEquals(AndroidWebViewProxy.Result.Unsupported, webViewProxy.apply())
+        when (val result = webViewProxy.apply()) {
+            // Newer WebViews throw on the proxy rule.
+            AndroidWebViewProxy.Result.Unsupported -> Unit
+            // Older ones accept it as a host name that never resolves. The
+            // override has no loopback bypass, so only a direct connection
+            // could reach the target.
+            is AndroidWebViewProxy.Result.Ready -> {
+                runCatching { loadPage(result.proxy, "http://127.0.0.1:${target.port}/") }
+                assertEquals(0, target.connections.get(), "The web view connected to the target directly.")
+            }
+        }
     }
 
     /** Unlocks with the [config] and applies it; skips the test if the WebView can not use it. */

@@ -55,7 +55,7 @@ use crate::openpgp::{
     },
     crypto::{
         algorithm_name, keygrip, leading_mpi_bits,
-        secret::SecretChunks,
+        secret::{SecretChunks, secret_signing_supported},
         verification::{signature_matches_signer, signature_verification_compatible},
     },
     format::{fingerprint_hex, hex_upper, normalize_fingerprint},
@@ -1107,16 +1107,17 @@ pub(crate) fn metadata_v2_certificate(
     secret_fingerprints: &[String],
 ) -> CertificateResolution {
     let primary_available = policy.primary_available();
+    let primary_signs = primary_signer_supported(policy);
     let mut component_policy = Vec::with_capacity(certificate.components.len());
     for component in &certificate.components {
         let policy_component = match component {
             PublicComponent::Primary(_) => Some(metadata_v2_component_policy(
                 policy.primary_component(),
                 primary_available,
-                policy.authorize_primary_renewal(),
+                renewal_capability(primary_signs, policy.authorize_primary_renewal()),
             )),
             PublicComponent::Subkey(subkey) => policy.subkey(subkey).map(|validated| {
-                let renewal = validated.authorize_renewal();
+                let renewal = renewal_capability(primary_signs, validated.authorize_renewal());
                 metadata_v2_component_policy(validated, primary_available, renewal)
             }),
         };
@@ -1142,10 +1143,15 @@ pub(crate) fn metadata_v2_certificate(
 fn metadata_v2_component_policy<K: KeyDetails>(
     component: EvaluatedComponent<'_, '_, K>,
     primary_available: bool,
-    renewal: Result<RenewalAuthorization, MutationAuthorizationError>,
+    renewal: RenewalCapability,
 ) -> ComponentPolicySummary {
     let mut allowed_new_data_uses = Vec::with_capacity(2);
-    if primary_available && component.signing_usable() {
+    // Keyguard verifies SLH-DSA signatures but cannot make them, so only
+    // components its own signer supports may sign new data.
+    if primary_available
+        && component.signing_usable()
+        && secret_signing_supported(component.policy().key.algorithm())
+    {
         allowed_new_data_uses.push(PolicyUse::SignNewData);
     }
     if primary_available && component.encryption_usable() {
@@ -1155,7 +1161,7 @@ fn metadata_v2_component_policy<K: KeyDetails>(
     ComponentPolicySummary {
         fingerprint: fingerprint_hex(component.key),
         allowed_new_data_uses,
-        renewal: renewal_capability(renewal),
+        renewal,
         revocation_status: match component.revocation_status {
             RevocationStatus::NotRevoked => ComponentRevocationStatus::NotRevoked,
             RevocationStatus::Revoked => ComponentRevocationStatus::Revoked,
@@ -1169,9 +1175,15 @@ fn metadata_v2_component_policy<K: KeyDetails>(
 /// Every refusal collapses to `None`: revocation and indeterminate revocation
 /// are reported through their own fields, and repeating the reason here would
 /// give a caller a second, weaker place to read revocation state from.
+/// Every renewal is signed by the primary key, so none is possible when
+/// Keyguard cannot sign with it (`primary_signs`).
 fn renewal_capability(
+    primary_signs: bool,
     renewal: Result<RenewalAuthorization, MutationAuthorizationError>,
 ) -> RenewalCapability {
+    if !primary_signs {
+        return RenewalCapability::None;
+    }
     match renewal {
         Ok(RenewalAuthorization::Authenticated) => RenewalCapability::Authenticated,
         Ok(RenewalAuthorization::TemplateOnly) => RenewalCapability::TemplateOnly,
@@ -2070,6 +2082,12 @@ fn serialized_mpi_bits(bytes: &[u8]) -> Option<u32> {
     ])))
 }
 
+/// Whether Keyguard can sign with the primary key, which signs every
+/// certificate mutation. Keyguard cannot sign with SLH-DSA.
+fn primary_signer_supported(policy: &ValidatedCertificate<'_>) -> bool {
+    secret_signing_supported(policy.certificate().primary_key.algorithm())
+}
+
 fn public_key_info(
     policy: &ValidatedCertificate<'_>,
     original_packets: &[u8],
@@ -2078,6 +2096,7 @@ fn public_key_info(
     let certificate = policy.certificate();
     let primary = &policy.primary;
     let primary_available = policy.primary_available();
+    let primary_signs = primary_signer_supported(policy);
     // A subkey bound only by a weak-hash template authenticates nothing, but it
     // is renewable, so hiding it would make the renewal UI unable to offer the
     // repair. It is reported with `authenticated: false` and no capability; a
@@ -2123,7 +2142,7 @@ fn public_key_info(
     } else {
         armor_public_key_packets(original_packets, include_armor_checksum)?
     };
-    let can_modify_user_ids = policy.authorize_user_id_addition().is_ok();
+    let can_modify_user_ids = primary_signs && policy.authorize_user_id_addition().is_ok();
     let primary_index = policy.primary_user_id().map(|id| id.index());
     let mut user_id_details = Vec::new();
     let mut user_id_history = Vec::new();
@@ -2145,9 +2164,10 @@ fn public_key_info(
             user_id: value.to_owned(),
             primary: primary_index == Some(index),
             revoked: identity.revocation_status.is_revoked(),
-            can_replace: policy.authorize_user_id_replacement(index).is_ok(),
-            can_revoke: policy.can_revoke_user_id(index),
-            can_make_primary: policy.authorize_user_id_primary_selection(index).is_ok(),
+            can_replace: primary_signs && policy.authorize_user_id_replacement(index).is_ok(),
+            can_revoke: primary_signs && policy.can_revoke_user_id(index),
+            can_make_primary: primary_signs
+                && policy.authorize_user_id_primary_selection(index).is_ok(),
         };
         if active {
             user_id_details.push(info);
@@ -2193,7 +2213,7 @@ fn public_key_info(
         // Disambiguates `authenticated: false`: `TemplateOnly` is the weak-hash
         // primary a renewal repairs, `None` is the primary a renewal cannot
         // touch. Reading only `authenticated` cannot tell the two apart.
-        renewal: renewal_capability(policy.authorize_primary_renewal()),
+        renewal: renewal_capability(primary_signs, policy.authorize_primary_renewal()),
         weak_self_signature_algorithms: weak_self_signature_algorithms(
             policy
                 .primary_renewal_templates()

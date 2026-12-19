@@ -59,6 +59,9 @@ data class SecuritySettingsSnapshot(
     val biometricTimeoutOptions: List<SettingOptionSnapshot> = emptyList(),
     val yubiKeyUnlockSupported: Boolean = false,
     val yubiKeyUnlockEnabled: Boolean = false,
+    val autoUnlockOptions: List<SettingOptionSnapshot> = emptyList(),
+    val autoUnlockFallbackVisible: Boolean = false,
+    val autoUnlockFallback: Boolean = false,
     val fido2UnlockSupported: Boolean = false,
     val fido2UnlockEnabled: Boolean = false,
     /** The key derivation of the vault, for example "Argon2id · 64 MiB · 3 iterations · 4 lanes". */
@@ -111,7 +114,7 @@ data class AppearanceSettingsSnapshot(
     val useExternalBrowser: Boolean = false,
     val keepScreenOn: Boolean = false,
     val minimizeOnCopy: Boolean = false,
-    val closeToTray: Boolean = false,
+    val closeToTray: Boolean = true,
     val websiteIcons: Boolean = false,
     val gravatar: Boolean = false,
     val twoPanelPortrait: Boolean = false,
@@ -144,7 +147,7 @@ data class AppPreferencesSnapshot(
     /** True when navigation tab/rail labels should be shown. */
     val navLabel: Boolean = true,
     /** True when closing the last window keeps the app running in the menu bar; false quits the app. */
-    val closeToTray: Boolean = false,
+    val closeToTray: Boolean = true,
     /** Starts login launches without constructing the main window. */
     val startInBackground: Boolean = true,
     /** Keeps supported iOS detail views awake while foreground and unlocked. */

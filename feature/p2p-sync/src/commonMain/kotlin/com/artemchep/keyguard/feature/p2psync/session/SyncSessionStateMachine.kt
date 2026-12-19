@@ -54,6 +54,9 @@ class SyncSessionStateMachine(
 
     private val inbox = SessionInbox(state, outbox, blobs, crypto, compressor)
 
+    /** `true` once [start] was called, also on a session closed before it. */
+    private var started = false
+
     /** `true` once the session ended. */
     val isClosed: Boolean get() = state.phase == SessionPhase.CLOSED
 
@@ -125,10 +128,13 @@ class SyncSessionStateMachine(
 
     /**
      * Starts the session at [now] with the current local [envelope]: sends HELLO, then ends
-     * the session at once if either device is revoked.
+     * the session at once if either device is revoked. A session [closed][close] before it
+     * started starts no more: it returns nothing, and says nothing. Called once.
      */
     fun start(now: Long, envelope: LocalEnvelope): List<SessionEffect> {
-        check(state.phase == SessionPhase.NEW) { "The session was already started" }
+        check(!started) { "The session was already started" }
+        started = true
+        if (isClosed) return emptyList()
         state.now = now
         state.lastHeardAt = now
         state.lastHeartbeatAt = now
@@ -190,9 +196,12 @@ class SyncSessionStateMachine(
     fun requestPeerResend(): List<SessionEffect> =
         if (state.phase == SessionPhase.ESTABLISHED) outbox.resendRequest() else emptyList()
 
-    /** Ends the session, telling the peer. */
+    /**
+     * Ends the session, telling the peer once it started. One that did not start yet ends at
+     * once, and starts no more, see [start].
+     */
     fun close(reason: CloseReason = CloseReason.LOCAL_CLOSED): List<SessionEffect> =
-        if (state.isOpen) outbox.close(reason) else emptyList()
+        if (isClosed) emptyList() else outbox.close(reason)
 
     private fun setLocalEnvelope(envelope: LocalEnvelope) {
         inbox.adoptRoster(envelope.roster)

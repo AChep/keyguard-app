@@ -2,6 +2,9 @@ package com.artemchep.keyguard.common.service.gpgagent.impl
 
 import com.artemchep.keyguard.common.model.GpgUsageHistoryResponseType
 import com.artemchep.keyguard.common.model.MasterSession
+import com.artemchep.keyguard.common.service.agent.AgentApprovalBroker.Result.Approved
+import com.artemchep.keyguard.common.service.agent.AgentApprovalBroker.Result.Denied
+import com.artemchep.keyguard.common.service.agent.AgentApprovalBroker.Result.Expired
 import com.artemchep.keyguard.common.service.agent.AgentApprovalCachePolicy
 import com.artemchep.keyguard.common.service.agent.ApprovalCacheInvalidation
 import com.artemchep.keyguard.common.service.agent.finishAfterBlockedAgentRead
@@ -83,15 +86,31 @@ class GpgAgentApprovalReuseTest {
     }
 
     @Test
+    fun `an expired prompt answers with a timeout and is recorded as denied`() = runTest {
+        GpgAgentOperation.entries.forEach { operation ->
+            val fixture = Fixture(this)
+            fixture.onApproval = { Expired }
+            assertIs<GpgAgentOperationResult.ApprovalTimeout>(fixture.request(operation, caller(connection = 1)))
+            assertEquals(0, fixture.crypto.calls)
+            assertEquals(GpgUsageHistoryResponseType.USER_DENIED, fixture.history.single().response)
+
+            // An expired prompt is not remembered: the next request asks again.
+            fixture.onApproval = { Approved }
+            fixture.succeed(operation, caller(connection = 1))
+            assertEquals(2, fixture.approvals)
+        }
+    }
+
+    @Test
     fun `denied and failed operations do not create remembered approvals`() = runTest {
         GpgAgentOperation.entries.forEach { operation ->
             val fixture = Fixture(this)
-            fixture.onApproval = { false }
+            fixture.onApproval = { Denied }
             assertIs<GpgAgentOperationResult.UserDenied>(fixture.request(operation, caller(connection = 1)))
             assertEquals(1, fixture.approvals)
             assertEquals(0, fixture.crypto.calls)
 
-            fixture.onApproval = { true }
+            fixture.onApproval = { Approved }
             fixture.crypto.fail = true
             assertIs<GpgAgentOperationResult.Failure>(fixture.request(operation, caller(connection = 2)))
             assertEquals(2, fixture.approvals)
@@ -346,7 +365,7 @@ class GpgAgentApprovalReuseTest {
                 fixture.succeed(operation, caller(connection = 1))
                 fixture.onApproval = {
                     fixture.ciphers.value = emptyList()
-                    !deny
+                    if (deny) Denied else Approved
                 }
                 val result = finishAfterBlockedAgentRead(
                     beforeRead = { fixture.beforeCipherRead = it },

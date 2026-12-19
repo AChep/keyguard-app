@@ -90,8 +90,15 @@ Keyguard recognizes these public-key algorithms by their OpenPGP algorithm IDs.
 | ECDH | Elliptic-curve encryption |
 | X25519, X448 | RFC 9580 native encryption |
 | Ed448 | RFC 9580 native signing |
+| ML-DSA-65+Ed25519, ML-DSA-87+Ed448 | RFC 9980 post-quantum signing |
+| SLH-DSA-SHAKE-128s, SLH-DSA-SHAKE-128f, SLH-DSA-SHAKE-256s | RFC 9980 post-quantum signing; Keyguard verifies but doesn't sign |
+| ML-KEM-768+X25519, ML-KEM-1024+X448 | RFC 9980 post-quantum encryption |
 
-Keyguard shows any other algorithm generically.
+Keyguard shows any other algorithm generically. GnuPG's Kyber keys (algorithm
+ID 8) are not supported. Post-quantum keys have no keygrip, so the
+[GPG agent](/docs/gpg-agent/) can't use them. They work in
+[GPG tools](/docs/gpg-tools/) and when you
+[import a pass store](/docs/migrating/#import-a-pass-store).
 
 ## Import
 

@@ -4,8 +4,27 @@ import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.test.testFieldCrypto
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertSame
+import kotlinx.coroutines.CancellationException
 
 class DownloadAttachmentMetadataImplTest {
+    @Test
+    fun `cancelled decryption does not try the next key`() {
+        val cancelled = CancellationException("Stopped decrypting")
+        val thrown = assertFailsWith<CancellationException> {
+            BitwardenCipher.Attachment.decryptMetadata(
+                attachment = attachment("global:file.pdf", "global:file-key"),
+                cryptoCandidates = listOf(
+                    testFieldCrypto { throw cancelled },
+                    prefixDecryptor("global"),
+                ),
+            )
+        }
+
+        assertSame(cancelled, thrown)
+    }
+
     @Test
     fun `cipher-key attachment metadata decrypts with first candidate`() {
         val attachment = attachment(

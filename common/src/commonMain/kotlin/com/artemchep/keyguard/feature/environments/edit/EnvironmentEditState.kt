@@ -32,6 +32,9 @@ data class EnvironmentEditState(
     val fileDrop: FileDrop?,
     val busy: Boolean,
 ) {
+    internal val enabledSave: (() -> Unit)?
+        get() = onSave.takeUnless { busy }
+
     @Immutable
     data class Content(
         val create: Boolean,

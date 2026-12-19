@@ -16,6 +16,7 @@ import com.artemchep.keyguard.android.CredentialProviderPlatformConfig
 import com.artemchep.keyguard.android.LegacyAndroidCapabilitiesModule
 import com.artemchep.keyguard.android.PasskeysModule
 import com.artemchep.keyguard.android.PhoneCredentialProviderPlatformConfig
+import com.artemchep.keyguard.android.autofillkeyboard.AutofillKeyboardModule
 import com.artemchep.keyguard.android.downloader.worker.AttachmentDownloadAllWorker
 import com.artemchep.keyguard.android.installVaultKeepAlive
 import com.artemchep.keyguard.android.installVaultLock
@@ -93,6 +94,7 @@ internal fun createPhoneKoinApplication(
                 AndroidLocaleModule().module,
                 NavigationModule().module,
                 AndroidIpcModule().module,
+                AutofillKeyboardModule().module,
                 applicationModule.module,
                 images.module,
                 PasskeysModule().module,
@@ -110,6 +112,7 @@ internal fun createPhoneKoinApplication(
                 AndroidLocaleModule().module,
                 NavigationModule().module,
                 AndroidIpcModule().module,
+                AutofillKeyboardModule().module,
                 applicationModule.module,
                 images.module,
                 LegacyAndroidCapabilitiesModule().module,

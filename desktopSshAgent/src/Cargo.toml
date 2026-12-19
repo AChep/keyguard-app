@@ -19,6 +19,10 @@ keyguard-agent-identity.workspace = true
 ssh-agent-lib.workspace = true
 ssh-key = { workspace = true, features = ["ed25519", "rsa", "crypto"] }
 ssh-encoding.workspace = true
+# `ssh-mldsa44-ed25519` host signatures (verify only): ML-DSA-44 half
+ml-dsa.workspace = true
+# Ed25519 half, verified with `verify_strict`
+ed25519-dalek.workspace = true
 
 # Async runtime
 tokio = { workspace = true, features = ["full"] }

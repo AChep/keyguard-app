@@ -161,7 +161,7 @@ class AttachmentPreviewPemDecoderTest {
     }
 
     @Test
-    fun `opaque, malformed, and skipped blocks are reported`() = runTest {
+    fun `opaque malformed and skipped blocks are reported`() = runTest {
         val pemText = "-----BEGIN DH PARAMETERS-----\nAQID\n-----END DH PARAMETERS-----\n"
         val decoder = testPemDecoder(
             parser = testPemParser(

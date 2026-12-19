@@ -1,9 +1,25 @@
 // The requests, responses and events of protocol/README.md §4–§6 and §9.
+import { fromBase64, toBase64 } from "../util/bytes";
 import { isObject } from "../util/json";
 import type { JsonObject } from "./framing";
 
-/** The protocol versions this extension speaks; `hello` offers [max]. */
-export const PROTOCOL_VERSIONS = { min: 1, max: 1 } as const;
+/**
+ * The protocol versions this extension speaks; `hello` offers [max]. From
+ * version 2 on, a session reaches the vault only with the run token of
+ * protocol/README.md §8; version 1 apps don't know it.
+ */
+export const PROTOCOL_VERSIONS = { min: 1, max: 2 } as const;
+
+/** The first protocol version with run tokens. */
+export const RUN_TOKEN_VERSION = 2;
+
+/** The size of a run token, in bytes. */
+const RUN_TOKEN_SIZE = 32;
+
+/** A run token is [RUN_TOKEN_SIZE] bytes, encoded in padded Base64. */
+export function isRunToken(value: unknown): value is string {
+  return typeof value === "string" && value.length === 44 && fromBase64(value)?.length === RUN_TOKEN_SIZE;
+}
 
 /**
  * The app's answer to `hello`: `ok` within [versions]; `app_outdated` below
@@ -22,15 +38,27 @@ export function checkVersion(
 }
 
 export type VaultState = "locked" | "unlocked";
-export type Capability = "passkeys" | "save";
+export type Capability =
+  "passkeys" | "save" | "email_aliases" | "links" | "cards" | "keys" | "totp_step" | "save_preview";
 
 /** The optional features this extension implements, offered in every `hello`. */
-export const CAPABILITIES: readonly Capability[] = ["passkeys", "save"];
+export const CAPABILITIES: readonly Capability[] = [
+  "passkeys",
+  "save",
+  "email_aliases",
+  "links",
+  "cards",
+  "keys",
+  "totp_step",
+  "save_preview",
+];
 
 /** The error codes of §9. Unknown codes are failures without a retry. */
 export type ProtocolErrorCode =
   | "vault_locked"
   | "unpaired"
+  /** The session is paired, but holds no run token of this run of the browser. */
+  | "unauthorized"
   | "update_required"
   | "user_denied"
   | "approval_timeout"
@@ -48,11 +76,14 @@ export type ProtocolErrorCode =
 export interface HelloRequest {
   protocol: number;
   capabilities: readonly Capability[];
+  supported_suites?: readonly number[];
 }
 
 export interface HelloResponse {
   protocol: number;
   capabilities: string[];
+  supported_suites?: number[];
+  selected_suite?: number;
   paired: boolean;
   vault: VaultState;
 }
@@ -79,9 +110,33 @@ export interface CancelRequest {
   target: number;
 }
 
-/** The answer to `pair_reveal` and `unlock`. */
+/** The answer to `unlock` and `authorize`. */
 export interface VaultResponse {
   vault: VaultState;
+}
+
+/** The answer to `pair_reveal`, and from version 2 on, the run token of this run of the browser. */
+export interface PairRevealResponse extends VaultResponse {
+  /** Base64 of 32 bytes. Version 1 apps don't send it. */
+  token?: string;
+}
+
+/** `authorize_commit`: the commitment of the confirmation of a new run, protocol §8. */
+export interface AuthorizeCommitRequest {
+  /** Base64 of 32 bytes. */
+  commit: string;
+}
+
+/** The answer to `authorize_reveal`: the run token of this run of the browser. */
+export interface AuthorizedResponse extends VaultResponse {
+  /** Base64 of 32 bytes. */
+  token: string;
+}
+
+/** `authorize`: presents the run token kept from earlier in this run of the browser. */
+export interface AuthorizeRequest {
+  /** Base64 of 32 bytes. */
+  token: string;
 }
 
 /**
@@ -99,9 +154,81 @@ export function privateWindow(isPrivate: boolean | undefined): PagePrivacy {
   return isPrivate === true ? { private_window: true } : {};
 }
 
+export interface CardSuggestion {
+  icon?: BrowserItemIcon;
+  handle: string;
+  brand?: string;
+  last4: string;
+  /** Vault labels requested by the toolbar popup only. */
+  details?: {
+    title: string;
+    account: string;
+    folder?: string;
+    revision_date: string;
+  };
+}
+
+export const CARD_FIELDS = ["number", "name", "month", "year", "code", "brand"] as const;
+export type CardField = (typeof CARD_FIELDS)[number];
+
+export function isCardField(value: unknown): value is CardField {
+  return CARD_FIELDS.some((field) => field === value);
+}
+
+// Identical wire shapes carry different data. A type-only tag prevents passing
+// an ID map or destination map where released values are expected.
+declare const cardMapKind: unique symbol;
+export type CardFieldMap<Kind extends string> = Partial<Record<CardField, string>> & { readonly [cardMapKind]?: Kind };
+export type CardValues = CardFieldMap<"values">;
+export type CardTargets = CardFieldMap<"origins"> & { number: string };
+export interface CardPage extends PagePrivacy {
+  origin: string;
+  targets: CardTargets;
+}
+
+/** The public keys a key field takes, see `suggest_keys`. */
+export type KeyKind = "ssh" | "gpg";
+
+export interface SuggestKeysRequest extends PagePrivacy {
+  include_icons?: boolean;
+  url: string;
+  kind: KeyKind;
+}
+
+/** An SSH or GPG key item of `suggest_keys`: names and its fingerprint, never the key. */
+export interface KeySuggestion {
+  icon?: BrowserItemIcon;
+  handle: string;
+  name: string;
+  account: string;
+  fingerprint?: string;
+  reprompt: boolean;
+  favorite?: boolean;
+}
+
+export interface SuggestKeysResponse {
+  blocked: boolean;
+  truncated: boolean;
+  items: KeySuggestion[];
+}
+
+export interface FillKeyResponse {
+  /** The OpenSSH public key line, or the ASCII-armored public key block. */
+  public_key: string;
+  /** The item's name, for the form's title field. */
+  name: string;
+}
+
+/** A local, predefined symbol and/or a small, static PNG in standard Base64. */
+export interface BrowserItemIcon {
+  predefined?: string;
+  png?: string;
+}
+
 export type SuggestKind = "login" | "passkey";
 
 export interface SuggestRequest extends PagePrivacy {
+  include_icons?: boolean;
   url: string;
   kinds?: SuggestKind[];
   rp_id?: string;
@@ -114,6 +241,7 @@ export interface SuggestPasskey {
 }
 
 export interface SuggestItem {
+  icon?: BrowserItemIcon;
   handle: string;
   name: string;
   username?: string;
@@ -139,6 +267,8 @@ export interface SuggestItem {
   uris?: string[];
   /** How many URIs the item has, when more than [uris] lists. */
   uri_count?: number;
+  /** Positions of regular expression match rules among the listed URIs. */
+  regex_uris?: number[];
   /** The name of the item's folder. */
   folder?: string;
   /** When the item was last modified, as an ISO-8601 instant. */
@@ -176,17 +306,21 @@ export function searchQuery(text: string): string | null {
   return Array.from(query).length >= SEARCH_QUERY_MIN ? query : null;
 }
 
+/** Links for explicit navigation. No page-bound handles or credentials. */
+export interface LinkPage {
+  items: { name: string; uris: string[]; icon?: BrowserItemIcon }[];
+  truncated: boolean;
+}
+
 export interface SearchRequest extends PagePrivacy {
+  include_icons?: boolean;
   query: string;
   /** The page, as for `suggest`. */
   url: string;
 }
 
 /** A login of `search`: `matched` is false when it isn't saved for the page's site. */
-export type SearchItem = Omit<
-  SuggestItem,
-  "passkeys" | "last_used" | "uris" | "uri_count" | "folder" | "revision_date"
->;
+export type SearchItem = Omit<SuggestItem, "passkeys" | "last_used" | "folder" | "revision_date">;
 
 export interface SearchResponse {
   blocked: boolean;
@@ -194,7 +328,7 @@ export interface SearchResponse {
   items: SearchItem[];
 }
 
-/** The page of a `fill` or `totp`. */
+/** The page of a `fill`, `totp` or `fill_key`. */
 export interface FramePage extends PagePrivacy {
   url: string;
   /** The origin of the tab's top frame, when it isn't the origin of `url`. */
@@ -205,13 +339,20 @@ export interface HandleRequest extends FramePage {
   handle: string;
 }
 
+export interface FillRequest extends HandleRequest {
+  /** `true` asks for the item's current one-time password too, see [FillResponse.totp]. */
+  totp?: boolean;
+}
+
 export interface FillResponse {
   username?: string;
   password?: string;
+  /** The item's current one-time password, for a [FillRequest.totp]. */
+  totp?: string;
 }
 
-/** The values of a `fill` response, without the response's `id` and `ok`. */
-export function fillValues(response: FillResponse): FillResponse {
+/** The values a document fills of a `fill` response: not the response's `id`, `ok` or `totp`. */
+export function fillValues(response: FillResponse): Pick<FillResponse, "username" | "password"> {
   return {
     ...(response.username !== undefined ? { username: response.username } : {}),
     ...(response.password !== undefined ? { password: response.password } : {}),
@@ -220,6 +361,12 @@ export function fillValues(response: FillResponse): FillResponse {
 
 export interface TotpResponse {
   code: string;
+}
+
+export interface EmailAliasProvider {
+  handle: string;
+  name: string;
+  service: string;
 }
 
 export interface GenerateRequest extends PagePrivacy {
@@ -267,13 +414,29 @@ export interface PasskeyResponse {
 export interface Requests {
   hello: [HelloRequest, HelloResponse];
   pair_commit: [PairCommitRequest, PairCommitResponse];
-  pair_reveal: [PairRevealRequest, VaultResponse];
+  pair_confirm: [PairRevealRequest, Record<string, never>];
+  pair_reveal: [PairRevealRequest, PairRevealResponse];
+  authorize_commit: [AuthorizeCommitRequest, PairCommitResponse];
+  authorize_reveal: [PairRevealRequest, AuthorizedResponse];
+  authorize: [AuthorizeRequest, VaultResponse];
   unlock: [Record<string, never>, VaultResponse];
+  suggest_cards: [
+    CardPage & { offset: number; include_details?: boolean; include_icons?: boolean },
+    { items: CardSuggestion[]; truncated: boolean },
+  ];
+  fill_card: [CardPage & { handle: string }, CardValues & { number: string }];
+  suggest_keys: [SuggestKeysRequest, SuggestKeysResponse];
+  fill_key: [HandleRequest, FillKeyResponse];
   suggest: [SuggestRequest, SuggestResponse];
   search: [SearchRequest, SearchResponse];
-  fill: [HandleRequest, FillResponse];
+  list_links: [{ query?: string; offset?: number; include_icons?: boolean }, LinkPage];
+  fill: [FillRequest, FillResponse];
+  totp_step: [HandleRequest, TotpResponse];
   totp: [HandleRequest, TotpResponse];
+  list_email_alias_providers: [PagePrivacy & { url: string }, { providers: EmailAliasProvider[] }];
+  create_email_alias: [PagePrivacy & { url: string; handle: string }, { alias: string }];
   generate: [GenerateRequest, GenerateResponse];
+  save_preview: [PagePrivacy & { url: string; username: string }, { icon?: BrowserItemIcon }];
   save: [SaveRequest, Record<string, never>];
   never_save: [NeverSaveRequest, Record<string, never>];
   passkey_get: [PasskeyGetRequest, PasskeyResponse];
@@ -328,29 +491,89 @@ const ITEM_FIELDS = {
   reprompt: isBoolean,
   password_hidden: optional(isBoolean),
   favorite: optional(isBoolean),
+  uris: optional(arrayOf(isString)),
+  uri_count: optional(isInteger),
+  regex_uris: optional(arrayOf(isInteger)),
 };
 const isItem = shape({
   ...ITEM_FIELDS,
   passkeys: optional(arrayOf(isPasskey)),
   last_used: optional(isBoolean),
   matched: optional(isBoolean),
-  uris: optional(arrayOf(isString)),
-  uri_count: optional(isInteger),
   folder: optional(isString),
   revision_date: optional(isString),
 });
 const isSearchItem = shape({ ...ITEM_FIELDS, matched: isBoolean });
 
 const RESPONSE_SHAPES: { [T in RequestType]: Check } = {
-  hello: shape({ protocol: isInteger, capabilities: arrayOf(isString), paired: isBoolean, vault: isString }),
+  hello: shape({
+    protocol: isInteger,
+    capabilities: arrayOf(isString),
+    paired: isBoolean,
+    vault: isString,
+    supported_suites: optional(arrayOf(isInteger)),
+    selected_suite: optional(isInteger),
+  }),
   pair_commit: shape({ nonce: isString }),
-  pair_reveal: shape({ vault: isString }),
+  pair_confirm: shape({}),
+  pair_reveal: shape({ vault: isString, token: optional(isRunToken) }),
+  authorize_commit: shape({ nonce: isString }),
+  authorize_reveal: shape({ vault: isString, token: isRunToken }),
+  authorize: shape({ vault: isString }),
   unlock: shape({ vault: isString }),
+  suggest_cards: shape({
+    truncated: isBoolean,
+    items: arrayOf(
+      shape({
+        handle: isString,
+        details: optional(
+          shape({
+            title: isString,
+            account: isString,
+            folder: optional(isString),
+            revision_date: isString,
+          }),
+        ),
+        brand: optional(isString),
+        last4: (v) => typeof v === "string" && /^\d{4}$/.test(v),
+      }),
+    ),
+  }),
+  fill_card: shape({
+    brand: optional(isString),
+    number: isString,
+    name: optional(isString),
+    month: optional(isString),
+    year: optional(isString),
+    code: optional(isString),
+  }),
+  suggest_keys: shape({
+    blocked: isBoolean,
+    truncated: isBoolean,
+    items: arrayOf(
+      shape({
+        handle: isString,
+        name: isString,
+        account: isString,
+        fingerprint: optional(isString),
+        reprompt: isBoolean,
+        favorite: optional(isBoolean),
+      }),
+    ),
+  }),
+  fill_key: shape({ public_key: isString, name: isString }),
   suggest: shape({ blocked: isBoolean, save_blocked: isBoolean, truncated: isBoolean, items: arrayOf(isItem) }),
+  list_links: shape({ truncated: isBoolean, items: arrayOf(shape({ name: isString, uris: arrayOf(isString) })) }),
   search: shape({ blocked: isBoolean, truncated: isBoolean, items: arrayOf(isSearchItem) }),
-  fill: shape({ username: optional(isString), password: optional(isString) }),
+  fill: shape({ username: optional(isString), password: optional(isString), totp: optional(isString) }),
+  totp_step: shape({ code: isString }),
   totp: shape({ code: isString }),
+  list_email_alias_providers: shape({
+    providers: arrayOf(shape({ handle: isString, name: isString, service: isString })),
+  }),
+  create_email_alias: shape({ alias: isString }),
   generate: shape({ password: isString }),
+  save_preview: shape({}),
   save: shape({}),
   never_save: shape({}),
   passkey_get: shape({ credential: isObject }),
@@ -362,16 +585,56 @@ function vaultState(value: string): VaultState {
   return value === "unlocked" ? "unlocked" : "locked";
 }
 
+/** Ignore malformed artwork independently of the item it decorates. Never forward arbitrary fields. */
+function withItemIcon(item: JsonObject): JsonObject {
+  if (item.icon === undefined) return item;
+  const { icon, ...rest } = item;
+  if (!isObject(icon)) return rest;
+  const predefined =
+    typeof icon.predefined === "string" && /^[A-Za-z]{1,40}$/.test(icon.predefined) ? icon.predefined : undefined;
+  const png = typeof icon.png === "string" && validPng(icon.png) ? icon.png : undefined;
+  return predefined || png ? { ...rest, icon: { ...(predefined && { predefined }), ...(png && { png }) } } : rest;
+}
+
+/** The app validates the image. Recheck bounds before handing it to a browser decoder (IconPng.kt). */
+function validPng(text: string): boolean {
+  if (text.length > 2732) return false;
+  const bytes = fromBase64(text);
+  if (!bytes || bytes.length < 45 || bytes.length > 2048 || toBase64(bytes) !== text) return false;
+  const data = new DataView(bytes.buffer, bytes.byteOffset, bytes.length);
+  if (
+    data.getUint32(0) !== 0x89504e47 ||
+    data.getUint32(4) !== 0x0d0a1a0a ||
+    data.getUint32(8) !== 13 ||
+    data.getUint32(12) !== 0x49484452
+  )
+    return false;
+  const width = data.getUint32(16),
+    height = data.getUint32(20);
+  if (width < 1 || width > 64 || height < 1 || height > 64) return false;
+  let pixels = false;
+  for (let i = 33; i + 12 <= bytes.length; i += data.getUint32(i) + 12) {
+    const tag = String.fromCharCode(...bytes.subarray(i + 4, i + 8));
+    if (tag === "IEND") return pixels && data.getUint32(i) === 0 && i + 12 === bytes.length;
+    if (tag === "IDAT") pixels = true;
+    else if (!["PLTE", "tRNS", "sRGB", "gAMA", "pHYs", "cHRM"].includes(tag)) return false;
+  }
+  return false;
+}
+
 /** Checks the fields of a successful response and returns it typed. */
 export function parseResponse<T extends RequestType>(type: T, message: JsonObject): ResponseOf<T> {
   if (!RESPONSE_SHAPES[type](message)) throw new InvalidResponse(type);
   let response = typeof message.vault === "string" ? { ...message, vault: vaultState(message.vault) } : message;
-  // An older app's `suggest` item has no `matched`: it matches.
-  if (type === "suggest")
+  if (type === "save_preview") response = withItemIcon(response);
+  if (["suggest", "search", "list_links", "suggest_cards", "suggest_keys"].includes(type)) {
+    const items = (response.items as JsonObject[]).map(withItemIcon);
+    // An older app's `suggest` item has no `matched`: it matches.
     response = {
       ...response,
-      items: (response.items as JsonObject[]).map((item) => ({ ...item, matched: item.matched ?? true })),
+      items: type === "suggest" ? items.map((item) => ({ ...item, matched: item.matched ?? true })) : items,
     };
+  }
   return response as unknown as ResponseOf<T>;
 }
 

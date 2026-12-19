@@ -150,8 +150,7 @@ class AutofillVerifyActivity : BaseActivity(), KeyguardKoinOwner {
             // Unlocking the vault from this screen
             // already verifies the user.
             val userVerifiedState = MutableStateFlow(
-                session.createdAt > startedAt &&
-                        session.origin is MasterSession.Key.Authenticated,
+                isUserVerifiedBySession(session, startedAt),
             )
             if (!userVerifiedState.value) {
                 uiStateSink.value = UiState.RequiresAuthentication {

@@ -212,6 +212,9 @@ struct ImportView: View {
                     .foregroundStyle(Color(platform: .platformDanger))
                 }
             }
+            if snapshot.canSelectKeyFile {
+                keyFileSection
+            }
             if snapshot.canCancelPassword {
                 Section {
                     Button(L10n.cancel) {
@@ -221,6 +224,40 @@ struct ImportView: View {
             }
         }
         .formStyle(.grouped)
+    }
+
+    private var keyFileSection: some View {
+        Section {
+            if snapshot.canClearKeyFile {
+                HStack {
+                    Text(snapshot.keyFileName ?? "")
+                        .font(.body.monospaced())
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                    Spacer()
+                    if let size = snapshot.keyFileSize {
+                        Text(size)
+                            .font(.caption.monospaced())
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            }
+            Button {
+                invoke(ImportAction.keyFileSelect)
+            } label: {
+                Label(
+                    snapshot.canClearKeyFile ? L10n.replaceKeyFile : L10n.selectKeyFile,
+                    systemImage: "key"
+                )
+            }
+            if snapshot.canClearKeyFile {
+                Button {
+                    invoke(ImportAction.keyFileClear)
+                } label: {
+                    Label(L10n.clearFile, systemImage: "xmark")
+                }
+            }
+        }
     }
 
     private var snapshotsForm: some View {
@@ -554,6 +591,8 @@ private enum ImportAction {
     static let learnMore = "import:learnMore"
     static let passwordConfirm = "import:password:confirm"
     static let passwordCancel = "import:password:cancel"
+    static let keyFileSelect = "import:password:keyFile:select"
+    static let keyFileClear = "import:password:keyFile:clear"
     static let snapshotsConfirm = "import:snapshots:confirm"
     static let snapshotsCancel = "import:snapshots:cancel"
     static let confirm = "import:confirm"

@@ -269,6 +269,7 @@ async fn invalid_key_selection_preserves_both_slots() {
 async fn failed_operations_preserve_both_selections_for_retry() {
     let locked = ipc_error(ErrorCode::VaultLocked);
     let denied = ipc_error(ErrorCode::UserDenied);
+    let timed_out = ipc_error(ErrorCode::ApprovalTimeout);
     let no_keys = Response::ListKeys(ListKeysResponse { keys: Vec::new() });
     let bad_decryption = Response::Pkdecrypt(PkdecryptResponse {
         value_sexp: "invalid".to_string(),
@@ -281,9 +282,15 @@ async fn failed_operations_preserve_both_selections_for_retry() {
             vec![listed_keys(), denied.clone()],
             "ERR 99 canceled\n",
         ),
+        (
+            "PKSIGN",
+            vec![listed_keys(), timed_out.clone()],
+            "ERR 62 timeout\n",
+        ),
         (DECRYPT, vec![locked], "ERR 99 vault locked\n"),
         (DECRYPT, vec![no_keys], "ERR 17 no secret key\n"),
         (DECRYPT, vec![listed_keys(), denied], "ERR 99 canceled\n"),
+        (DECRYPT, vec![listed_keys(), timed_out], "ERR 62 timeout\n"),
         (
             DECRYPT,
             vec![listed_keys(), bad_decryption],

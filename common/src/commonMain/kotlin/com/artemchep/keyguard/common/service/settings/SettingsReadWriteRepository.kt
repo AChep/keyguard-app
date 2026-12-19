@@ -11,11 +11,13 @@ import com.artemchep.keyguard.common.model.AppTheme
 import com.artemchep.keyguard.common.model.AppUpdateLevel
 import com.artemchep.keyguard.common.model.AppVersionLog
 import com.artemchep.keyguard.common.model.AttachmentsOfflineNetwork
+import com.artemchep.keyguard.common.model.AutoUnlockMethod
 import com.artemchep.keyguard.common.model.AutotypeSpeed
 import com.artemchep.keyguard.common.model.GpgAgentFilter
 import com.artemchep.keyguard.common.model.GpgKeyserverConfig
 import com.artemchep.keyguard.common.model.NavAnimation
 import com.artemchep.keyguard.common.model.NavItemsConfig
+import com.artemchep.keyguard.common.model.PasskeyRelayServer
 import com.artemchep.keyguard.common.model.SshAgentFilter
 import com.artemchep.keyguard.common.service.agent.AgentApprovalCachePolicy
 import com.artemchep.keyguard.common.service.keyvalue.backup.KeyValueBackupState
@@ -48,6 +50,14 @@ interface SettingsReadWriteRepository : SettingsReadRepository {
         inlineSuggestions: Boolean,
     ): IO<Unit>
 
+    fun setAutofillKeyboardMoveToNextField(
+        moveToNextField: Boolean,
+    ): IO<Unit>
+
+    fun setAutofillKeyboardSwitchBack(
+        switchBack: Boolean,
+    ): IO<Unit>
+
     fun setAutofillManualSelection(
         manualSelection: Boolean,
     ): IO<Unit>
@@ -62,6 +72,10 @@ interface SettingsReadWriteRepository : SettingsReadRepository {
 
     fun setAutofillSaveUri(
         saveUri: Boolean,
+    ): IO<Unit>
+
+    fun setPasskeyRelayServer(
+        server: PasskeyRelayServer?,
     ): IO<Unit>
 
     fun setAdvertisePasskeysSupport(
@@ -96,6 +110,10 @@ interface SettingsReadWriteRepository : SettingsReadRepository {
         duration: Duration?,
     ): IO<Unit>
 
+    fun setAutoUnlockMethod(method: AutoUnlockMethod): IO<Unit>
+
+    fun setAutoUnlockBiometricFallback(enabled: Boolean): IO<Unit>
+
     fun setBiometricRequireConfirmation(
         requireConfirmation: Boolean,
     ): IO<Unit>
@@ -126,6 +144,10 @@ interface SettingsReadWriteRepository : SettingsReadRepository {
 
     fun setCheckTwoFA(
         checkTwoFA: Boolean,
+    ): IO<Unit>
+
+    fun setCheckPinPasswords(
+        checkPinPasswords: Boolean,
     ): IO<Unit>
 
     fun setCheckPasskeys(

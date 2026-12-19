@@ -25,6 +25,8 @@ internal fun importStageActions(
     onOpenConfiguredBackup = onOpenConfiguredBackup,
     onPasswordConfirm = {},
     onPasswordCancel = {},
+    onKeyFileSelect = {},
+    onKeyFileClear = {},
     onSnapshotSelect = onSnapshotSelect,
     onSnapshotConfirm = onSnapshotConfirm,
     onSnapshotCancel = {},
@@ -34,6 +36,7 @@ internal fun importStageActions(
     onItemSelectionChange = onItemSelectionChange,
     onToggleNote = {},
     onClose = {},
+    onGoogleAuthenticator = {},
 )
 
 /**

@@ -1,0 +1,44 @@
+---
+import type { DownloadPlatform } from '../../consts';
+import LaptopFrame from '../devices/LaptopFrame.astro';
+import PhoneFrame from '../devices/PhoneFrame.astro';
+import TabletFrame from '../devices/TabletFrame.astro';
+import WatchFrame from '../devices/WatchFrame.astro';
+import desktop from '../../assets/screenshots/linux.png';
+import phone from '../../assets/screenshots/phone.png';
+import tablet from '../../assets/screenshots/tablet.png';
+import watch from '../../assets/screenshots/watch.png';
+import browser from '../../assets/screenshots/browser.png';
+
+interface Props {
+  platform: DownloadPlatform;
+  hero?: boolean;
+}
+const { platform, hero = false } = Astro.props;
+const { id } = platform;
+const sizes = hero ? '(min-width: 1152px) 520px, (min-width: 768px) 45vw, 75vw' : '(min-width: 1024px) 420px, 36vw';
+---
+
+{id === 'android' && hero ? (
+  <div class="relative mx-auto flex aspect-[1.55] w-[92%] items-center">
+    <div class="w-[92%]">
+      <TabletFrame src={tablet} alt="Keyguard on an Android tablet" sizes={sizes} />
+    </div>
+    <div class="absolute right-0 bottom-0 w-[26%]">
+      <PhoneFrame src={phone} alt="Keyguard on an Android phone" sizes="(min-width: 768px) 135px, 20vw" />
+    </div>
+  </div>
+) : id === 'android' ? (
+  <div class="w-40"><PhoneFrame src={phone} /></div>
+) : id === 'wear-os' ? (
+  <div class={hero ? 'mx-auto w-28 sm:w-40 lg:w-44' : 'w-44'}>
+    <WatchFrame src={watch} sizes="176px" alt="Keyguard on a Wear OS watch" />
+  </div>
+) : (
+  <LaptopFrame
+    variant={id === 'linux' || id === 'windows' ? id : 'mac'}
+    src={id === 'browser' ? browser : desktop}
+    alt={id === 'browser' ? 'The Keyguard browser extension filling a login' : `Keyguard on ${platform.name}`}
+    sizes={sizes}
+  />
+)}

@@ -21,6 +21,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,7 +60,6 @@ import com.artemchep.keyguard.res.passkey_hybrid_intro_text
 import com.artemchep.keyguard.res.passkey_hybrid_intro_title
 import com.artemchep.keyguard.res.passkey_hybrid_permission_text
 import com.artemchep.keyguard.res.passkey_hybrid_permission_title
-import com.artemchep.keyguard.res.passkey_hybrid_relay
 import com.artemchep.keyguard.res.passkey_hybrid_requirements
 import com.artemchep.keyguard.res.passkey_hybrid_sending
 import com.artemchep.keyguard.res.passkey_hybrid_sending_text
@@ -101,7 +101,10 @@ private val HybridSteps =
 
 /** One page of the flow inside the wizard. SAVE and VERIFY are hosted outside of it. */
 @Composable
-internal fun HybridPage(state: HybridSessionState) {
+internal fun HybridPage(
+    state: HybridSessionState,
+    relay: State<HybridRelaySelection?>,
+) {
     when (state.phase) {
         HybridPhase.SCAN -> HybridIntroPage()
         HybridPhase.PERMISSION -> HybridPermissionPage()
@@ -116,6 +119,9 @@ internal fun HybridPage(state: HybridSessionState) {
         HybridPhase.SAVE,
         HybridPhase.VERIFY,
         -> Unit
+    }
+    if (state.phase == HybridPhase.SCAN || state.error == HybridError.CONNECTION) {
+        HybridRelayPicker(relay)
     }
 }
 
@@ -148,9 +154,6 @@ private fun HybridIntroPage() {
     FlatSimpleNote(
         type = SimpleNote.Type.INFO,
         text = stringResource(Res.string.passkey_hybrid_requirements),
-    )
-    HybridFootnote(
-        text = stringResource(Res.string.passkey_hybrid_relay),
     )
 }
 

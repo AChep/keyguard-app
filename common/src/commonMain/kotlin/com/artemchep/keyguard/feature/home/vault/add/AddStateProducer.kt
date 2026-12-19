@@ -107,6 +107,8 @@ import com.artemchep.keyguard.common.model.create.username
 import com.artemchep.keyguard.common.model.creditCards
 import com.artemchep.keyguard.common.model.fileName
 import com.artemchep.keyguard.common.model.fileSize
+import com.artemchep.keyguard.common.model.getOrNull
+import com.artemchep.keyguard.common.model.icon.EntryImage
 import com.artemchep.keyguard.common.model.map
 import com.artemchep.keyguard.common.model.titleH
 import com.artemchep.keyguard.common.service.cipherlink.canonicalizeCipherLinkIds
@@ -143,6 +145,7 @@ import com.artemchep.keyguard.common.service.crypto.isSshCertificateFile
 import com.artemchep.keyguard.common.service.crypto.parsePrimaryKeyInfo
 import com.artemchep.keyguard.common.service.crypto.problemAt
 import com.artemchep.keyguard.common.service.crypto.toGpgRevocationKeyCandidates
+import com.artemchep.keyguard.common.service.database.vault.VaultDatabaseManager
 import com.artemchep.keyguard.common.service.file.FileService
 import com.artemchep.keyguard.common.service.file.deleteDroppedCopy
 import com.artemchep.keyguard.common.service.file.useDroppedCopy
@@ -176,10 +179,12 @@ import com.artemchep.keyguard.common.util.flow.combineToList
 import com.artemchep.keyguard.common.util.flow.foldAsList
 import com.artemchep.keyguard.common.util.flow.persistingStateIn
 import com.artemchep.keyguard.common.util.validLuhn
+import com.artemchep.keyguard.core.store.bitwarden.KeePassIcon
 import com.artemchep.keyguard.common.util.useAndClear
 import com.artemchep.keyguard.feature.add.AddStateItem
 import com.artemchep.keyguard.feature.add.LocalStateItem
 import com.artemchep.keyguard.feature.add.OwnershipState
+import com.artemchep.keyguard.feature.add.keyboard.editorSaveShortcuts
 import com.artemchep.keyguard.feature.add.ownershipHandle
 import com.artemchep.keyguard.feature.add.ownershipPickerFlow
 import com.artemchep.keyguard.feature.add.produceItem
@@ -199,6 +204,8 @@ import com.artemchep.keyguard.feature.confirmation.createConfirmationDialogInten
 import com.artemchep.keyguard.feature.confirmation.organization.FolderInfo
 import com.artemchep.keyguard.feature.datepicker.DatePickerResult
 import com.artemchep.keyguard.feature.datepicker.DatePickerRoute
+import com.artemchep.keyguard.feature.entryicon.EntryIconPickerRoute
+import com.artemchep.keyguard.feature.entryicon.EntryIconResult
 import com.artemchep.keyguard.feature.filepicker.FileDrop
 import com.artemchep.keyguard.feature.filepicker.FilePickerIntent
 import com.artemchep.keyguard.feature.filepicker.FilePickerResult
@@ -239,6 +246,7 @@ import com.artemchep.keyguard.platform.LeSerializable
 import com.artemchep.keyguard.platform.leParseUri
 import com.artemchep.keyguard.platform.parcelize.LeParcelable
 import com.artemchep.keyguard.platform.parcelize.LeParcelize
+import com.artemchep.keyguard.provider.bitwarden.codec.transport.BitwardenIconImageCodec
 import com.artemchep.keyguard.provider.bitwarden.usecase.autofill
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.res.Res
@@ -301,6 +309,7 @@ fun produceAddScreenState(
         getCollections = get(),
         getFolders = get(),
         getCiphers = get(),
+        iconVault = get(),
         getAppIcons = get(),
         getWebsiteIcons = get(),
         getTotpCode = get(),
@@ -347,6 +356,7 @@ fun produceAddScreenState(
     getCollections: GetCollections,
     getFolders: GetFolders,
     getCiphers: GetCiphers,
+    iconVault: VaultDatabaseManager,
     getAppIcons: GetAppIcons,
     getWebsiteIcons: GetWebsiteIcons,
     getTotpCode: GetTotpCode,
@@ -387,7 +397,7 @@ fun produceAddScreenState(
         getTotpCode,
     ),
 ) {
-    addCipherStateProducer(
+    val stateFlow = addCipherStateProducer(
         args = args,
         getAccounts = getAccounts,
         getProfiles = getProfiles,
@@ -395,6 +405,7 @@ fun produceAddScreenState(
         getCollections = getCollections,
         getFolders = getFolders,
         getCiphers = getCiphers,
+        iconVault = iconVault,
         getAppIcons = getAppIcons,
         getWebsiteIcons = getWebsiteIcons,
         getTotpCode = getTotpCode,
@@ -420,7 +431,13 @@ fun produceAddScreenState(
         showMessage = showMessage,
         addCipher = addCipher,
         confirmationRouteFactory = confirmationRouteFactory,
+    ).shareInScreenScope()
+
+    editorSaveShortcuts(
+        onSave = stateFlow.map { it.getOrNull()?.onSave },
     )
+
+    stateFlow
 }
 
 suspend fun RememberStateFlowScope.addCipherStateProducer(
@@ -431,6 +448,7 @@ suspend fun RememberStateFlowScope.addCipherStateProducer(
     getCollections: GetCollections,
     getFolders: GetFolders,
     getCiphers: GetCiphers,
+    iconVault: VaultDatabaseManager,
     getAppIcons: GetAppIcons,
     getWebsiteIcons: GetWebsiteIcons,
     getTotpCode: GetTotpCode,
@@ -520,6 +538,7 @@ suspend fun RememberStateFlowScope.addCipherStateProducer(
         getTotpCode = getTotpCode,
         getGravatarUrl = getGravatarUrl,
         otpMigrationService = otpMigrationService,
+        confirmationRouteFactory = confirmationRouteFactory,
     )
     val cardHolder = produceCardState(
         args = args,
@@ -1131,6 +1150,38 @@ suspend fun RememberStateFlowScope.addCipherStateProducer(
         ),
     )
 
+    val initialIcon = EditorIcon(args.initialValue?.customIcon ?: KeePassIcon.Key, args.initialValue?.iconImage)
+    val iconChoice = mutablePersistedFlow<EditorIcon?, String>(
+        key = "entryIconChoice",
+        serialize = { json, icon -> json.encodeToString(icon) },
+        deserialize = { json, value -> json.decodeFromString(value) },
+    ) { initialIcon.takeUnless { args.ownershipRo } }
+    val iconBusy = MutableStateFlow(false)
+    val iconCatalog = entryImageCatalog(iconVault, getCiphers(), ownershipFlow.map { it.data.accountId })
+    val selectIcon: (KeePassIcon) -> Unit = { iconChoice.value = EditorIcon(it) }
+    val selectImage: (EntryImage) -> Unit = { image ->
+        iconChoice.value = (iconChoice.value ?: initialIcon).copy(image = image)
+    }
+    val showIconError: (StringResource) -> Unit = { res ->
+        screenScope.launch {
+            showMessage.copy(ToastMessage(type = ToastMessage.Type.ERROR, title = translate(res)))
+        }
+    }
+    val chooseImage: () -> Unit = {
+        filePickerEvents.emit(
+            FilePickerIntent.OpenDocument(mimeTypes = arrayOf("image/png", "image/jpeg", "image/webp")) { info ->
+                if (info == null || !iconBusy.compareAndSet(false, true)) return@OpenDocument
+                screenScope.launch {
+                    try {
+                        val image = fileService.readEntryImage(info)
+                        if (image != null) selectImage(image) else showIconError(Res.string.entry_icon_invalid_image)
+                    } finally {
+                        iconBusy.value = false
+                    }
+                }
+            },
+        )
+    }
     val titleItem = AddStateItem.Title<CreateRequest>(
         id = "title",
         state = LocalStateItem(
@@ -1299,6 +1350,9 @@ suspend fun RememberStateFlowScope.addCipherStateProducer(
                 ),
             ) { y, x -> x(y) }
         }
+        .combine(iconChoice) { request, choice ->
+            request.copy(customIcon = choice?.fallback, iconImage = choice?.image)
+        }
         .distinctUntilChanged()
         .onEach { request ->
             val uris = request.attachments
@@ -1313,21 +1367,53 @@ suspend fun RememberStateFlowScope.addCipherStateProducer(
         ownershipFlow
             .combine(mergeFlow) { a, b -> a to b },
         itfff,
-        outputFlow,
-    ) { q, s, (c, merge), x, request ->
+        combine(outputFlow, iconCatalog, accountTypeFlow) { request, catalog, type ->
+            Triple(request, catalog, type)
+        },
+    ) { q, s, (c, merge), x, (request, catalog, accountType) ->
         logRepository.post(
             "Foo3",
             "create state ${x.size} (+${items1.size}) items| ${x.joinToString { it.id }}",
         )
+        val selectedIcon = request.customIcon ?: initialIcon.fallback
+        val selectedImage = if (request.customIcon == null) initialIcon.image else request.iconImage
+        val images = (listOfNotNull(selectedImage?.takeIf { it.png != null }) + catalog).distinctBy { it.png }
         val state = AddState(
             title = title,
+            iconPicker = AddState.IconPicker(
+                selected = selectedIcon,
+                onOpen = {
+                    val picker = EntryIconPickerRoute(selectedIcon, selectedImage, images)
+                    val route = registerRouteResultReceiver(picker) { result ->
+                        when (result) {
+                            EntryIconResult.ChooseImage -> chooseImage()
+                            is EntryIconResult.Image -> selectImage(result.image)
+                            is EntryIconResult.Predefined -> selectIcon(result.icon)
+                        }
+                    }
+                    navigate(NavigationIntent.NavigateToRoute(route))
+                },
+                onSelect = selectIcon,
+                image = selectedImage,
+                images = images,
+                onSelectImage = selectImage,
+                onChooseImage = chooseImage,
+            ),
             favourite = s,
             ownership = c,
             merge = merge,
             actions = q,
             items = items1 + x,
             sideEffects = sideEffects,
-            onSave = {
+            onSave = save@{
+                if (iconBusy.value) return@save
+                if (accountType == AccountType.BITWARDEN &&
+                    selectedImage?.png != null &&
+                    request.fields.any { it.name == BitwardenIconImageCodec.NAME }
+                ) {
+                    showIconError(Res.string.entry_icon_conflict)
+                    return@save
+                }
                 val cipherIdToRequestMap = mapOf(
                     args.initialValue?.id?.takeIf { args.ownershipRo } to request,
                 )
@@ -1360,7 +1446,7 @@ suspend fun RememberStateFlowScope.addCipherStateProducer(
             },
         )
         Loadable.Ok(state)
-    }.combine(gpgKeyHolder.saveEnabled) { state, saveEnabled ->
+    }.combine(gpgKeyHolder.saveEnabled.combine(iconBusy) { enabled, busy -> enabled && !busy }) { state, saveEnabled ->
         state.map { value ->
             value.copy(
                 onSave = value.onSave.takeIf {
@@ -2824,6 +2910,7 @@ private suspend fun RememberStateFlowScope.produceLoginState(
     getTotpCode: GetTotpCode,
     getGravatarUrl: GetGravatarUrl,
     otpMigrationService: OtpMigrationService,
+    confirmationRouteFactory: ConfirmationRouteFactory,
 ): TmpLogin {
     val prefix = "login"
 
@@ -2995,11 +3082,12 @@ private suspend fun RememberStateFlowScope.produceLoginState(
                 value = value,
                 copyText = copyText,
                 onScanned = { uri ->
-                    val convertedUri = otpMigrationService.handler(uri)
-                        ?.convert(uri)
-                        ?.getOrNull()
-                        ?: uri
-                    handle.setText(convertedUri)
+                    onTotpScanned(
+                        uri = uri,
+                        otpMigrationService = otpMigrationService,
+                        confirmationRouteFactory = confirmationRouteFactory,
+                        onPicked = handle::setText,
+                    )
                 },
                 totpToken = totp,
             )

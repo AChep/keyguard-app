@@ -97,6 +97,10 @@ class GpgAgentProtocolTest {
             id = 6L,
             error = ErrorResponse("User denied", ErrorCode.USER_DENIED),
         ),
+        "error_approval_timeout" to IpcResponse(
+            id = 7L,
+            error = ErrorResponse("Timed out", ErrorCode.APPROVAL_TIMEOUT),
+        ),
     )
 
     private companion object {

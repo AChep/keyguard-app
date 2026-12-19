@@ -63,32 +63,6 @@ class StatusNotifierHostTest {
     }
 
     @Test
-    fun `only watcher owner change is a new watcher`() {
-        assertTrue(
-            isStatusNotifierWatcherOwnerChange(
-                interfaceName = "org.freedesktop.DBus",
-                member = "NameOwnerChanged",
-                arg0 = "org.kde.StatusNotifierWatcher",
-            ),
-        )
-        assertFalse(
-            isStatusNotifierWatcherOwnerChange(
-                interfaceName = "org.freedesktop.DBus",
-                member = "NameOwnerChanged",
-                arg0 = "org.freedesktop.Notifications",
-            ),
-        )
-        // A host that comes and goes keeps the watcher and its registered icons.
-        assertFalse(
-            isStatusNotifierWatcherOwnerChange(
-                interfaceName = "org.kde.StatusNotifierWatcher",
-                member = "StatusNotifierHostRegistered",
-                arg0 = null,
-            ),
-        )
-    }
-
-    @Test
     fun `accepts host registration signals`() {
         for (member in listOf("StatusNotifierHostRegistered", "StatusNotifierHostUnregistered")) {
             val result = isStatusNotifierHostChange(

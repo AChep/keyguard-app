@@ -26,6 +26,7 @@ const RUST: RustLicense[] = [
 beforeEach(() => {
   root = mkdtempSync(path.join(tmpdir(), "notices-"));
   write("licenses/material-icons/LICENSE", "Apache text\n");
+  write("licenses/feather/LICENSE", "Feather text\n");
   write(RUST_LICENSES_FILE, JSON.stringify(RUST));
 });
 
@@ -49,6 +50,8 @@ describe("thirdPartyNotices", () => {
       "Zeta license\n\nZeta notice",
       "Material Icons, Copyright Google LLC\nLicense: Apache-2.0",
       "Apache text",
+      "Feather Icons, Copyright Cole Bemis\nLicense: MIT",
+      "Feather text",
       "Rust crates: bytes 1.0.0, spin 0.9.0\nLicense: MIT License (MIT)",
       "MIT text",
     ]);

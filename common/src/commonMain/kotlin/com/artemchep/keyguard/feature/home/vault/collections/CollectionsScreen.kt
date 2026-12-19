@@ -208,7 +208,6 @@ private fun OrganizationsScreenCollectionItem(
             val pillColor = MaterialTheme.colorScheme
                 .surfaceColorAtElevationSemi(elevation = pillElevation)
             AhLayout(
-                modifier = modifier,
                 backgroundColor = pillColor,
             ) {
                 val text = animatedNumberText(item.ciphers)

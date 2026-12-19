@@ -83,6 +83,28 @@ abstract class SshImportContractTest internal constructor(
     }
 
     @Test
+    fun `ecdsa keys become SSH keys`() = runTest {
+        val fixtures = mapOf(
+            "openssh/id_ecdsa_p256" to "ssh-key-ecdsa-p256",
+            "openssh/id_ecdsa_p384" to "keyguard-ecdsa-p384",
+            "pem/pkcs8-ecdsa-none.pem" to "pem-pkcs8-ecdsa-p256",
+            "pem/sec1-ecdsa-p256-none.pem" to "keyguard-ecdsa-p256",
+            "ppk/v3-ecdsa-none.ppk" to "ppk-ecdsa-p256",
+        )
+        for ((path, goldenId) in fixtures) {
+            val key = SshExport(privateKey = sshCorpusText(path))
+            assertConverted(parse(key), key, goldenId)
+        }
+        if (source.carriesPassphrase) {
+            val key = SshExport(
+                privateKey = sshCorpusText("openssh/id_ecdsa_p521_short.aes256-ctr.enc"),
+                passphrase = "keyguard-test",
+            )
+            assertConverted(parse(key), key, "keyguard-ecdsa-p521-short")
+        }
+    }
+
+    @Test
     fun `a matching source public key is dropped`() = runTest {
         if (!source.carriesPublicKey) return@runTest
         val golden = sshCorpusGolden("ssh-key-ed25519")
@@ -140,10 +162,10 @@ abstract class SshImportContractTest internal constructor(
         val encrypted = sshCorpusText("openssh/id_ed25519.aes256-ctr.enc")
         val passphrases = if (source.carriesPassphrase) listOf(null, "incorrect", "hunter42 ") else listOf(null)
         val keys = passphrases.map { SshExport(privateKey = encrypted, passphrase = it) } + listOf(
-            "openssh/id_ecdsa_p256",
             "openssh/id_dsa_1024",
-            "pem/pkcs8-ecdsa-none.pem",
-            "ppk/v3-ecdsa-none.ppk",
+            "pem/pkcs8-dsa-none.pem",
+            // Explicit curve parameters that name no supported curve.
+            "pem/sec1-ecdsa-p256-explicit-tampered.pem",
         ).map { SshExport(privateKey = sshCorpusText(it)) } + listOf(
             "  -----BEGIN PRIVATE KEY-----\nmalformed\n-----END PRIVATE KEY-----",
             "not a key, \"quoted\"\nsecond line",

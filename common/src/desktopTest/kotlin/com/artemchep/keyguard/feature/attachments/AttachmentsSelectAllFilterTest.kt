@@ -27,6 +27,7 @@ import com.artemchep.keyguard.ui.FlatItemAction
 import com.artemchep.keyguard.ui.Selection
 import java.lang.reflect.InvocationHandler
 import java.lang.reflect.Proxy
+import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
@@ -71,12 +72,30 @@ class AttachmentsSelectAllFilterTest {
             attachment(id = "b1", cipherId = "cipher-b"),
         ),
     )
-    private val ciphers = listOf(cipherA, cipherB)
-    private val downloads = ciphers
-        .flatMap { cipher ->
-            cipher.attachments
-                .map { attachment -> download(cipher, attachment) }
+
+    @Test
+    fun `mixed filenames share pinyin sections before filtering to a short list`() = runTest {
+        val original = Locale.getDefault()
+        try {
+            Locale.setDefault(Locale.SIMPLIFIED_CHINESE)
+            val names = listOf("Apple", "Bank", "阿里", "北京")
+            val many = cipherB.copy(
+                attachments = List(24) { i ->
+                    attachment(id = "${names[i % names.size]}$i.pdf", cipherId = cipherB.id)
+                },
+            )
+            val screen = testScreenScope(backgroundScope)
+            val states = screen.attachmentsState(mutableListOf(), ciphers = listOf(cipherA, many))
+            val rows = states.value.items
+            assertEquals(listOf("A", "B"), rows.filterIsInstance<AttachmentsState.Item.Section>().map { it.name })
+            assertEquals(26, states.value.attachmentIds().size)
+            screen.filterByAccount(cipherA.accountId)
+            val filtered = states.first { it.attachmentIds().size == 2 }
+            assertEquals(2, filtered.items.size)
+        } finally {
+            Locale.setDefault(original)
         }
+    }
 
     @Test
     fun `select all picks only the visible attachments`() = runTest {
@@ -195,14 +214,6 @@ class AttachmentsSelectAllFilterTest {
     private fun List<ContextItem>.actionIds() = filterIsInstance<FlatItemAction>()
         .mapNotNull { it.id }
 
-    private fun AttachmentsState.attachmentItems() = items
-        .filterIsInstance<AttachmentsState.Item.Attachment>()
-        .map { it.item }
-
-    private fun AttachmentsState.attachmentIds() = attachmentItems()
-        .map { it.name }
-        .toSet()
-
     private fun Selection.action(id: String) = actions
         .filterIsInstance<FlatItemAction>()
         .first { it.id == id }
@@ -213,6 +224,7 @@ class AttachmentsSelectAllFilterTest {
         removed: MutableList<RemoveAttachmentRequest>,
         offlineAll: Flow<Boolean> = flowOf(false),
         offlineMaxSize: Flow<Long> = flowOf(AttachmentsOfflineMaxSize.DEFAULT),
+        ciphers: List<DSecret> = listOf(cipherA, cipherB),
     ) = scope.attachmentsScreenStateProducer(
         filterContext = testCipherFilterContext(),
         addCipherFilter = unused(),
@@ -227,7 +239,7 @@ class AttachmentsSelectAllFilterTest {
         getOrganizations = constant(flowOf(emptyList<Any>())),
         downloadRepository = proxy { method, _ ->
             check(method == "get") { "Unexpected DownloadRepository.$method" }
-            flowOf(downloads)
+            flowOf(ciphers.flatMap { cipher -> cipher.attachments.map { download(cipher, it) } })
         },
         downloadManager = proxy { method, _ ->
             check(method == "statusByTag") { "Unexpected DownloadManager.$method" }
@@ -270,6 +282,14 @@ class AttachmentsSelectAllFilterTest {
         persisted.getOrPut("ciphers.filters") { MutableStateFlow(filter) }.value = filter
     }
 }
+
+private fun AttachmentsState.attachmentItems() = items
+    .filterIsInstance<AttachmentsState.Item.Attachment>()
+    .map { it.item }
+
+private fun AttachmentsState.attachmentIds() = attachmentItems()
+    .map { it.name }
+    .toSet()
 
 private val noopIo: IO<Unit> = {}
 

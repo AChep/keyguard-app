@@ -1,7 +1,6 @@
 package com.artemchep.keyguard.feature.auth.keepass
 
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
@@ -18,13 +17,11 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Login
 import androidx.compose.material.icons.outlined.AddToDrive
-import androidx.compose.material.icons.outlined.Clear
 import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.FileOpen
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Inventory2
-import androidx.compose.material.icons.outlined.Key
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -70,7 +67,6 @@ import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.ui.CollectedEffect
 import com.artemchep.keyguard.ui.DefaultFab
-import com.artemchep.keyguard.ui.ExpandedIfNotEmpty
 import com.artemchep.keyguard.ui.FabState
 import com.artemchep.keyguard.ui.FlatSimpleNote
 import com.artemchep.keyguard.ui.KeyguardLoadingIndicator
@@ -469,106 +465,9 @@ fun LoginContent(
                 onGo = keyboardOnGo,
             ),
         )
-        ExpandedIfNotEmpty(keyFileState.file) { file ->
-            FlatSurfaceExpressive(
-                modifier = Modifier
-                    .padding(
-                        top = 2.dp,
-                    ),
-                shapeState = ShapeState.END,
-            ) {
-                Row(
-                    modifier = Modifier
-                        .padding(
-                            horizontal = Dimens.contentPadding,
-                            vertical = 10.dp,
-                        ),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        modifier = Modifier
-                            .weight(1f),
-                        text = file.name.orEmpty(),
-                        fontFamily = FontFamily.Monospace,
-                    )
-                    Spacer(
-                        modifier = Modifier
-                            .width(8.dp),
-                    )
-                    val size = remember(file.size) {
-                        file.size
-                            ?.let(::humanReadableByteCountSI)
-                    }
-                    Text(
-                        text = size.orEmpty(),
-                        fontFamily = FontFamily.Monospace,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = LocalContentColor.current
-                            .combineAlpha(MediumEmphasisAlpha),
-                    )
-                }
-            }
-        }
-
-        FlowRow(
-            modifier = Modifier
-                .padding(top = 8.dp)
-                .padding(horizontal = Dimens.buttonHorizontalPadding),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Button(
-                shapes = ButtonDefaults.shapes(),
-                colors = ButtonDefaults.outlinedButtonColors(),
-                border = ButtonDefaults.outlinedButtonBorder(),
-                onClick = keyFileState.onClick,
-            ) {
-                IconBox(
-                    main = Icons.Outlined.Key,
-                    secondary = Icons.Outlined.FileOpen,
-                )
-                Spacer(
-                    modifier = Modifier
-                        .width(Dimens.buttonIconPadding),
-                )
-
-                val text = if (keyFileState.file != null) {
-                    stringResource(Res.string.replace_key_file)
-                } else {
-                    stringResource(Res.string.select_key_file)
-                }
-                Text(
-                    modifier = Modifier
-                        .animateContentSize(),
-                    text = text,
-                )
-            }
-            if (keyFileState.file != null) {
-                val updatedOnClear by rememberUpdatedState(keyFileState.onClear)
-                Button(
-                    shapes = ButtonDefaults.shapes(),
-                    colors = ButtonDefaults.outlinedButtonColors(),
-                    border = ButtonDefaults.outlinedButtonBorder(),
-                    onClick = {
-                        updatedOnClear?.invoke()
-                    },
-                ) {
-                    IconBox(
-                        main = Icons.Outlined.Clear,
-                    )
-                    Spacer(
-                        modifier = Modifier
-                            .width(Dimens.buttonIconPadding),
-                    )
-
-                    Text(
-                        modifier = Modifier
-                            .animateContentSize(),
-                        text = stringResource(Res.string.clear_file),
-                    )
-                }
-            }
-        }
+        KeePassKeyFileContent(
+            state = keyFileState,
+        )
 
         Spacer(
             modifier = Modifier

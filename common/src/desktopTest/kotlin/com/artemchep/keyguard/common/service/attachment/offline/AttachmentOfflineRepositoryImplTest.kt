@@ -42,6 +42,20 @@ class AttachmentOfflineRepositoryImplTest {
         assertMigratesToSchema(table = "attachmentOffline", version = 34, ::createVersion34)
 
     @Test
+    fun `stored size counts only downloaded copies of this account`() = runTest {
+        val saved = pin()
+        repository.insertIfAbsent(saved).bind()
+        repository.insertIfAbsent(pin(attachmentId = "waiting")).bind()
+        repository.updateCopy(saved.tag, saved.pinId, copy("file")).bind()
+
+        val queries = database.attachmentOfflineQueries
+        val usage = queries.getStoredSize(saved.accountId).executeAsOne()
+        assertEquals(1L, usage.files)
+        assertEquals(42L, usage.bytes?.toLong())
+        assertEquals(0L, queries.getStoredSize("other").executeAsOne().files)
+    }
+
+    @Test
     fun `pinning twice keeps the first pin and its id`() = runTest {
         val first = pin()
 

@@ -26,15 +26,46 @@ import javax.crypto.spec.SecretKeySpec
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** Independent JCA browser talks to the real Kotlin/Rust phone transport, without BLE or a relay. */
 class HybridTransportInteropTest {
     @Test
+    fun unknownRelayClearsQrWithoutConnectingOrAdvertising() =
+        runTest {
+            checkUnsupportedRelay(HybridRelay.GOOGLE, 0)
+            checkUnsupportedRelay(HybridRelay.APPLE, 1)
+        }
+
+    private suspend fun checkUnsupportedRelay(
+        relay: HybridRelay,
+        domainCount: Int,
+    ) {
+        val qr = HybridQr.parse(hybridQrText(2 to domainCount))
+        val success =
+            HybridTransport(aaguid = ByteArray(16), relay = relay).run(
+                qr = qr,
+                connector = { _, _, _ -> error("Unexpected connection") },
+                advertiser =
+                    object : HybridAdvertiser {
+                        override suspend fun start(payload: ByteArray) = error("Unexpected advertisement")
+
+                        override fun stop() = Unit
+                    },
+                onWaiting = { error("Unexpected wait") },
+                authenticator = TestAuthenticator { error("Unexpected request") },
+            )
+        assertFalse(success)
+        assertTrue(qr.secret.all { it == 0.toByte() })
+        assertTrue(qr.peerIdentity.all { it == 0.toByte() })
+    }
+
+    @Test
     fun cancellationStopsAdvertisingAndClearsQrSecret() =
         runTest {
             val advertised = CompletableDeferred<Unit>()
-            val qr = HybridQr.parse(QR)
+            val qr = HybridQr.parse(HYBRID_QR_VECTOR)
             var stopped = false
             val job =
                 launch {
@@ -64,63 +95,74 @@ class HybridTransportInteropTest {
     @Test
     fun browserCompletesQrHandshakeProbesAndAssertion() =
         runTest {
-            val advertisement = CompletableDeferred<ByteArray>()
-            var stopped = false
-            var assertions = 0
-            var guards = 0
-            val advertiser =
-                object : HybridAdvertiser {
-                    override suspend fun start(payload: ByteArray) {
-                        advertisement.complete(payload)
-                    }
+            checkExchange(HybridRelay.GOOGLE, byteArrayOf(0, 0))
+            checkExchange(HybridRelay.APPLE, byteArrayOf(1, 0))
+            checkExchange(HybridRelay(273), byteArrayOf(0x11, 0x01))
+            checkExchange(HybridRelay(511), byteArrayOf(0xff.toByte(), 1))
+        }
 
-                    override fun stop() {
-                        stopped = true
-                    }
+    private suspend fun checkExchange(
+        expectedRelay: HybridRelay,
+        expectedDomain: ByteArray,
+    ) {
+        val advertisement = CompletableDeferred<ByteArray>()
+        var stopped = false
+        var assertions = 0
+        var guards = 0
+        val advertiser =
+            object : HybridAdvertiser {
+                override suspend fun start(payload: ByteArray) {
+                    advertisement.complete(payload)
                 }
-            val qr = HybridQr.parse(QR)
-            val tunnel = TestTunnel()
-            val updateSent = CompletableDeferred<Unit>()
-            val success =
-                HybridTransport(aaguid = ByteArray(16)).run(
-                    qr = qr,
-                    connector = { relay, id, block ->
-                        assertEquals(HybridRelay.GOOGLE, relay)
-                        coroutineScope {
-                            val browser = async { browser(id, tunnel, advertisement.await(), updateSent) }
-                            block(tunnel)
-                            browser.await()
-                        }
-                    },
-                    advertiser = advertiser,
-                    onWaiting = {},
-                    authenticator =
-                        TestAuthenticator { request ->
-                            // An update while the user is choosing must not cancel the request.
-                            updateSent.await()
-                            assertions++
-                            assertEquals("example.com", request.options.rpId)
-                            assertContentEquals(ByteArray(32) { 7 }, request.options.clientDataHash)
-                            HybridResult.Success(
-                                WebAuthnAssertionResult(
+
+                override fun stop() {
+                    stopped = true
+                }
+            }
+        val qr = HybridQr.parse(HYBRID_QR_VECTOR)
+        val tunnel = TestTunnel()
+        val updateSent = CompletableDeferred<Unit>()
+        val success =
+            HybridTransport(aaguid = ByteArray(16), relay = expectedRelay).run(
+                qr = qr,
+                connector = { relay, id, block ->
+                    assertEquals(expectedRelay, relay)
+                    coroutineScope {
+                        val browser = async { browser(id, tunnel, advertisement.await(), updateSent, expectedDomain) }
+                        block(tunnel)
+                        browser.await()
+                    }
+                },
+                advertiser = advertiser,
+                onWaiting = {},
+                authenticator =
+                    TestAuthenticator { request ->
+                        // An update while the user is choosing must not cancel the request.
+                        updateSent.await()
+                        assertions++
+                        assertEquals("example.com", request.options.rpId)
+                        assertContentEquals(ByteArray(32) { 7 }, request.options.clientDataHash)
+                        HybridResult.Success(
+                            WebAuthnAssertionResult(
                                 byteArrayOf(1), byteArrayOf(2), byteArrayOf(0x30, 0), byteArrayOf(3),
                             ),
-                            )
-                        },
-                    guard = { guards++ },
-                )
-            assertTrue(success)
-            assertTrue(stopped)
-            assertEquals(1, assertions)
-            assertEquals(4, guards)
-            assertTrue(qr.secret.all { it == 0.toByte() })
-        }
+                        )
+                    },
+                guard = { guards++ },
+            )
+        assertTrue(success)
+        assertTrue(stopped)
+        assertEquals(1, assertions)
+        assertEquals(4, guards)
+        assertTrue(qr.secret.all { it == 0.toByte() })
+    }
 
     private suspend fun browser(
         id: String,
         tunnel: TestTunnel,
         advert: ByteArray,
         updateSent: CompletableDeferred<Unit>,
+        expectedDomain: ByteArray,
     ) {
         val secret = ByteArray(16) { it.toByte() }
         val expectedId = hkdf(secret, byteArrayOf(), byteArrayOf(2, 0, 0, 0), 16)
@@ -131,7 +173,7 @@ class HybridTransportInteropTest {
         cipher.init(Cipher.DECRYPT_MODE, SecretKeySpec(eidKeys.copyOf(32), "AES"))
         val eid = cipher.doFinal(advert.copyOf(16))
         assertContentEquals(tunnel.routingId, eid.copyOfRange(11, 14))
-        assertContentEquals(byteArrayOf(0, 0), eid.copyOfRange(14, 16))
+        assertContentEquals(expectedDomain, eid.copyOfRange(14, 16))
         val psk = hkdf(secret, eid, byteArrayOf(3, 0, 0, 0), 32)
         val noise = BrowserNoise(psk)
         tunnel.toPhone.send(noise.hello())
@@ -246,10 +288,6 @@ class HybridTransportInteropTest {
     }
 
     private companion object {
-        const val QR =
-            "FIDO:/6767604935059062948727942671537211028307910354016841417559286341" +
-                "33814168227179318566500564050807297738025421010491811870057950297627316200281471117231106"
-
         fun hex(value: String) = value.hexToByteArray()
 
         fun hmac(

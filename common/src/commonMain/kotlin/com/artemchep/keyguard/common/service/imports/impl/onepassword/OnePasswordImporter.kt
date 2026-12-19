@@ -9,6 +9,7 @@ import com.artemchep.keyguard.common.service.imports.ImportInput
 import com.artemchep.keyguard.common.service.imports.ImportResult
 import com.artemchep.keyguard.common.service.imports.impl.IMPORT_EXTENSION_CSV
 import com.artemchep.keyguard.common.service.imports.impl.ImportAttachmentExtractor
+import com.artemchep.keyguard.common.service.imports.impl.ImportKeys
 import com.artemchep.keyguard.common.service.imports.impl.Importer
 import com.artemchep.keyguard.common.service.imports.impl.isZipArchive
 import kotlin.time.Instant
@@ -37,7 +38,7 @@ internal class OnePasswordImporter(
         format = format,
     )
 
-    override fun parse(
+    override suspend fun parse(
         input: ImportInput,
         password: Password?,
         now: Instant,
@@ -51,7 +52,8 @@ internal class OnePasswordImporter(
     override suspend fun <T> extract(
         input: ImportInput,
         password: Password?,
+        keys: ImportKeys,
         refs: Set<String>,
         sink: ImportAttachmentSink<T>,
-    ): Map<String, T> = pux.extract(input, password, refs, sink)
+    ): Map<String, T> = pux.extract(input, password, keys, refs, sink)
 }

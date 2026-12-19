@@ -225,6 +225,34 @@ private const val EMAIL_SUBDOMAIN_ADDRESSING_LENGTH_MIN = 3
 private const val EMAIL_SUBDOMAIN_ADDRESSING_LENGTH_MAX = 10
 
 private const val KEY_PAIR_RSA_LENGTH_DEFAULT = "4096"
+
+// The generator offers ECDSA once and picks its curve separately, as it
+// picks the length of an RSA key. Each curve is still a key type of its own.
+private const val KEY_PAIR_TYPE_ECDSA = "ecdsa"
+private val KEY_PAIR_ECDSA_CURVE_DEFAULT = KeyPairGenerator.EcdsaCurve.default.key
+
+private class KeyPairTypeOption(
+    val key: String,
+    val title: String,
+    val text: TextHolder,
+)
+
+// ECDSA is the default key type, so it comes first.
+private val keyPairTypeOptions = listOf(
+    KeyPairTypeOption(
+        key = KEY_PAIR_TYPE_ECDSA,
+        title = "ECDSA",
+        text = TextHolder.Res(Res.string.generator_key_ecdsa_text),
+    ),
+) + KeyPair.Type.entries
+    .filter { type -> KeyPairGenerator.EcdsaCurve.of(type) == null }
+    .map { type ->
+        KeyPairTypeOption(
+            key = type.key,
+            title = type.title,
+            text = type.shortDescription,
+        )
+    }
 private val GPG_KEY_RSA_LENGTH_DEFAULT = GpgKeyConfig.RsaLength.default.size.toString()
 private val GPG_KEY_EXPIRY_DEFAULT = GpgKeyExpiryPreset.default.key
 
@@ -795,6 +823,10 @@ suspend fun RememberStateFlowScope.generatorStateProducer(
         key = "$PREFIX_KEY_PAIR.rsa.length",
         storage = storage,
     ) { KEY_PAIR_RSA_LENGTH_DEFAULT }
+    val keyPairEcdsaCurveSink = mutablePersistedFlow(
+        key = "$PREFIX_KEY_PAIR.ecdsa.curve",
+        storage = storage,
+    ) { KEY_PAIR_ECDSA_CURVE_DEFAULT }
     // gpg key
     val gpgKeyTypeSink = mutablePersistedFlow(
         key = "$PREFIX_GPG_KEY.type",
@@ -895,27 +927,61 @@ suspend fun RememberStateFlowScope.generatorStateProducer(
     }
 
     suspend fun keyPairTypeFilterItem(
-        keyType: String?,
+        config: KeyPairConfig,
+        onSelect: (String) -> Unit,
+    ): GeneratorState.Filter.Item.Enum.Model {
+        val keyType = when (config) {
+            is KeyPairConfig.Ecdsa -> KEY_PAIR_TYPE_ECDSA
+            is KeyPairConfig.Rsa,
+            is KeyPairConfig.Ed25519,
+            is KeyPairConfig.Mldsa44Ed25519,
+                -> config.type.key
+        }
+        val dropdown = buildContextItems {
+            section {
+                keyPairTypeOptions.forEach { option ->
+                    val selected = keyType == option.key
+                    val title = TextHolder.Value(option.title)
+                    this += FlatItemAction(
+                        id = "generator.keyPairType.${option.key}",
+                        title = title,
+                        text = option.text,
+                        selected = selected,
+                        onClick = onSelect
+                            .partially1(option.key),
+                    )
+                }
+            }
+        }
+        val value = keyPairTypeOptions
+            .first { option -> option.key == keyType }
+            .title
+        return GeneratorState.Filter.Item.Enum.Model(
+            value = value,
+            dropdown = dropdown,
+        )
+    }
+
+    fun keyPairEcdsaCurveFilterItem(
+        curve: KeyPairGenerator.EcdsaCurve,
         onSelect: (String) -> Unit,
     ): GeneratorState.Filter.Item.Enum.Model {
         val dropdown = buildContextItems {
             section {
-                KeyPair.Type.entries.forEach { type ->
-                    val selected = keyType == type.key
-                    val title = TextHolder.Value(type.title)
+                KeyPairGenerator.EcdsaCurve.entries.forEach { entry ->
+                    val selected = entry == curve
                     this += FlatItemAction(
-                        id = "generator.keyPairType.${type.key}",
-                        title = title,
-                        text = type.shortDescription,
+                        id = "generator.keyPairEcdsaCurve.${entry.key}",
+                        title = TextHolder.Value(entry.title),
                         selected = selected,
                         onClick = onSelect
-                            .partially1(type.key),
+                            .partially1(entry.key),
                     )
                 }
             }
         }
         return GeneratorState.Filter.Item.Enum.Model(
-            value = KeyPair.Type.getOrDefault(keyType).title,
+            value = curve.title,
             dropdown = dropdown,
         )
     }
@@ -1522,6 +1588,24 @@ suspend fun RememberStateFlowScope.generatorStateProducer(
             navigate(intent)
         },
     )
+    val keyPairMldsa44Ed25519FilterTip = GeneratorState.Filter.Tip(
+        text = translate(Res.string.generator_key_mldsa44_ed25519_note),
+        onHide = ::hideTip,
+        onLearnMore = {
+            val url = "https://datatracker.ietf.org/doc/draft-ietf-sshm-composite-sigs/"
+            val intent = NavigationIntent.NavigateToBrowser(url)
+            navigate(intent)
+        },
+    )
+    val keyPairEcdsaFilterTip = GeneratorState.Filter.Tip(
+        text = translate(Res.string.generator_key_ecdsa_note),
+        onHide = ::hideTip,
+        onLearnMore = {
+            val url = "https://en.wikipedia.org/wiki/Elliptic_Curve_Digital_Signature_Algorithm"
+            val intent = NavigationIntent.NavigateToBrowser(url)
+            navigate(intent)
+        },
+    )
 
     suspend fun createFilter(
         config: PasswordGeneratorConfigBuilder2.KeyPair,
@@ -1529,6 +1613,8 @@ suspend fun RememberStateFlowScope.generatorStateProducer(
         val tip = when (config.config) {
             is KeyPairConfig.Rsa -> keyPairRsaFilterTip
             is KeyPairConfig.Ed25519 -> keyPairEd25519FilterTip
+            is KeyPairConfig.Mldsa44Ed25519 -> keyPairMldsa44Ed25519FilterTip
+            is KeyPairConfig.Ecdsa -> keyPairEcdsaFilterTip
         }
 
         val items = mutableListOf<GeneratorState.Filter.Item>(
@@ -1537,7 +1623,7 @@ suspend fun RememberStateFlowScope.generatorStateProducer(
                 icon = Icons.Outlined.Key,
                 title = translate(Res.string.key_type),
                 model = keyPairTypeFilterItem(
-                    keyType = config.config.type.key,
+                    config = config.config,
                     onSelect = keyPairTypeSink::value::set,
                 ),
             ),
@@ -1554,7 +1640,20 @@ suspend fun RememberStateFlowScope.generatorStateProducer(
                 )
             }
 
-            is KeyPairConfig.Ed25519 -> {
+            is KeyPairConfig.Ecdsa -> {
+                items += GeneratorState.Filter.Item.Enum(
+                    key = "$PREFIX_KEY_PAIR.ecdsa.curve",
+                    title = translate(Res.string.generator_key_curve_title),
+                    model = keyPairEcdsaCurveFilterItem(
+                        curve = cfg.curve,
+                        onSelect = keyPairEcdsaCurveSink::value::set,
+                    ),
+                )
+            }
+
+            is KeyPairConfig.Ed25519,
+            is KeyPairConfig.Mldsa44Ed25519,
+                -> {
                 // Do nothing
             }
         }
@@ -1567,6 +1666,14 @@ suspend fun RememberStateFlowScope.generatorStateProducer(
 
     val gpgKeyModernFilterTip = GeneratorState.Filter.Tip(
         text = translate(Res.string.generator_gpg_key_modern_note),
+        onHide = ::hideTip,
+    )
+    val gpgKeyMlDsa65MlKem768FilterTip = GeneratorState.Filter.Tip(
+        text = translate(
+            Res.string.generator_gpg_key_rfc9980_note,
+            "ML-DSA-65+Ed25519",
+            "ML-KEM-768+X25519",
+        ),
         onHide = ::hideTip,
     )
     val gpgKeyRsaFilterTip = GeneratorState.Filter.Tip(
@@ -1585,6 +1692,7 @@ suspend fun RememberStateFlowScope.generatorStateProducer(
         val tip = when (config.config) {
             is GpgKeyConfig.Modern -> gpgKeyModernFilterTip
             is GpgKeyConfig.Rsa -> gpgKeyRsaFilterTip
+            is GpgKeyConfig.MlDsa65MlKem768 -> gpgKeyMlDsa65MlKem768FilterTip
         }
 
         val items = mutableListOf<GeneratorState.Filter.Item>(
@@ -1597,12 +1705,17 @@ suspend fun RememberStateFlowScope.generatorStateProducer(
                     onSelect = gpgKeyTypeSink::value::set,
                 ),
             ),
-            GeneratorState.Filter.Item.Enum(
+        )
+        // The generated ML-DSA certificate must be v6 (RFC 9980 section 3.5).
+        if (config.config !is GpgKeyConfig.MlDsa65MlKem768) {
+            items += GeneratorState.Filter.Item.Enum(
                 key = "$PREFIX_GPG_KEY.version",
                 icon = Icons.Outlined.KeyguardGpgKey,
                 title = translate(Res.string.gpg_key_version_title),
                 model = gpgKeyVersionFilterItem(config.config.version),
-            ),
+            )
+        }
+        items += listOf(
             GeneratorState.Filter.Item.Enum(
                 key = "$PREFIX_GPG_KEY.expiry",
                 icon = Icons.Outlined.CalendarMonth,
@@ -1631,7 +1744,9 @@ suspend fun RememberStateFlowScope.generatorStateProducer(
             ),
         )
         when (val cfg = config.config) {
-            is GpgKeyConfig.Modern -> {
+            is GpgKeyConfig.Modern,
+            is GpgKeyConfig.MlDsa65MlKem768,
+                -> {
                 // Do nothing
             }
 
@@ -1887,7 +2002,13 @@ suspend fun RememberStateFlowScope.generatorStateProducer(
 
                 is GeneratorType2.SshKey -> keyPairTypeSink
                     .flatMapLatest { keyPairType ->
-                        val config = when (KeyPair.Type.getOrDefault(keyPairType)) {
+                        // `null` is ECDSA, whose curve has a setting of its own.
+                        val type = if (keyPairType != KEY_PAIR_TYPE_ECDSA) {
+                            KeyPair.Type.getOrDefault(keyPairType)
+                        } else {
+                            null
+                        }
+                        val config = when (type) {
                             KeyPair.Type.RSA -> return@flatMapLatest keyPairRsaLengthSink
                                 .map { rawLength ->
                                     val length = KeyPairGenerator.RsaLength.getOrDefault(rawLength)
@@ -1897,7 +2018,21 @@ suspend fun RememberStateFlowScope.generatorStateProducer(
                                     )
                                 }
 
+                            null,
+                            KeyPair.Type.ECDSA_P256,
+                            KeyPair.Type.ECDSA_P384,
+                            KeyPair.Type.ECDSA_P521,
+                                -> return@flatMapLatest keyPairEcdsaCurveSink
+                                .map { rawCurve ->
+                                    val curve = KeyPairGenerator.EcdsaCurve.getOrDefault(rawCurve)
+                                    val config = KeyPairConfig.Ecdsa(curve)
+                                    PasswordGeneratorConfigBuilder2.KeyPair(
+                                        config = config,
+                                    )
+                                }
+
                             KeyPair.Type.ED25519 -> KeyPairConfig.Ed25519
+                            KeyPair.Type.MLDSA44_ED25519 -> KeyPairConfig.Mldsa44Ed25519
                         }
                         val model = PasswordGeneratorConfigBuilder2.KeyPair(
                             config = config,
@@ -1910,8 +2045,10 @@ suspend fun RememberStateFlowScope.generatorStateProducer(
                         type to GpgKeyVersion.getOrDefault(version)
                     }
                     .flatMapLatest { (gpgKeyType, version) ->
-                        when (GpgKeyConfig.Type.getOrDefault(gpgKeyType)) {
-                            GpgKeyConfig.Type.MODERN -> combine(
+                        when (val type = GpgKeyConfig.Type.getOrDefault(gpgKeyType)) {
+                            GpgKeyConfig.Type.MODERN,
+                            GpgKeyConfig.Type.ML_DSA_65_ML_KEM_768,
+                            -> combine(
                                 gpgKeyNameHandle.sink,
                                 gpgKeyEmailHandle.sink,
                                 gpgKeyExpiryOptionSink,
@@ -1921,15 +2058,24 @@ suspend fun RememberStateFlowScope.generatorStateProducer(
                                     name = name.text,
                                     email = email.text,
                                 )
-                                PasswordGeneratorConfigBuilder2.GpgKey(
-                                    config = GpgKeyConfig.Modern(
+                                val expiry = gpgKeyExpiry(
+                                    rawOption = rawExpiryOption,
+                                    rawCustomDate = rawCustomExpiryDate,
+                                )
+                                val config = if (type == GpgKeyConfig.Type.ML_DSA_65_ML_KEM_768) {
+                                    GpgKeyConfig.MlDsa65MlKem768(
+                                        userId = userId,
+                                        expiry = expiry,
+                                    )
+                                } else {
+                                    GpgKeyConfig.Modern(
                                         userId = userId,
                                         version = version,
-                                        expiry = gpgKeyExpiry(
-                                            rawOption = rawExpiryOption,
-                                            rawCustomDate = rawCustomExpiryDate,
-                                        ),
-                                    ),
+                                        expiry = expiry,
+                                    )
+                                }
+                                PasswordGeneratorConfigBuilder2.GpgKey(
+                                    config = config,
                                     name = name.text,
                                     email = email.text,
                                 )

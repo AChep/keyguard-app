@@ -1,4 +1,5 @@
-use crate::{Failure, Operation, Status};
+use crate::{Failure, Operation, Status, registered_status};
+use std::path::Path;
 
 pub(crate) trait StartupTask {
     fn status(&self) -> Result<Status, Failure>;
@@ -54,6 +55,28 @@ pub(crate) fn shortcut_approval(value: Option<&[u8]>) -> Status {
     }
 }
 
+pub(crate) fn shortcut_status(stored: &str, launcher: &str, same_arguments: bool) -> Status {
+    let status = registered_status(
+        Path::new(stored),
+        stored.eq_ignore_ascii_case(launcher),
+        same_arguments,
+    );
+    if status != Status::Enabled || same_arguments {
+        return status;
+    }
+    // The shell can expand a short directory name (e.g. RUNNER~1) when saving
+    // the link. Resolve both spellings before treating it as another install.
+    match (
+        std::fs::canonicalize(stored),
+        std::fs::canonicalize(launcher),
+    ) {
+        (Ok(a), Ok(b)) if a == b => Status::Stale,
+        (Ok(_), Ok(_)) => Status::Enabled,
+        (Ok(_), Err(e)) if e.kind() == std::io::ErrorKind::NotFound => Status::Enabled,
+        _ => Status::Unknown,
+    }
+}
+
 /// Values from the WinRT Windows.ApplicationModel.StartupTaskState contract.
 pub(crate) fn state(value: i32) -> Status {
     match value {
@@ -81,6 +104,24 @@ mod adapter_tests;
 mod tests {
     use super::*;
     use Operation::{Disable, Enable, Status as Query};
+
+    #[test]
+    fn changed_arguments_are_stale_for_an_alias_but_not_another_install() {
+        let root = tempfile::tempdir().unwrap();
+        let other = root.path().join("other");
+        std::fs::create_dir(&other).unwrap();
+        let launcher = root.path().join("应用 with spaces.exe");
+        let alias = other.join("..").join("应用 with spaces.exe");
+        let different = other.join("应用 with spaces.exe");
+        std::fs::write(&launcher, "fixture").unwrap();
+        std::fs::write(&different, "fixture").unwrap();
+
+        let query = |path: &Path| {
+            shortcut_status(path.to_str().unwrap(), launcher.to_str().unwrap(), false)
+        };
+        assert_eq!(query(&alias), Status::Stale);
+        assert_eq!(query(&different), Status::Enabled);
+    }
 
     #[test]
     fn gates_startup_parameters_on_the_real_windows_build() {

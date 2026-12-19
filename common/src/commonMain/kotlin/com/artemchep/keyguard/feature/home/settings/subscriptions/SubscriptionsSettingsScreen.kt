@@ -2,6 +2,7 @@ package com.artemchep.keyguard.feature.home.settings.subscriptions
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import com.artemchep.keyguard.common.service.flavor.FlavorConfig
 import com.artemchep.keyguard.feature.home.settings.Setting
 import com.artemchep.keyguard.feature.home.settings.SettingPaneContent
 import com.artemchep.keyguard.feature.home.settings.SettingPaneItem
@@ -13,6 +14,7 @@ import com.artemchep.keyguard.res.*
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 
 @Composable
 fun SubscriptionsSettingsScreen() {
@@ -26,7 +28,8 @@ fun SubscriptionsSettingsScreen() {
 @Composable
 fun rememberSettingsSubscriptionsItems(
 ): ImmutableList<SettingPaneItem> {
-    return remember {
+    val config = koinInject<FlavorConfig>()
+    return remember(config) {
         val subscriptions = SettingPaneItem.Item(Setting.SUBSCRIPTIONS)
         val other = SettingPaneItem.Group(
             key = "other",
@@ -47,7 +50,7 @@ fun rememberSettingsSubscriptionsItems(
         )
         // Without a store, buying and linking a license
         // are the main actions of the screen.
-        if (CurrentPlatform.hasWebPurchase()) {
+        if (CurrentPlatform.hasWebPurchase(config)) {
             return@remember persistentListOf(subscriptions, sharing, other)
         }
         persistentListOf(subscriptions, other, sharing)

@@ -5,6 +5,7 @@ import com.artemchep.keyguard.common.io.ioEffect
 import com.artemchep.keyguard.common.model.GeneratorContext
 import com.artemchep.keyguard.common.service.relays.api.EmailRelay
 import com.artemchep.keyguard.common.service.relays.api.EmailRelaySchema
+import com.artemchep.keyguard.common.service.relays.api.requireRelaySuccess
 import com.artemchep.keyguard.feature.confirmation.ConfirmationRoute
 import com.artemchep.keyguard.feature.localization.TextHolder
 import com.artemchep.keyguard.provider.bitwarden.api.builder.ensureSuffix
@@ -15,8 +16,6 @@ import io.ktor.client.call.body
 import io.ktor.client.request.header
 import io.ktor.client.request.parameter
 import io.ktor.client.request.post
-import io.ktor.http.HttpStatusCode
-import io.ktor.http.isSuccess
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.serialization.json.JsonObject
@@ -101,16 +100,7 @@ class SimpleLoginEmailRelay(
                     parameter("mode", mode)
                 }
             }
-        require(response.status.isSuccess()) {
-            // Example of an error:
-            // {"error":"Wrong api key"}
-            val message = runCatching {
-                val result = response
-                    .body<JsonObject>()
-                result["error"]?.jsonPrimitive?.content
-            }.getOrNull()
-            message ?: HttpStatusCode.fromValue(response.status.value).description
-        }
+        response.requireRelaySuccess("error")
         val result = response
             .body<JsonObject>()
         val alias = result["alias"]?.jsonPrimitive?.content

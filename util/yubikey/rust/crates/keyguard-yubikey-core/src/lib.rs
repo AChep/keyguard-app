@@ -7,7 +7,7 @@ mod transport;
 use keyguard_ffi::{OperationLimits, OperationRegistry, OperationStatus, respond};
 use zeroize::Zeroizing;
 
-pub const ABI_VERSION: u32 = 1;
+pub const ABI_VERSION: u32 = 2;
 pub const HEADER_LENGTH: usize = 4;
 // HMAC_LT64 reserves the final byte of the 64-byte payload for padding.
 const MAX_CHALLENGE_LENGTH: usize = 63;
@@ -33,6 +33,8 @@ pub enum Error {
     Protocol = 11,
     Busy = 12,
     Internal = 13,
+    PermissionDenied = 14,
+    OpenFailed = 15,
 }
 
 impl OperationStatus for Error {
@@ -93,7 +95,9 @@ fn run(id: u64, bytes: &[u8]) -> Result<Vec<u8>, Error> {
 
 enum Operation {
     Inspect,
-    ChallengeResponse,
+    ChallengeResponse {
+        require_touch_wait: bool,
+    },
     Provision {
         secret: Zeroizing<Vec<u8>>,
         overwrite: bool,
@@ -121,7 +125,9 @@ impl Request {
             .ok_or(Error::InvalidArgument)?;
         let operation = match (tag, flags, length, secret.len()) {
             (1, 0, 0, 0) => Operation::Inspect,
-            (2, 0, 1.., 0) => Operation::ChallengeResponse,
+            (2, 0 | 2, 1.., 0) => Operation::ChallengeResponse {
+                require_touch_wait: flags == 2,
+            },
             (3, 0..=3, 1.., SECRET_LENGTH) => Operation::Provision {
                 secret: Zeroizing::new(secret.to_vec()),
                 overwrite: flags & 1 != 0,
@@ -169,6 +175,8 @@ mod tests {
             vec![1, 0, 0, 0],
             vec![1, 3, 0, 0],
             vec![2, 2, 0, 65],
+            vec![2, 2, 1, 1, 1],
+            vec![2, 2, 3, 1, 1],
             vec![3, 2, 0, 0],
             vec![1, 2, 1, 0],
             vec![4, 2, 0, 0],

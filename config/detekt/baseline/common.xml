@@ -35,6 +35,7 @@
     <ID>ComplexCondition:Suggestions.kt:ignoreCommonWords &amp;&amp; (queryComp.length &lt;= ignoreLength || queryComp in ignoreWords) || queryComp.length &lt;= 1</ID>
     <ID>ComplexCondition:VaultListScreen.kt:llll.isNotEmpty() &amp;&amp; fab &amp;&amp; arg2 is AppMode.Main &amp;&amp; state.query.text == ""</ID>
     <ID>ComplexCondition:VaultListStateProducer.kt:keepOtp &amp;&amp; keepPasskey &amp;&amp; keepPassword &amp;&amp; keepAttachment</ID>
+    <ID>CompositionLocalNaming:Expressive.kt:val GlobalExpressive = staticCompositionLocalOf { true }</ID>
     <ID>CyclomaticComplexMethod:AccountListViewModel.kt:suspend fun RememberStateFlowScope.accountListScreenStateProducer: Flow&lt;AccountListStateWrapper&gt;</ID>
     <ID>CyclomaticComplexMethod:AccountViewStateProducer.kt:@OptIn(ExperimentalMaterial3Api::class) private fun buildItemsFlow: Flow&lt;VaultViewItem&gt;</ID>
     <ID>CyclomaticComplexMethod:AccountViewStateProducer.kt:suspend fun RememberStateFlowScope.accountStateProducer: Flow&lt;AccountViewState&gt;</ID>
@@ -958,8 +959,6 @@
     <ID>MagicNumber:CompanionAuthInitiatorAndroid.kt:4</ID>
     <ID>MagicNumber:CreditCardType.kt:CreditCardType$16</ID>
     <ID>MagicNumber:CreditCardType.kt:CreditCardType$3</ID>
-    <ID>MagicNumber:CustomToolbar.kt:0.01f</ID>
-    <ID>MagicNumber:CustomToolbar.kt:0.5f</ID>
     <ID>MagicNumber:DataSafetyScreen.kt:64</ID>
     <ID>MagicNumber:DatePickerStateProducer.kt:10</ID>
     <ID>MagicNumber:DatePickerStateProducer.kt:11</ID>
@@ -1745,7 +1744,6 @@
     <ID>ReturnCount:GetAttachmentPreviewImpl.kt:GetAttachmentPreviewImpl$private fun readLocalFileToPayloadOrNull: AttachmentPreviewPayload?</ID>
     <ID>ReturnCount:GetSuggestionsImpl.kt:GetSuggestionsImpl.LocalAutofillTargetProvider.TargetProvider$suspend fun getTarget: T?</ID>
     <ID>ReturnCount:GetSuggestionsImpl.kt:internal fun DSecret.Uri.matchesAndroidApp: Boolean</ID>
-    <ID>ReturnCount:GpgAgentFields.kt:fun DSecret.toGpgAgentSecretOrNull: GpgAgentSecret?</ID>
     <ID>ReturnCount:GpgAgentRequestProcessorImpl.kt:GpgAgentRequestProcessorImpl$private suspend fun &lt;T&gt; runKeyOperation: GpgAgentOperationResult&lt;T&gt;</ID>
     <ID>ReturnCount:GpgCertificateInspectorJvm.kt:@Suppress("DEPRECATION") private fun PGPSignature.matchesIssuerHint: Boolean</ID>
     <ID>ReturnCount:GpgCertificateInspectorJvm.kt:GpgCertificateInspectorJvm.Companion$fun inspect: GpgCertificateInspectorJvm?</ID>

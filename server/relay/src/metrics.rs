@@ -14,6 +14,7 @@ use crate::AppState;
 use crate::limits::{ConnectionRefused, RequestRefused};
 use crate::mailbox::{Mailbox, OPS, RESULTS};
 use crate::protocol::ErrorCode;
+use crate::room::Overflow;
 use crate::store::{Eviction, Kind};
 
 /// A process-lifetime counter, independent of the limiter's expiring buckets.
@@ -40,10 +41,11 @@ pub(crate) enum Endpoint {
     WebSocket = 0,
     Ice = 1,
     Mailbox = 2,
+    Cable = 3,
 }
 
 impl Endpoint {
-    const LABELS: [&str; 3] = ["websocket", "ice", "mailbox"];
+    const LABELS: [&str; 4] = ["websocket", "ice", "mailbox", "cable"];
 }
 
 #[derive(Default)]
@@ -93,6 +95,7 @@ pub(crate) struct Metrics {
         [[Counter; RequestRefused::LABELS.len()]; Endpoint::LABELS.len()],
     pub(crate) errors: [Counter; ErrorCode::FRAME.len()],
     pub(crate) http_refusals: [Counter; ConnectionRefused::LABELS.len()],
+    pub(crate) cable_refusals: [Counter; ConnectionRefused::LABELS.len()],
     pub(crate) websocket_refusals: [Counter; ConnectionRefused::LABELS.len()],
     pub(crate) auth_rejections: [Counter; 2],
     pub(crate) connection_rate_limits: Counter,
@@ -102,6 +105,7 @@ pub(crate) struct Metrics {
     pub(crate) network_room_limits: Counter,
     pub(crate) idle_closes: Counter,
     pub(crate) slow_consumer_closes: Counter,
+    pub(crate) queue_overflows: [Counter; Overflow::LABELS.len()],
     pub(crate) shutdown_closes: Counter,
     pub(crate) send_errors: Counter,
     pub(crate) send_timeouts: Counter,
@@ -129,6 +133,34 @@ impl Metrics {
 
     fn render(&self, state: &AppState) -> String {
         let mut out = String::with_capacity(8192);
+        if let Some(cable) = &state.cable {
+            single(
+                &mut out,
+                "cable_connections",
+                "FIDO WebSockets including pending upgrades.",
+                "gauge",
+                cable.connections.len(),
+            );
+            for (name, help, counter) in [
+                (
+                    "cable_pairs_total",
+                    "FIDO tunnels joined by a browser.",
+                    &cable.pairs,
+                ),
+                (
+                    "cable_bytes_total",
+                    "Binary payload bytes forwarded through FIDO tunnels.",
+                    &cable.bytes,
+                ),
+                (
+                    "cable_expired_total",
+                    "FIDO tunnels closed at their deadline.",
+                    &cable.expired,
+                ),
+            ] {
+                single(&mut out, name, help, "counter", counter.value());
+            }
+        }
         let (rooms, peers) = state.rooms.counts();
         for (name, help, value) in [
             ("rooms", "Current nonempty rooms.", rooms),
@@ -139,13 +171,18 @@ impl Metrics {
             ),
             (
                 "websocket_connections",
-                "Current WebSockets, including pending upgrades.",
+                "Current sync WebSockets, including pending upgrades.",
                 state.connections.len(),
             ),
             (
                 "http_connections",
                 "Current public HTTP connections, excluding upgraded WebSockets.",
                 state.http_connections.len(),
+            ),
+            (
+                "queued_bytes",
+                "Bytes of frames queued for connections, against RELAY_QUEUED_BYTES_TOTAL.",
+                state.queue_budget.bytes(),
             ),
         ] {
             single(&mut out, name, help, "gauge", value);
@@ -226,6 +263,7 @@ impl Metrics {
         for (transport, counters) in [
             ("http", &self.http_refusals),
             ("websocket", &self.websocket_refusals),
+            ("cable", &self.cable_refusals),
         ] {
             for (reason, counter) in ConnectionRefused::LABELS.into_iter().zip(counters) {
                 sample(
@@ -268,6 +306,13 @@ impl Metrics {
                 ("slow_consumer", &self.slow_consumer_closes),
                 ("shutdown", &self.shutdown_closes),
             ],
+        );
+        counters_by(
+            &mut out,
+            "websocket_queue_overflows_total",
+            "Slow consumer closes by what overflowed: the frame count, the connection's bytes, or its fair part of the relay's bytes.",
+            "reason",
+            Overflow::LABELS.into_iter().zip(&self.queue_overflows),
         );
         counters_by(
             &mut out,

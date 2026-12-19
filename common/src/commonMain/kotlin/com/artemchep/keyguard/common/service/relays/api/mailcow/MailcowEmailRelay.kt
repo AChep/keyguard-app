@@ -8,6 +8,7 @@ import com.artemchep.keyguard.common.model.GeneratorContext
 import com.artemchep.keyguard.common.service.crypto.CryptoGenerator
 import com.artemchep.keyguard.common.service.relays.api.EmailRelay
 import com.artemchep.keyguard.common.service.relays.api.EmailRelaySchema
+import com.artemchep.keyguard.common.service.relays.api.relayBaseUrlOrNull
 import com.artemchep.keyguard.feature.auth.common.util.REGEX_DOMAIN
 import com.artemchep.keyguard.feature.auth.common.util.REGEX_EMAIL
 import com.artemchep.keyguard.feature.confirmation.ConfirmationRoute
@@ -21,8 +22,6 @@ import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
-import io.ktor.http.URLProtocol
-import io.ktor.http.Url
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import kotlinx.collections.immutable.ImmutableMap
@@ -87,7 +86,8 @@ class MailcowEmailRelay(
         context: GeneratorContext,
         config: ImmutableMap<String, String>,
     ): IO<String> = ioEffect {
-        val apiUrl = config.requireValue(KEY_BASE_URL).toApiUrl()
+        val baseUrl = config.requireValue(KEY_BASE_URL).relayBaseUrlOrNull()
+            ?: throw MailcowException(TextHolder.Res(Res.string.error_invalid_url))
         val apiKey = config.requireValue(KEY_API_KEY)
         val domain = config.requireValue(KEY_DOMAIN).lowercase().removePrefix("@")
         if (!REGEX_DOMAIN.matches(domain)) {
@@ -104,25 +104,8 @@ class MailcowEmailRelay(
             }
         }
         val address = "$localPart@$domain"
-        createAlias(apiUrl, apiKey, address, destinationEmail)
+        createAlias("$baseUrl/api/v1/add/alias", apiKey, address, destinationEmail)
         address
-    }
-
-    private fun String.toApiUrl(): String {
-        val authority = substringAfter("://", "").substringBefore('/')
-        // Ktor supplies localhost when an otherwise valid URL has no host.
-        if (authority.isBlank() || authority.startsWith(':')) {
-            throw MailcowException(TextHolder.Res(Res.string.error_invalid_url))
-        }
-        val url = runCatchingNonFatal { Url(this) }.getOrNull()
-        val valid = (startsWith("https://", true) || startsWith("http://", true)) &&
-                url != null && url.host.isNotBlank() &&
-                (url.protocol == URLProtocol.HTTPS || url.protocol == URLProtocol.HTTP) &&
-                url.user == null && url.password == null && '?' !in this && '#' !in this
-        if (!valid) {
-            throw MailcowException(TextHolder.Res(Res.string.error_invalid_url))
-        }
-        return requireNotNull(url).toString().trimEnd('/') + "/api/v1/add/alias"
     }
 
     private suspend fun createAlias(apiUrl: String, apiKey: String, address: String, destinationEmail: String) {

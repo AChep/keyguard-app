@@ -16,6 +16,10 @@ class NativeFido2Test {
             NativeFido2.cancel(handle)
             assertContentEquals(
                 byteArrayOf(Fido2Failure.CANCELED.code.toByte()),
+                NativeFido2.execute(handle, byteArrayOf(FIDO2_DISCOVER)),
+            )
+            assertContentEquals(
+                byteArrayOf(Fido2Failure.CANCELED.code.toByte()),
                 NativeFido2.execute(handle, encodeFido2Request(Fido2Operation.Assert(request), "é123")),
             )
         } finally {

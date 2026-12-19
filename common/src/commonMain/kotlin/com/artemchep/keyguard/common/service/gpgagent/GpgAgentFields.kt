@@ -52,6 +52,12 @@ data class GpgAgentAuthorizationSnapshot(
     val renewals: Map<String, GpgRenewalAuthorization> = emptyMap(),
     /** Effective revocation state at this evaluation time; missing entries are indeterminate. */
     val revocations: Map<String, GpgRevocationStatus> = emptyMap(),
+    /**
+     * Normalized fingerprints of the stored secret components that Keyguard's
+     * own OpenPGP writer may sign new data with. Unlike [keys], this does not
+     * depend on the gpg-agent being able to route a component.
+     */
+    val signingFingerprints: Set<String> = emptySet(),
 ) {
     val isSupported: Boolean
         get() = policyRevision == SUPPORTED_POLICY_REVISION
@@ -180,6 +186,12 @@ val GpgAgentKeyMetadata.isCanonical: Boolean
                             certificate.components.isNotEmpty()
                 }
 
+/** Whether any certificate stores secret key material. */
+val GpgAgentKeyMetadata.hasStoredSecretMaterial: Boolean
+    get() = certificates.any { certificate ->
+        certificate.components.any { it.storedSecretMaterial }
+    }
+
 val GpgAgentKeyMetadataKey.isUsableAgentKey: Boolean
     get() = keygrip.isNotBlank() && (canSign || canDecrypt)
 
@@ -194,6 +206,13 @@ data class GpgAgentSecret(
 
 val GpgAgentSecret.authorizedAgentKeys: List<GpgAgentKeyMetadataKey>
     get() = authorization.authorizedAgentKeys
+
+/** See [GpgAgentAuthorizationSnapshot.signingFingerprints]; empty without a current snapshot. */
+val GpgAgentSecret.authorizedSigningFingerprints: Set<String>
+    get() = authorization
+        ?.takeIf(GpgAgentAuthorizationSnapshot::isSupported)
+        ?.signingFingerprints
+        .orEmpty()
 
 private fun GpgAgentSecret.resolveAuthorization(
     resolver: GpgKeyMetadataResolver,
@@ -251,31 +270,15 @@ val GpgAgentSecret.hasPrivateKey: Boolean
 internal fun DSecret.isEligibleForGpgAgent(): Boolean =
     isEligibleForAgent() && toGpgAgentSecretOrNull() != null
 
-/** Maps key material; callers are responsible for checking item eligibility. */
-fun DSecret.toGpgAgentSecretOrNull(): GpgAgentSecret? {
-    if (!isGpgAgentSecretType()) {
-        return null
+/**
+ * Maps key material for the gpg-agent: like [toGpgOpenPgpSecretOrNull], but
+ * only for a key with at least one component the agent can route. Callers are
+ * responsible for checking item eligibility.
+ */
+fun DSecret.toGpgAgentSecretOrNull(): GpgAgentSecret? = toGpgOpenPgpSecretOrNull()
+    ?.takeIf { secret ->
+        secret.metadata.routableAgentKeys.any { it.isUsableAgentKey }
     }
-    val privateKeyArmored = getGpgAgentPrivateKeyArmored()
-        ?.takeIf { it.isNotBlank() }
-    val publicKeyArmored = getGpgAgentPublicKeyArmored()
-        ?.takeIf { it.isNotBlank() }
-    if (privateKeyArmored == null && publicKeyArmored == null) {
-        return null
-    }
-    val metadata = parseGpgAgentMetadataOrNull()
-        ?: return null
-    if (metadata.routableAgentKeys.none { it.isUsableAgentKey }) {
-        return null
-    }
-    return GpgAgentSecret(
-        cipher = this,
-        privateKeyArmored = privateKeyArmored,
-        publicKeyArmored = publicKeyArmored,
-        fingerprint = getGpgAgentFingerprint(),
-        metadata = metadata,
-    )
-}
 
 internal fun DSecret.isGpgAgentSecretType(): Boolean =
     type == DSecret.Type.GpgKey ||

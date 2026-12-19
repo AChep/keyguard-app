@@ -12,7 +12,6 @@ actual fun settingYubiKeyUnlockProvider(
     enableYubiKeyUnlock = koinScope.get(),
     disableYubiKeyUnlock = koinScope.get(),
     cryptoGenerator = koinScope.get(),
-    showMessage = koinScope.get(),
     windowCoroutineScope = koinScope.get(),
 )
 

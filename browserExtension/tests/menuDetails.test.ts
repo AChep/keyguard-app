@@ -285,6 +285,7 @@ describe("the card beside the inline menu", () => {
     context.pages.statusChanged();
     await settle();
     expect(cardCommands(sent).at(-1)).toEqual({ kind: "menu_details_hide" });
+    expect(card.posted.at(-1)).toEqual({ kind: "clear" });
     // Nothing to show while it's locked.
     const views = cardViews(card).length;
     await select(menu, "h2");

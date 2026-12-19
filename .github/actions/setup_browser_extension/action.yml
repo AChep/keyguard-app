@@ -1,19 +1,28 @@
 name: "Setup browser extension"
 description: "Build the Wasm crypto of util/crypto, then install the browser extension's dependencies and generate its sources"
+inputs:
+  cache:
+    description: "'false' restores no caches, for release builds (zizmor: cache-poisoning)"
+    required: false
+    default: 'true'
 runs:
   using: "composite"
   steps:
     - uses: ./.github/actions/setup_gradle
+      with:
+        cache: ${{ inputs.cache == 'true' && 'read-only' || 'disabled' }}
+        cache-group: desktop
     # Emscripten runs on Python.
     - uses: ./.github/actions/setup_python
     - name: "Setup Rust toolchain"
       uses: ./.github/actions/setup_rust
       with:
-        cache-key: browser-extension
+        cache-key: ${{ inputs.cache == 'true' && 'browser-extension' || '' }}
     # cargo-about, for the licenses of the Rust crates in the Wasm crypto.
     - uses: ./.github/actions/setup_cargo_tools
       with:
         tools: cargo-about
+        cache: ${{ inputs.cache }}
     # For the toolchain that util/crypto/rust-toolchain.toml selects.
     - name: "Add the Emscripten Rust target"
       shell: bash
@@ -22,6 +31,7 @@ runs:
     # Gradle installs the Emscripten SDK that RustWasmLibraryPlugin.kt pins
     # into the Gradle user home, once per version.
     - name: "Cache the Emscripten SDK"
+      if: inputs.cache == 'true'
       uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
       with:
         path: ~/.gradle/keyguard/emsdk

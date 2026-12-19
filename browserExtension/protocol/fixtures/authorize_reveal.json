@@ -1,0 +1,13 @@
+{
+  "request": {
+    "id": 3,
+    "type": "authorize_reveal",
+    "nonce": "QEFCQ0RFRkdISUpLTE1OT1BRUlNUVVZXWFlaW1xdXl8="
+  },
+  "response": {
+    "id": 3,
+    "ok": true,
+    "vault": "locked",
+    "token": "wMHCw8TFxsfIycrLzM3Oz9DR0tPU1dbX2Nna29zd3t8="
+  }
+}

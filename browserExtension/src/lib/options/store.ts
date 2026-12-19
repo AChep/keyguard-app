@@ -9,26 +9,46 @@ import { SerialQueue } from "../util/serial";
 export const OPTIONS_KEY = "options";
 
 export interface ExtensionOptions {
-  /** The inline icon and menu on login fields. */
+  /** The inline icon and menu on login and payment fields. */
   inlineMenu: boolean;
+  /** Expand the inline menu on focus when there are matches. */
+  autoShowInlineMenu: boolean;
+  /**
+   * Typing in a username field filters the inline menu's rows. The list then
+   * keeps one height, whatever its rows: a page can't measure it to tell which
+   * rows the filter kept. Unfiltered, the rows don't depend on what's typed.
+   */
+  filterInlineMenu: boolean;
+  /** Saved payment cards in the inline menu and toolbar popup. */
+  cards: boolean;
   /** After a fill of only a username, fills the password on the sign-in's next page. */
   fillPasswordStep: boolean;
+  /** After a password fill, fill the next authenticator challenge once. */
+  fillTotpStep: boolean;
   /** Selects the form's sign-in or next button after a login fill. */
   submitAfterFill: boolean;
   /** The save bar after a sign-in or sign-up with a new password. */
   savePrompts: boolean;
   /** Keyguard answers passkey requests of pages (protocol `passkeys`). */
   passkeys: boolean;
+  /** The favorites row above the current page's logins in the popup. */
+  showFavoritesRow: boolean;
   /** Reaches the app over WebSocket instead of native messaging (protocol §1.2). */
   webSocket: boolean;
 }
 
 export const DEFAULT_OPTIONS: Readonly<ExtensionOptions> = {
   inlineMenu: true,
+  // Older installations have no stored value. Only fresh installs opt in by default.
+  autoShowInlineMenu: false,
+  filterInlineMenu: true,
+  cards: true,
   fillPasswordStep: true,
+  fillTotpStep: true,
   submitAfterFill: false,
   savePrompts: true,
   passkeys: true,
+  showFavoritesRow: false,
   webSocket: false,
 };
 
@@ -103,16 +123,27 @@ export class OptionsStore {
     this.cached = null;
   }
 
+  /** Called only for a new install. Never overwrite a restored preference. */
+  initializeInstall(): Promise<void> {
+    return this.queue.run(async () => {
+      const stored = await this.stored();
+      if (stored === undefined) await this.write(stored, { autoShowInlineMenu: true });
+    });
+  }
+
   /** Stores [patch] with the options the user set before; returns the options. */
   setOptions(patch: Partial<ExtensionOptions>): Promise<ExtensionOptions> {
-    return this.queue.run(async () => {
-      const user = { ...userOptions(await this.stored()), ...patch };
-      const stored: StoredOptions = { version: 1, ...user };
-      await this.area.set({ [OPTIONS_KEY]: stored });
-      const next = { ...DEFAULT_OPTIONS, ...user };
-      this.cached = Promise.resolve(next);
-      return next;
-    });
+    return this.queue.run(async () => this.write(await this.stored(), patch));
+  }
+
+  /** Runs in [queue]. */
+  private async write(previous: unknown, patch: Partial<ExtensionOptions>): Promise<ExtensionOptions> {
+    const user = { ...userOptions(previous), ...patch };
+    const stored: StoredOptions = { version: 1, ...user };
+    await this.area.set({ [OPTIONS_KEY]: stored });
+    const next = { ...DEFAULT_OPTIONS, ...user };
+    this.cached = Promise.resolve(next);
+    return next;
   }
 
   private async stored(): Promise<unknown> {

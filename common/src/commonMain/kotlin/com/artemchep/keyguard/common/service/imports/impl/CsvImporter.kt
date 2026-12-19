@@ -166,7 +166,7 @@ internal abstract class CsvImporter : Importer {
      */
     protected abstract val requiredColumns: Set<String>
 
-    final override fun parse(
+    final override suspend fun parse(
         input: ImportInput,
         password: Password?,
         now: Instant,

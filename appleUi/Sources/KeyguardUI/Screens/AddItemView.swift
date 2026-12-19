@@ -46,6 +46,8 @@ struct AddItemSheetContent: View {
 
     @State private var chosenType: String?
     @State private var didStartObservation = false
+    @State private var showingIconPicker = false
+    @State private var pendingImagePicker: String?
 
     init(
         mode: AddSheetMode,
@@ -99,6 +101,13 @@ struct AddItemSheetContent: View {
         return userIds.page == .list ? L10n.additemKeyGeneratorBackTitle : userIds.back.title
     }
 
+    // Present the document picker only after the icon sheet has closed.
+    private func openPendingImagePicker() {
+        guard let id = pendingImagePicker else { return }
+        pendingImagePicker = nil
+        addItemModel.invokeAddAction(id: id)
+    }
+
     var body: some View {
         ModalSheet(
             title: userIds?.title ?? addItemModel.keyGenerator?.title ?? sheetTitle,
@@ -144,14 +153,36 @@ struct AddItemSheetContent: View {
                     .keyboardShortcut(.defaultAction)
                     .disabled(!generator.snapshot.canUseKey)
             } else if chosenType != nil {
-                Button(L10n.save) {
-                    addItemModel.submitAddItem()
+                EditorSaveButton(isDefault: true, action: addItemModel.submitAddItem)
+                    .disabled(!form.canSave)
+            }
+        } headerActions: {
+            if chosenType != nil, userIds == nil, addItemModel.keyGenerator == nil, let picker = form.iconPicker {
+                Menu {
+                    Button(picker.title, systemImage: picker.selected.systemImage) {
+                        showingIconPicker = true
+                    }
+                } label: {
+                    Label(L10n.moreActions, systemImage: "ellipsis.circle")
+                        .touchTarget()
                 }
-                .keyboardShortcut(.defaultAction)
-                .disabled(!form.canSave)
+                .labelStyle(.iconOnly)
+                .menuStyle(.borderlessButton)
+                .fixedSize()
             }
         }
         .interactiveDismissDisabled(userIds != nil)
+        .sheet(isPresented: $showingIconPicker, onDismiss: openPendingImagePicker) {
+            if let picker = form.iconPicker {
+                EntryIconPicker(picker: picker) { id in
+                    if id == picker.chooseImage.id {
+                        pendingImagePicker = id
+                    } else {
+                        addItemModel.invokeAddAction(id: id)
+                    }
+                }
+            }
+        }
         .onChange(of: addItemModel.addFormDidSave) { _, saved in
             if saved { dismiss() }
         }

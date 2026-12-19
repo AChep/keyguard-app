@@ -101,16 +101,33 @@ class BrowserProtocolFixturesTest {
         // Answered with no fields.
         BrowserRequestType.CANCEL -> read<CancelRequest>(request) to BrowserReply.Ok(NO_FIELDS)
         BrowserRequestType.PAIR_COMMIT -> read<PairCommitRequest>(request) to write<PairCommitResponse>(response)
-        BrowserRequestType.PAIR_REVEAL -> read<PairRevealRequest>(request) to write<VaultResponse>(response)
+        BrowserRequestType.PAIR_CONFIRM -> read<PairRevealRequest>(request) to BrowserReply.Ok(NO_FIELDS)
+        BrowserRequestType.PAIR_REVEAL -> read<PairRevealRequest>(request) to write<AuthorizedResponse>(response)
+        BrowserRequestType.AUTHORIZE_COMMIT ->
+            read<AuthorizeCommitRequest>(request) to write<PairCommitResponse>(response)
+        BrowserRequestType.AUTHORIZE_REVEAL -> read<PairRevealRequest>(request) to write<AuthorizedResponse>(response)
+        BrowserRequestType.AUTHORIZE -> read<AuthorizeRequest>(request) to write<VaultResponse>(response)
         // Takes no fields.
         BrowserRequestType.UNLOCK -> NO_FIELDS to write<VaultResponse>(response)
 
         BrowserRequestType.SUGGEST -> read<SuggestRequest>(request) to write<SuggestResponse>(response)
+        BrowserRequestType.LIST_LINKS -> read<ListLinksRequest>(request) to write<ListLinksResponse>(response)
+        BrowserRequestType.SUGGEST_CARDS -> read<SuggestCardsRequest>(request) to write<SuggestCardsResponse>(response)
+        BrowserRequestType.FILL_CARD -> read<FillCardRequest>(request) to write<FillCardResponse>(response)
+        BrowserRequestType.SUGGEST_KEYS -> read<SuggestKeysRequest>(request) to write<SuggestKeysResponse>(response)
+        BrowserRequestType.FILL_KEY -> read<HandleRequest>(request) to write<FillKeyResponse>(response)
         BrowserRequestType.SEARCH -> read<SearchRequest>(request) to write<SearchResponse>(response)
         BrowserRequestType.FILL -> read<HandleRequest>(request) to write<FillResponse>(response)
-        BrowserRequestType.TOTP -> read<HandleRequest>(request) to write<TotpResponse>(response)
+        BrowserRequestType.TOTP,
+        BrowserRequestType.TOTP_STEP,
+        -> read<HandleRequest>(request) to write<TotpResponse>(response)
         BrowserRequestType.GENERATE -> read<GenerateRequest>(request) to write<GenerateResponse>(response)
         // Answered with no fields.
+        BrowserRequestType.LIST_EMAIL_ALIAS_PROVIDERS ->
+            read<ListEmailAliasProvidersRequest>(request) to write<ListEmailAliasProvidersResponse>(response)
+        BrowserRequestType.CREATE_EMAIL_ALIAS ->
+            read<CreateEmailAliasRequest>(request) to write<CreateEmailAliasResponse>(response)
+        BrowserRequestType.SAVE_PREVIEW -> read<SavePreviewRequest>(request) to write<SavePreviewResponse>(response)
         BrowserRequestType.SAVE -> read<SaveRequest>(request) to BrowserReply.Ok(NO_FIELDS)
         BrowserRequestType.NEVER_SAVE -> read<NeverSaveRequest>(request) to BrowserReply.Ok(NO_FIELDS)
         BrowserRequestType.PASSKEY_GET -> read<PasskeyGetRequest>(request) to write<PasskeyResponse>(response)

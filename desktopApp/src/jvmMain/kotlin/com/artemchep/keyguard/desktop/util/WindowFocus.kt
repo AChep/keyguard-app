@@ -117,7 +117,7 @@ internal suspend fun Window.requestFocusWithRetry(
     return false
 }
 
-private fun windowFocusLogPrefix(
+internal fun windowFocusLogPrefix(
     tag: String,
     requestId: Any?,
 ) = buildString {

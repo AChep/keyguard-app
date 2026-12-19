@@ -1,6 +1,6 @@
 //! Real Windows codec/provider checks. Explicitly selected; missing APIs are failures.
 use super::*;
-use crate::protocol::{ES256, MAX_REQUEST, UserVerification, cbor, number, text};
+use crate::protocol::{ES256, ES384, MAX_REQUEST, UserVerification, cbor, number, text};
 use ciborium::value::Value as Cbor;
 use windows::Win32::{
     Networking::WindowsWebServices::{
@@ -361,7 +361,29 @@ fn windows_decoder_preserves_raw_rp_hash_and_credential_ids() {
 
 #[test]
 #[ignore = "requires Windows passkey plugin exports"]
-fn windows_decoder_reads_registration_user_and_es256() {
+fn windows_decoder_reads_registration_user_and_supported_algorithms() {
+    assert_eq!(
+        decode_registration(&[ES384]).is_ok(),
+        protocol::ENABLE_ES384_PASSKEY_CREATION
+    );
+    for algorithm in [protocol::ML_DSA_44, protocol::ML_DSA_65] {
+        assert_eq!(
+            decode_registration(&[algorithm]).is_ok(),
+            protocol::ENABLE_ML_DSA_PASSKEY_CREATION
+        );
+    }
+    for algorithms in [&[ES256][..], &[-257, ES384, ES256], &[-48, -49, ES256]] {
+        let request = decode_registration(algorithms).unwrap();
+        assert_eq!(request.rp_id, "example.com");
+        assert_eq!(request.rp_name.as_deref(), Some("Example"));
+        assert_eq!(request.algorithms, algorithms);
+        assert_eq!(request.user.unwrap().display_name, "Alice");
+        assert!(request.discoverable);
+    }
+    assert!(matches!(decode_registration(&[-257]), Err(Error::Invalid)));
+}
+
+fn decode_registration(algorithms: &[i32]) -> Result<protocol::Request, Error> {
     let provider = provider();
     let value = Cbor::Map(vec![
         (number(1), Cbor::Bytes(vec![42; 32])),
@@ -382,10 +404,17 @@ fn windows_decoder_reads_registration_user_and_es256() {
         ),
         (
             number(4),
-            Cbor::Array(vec![Cbor::Map(vec![
-                (text("alg"), number(ES256)),
-                (text("type"), text("public-key")),
-            ])]),
+            Cbor::Array(
+                algorithms
+                    .iter()
+                    .map(|&algorithm| {
+                        Cbor::Map(vec![
+                            (text("alg"), number(algorithm)),
+                            (text("type"), text("public-key")),
+                        ])
+                    })
+                    .collect(),
+            ),
         ),
         (
             number(7),
@@ -395,13 +424,9 @@ fn windows_decoder_reads_registration_user_and_es256() {
             ]),
         ),
     ]);
-    let request = provider.decode(true, &cbor(&value).unwrap(), 0).unwrap();
-    assert_eq!(request.rp_id, "example.com");
-    assert_eq!(request.rp_name.as_deref(), Some("Example"));
-    assert_eq!(request.algorithms, [ES256]);
-    assert_eq!(request.user.unwrap().display_name, "Alice");
-    assert!(request.discoverable);
+    provider.decode(true, &cbor(&value).unwrap(), 0)
 }
+
 #[test]
 #[ignore = "requires Windows passkey plugin exports"]
 fn unknown_clsid_reports_unregistered_without_registering() {

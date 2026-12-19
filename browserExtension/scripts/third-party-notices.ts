@@ -1,6 +1,6 @@
 // The third-party notices of the extension, THIRD_PARTY_NOTICES.txt in both
 // builds (wxt.config.ts): the license texts of the bundled npm packages, of the
-// Material icons (src/lib/ui/icons.ts) and of the Rust crates in the Wasm
+// Material and Feather icons (src/lib/ui/icons.ts) and of the Rust crates in the Wasm
 // crypto.
 //
 // `licenses/` holds the texts that don't come with the code: those of npm
@@ -91,6 +91,10 @@ export function thirdPartyNotices(root: string, packageDirectories: Iterable<str
     section(
       ["Material Icons, Copyright Google LLC", "License: Apache-2.0"],
       [normalize(readFileSync(path.join(root, "licenses/material-icons/LICENSE"), "utf8"))],
+    ),
+    section(
+      ["Feather Icons, Copyright Cole Bemis", "License: MIT"],
+      [normalize(readFileSync(path.join(root, "licenses/feather/LICENSE"), "utf8"))],
     ),
   );
   for (const license of rustLicenses(root)) {

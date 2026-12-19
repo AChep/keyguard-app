@@ -19,6 +19,7 @@ import com.artemchep.keyguard.common.service.download.asSourceLoader
 import com.artemchep.keyguard.common.service.download.writeBytes
 import com.artemchep.keyguard.common.service.export.ExportVaultData
 import com.artemchep.keyguard.common.service.export.ExportVaultDataService
+import com.artemchep.keyguard.common.service.export.model.JsonExportTarget
 import com.artemchep.keyguard.common.service.text.impl.Base64ServiceImpl
 import com.artemchep.keyguard.common.usecase.DateFormatter
 import com.artemchep.keyguard.common.usecase.DownloadAttachmentMetadata
@@ -38,6 +39,7 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
@@ -598,6 +600,40 @@ class BackupRunnerTest {
     }
 
     @Test
+    fun `cancelled index verification preserves published blobs when listings can lag`() = runTest {
+        val stored = MemoryBackupRepository()
+        val repository = object : BackupRepository by stored {
+            override suspend fun writeIndex(
+                store: BackupObjectStore,
+                metadata: BackupRepositoryMetadata,
+                password: Password?,
+                index: BackupIndex,
+            ) {
+                stored.writeIndex(store, metadata, password, index)
+                throw CancellationException("Cancelled before verification")
+            }
+
+            override suspend fun readIndexes(
+                store: BackupObjectStore,
+                metadata: BackupRepositoryMetadata,
+                password: Password?,
+            ): List<BackupIndex> = emptyList()
+        }
+        val factory = object : BackupObjectStoreFactory {
+            override suspend fun open(store: BackupStoreConfig) = object : BackupObjectStore by FakeBackupObjectStore {
+                override val capabilities = FakeBackupObjectStore.capabilities.copy(strongListAfterWrite = false)
+            }
+        }
+
+        assertFailsWith<CancellationException> {
+            runner(repository, CountingDownloadTask(), storeFactory = factory).run(config())
+        }
+
+        val published = stored.index.blobs.values.single()
+        assertTrue(published.path in stored.blobs)
+    }
+
+    @Test
     fun `index read failure fails run without writing snapshot or index`() = runTest {
         val repository = MemoryBackupRepository().apply {
             failReadIndexes = BackupObjectStoreException.Transient(
@@ -1083,11 +1119,12 @@ class BackupRunnerTest {
         downloadTask: CountingDownloadTask,
         cryptoGenerator: CryptoGenerator = IncrementingCryptoGenerator(),
         diagnostics: BackupDiagnostics = BackupDiagnostics.NoOp,
-        exportVaultDataService: ExportVaultDataService = FakeExportVaultDataService,
+        exportVaultDataService: ExportVaultDataService = StaticExportVaultDataService(),
+        storeFactory: BackupObjectStoreFactory = FakeBackupObjectStoreFactory,
     ) = BackupRunner(
         exportVaultDataService = exportVaultDataService,
         backupRepository = repository,
-        backupObjectStoreFactory = FakeBackupObjectStoreFactory,
+        backupObjectStoreFactory = storeFactory,
         cryptoGenerator = cryptoGenerator,
         base64Service = Base64ServiceImpl(),
         dateFormatter = FixedDateFormatter,
@@ -1201,23 +1238,8 @@ private object FakeBackupObjectStore : BackupObjectStore {
     }
 }
 
-private object FakeExportVaultDataService : ExportVaultDataService {
-    override suspend fun create(
-        filter: DFilter,
-    ): ExportVaultData = ExportVaultData(
-        ciphers = listOf(testCipher()),
-        folders = emptyList(),
-        collections = emptyList(),
-        organizations = emptyList(),
-    )
-
-    override fun exportJson(
-        data: ExportVaultData,
-    ): String = "{}"
-}
-
 private class StaticExportVaultDataService(
-    private val ciphers: List<DSecret>,
+    private val ciphers: List<DSecret> = listOf(testCipher()),
 ) : ExportVaultDataService {
     override suspend fun create(
         filter: DFilter,
@@ -1230,6 +1252,7 @@ private class StaticExportVaultDataService(
 
     override fun exportJson(
         data: ExportVaultData,
+        target: JsonExportTarget,
     ): String = "{}"
 }
 
@@ -1663,7 +1686,7 @@ private class IncrementingCryptoGenerator(
 internal fun testBackupRunner(
     repository: BackupRepository,
 ) = BackupRunner(
-    exportVaultDataService = FakeExportVaultDataService,
+    exportVaultDataService = StaticExportVaultDataService(),
     backupRepository = repository,
     backupObjectStoreFactory = FakeBackupObjectStoreFactory,
     cryptoGenerator = IncrementingCryptoGenerator(),

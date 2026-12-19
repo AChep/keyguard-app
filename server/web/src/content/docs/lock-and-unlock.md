@@ -39,16 +39,57 @@ haven't synced yet.
 The unlock screen then offers the methods you turned on. Each method is set up
 per device. Your app password still works if a key is lost or reset.
 
-Provisioning a YubiKey slot overwrites its current configuration. Keyguard
-asks first.
+On desktop, open **Settings > Security > Automatically prompt for** and
+choose one of your enabled unlock methods. Keyguard prompts for biometric
+unlock by default if you’ve enabled it. Choose **None** to keep all your
+methods available for manual unlock only.
 
-### Android
+If you choose a hardware method, connect one USB key before opening the
+unlock screen. Keyguard checks once and can prompt for biometrics if it
+can't detect a single key for that method. Turn off **Fall back to biometric
+unlock** to skip that prompt.
 
+For **YubiKey unlock**, touch the key when it flashes. Slots that don't
+require touch work only with manual unlock. For **Security key (FIDO2)**,
+verify with the key's PIN or built-in biometrics.
+
+After a manual lock, Keyguard skips automatic prompts for five minutes.
+Choose an unlock method manually during that time, if you connect the key
+later, or if a prompt fails or times out.
+
+Keyguard asks before overwriting a YubiKey slot. Canceling verification
+doesn’t undo the write. If Keyguard verifies the key but can’t save the
+unlock settings, select **Retry** with the same key to finish setup without
+overwriting the slot again.
+
+:::platform{android #android}
 Keyguard accepts only strong (Class 3) biometrics, such as most fingerprint
 sensors. Weak biometrics can't protect encryption keys. If your phone has only
 weak biometrics, Keyguard hides **Biometric unlock**.
+:::
 
-### Linux
+:::platform{linux #linux}
+**YubiKey unlock** needs read and write access to the key’s USB OTP
+interface, even if FIDO2 already works. If Linux denies access, follow
+these steps.
+
+1. Install the YubiKey udev rules on the host using the command for your
+   distribution.
+
+   **Arch Linux**
+
+   ```sh
+   sudo pacman -S yubikey-personalization
+   ```
+
+   **Debian and Ubuntu**
+
+   ```sh
+   sudo apt install libyubikey-udev
+   ```
+
+2. Unplug and reconnect the YubiKey.
+3. Try **YubiKey unlock** again.
 
 **System authentication unlock** shows the desktop's polkit dialog. Whether it
 accepts a fingerprint or your login password depends on the system's PAM setup.
@@ -67,6 +108,7 @@ The key lives in memory only. After Keyguard restarts, the first unlock needs th
 app password, unless the vault key is persisted. While the key is held in
 memfd_secret, the kernel blocks hibernation: turn off the option or quit
 Keyguard before you hibernate.
+:::
 
 ## Lock the vault
 
@@ -87,7 +129,7 @@ On desktop, you can also use the lock shortcut from
 | --- | --- | --- |
 | **Biometric unlock** | Android, macOS | Strong biometrics on Android. Touch ID on macOS. |
 | **Windows Hello unlock** | Windows | The Windows Hello prompt. |
-| **System authentication unlock** | Linux | The polkit dialog. See [Linux](#linux). |
+| **System authentication unlock** | Linux | The polkit dialog. See [Turn on an unlock method](#turn-on-an-unlock-method). |
 | **YubiKey unlock** | Android, Linux, macOS, Windows | HMAC-SHA1 challenge-response in slot 1 or 2. USB, or NFC on Android. On desktop, connect one YubiKey at a time. On Linux, Keyguard needs access to the key's HID device. |
 | **Security key (FIDO2)** | Android, Linux, macOS, Windows | A USB key with PRF (hmac-secret) and user verification: a FIDO2 PIN, set in the key maker's app, or built-in biometrics. Windows needs WebAuthn PRF support (Windows 11 22H2 or newer). On Linux, Keyguard needs access to the key's HID device. |
 

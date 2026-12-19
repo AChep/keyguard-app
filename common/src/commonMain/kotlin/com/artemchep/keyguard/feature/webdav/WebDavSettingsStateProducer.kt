@@ -2,6 +2,7 @@ package com.artemchep.keyguard.feature.webdav
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import com.artemchep.keyguard.common.io.effectTap
 import com.artemchep.keyguard.common.model.ToastMessage
 import com.artemchep.keyguard.common.model.WebDavCredentials
@@ -46,17 +47,19 @@ fun produceWebDavSettingsState(
     checkWebDavConnection: CheckWebDavConnection,
 ): WebDavSettingsState = produceScreenState(
     key = "webdav_settings",
-    initial = WebDavSettingsState(
-        url = mutableStateOf(route.args.url),
-        username = mutableStateOf(route.args.username),
-        password = mutableStateOf(route.args.password),
-        error = null,
-        isTestingConnection = false,
-        onUrlChange = {},
-        onBrowse = {},
-        onSave = {},
-        onTestConnection = {},
-    ),
+    initial = remember(route) {
+        WebDavSettingsState(
+            url = mutableStateOf(route.args.url),
+            username = mutableStateOf(route.args.username),
+            password = mutableStateOf(route.args.password),
+            error = null,
+            isTestingConnection = false,
+            onUrlChange = {},
+            onBrowse = {},
+            onSave = {},
+            onTestConnection = {},
+        )
+    },
     args = arrayOf(
         route,
         checkWebDavConnection,

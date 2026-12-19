@@ -1,0 +1,154 @@
+{
+  "comment": "Seed of pass/pass-cli.zip, written with the real pass CLI by generate_pass.py. Every value is synthetic. Each entry's content is inserted with `pass insert -m`, byte for byte; `covers` says what the entry exercises and is not used by the generator.",
+  "recipients": {
+    "": ["fingerprint:ed25519"],
+    "work": ["email:rsa3072"],
+    "shared": ["fingerprint:ed25519", "fingerprint:rsa3072"],
+    "others": ["fingerprint:missing"]
+  },
+  "entries": [
+    {
+      "path": "Banking/example-bank",
+      "content": "Bank-corpus-1\n",
+      "covers": "line 1 only"
+    },
+    {
+      "path": "Email/mail.example.com",
+      "content": "Mail-corpus-2\nlogin: alice\nurl: https://mail.example.com/login\n",
+      "covers": "login and url keys"
+    },
+    {
+      "path": "Social/forum.example.org",
+      "content": "Forum-corpus-3\nusername: bob\nemail: bob@example.org\nhttps://forum.example.org/\n",
+      "covers": "username beats email, which stays in the notes; a bare https line"
+    },
+    {
+      "path": "Social/chat.example.net",
+      "content": "Chat-corpus-4\nUser:carol\nURL: https://chat.example.net\nurl: https://m.chat.example.net\n",
+      "covers": "key case and no space after the colon; every url value"
+    },
+    {
+      "path": "Shopping/store.example.com",
+      "content": "Store-corpus-5\nemail: dave@example.com\nwebsite: https://store.example.com\n",
+      "covers": "email as the only username key; website key"
+    },
+    {
+      "path": "2fa/example.com",
+      "content": "otpauth://totp/Example:carol%40example.com?secret=2V5CBPD2YOFH6Q7QZE4JZI3HYM6JNSS5&issuer=Example\n",
+      "covers": "pass-otp insert layout: the otpauth URI as line 1, no password; URL from the file name"
+    },
+    {
+      "path": "Developer/git.example.org",
+      "content": "Git-corpus-7\nlogin: erin\notpauth://totp/git.example.org:erin?secret=NC56PYJHAI5CVCCW4EZZEW66ZX6CBJFS&issuer=git.example.org&algorithm=SHA1&digits=6&period=30\n",
+      "covers": "pass-otp append layout: the otpauth URI as a later line"
+    },
+    {
+      "path": "Developer/ci.example.net",
+      "content": "Ci-corpus-8\nuser: frank\ntotp: 2KEUN7HLWXWEEN5MCCNH4RIZID673MUC\n",
+      "covers": "user key; totp key with a bare base32 secret"
+    },
+    {
+      "path": "Developer/legacy.example.com",
+      "content": "Legacy-corpus-9\ntotp: 1890-not-base32\n",
+      "covers": "an unusable totp value: counted as an Otp skip, kept in the notes"
+    },
+    {
+      "path": "Notes/wifi",
+      "content": "\nHome Wi-Fi\nSSID: corpus-net\nKey: correct-horse-corpus\n",
+      "covers": "empty line 1 and no recognised key: a secure note"
+    },
+    {
+      "path": "Notes/alarm",
+      "content": "1234-corpus\ncomments: Panel in the hallway.\nCode changes yearly.\n",
+      "covers": "a comments line is replaced by its value"
+    },
+    {
+      "path": "Email/webmail.example.org",
+      "content": "\nusername: grace\npassword: Webmail-corpus-12\nurl: https://webmail.example.org\n",
+      "covers": "empty line 1: the password comes from the password key"
+    },
+    {
+      "path": "Email/news.example.com",
+      "content": "login: nick\npassword: News-corpus-13\n",
+      "covers": "line 1 is a username key-value line: no password from line 1"
+    },
+    {
+      "path": "Shopping/market.example.org",
+      "content": "Market-corpus-14\npassword: Market-corpus-14\npass: Market-old-14\nlogin: olivia\n",
+      "covers": "a password line equal to line 1 is dropped, a different one stays in the notes"
+    },
+    {
+      "path": "Servers/backup-box",
+      "content": "Backup-corpus-15\nlogin: root\n\nRotate every 90 days.\n  Indented line kept as is.\n\nSecond paragraph: after a blank line.\n\n",
+      "covers": "multi-line notes: blank lines inside kept, around them trimmed; an unknown key stays verbatim"
+    },
+    {
+      "path": "Servers/intranet.example.com",
+      "content": "Intranet-corpus-16\r\nlogin: judy\r\nurl: https://intranet.example.com\r\nSaved on Windows.\r\n",
+      "covers": "CRLF line endings"
+    },
+    {
+      "path": "Servers/db.example.com",
+      "content": "Old-corpus-17\nlogin: mallory\nurl: https://db.example.com:5432\n",
+      "generate_in_place": 24,
+      "covers": "pass generate --in-place replaces line 1 and keeps the rest; a URL with a port"
+    },
+    {
+      "path": "Persönlich/Bücherei",
+      "content": "Pässwörd-日本-18\nlogin: kätchen\nNotiz: Grüße aus Köln — 東京 🔑\n",
+      "covers": "non-ASCII path, password, username and notes"
+    },
+    {
+      "path": "example.net/heidi",
+      "content": "Heidi-corpus-19\n",
+      "covers": "site/username layout: username from the file name, URL from the folder"
+    },
+    {
+      "path": "websites/shop.example.com/ivan@example.com",
+      "content": "Shop-corpus-20\n",
+      "covers": "nested site/username layout with an email file name"
+    },
+    {
+      "path": "Misc/empty",
+      "content": "",
+      "covers": "an empty file: a login with only its title"
+    },
+    {
+      "path": "Misc/armored.example.com",
+      "content": "Armored-corpus-22\nlogin: peggy",
+      "gpg_opts": "--armor",
+      "covers": "an ASCII-armored file (PASSWORD_STORE_GPG_OPTS=--armor); no trailing newline"
+    },
+    {
+      "path": "Misc/blob",
+      "content_base64": "AAECA//+S0VZR1VBUkQtQ09SUFVTAA==",
+      "covers": "binary content (NUL, invalid UTF-8): skipped as an Attachment"
+    },
+    {
+      "path": "work/vpn.example.com",
+      "content": "Vpn-corpus-24\nusername: quentin\nurl: https://vpn.example.com\nhttps://vpn.example.com/portal\n",
+      "covers": "RSA key without AEAD (SEIPD v1); url key and a bare https line"
+    },
+    {
+      "path": "work/projects/ci/deploy-token",
+      "content": "Deploy-corpus-25\nuser: ci-bot\n",
+      "covers": "nested folders under a sub-store .gpg-id"
+    },
+    {
+      "path": "work/hidden.example.org",
+      "content": "Hidden-corpus-26\nlogin: rupert\n",
+      "gpg_opts": "--throw-keyids",
+      "covers": "hidden recipient (PASSWORD_STORE_GPG_OPTS=--throw-keyids): every key must be tried"
+    },
+    {
+      "path": "shared/wiki.example.com",
+      "content": "Wiki-corpus-27\nlogin: team\nurl: https://wiki.example.com\n",
+      "covers": "two recipients in .gpg-id"
+    },
+    {
+      "path": "others/not-ours",
+      "content": "Secret-corpus-28\n",
+      "covers": "encrypted to a key whose private part is not kept: Undecryptable"
+    }
+  ]
+}

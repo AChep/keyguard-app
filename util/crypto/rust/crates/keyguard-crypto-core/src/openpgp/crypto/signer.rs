@@ -9,7 +9,10 @@ use pgp::{
     },
 };
 
-use super::secret::AwsLcRng;
+use super::{
+    pq::{is_ml_dsa_algorithm, pq_signature_hash_acceptable},
+    secret::AwsLcRng,
+};
 use crate::openpgp::error::{OpenPgpWriteError, pgp_internal};
 
 /// Creates a signature matching its signer, with a fresh salt for every V6 statement.
@@ -136,6 +139,10 @@ fn signing_hash_compatible(
         // Keep RSA inside the hashes implemented by AwsLcRsaSecretKey.
         return matches!(candidate, HashAlgorithm::Sha256 | HashAlgorithm::Sha512);
     }
+    if is_ml_dsa_algorithm(signing_algorithm) {
+        // RFC 9980 section 5.3.1 sets one floor for both composite halves.
+        return pq_signature_hash_acceptable(candidate);
+    }
     if !matches!(
         signing_algorithm,
         PublicKeyAlgorithm::DSA
@@ -199,6 +206,33 @@ mod tests {
 
         assert!(key.sign(HashAlgorithm::Sha256, &[0_u8; 32]).is_err());
         assert!(key.sign(HashAlgorithm::Sha3_512, &[0_u8; 64]).is_ok());
+    }
+
+    #[test]
+    fn ml_dsa_accepts_256_bit_digests_and_slh_dsa_never_signs() {
+        for algorithm in [
+            PublicKeyAlgorithm::MlDsa65Ed25519,
+            PublicKeyAlgorithm::MlDsa87Ed448,
+        ] {
+            assert_eq!(
+                select_signature_hash(algorithm, HashAlgorithm::Sha3_512, HashAlgorithm::Sha256),
+                Some(HashAlgorithm::Sha256),
+            );
+            assert_eq!(
+                select_signature_hash(algorithm, HashAlgorithm::Sha3_256, HashAlgorithm::Sha224),
+                Some(HashAlgorithm::Sha3_256),
+            );
+        }
+        for algorithm in [
+            PublicKeyAlgorithm::SlhDsaShake128s,
+            PublicKeyAlgorithm::SlhDsaShake128f,
+            PublicKeyAlgorithm::SlhDsaShake256s,
+        ] {
+            assert_eq!(
+                select_signature_hash(algorithm, HashAlgorithm::Sha3_256, HashAlgorithm::Sha256),
+                None,
+            );
+        }
     }
 
     #[test]

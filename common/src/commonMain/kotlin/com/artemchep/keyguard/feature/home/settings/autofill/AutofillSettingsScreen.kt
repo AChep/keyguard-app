@@ -78,9 +78,20 @@ fun rememberSettingsAutofillItems(
                     SettingPaneItem.Item(Setting.AUTOFILL_PASSWORDS),
                 ),
             ),
+            autofillKeyboardGroup(),
         )
     }
 }
+
+/** Keyguard's fill keyboard, an Android input method. */
+private fun autofillKeyboardGroup() = SettingPaneItem.Group(
+    key = "autofill_keyboard",
+    list = persistentListOf(
+        SettingPaneItem.Item(Setting.AUTOFILL_KEYBOARD),
+        SettingPaneItem.Item(Setting.AUTOFILL_KEYBOARD_MOVE_TO_NEXT_FIELD),
+        SettingPaneItem.Item(Setting.AUTOFILL_KEYBOARD_SWITCH_BACK),
+    ),
+)
 
 private fun desktopAutofillItems(
     credential: SettingPaneItem.Group,
@@ -96,6 +107,12 @@ private fun desktopAutofillItems(
         key = "general",
         list = persistentListOf(
             SettingPaneItem.Item(Setting.AUTOFILL_DEFAULT_MATCH_DETECTION),
+        ),
+    ),
+    SettingPaneItem.Group(
+        key = "totp",
+        list = persistentListOf(
+            SettingPaneItem.Item(Setting.AUTOFILL_COPY_TOTP),
         ),
     ),
     SettingPaneItem.Group(

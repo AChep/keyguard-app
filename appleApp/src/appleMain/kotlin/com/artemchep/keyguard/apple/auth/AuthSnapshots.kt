@@ -3,16 +3,34 @@ package com.artemchep.keyguard.apple.auth
 import com.artemchep.keyguard.common.model.ToastMessage
 import com.artemchep.keyguard.feature.keyguard.unlock.UnlockState
 import com.artemchep.keyguard.feature.localization.textResource
+import com.artemchep.keyguard.feature.yubikey.YubiKeyEnrollmentError
 import com.artemchep.keyguard.apple.core.KeyguardAppCore
 import com.artemchep.keyguard.apple.model.ActionKeyAllocator
 import com.artemchep.keyguard.apple.model.TextFieldSnapshot
 import com.artemchep.keyguard.platform.LeContext
 import com.artemchep.keyguard.ui.FlatItemAction
 
+data class YubiKeyEnrollmentErrorSnapshot(
+    val slot: Int,
+    val title: String,
+    val text: String,
+    val details: String,
+    val retryWithExistingSlot: Boolean,
+)
+
+internal suspend fun YubiKeyEnrollmentError.snapshot(context: LeContext) = YubiKeyEnrollmentErrorSnapshot(
+    slot = slot,
+    title = textResource(title, context),
+    text = textResource(text, context),
+    details = details,
+    retryWithExistingSlot = retryWithExistingSlot,
+)
+
 data class UnlockOptionsSnapshot(
     val isLoading: Boolean,
     val hasBiometric: Boolean,
     val hasYubiKey: Boolean,
+    val waitingForYubiKey: Boolean = false,
     val hasFido2: Boolean = false,
     /** Why the vault locked (e.g. "Locked manually"). */
     val lockReason: String?,
@@ -37,10 +55,9 @@ data class UnlockActionSnapshot(
     val title: String,
 )
 
-internal fun UnlockState?.toUnlockOptionsSnapshot(
+internal fun UnlockState.Options.toUnlockOptionsSnapshot(
     actions: List<UnlockActionSnapshot> = emptyList(),
 ): UnlockOptionsSnapshot {
-    this ?: return UnlockOptionsSnapshot.empty
     return UnlockOptionsSnapshot(
         isLoading = isLoading,
         hasBiometric = biometric != null,
@@ -51,11 +68,10 @@ internal fun UnlockState?.toUnlockOptionsSnapshot(
     )
 }
 
-internal suspend fun UnlockState?.toUnlockActionSnapshots(
+internal suspend fun UnlockState.Options.toUnlockActionSnapshots(
     leContext: LeContext,
     handlers: MutableMap<String, () -> Unit>,
 ): List<UnlockActionSnapshot> {
-    this ?: return emptyList()
     val keys = ActionKeyAllocator("unlock")
     val acc = ArrayList<UnlockActionSnapshot>()
     for (ci in actions) {

@@ -2,8 +2,11 @@ package com.artemchep.keyguard.common.service.imports
 
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.create.CreateRequest
+import com.artemchep.keyguard.common.model.icon.EntryImage
+import com.artemchep.keyguard.common.model.icon.encodeIcon
 import com.artemchep.keyguard.common.service.export.impl.JsonExportServiceImpl
 import com.artemchep.keyguard.common.service.export.impl.transportFieldSecrets
+import com.artemchep.keyguard.common.service.export.model.JsonExportTarget
 import com.artemchep.keyguard.common.service.sshagent.TEST_ED25519_BOUNDED_USER_CERTIFICATE
 import com.artemchep.keyguard.common.service.sshagent.TEST_ED25519_FINGERPRINT
 import com.artemchep.keyguard.common.service.sshagent.TEST_ED25519_PRIVATE_KEY
@@ -15,6 +18,7 @@ import com.artemchep.keyguard.provider.bitwarden.codec.transport.BitwardenPasske
 import com.artemchep.keyguard.provider.bitwarden.codec.transport.BitwardenSshCertificateFieldCodec
 import com.artemchep.keyguard.provider.bitwarden.mapper.toDomain
 import com.artemchep.keyguard.test.createSecret
+import kotlin.io.encoding.Base64
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -50,7 +54,7 @@ class BitwardenMetadataImportTest {
         assertEquals(CreateRequest.GpgKey("PRIVATE", "PUBLIC", "ABCD"), gpg.gpgKey)
         assertEquals(listOf("work", "keys"), gpg.tags)
         assertEquals(KeePassIcon.World, gpg.customIcon)
-        assertEquals(listOf(note, field("Custom Icon Name #1", "user icon")), gpg.fields)
+        assertEquals(listOf(note, field("Custom Icon Name", "user icon")), gpg.fields)
 
         val env = requests.getValue("env")
         assertEquals(DSecret.Type.Environment, env.type)
@@ -70,11 +74,32 @@ class BitwardenMetadataImportTest {
         assertEquals(listOf(note), login.fields)
 
         val large = requests.getValue("large")
+        assertEquals(DSecret.Type.GpgKey, large.type)
         assertEquals(secrets[4].gpgKey?.privateKeyArmored, large.gpgKey.privateKeyArmored)
         assertEquals(secrets[4].gpgKey?.publicKeyArmored, large.gpgKey.publicKeyArmored)
         assertEquals(secrets[5].sshKey?.certificate, requests.getValue("large-ssh").sshKey.certificate)
         // The links point at items of the source account, so none comes back.
         assertTrue(plan.items.all { item -> item.request.fields.none { it.name.orEmpty().startsWith("keyguard.") } })
+    }
+
+    @Test
+    fun `legacy exports with large single-field GPG keys still import`() = runTest {
+        val privateKey = "P".repeat(5_000)
+        val publicKey = "Q".repeat(4_000)
+        val plan = parseImportPlan(
+            format = ImportFormatId.Bitwarden,
+            text = """
+                {"encrypted":false,"items":[{"type":2,"name":"Key","fields":[
+                    {"type":1,"name":"keyguard.gpg.private_key.armored","value":"$privateKey"},
+                    {"type":0,"name":"keyguard.gpg.public_key.armored","value":"$publicKey"}
+                ]}]}
+            """.trimIndent(),
+        )
+        val request = plan.items.single().request
+        assertEquals(DSecret.Type.GpgKey, request.type)
+        assertEquals(privateKey, request.gpgKey.privateKeyArmored)
+        assertEquals(publicKey, request.gpgKey.publicKeyArmored)
+        assertTrue(request.fields.isEmpty())
     }
 
     @Test
@@ -89,6 +114,33 @@ class BitwardenMetadataImportTest {
         assertEquals(certificate, plan.items[0].request.sshKey.certificate)
         assertEquals(credentials, plan.items[1].request.fido2Credentials)
         assertTrue(plan.items.all { it.request.fields.isEmpty() })
+    }
+
+    @Test
+    fun `only ECDSA gets a default curve from Bitwarden JSON`() = runTest {
+        val plan = parseImportPlan(
+            ImportFormatId.Bitwarden,
+            """
+                {"encrypted":false,"items":[{"type":1,"name":"Login","login":{"fido2Credentials":[
+                    {"credentialId":"a","keyValue":"key","rpId":"example.com"},
+                    {"credentialId":"b","keyValue":"key","rpId":"example.com","keyAlgorithm":"ML-DSA-44"},
+                    {"credentialId":"c","keyValue":"key","rpId":"example.com","keyAlgorithm":"ML-DSA-65","keyCurve":null},
+                    {"credentialId":"d","keyValue":"key","rpId":"example.com","keyAlgorithm":"ML-DSA-44","keyCurve":" "}
+                ]}}]}
+            """.trimIndent(),
+        )
+        val credentials = plan.items.single().request.fido2Credentials
+        assertEquals(listOf("P-256", "", "", ""), credentials.map { it.keyCurve })
+    }
+
+    @Test
+    fun `ML-DSA passkeys preserve their empty curve through Bitwarden JSON`() = runTest {
+        val credentials = listOf("ML-DSA-44", "ML-DSA-65").map { name ->
+            metadataPasskey(name).copy(keyAlgorithm = name, keyCurve = "")
+        }
+        val login = createSecret("login", login = DSecret.Login(fido2Credentials = credentials))
+        val plan = parseImportPlan(ImportFormatId.Bitwarden, exportMetadataSecrets(listOf(login)))
+        assertEquals(credentials, plan.items.single().request.fido2Credentials)
     }
 
     @Test
@@ -181,6 +233,22 @@ class BitwardenMetadataImportTest {
     }
 
     @Test
+    fun `tags survive a Bitwarden round trip without the Keyguard tags array`() = runTest {
+        val tags = listOf("work", "personal, home", "日本語")
+        val note = field("Note", "hello")
+        val secret = createSecret("login", tags = tags, fields = listOf(note))
+        val textWithTags = exportMetadataSecrets(listOf(secret), JsonExportTarget.Bitwarden)
+        val root = Json.parseToJsonElement(textWithTags).jsonObject
+        val item = root.getValue("items").jsonArray.single().jsonObject
+        val items = JsonArray(listOf(JsonObject(item - "tags")))
+        val text = JsonObject(root + ("items" to items)).toString()
+
+        val request = parseImportPlan(ImportFormatId.Bitwarden, text).items.single().request
+        assertEquals(tags, request.tags)
+        assertEquals(listOf(note), request.fields)
+    }
+
+    @Test
     fun `tags merge in order while blank hidden and linked fields remain`() = runTest {
         val kept = listOf(
             field("Tag", " "),
@@ -199,20 +267,32 @@ class BitwardenMetadataImportTest {
     }
 
     @Test
+    fun `image export and import preserve the exact png and predefined fallback`() = runTest {
+        val image = EntryImage(png = Base64.encode(requireNotNull(encodeIcon(intArrayOf(-1), 1, 1))))
+        val secret = createSecret("image").copy(customIcon = KeePassIcon.World, iconImage = image)
+        val text = exportMetadataSecrets(listOf(secret))
+        val request = parseImportPlan(ImportFormatId.Bitwarden, text).items.single().request
+        assertEquals(KeePassIcon.World, request.customIcon)
+        assertEquals(image, request.iconImage)
+        assertTrue(request.fields.isEmpty())
+    }
+
+    @Test
     fun `icon export renames colliding user fields without overwriting them`() = runTest {
         val secret = createSecret(
             "icon",
             fields = listOf(
-                field("Custom Icon Name", "Warning"),
-                field("Custom Icon Name #1", "reserved"),
-                field("Custom Icon Name", "hidden", DSecret.Field.Type.Hidden),
+                field("keyguard.icon", "Warning"),
+                field("Custom Icon Name", "Home"),
+                field("keyguard.icon #1", "reserved"),
+                field("keyguard.icon", "hidden", DSecret.Field.Type.Hidden),
             ),
         ).copy(customIcon = KeePassIcon.World)
         val request = parseImportPlan(ImportFormatId.Bitwarden, exportMetadataSecrets(listOf(secret)))
             .items.single().request
         assertEquals(KeePassIcon.World, request.customIcon)
         assertEquals(
-            listOf("Custom Icon Name #2", "Custom Icon Name #1", "Custom Icon Name #3"),
+            listOf("keyguard.icon #2", "Custom Icon Name #1", "keyguard.icon #1", "keyguard.icon #3"),
             request.fields.map { it.name },
         )
         assertEquals(secret.fields.map { it.value }, request.fields.map { it.value })
@@ -277,7 +357,11 @@ internal fun metadataExport(): String = exportMetadataSecrets(
     ),
 )
 
-internal fun exportMetadataSecrets(secrets: List<DSecret>): String = JsonExportServiceImpl(Json).export(
+internal fun exportMetadataSecrets(
+    secrets: List<DSecret>,
+    target: JsonExportTarget = JsonExportTarget.Keyguard,
+): String = JsonExportServiceImpl(Json).export(
+    target = target,
     organizations = emptyList(),
     collections = emptyList(),
     folders = emptyList(),

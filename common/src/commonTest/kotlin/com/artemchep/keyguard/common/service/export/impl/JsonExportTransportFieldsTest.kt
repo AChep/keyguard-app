@@ -1,6 +1,7 @@
 package com.artemchep.keyguard.common.service.export.impl
 
 import com.artemchep.keyguard.common.model.DSecret
+import com.artemchep.keyguard.common.service.export.model.JsonExportTarget
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentFields
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentKeyMetadata
 import com.artemchep.keyguard.core.store.bitwarden.KeePassIcon
@@ -27,6 +28,7 @@ class JsonExportTransportFieldsTest {
             collections = emptyList(),
             folders = emptyList(),
             ciphers = transportFieldSecrets(),
+            target = JsonExportTarget.Bitwarden,
         )
         assertEquals(EXPECTED_EXPORT, exported)
     }
@@ -195,15 +197,16 @@ private val EXPECTED_EXPORT =
     """"name":"keyguard.gpg.private_key.armored","value":"PRIVATE"},""" +
     """{"type":0,"name":"keyguard.gpg.public_key.armored","value":"PUBLIC"},""" +
     """{"type":0,"name":"keyguard.gpg.fingerprint","value":"ABCD"},""" +
-    """{"type":0,"name":"Custom Icon Name","value":"World"},{"type":0,""" +
-    """"name":"Note","value":"hello"},{"type":0,"name":"Custom Icon Name #1",""" +
-    """"value":"user icon"},{"type":0,"name":"keyguard.link.1",""" +
+    """{"type":0,"name":"keyguard.icon","value":"World"},{"type":0,""" +
+    """"name":"Note","value":"hello"},{"type":0,"name":"Custom Icon Name",""" +
+    """"value":"user icon"},{"type":0,"name":"Tag","value":"work"},""" +
+    """{"type":0,"name":"Tag","value":"keys"},{"type":0,"name":"keyguard.link.1",""" +
     """"value":"keyguard://cipher/b0eebc99-9c0b-4ef8-bb6d-6bb9bd380a12"}],""" +
     """"passwordHistory":null},{"id":"env","folderId":null,"organizationId":null,""" +
     """"collectionIds":null,"name":"env","notes":"","favorite":false,""" +
     """"reprompt":0,"revisionDate":"2024-01-01T00:00:00Z","creationDate":"2024-01-01T00:00:00Z",""" +
     """"archivedDate":null,"deletedDate":null,"type":2,"fields":[{"type":0,""" +
-    """"name":"Custom Icon Name","value":"Warning"},{"type":1,""" +
+    """"name":"keyguard.icon","value":"Warning"},{"type":1,""" +
     """"name":"keyguard.environment.v1.part.1","value":"{\"version\":1,""" +
     """\"variables\":[{\"name\":\"TOKEN\",\"source\":{\"kind\":\"literal\",""" +
     """\"value\":\"value\"}}]}"},{"type":1,"name":"keyguard.environment.v1.sha256",""" +
@@ -215,7 +218,7 @@ private val EXPECTED_EXPORT =
     """"folderId":null,"organizationId":null,"collectionIds":null,""" +
     """"name":"ssh","notes":"","favorite":false,"reprompt":0,"revisionDate":"2024-01-01T00:00:00Z",""" +
     """"creationDate":"2024-01-01T00:00:00Z","archivedDate":null,""" +
-    """"deletedDate":null,"type":5,"fields":[{"type":0,"name":"Custom Icon Name",""" +
+    """"deletedDate":null,"type":5,"fields":[{"type":0,"name":"keyguard.icon",""" +
     """"value":"TerminalEncrypted"},{"type":0,"name":"Note","value":"hello"},""" +
     """{"type":0,"name":"keyguard.ssh.certificate",""" +
     """"value":"ssh-ed25519-cert-v01@openssh.com AAAA user@example.com"}],""" +
@@ -227,6 +230,7 @@ private val EXPECTED_EXPORT =
     """"creationDate":"2024-01-01T00:00:00Z","archivedDate":null,""" +
     """"deletedDate":null,"tags":["web"],"type":1,"fields":[{"type":0,""" +
     """"name":"Note","value":"hello"},{"type":0,"name":"Tag","value":"field tag"},""" +
+    """{"type":0,"name":"Tag","value":"web"},""" +
     """{"type":1,"name":"keyguard.passkeys","value":"{\"version\":1,""" +
     """\"credentials\":[{\"credentialId\":\"cred-1\",\"prfSecret\":\"b2xk\"},""" +
     """{\"credentialId\":\"cred-2\",\"prfSecret\":\"bmV3\"}]}"},""" +
@@ -243,18 +247,24 @@ private val EXPECTED_EXPORT =
     """"name":"large","notes":"","favorite":false,"reprompt":0,""" +
     """"revisionDate":"2024-01-01T00:00:00Z","creationDate":"2024-01-01T00:00:00Z",""" +
     """"archivedDate":null,"deletedDate":null,"type":2,"fields":[{"type":1,""" +
-    """"name":"keyguard.gpg.private_key.armored","value":"${LARGE_PRIVATE_KEY}"},""" +
-    """{"type":0,"name":"keyguard.gpg.public_key.armored","value":"${LARGE_PUBLIC_KEY}"}],""" +
+    """"name":"keyguard.gpg.private_key.armored.v1.part.1","value":"${"P".repeat(3_500)}"},""" +
+    """{"type":1,"name":"keyguard.gpg.private_key.armored.v1.part.2","value":"${"P".repeat(1_500)}"},""" +
+    """{"type":1,"name":"keyguard.gpg.private_key.armored.v1.sha256",""" +
+    """"value":"fd1436275dd2e88e049c3b3b38dbfc624c2f8c151bf6418e2e568df322b1fc21"},""" +
+    """{"type":0,"name":"keyguard.gpg.public_key.armored.v1.part.1","value":"${"Q".repeat(3_500)}"},""" +
+    """{"type":0,"name":"keyguard.gpg.public_key.armored.v1.part.2","value":"${"Q".repeat(500)}"},""" +
+    """{"type":0,"name":"keyguard.gpg.public_key.armored.v1.sha256",""" +
+    """"value":"e6879366972d179f8f0b61bc693838ba80a80b84259312554f62ec2864d65bb7"}],""" +
     """"passwordHistory":null,"secureNote":{"type":0}},{"id":"large-ssh",""" +
     """"folderId":null,"organizationId":null,"collectionIds":null,""" +
     """"name":"large-ssh","notes":"","favorite":false,"reprompt":0,""" +
     """"revisionDate":"2024-01-01T00:00:00Z","creationDate":"2024-01-01T00:00:00Z",""" +
-    """"archivedDate":null,"deletedDate":null,"type":5,"fields":[{"type":0,""" +
+    """"archivedDate":null,"deletedDate":null,"type":2,"fields":[{"type":0,""" +
     """"name":"keyguard.ssh.certificate.v1.part.1","value":"${"C".repeat(3_500)}"},""" +
     """{"type":0,"name":"keyguard.ssh.certificate.v1.part.2","value":"${"C".repeat(1_500)}"},""" +
     """{"type":0,"name":"keyguard.ssh.certificate.v1.sha256",""" +
     """"value":"0786f809f430e419f278cc0329e3f4ca155586d5effa584b3feaabb4b323f419"}],""" +
-    """"passwordHistory":null,"sshKey":{}},{"id":"gpg-metadata",""" +
+    """"passwordHistory":null,"secureNote":{"type":0}},{"id":"gpg-metadata",""" +
     """"folderId":null,"organizationId":null,"collectionIds":null,""" +
     """"name":"gpg-metadata","notes":"","favorite":false,"reprompt":0,""" +
     """"revisionDate":"2024-01-01T00:00:00Z","creationDate":"2024-01-01T00:00:00Z",""" +

@@ -12,18 +12,49 @@
 //   which has no `documentId`, this keeps a command from the next document of
 //   a frame that navigated within its origin.
 // - Inline menu / its details card / save bar ⇄ background: a `runtime.Port`
-//   per embedded page, bound to the frame that embedded it by a one-time token.
+//   per embedded page, bound to the requesting document by a one-time token.
+//   An inline menu for an embedded field normally renders in the top document.
 //   These pages never get secrets, only names, usernames and the details the
 //   card shows. The content script gets no details: only the card's place and size.
 //   The card copies a login's fields and URIs: the background writes the clipboard.
-import type { CallError, ExtensionStatus } from "../background/api";
-import type { SearchItem, SuggestItem } from "../protocol/messages";
+import type { AliasOptions, CallError, ExtensionStatus } from "../background/api";
+import {
+  CARD_FIELDS,
+  isCardField,
+  type BrowserItemIcon,
+  type CardField,
+  type CardFieldMap,
+  type CardSuggestion,
+  type CardValues,
+  type KeyKind,
+  type KeySuggestion,
+  type SearchItem,
+  type SuggestItem,
+} from "../protocol/messages";
 import { isCopyAction, popupActions, type CopyAction } from "../ui/popupKeys";
 import { randomBytes, toHex } from "../util/bytes";
 import { isObject } from "../util/json";
+import { validAxes, type MenuBox } from "./geometry";
 
-/** The role of a field in its form, see ../content/detect.ts. */
-export type FieldRole = "username" | "current-password" | "new-password" | "otp";
+export type { MenuBox } from "./geometry";
+
+/** "Fill TOTP" follows a login fill on the same tab for this long. */
+export const TOTP_WINDOW_MS = 2 * 60_000;
+
+/** The role of a field in its form, see ../content/detect.ts, ../content/keys.ts and ../content/cards.ts. */
+export type FieldRole = "email" | "username" | "current-password" | "new-password" | "otp" | "card" | KeyRole;
+
+/** The role of a field that takes a public key, see ../content/keys.ts. */
+export type KeyRole = "ssh-key" | "gpg-key";
+
+export function isKeyRole(role: FieldRole): role is KeyRole {
+  return role === "ssh-key" || role === "gpg-key";
+}
+
+/** The kind of key a field of [role] takes, for `suggest_keys`. */
+export function keyKindOf(role: KeyRole): KeyKind {
+  return role === "ssh-key" ? "ssh" : "gpg";
+}
 
 /** Which form a fill goes to, in the frame that gets it. */
 export type FillTarget =
@@ -33,7 +64,7 @@ export type FillTarget =
   | "focused"
   /** The best login form of the document, for the popup. */
   | "page"
-  /** The field of the `password_step` that the command names by its token: its password only. */
+  /** The password or authenticator step that the command names by its token. */
   | "step";
 
 /** What a login form submission would save, see ../content/save.ts. */
@@ -43,15 +74,88 @@ export interface SaveCandidate {
   previous_password?: string;
 }
 
+/** Opaque control and group IDs, never the contents of a field. */
+export interface CardGroup {
+  id: string;
+  fields: CardFieldMap<"controlIds">;
+  /** Extra control IDs for segmented numbers and names, in fill order. */
+  parts?: string[];
+  /** Fields whose controls all have matching card autocomplete tokens. */
+  explicit: CardField[];
+  focused: boolean;
+}
+
+/** Focus may move to the approval dialog. The controls and explicit hints must stay the same. */
+export function sameCardGroup(a: CardGroup, b: CardGroup): boolean {
+  return (
+    a.id === b.id &&
+    a.parts?.join() === b.parts?.join() &&
+    a.explicit.join() === b.explicit.join() &&
+    CARD_FIELDS.every((field) => a.fields[field] === b.fields[field])
+  );
+}
+
+export const MAX_CARD_DEPTH = 6;
+export interface CardReport {
+  /** Window indices from the top document to this one. */
+  path: number[];
+  groups: CardGroup[];
+  children: { index: number; id: string; group: string; origin: string }[];
+}
+
+export const MAX_MENU_DEPTH = 16;
+
+/** Indices in window.frames from the top document down to the field's document. */
+export interface MenuAnchor {
+  id: string;
+  path: number[];
+  keyboard: boolean;
+  /** Whether a local menu could show a row if a parent cannot participate. */
+  canFit: boolean;
+}
+
+/** Maximum username prefix sent to filter the current menu within the extension. */
+export const MAX_MENU_QUERY = 256;
+export type MenuTrigger = "focus" | "icon" | "keyboard";
+
+export function isAutomaticMenuRole(role: FieldRole): boolean {
+  return role === "username" || role === "current-password" || role === "otp" || role === "card" || isKeyRole(role);
+}
+
 export type ContentRequest =
+  | { kind: "card_report"; probe: string; report: CardReport }
+  /** A field took focus. A menu in another frame may not have heard the click. */
+  | { kind: "menu_field_focus" }
+  /** Prepare the field's anchor without opening a menu or requesting suggestions. */
+  | { kind: "menu_icon"; id: string; path: number[] }
+  | { kind: "menu_icon_click"; id: string }
+  | { kind: "menu_parent"; probe: string; depth: number }
+  | { kind: "menu_move"; id: string; box: MenuBox; iconOnly?: boolean }
+  | { kind: "menu_dismiss"; id: string; restore?: boolean }
+  | { kind: "menu_refocus"; id: string }
   /**
-   * A user clicked the inline icon of a field. `webauthn`: the field has that
+   * Open on focus or explicit activation. `webauthn`: the field has that
    * `autocomplete` token, so the menu lists the passkeys of a pending
    * conditional request. `url`: the frame's URL now, which a single-page app
    * may have changed since it loaded; the background takes it for the
    * sender's origin only. Answers [MenuOpenResult].
    */
-  | { kind: "menu_open"; role: FieldRole; webauthn: boolean; url?: string }
+  | {
+      kind: "menu_open";
+      role: FieldRole;
+      webauthn: boolean;
+      url?: string;
+      aliasTarget?: string;
+      anchor?: MenuAnchor;
+      id?: string;
+      trigger?: MenuTrigger;
+      /** Current username on an explicit open, limited as for menu_filter. */
+      query?: string;
+    }
+  /** Prepare without mounting. Only the availability of matches goes back to the field. */
+  | { kind: "menu_prepare"; id: string; role: FieldRole; webauthn: boolean; url: string }
+  | { kind: "menu_cancel"; id: string }
+  | { kind: "menu_filter"; id: string; query: string }
   /** A form with a typed password was submitted. Answers `null`. */
   | { kind: "save_candidate"; candidate: SaveCandidate }
   /** A username-only step was submitted, for the password step that follows. Answers `null`. */
@@ -65,6 +169,10 @@ export type ContentRequest =
    * form shows, if any. `url`: as for `menu_open`. Answers `null`.
    */
   | { kind: "password_step"; step: string; account?: string; url?: string }
+  /** The top document asks for a pending continuation, then reports one challenge or cancels. */
+  | { kind: "totp_pending" }
+  | { kind: "totp_cancel"; step: string }
+  | { kind: "totp_step"; step: string; url: string; account?: string }
   /** The top frame asks whether to show the save bar. Answers [UiToken] or `null`. */
   | { kind: "save_bar_open" }
   /**
@@ -122,7 +230,7 @@ export type PopupShown =
   { popup: "menu"; shown: true } | { popup: "menu_details"; shown: boolean; side?: DetailsSide; room?: false };
 
 /** `token` binds the menu's page; `details`, the page of the card beside it, see [MenuDetailsRequest]. */
-export type MenuOpenResult = { token: string; details: string } | { error: CallError };
+export type MenuOpenResult = { mounted: true } | { token: string; details: string } | { error: CallError };
 export interface UiToken {
   token: string;
 }
@@ -132,6 +240,7 @@ export type GuardedPopup = "menu" | "menu_details" | "save_bar";
 
 /** Why a frame didn't fill, or refused a click in a popup. */
 export type FillRefusal =
+  | "card_incomplete"
   /** No form for the fill. */
   | "no_form"
   /** The form has no field for the values: no new-password field, or none for the login's values. */
@@ -166,30 +275,60 @@ export type FillRefusal =
   /** The frame shows another origin than the one the values are for. */
   | "origin";
 
+/** A command that fills, answered once the fields are filled. */
+export type FillCommand =
+  /**
+   * Fills a login. Answers a [DocumentResult]. `step`: for target `step`, the
+   * token of its `password_step`. `submit`: then signs in, see
+   * ../content/submit.ts.
+   */
+  | {
+      kind: "fill";
+      target: FillTarget;
+      step?: string;
+      otpAttempt?: string;
+      username?: string;
+      password?: string;
+      submit?: boolean;
+    }
+  /** Fills a one-time password. Answers a [DocumentResult]. */
+  | { kind: "fill_totp"; target: FillTarget; step?: string; code: string }
+  /** Fills a generated password into the new-password fields. Answers a [DocumentResult]. */
+  | { kind: "fill_password"; target: FillTarget; password: string }
+  | { kind: "fill_email_alias"; target: "menu"; aliasTarget: string; alias: string; url: string };
+
 /**
  * A command for one document. It goes with the document's token and origin,
  * see [ContentCommand]: another document, or one of another origin, refuses
  * it.
  */
 export type DocumentCommand =
+  | { kind: "card_incomplete" }
+  | { kind: "fill_card"; group: CardGroup; values: CardValues }
   /**
-   * Fills a login. Answers a [DocumentResult]. `step`: for target `step`, the
-   * token of its `password_step`. `submit`: then signs in, see
-   * ../content/submit.ts.
+   * Fills a public key into the menu's field of [role], and [name] into an
+   * empty title field of its form. Answers a [DocumentResult].
    */
-  | { kind: "fill"; target: FillTarget; step?: string; username?: string; password?: string; submit?: boolean }
-  /** Fills a one-time password. Answers a [DocumentResult]. */
-  | { kind: "fill_totp"; target: FillTarget; code: string }
-  /** Fills a generated password into the new-password fields. Answers a [DocumentResult]. */
-  | { kind: "fill_password"; target: FillTarget; password: string }
+  | { kind: "fill_key"; role: KeyRole; key: string; name: string }
+  | FillCommand
+  /** Follow the field or the child frame at this level. Answers its current box. */
+  | { kind: "menu_watch"; id: string; path: number[]; child?: number; iconOnly?: boolean }
+  | { kind: "menu_show_icon"; id: string; box: MenuBox }
+  | { kind: "menu_activate"; id: string }
+  /** Render and update positions relative to the outermost child viewport. */
+  | { kind: "menu_render"; id: string; box: MenuBox; keyboard: boolean; token: string; details: string }
+  | { kind: "menu_position"; id: string; box: MenuBox }
+  | { kind: "menu_check"; id: string; box: MenuBox; point?: { x: number; y: number } }
+  | { kind: "menu_stop"; id: string; restore?: boolean }
+  | { kind: "menu_take_focus"; id: string }
   /**
    * Checks, before acting on a click in a popup, that the page shows it: the
    * menu and its field, the card beside the menu and the menu's field, or the
    * save bar. Answers a [DocumentResult] with the frame's URL now.
    */
-  | { kind: "guard"; popup: GuardedPopup }
+  | { kind: "guard"; popup: GuardedPopup; aliasTarget?: string }
   | { kind: "menu_resize"; height: number }
-  | { kind: "menu_close" }
+  | { kind: "menu_close"; restore?: false }
   /**
    * Shows the card of the menu's selected login beside it: [top] and [row],
    * the row's top and height in the menu's frame; [height], the height of the
@@ -211,6 +350,12 @@ export type DocumentCommand =
    * when it has; else `popup_covered`. See [MenuRequest] `blurred`.
    */
   | { kind: "has_focus" }
+  /**
+   * The fill shortcut found nothing to fill: opens the menu of the focused
+   * field, or keeps the one open there, and moves focus into it. Answers a
+   * [DocumentResult]: `ok` once the menu is open.
+   */
+  | { kind: "menu_open_focused" }
   | { kind: "save_bar_resize"; height: number }
   | { kind: "save_bar_close" };
 
@@ -236,13 +381,26 @@ export interface FrameCheck {
  * follow.
  */
 export type DocumentResult =
-  { ok: true; url?: string; parent?: FrameCheck; passwordStep?: true } | { ok: false; reason: FillRefusal };
+  | { ok: true; url?: string; parent?: FrameCheck; passwordStep?: true; passwordFilled?: true }
+  | { ok: false; reason: FillRefusal };
 
 /** Each [DocumentCommand]: whether it expects a [DocumentResult], or only notifies. */
 const DOCUMENT_COMMANDS: { readonly [K in DocumentCommand["kind"]]: "answer" | "notify" } = {
+  card_incomplete: "notify",
+  fill_card: "answer",
+  fill_key: "answer",
   fill: "answer",
   fill_totp: "answer",
   fill_password: "answer",
+  fill_email_alias: "answer",
+  menu_watch: "answer",
+  menu_show_icon: "answer",
+  menu_activate: "notify",
+  menu_render: "answer",
+  menu_position: "notify",
+  menu_check: "answer",
+  menu_stop: "answer",
+  menu_take_focus: "notify",
   guard: "answer",
   menu_resize: "notify",
   menu_close: "notify",
@@ -250,6 +408,7 @@ const DOCUMENT_COMMANDS: { readonly [K in DocumentCommand["kind"]]: "answer" | "
   menu_details_hide: "notify",
   focus_popup: "answer",
   has_focus: "answer",
+  menu_open_focused: "answer",
   save_bar_resize: "notify",
   save_bar_close: "notify",
 };
@@ -266,10 +425,14 @@ export function documentCommandOf(kind: unknown): "answer" | "notify" | null {
 }
 
 export type ContentCommand =
+  | { kind: "card_probe"; probe: string }
   /** With the token and the origin of the document it's for. */
   | (DocumentCommand & { doc: string; origin: string })
   /** Sent to the top frame, whatever its document: now, or after the navigation that follows. */
   | { kind: "save_bar_show" }
+  | { kind: "menu_probe"; probe: string; path: number[] }
+  /** A sleeping background can lose an idle icon route. Only the matching anchor answers. */
+  | { kind: "menu_reset"; id: string; action: "activate" | "refresh" | "stop" }
   /** The frame with focus answers with a `focus_report`. Sent to all frames. */
   | { kind: "focus_probe"; probe: string }
   /**
@@ -312,6 +475,7 @@ export const MENU_DETAILS_PAGE = "/menu-details.html";
 export const SAVE_BAR_PAGE = "/save-bar.html";
 
 export interface MenuItem {
+  icon?: BrowserItemIcon;
   handle: string;
   name: string;
   username?: string;
@@ -339,7 +503,7 @@ export interface ItemDetails {
 /** The URIs of a login that its details list; they count the rest. */
 export const MAX_DETAIL_URIS = 5;
 
-/** The [ItemDetails] of [item], from the app's `suggest`. */
+/** The [ItemDetails] of [item], from the app's `suggest` or `search`. */
 export function itemDetailsOf(item: Pick<SuggestItem, "uris" | "uri_count" | "folder" | "revision_date">): ItemDetails {
   const all = item.uris ?? [];
   const uris = all.slice(0, MAX_DETAIL_URIS);
@@ -367,10 +531,11 @@ export interface ItemView {
   matched: boolean;
   /** Filled last on the tab. */
   last: boolean;
+  artwork?: BrowserItemIcon;
   /** The URL of its avatar's icon, see [itemIcon]; `null` for the name's letter. */
   icon: string | null;
   passkeys: { user_name: string; user_display_name?: string }[];
-  /** Its URIs, folder and date: for a page's suggestions, not for search results. */
+  /** Its linked URIs, plus the folder and date for a page's suggestions. */
   details?: ItemDetails;
 }
 
@@ -390,12 +555,15 @@ export function itemViewOf(item: SuggestItem | SearchItem, pageIcon: string | nu
     matched: item.matched,
     last,
     icon: itemIcon(item, pageIcon),
+    ...(item.icon && { artwork: item.icon }),
     passkeys: ("passkeys" in item ? (item.passkeys ?? []) : []).map((passkey) => ({
       user_name: passkey.user_name,
       ...(passkey.user_display_name !== undefined ? { user_display_name: passkey.user_display_name } : {}),
     })),
-    // Only `suggest` has them: a search result has none of these fields.
-    ...("uris" in item || "folder" in item || "revision_date" in item ? { details: itemDetailsOf(item) } : {}),
+    // Only the count is present when every URI exceeds the app's length limit.
+    ...("uris" in item || "uri_count" in item || "folder" in item || "revision_date" in item
+      ? { details: itemDetailsOf(item) }
+      : {}),
   };
 }
 
@@ -410,6 +578,9 @@ export interface MenuPasskey {
 }
 
 export type MenuView =
+  | { kind: "cards"; items: Omit<CardSuggestion, "details">[]; truncated: boolean }
+  /** The keys a field of [role] takes, from `suggest_keys`. */
+  | { kind: "keys"; role: KeyRole; items: KeySuggestion[] }
   | { kind: "loading" }
   /** Not connected, not paired and the like: the popup has the details. */
   | { kind: "status"; status: ExtensionStatus }
@@ -419,12 +590,15 @@ export type MenuView =
       kind: "items";
       /** The field's role: a `new-password` field offers "Generate password". */
       role: FieldRole;
+      aliases?: AliasOptions;
       host: string;
       /** The matched logins, then the suggested ones. */
       items: MenuItem[];
       /** On a sign-in step, the handle of the login filled last on this tab, listed first of its section. */
       last: string | null;
       truncated: boolean;
+      /** A username query narrowed the loaded rows. */
+      filtered?: boolean;
       /** The item of a login fill on this tab within 2 minutes, for "Fill TOTP". */
       totp: MenuItem | null;
       /** Passkeys for the page's conditional request, on `webauthn` fields. */
@@ -433,9 +607,16 @@ export type MenuView =
       icon: string | null;
       /** Whether the menu offers "New login", see [MenuRequest] `create`. */
       create: boolean;
+      /** The list keeps one height, whatever its rows, see `filterInlineMenu` of ../options/store.ts. */
+      fixedHeight?: boolean;
     };
 
 export type MenuRequest =
+  | { kind: "fill_card"; handle: string }
+  | { kind: "fill_key"; handle: string }
+  | { kind: "more_cards" }
+  /** Restore the loaded rows until the username changes. */
+  | { kind: "show_all" }
   | { kind: "bind"; token: string }
   /** Fills the login of an item. */
   | { kind: "fill"; handle: string }
@@ -444,6 +625,8 @@ export type MenuRequest =
   /** Answers the page's conditional request with a passkey. */
   | { kind: "passkey"; handle: string }
   | { kind: "generate" }
+  | { kind: "create_alias"; handle: string }
+  | { kind: "reuse_alias" }
   /** The app opens its Save login window with a new login for the page. */
   | { kind: "create" }
   | { kind: "unlock" }
@@ -497,6 +680,8 @@ export type MenuDetailsRequest =
 
 export type MenuDetailsEvent =
   | { kind: "bound" }
+  /** Forget the rendered login on lock or disconnect. A temporary hide keeps the view. */
+  | { kind: "clear" }
   /** The details of login [handle] to show; [seq] tells this view from those that replace it. */
   | { kind: "view"; seq: number; handle: string; item: ItemView }
   /**
@@ -528,7 +713,7 @@ export type MenuEvent =
    * wait starts. The page itself can't tell, see ../ui/clickGate.ts.
    */
   | { kind: "shown" }
-  | { kind: "view"; view: MenuView }
+  | { kind: "view"; view: MenuView; refiltered?: boolean }
   /** Focus went back from the card beside the menu: focus the row of login [handle], on the background's word as `focus`. */
   | { kind: "focus_row"; handle: string }
   /** The card beside the menu shows on [side], see [DetailsSide]. */
@@ -557,6 +742,8 @@ export type SaveBarEvent =
    * none.
    */
   | { kind: "view"; offer: number; host: string; username: string | null; icon: string | null }
+  /** The matching login's icon for this offer. Clear it on lock. */
+  | { kind: "artwork"; offer: number; icon: BrowserItemIcon | null }
   | { kind: "busy"; busy: boolean }
   | { kind: "error"; error: PageError };
 
@@ -568,13 +755,23 @@ export type SaveBarEvent =
 // background gets messages from every content script, which a compromised
 // renderer controls.
 
-const ROLES: ReadonlySet<string> = new Set<FieldRole>(["username", "current-password", "new-password", "otp"]);
+const ROLES: ReadonlySet<string> = new Set<FieldRole>([
+  "email",
+  "username",
+  "current-password",
+  "new-password",
+  "otp",
+  "card",
+  "ssh-key",
+  "gpg-key",
+]);
 /** Tokens, probes and document tokens: 32 hex characters, 128 random bits. */
 const TOKEN = /^[0-9a-f]{32}$/;
 const MAX_VALUE_LENGTH = 4096;
 const MAX_HANDLE_LENGTH = 64;
 /** Every [FillRefusal]: the compiler checks that none is missing. */
 export const FILL_REFUSALS = Object.keys({
+  card_incomplete: true,
   no_form: true,
   nothing_to_fill: true,
   no_otp_field: true,
@@ -632,6 +829,7 @@ export function parseDocumentResult(value: unknown, missing: FillRefusal): Docum
       ...(typeof value.url === "string" ? { url: value.url } : {}),
       ...(parent !== null ? { parent } : {}),
       // Anything but `true` is as nothing.
+      ...(value.passwordFilled === true ? { passwordFilled: true } : {}),
       ...(value.passwordStep === true ? { passwordStep: true } : {}),
     };
   }
@@ -651,12 +849,66 @@ function isOffer(value: unknown): value is number {
   return Number.isSafeInteger(value) && (value as number) > 0;
 }
 
+const TRIGGERS: ReadonlySet<string> = new Set<MenuTrigger>(["focus", "icon", "keyboard"]);
+
+function isMenuQuery(value: unknown): value is string {
+  return typeof value === "string" && value.length <= MAX_MENU_QUERY;
+}
+
+function isMenuTrigger(value: unknown): value is MenuTrigger {
+  return typeof value === "string" && TRIGGERS.has(value);
+}
+
 function isDetailsSide(value: unknown): value is DetailsSide {
   return value === "left" || value === "right";
 }
 
 function isHandle(value: unknown): value is string {
   return typeof value === "string" && value.length > 0 && value.length <= MAX_HANDLE_LENGTH;
+}
+
+export function isMenuBox(value: unknown): value is MenuBox {
+  return (
+    isObject(value) &&
+    (value.axes === undefined || validAxes(value.axes)) &&
+    (value.group === undefined ||
+      (isObject(value.group) &&
+        isFiniteNumber(value.group.before) &&
+        value.group.before >= 0 &&
+        isFiniteNumber(value.group.after) &&
+        value.group.after >= 0)) &&
+    (value.icon === undefined ||
+      (isObject(value.icon) &&
+        typeof value.icon.left === "boolean" &&
+        isOptionalBoolean(value.icon.focused) &&
+        isOptionalBoolean(value.icon.hidden) &&
+        isFiniteNumber(value.icon.inset) &&
+        value.icon.inset >= 0)) &&
+    isFiniteNumber(value.left) &&
+    isFiniteNumber(value.top) &&
+    isFiniteNumber(value.width) &&
+    value.width > 0 &&
+    isFiniteNumber(value.height) &&
+    value.height > 0
+  );
+}
+
+/** An index of `window.frames`, or a depth along a [MenuAnchor.path]. */
+const isFrameIndex = (value: unknown): value is number =>
+  typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+
+function isFramePath(path: unknown): path is number[] {
+  return Array.isArray(path) && path.length > 0 && path.length <= MAX_MENU_DEPTH && path.every(isFrameIndex);
+}
+
+function isMenuAnchor(value: unknown): value is MenuAnchor {
+  return (
+    isObject(value) &&
+    isToken(value.id) &&
+    typeof value.keyboard === "boolean" &&
+    typeof value.canFit === "boolean" &&
+    isFramePath(value.path)
+  );
 }
 
 export function parseContentRequest(message: unknown): ContentMessage | null {
@@ -667,11 +919,57 @@ export function parseContentRequest(message: unknown): ContentMessage | null {
 
 function parseRequest(message: Record<string, unknown>): ContentRequest | null {
   switch (message.kind) {
+    case "menu_icon":
+      return isToken(message.id) && isFramePath(message.path)
+        ? { kind: message.kind, id: message.id, path: message.path }
+        : null;
+    case "menu_parent":
+      return isToken(message.probe) && isFrameIndex(message.depth) && message.depth < MAX_MENU_DEPTH
+        ? { kind: message.kind, probe: message.probe, depth: message.depth }
+        : null;
+    case "menu_move":
+      return isToken(message.id) && isMenuBox(message.box)
+        ? { kind: message.kind, id: message.id, box: message.box, iconOnly: message.iconOnly === true }
+        : null;
+    case "menu_dismiss":
+      return isToken(message.id) ? { kind: message.kind, id: message.id, restore: message.restore === true } : null;
+    case "menu_icon_click":
+    case "menu_refocus":
+    case "menu_cancel":
+      return isToken(message.id) ? { kind: message.kind, id: message.id } : null;
+    case "menu_filter":
+      return isToken(message.id) && isMenuQuery(message.query)
+        ? { kind: message.kind, id: message.id, query: message.query }
+        : null;
+    case "menu_prepare":
+      return isToken(message.id) &&
+        isRole(message.role) &&
+        typeof message.webauthn === "boolean" &&
+        typeof message.url === "string"
+        ? { kind: message.kind, id: message.id, role: message.role, webauthn: message.webauthn, url: message.url }
+        : null;
     case "menu_open":
+      if (message.trigger !== undefined && !isMenuTrigger(message.trigger)) return null;
+      if ((message.id !== undefined || message.trigger === "focus") && !isToken(message.id)) return null;
+      if (message.anchor !== undefined && !isMenuAnchor(message.anchor)) return null;
+      if (
+        message.query !== undefined &&
+        (message.role !== "username" ||
+          !message.id ||
+          !message.trigger ||
+          message.trigger === "focus" ||
+          !isMenuQuery(message.query))
+      )
+        return null;
       return isRole(message.role) && isOptionalBoolean(message.webauthn) && isOptionalString(message.url)
         ? {
             kind: "menu_open",
             role: message.role,
+            ...(isToken(message.id) ? { id: message.id } : {}),
+            ...(message.trigger ? { trigger: message.trigger } : {}),
+            ...(message.query ? { query: message.query } : {}),
+            ...(message.anchor ? { anchor: message.anchor } : {}),
+            ...(isToken(message.aliasTarget) ? { aliasTarget: message.aliasTarget } : {}),
             webauthn: message.webauthn === true,
             ...(message.url !== undefined ? { url: message.url } : {}),
           }
@@ -702,7 +1000,20 @@ function parseRequest(message: Record<string, unknown>): ContentRequest | null {
             ...(message.url !== undefined ? { url: message.url } : {}),
           }
         : null;
+    case "totp_cancel":
+      return isToken(message.step) ? { kind: message.kind, step: message.step } : null;
+    case "totp_step":
+      return isToken(message.step) && isOptionalValue(message.account) && typeof message.url === "string"
+        ? {
+            kind: message.kind,
+            step: message.step,
+            url: message.url,
+            ...(message.account !== undefined ? { account: message.account } : {}),
+          }
+        : null;
+    case "totp_pending":
     case "save_bar_open":
+    case "menu_field_focus":
     case "menu_focus":
     case "menu_blur":
       return { kind: message.kind };
@@ -728,6 +1039,10 @@ function parseRequest(message: Record<string, unknown>): ContentRequest | null {
     case "focus_report":
       return isToken(message.probe) && (message.role === null || isRole(message.role))
         ? { kind: "focus_report", probe: message.probe, role: message.role }
+        : null;
+    case "card_report":
+      return isToken(message.probe) && isCardReport(message.report)
+        ? { kind: "card_report", probe: message.probe, report: message.report }
         : null;
     case "form_report": {
       const at = message.focused_at;
@@ -760,10 +1075,16 @@ export function parseMenuRequest(message: unknown): MenuRequest | null {
   switch (message.kind) {
     case "bind":
       return isToken(message.token) ? { kind: "bind", token: message.token } : null;
+    case "fill_card":
+    case "fill_key":
     case "fill":
     case "totp":
     case "passkey":
+    case "create_alias":
       return isHandle(message.handle) ? { kind: message.kind, handle: message.handle } : null;
+    case "more_cards":
+    case "show_all":
+    case "reuse_alias":
     case "generate":
     case "create":
     case "unlock":
@@ -839,3 +1160,37 @@ export function parseSaveBarRequest(message: unknown): SaveBarRequest | null {
 }
 
 // endregion
+
+function isCardReport(value: unknown): value is CardReport {
+  return (
+    isObject(value) &&
+    Array.isArray(value.path) &&
+    value.path.length <= MAX_CARD_DEPTH &&
+    value.path.every((index: unknown) => typeof index === "number" && Number.isSafeInteger(index) && index >= 0) &&
+    Array.isArray(value.groups) &&
+    value.groups.length <= 32 &&
+    value.groups.every(
+      (group: unknown) =>
+        isObject(group) &&
+        isToken(group.id) &&
+        Array.isArray(group.explicit) &&
+        group.explicit.length <= CARD_FIELDS.length &&
+        group.explicit.every(isCardField) &&
+        typeof group.focused === "boolean" &&
+        (group.parts === undefined ||
+          (Array.isArray(group.parts) && group.parts.length <= 6 && group.parts.every(isToken))) &&
+        isObject(group.fields) &&
+        Object.entries(group.fields).every(([key, id]) => isCardField(key) && isToken(id)),
+    ) &&
+    Array.isArray(value.children) &&
+    value.children.length <= 128 &&
+    value.children.every(
+      (child: unknown) =>
+        isObject(child) &&
+        Number.isSafeInteger(child.index) &&
+        isToken(child.id) &&
+        isToken(child.group) &&
+        typeof child.origin === "string",
+    )
+  );
+}

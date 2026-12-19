@@ -10,18 +10,22 @@
 // text fields.
 import { canHostShadow } from "./detect";
 
+/** How long the content script batches changes before walking new fields. */
+export const PAGE_SCAN_MS = 300;
+
 export interface PageWatcherOptions {
   /** The shadow root of a host: open or, where the browser lets extensions, closed. */
   shadowRootOf(element: Element): ShadowRoot | null;
   /** A shadow root seen for the first time; it's observed already. */
   found(root: ShadowRoot): void;
   /**
-   * After a scan: elements were added, or inputs changed type, hints or
-   * `readonly`. [inputs]: an input or a label was among them, or an input
-   * changed; else forms are as they were. [seen]: those inputs, added or
-   * changed, for checks of what's new only.
+   * After a scan: elements were added, or fields changed type, hints or
+   * `readonly` or `disabled`. [inputs]: a field or a label was among them, or a field
+   * changed; else forms are as they were. [seen]: the inputs among them,
+   * added or changed, for checks of what's new only. [settledMs] is time
+   * since the last relevant mutation in this batch, zero on the initial scan.
    */
-  changed(inputs: boolean, seen: readonly HTMLInputElement[]): void;
+  changed(inputs: boolean, seen: readonly HTMLInputElement[], settledMs: number): void;
   /** How long changes gather before a scan. */
   debounceMs: number;
   /**
@@ -36,10 +40,11 @@ export class PageWatcher {
   private readonly observer: MutationObserver;
   /** Elements added since the last scan; dropped at the scan. */
   private added = new Set<Element>();
-  /** Whether an input changed since the last scan. */
+  /** Whether a field changed since the last scan. */
   private inputChanged = false;
   /** The inputs walked or changed since the last scan; dropped at the scan. */
   private seen = new Set<HTMLInputElement>();
+  private lastChange = 0;
   private timer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(private readonly options: PageWatcherOptions) {
@@ -50,7 +55,7 @@ export class PageWatcher {
   start(doc: Document): void {
     this.observe(doc);
     this.visit(doc);
-    this.options.changed(true, this.takeSeen());
+    this.options.changed(true, this.takeSeen(), 0);
   }
 
   stop(): void {
@@ -75,14 +80,17 @@ export class PageWatcher {
   }
 
   private onMutations(records: MutationRecord[]) {
-    // Only new elements, or inputs that changed type, hints or `readonly`, matter.
+    // Only new elements, or fields that changed type, hints or availability, matter.
     let relevant = false;
     for (const record of records) {
       if (record.type === "attributes") {
-        if ((record.target as Element).localName === "input") {
+        const name = (record.target as Element).localName;
+        // An input, or a key's textarea that turns writable.
+        if (name !== "input" && name !== "textarea") continue;
+        relevant = true;
+        this.inputChanged = true;
+        if (name === "input") {
           const input = record.target as HTMLInputElement;
-          relevant = true;
-          this.inputChanged = true;
           this.seen.add(input);
           // A show/hide toggle may make a password text before the scan.
           if (input.type === "password" || typeWasPassword(record)) this.options.passwords?.add(input);
@@ -95,7 +103,9 @@ export class PageWatcher {
         relevant = true;
       }
     }
-    if (!relevant || this.timer !== null) return;
+    if (!relevant) return;
+    this.lastChange = performance.now();
+    if (this.timer !== null) return;
     this.timer = setTimeout(() => {
       this.timer = null;
       this.scan();
@@ -113,7 +123,7 @@ export class PageWatcher {
       if (this.visitElement(element)) inputs = true;
       if (this.visit(element)) inputs = true;
     }
-    this.options.changed(inputs, this.takeSeen());
+    this.options.changed(inputs, this.takeSeen(), performance.now() - this.lastChange);
   }
 
   private takeSeen(): HTMLInputElement[] {
@@ -124,7 +134,7 @@ export class PageWatcher {
 
   private observe(root: Document | ShadowRoot) {
     // A field turns writable on a click or a timer too, not only on focus.
-    const attributeFilter = ["type", "autocomplete", "readonly"];
+    const attributeFilter = ["type", "autocomplete", "readonly", "disabled"];
     this.observer.observe(root, {
       childList: true,
       subtree: true,
@@ -141,14 +151,14 @@ export class PageWatcher {
     this.options.found(root);
   }
 
-  /** Takes in the shadow roots under a node, and theirs; whether it saw an input or a label. */
+  /** Takes in the shadow roots under a node, and theirs; whether it saw a field or a label. */
   private visit(node: Document | ShadowRoot | Element): boolean {
     let inputs = false;
     for (const element of node.querySelectorAll("*")) if (this.visitElement(element)) inputs = true;
     return inputs;
   }
 
-  /** Takes in an element's shadow root, and what's in it; whether it saw an input or a label. */
+  /** Takes in an element's shadow root, and what's in it; whether it saw a field or a label. */
   private visitElement(element: Element): boolean {
     const name = element.localName;
     if (name === "input") {
@@ -156,7 +166,7 @@ export class PageWatcher {
       this.seen.add(input);
       if (input.type === "password") this.options.passwords?.add(input);
     }
-    if (name === "input" || name === "label") return true;
+    if (name === "input" || name === "textarea" || name === "label") return true;
     if (!canHostShadow(element)) return false;
     const shadow = this.options.shadowRootOf(element);
     if (shadow === null) return false;

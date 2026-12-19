@@ -28,6 +28,8 @@ class KeyguardWatchtowerCore internal constructor(
 
     fun setCheckPasskeys(value: Boolean) = watchtowerController.setCheckPasskeys(value)
 
+    fun setCheckPinPasswords(value: Boolean) = watchtowerController.setCheckPinPasswords(value)
+
     /** A blank [token] clears the saved one; input that fails [isValidHibpApiToken] is ignored. */
     fun setHibpApiToken(token: String) = watchtowerController.setHibpApiToken(token)
 

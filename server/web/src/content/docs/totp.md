@@ -35,17 +35,27 @@ To read the key from a QR code instead, select the scan button in the
 
 ### From Google Authenticator
 
-Keyguard reads the QR codes that Google Authenticator exports. It fills the
-field with the first account in the code and skips the rest.
+Keyguard supports the QR codes that Google Authenticator exports.
 
-1. In Google Authenticator, start an export and select only the account to
-   move.
-2. In the login's **Authenticator key** field, scan the QR code that Google
-   Authenticator shows.
-3. Select **Save**.
+To move several accounts at once:
 
-Repeat for each account. A pasted `otpauth-migration://` link isn't
-converted, so scan the code instead.
+1. In Google Authenticator, start an export and select the accounts to move.
+2. On the screen of the account the new items go to, select
+   **Import from another app > Google Authenticator**.
+3. Add every QR code that Google Authenticator shows: scan it, load a
+   screenshot, or paste its `otpauth-migration://` link. Keyguard warns
+   if a code of the export is missing.
+4. Select an account to choose **New item** or **Existing item…**. Clear its
+   check box to leave it out. Accounts already in the vault start cleared.
+5. Select **Import**, then confirm.
+
+A new item is a login named after the issuer, with the account name as its
+username. Adding an account to an existing item replaces that item's
+authenticator key.
+
+To add a single account, scan the code in a login's **Authenticator key**
+field. If the code holds several accounts, Keyguard asks which one to use.
+A pasted `otpauth-migration://` link isn't converted there.
 
 ## Use a code
 

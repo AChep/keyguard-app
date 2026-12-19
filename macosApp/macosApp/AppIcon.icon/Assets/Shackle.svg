@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- Generated from artwork/keyguard-macos.svg. Edit the master SVG. -->
+  <defs>
+    <linearGradient id="graphite" x1="0.45" y1="0" x2="0.55" y2="1">
+      <stop stop-color="#344F65" />
+      <stop offset="0.29" stop-color="#0E1E2F" />
+      <stop offset="0.5" stop-color="#102235" />
+      <stop offset="0.67" stop-color="#213E53" />
+      <stop offset="0.87" stop-color="#041326" />
+    </linearGradient>
+    <linearGradient id="reflection" x1="0.1" y1="0" x2="0.9" y2="0.5">
+      <stop stop-color="#BCFAFF" stop-opacity="0.32" />
+      <stop offset="0.33" stop-color="#CDF6FF" stop-opacity="0" />
+      <stop offset="0.79" stop-color="#9FDCFF" stop-opacity="0" />
+      <stop offset="1" stop-color="#B2EDFF" stop-opacity="0.13" />
+    </linearGradient>
+  </defs>
+  <path fill="url(#graphite)" d="M268 500V390A224 224 0 0 1 492 166H532A224 224 0 0 1 756 390V500H664V390A132 132 0 0 0 532 258H492A132 132 0 0 0 360 390V500Z" />
+  <path fill="url(#reflection)" d="M275 470V390A217 217 0 0 1 492 173H532A217 217 0 0 1 749 390V470H725V390A193 193 0 0 0 532 197H492A193 193 0 0 0 299 390V470Z" />
+</svg>

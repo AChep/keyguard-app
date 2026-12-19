@@ -23,8 +23,7 @@ can answer passkey requests instead, without this registration.
 
 ## Register Keyguard
 
-### Android
-
+:::platform{android #android}
 1. In Keyguard, open **Settings > Autofill**.
 2. Select **Credential provider**. Android opens its passwords and passkeys
    settings.
@@ -32,9 +31,9 @@ can answer passkey requests instead, without this registration.
 
 **Passkeys support** and **Passwords support**, in **Settings > Autofill**,
 set which requests Keyguard answers. Both are on by default.
+:::
 
-### Windows
-
+:::platform{windows #windows}
 1. In Keyguard, open **Settings > Autofill**.
 2. Turn on **Passkeys**. Keyguard asks to let Windows store the websites and
    account names of your passkeys. Private keys stay in your vault.
@@ -43,6 +42,7 @@ set which requests Keyguard answers. Both are on by default.
 4. Select **Open passkey settings**. Windows opens its passkey settings.
 5. Turn on **Keyguard**. In Keyguard, the switch reads "Keyguard can save and
    use passkeys."
+:::
 
 ## Create a passkey
 
@@ -58,13 +58,27 @@ set which requests Keyguard answers. Both are on by default.
 2. In the system prompt, select a passkey from Keyguard.
 3. If Keyguard is locked, unlock it.
 
-On Android, you can also use passkeys on a nearby computer without installing
+:::platform{android description="Use passkeys on a nearby computer."}
+You can also use passkeys on a nearby computer without installing
 Keyguard there. Open the vault menu and select **Use passkeys on another device**. Choose
 **Use another device** in the computer's passkey prompt, scan its QR code in
 Keyguard, select a passkey or choose where to save a new one, and verify your
-identity. Both devices need internet access and Bluetooth. This uses Google's FIDO relay; requests are encrypted
-between the phone and computer, while the relay can see connection times and IP
-addresses. This flow supports sign-in, passkey creation, and PRF.
+identity. Both devices need internet access and Bluetooth. This flow supports sign-in,
+passkey creation, and PRF.
+
+Before scanning, choose **Relay server**. Google is the default. You can also
+choose **Keyguard**, Apple (experimental), or **Custom**. Requests are encrypted
+between the phone and computer. The relay can see connection times and IP addresses.
+
+For a custom relay, enter the domain ID (256 to 65535) from your relay operator.
+Check that the displayed hostname matches the operator's hostname, then select
+**Save**. Both devices must be able to reach that hostname. A URL alone won't work.
+To run your own relay, see
+[Enable passkey tunnels](/docs/self-host-relay/#enable-passkey-tunnels).
+
+Keyguard remembers your choice. To edit the ID, select **Custom** again. If the
+connection fails, you can switch relays and scan a new QR code.
+:::
 
 ## Verify
 

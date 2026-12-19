@@ -92,6 +92,7 @@ describe("PopupSearch", () => {
     expect(view()).toEqual({ kind: "results", result: results("a"), error: null });
 
     search.input("gith");
+    expect(search.pending).toBe(true);
     expect(view()).toEqual({ kind: "results", result: results("a"), error: null });
     await wait(SEARCH_DELAY_MS);
     search.input("githu");
@@ -100,6 +101,7 @@ describe("PopupSearch", () => {
     // The background cancels the older one.
     asked[1]!.reject(new PopupCallError("cancelled"));
     await wait();
+    expect(search.pending).toBe(false);
     expect(view()).toEqual({ kind: "results", result: results("c"), error: null });
 
     search.input("github");

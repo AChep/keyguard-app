@@ -255,6 +255,21 @@ internal sealed interface ScreenKind {
         override val defaultTitle get() = ""
     }
 
+    /** The pending access requests of an account. The Swift view sets the localized title. */
+    data class AuthRequests(val accountId: String) : ScreenKind {
+        override val entryKind get() = ScreenEntryKind.AUTH_REQUESTS
+        override val defaultTitle get() = ""
+    }
+
+    /** One access request of an account, to confirm or deny. The Swift view sets the localized title. */
+    data class AuthRequest(
+        val accountId: String,
+        val requestId: String,
+    ) : ScreenKind {
+        override val entryKind get() = ScreenEntryKind.AUTH_REQUEST
+        override val defaultTitle get() = ""
+    }
+
     data class EquivalentDomains(
         val accountId: String,
         val title: String,
@@ -343,6 +358,8 @@ enum class ScreenEntryKind {
     FOLDERS_LIST,
     ACCOUNT_CLIENT_CERTIFICATE,
     ACCOUNT_DETAIL,
+    AUTH_REQUESTS,
+    AUTH_REQUEST,
     EQUIVALENT_DOMAINS,
     DUPLICATES,
     EXPORT,
@@ -383,7 +400,10 @@ data class ScreenEntrySnapshot(
     val organizations: OrganizationsSnapshot?,
     val collections: CollectionsSnapshot?,
     val folders: FoldersSnapshot?,
+    /** The account of an account detail, client certificate or access request screen. */
     val accountDetailId: String?,
+    /** The request of an [ScreenEntryKind.AUTH_REQUEST] screen. */
+    val authRequestId: String?,
     val equivalentDomains: EquivalentDomainsSnapshot?,
     val duplicatesSession: DuplicatesSession?,
     val export: ExportSnapshot?,
@@ -537,8 +557,14 @@ internal class NavigationStackController(
             organizations = organizations,
             collections = collections,
             folders = folders,
-            accountDetailId = (kind as? ScreenKind.AccountDetail)?.accountId
-                ?: (kind as? ScreenKind.AccountClientCertificate)?.accountId,
+            accountDetailId = when (kind) {
+                is ScreenKind.AccountDetail -> kind.accountId
+                is ScreenKind.AccountClientCertificate -> kind.accountId
+                is ScreenKind.AuthRequests -> kind.accountId
+                is ScreenKind.AuthRequest -> kind.accountId
+                else -> null
+            },
+            authRequestId = (kind as? ScreenKind.AuthRequest)?.requestId,
             equivalentDomains = equivalentDomains,
             duplicatesSession = duplicatesSession,
             export = export,
@@ -1255,6 +1281,9 @@ internal class NavigationStackController(
     /** Exhaustive on purpose: the compiler forces every new [RouteDescriptor] to get a mapping here. */
     private fun descriptorScreen(descriptor: RouteDescriptor): ScreenKind? = when (descriptor) {
         is RouteDescriptor.AccountClientCertificate -> ScreenKind.AccountClientCertificate(descriptor.accountId)
+        is RouteDescriptor.AuthRequests -> ScreenKind.AuthRequests(descriptor.accountId)
+        is RouteDescriptor.AuthRequest ->
+            ScreenKind.AuthRequest(accountId = descriptor.accountId, requestId = descriptor.requestId)
         RouteDescriptor.Environments -> ScreenKind.Environments(environmentId = null, create = false)
         is RouteDescriptor.EnvironmentEdit -> ScreenKind.Environments(
             environmentId = descriptor.environmentId,
@@ -1737,6 +1766,8 @@ internal class NavigationStackController(
             is ScreenKind.SendList,
             is ScreenKind.AccountClientCertificate,
             is ScreenKind.AccountDetail,
+            is ScreenKind.AuthRequests,
+            is ScreenKind.AuthRequest,
             -> Unit
         }
     }

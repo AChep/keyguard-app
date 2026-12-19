@@ -1,0 +1,109 @@
+---
+import Icon from '../Icon.astro';
+import CopyCommandButton from './CopyCommandButton.astro';
+import { RELEASES_URL, type DownloadPlatform } from '../../consts';
+
+interface Props {
+  platform: DownloadPlatform;
+  compact?: boolean;
+}
+const { platform, compact = false } = Astro.props;
+
+// The standalone packages for a platform all point at the same release.
+const packages = platform.options.filter((option) => option.href === RELEASES_URL);
+const options = platform.options.filter((option) => option.href !== RELEASES_URL);
+if (packages.length) {
+  options.push({
+    name: 'GitHub Releases',
+    icon: 'package',
+    description: packages.map((option) => option.name).join(' · '),
+    href: RELEASES_URL,
+  });
+}
+
+// Splits the [text](href) links out of a description.
+function segments(description: string) {
+  const parts = description.split(/\[([^\]]+)\]\(([^)]+)\)/);
+  const result: { text: string; href?: string }[] = [];
+  for (let i = 0; i < parts.length; i += 3) {
+    if (parts[i]) result.push({ text: parts[i] });
+    if (i + 1 < parts.length) result.push({ text: parts[i + 1], href: parts[i + 2] });
+  }
+  return result;
+}
+// Keep the hero short. The platform dialog exposes the remaining methods.
+const visibleOptions = compact ? options.slice(0, 2) : options;
+const Title = compact ? 'h2' : 'h3';
+const Heading = compact ? 'h3' : 'h4';
+---
+
+<div class="install-heading mb-4 flex flex-wrap items-baseline justify-center gap-x-4 gap-y-1 md:mb-5 md:justify-between">
+  <Title class="opsz-text text-xl font-semibold tracking-tight max-md:[[role=tabpanel]_&]:sr-only lg:text-2xl">
+    Install options
+  </Title>
+  <p class="text-sm text-on-surface-variant">{platform.subtitle}</p>
+</div>
+<ul class="space-y-3">
+  {
+    visibleOptions.map((option) => (
+      <li class:list={[
+        'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 rounded-2xl px-4',
+        option.command
+          ? 'command bg-neutral-900 pt-2.5 pb-4 text-white dark:bg-neutral-950'
+          : 'border border-outline-variant/75 bg-white py-3.5 dark:bg-neutral-800/70',
+      ]}>
+        <Heading class="opsz-text flex items-center gap-2 font-semibold">
+          <Icon
+            name={option.icon ?? (option.command ? 'terminal' : 'store')}
+            class:list={['size-5 shrink-0', option.command && 'text-[var(--platform-accent)]']}
+          />
+          {option.name}
+          {option.addon && (
+            <span class="rounded-full border border-outline-variant px-2 py-0.5 text-xs font-medium text-on-surface-variant">
+              Add-on
+            </span>
+          )}
+        </Heading>
+        {option.description && (!compact || option.href === RELEASES_URL) && (
+          <p class:list={[
+            'row-start-2 text-sm',
+            option.command ? 'col-span-full mb-1 text-neutral-400' : 'mt-1 pl-7 text-on-surface-variant',
+          ]}>
+            {segments(option.description).map((segment) =>
+              segment.href ? <a href={segment.href} class="font-medium underline underline-offset-2 hover:opacity-80">{segment.text}</a> : segment.text,
+            )}
+          </p>
+        )}
+        {option.href && (
+          <a
+            href={option.href}
+            aria-label={`${option.action ?? 'Open'} ${option.name}`}
+            class="group col-start-2 row-span-2 row-start-1 inline-flex min-h-10 min-w-10 items-center justify-center gap-1.5 rounded-full bg-on-surface text-sm font-semibold text-surface transition-opacity hover:opacity-85 sm:px-4"
+          >
+            <span class:list={{ 'max-sm:sr-only': option.href.startsWith('http') }}>
+              {option.action ?? 'Open'}
+            </span>
+            {option.href.startsWith('http') && (
+              <Icon name="arrow-up-right" class="size-4 motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5 motion-safe:group-hover:-translate-y-0.5" />
+            )}
+          </a>
+        )}
+        {option.command && (
+          <>
+            <CopyCommandButton code={option.command} label={option.name} />
+            <pre class="col-span-full mt-1 text-[0.8125rem] leading-5 whitespace-pre-wrap text-[var(--platform-accent)] [overflow-wrap:anywhere]"><code>{option.command}</code></pre>
+          </>
+        )}
+      </li>
+    ))
+  }
+</ul>
+{visibleOptions.length < options.length && (
+  <a
+    href={`/download/#${platform.id}`}
+    class="group mt-3 inline-flex min-h-10 items-center gap-1.5 text-sm font-medium text-on-surface-variant transition-colors hover:text-on-surface"
+  >
+    All install options
+    <Icon name="arrow-right" class="size-4 motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5" />
+  </a>
+)}

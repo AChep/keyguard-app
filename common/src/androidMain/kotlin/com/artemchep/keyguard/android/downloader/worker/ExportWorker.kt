@@ -21,6 +21,7 @@ import com.artemchep.keyguard.android.downloader.receiver.VaultExportActionRecei
 import com.artemchep.keyguard.common.R
 import com.artemchep.keyguard.common.model.MasterSession
 import com.artemchep.keyguard.common.service.download.DownloadProgress
+import com.artemchep.keyguard.common.service.download.awaitNotificationResult
 import com.artemchep.keyguard.common.service.export.ExportManager
 import com.artemchep.keyguard.common.usecase.GetVaultSession
 import com.artemchep.keyguard.di.KeyguardKoinOwner
@@ -33,13 +34,8 @@ import com.artemchep.keyguard.platform.LeContext
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.res.Res
 import kotlin.math.roundToInt
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.flatMapConcat
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
-import kotlinx.coroutines.flow.transformWhile
 import org.jetbrains.compose.resources.getString
 
 class ExportWorker(
@@ -108,24 +104,15 @@ class ExportWorker(
         )
     }
 
-    @OptIn(ExperimentalCoroutinesApi::class)
     private suspend fun internalDoWork(
         notificationId: Int,
         args: Args,
     ): Result {
         val ea: GetVaultSession by lazy { koin.get() }
-        val s = ea.valueOrNull as? MasterSession.Key
-            ?: return Result.success()
-
-        val exportManager = s.session.resolve { get<ExportManager>() } ?: return Result.success()
-        val exportProgressFlow = exportManager
-            .getProgressFlowByExportId(exportId = args.exportId)
-            // Return None if the progress flow doesn't
-            // exist anymore. Notice how we use the concat here,
-            // this is intended.
-            .flatMapConcat { flow ->
-                flow ?: flowOf(DownloadProgress.None)
-            }
+        val session = (ea.valueOrNull as? MasterSession.Key)?.session
+        val exportProgressFlow = session
+            ?.resolve { get<ExportManager>() }
+            ?.getNotificationProgress(exportId = args.exportId) ?: return Result.success()
 
         val title = applicationContext.getString(R.string.notification_vault_export_title)
         val result = exportProgressFlow
@@ -139,51 +126,20 @@ class ExportWorker(
                 setForeground(foregroundInfo)
             }
             .onEach { progress ->
-                when (progress) {
-                    is DownloadProgress.None -> {
-                        // Do nothing
-                    }
-
-                    is DownloadProgress.Loading -> {
-                        val downloadedFormatted = progress.downloaded
-                            ?.let(::humanReadableByteCountSI)
-                        val totalFormatted = progress.total
-                            ?.let(::humanReadableByteCountSI)
-
-                        val p = progress.percentage
-                        val foregroundInfo = createForegroundInfo(
-                            id = notificationId,
-                            exportId = args.exportId,
-                            name = title,
-                            progress = p,
-                            downloaded = downloadedFormatted,
-                            total = totalFormatted,
-                        )
-                        setForeground(foregroundInfo)
-                    }
-
-                    is DownloadProgress.Complete -> {
-                        // Do nothing
-                    }
+                if (progress is DownloadProgress.Loading) {
+                    val foregroundInfo = createForegroundInfo(
+                        id = notificationId,
+                        exportId = args.exportId,
+                        name = title,
+                        progress = progress.percentage,
+                        downloaded = progress.downloaded?.let(::humanReadableByteCountSI),
+                        total = progress.total?.let(::humanReadableByteCountSI),
+                    )
+                    setForeground(foregroundInfo)
                 }
             }
-            // complete once we finish the download
-            .transformWhile { progress ->
-                emit(progress) // always emit progress
-                progress !is DownloadProgress.Complete &&
-                        progress !is DownloadProgress.None
-            }
-            .last()
-        // None means that the progress flow doesn't exist
-        // anymore. This is most likely to happen because
-        // someone has cancelled the export.
-        if (result is DownloadProgress.None) {
-            return Result.success()
-        }
-
-        require(result is DownloadProgress.Complete)
-        // Send a complete notification.
-        result.result.fold(
+            .awaitNotificationResult()
+        result?.fold(
             ifLeft = { e ->
                 sendFailureNotification(
                     exportId = args.exportId,
@@ -196,17 +152,8 @@ class ExportWorker(
                 )
             },
         )
-        return result.result
-            .fold(
-                ifLeft = {
-                    // We don't want to automatically retry exporting a
-                    // vault, just notify a user and bail out.
-                    Result.success()
-                },
-                ifRight = {
-                    Result.success()
-                },
-            )
+        // A failed export is reported above and should not be retried.
+        return Result.success()
     }
 
     override suspend fun getForegroundInfo() = createForegroundInfo(notificationId)

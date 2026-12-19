@@ -33,7 +33,8 @@ The channel is ordered and reliable. A message is at most 64 KiB. `awaitWritable
 while more than 512 KiB is buffered. Closing either end, or ICE failing, ends both reads.
 
 The `onSelectedPath` callback reports the selected candidate pair as a `TransportPath`:
-`HOST` (same network), `SRFLX` (through STUN) or `RELAY` (through TURN).
+`HOST` (same network), `SRFLX` (through STUN) or `RELAY` (through TURN). Each stream
+also reports the path of its own connection in `path`, see `PathReportingStream`.
 
 ## Sessions
 

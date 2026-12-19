@@ -28,15 +28,21 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.use
 import com.artemchep.keyguard.common.io.IO
+import com.artemchep.keyguard.common.model.BiometricPurpose
 import com.artemchep.keyguard.common.model.BiometricStatus
+import com.artemchep.keyguard.common.model.Loadable
+import com.artemchep.keyguard.common.model.LockReason
 import com.artemchep.keyguard.common.model.NavAnimation
 import com.artemchep.keyguard.common.model.ToastMessage
+import com.artemchep.keyguard.common.service.agent.AgentPrompt
 import com.artemchep.keyguard.common.service.clipboard.ClipboardEventBus
 import com.artemchep.keyguard.common.service.clipboard.ClipboardService
 import com.artemchep.keyguard.common.service.keyboard.KeyboardShortcutsService
 import com.artemchep.keyguard.common.service.keyboard.KeyboardShortcutsServiceHost
 import com.artemchep.keyguard.common.service.keyvalue.impl.JsonKeyValueStore
+import com.artemchep.keyguard.common.service.session.VaultSessionLocker
 import com.artemchep.keyguard.common.usecase.BiometricStatusUseCase
+import com.artemchep.keyguard.common.usecase.ClearVaultSession
 import com.artemchep.keyguard.common.usecase.ConfirmAccessByPasswordUseCase
 import com.artemchep.keyguard.common.usecase.ConfirmAccessByYubiKeyRequest
 import com.artemchep.keyguard.common.usecase.ConfirmAccessByYubiKeyUseCase
@@ -44,17 +50,18 @@ import com.artemchep.keyguard.common.usecase.GetBiometricRequireConfirmation
 import com.artemchep.keyguard.common.usecase.GetDebugScreenDelay
 import com.artemchep.keyguard.common.usecase.GetNavAnimation
 import com.artemchep.keyguard.common.usecase.GetScreenState
+import com.artemchep.keyguard.common.usecase.GetVaultLockAfterTimeout
 import com.artemchep.keyguard.common.usecase.PutScreenState
 import com.artemchep.keyguard.common.usecase.ShowMessage
 import com.artemchep.keyguard.common.usecase.WindowCoroutineScope
 import com.artemchep.keyguard.feature.agent.AgentApprovalChoiceItem
 import com.artemchep.keyguard.feature.agent.AgentApprovalInputGuard
+import com.artemchep.keyguard.feature.agent.AgentRequestUiState
 import com.artemchep.keyguard.feature.agent.LocalAgentApprovalInputGuard
-import com.artemchep.keyguard.common.model.BiometricPurpose
+import com.artemchep.keyguard.feature.agent.sample.ApprovalPromptSample
 import com.artemchep.keyguard.feature.biometric.BiometricPromptHost
 import com.artemchep.keyguard.feature.biometric.BiometricPromptRequest
-import com.artemchep.keyguard.feature.navigation.keyboard.KeyPress
-import com.artemchep.keyguard.platform.LeBiometricCipher
+import com.artemchep.keyguard.feature.localization.TextHolder
 import com.artemchep.keyguard.feature.navigation.DialogRoute
 import com.artemchep.keyguard.feature.navigation.LocalNavigationController
 import com.artemchep.keyguard.feature.navigation.NavigationController
@@ -63,6 +70,8 @@ import com.artemchep.keyguard.feature.navigation.NavigationIntent
 import com.artemchep.keyguard.feature.navigation.NavigationRestoreRepository
 import com.artemchep.keyguard.feature.navigation.NavigationStackPersistence
 import com.artemchep.keyguard.feature.navigation.Route
+import com.artemchep.keyguard.feature.navigation.keyboard.KeyPress
+import com.artemchep.keyguard.platform.LeBiometricCipher
 import com.artemchep.keyguard.platform.WindowId
 import com.artemchep.keyguard.ui.LocalComposeWindow
 import java.awt.Window
@@ -75,6 +84,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
@@ -155,6 +165,38 @@ private object NoBiometricPromptHost : BiometricPromptHost {
 
 @OptIn(ExperimentalComposeUiApi::class)
 class ApprovalPromptNavigationTest {
+    @Test
+    fun `a browser can be confirmed without a vault session`() {
+        val prompt = PromptScene(requiresIdentity = false)
+        val expiry = Clock.System.now() + 1.minutes
+        val request = ApprovalPromptSample.BrowserAuthorize.build("run", expiry)
+        val state = AgentRequestUiState(request, "run", expiry) { approved, reason ->
+            prompt.decisions += approved to reason
+        }
+        var screen by mutableStateOf<Loadable<AgentRequestUiState<AgentPrompt>>>(Loadable.Ok(state))
+        try {
+            prompt.start {
+                AgentUnlockWindow(screen) { current, decide ->
+                    BrowserApprovalPrompt(
+                        service = SampleBrowserExtensionService,
+                        request = (current as AgentPrompt.Browser).request,
+                        onDecision = decide,
+                    )
+                }
+            }
+            prompt.awaitText("604 281")
+            prompt.awaitEnabled("Approve")
+            prompt.click("Approve")
+            prompt.await { prompt.decisions.isNotEmpty() }
+            assertEquals(listOf(true to "approval_dialog_confirm"), prompt.decisions)
+            screen = Loadable.Loading
+            prompt.await { !prompt.hasText("604 281") }
+            assertFalse(prompt.hasText("Unlock"))
+        } finally {
+            prompt.close()
+        }
+    }
+
     @Test
     fun `standalone approval renders and can open an access verification dialog`() = onEdt {
         renderApproval()
@@ -276,6 +318,7 @@ class ApprovalPromptNavigationTest {
                 width = 320,
                 height = 420,
                 density = Density(1f),
+                coroutineContext = Dispatchers.Main,
                 content = {
                     ApprovalContent(koin, scope, host, request)
                 },
@@ -405,11 +448,12 @@ class ApprovalPromptNavigationTest {
         private var frameTimeNanos = 0L
         lateinit var scene: ImageComposeScene
 
-        fun start() = onEdt {
+        fun start(content: @Composable () -> Unit = { Prompt() }) = onEdt {
             scene = ImageComposeScene(
                 width = 320,
                 height = 420,
                 density = Density(1f),
+                coroutineContext = Dispatchers.Main,
                 content = {
                     KoinContext(koin) {
                         MaterialTheme {
@@ -419,7 +463,7 @@ class ApprovalPromptNavigationTest {
                                         LocalAgentApprovalInputGuard provides guard,
                                         LocalComposeWindow provides sceneWindow,
                                     ) {
-                                        Prompt()
+                                        content()
                                     }
                                 }
                             }
@@ -495,6 +539,7 @@ class ApprovalPromptNavigationTest {
         }
 
         fun enterPassword(text: String) {
+            await { onEdt { scene.passwordNode()?.config?.getOrNull(SemanticsActions.SetText)?.action != null } }
             onEdt {
                 val node = assertNotNull(scene.passwordNode())
                 val action = node.config.getOrNull(SemanticsActions.SetText)
@@ -636,6 +681,18 @@ class ApprovalPromptNavigationTest {
                 }
             }
             single<BiometricPromptHost> { NoBiometricPromptHost }
+            // The biometric prompt keeps the vault session while it is up.
+            single {
+                VaultSessionLocker(
+                    getVaultLockAfterTimeout = object : GetVaultLockAfterTimeout {
+                        override fun invoke() = flowOf(Duration.INFINITE)
+                    },
+                    clearVaultSession = object : ClearVaultSession {
+                        override fun invoke(reason: LockReason, text: TextHolder): IO<Unit> = {}
+                    },
+                    scope = scope,
+                )
+            }
         }
     }
 }

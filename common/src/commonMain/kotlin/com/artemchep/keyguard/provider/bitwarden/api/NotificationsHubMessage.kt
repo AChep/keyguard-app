@@ -10,6 +10,8 @@ internal data class NotificationsHubMessage(
     val type: NotificationsHubEventType?,
     val rawType: Int,
     val contextId: String?,
+    /** The `Id` field of the payload, for example the id of a login request. */
+    val payloadId: String? = null,
 )
 
 internal enum class NotificationsHubEventType(
@@ -52,10 +54,22 @@ internal enum class NotificationsHubEventType(
     }
 }
 
-internal enum class NotificationsHubMessageAction {
-    SYNC,
-    LOG_OUT,
-    IGNORE,
+internal sealed interface NotificationsHubMessageAction {
+    data object Sync : NotificationsHubMessageAction
+
+    data object LogOut : NotificationsHubMessageAction
+
+    data object Ignore : NotificationsHubMessageAction
+
+    /** Another device asks to log in with the account. */
+    data class AuthRequest(
+        val requestId: String,
+    ) : NotificationsHubMessageAction
+
+    /** A device answered an access request of the account. */
+    data class AuthResponse(
+        val requestId: String,
+    ) : NotificationsHubMessageAction
 }
 
 internal fun resolveNotificationsHubMessageAction(
@@ -63,16 +77,22 @@ internal fun resolveNotificationsHubMessageAction(
     currentDeviceId: String?,
 ): NotificationsHubMessageAction {
     val parsed = parseNotificationsHubMessage(message)
-        ?: return NotificationsHubMessageAction.SYNC
+        ?: return NotificationsHubMessageAction.Sync
 
     if (parsed.isFromCurrentDevice(currentDeviceId)) {
-        return NotificationsHubMessageAction.IGNORE
+        return NotificationsHubMessageAction.Ignore
     }
 
     return when (parsed.type) {
-        NotificationsHubEventType.LOG_OUT -> NotificationsHubMessageAction.LOG_OUT
-        in ignoredEventTypes -> NotificationsHubMessageAction.IGNORE
-        else -> NotificationsHubMessageAction.SYNC
+        NotificationsHubEventType.LOG_OUT -> NotificationsHubMessageAction.LogOut
+        NotificationsHubEventType.AUTH_REQUEST -> parsed.payloadId
+            ?.let(NotificationsHubMessageAction::AuthRequest)
+            ?: NotificationsHubMessageAction.Ignore
+        NotificationsHubEventType.AUTH_REQUEST_RESPONSE -> parsed.payloadId
+            ?.let(NotificationsHubMessageAction::AuthResponse)
+            ?: NotificationsHubMessageAction.Ignore
+        in ignoredEventTypes -> NotificationsHubMessageAction.Ignore
+        else -> NotificationsHubMessageAction.Sync
     }
 }
 
@@ -92,11 +112,23 @@ private fun parseNotificationsHubMessage(
         ?: return null
     val contextId = findField(CONTEXT_ID_FIELD)
         .toNotificationContextIdOrNull()
+    val payloadId = findField(PAYLOAD_FIELD)
+        .findNestedField(ID_FIELD)
+        .toNotificationContextIdOrNull()
     return NotificationsHubMessage(
         type = NotificationsHubEventType.of(rawType),
         rawType = rawType,
         contextId = contextId,
+        payloadId = payloadId,
     )
+}
+
+private fun Any?.findNestedField(
+    key: String,
+): Any? = when (this) {
+    is JsonObject -> findFieldIgnoreCase(key)
+    is Map<*, *> -> findFieldIgnoreCase(key)
+    else -> null
 }
 
 private fun NotificationsHubMessage.isFromCurrentDevice(
@@ -106,8 +138,6 @@ private fun NotificationsHubMessage.isFromCurrentDevice(
     contextId.equals(currentDeviceId, ignoreCase = true)
 
 private val ignoredEventTypes = setOf(
-    NotificationsHubEventType.AUTH_REQUEST,
-    NotificationsHubEventType.AUTH_REQUEST_RESPONSE,
     NotificationsHubEventType.NOTIFICATION,
     NotificationsHubEventType.NOTIFICATION_STATUS,
 )
@@ -155,3 +185,5 @@ private fun JsonElement?.toNotificationContextIdOrNull(): String? = (this as? Js
 
 private const val TYPE_FIELD = "Type"
 private const val CONTEXT_ID_FIELD = "ContextId"
+private const val PAYLOAD_FIELD = "Payload"
+private const val ID_FIELD = "Id"

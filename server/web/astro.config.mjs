@@ -5,7 +5,7 @@ import sitemap from '@astrojs/sitemap';
 import tailwindcss from '@tailwindcss/vite';
 import { unified } from '@astrojs/markdown-remark';
 import remarkDirective from 'remark-directive';
-import remarkAsides from './src/lib/remark-asides.mjs';
+import remarkBlocks from './src/lib/remark-blocks.mjs';
 
 export default defineConfig({
   site: 'https://keyguard.dev',
@@ -15,7 +15,10 @@ export default defineConfig({
   build: {
     format: 'directory',
   },
-  integrations: [mdx(), sitemap()],
+  integrations: [
+    mdx(),
+    sitemap({ filter: (url) => !new URL(url).pathname.startsWith('/glossary/') }),
+  ],
   // Merged or renamed docs. Released apps and old links keep these URLs, so
   // never remove an entry.
   redirects: {
@@ -23,8 +26,8 @@ export default defineConfig({
     '/docs/large-type/': '/docs/items/#qr-codes-and-large-type',
   },
   markdown: {
-    // `:::note` and `:::caution` callouts, see CONTRIBUTING.md.
-    processor: unified({ remarkPlugins: [remarkDirective, remarkAsides] }),
+    // Callouts, collapsed blocks and platform blocks, see CONTRIBUTING.md.
+    processor: unified({ remarkPlugins: [remarkDirective, remarkBlocks] }),
   },
   image: {
     layout: 'constrained',

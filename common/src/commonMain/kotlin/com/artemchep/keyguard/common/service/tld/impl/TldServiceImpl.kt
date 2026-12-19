@@ -5,6 +5,7 @@ import com.artemchep.keyguard.build.FileHashes
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.io.ioEffect
+import com.artemchep.keyguard.common.io.map
 import com.artemchep.keyguard.common.io.measure
 import com.artemchep.keyguard.common.io.sharedSoftRef
 import com.artemchep.keyguard.common.model.FileResource
@@ -43,28 +44,30 @@ class TldServiceImpl(
 
     override fun getDomainName(
         host: String,
-    ): IO<String> = ioEffect {
-        val timedValue = measureTimedValue {
-            val node = dataIo.bind()
-            val domain = kotlin.run {
-                val normalizedHost = host.trim().lowercase()
-                val start = node
-                    .findDomainStart(normalizedHost)
-                if (start >= 0) {
-                    normalizedHost.substring(start)
-                } else {
-                    ""
-                }
-            }
+    ): IO<String> = getDomainNameOrNull(host)
+        .map { domain ->
             // We could not find an appropriate domain
             // for the host. This means that the host is
             // most likely not valid. For the sake of ease
             // of use - report back the original host as
             // the domain.
-            if (domain.isEmpty()) {
-                host
+            domain ?: host
+        }
+
+    override fun getDomainNameOrNull(
+        host: String,
+    ): IO<String?> = ioEffect {
+        val timedValue = measureTimedValue {
+            val node = dataIo.bind()
+            val normalizedHost = host.trim().lowercase()
+            val start = node
+                .findDomainStart(normalizedHost)
+            if (start >= 0) {
+                normalizedHost
+                    .substring(start)
+                    .takeIf { it.isNotEmpty() }
             } else {
-                domain
+                null
             }
         }
 

@@ -71,7 +71,7 @@ struct QuickSearchView: View {
             // the unlock form (and the Touch ID host it arms, which auto-prompts on
             // entry) tied to the panel actually being on screen.
             if quickSearchModel.quickSearchVisible {
-                QuickSearchUnlock()
+                QuickSearchUnlock().modifier(SecurityKeyPromptModifier())
             } else {
                 Color.clear
             }

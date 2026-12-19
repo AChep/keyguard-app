@@ -22,7 +22,7 @@
     <string name="listing_description_highlight_search">Cerca: Troba elements amb frases, exclusions i qualificadors de camp. Desa els filtres que fas servir sovint.</string>
     <!-- Desktop only. A list item that starts with the name of the feature -->
     <string name="listing_description_highlight_quick_search_desktop">Cerca ràpida: Troba un element des de qualsevol app amb una drecera global i copia\'n els valors.</string>
-    <string name="listing_description_highlight_watchtower">Watchtower: Detecta contrasenyes filtrades, reutilitzades i febles, comptes compromesos, manca d\'autenticació de dos factors, webs insegures i elements duplicats o que caduquen.</string>
+    <string name="listing_description_highlight_watchtower">Watchtower: Detecta contrasenyes filtrades, reutilitzades i febles, comptes afectats per filtracions de dades, manca d\'autenticació de dos factors, webs insegures i elements duplicats o que caduquen.</string>
     <!-- A list item that starts with the name of the feature. The app password is the password that unlocks Keyguard -->
     <string name="listing_description_highlight_unlock">Desbloqueig: Fes servir la contrasenya de l\'app o un mètode més ràpid, com la biometria, una YubiKey o una clau de seguretat.</string>
     <string name="listing_description_highlight_ssh_agent">Agent SSH: Autentica\'t en servidors i allotjaments Git amb claus SSH que no surten mai de la caixa forta.</string>

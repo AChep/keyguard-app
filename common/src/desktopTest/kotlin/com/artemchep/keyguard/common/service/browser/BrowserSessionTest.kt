@@ -2,9 +2,13 @@ package com.artemchep.keyguard.common.service.browser
 
 import com.artemchep.keyguard.common.model.CliAgentUsageHistoryRequestType
 import com.artemchep.keyguard.common.model.CliAgentUsageHistoryResponseType
+import com.artemchep.keyguard.core.store.bitwarden.KeePassIcon
 import com.artemchep.keyguard.crypto.NativeCryptoGenerator
 import com.artemchep.keyguard.feature.browserextension.protocol.BrowserProtocol
+import com.artemchep.keyguard.feature.browserextension.protocol.BrowserSuite
 import com.artemchep.keyguard.feature.browserextension.protocol.BrowserTransport
+import com.artemchep.keyguard.nativecrypto.NativeCryptoErrorCode
+import com.artemchep.keyguard.nativecrypto.NativeCryptoException
 import com.artemchep.keyguard.nativecrypto.NativeCryptoNoise
 import com.artemchep.keyguard.provider.keyguard.session.realTime
 import com.artemchep.keyguard.provider.keyguard.transport.NoiseByteStream
@@ -15,8 +19,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
@@ -40,6 +46,15 @@ import kotlin.time.TestTimeSource
 /** A Kotlin initiator plays the extension against the app's sessions. */
 @Suppress("TooManyFunctions")
 class BrowserSessionTest {
+    @Test
+    fun `stopping the fixture releases the extension's Noise session`() = browserTest { scope ->
+        val client = BrowserFixture(scope).connect()
+        scope.coroutineContext.job.cancelAndJoin()
+
+        val failure = assertFailsWith<NativeCryptoException> { client.noise.write(byteArrayOf(1)) }
+        assertEquals(NativeCryptoErrorCode.INVALID_SESSION, failure.code)
+    }
+
     @Test
     fun `a frozen extension of every version the app speaks resumes its paired session`() = browserTest { scope ->
         for (version in BrowserProtocol.VERSIONS) {
@@ -75,17 +90,25 @@ class BrowserSessionTest {
         val hello = client.hello()
         assertEquals(setOf("id", "ok", "protocol", "capabilities", "paired", "vault"), hello.keys)
         assertEquals(true, hello.bool("ok"))
-        assertEquals(1, hello.int("protocol"))
+        assertEquals(2, hello.int("protocol"))
         assertEquals(false, hello.bool("paired"))
         assertEquals("unlocked", hello.string("vault"))
-        // Of the optional features, this version of the app serves passkeys and saving.
-        assertEquals("[\"passkeys\",\"save\"]", hello["capabilities"].toString())
+        val capabilities = """["passkeys","save","email_aliases","links","cards","keys","totp_step","save_preview"]"""
+        assertEquals(capabilities, hello["capabilities"].toString())
 
         for ((type, error) in listOf(
             "unlock" to "unpaired",
             """suggest","url":"https://example.com""" to "unpaired",
             """fill","handle":"h","url":"https://example.com""" to "unpaired",
+            "totp_step" to "unpaired",
             "generate" to "unpaired",
+            "list_links" to "unpaired",
+            "suggest_cards" to "unpaired",
+            "fill_card" to "unpaired",
+            "suggest_keys" to "unpaired",
+            "fill_key" to "unpaired",
+            "list_email_alias_providers" to "unpaired",
+            "create_email_alias" to "unpaired",
             """save","url":"https://example.com""" to "unpaired",
             "passkey_get" to "unpaired",
             "delete_everything" to "not_supported",
@@ -128,14 +151,20 @@ class BrowserSessionTest {
         val fixture = BrowserFixture(scope)
         val client = fixture.connect()
         // A failed hello may be retried.
-        assertEquals("invalid_request", client.call("""{"id":1,"type":"hello","protocol":1}""").string("error"))
-        val hello = client.call("""{"id":2,"type":"hello","protocol":1,"capabilities":["save"]}""")
+        assertEquals("invalid_request", client.call("""{"id":1,"type":"hello","protocol":2}""").string("error"))
+        val hello = client.call("""{"id":2,"type":"hello","protocol":2,"capabilities":["save"]}""")
         assertEquals("[\"save\"]", hello["capabilities"].toString())
 
         // Another one is refused, and changes nothing.
-        val again = client.call("""{"id":3,"type":"hello","protocol":1,"capabilities":["passkeys","save"]}""")
+        val again = client.call("""{"id":3,"type":"hello","protocol":2,"capabilities":["passkeys","save"]}""")
         assertEquals("invalid_request", again.string("error"))
-        assertEquals("not_supported", client.call("""{"id":4,"type":"passkey_get"}""").string("error"))
+        val unsupported = listOf(
+            "save_preview", "passkey_get", "list_links", "suggest_cards", "fill_card", "suggest_keys", "fill_key",
+            "list_email_alias_providers", "create_email_alias", "totp_step",
+        )
+        for (type in unsupported) {
+            assertEquals("not_supported", client.call("""{"id":4,"type":"$type"}""").string("error"))
+        }
         assertEquals("unpaired", client.call("""{"id":5,"type":"save","url":"https://example.com"}""").string("error"))
     }
 
@@ -149,9 +178,10 @@ class BrowserSessionTest {
             fixture.service.namePairing(request.id, "  Work browser ")
             fixture.service.respondToApproval(request.id, approved = true)
         }
-        // The vault's state; the pairing's ID stays in the app.
-        assertEquals(setOf("id", "ok", "vault"), response.keys)
+        // The vault's state and the run token; the pairing's ID stays in the app.
+        assertEquals(setOf("id", "ok", "vault", "token"), response.keys)
         assertEquals("unlocked", response.string("vault"))
+        assertEquals(32, Base64.decode(checkNotNull(response.string("token"))).size)
         // The verified browser prefills the name.
         assertEquals("Google Chrome", (prompt.operation as BrowserOperation.Pair).suggestedName)
         assertNull(prompt.pairingName)
@@ -262,6 +292,10 @@ class BrowserSessionTest {
         val again = second.connect(keyPair, pinned = appKey)
         assertEquals(true, again.hello().bool("paired"))
         assertEquals(pairingId, second.service.state.value.sessions.single().pairingId)
+        // The run token died with the app: the static key alone reaches nothing.
+        assertEquals("unauthorized", again.authorize(checkNotNull(client.runToken)).string("error"))
+        assertEquals("unauthorized", again.call("""{"id":2,"type":"unlock"}""").string("error"))
+        confirmRun(second, again, first = 3) { second.service.respondToApproval(it.id, true) }
         assertEquals("unlocked", again.call("""{"id":2,"type":"unlock"}""").string("vault"))
 
         // The same key at another origin is not paired there.
@@ -281,7 +315,7 @@ class BrowserSessionTest {
                 initiator = true,
                 localPrivateKey = NativeCryptoNoise.generateKeyPair().privateKey,
                 pinnedRemoteStatic = NativeCryptoNoise.generateKeyPair().publicKey,
-                prologue = BrowserProtocol.prologue(CHROME_ORIGIN),
+                prologue = BrowserSuite.XX.prologue(CHROME_ORIGIN),
                 timeoutMs = TIMEOUT,
             )
         }
@@ -293,10 +327,12 @@ class BrowserSessionTest {
     @Test
     fun `a session that names another suite ends without a reply`() = browserTest { scope ->
         val fixture = BrowserFixture(scope)
-        val pipe = fixture.open()
-        pipe.client.write(byteArrayOf(NoiseSuite.XX_PSK3.id))
-        withTimeout(TIMEOUT) { pipe.serving.join() }
-        assertNull(pipe.client.read())
+        for (id in byteArrayOf(NoiseSuite.XX_PSK3.id, 0x05)) {
+            val pipe = fixture.open()
+            pipe.client.write(byteArrayOf(id))
+            withTimeout(TIMEOUT) { pipe.serving.join() }
+            assertNull(pipe.client.read())
+        }
     }
 
     @Test
@@ -387,7 +423,7 @@ class BrowserSessionTest {
         val hello = checkNotNull(client.receive())
         assertEquals(true, hello.bool("ok"))
         // The lower of both sides' highest versions.
-        assertEquals(1, hello.int("protocol"))
+        assertEquals(2, hello.int("protocol"))
 
         // Many small fragments of one message.
         client.send("""{"id":2,"type":"pair_reveal","nonce":"${Base64.encode(ByteArray(32))}"}""", maxData = 4)
@@ -466,6 +502,30 @@ class BrowserSessionTest {
     }
 
     @Test
+    fun `a queued listing cannot send icons after the vault retires`() = browserTest { scope ->
+        val fixture = BrowserFixture(scope)
+        fixture.ciphers.value = listOf(fixture.login("a").copy(customIcon = KeePassIcon.World))
+        val client = paired(fixture)
+        // Hold the writer after its first reply is readable.
+        val sent = CompletableDeferred<Unit>()
+        client.pipe.sentGate = sent
+        try {
+            client.send(suggest(10))
+            client.receiveResponse(10)
+            val read = CompletableDeferred<Unit>()
+            fixture.beforeCollectionsRead = { read.complete(Unit) }
+            client.send("""{"id":11,"type":"suggest","url":"https://example.com","include_icons":true}""")
+            withTimeout(5_000) { read.await() }
+            // Let the completed answer queue behind the first write.
+            delay(250)
+            fixture.retire()
+        } finally {
+            sent.complete(Unit)
+        }
+        assertEquals("vault_locked", client.receiveResponse(11).string("error"))
+    }
+
+    @Test
     fun `nothing follows the revoked event`() = browserTest { scope ->
         val fixture = BrowserFixture(scope)
         val client = paired(fixture)
@@ -492,15 +552,15 @@ class BrowserSessionTest {
         val keyPair = NativeCryptoNoise.generateKeyPair()
         // Another process writes the extension's key into the pairings outside of the vault.
         val forged = fixture.store.add(
-            id = "forged",
-            name = "Forged",
-            publicKey = keyPair.publicKey,
-            origin = CHROME_ORIGIN,
+            BrowserPairingIdentity("forged", Base64.encode(keyPair.publicKey), CHROME_ORIGIN),
+            "Forged",
         )
         checkNotNull(forged)
         fixture.lock()
         val client = fixture.connect(keyPair)
         assertEquals(true, client.hello().bool("paired"))
+        // The user confirms the run while the vault is locked.
+        confirmRun(fixture, client) { fixture.service.respondToApproval(it.id, true) }
 
         client.send("""{"id":10,"type":"unlock"}""")
         val prompt = fixture.service.approvals.first { it.isNotEmpty() }.single()

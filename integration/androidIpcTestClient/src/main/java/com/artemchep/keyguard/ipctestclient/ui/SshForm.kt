@@ -98,8 +98,8 @@ private fun ChallengeSection(
             singleLine = false,
         )
         Text(
-            text = "Ed25519 keys sign the challenge as-is; the hash algorithm only " +
-                "picks the RSA signature variant.",
+            text = "The hash algorithm only picks the RSA signature variant. Ed25519 " +
+                "keys ignore it, and ECDSA keys use the hash of their curve.",
             style = MaterialTheme.typography.bodySmall,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -110,7 +110,7 @@ private fun ChallengeSection(
                 itemLabel = { algorithm ->
                     val supportedByRsa = algorithm in SshOperation.RSA_HASH_ALGORITHMS
                     sshHashAlgorithmName(algorithm) +
-                        if (supportedByRsa) "" else " (Ed25519 only)"
+                        if (supportedByRsa) "" else " (Ed25519 and ECDSA only)"
                 },
                 onSelect = { onChange(state.copy(hashAlgorithm = it)) },
             )

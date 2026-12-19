@@ -1,6 +1,7 @@
 package com.artemchep.keyguard.common.service.googleauthenticator
 
 import arrow.core.Either
+import com.artemchep.keyguard.common.service.googleauthenticator.model.OtpMigrationBatch
 
 interface OtpMigrationService {
     /**
@@ -9,5 +10,9 @@ interface OtpMigrationService {
      */
     fun handler(uri: String): OtpMigrationService?
 
-    fun convert(uri: String): Either<Throwable, String>
+    /**
+     * Reads every account of a Google Authenticator
+     * export QR code.
+     */
+    fun parse(uri: String): Either<Throwable, OtpMigrationBatch>
 }

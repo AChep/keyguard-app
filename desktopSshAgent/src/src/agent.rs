@@ -18,6 +18,7 @@ use tracing::{debug, warn};
 
 #[cfg(windows)]
 use crate::ipc::messages::CallerAuthorization;
+mod mldsa44_ed25519;
 mod session_binding;
 
 use crate::ipc::messages::{CallerIdentity, ListKeysResponse, SignDataResponse};

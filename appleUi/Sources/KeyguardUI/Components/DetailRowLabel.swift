@@ -10,6 +10,8 @@ struct DetailRowLabel: View {
     var favicon: FaviconView? = nil
     var colorizeTitle = false
     var attachmentDrag: AttachmentDragSnapshot? = nil
+    /// A count of what waits for the user, such as pending access requests; hidden unless positive.
+    var badgeCount: Int? = nil
 
     var body: some View {
         HStack(spacing: 12) {
@@ -34,6 +36,9 @@ struct DetailRowLabel: View {
             }
             .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
+            if let badgeCount, badgeCount > 0 {
+                DetailCountBadge(count: badgeCount)
+            }
             if let disclosure {
                 Image(systemName: disclosure)
                     .font(.footnote)
@@ -42,5 +47,21 @@ struct DetailRowLabel: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// A red count capsule, like the badge of an app icon.
+struct DetailCountBadge: View {
+    let count: Int
+
+    var body: some View {
+        Text(count, format: .number)
+            .font(.caption.weight(.semibold))
+            .monospacedDigit()
+            .foregroundStyle(.white)
+            .padding(.horizontal, 7)
+            .padding(.vertical, 2)
+            .background(.red, in: Capsule())
+            .fixedSize()
     }
 }

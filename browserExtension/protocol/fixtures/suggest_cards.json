@@ -1,0 +1,37 @@
+{
+  "request": {
+    "id": 32,
+    "type": "suggest_cards",
+    "origin": "https://shop.example",
+    "targets": {
+      "number": "https://pay.example",
+      "name": "https://shop.example",
+      "code": "https://pay.example",
+      "brand": "https://shop.example"
+    },
+    "offset": 0,
+    "include_details": true,
+    "include_icons": true
+  },
+  "response": {
+    "id": 32,
+    "ok": true,
+    "items": [
+      {
+        "handle": "cardHandle",
+        "last4": "4242",
+        "brand": "Visa",
+        "details": {
+          "title": "Travel",
+          "account": "Personal",
+          "folder": "Banking",
+          "revision_date": "2026-01-02T03:04:05Z"
+        },
+        "icon": {
+          "predefined": "World"
+        }
+      }
+    ],
+    "truncated": false
+  }
+}

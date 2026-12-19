@@ -1,30 +1,38 @@
 <!--
   The unlocked popup, as the app's Quick search: a search field over a list of
-  the page's logins (or the search's) and the details of the selected one,
+  checkout cards and logins, the details of the selected item,
   with its actions and their shortcuts at the bottom. Below 560px the panes
   stack: the details cover the list, with a back button.
 -->
 <script lang="ts">
-  import { untrack } from "svelte";
+  import { tick, untrack } from "svelte";
   import { MediaQuery } from "svelte/reactivity";
   import { browser } from "wxt/browser";
   import type { PageSuggestions } from "../../src/lib/background/api";
   import { t, tp } from "../../src/lib/i18n";
+  import { DEFAULT_OPTIONS, watchOptions, type ObservableStorageArea } from "../../src/lib/options/store";
   import { itemDetailsOf, itemIcon, itemViewOf } from "../../src/lib/page/messages";
-  import { SEARCH_QUERY_MAX } from "../../src/lib/protocol/messages";
+  import { SEARCH_QUERY_MAX, searchQuery, type LinkPage } from "../../src/lib/protocol/messages";
   import Icon from "../../src/lib/ui/components/Icon.svelte";
   import ItemDetail from "../../src/lib/ui/components/ItemDetail.svelte";
   import Snackbar from "../../src/lib/ui/components/Snackbar.svelte";
   import Wordmark from "../../src/lib/ui/components/Wordmark.svelte";
   import type { ItemCopy, UriCopy } from "../../src/lib/ui/itemDetails";
   import { callErrorCode, type PopupClient } from "../../src/lib/ui/popupClient";
-  import { moveSelection, popupActions, popupKey, runsOnMac, type PopupAction } from "../../src/lib/ui/popupKeys";
+  import { moveSelection, popupKey, runsOnMac, type PopupAction } from "../../src/lib/ui/popupKeys";
   import { PopupSearch, type SearchView } from "../../src/lib/ui/popupSearch";
+  import { enter } from "../../src/lib/ui/motion";
   import { errorText } from "../../src/lib/ui/statusText";
+  import { backgroundClick, firstDestination } from "../../src/lib/ui/links";
+  import { PopupCards, emptyCards } from "../../src/lib/ui/popupCards";
+  import { itemActions, popupItems, sameItem, type Item, type LoginItem } from "../../src/lib/ui/popupItems";
+  import CardDetail from "./CardDetail.svelte";
+  import Links from "./Links.svelte";
   import ActionStrip from "./ActionStrip.svelte";
   import { PASSWORD_GENERATOR } from "../../src/lib/ui/features";
+  import Aliases from "./Aliases.svelte";
   import Generator from "./Generator.svelte";
-  import ItemList, { optionId, type Item, type ListView } from "./ItemList.svelte";
+  import ItemList, { optionId, type ListView } from "./ItemList.svelte";
 
   interface Props {
     client: PopupClient;
@@ -34,20 +42,30 @@
 
   let { client, tabId }: Props = $props();
 
-  const LISTBOX_ID = "logins";
+  const LISTBOX_ID = "vault-items";
   /** Matches the layout's media queries below. */
   const NARROW_QUERY = "(max-width: 559px)";
   const mac = runsOnMac();
+  /** The details of another item come in. */
+  const detailEnter = enter({ opacity: 0, translate: "0 8px" }, 180);
+  const returnToLogins = enter({ opacity: 0.2, translate: "0 6px" }, 150);
+  /** Narrow: the details slide in over the list; as --duration-long of theme.css. */
+  const drillIn = enter({ opacity: 0, translate: "32px 0" }, 300);
 
   let page = $state.raw<PageSuggestions | null>(null);
   let pageError = $state<string | null>(null);
   let search = $state.raw<SearchView>({ kind: "matches" });
   /** The error of the last action, and the item it was on. */
-  let error = $state.raw<{ handle: string; text: string } | null>(null);
-  let busy = $state.raw<{ handle: string; action: PopupAction | UriCopy } | null>(null);
-  /** The row picked in a list; another list selects its first row. */
-  let picked = $state.raw<{ list: Item[]; handle: string } | null>(null);
-  let generatorOpen = $state(false);
+  let error = $state.raw<{ item: Item; text: string } | null>(null);
+  let busy = $state.raw<{ item: Item; action: PopupAction | UriCopy } | null>(null);
+  // Late card suggestions must not displace a login the user already selected.
+  let picked = $state.raw<{ page: PageSuggestions | null; query: string; item: Item } | null>(null);
+  let cards = $state.raw<PopupCards | null>(null);
+  let cardView = $state.raw(emptyCards);
+  let cardError = $state<string | null>(null);
+  let generator = $state<"password" | "alias" | null>(null);
+  const generatorOpen = $derived(generator !== null);
+  const aliasOrigin = $derived(page?.kind === "items" && page.aliases ? page.origin : null);
   /** Whether "New login" runs, and the error of its last run. */
   let creating = $state(false);
   let createError = $state<string | null>(null);
@@ -56,6 +74,16 @@
   const narrow = new MediaQuery(NARROW_QUERY);
   let field = $state<HTMLInputElement | undefined>();
   let snackbar = $state<Snackbar | undefined>();
+
+  // Undefined while loading, null when unavailable.
+  let favorites = $state.raw<LinkPage | null>();
+  let showFavoritesRow = $state(DEFAULT_OPTIONS.showFavoritesRow);
+  let expanded = $state(false);
+  let links = $state<Links>();
+  let panes = $state<HTMLDivElement>();
+  let searchText = $state("");
+  const query = $derived(searchQuery(searchText));
+  let opening = $state(false);
 
   const searcher = new PopupSearch({
     search: (query) =>
@@ -92,84 +120,179 @@
 
   $effect(() => () => searcher.dispose());
 
-  // The field has focus when the popup opens.
-  $effect(() => field?.focus());
+  $effect(() => {
+    cardView = emptyCards;
+    cardError = null;
+    cards = null;
+    if (page?.kind !== "items" || typeof tabId !== "number") return;
+    const checkout = new PopupCards(client, { tabId, origin: page.origin }, (view) => (cardView = view));
+    cards = checkout;
+    void checkout.load();
+    return () => checkout.dispose();
+  });
+
+  const result = $derived(search.kind === "results" ? search.result : page);
+  const listOrigin = $derived(result?.kind === "items" ? result.origin : null);
+  // Local matches can show during the first search, before logins arrive.
+  // Never combine a checkout with results from another origin.
+  const samePage = $derived(
+    page?.kind === "items" &&
+      !pageError &&
+      (search.kind === "matches" || (search.error === null && (result === null || listOrigin === page.origin))),
+  );
+  const choices = $derived(samePage ? cardView.choices : null);
 
   const pageIcon = $derived(page?.kind === "items" ? page.icon : null);
   /** The origin of the page "New login" is for, if offered. */
   const createOrigin = $derived(page?.kind === "items" && page.create ? page.origin : null);
   const last = $derived(page?.kind === "items" ? page.last : null);
-  const searchDisabled = $derived(page?.kind === "unsupported" || page?.kind === "blocked");
+  $effect(() =>
+    watchOptions(browser.storage.local as unknown as ObservableStorageArea, (options) => {
+      showFavoritesRow = options.showFavoritesRow;
+    }),
+  );
+
+  // Never request link data for a blocked page. Older apps answer null via
+  // the background, leaving the existing popup and page search intact.
+  $effect(() => {
+    favorites = undefined;
+    expanded = false;
+    if (!page || page.kind === "blocked") return;
+    // The grid on new tabs and pages without logins is independent of the optional row.
+    if (page.kind === "items" && page.items.length > 0 && !showFavoritesRow) return;
+    let current = true;
+    client.call("list_links", {}).then(
+      (value) => {
+        if (current) favorites = value;
+      },
+      (failure: unknown) => {
+        if (!current) return;
+        favorites = null;
+        snackbar?.show(errorText(callErrorCode(failure)));
+      },
+    );
+    return () => {
+      current = false;
+    };
+  });
+
+  const searchDisabled = $derived((page?.kind === "unsupported" && !favorites) || page?.kind === "blocked");
+  // On new tabs the field becomes available after the app answers.
+  $effect(() => {
+    if (!searchDisabled) field?.focus();
+  });
+
+  // A checkout can have cards without a matching login. Wait for its suggestions
+  // before opening the favorites grid, and keep any retry action reachable.
+  const checkoutVisible = $derived(
+    cardView.loading || !!cardView.choices?.items.length || !!cardView.error || !!cardError,
+  );
+  const automatic = $derived(
+    page?.kind === "unsupported" ||
+      (page?.kind === "items" && !page.items.length && !!favorites?.items.length && !checkoutVisible),
+  );
+  const linkSearch = $derived(!!favorites && (expanded || page?.kind === "unsupported"));
+  const showLinks = $derived(!!favorites && !generatorOpen && (linkSearch || (!query && automatic)));
+  // Keep the row mounted while typing so clearing the field can reverse the collapse.
+  const hasFavoritesRow = $derived(
+    showFavoritesRow &&
+      !automatic &&
+      !showLinks &&
+      !generatorOpen &&
+      !!favorites?.items.length &&
+      !(narrow.current && detailOpen),
+  );
+  const linksQuery = $derived(showLinks ? query : null);
+  // In the no-matches grid, a search still offers an explicit fill on this page.
+  const openFirst = $derived(automatic && !!query);
+  async function toggleFavorites() {
+    expanded = !expanded;
+    detailOpen = false;
+    field?.focus();
+    // Only animate an explicit switch, never the initial popup or incoming results.
+    await tick();
+    if (expanded) links?.revealGrid();
+    else if (panes) returnToLogins(panes);
+  }
+  async function openLink(url: URL, background = false) {
+    if (opening || busy !== null || creating) return;
+    opening = true;
+    try {
+      await browser.tabs.create({ url: url.href, active: !background });
+      if (!background) window.close();
+    } catch {
+      snackbar?.show(errorText("unknown"));
+    } finally {
+      opening = false;
+    }
+  }
 
   const list = $derived.by((): ListView => {
-    if (search.kind === "results") {
-      if (search.error !== null) return { kind: "error", text: errorText(search.error) };
-      const result = search.result;
-      if (result === null) return { kind: "loading" };
-      if (result.kind !== "items") {
-        // The tab left the page since the popup opened.
-        const text =
-          result.kind === "blocked" ? "browser_extension_site_blocked_text" : "browser_extension_page_unsupported_text";
-        return { kind: "empty", icon: "block", text: t(text) };
-      }
-      if (result.items.length === 0)
-        return { kind: "empty", icon: "search_off", text: t("browser_extension_search_empty") };
-      const note = result.truncated
-        ? tp("browser_extension_search_truncated_plural", result.items.length, result.items.length)
-        : null;
-      return { kind: "items", items: result.items, note, suggested: null };
+    const searching = search.kind === "results";
+    if (search.kind === "results" && search.error !== null) return { kind: "error", text: errorText(search.error) };
+    if (!searching && pageError !== null) return { kind: "error", text: pageError };
+    if (result?.kind === "unsupported") {
+      if (!searching && favorites === undefined) return { kind: "loading" };
+      return { kind: "empty", icon: "block", text: t("browser_extension_page_unsupported_text") };
     }
-    if (pageError !== null) return { kind: "error", text: pageError };
-    if (page === null) return { kind: "loading" };
-    switch (page.kind) {
-      case "unsupported":
-        return { kind: "empty", icon: "block", text: t("browser_extension_page_unsupported_text") };
-      case "blocked":
-        return { kind: "empty", icon: "block", text: t("browser_extension_site_blocked_text") };
-      case "items": {
-        if (page.items.length === 0) return { kind: "empty", icon: "search_off", text: t("items_empty_label") };
-        const note = page.truncated
-          ? tp("browser_extension_logins_truncated_plural", page.items.length, page.items.length)
-          : null;
-        // The background lists the matched logins first.
-        const suggested = page.items.findIndex((item) => !item.matched);
-        return { kind: "items", items: page.items, note, suggested: suggested >= 0 ? suggested : null };
-      }
+    if (result?.kind === "blocked")
+      return { kind: "empty", icon: "block", text: t("browser_extension_site_blocked_text") };
+    const logins = result?.items ?? [];
+    const rows = popupItems(logins, choices?.items ?? [], searchText, t("cipher_type_card"), searching);
+    if (!rows.items.length) {
+      if (!result || cardView.loading) return { kind: "loading" };
+      const message = choices?.items.length
+        ? "browser_extension_vault_search_empty"
+        : searching
+          ? "browser_extension_search_empty"
+          : "items_empty_label";
+      return { kind: "empty", icon: "search_off", text: t(message) };
     }
+    const note = result?.truncated
+      ? tp(
+          searching ? "browser_extension_search_truncated_plural" : "browser_extension_logins_truncated_plural",
+          logins.length,
+          logins.length,
+        )
+      : null;
+    return { kind: "items", ...rows, note };
   });
 
   const items = $derived(list.kind === "items" ? list.items : []);
-  /** The origin of the page the list is for: fills and copies are for that page only. */
-  const listOrigin = $derived.by(() => {
-    const result = search.kind === "results" ? search.result : page;
-    return result?.kind === "items" ? result.origin : null;
-  });
   const selectedIndex = $derived.by(() => {
     if (items.length === 0) return -1;
-    if (picked === null || picked.list !== items) return 0;
+    if (picked === null || picked.page !== page || picked.query !== searchText) return 0;
+    const { item } = picked;
     return Math.max(
       0,
-      items.findIndex((it) => it.handle === picked!.handle),
+      items.findIndex((it) => sameItem(it, item)),
     );
   });
   const selected = $derived(selectedIndex >= 0 ? items[selectedIndex]! : null);
-  const actions = $derived(selected === null ? [] : popupActions(selected));
+  const actions = $derived(selected === null ? [] : itemActions(selected));
   const drilled = $derived(detailOpen || generatorOpen);
-  const stripShown = $derived(!generatorOpen && actions.length > 0);
+  // Keep the bottom surface in place while the row folds and the first search is pending.
+  // No login is selected then, so the strip has no actionable buttons.
+  const showActions = $derived(
+    !showLinks && !generatorOpen && (actions.length > 0 || (hasFavoritesRow && list.kind === "loading")),
+  );
   /** Narrow, the details are hidden until a row is opened: an action's error shows over the action strip. */
   const errorOverStrip = $derived(narrow.current && !drilled);
   // An action's error and progress show on its item only: typing may select another meanwhile.
-  const selectedError = $derived(error !== null && error.handle === selected?.handle ? error.text : null);
-  const selectedBusy = $derived(busy !== null && busy.handle === selected?.handle ? busy.action : null);
+  const selectedError = $derived(error !== null && selected && sameItem(error.item, selected) ? error.text : null);
+  const selectedBusy = $derived(busy !== null && selected && sameItem(busy.item, selected) ? busy.action : null);
 
-  const iconOf = (item: Item) => itemIcon(item, pageIcon);
+  const iconOf = (item: LoginItem) => itemIcon(item, pageIcon);
 
   function select(index: number) {
     const item = items[index];
     if (item === undefined || busy !== null) return;
-    if (item.handle !== selected?.handle) error = null;
-    picked = { list: items, handle: item.handle };
-    generatorOpen = false;
+    if (!selected || !sameItem(item, selected)) {
+      error = null;
+      cardError = null;
+    }
+    picked = { page, query: searchText, item };
+    generator = null;
   }
 
   // A press on a row: the keys go on in the field, as in Quick search.
@@ -192,7 +315,7 @@
   }
 
   // Other items select their first row, which shows wherever the list was
-  // scrolled: Enter fills a login the user sees. After the rows render.
+  // scrolled: Enter fills the visible selection. After the rows render.
   $effect(() => {
     void items;
     untrack(() => reveal(selectedIndex));
@@ -200,12 +323,12 @@
 
   function back() {
     detailOpen = false;
-    generatorOpen = false;
+    generator = null;
     field?.focus();
   }
 
-  function toggleGenerator() {
-    generatorOpen = !generatorOpen;
+  function toggleGenerator(kind: "alias" | "password") {
+    generator = generator === kind ? null : kind;
     if (!generatorOpen) detailOpen = false;
   }
 
@@ -217,7 +340,16 @@
 
   function onKeydown(event: KeyboardEvent) {
     // The field's Escape cleared it.
-    if (event.defaultPrevented) return;
+    if (event.defaultPrevented || event.isComposing) return;
+    if (showLinks) {
+      if (event.target instanceof Element && event.target.closest("dialog")) return;
+      if (event.key === "Enter" && event.target === field && !query && field?.value.trim()) return;
+      if (event.key === "Escape" && expanded && !query) {
+        event.preventDefault();
+        void toggleFavorites();
+      } else links?.keydown(event, field);
+      return;
+    }
     const key = popupKey(event, { mac, inField: event.target === field, hasSelection: hasTextSelection(event.target) });
     if (key === null) return;
     if (key.kind === "move") {
@@ -225,12 +357,13 @@
       move(key.step);
       return;
     }
-    if (generatorOpen || selected === null || !actions.includes(key.action)) return;
+    const action = openFirst && key.action === "fill" ? "open" : key.action;
+    if (generatorOpen || selected === null || !actions.includes(action)) return;
+    if (selected.kind === "login" && searcher.pending && (action === "open" || action === "fill")) return;
     event.preventDefault();
-    if (busy === null) void run(selected, key.action);
+    if (selected.kind === "card" && (!event.isTrusted || event.repeat)) return;
+    if (busy === null) void run(selected, action);
   }
-
-  // The actions, as the popup always had them.
 
   /** The text of a failed call, `null` for none. */
   function failureText(failure: unknown): string | null {
@@ -245,14 +378,21 @@
   }
 
   async function act(item: Item, action: PopupAction | UriCopy, body: () => Promise<void>) {
-    busy = { handle: item.handle, action };
+    const checkout = cards;
+    cardError = null;
+    busy = { item, action };
     error = null;
     createError = null;
     try {
       await body();
     } catch (failure) {
-      const text = failureText(failure);
-      if (text !== null) error = { handle: item.handle, text };
+      if (item.kind === "card") {
+        // A declined fill may replace every handle. Keep its error on this checkout.
+        if (checkout === cards) cardError = failureText(failure);
+      } else {
+        const text = failureText(failure);
+        if (text !== null) error = { item, text };
+      }
     } finally {
       busy = null;
     }
@@ -265,11 +405,21 @@
     copied();
   }
 
-  function run(item: Item, action: PopupAction) {
-    // One action at a time, though only its own item's buttons show it running.
-    if (busy !== null || creating || typeof tabId !== "number" || listOrigin === null) return;
+  function run(item: Item, action: PopupAction, event?: MouseEvent) {
+    if (busy !== null || creating) return;
+    if (item.kind === "card") {
+      const checkout = cards;
+      if (action !== "fill" || (event && !event.isTrusted) || !checkout || !samePage || cardView.loading) return;
+      return act(item, action, () => checkout.fill(item.handle));
+    }
+    if (typeof tabId !== "number" || listOrigin === null) return;
     const args = { tabId, handle: item.handle, origin: listOrigin };
     switch (action) {
+      case "open": {
+        const url = firstDestination(item);
+        if (url) void openLink(url, event && backgroundClick(event));
+        return;
+      }
       case "fill":
         return act(item, action, async () => {
           await client.call("fill", args);
@@ -310,35 +460,34 @@
   }
 
   /** Copies linked URI [uri] of [item], as the username: no approval. */
-  function copyUri(item: Item, uri: UriCopy) {
-    // As the detail pane lists them: only a page's suggestions have URIs.
-    const value = "uris" in item ? itemDetailsOf(item).uris[uri.uri] : undefined;
+  function copyUri(item: LoginItem, uri: UriCopy) {
+    const value = itemDetailsOf(item).uris[uri.uri];
     if (busy !== null || creating || value === undefined) return;
     return act(item, uri, () => copy(value));
   }
 
-  const onaction = (action: PopupAction | ItemCopy) => {
+  const onaction = (action: PopupAction | ItemCopy, event: MouseEvent) => {
     if (selected === null) return;
-    if (typeof action === "string") void run(selected, action);
-    else void copyUri(selected, action);
+    if (typeof action === "string") void run(selected, action, event);
+    else if (selected.kind === "login") void copyUri(selected, action);
   };
 </script>
 
 <svelte:window onkeydown={onKeydown} />
 
-<div class={["vault", { raised: stripShown }]}>
-  <header class="search-row">
+<div class={["vault", { raised: showActions }]}>
+  <header class={["search-row", { joined: showLinks || hasFavoritesRow }]}>
     <Icon name="search" class="search-icon" />
-    <!-- Not in a form: Enter fills the selected login. -->
+    <!-- The primary action of the visible strip handles Enter. -->
     <input
       bind:this={field}
       class="search-field body-large"
       type="search"
-      role="combobox"
-      aria-expanded={!(narrow.current && drilled)}
-      aria-controls={LISTBOX_ID}
+      role={showLinks ? "searchbox" : "combobox"}
+      aria-expanded={showLinks ? undefined : !(narrow.current && drilled)}
+      aria-controls={showLinks ? undefined : LISTBOX_ID}
       aria-autocomplete="list"
-      aria-activedescendant={selected !== null && !(narrow.current && drilled)
+      aria-activedescendant={!showLinks && selected !== null && !(narrow.current && drilled)
         ? optionId(LISTBOX_ID, selectedIndex)
         : undefined}
       placeholder={t("vault_main_search_placeholder")}
@@ -350,12 +499,18 @@
       oninput={(event) => {
         // Narrow: the list shows again, for what is typed.
         detailOpen = false;
-        searcher.input(event.currentTarget.value);
+        cardError = null;
+        searchText = event.currentTarget.value;
+        if (!linkSearch) searcher.input(searchText);
       }}
       onkeydown={(event) => {
         searcher.keydown(event);
         // Escape cleared the field, as for oninput.
-        if (event.defaultPrevented) detailOpen = false;
+        if (event.defaultPrevented) {
+          detailOpen = false;
+          searchText = "";
+          cardError = null;
+        }
       }}
     />
     {#if createOrigin !== null}
@@ -369,13 +524,24 @@
         <Icon name="add" />
       </button>
     {/if}
+    {#if aliasOrigin !== null}
+      <button
+        class="icon-btn"
+        aria-pressed={generator === "alias"}
+        aria-label={t("browser_extension_alias_create")}
+        title={t("browser_extension_alias_create")}
+        onclick={() => toggleGenerator("alias")}
+      >
+        <Icon name="email" />
+      </button>
+    {/if}
     {#if PASSWORD_GENERATOR}
       <button
         class="icon-btn"
-        aria-pressed={generatorOpen}
+        aria-pressed={generator === "password"}
         aria-label={t("generator_header_password_title")}
         title={t("generator_header_password_title")}
-        onclick={toggleGenerator}
+        onclick={() => toggleGenerator("password")}
       >
         <Icon name="password" />
       </button>
@@ -390,59 +556,130 @@
     </button>
   </header>
 
-  <div class={["panes", { drilled }]}>
-    <div class="list-pane">
-      <ItemList view={list} listboxId={LISTBOX_ID} selected={selected?.handle ?? null} {last} {iconOf} onpick={pick} />
-    </div>
+  {#if favorites && (showLinks || hasFavoritesRow)}
+    {#key linksQuery}
+      <Links
+        bind:this={links}
+        {client}
+        {favorites}
+        query={linksQuery}
+        compact={hasFavoritesRow}
+        collapsed={hasFavoritesRow && !!searchText.trim()}
+        toggle={automatic ? null : toggleFavorites}
+        onopen={openLink}
+      />
+    {/key}
+  {/if}
 
-    <section class="detail-pane" aria-label={generatorOpen ? t("generator_header_password_title") : selected?.name}>
-      <div class="back-bar">
-        <button
-          class="icon-btn"
-          aria-label={t("browser_extension_back")}
-          title={t("browser_extension_back")}
-          onclick={back}
-        >
-          <Icon name="arrow_back" />
-        </button>
-      </div>
-      <!-- The flag first: while it's off, the build drops the generator's code (its styles stay, with the import). -->
-      {#if PASSWORD_GENERATOR && generatorOpen}
-        <div class="detail-content">
-          <Generator {client} {tabId} oncopied={copied} />
-        </div>
-      {:else if selected !== null}
-        {#if selectedError && !errorOverStrip}
-          <p class="banner" role="alert"><Icon name="error_outline" />{selectedError}</p>
+  {#if !showLinks}
+    <div class={["panes", { drilled }]} bind:this={panes}>
+      <div class="list-pane">
+        <ItemList
+          view={list}
+          listboxId={LISTBOX_ID}
+          selected={selectedIndex}
+          {last}
+          {iconOf}
+          onpick={pick}
+          onopen={openLink}
+        />
+        {#if choices?.truncated}
+          <button
+            class="btn btn-text btn-xs more-cards"
+            disabled={cardView.loading || !!busy}
+            onclick={() => void cards?.load(true)}
+          >
+            {t("browser_extension_more_cards")}
+          </button>
         {/if}
-        {#key selected.handle}
-          <div class="detail-content">
-            <ItemDetail
-              item={itemViewOf(selected, pageIcon, selected.handle === last)}
-              busy={selectedBusy}
-              {onaction}
-              shortcuts={{ mac }}
-            />
-          </div>
-        {/key}
-      {:else}
-        <!-- EmptyKeyguardBox of the app's two-pane layouts. -->
-        <div class="watermark" aria-hidden="true">
-          <Icon name="lock" size={48} />
-          <Wordmark class="watermark-text" />
-        </div>
-      {/if}
-    </section>
-  </div>
+      </div>
 
+      <section
+        class="detail-pane"
+        {@attach narrow.current && drilled ? drillIn : undefined}
+        aria-label={generator === "alias"
+          ? t("browser_extension_alias_create")
+          : generatorOpen
+            ? t("generator_header_password_title")
+            : selected?.name}
+      >
+        <div class="back-bar">
+          <button
+            class="icon-btn"
+            aria-label={t("browser_extension_back")}
+            title={t("browser_extension_back")}
+            onclick={back}
+          >
+            <Icon name="arrow_back" />
+          </button>
+        </div>
+        <!-- The flag first: while it's off, the build drops the generator's code (its styles stay, with the import). -->
+        {#if generator === "alias" && aliasOrigin !== null && typeof tabId === "number"}
+          <div {@attach detailEnter}>
+            <Aliases {client} {tabId} origin={aliasOrigin} oncopied={copied} />
+          </div>
+        {:else if PASSWORD_GENERATOR && generator === "password"}
+          <div {@attach detailEnter}>
+            <Generator {client} {tabId} oncopied={copied} />
+          </div>
+        {:else if selected !== null}
+          {#if selectedError && !errorOverStrip}
+            <p class="banner" role="alert"><Icon name="error_outline" />{selectedError}</p>
+          {/if}
+          {#key `${selected.kind}:${selected.handle}`}
+            <div {@attach detailEnter}>
+              {#if selected.kind === "card"}
+                <CardDetail item={selected} />
+              {:else}
+                <ItemDetail
+                  item={itemViewOf(selected, pageIcon, selected.handle === last)}
+                  busy={selectedBusy}
+                  {onaction}
+                  shortcuts={{ mac }}
+                  navigation={{ item: selected, onopen: openLink }}
+                />
+              {/if}
+            </div>
+          {/key}
+        {:else}
+          <!-- EmptyKeyguardBox of the app's two-pane layouts. -->
+          <div class="watermark" aria-hidden="true">
+            <Icon name="lock" size={48} />
+            <Wordmark class="watermark-text" />
+          </div>
+        {/if}
+      </section>
+    </div>
+  {/if}
+  {#if samePage && !showLinks && !generatorOpen && (cardView.error || cardError)}
+    <p class="banner strip-banner" role="alert">
+      <Icon name="error_outline" />{cardView.error ? errorText(cardView.error) : cardError}
+      {#if cardView.error}
+        <button
+          class="btn btn-text btn-xs"
+          onclick={() => {
+            cardError = null;
+            void cards?.load();
+          }}>{t("retry")}</button
+        >
+      {/if}
+    </p>
+  {/if}
   {#if createError}
     <p class="banner strip-banner" role="alert"><Icon name="error_outline" />{createError}</p>
   {/if}
   {#if selectedError && errorOverStrip}
     <p class="banner strip-banner" role="alert"><Icon name="error_outline" />{selectedError}</p>
   {/if}
-  {#if stripShown}
-    <ActionStrip {actions} {mac} busy={selectedBusy} {onaction} />
+  {#if showActions}
+    <ActionStrip
+      {actions}
+      {openFirst}
+      {mac}
+      busy={selectedBusy}
+      disabled={selected?.kind === "card" && cardView.loading}
+      {onaction}
+    />
   {/if}
 
   <Snackbar bind:this={snackbar} />
@@ -471,7 +708,11 @@
     gap: 4px;
     height: 56px;
     padding: 0 8px 0 20px;
-    border-bottom: 1px solid var(--outline-variant);
+    border-bottom: 1px solid color-mix(in srgb, var(--outline) 22%, transparent);
+  }
+  .search-row.joined {
+    border: none;
+    height: 51px;
   }
 
   .search-row :global(.search-icon) {
@@ -519,12 +760,24 @@
     min-height: 0;
   }
 
+  .more-cards {
+    margin: 0 8px 8px;
+  }
+
   .list-pane {
     flex-shrink: 0;
-    width: 240px;
+    width: 42%;
     overflow-y: auto;
-    border-inline-end: 1px solid var(--outline-variant);
-    background: var(--surface-container-low);
+
+    background: var(--surface-container);
+  }
+  @media (prefers-color-scheme: light) {
+    .list-pane :global(.group > .entry:not(:has([aria-selected="true"]))) {
+      background: var(--surface);
+    }
+  }
+  .detail-pane :global(.group > *) {
+    background: var(--surface-container);
   }
 
   .detail-pane {
@@ -554,17 +807,6 @@
     margin: 8px 16px;
   }
 
-  .detail-content {
-    animation: detail-enter 180ms var(--ease-emphasized-decelerate) both;
-  }
-
-  @keyframes detail-enter {
-    from {
-      opacity: 0;
-      translate: 0 8px;
-    }
-  }
-
   .watermark {
     position: absolute;
     inset: 0;
@@ -589,7 +831,6 @@
 
     .drilled .detail-pane {
       padding-top: 0;
-      animation: drill-in var(--duration-long) var(--ease-emphasized-decelerate) both;
     }
 
     .back-bar {
@@ -600,13 +841,6 @@
       margin: 0 -16px 8px;
       padding: 4px 8px;
       background: var(--surface);
-    }
-  }
-
-  @keyframes drill-in {
-    from {
-      opacity: 0;
-      translate: 32px 0;
     }
   }
 </style>

@@ -11,7 +11,9 @@ import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.TotpToken
 import com.artemchep.keyguard.common.model.UsernameVariation2
 import com.artemchep.keyguard.common.model.create.CreateRequest
+import com.artemchep.keyguard.common.model.icon.EntryImage
 import com.artemchep.keyguard.common.usecase.CopyText
+import com.artemchep.keyguard.core.store.bitwarden.KeePassIcon
 import com.artemchep.keyguard.feature.add.AddStateItem
 import com.artemchep.keyguard.feature.add.AddStateOwnership
 import com.artemchep.keyguard.feature.auth.common.SwitchFieldModel
@@ -31,6 +33,7 @@ import kotlinx.coroutines.flow.StateFlow
 data class AddState(
     val title: String = "",
     val favourite: SwitchFieldModel,
+    val iconPicker: IconPicker,
     val ownership: Ownership,
     val merge: Merge? = null,
     val fileDrag: FileDrag? = null,
@@ -39,6 +42,16 @@ data class AddState(
     val items: List<AddStateItem> = emptyList(),
     val onSave: (() -> Unit)? = null,
 ) {
+    data class IconPicker(
+        val selected: KeePassIcon,
+        val onOpen: () -> Unit,
+        val onSelect: (KeePassIcon) -> Unit,
+        val image: EntryImage?,
+        val images: List<EntryImage>,
+        val onSelectImage: (EntryImage) -> Unit,
+        val onChooseImage: () -> Unit,
+    )
+
     data class FileDrag(
         val anchorItemId: String,
         val text: String,

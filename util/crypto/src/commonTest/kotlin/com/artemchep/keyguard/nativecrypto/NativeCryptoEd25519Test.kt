@@ -110,8 +110,57 @@ class NativeCryptoEd25519Test {
         assertFailsWith<IllegalArgumentException> {
             NativeCrypto.primitives.ed25519Sign(ByteArray(64), byteArrayOf())
         }
-        assertFailsWith<IllegalArgumentException> {
-            NativeCrypto.primitives.ed25519Verify(ByteArray(33), byteArrayOf(), ByteArray(64))
+    }
+
+    @Test
+    fun aPublicKeyOfTheWrongLengthDoesNotVerify() {
+        val keyPair = NativeCrypto.primitives.ed25519Generate()
+        val data = "data".encodeToByteArray()
+        val signature = NativeCrypto.primitives.ed25519Sign(keyPair.privateKey, data)
+        // One above the native envelope's limit too: answered without a native call.
+        val oversized = ByteArray(NativeCrypto.MAX_CONTROL_ENVELOPE_BYTES + 1)
+        listOf(byteArrayOf(), keyPair.publicKey.copyOf(31), keyPair.publicKey + 0, oversized).forEach { key ->
+            assertFalse(NativeCrypto.primitives.ed25519Verify(key, data, signature))
+        }
+        assertFalse(NativeCrypto.primitives.ed25519Verify(keyPair.publicKey, data, oversized))
+    }
+
+    @Test
+    fun publicKeysOfRfc8032Seeds() {
+        vectors.forEach { vector ->
+            assertContentEquals(
+                expected = hex(vector.publicKey),
+                actual = NativeCrypto.primitives.ed25519PublicKey(hex(vector.privateKey)),
+            )
+        }
+        val failure = assertFailsWith<NativeCryptoException> {
+            NativeCrypto.primitives.ed25519PublicKey(ByteArray(31))
+        }
+        assertEquals(NativeCryptoErrorCode.INVALID_ARGUMENT, failure.code)
+    }
+
+    @Test
+    fun keysOfSmallOrderOrNotEncodedCanonicallyAreNotUsable() {
+        assertTrue(
+            NativeCrypto.primitives.isUsablePublicKey(NativePublicKeyKind.ED25519, hex(vectors[0].publicKey)),
+        )
+        listOf(
+            // The identity and the point of order 2.
+            "0100000000000000000000000000000000000000000000000000000000000000",
+            "ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+            // y = p + 3: decodes, modulo p, to a point that is not of small order.
+            "f0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+        ).forEach { key ->
+            assertFalse(NativeCrypto.primitives.isUsablePublicKey(NativePublicKeyKind.ED25519, hex(key)))
+            assertFalse(
+                NativeCrypto.primitives.ed25519Verify(hex(key), hex(vectors[0].message), hex(vectors[0].signature)),
+            )
+        }
+        assertFalse(NativeCrypto.primitives.isUsablePublicKey(NativePublicKeyKind.ED25519, ByteArray(31)))
+        // Above the native envelope's limit: answered without a native call, for every kind.
+        val oversized = ByteArray(NativeCrypto.MAX_CONTROL_ENVELOPE_BYTES + 1)
+        NativePublicKeyKind.entries.forEach { kind ->
+            assertFalse(NativeCrypto.primitives.isUsablePublicKey(kind, oversized))
         }
     }
 

@@ -23,7 +23,7 @@ use super::sha256;
 
 pub(super) const OID_RSA_ENCRYPTION: ObjectIdentifier =
     ObjectIdentifier::new_unwrap("1.2.840.113549.1.1.1");
-pub(super) const OID_EC_PUBLIC_KEY: ObjectIdentifier =
+pub(crate) const OID_EC_PUBLIC_KEY: ObjectIdentifier =
     ObjectIdentifier::new_unwrap("1.2.840.10045.2.1");
 pub(super) const OID_DSA: ObjectIdentifier = ObjectIdentifier::new_unwrap("1.2.840.10040.4.1");
 pub(super) const OID_ED25519: ObjectIdentifier = ObjectIdentifier::new_unwrap("1.3.101.112");
@@ -31,11 +31,11 @@ pub(super) const OID_ED448: ObjectIdentifier = ObjectIdentifier::new_unwrap("1.3
 pub(super) const OID_X25519: ObjectIdentifier = ObjectIdentifier::new_unwrap("1.3.101.110");
 pub(super) const OID_X448: ObjectIdentifier = ObjectIdentifier::new_unwrap("1.3.101.111");
 
-pub(super) const OID_SECP256R1: ObjectIdentifier =
+pub(crate) const OID_SECP256R1: ObjectIdentifier =
     ObjectIdentifier::new_unwrap("1.2.840.10045.3.1.7");
-pub(super) const OID_SECP384R1: ObjectIdentifier = ObjectIdentifier::new_unwrap("1.3.132.0.34");
-pub(super) const OID_SECP521R1: ObjectIdentifier = ObjectIdentifier::new_unwrap("1.3.132.0.35");
-pub(super) const OID_SECP256K1: ObjectIdentifier = ObjectIdentifier::new_unwrap("1.3.132.0.10");
+pub(crate) const OID_SECP384R1: ObjectIdentifier = ObjectIdentifier::new_unwrap("1.3.132.0.34");
+pub(crate) const OID_SECP521R1: ObjectIdentifier = ObjectIdentifier::new_unwrap("1.3.132.0.35");
+pub(crate) const OID_SECP256K1: ObjectIdentifier = ObjectIdentifier::new_unwrap("1.3.132.0.10");
 
 /// Parameter-less raw keys: algorithm name and raw public/private key length.
 const RAW_KEY_ALGORITHMS: &[(ObjectIdentifier, (&str, usize))] = &[
@@ -62,8 +62,11 @@ pub(super) fn raw_key_algorithm(oid: ObjectIdentifier) -> Option<(&'static str, 
 }
 
 /// Named curves whose points are validated, canonicalized, and derived.
+///
+/// SSH ECDSA keys reuse the public-point validation; their private-key
+/// operations stay in AWS-LC.
 #[derive(Clone, Copy)]
-pub(super) enum NamedCurve {
+pub(crate) enum NamedCurve {
     P256,
     P384,
     P521,
@@ -83,8 +86,9 @@ impl NamedCurve {
         )
     }
 
-    /// Validates a SEC1 point and returns its uncompressed encoding.
-    fn canonical_point(self, point: &[u8]) -> Option<Vec<u8>> {
+    /// Validates a SEC1 point and returns its uncompressed encoding. The
+    /// identity and off-curve points are rejected.
+    pub(crate) fn canonical_point(self, point: &[u8]) -> Option<Vec<u8>> {
         match self {
             Self::P256 => canonical_point::<p256::NistP256>(point),
             Self::P384 => canonical_point::<p384::NistP384>(point),

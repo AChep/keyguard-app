@@ -3,6 +3,12 @@
 // its keys; the caller owns framing, timeouts and retries.
 import { create } from "@bufbuild/protobuf";
 import {
+  MlDsaPublicKeyFromSeedRequestSchema,
+  MlDsaPublicKeyFromSeedResultSchema,
+  MlDsaSignRequestSchema,
+  MlDsaSignResultSchema,
+  MlDsaVerifyRequestSchema,
+  MlDsaVerifyResultSchema,
   NoiseHandshakeReadRequestSchema,
   NoiseHandshakeStatusRequestSchema,
   NoiseHandshakeStatusResultSchema,
@@ -47,6 +53,43 @@ export interface NoiseKeyPair {
 export class NativeCryptoNoise {
   constructor(private readonly client: NativeCryptoClient) {}
 
+  identityKey(seed: Uint8Array): Uint8Array {
+    const op = "ml_dsa_public_key_from_seed";
+    const payload = this.client.callBytes(op, {
+      case: "mlDsaPublicKeyFromSeed",
+      value: create(MlDsaPublicKeyFromSeedRequestSchema, { seed }),
+    });
+    const result = decodePayload(op, MlDsaPublicKeyFromSeedResultSchema, payload, (it) => ({
+      ...it,
+      publicKey: it.publicKey.slice(),
+    })).publicKey;
+    if (result.length !== 2592) throw new NativeCryptoError(op, "MALFORMED_RESPONSE");
+    return result;
+  }
+
+  signIdentity(seed: Uint8Array, message: Uint8Array): Uint8Array {
+    const op = "browser_identity_sign";
+    const payload = this.client.callBytes(op, {
+      case: "browserIdentitySign",
+      value: create(MlDsaSignRequestSchema, { seed, message }),
+    });
+    const result = decodePayload(op, MlDsaSignResultSchema, payload, (it) => ({
+      ...it,
+      signature: it.signature.slice(),
+    })).signature;
+    if (result.length !== 4627) throw new NativeCryptoError(op, "MALFORMED_RESPONSE");
+    return result;
+  }
+
+  verifyIdentity(publicKey: Uint8Array, message: Uint8Array, signature: Uint8Array): boolean {
+    const op = "browser_identity_verify";
+    const payload = this.client.callBytes(op, {
+      case: "browserIdentityVerify",
+      value: create(MlDsaVerifyRequestSchema, { publicKey, message, signature }),
+    });
+    return decodePayload(op, MlDsaVerifyResultSchema, payload, (it) => it).valid;
+  }
+
   /** Generates a static key pair from the system RNG. */
   generateKeyPair(): NoiseKeyPair {
     return this.keyPair(EMPTY);
@@ -60,16 +103,21 @@ export class NativeCryptoNoise {
   }
 
   /**
-   * Starts a `Noise_XX_25519_ChaChaPoly_SHA256` handshake. Both sides pass the
+   * Starts a browser XX handshake with optional ephemeral ML-KEM-1024. Both sides pass the
    * same prologue. The handshake proves only that the peer holds its key:
    * check [NoiseHandshake.remoteStaticKey] against a pinned key, or confirm it
    * out of band, before trusting the peer.
    */
-  xx(options: { initiator: boolean; localPrivateKey: Uint8Array; prologue: Uint8Array }): NoiseHandshake {
+  xx(options: {
+    initiator: boolean;
+    localPrivateKey: Uint8Array;
+    prologue: Uint8Array;
+    pattern?: NoisePattern;
+  }): NoiseHandshake {
     const handle = this.client.openHandle(HANDSHAKE_OPEN_OPERATION, {
       case: "noiseHandshake",
       value: create(NoiseHandshakeStreamOpenRequestSchema, {
-        pattern: NoisePattern.XX,
+        pattern: options.pattern ?? NoisePattern.XX,
         initiator: options.initiator,
         localPrivateKey: options.localPrivateKey,
         prologue: options.prologue,

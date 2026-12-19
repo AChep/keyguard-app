@@ -15,9 +15,12 @@ import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.common.model.Premium
 import com.artemchep.keyguard.common.usecase.GetPurchased
 import com.artemchep.keyguard.feature.home.settings.LocalSettingPaneComponents
+import com.artemchep.keyguard.platform.CurrentPlatform
+import com.artemchep.keyguard.platform.Platform
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.pref_item_premium_membership_active_title
 import com.artemchep.keyguard.res.pref_item_premium_membership_included_note
+import com.artemchep.keyguard.res.pref_item_premium_membership_relay_note
 import com.artemchep.keyguard.ui.FlatSimpleNote
 import com.artemchep.keyguard.ui.MediumEmphasisAlpha
 import com.artemchep.keyguard.ui.SimpleNote
@@ -61,7 +64,12 @@ private fun SettingSubscriptionsWeb(
                 type = SimpleNote.Type.OK,
             )
 
-            Premium.INCLUDED -> {
+            Premium.INCLUDED -> if (CurrentPlatform is Platform.Mobile.Android) {
+                FlatSimpleNote(
+                    text = stringResource(Res.string.pref_item_premium_membership_relay_note),
+                    type = SimpleNote.Type.INFO,
+                )
+            } else {
                 Icon(
                     modifier = Modifier
                         .padding(horizontal = Dimens.textHorizontalPadding),

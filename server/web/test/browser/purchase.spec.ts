@@ -110,6 +110,9 @@ test('only verified payment reveals a key; it can be copied and downloaded', asy
   await page.screenshot({ path: testInfo.outputPath('purchase-success.png'), fullPage: true });
   await page.getByRole('button', { name: 'Copy key', exact: true }).click();
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(key);
+  await expect(page.locator('[data-copy-status]')).toHaveText('Key copied.');
+  await expect(page.locator('[data-price-status]')).toBeHidden();
+  await expect(page.getByText(/Link existing entitlement token/).filter({ visible: true })).toBeVisible();
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download key', exact: true }).click();
   const download = await downloadPromise;
@@ -225,6 +228,19 @@ test('payment links cannot open a transaction without its saved private claim', 
   await expect(page.getByRole('button', { name: 'Buy lifetime license', exact: true })).toBeHidden();
   expect(page.url()).not.toContain('_ptxn');
   expect(await page.evaluate(() => Boolean(window.PaddleBillingV1))).toBe(false);
+  expect(backend.creates()).toBe(0);
+});
+
+test('buyers can review activation and existing purchase options without starting checkout', async ({ page }) => {
+  const backend = await mockCheckout(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/purchase/');
+  const existing = page.locator('details').filter({ hasText: 'Already paid through Google Play?' });
+  await existing.locator('summary').press('Enter');
+  await expect(existing.getByRole('link')).toHaveAttribute('href', '/docs/license-keys/#create-a-key-from-google-play');
+  await page.getByRole('link', { name: 'License key guide' }).click();
+  await expect(page).toHaveURL('/docs/license-keys/');
+  await expect(page.getByRole('heading', { level: 1, name: 'License keys' })).toBeVisible();
   expect(backend.creates()).toBe(0);
 });
 

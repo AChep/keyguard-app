@@ -2,6 +2,7 @@
 // Form and field detection on fixture forms.
 import { afterEach, describe, expect, it } from "vitest";
 import {
+  claimOf,
   classifyForm,
   collectInputs,
   describe as describeField,
@@ -9,6 +10,7 @@ import {
   detectForms,
   formRootOf,
   roleIn,
+  isSignupEmail,
   type DetectedForm,
   type DetectOptions,
 } from "../src/lib/content/detect";
@@ -25,6 +27,20 @@ function formOf(id: string, root: Document | ShadowRoot = document, options: Det
 }
 
 describe("detect", () => {
+  it("offers aliases only for empty writable signup emails", () => {
+    render(
+      '<form><input id="email" autocomplete="email"><input id="pw" type="password" autocomplete="new-password"></form>',
+    );
+    const email = byId("email");
+    expect(isSignupEmail(formOf("email"), email)).toBe(true);
+    email.readOnly = true;
+    expect(isSignupEmail(formOf("email"), email)).toBe(false);
+    email.readOnly = false;
+    byId("pw").autocomplete = "current-password";
+    expect(isSignupEmail(formOf("email"), email)).toBe(false);
+    byId("pw").remove();
+    expect(isSignupEmail(formOf("email"), email)).toBe(false);
+  });
   it("finds a classic login", () => {
     render(`
       <form action="/session">
@@ -61,6 +77,17 @@ describe("detect", () => {
     expect(form.kind).toBe("login");
     expect(form.username).toBe(byId("user"));
     expect(form.webauthn).toEqual([byId("user")]);
+  });
+
+  it("distinguishes an account holder's name from an account login", () => {
+    render('<form><input id="field" name="account_holder_name"></form>');
+    const field = byId("field");
+    expect(detectFormOf(field, detectOptions)).toBeNull();
+    field.autocomplete = "username";
+    expect(formOf("field").username).toBe(field);
+    field.removeAttribute("autocomplete");
+    field.name = "accountName";
+    expect(formOf("field").username).toBe(field);
   });
 
   it("finds the username step of a username-first sign-in", () => {
@@ -144,6 +171,46 @@ describe("detect", () => {
     expect(count.newPasswords).toEqual([byId("c2"), byId("c3")]);
   });
 
+  it("excludes payment security codes from login and one-time code roles", () => {
+    render(`
+      <form><input name="verification_value" placeholder="Security code" autocomplete="cc-csc" inputmode="numeric" maxlength="4"></form>
+      <form><input type="password" autocomplete="section-checkout billing CC-CSC"></form>
+      <form><input name="cvc" aria-label="Security code"></form>
+      <form><input name="code" inputmode="numeric" placeholder="CVV2"></form>
+      <form><input placeholder="Card verification code"></form>`);
+    expect(detectForms(document, detectOptions)).toEqual([]);
+  });
+
+  it("leaves out a field that a card's or a key's classifier claims, a card's first", () => {
+    render(`
+      <form>
+        <label for="username">Username</label><input id="username" name="username">
+        <label for="key">SSH public key</label><input id="key" name="ssh_key">
+        <label for="box">SSH key</label><textarea id="box" name="ssh_key"></textarea>
+        <input id="password" type="password"><input id="confirm" name="password_confirmation" type="password">
+      </form>`);
+    const form = formOf("password");
+    expect(form.username).toBe(byId("username"));
+    expect(roleIn(form, byId("key"))).toBeNull();
+    expect(claimOf(byId("key"), () => false, detectOptions)).toBe("ssh-key");
+    expect(claimOf(byId("key"), () => true, detectOptions)).toBe("card");
+    // A textarea is never a card's.
+    expect(claimOf(byId<HTMLTextAreaElement>("box"), () => true, detectOptions)).toBe("ssh-key");
+  });
+
+  it("keeps a real verification code and a login beside a card code", () => {
+    render(`
+      <form><input id="security" placeholder="Security code" maxlength="4"></form>
+      <form><input id="login" autocomplete="username"><input id="card" type="password" autocomplete="cc-csc">
+        <input id="password" type="password"><input id="otp" autocomplete="one-time-code" placeholder="Security code"></form>`);
+    expect(formOf("security").kind).toBe("otp");
+    const form = formOf("login");
+    expect(form.kind).toBe("login");
+    expect(roleIn(form, byId("card"))).toBeNull();
+    expect(form.currentPassword).toBe(byId("password"));
+    expect(form.otp).toEqual([byId("otp")]);
+  });
+
   it("finds a one-time code in one field", () => {
     render(`
       <form id="a"><input id="code" name="code" inputmode="numeric" maxlength="6"></form>
@@ -169,6 +236,16 @@ describe("detect", () => {
     const form = formOf("d3");
     expect(form.kind).toBe("otp");
     expect(form.otp).toEqual([1, 2, 3, 4, 5, 6].map((i) => byId(`d${i}`)));
+  });
+
+  it("keeps each digit group separate from other codes on the same form", () => {
+    const row = (id: string) =>
+      `<div>${[1, 2, 3, 4].map((i) => `<input id="${id}${i}" maxlength="1">`).join("")}</div>`;
+    render(`<form>${row("a")}${row("b")}<input id="code" autocomplete="one-time-code"></form>`);
+    const form = formOf("b2");
+    expect(form.otpGroups?.get(byId("b2"))).toEqual([1, 2, 3, 4].map((i) => byId(`b${i}`)));
+    expect(form.otpGroups?.get(byId("a4"))).toEqual([1, 2, 3, 4].map((i) => byId(`a${i}`)));
+    expect(form.otpGroups?.has(byId("code"))).toBe(false);
   });
 
   it("skips hidden, disabled and non-text fields", () => {

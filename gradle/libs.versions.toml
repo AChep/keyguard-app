@@ -13,20 +13,23 @@ androidNdk = "27.0.12077973"
 jdk = "21"
 # After changing appVersionName, run ./gradlew generateAppVersions and commit the output.
 # @keep
-appVersionName = "3.12.0"
+appVersionName = "3.15.0"
 # @keep
 appVersionCode = "7"
 # @keep
 appleMacosDeploymentTarget = "14.0"
 # @keep
 appleIosDeploymentTarget = "18.5"
+# Run ./gradlew generateAppleConfiguration, refresh the Apple locks and update the test checksum.
+# @keep
+sqlcipherApple = "4.16.0"
 # https://github.com/google/accompanist
 accompanist = "0.37.3"
 androidBillingClient = "9.1.0"
 # https://mvnrepository.com/artifact/com.android.tools/desugar_jdk_libs
 androidDesugar = "2.1.5"
 # https://mvnrepository.com/artifact/com.android.tools.build/gradle?repo=google
-androidPlugin = "9.5.1"
+androidPlugin = "9.5.3"
 androidxActivity = "1.13.0"
 androidxAnnotation = "1.11.0"
 androidxAppCompat = "1.8.0"
@@ -74,19 +77,22 @@ commonsCodec = "1.23.0"
 # https://mvnrepository.com/artifact/org.apache.commons/commons-lang3
 commonsLang3 = "3.21.0"
 # https://github.com/JetBrains/compose-multiplatform
-composeMultiplatform = "1.13.0-rc01"
-composeRuntime = "1.13.0-rc01"
-composeUi = "1.13.0-rc01"
-composeFoundation = "1.13.0-rc01"
-composeMaterial = "1.13.0-rc01"
-composeMaterial3 = "1.13.0-rc01"
+composeMultiplatform = "1.13.0"
+composeRuntime = "1.13.0"
+composeUi = "1.13.0"
+composeFoundation = "1.13.0"
+composeMaterial = "1.13.0"
+# LargeToolbar uses a copy of material3's TwoRowsTopAppBar from androidx material3 1.5.0 (see
+# common/.../ui/toolbar/material/TwoRowsToolbar.kt). After changing composeMaterial3, compare
+# it with the upstream AppBar.kt and run LargeTwoRowsToolbarTest.
+composeMaterial3 = "1.13.0"
 composeMaterialIconsExtended = "1.7.3"
 # https://github.com/DevSrSouza/compose-icons
 composeOpenIcons = "1.1.1"
 # https://github.com/coil-kt/coil
 coil3 = "3.6.3"
-# https://github.com/NucleusFramework/ComposeNativeTray
-composeNativeTray = "2.1.7"
+# https://github.com/NucleusFramework/Nucleus
+nucleusTray = "3.0.4"
 conscrypt = "2.6.1"
 crashlyticsPlugin = "3.0.8"
 dbusJava = "5.2.2"
@@ -138,13 +144,15 @@ kotlinSerializationMsgpack = "0.6.1"
 # https://github.com/detekt/detekt/releases
 # @keep
 detekt = "2.0.0-alpha.6"
+# Matches the Detekt API above. https://github.com/mrmans0n/compose-rules/releases/tag/v0.6.9
+detektCompose = "0.6.9"
 # https://github.com/google/ksp/releases
 kspPlugin = "2.3.12"
-# https://github.com/pinterest/ktlint/releases
+# https://github.com/ktlint/ktlint/releases
 # @keep
-ktlint = "0.50.0"
+ktlint = "2.0.0"
 # https://github.com/JLLeitschuh/ktlint-gradle
-ktlintPlugin = "14.2.0"
+ktlintPlugin = "15.0.1"
 # https://github.com/ktorio/ktor
 ktor = "3.6.1"
 # https://github.com/MohamedRejeb/Ksoup
@@ -293,6 +301,7 @@ devsrsouza-feather = { module = "br.com.devsrsouza.compose.icons:feather", versi
 dbus-java-core = { module = "com.github.hypfvieh:dbus-java-core", version.ref = "dbusJava" }
 dbus-java-transport = { module = "com.github.hypfvieh:dbus-java-transport-native-unixsocket", version.ref = "dbusJava" }
 detekt-api = { module = "dev.detekt:detekt-api", version.ref = "detekt" }
+detekt-compose = { module = "io.nlopez.compose.rules:detekt", version.ref = "detektCompose" }
 detekt-test = { module = "dev.detekt:detekt-test", version.ref = "detekt" }
 detekt-test-junit = { module = "dev.detekt:detekt-test-junit", version.ref = "detekt" }
 detekt-test-utils = { module = "dev.detekt:detekt-test-utils", version.ref = "detekt" }
@@ -359,7 +368,7 @@ ktor-ktor-client-websockets = { module = "io.ktor:ktor-client-websockets", versi
 ktor-ktor-serialization-kotlinx = { module = "io.ktor:ktor-serialization-kotlinx", version.ref = "ktor" }
 ksoup-html = { module = "com.mohamedrejeb.ksoup:ksoup-html", version.ref = "ksoup" }
 java-jna = { module = "net.java.dev.jna:jna", version.ref = "jna" }
-nucleusframework-composenativetray = { module = "dev.nucleusframework:composenativetray", version.ref = "composeNativeTray" }
+nucleusframework-tray = { module = "dev.nucleusframework:nucleus.tray", version.ref = "nucleusTray" }
 kdroidfilter-platformtools-darkmodedetector = { module = "io.github.kdroidfilter:platformtools.darkmodedetector", version.ref = "platformtools" }
 osipxd-security-crypto-datastore-preferences = { module = "io.github.osipxd:security-crypto-datastore-preferences", version.ref = "osipxdCryptoDatastore" }
 snipme-highlights = { module = "dev.snipme:highlights", version.ref = "highlights" }
@@ -371,6 +380,7 @@ lingala-zip4j = { module = "net.lingala.zip4j:zip4j", version.ref = "zip4j" }
 slf4j-api = { module = "org.slf4j:slf4j-api", version.ref = "slf4j" }
 sqlcipher-android = { module = "net.zetetic:sqlcipher-android", version.ref = "sqlcipherAndroid" }
 squareup-logging-interceptor = { module = "com.squareup.okhttp3:logging-interceptor" }
+squareup-mockwebserver = { module = "com.squareup.okhttp3:mockwebserver3" }
 squareup-okhttp = { module = "com.squareup.okhttp3:okhttp" }
 squareup-okhttp-bom = { module = "com.squareup.okhttp3:okhttp-bom", version.ref = "okHttp" }
 squareup-okio = { module = "com.squareup.okio:okio", version.ref = "okio" }

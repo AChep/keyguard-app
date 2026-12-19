@@ -46,6 +46,37 @@ final class FormFieldEditingTests: XCTestCase {
         XCTAssertEqual(edits.last, "Line\n")
     }
 
+    func testSaveShortcutsWithNotesFocusedRespectDisabledState() async throws {
+        for disabled in [false, true] {
+            var saves = 0
+            let host = NSHostingView(
+                rootView: VStack {
+                    editor(value: "Line", multiline: true, onChange: { _ in })
+                    EditorSaveButton(isDefault: true) { saves += 1 }
+                        .disabled(disabled)
+                }
+            )
+            let window = window(host: host)
+            defer { window.close() }
+            await settle(host)
+            let input = try XCTUnwrap(descendants(host).compactMap { $0 as? NSTextView }.first)
+            XCTAssertTrue(window.makeFirstResponder(input))
+            for (key, code) in [("s", 1), ("\r", 36)] {
+                let event = try XCTUnwrap(
+                    NSEvent.keyEvent(
+                        with: .keyDown, location: .zero, modifierFlags: .command, timestamp: 0,
+                        windowNumber: window.windowNumber, context: nil, characters: key,
+                        charactersIgnoringModifiers: key, isARepeat: false, keyCode: UInt16(code)
+                    )
+                )
+                let before = saves
+                _ = window.performKeyEquivalent(with: event)
+                await settle(host)
+                XCTAssertEqual(saves, before + (disabled ? 0 : 1))
+            }
+        }
+    }
+
     func testSecureValuesUseASecureNativeControl() async throws {
         let host = NSHostingView(rootView: editor(value: "Synthetic", hidden: true, onChange: { _ in }))
         let window = window(host: host)

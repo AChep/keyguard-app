@@ -10,6 +10,8 @@ import com.artemchep.keyguard.common.usecase.impl.windowCoroutineExceptionHandle
 import com.artemchep.keyguard.common.usecase.impl.UnlockUseCaseImpl
 import com.artemchep.keyguard.platform.AppleSessionMode
 import com.artemchep.keyguard.common.usecase.UnlockUseCase
+import com.artemchep.keyguard.common.usecase.Fido2UnlockAvailability
+import com.artemchep.keyguard.common.usecase.YubiKeyUnlockAvailability
 import com.artemchep.keyguard.apple.KeyguardCore
 import com.artemchep.keyguard.feature.navigation.state.ScreenAppearance
 import com.artemchep.keyguard.util.foundation.crypto.ensurePlatformCryptoReady
@@ -163,6 +165,9 @@ private fun appleKernelModule(
         )
     }
     if (runtime == KeyguardRuntime.AUTOFILL) {
+        // Honor the desktop prompt preference without attempting USB discovery in AutoFill.
+        single<Fido2UnlockAvailability> { Fido2UnlockAvailability { false } }
+        single<YubiKeyUnlockAvailability> { YubiKeyUnlockAvailability { false } }
         single<GetVaultSession> {
             GetVaultSessionImpl(
                 sessionFactory = get(),
@@ -193,6 +198,7 @@ private fun appleKernelModule(
                 rewrapMasterKeyUseCase = get(),
                 cryptoGenerator = get(),
                 cipherEncryptor = get(),
+                desktopAutoUnlock = getOrNull(),
                 yubiKeyUnlockAvailability = get(),
                 fido2UnlockAvailability = get(),
                 fido2UnlockService = get(),

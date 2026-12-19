@@ -2,6 +2,7 @@ package com.artemchep.keyguard.feature.s3
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import com.artemchep.keyguard.common.io.effectTap
 import com.artemchep.keyguard.common.model.S3Location
 import com.artemchep.keyguard.common.model.ToastMessage
@@ -40,20 +41,22 @@ fun produceS3SettingsState(
     checkS3Connection: CheckS3Connection,
 ): S3SettingsState = produceScreenState(
     key = "s3_settings",
-    initial = S3SettingsState(
-        endpoint = mutableStateOf(route.args.endpoint),
-        region = mutableStateOf(route.args.region),
-        bucket = mutableStateOf(route.args.bucket),
-        path = mutableStateOf(route.args.path),
-        accessKeyId = mutableStateOf(route.args.accessKeyId),
-        secretAccessKey = mutableStateOf(route.args.secretAccessKey),
-        pathStyle = mutableStateOf(route.args.pathStyle),
-        error = null,
-        isTestingConnection = false,
-        onBrowse = {},
-        onSave = {},
-        onTestConnection = {},
-    ),
+    initial = remember(route) {
+        S3SettingsState(
+            endpoint = mutableStateOf(route.args.endpoint),
+            region = mutableStateOf(route.args.region),
+            bucket = mutableStateOf(route.args.bucket),
+            path = mutableStateOf(route.args.path),
+            accessKeyId = mutableStateOf(route.args.accessKeyId),
+            secretAccessKey = mutableStateOf(route.args.secretAccessKey),
+            pathStyle = mutableStateOf(route.args.pathStyle),
+            error = null,
+            isTestingConnection = false,
+            onBrowse = {},
+            onSave = {},
+            onTestConnection = {},
+        )
+    },
     args = arrayOf(
         route,
         checkS3Connection,

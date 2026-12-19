@@ -98,12 +98,13 @@ internal fun <State, Filter, Content, Item, ContentItem> ServiceDirectoryListSca
     )
 
     val focusRequester = remember { FocusRequester2() }
+    val currentFilterQuery by rememberUpdatedState(filterQuery)
     LaunchedEffect(
         focusRequester,
         filterState,
     ) {
-        snapshotFlow { filterState.value }
-            .first { it?.let(filterQuery)?.onChange != null }
+        snapshotFlow { filterState.value?.let(currentFilterQuery)?.onChange != null }
+            .first { it }
         delay(100L)
         focusRequester.requestFocus()
     }

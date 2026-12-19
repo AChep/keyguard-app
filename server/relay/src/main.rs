@@ -75,7 +75,8 @@ async fn run() -> ExitCode {
     };
     tracing::info!(
         bind = %config.bind,
-        private = config.token.is_some(),
+        private_sync = config.token.is_some(),
+        public_cable = config.cable_enabled,
         stun_urls = config.stun_urls.len(),
         turn = config.turn.is_some(),
         trusted_proxies = config.trust_proxy.len(),

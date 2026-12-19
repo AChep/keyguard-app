@@ -18,6 +18,7 @@ import com.artemchep.keyguard.platform.LeContext
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.ui.ContextItem
 import com.artemchep.keyguard.ui.FlatItemAction
+import com.artemchep.keyguard.ui.SimpleNote
 import com.artemchep.keyguard.ui.totp.TotpCodeState
 import com.artemchep.keyguard.ui.totp.totpCodeFlow
 import kotlinx.coroutines.flow.Flow
@@ -430,6 +431,7 @@ internal suspend fun buildVaultItemSnapshots(
                         emptyList()
                     },
                     shapeState = item.shapeState,
+                    badgeCount = item.counter,
                 )
             }
 
@@ -873,6 +875,16 @@ enum class VaultAlertSeverity {
     INFO,
 }
 
+/** An OK note reads as plain information. */
+internal val SimpleNote.Type.alertSeverity: VaultAlertSeverity
+    get() = when (this) {
+        SimpleNote.Type.ERROR -> VaultAlertSeverity.ERROR
+        SimpleNote.Type.WARNING -> VaultAlertSeverity.WARNING
+        SimpleNote.Type.OK,
+        SimpleNote.Type.INFO,
+        -> VaultAlertSeverity.INFO
+    }
+
 /** Discriminator for the flat [VaultItemSnapshot] projected from a [VaultViewItem]. */
 enum class VaultItemKind {
     VALUE,
@@ -1163,6 +1175,8 @@ data class VaultItemSnapshot(
     val reference: VaultReferenceSnapshot? = null,
     // VALUE only: a short label shown next to the value, such as "Primary".
     val label: String? = null,
+    // ACTION only: a count shown next to the row; null when there is none.
+    val badgeCount: Int? = null,
 )
 
 /**

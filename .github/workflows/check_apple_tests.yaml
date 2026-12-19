@@ -9,7 +9,8 @@ on:
         default: false
         type: boolean
   # Skip changes that only Android and desktop JVM targets compile, and
-  # changes that no test reads.
+  # changes that no test reads. Check Apple Localizations covers the
+  # translations. Keep the Safari project that generate-projects.sh reads.
   push:
     branches:
       - master
@@ -28,8 +29,10 @@ on:
       - '!androidSshAgent/**'
       - '!androidTest/**'
       - '!artwork/**'
+      - '!browserExtension/**'
       - '!cla/**'
-      - '!common/src/commonMain/composeResources/files/*.json'
+      - '!common/src/commonMain/composeResources/files/**'
+      - '!common/src/commonMain/composeResources/values-*/**'
       - '!config/detekt/**'
       - '!desktopApp/**'
       - '!desktopBrowserHost/**'
@@ -37,6 +40,7 @@ on:
       - '!desktopLibNative/**'
       - '!detektRules/**'
       - '!feature/android-ipc-android/**'
+      - '!feature/autofill-keyboard-android/**'
       - '!feature/qr-scanner-android/**'
       - '!integration/**'
       - '!listing/**'
@@ -49,6 +53,7 @@ on:
       - '.github/actions/setup_rust/**'
       - '.github/actions/setup_xcode/**'
       - '.github/workflows/check_apple_tests.yaml'
+      - 'browserExtension/safari/**'
   pull_request:
     branches:
       - master
@@ -67,8 +72,10 @@ on:
       - '!androidSshAgent/**'
       - '!androidTest/**'
       - '!artwork/**'
+      - '!browserExtension/**'
       - '!cla/**'
-      - '!common/src/commonMain/composeResources/files/*.json'
+      - '!common/src/commonMain/composeResources/files/**'
+      - '!common/src/commonMain/composeResources/values-*/**'
       - '!config/detekt/**'
       - '!desktopApp/**'
       - '!desktopBrowserHost/**'
@@ -76,6 +83,7 @@ on:
       - '!desktopLibNative/**'
       - '!detektRules/**'
       - '!feature/android-ipc-android/**'
+      - '!feature/autofill-keyboard-android/**'
       - '!feature/qr-scanner-android/**'
       - '!integration/**'
       - '!listing/**'
@@ -88,6 +96,7 @@ on:
       - '.github/actions/setup_rust/**'
       - '.github/actions/setup_xcode/**'
       - '.github/workflows/check_apple_tests.yaml'
+      - 'browserExtension/safari/**'
 
 permissions:
   contents: read
@@ -97,40 +106,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  check-apple-localizations:
-    name: Check Compiled Apple Localizations
-    runs-on: macos-26
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup_gradle
-        with:
-          cache-write-only: ${{ inputs.cache-write-only || false }}
-      - name: Generate Apple catalogs
-        run: xcode/scripts/generate-strings.sh
-      - name: Compile and verify the generated Apple catalog
-        env:
-          UNLOCALIZED_RESOURCES_FOLDER_PATH: apple-localizations
-        run: |
-          export BUILT_PRODUCTS_DIR="$RUNNER_TEMP"
-          mkdir -p "$BUILT_PRODUCTS_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH"
-          xcrun xcstringstool compile \
-            --output-directory "$BUILT_PRODUCTS_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH" \
-            appleUi/Sources/KeyguardUI/Resources/Localizable.xcstrings
-          python3 xcode/scripts/verify-apple-strings.py
-      - name: Compile the generated Info.plist catalog
-        run: |
-          mkdir -p "$RUNNER_TEMP/info-plist-localizations"
-          xcrun xcstringstool compile \
-            --output-directory "$RUNNER_TEMP/info-plist-localizations" \
-            iosApp/Resources/InfoPlist.xcstrings
-      - name: Verify iOS privacy source manifests
-        run: python3 xcode/scripts/verify-ios-privacy.py
-      - name: Test native startup package evidence checks
-        run: python3 -m unittest discover -s xcode/scripts -p 'test_verify_macos_startup_package.py'
-
   check-apple-billing:
     name: Check Apple Billing
     # Kotlin/Native platform libraries need the Xcode 26.4+ SDK; macos-15 tops out at Xcode 26.3.
@@ -140,8 +115,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      - name: Verify iOS privacy source manifests
+        run: python3 xcode/scripts/verify-ios-privacy.py
+      - name: Test native startup package evidence checks
+        run: python3 -m unittest discover -s xcode/scripts -p 'test_verify_macos_startup_package.py'
       - uses: ./.github/actions/setup_gradle
         with:
+          cache-group: apple
           cache-write-only: ${{ inputs.cache-write-only || false }}
       # Select it before Gradle, so KeyguardShared and the Swift tests share one SDK.
       - uses: ./.github/actions/setup_xcode
@@ -152,7 +132,7 @@ jobs:
         run: bash xcode/scripts/prepare-sqlcipher-tests.sh
       - name: Build Apple billing and license tests
         run: >-
-          ./gradlew --max-workers=1 :appleApp:macosArm64Test :appleApp:assembleKeyguardSharedDebugXCFramework
+          ./gradlew :appleApp:macosArm64Test :appleApp:assembleKeyguardSharedDebugXCFramework
           -PsqlCipherXcframeworkDir="$PWD/build/sqlcipher-tests/SQLCipher.xcframework"
           :common:macosArm64SqlCipherTest
           :util:s3:macosArm64Test

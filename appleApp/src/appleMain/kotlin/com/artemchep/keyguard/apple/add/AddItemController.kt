@@ -102,6 +102,7 @@ internal class AddItemController(
         val onSave: (() -> Unit)?,
         val merge: AddState.Merge? = null,
         val fileDrag: AddState.FileDrag? = null,
+        val buildIconPicker: suspend (MutableMap<String, () -> Unit>) -> AddIconPickerSnapshot? = { null },
     )
 
     private val keyGenerator by lazy { AddKeyGeneratorController(ctx, dateTimeInterceptor) }
@@ -301,6 +302,7 @@ internal class AddItemController(
                         getCollections = get(),
                         getFolders = get(),
                         getCiphers = get(),
+                        iconVault = get(),
                         getTotpCode = get(),
                         getGravatarUrl = get(),
                         getMarkdown = get(),
@@ -336,6 +338,7 @@ internal class AddItemController(
                         confirmationRouteFactory = get(),
                     )
             }
+            val iconCatalog = createAddIconCatalog(leContext)
             observeAddForm(
                 producerFlow = producerFlow.map { loadable ->
                     val s = loadable.getOrNull() ?: return@map null
@@ -348,6 +351,7 @@ internal class AddItemController(
                         merge = s.merge,
                         onSave = s.onSave,
                         fileDrag = s.fileDrag,
+                        buildIconPicker = { handlers -> iconCatalog.snapshot(s.iconPicker, handlers) },
                     )
                 },
                 leContext = leContext,
@@ -979,6 +983,7 @@ internal class AddItemController(
             merge = merge,
             items = items,
             actions = formActions,
+            iconPicker = model.buildIconPicker(actionHandlers),
             fileDropText = model.fileDrag?.text,
         )
     }

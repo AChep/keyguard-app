@@ -17,7 +17,6 @@ import org.freedesktop.dbus.interfaces.Properties
 import org.freedesktop.dbus.matchrules.DBusMatchRule
 import org.freedesktop.dbus.matchrules.DBusMatchRuleBuilder
 import org.freedesktop.dbus.messages.DBusSignal
-import java.util.concurrent.atomic.AtomicLong
 
 private const val DBUS_NAME = "org.freedesktop.DBus"
 private const val DBUS_OBJECT_PATH = "/org/freedesktop/DBus"
@@ -32,24 +31,15 @@ private const val HOST_REGISTERED = "StatusNotifierHostRegistered"
 private const val HOST_UNREGISTERED = "StatusNotifierHostUnregistered"
 
 /**
- * Whether a StatusNotifier host is available on the session bus. [watcherGeneration]
- * changes with the watcher's owner: a new watcher has forgotten registered icons.
+ * Emits whether a StatusNotifier host is available on the session bus. Only a confirmed
+ * missing watcher or host is unavailable. A failed read, such as an unreachable bus, counts
+ * as available, as before the probe existed. Never throws.
  */
-public data class StatusNotifierHost(
-    val available: Boolean,
-    val watcherGeneration: Long,
-)
-
-/**
- * Emits the [StatusNotifierHost] state. Only a confirmed missing watcher or host is
- * unavailable. A failed read, such as an unreachable bus, counts as available, as before
- * the probe existed. Never throws.
- */
-public fun observeStatusNotifierHost(): Flow<StatusNotifierHost> = callbackFlow {
+public fun observeStatusNotifierHost(): Flow<Boolean> = callbackFlow {
     val connection = runCatching {
         newSessionConnection()
     }.getOrElse {
-        trySend(StatusNotifierHost(available = true, watcherGeneration = 0))
+        trySend(true)
         close()
         return@callbackFlow
     }
@@ -60,15 +50,14 @@ public fun observeStatusNotifierHost(): Flow<StatusNotifierHost> = callbackFlow 
         runCatching {
             connection.close()
         }
-        trySend(StatusNotifierHost(available = true, watcherGeneration = 0))
+        trySend(true)
         close()
         return@callbackFlow
     }
 
     // Read on the collector's dispatcher, not on the D-Bus signal thread.
     val refresh = Channel<Unit>(Channel.CONFLATED)
-    val generation = AtomicLong()
-    val handler = statusNotifierHostHandler(refresh, generation)
+    val handler = statusNotifierHostHandler(refresh)
     val signalSubscriptions = mutableListOf<AutoCloseable>()
     val subscribed = runCatching {
         statusNotifierHostMatchRules().forEach { rule ->
@@ -77,7 +66,7 @@ public fun observeStatusNotifierHost(): Flow<StatusNotifierHost> = callbackFlow 
     }.isSuccess
     if (!subscribed) {
         // Without signals a late tray would go unnoticed, so report once and stop.
-        trySend(StatusNotifierHost(available = dbus.read().isAvailable(), watcherGeneration = 0))
+        trySend(dbus.read().isAvailable())
         runCatching {
             connection.close()
         }
@@ -88,9 +77,7 @@ public fun observeStatusNotifierHost(): Flow<StatusNotifierHost> = callbackFlow 
     refresh.trySend(Unit)
     launch {
         for (event in refresh) {
-            // Read the generation first: a change during the read queues another one.
-            val watcherGeneration = generation.get()
-            send(StatusNotifierHost(available = dbus.read().isAvailable(), watcherGeneration = watcherGeneration))
+            send(dbus.read().isAvailable())
         }
     }
 
@@ -110,12 +97,8 @@ public fun observeStatusNotifierHost(): Flow<StatusNotifierHost> = callbackFlow 
 
 private fun statusNotifierHostHandler(
     refresh: Channel<Unit>,
-    generation: AtomicLong,
 ) = DBusSigHandler<DBusSignal> { signal ->
     if (signal.isStatusNotifierHostChange()) {
-        if (signal.isStatusNotifierWatcherOwnerChange()) {
-            generation.incrementAndGet()
-        }
         refresh.trySend(Unit)
     }
 }
@@ -180,24 +163,10 @@ internal fun isStatusNotifierHostChange(
     member: String?,
     arg0: Any?,
 ): Boolean = when (interfaceName) {
-    DBUS_INTERFACE -> isStatusNotifierWatcherOwnerChange(interfaceName, member, arg0)
+    DBUS_INTERFACE -> member == NAME_OWNER_CHANGED && arg0 == WATCHER_NAME
     WATCHER_INTERFACE -> member == HOST_REGISTERED || member == HOST_UNREGISTERED
     else -> false
 }
-
-private fun DBusSignal.isStatusNotifierWatcherOwnerChange(): Boolean = runCatching {
-    isStatusNotifierWatcherOwnerChange(
-        interfaceName = getInterface(),
-        member = name,
-        arg0 = getParameters().getOrNull(0),
-    )
-}.getOrDefault(false)
-
-internal fun isStatusNotifierWatcherOwnerChange(
-    interfaceName: String?,
-    member: String?,
-    arg0: Any?,
-): Boolean = interfaceName == DBUS_INTERFACE && member == NAME_OWNER_CHANGED && arg0 == WATCHER_NAME
 
 internal fun Any?.toStatusNotifierHostRegistered(): Boolean =
     unwrapVariant() == true

@@ -52,6 +52,11 @@
           side = event.side ?? side;
           gate.shown();
           return;
+        case "clear":
+          view = null;
+          error = null;
+          gate.hidden();
+          return;
         case "hidden":
           gate.hidden();
           return;

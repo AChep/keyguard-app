@@ -28,7 +28,6 @@ fuzz_target!(|data: &[u8]| {
 });
 
 fn verify(request: Ed25519VerifyRequest) {
-    let well_formed_key = request.public_key.len() == 32;
     let encoded = NativeRequest {
         protocol_version: PROTOCOL_VERSION,
         operation: Some(native_request::Operation::Ed25519Verify(request)),
@@ -44,12 +43,7 @@ fn verify(request: Ed25519VerifyRequest) {
         .status
         .expect("response must carry a status")
         .code;
-    // Verification of any 32-byte key answers valid or invalid; only the key
-    // length is an argument error.
-    let expected = if well_formed_key {
-        NativeErrorCode::Ok
-    } else {
-        NativeErrorCode::InvalidArgument
-    };
-    assert_eq!(code, expected as i32);
+    // Verification of any key and signature answers valid or invalid: a key
+    // or a signature of the wrong size is an invalid signature.
+    assert_eq!(code, NativeErrorCode::Ok as i32);
 }

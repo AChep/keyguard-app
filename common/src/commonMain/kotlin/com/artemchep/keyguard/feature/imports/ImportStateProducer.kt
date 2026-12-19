@@ -1,6 +1,8 @@
 package com.artemchep.keyguard.feature.imports
 
 import androidx.compose.runtime.Composable
+import com.artemchep.keyguard.URL_DOCS_MIGRATING
+import com.artemchep.keyguard.feature.auth.keepass.KeePassLoginState
 import com.artemchep.keyguard.common.exception.PremiumException
 import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.io.ioEffect
@@ -25,6 +27,7 @@ import com.artemchep.keyguard.common.service.imports.impl.ImportTooLargeExceptio
 import com.artemchep.keyguard.common.usecase.CommitImportPlan
 import com.artemchep.keyguard.common.usecase.CommitImportPlanRequest
 import com.artemchep.keyguard.common.usecase.DateFormatter
+import com.artemchep.keyguard.common.usecase.GetGpgDecryptionKeys
 import com.artemchep.keyguard.common.usecase.GetProfiles
 import com.artemchep.keyguard.feature.auth.common.TextFieldModel
 import com.artemchep.keyguard.feature.auth.common.textFieldHandle
@@ -32,6 +35,8 @@ import com.artemchep.keyguard.feature.auth.common.toModel
 import com.artemchep.keyguard.feature.transfer.toggleNote
 import com.artemchep.keyguard.common.util.flow.EventFlow
 import com.artemchep.keyguard.feature.filepicker.FilePickerIntent
+import com.artemchep.keyguard.feature.filepicker.FilePickerResult
+import com.artemchep.keyguard.feature.imports.otp.OtpMigrationImportRoute
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
 import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
 import com.artemchep.keyguard.feature.navigation.state.navigatePopSelf
@@ -46,8 +51,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import org.jetbrains.compose.resources.StringResource
 import org.koin.compose.currentKoinScope
-
-internal const val IMPORT_DOCS_URL = "https://keyguard.dev/docs/migrating/"
 
 @Composable
 fun produceImportScreenState(
@@ -65,6 +68,7 @@ fun produceImportScreenState(
         fileService = get(),
         dirsService = get(),
         dateFormatter = get(),
+        getGpgDecryptionKeys = get(),
         isGoogleDriveAvailable = get<GoogleDriveAuthService>().isBackupAvailable,
     )
 }
@@ -82,6 +86,7 @@ fun produceImportScreenState(
     fileService: FileService,
     dirsService: DirsService,
     dateFormatter: DateFormatter,
+    getGpgDecryptionKeys: GetGpgDecryptionKeys,
     isGoogleDriveAvailable: Boolean = false,
 ): Loadable<ImportState> = produceScreenState(
     key = "import",
@@ -103,6 +108,7 @@ fun produceImportScreenState(
         fileService = fileService,
         dirsService = dirsService,
         dateFormatter = dateFormatter,
+        getGpgDecryptionKeys = getGpgDecryptionKeys,
         isGoogleDriveAvailable = isGoogleDriveAvailable,
     )
 }
@@ -128,14 +134,20 @@ internal sealed interface Step {
 
     /**
      * The picked [source] is password-protected. [wrong] marks a password
-     * that did not unlock it.
+     * that did not unlock it. [keyFile] is the key file picked for a source
+     * that a key file unlocks, see [ImportFormat.unlocksWithKeyFile].
      */
     data class Password(
         val source: ImportSourceRef,
         val wrong: Boolean = false,
+        val keyFile: FilePickerResult? = null,
     ) : Step {
-        // The prompt opens the very file again.
-        override val held: Set<Held> get() = setOfNotNull(source.fileCopy)
+        // The prompt opens the very file again, with the very key file.
+        override val held: Set<Held> get() = setOfNotNull(source.fileCopy, keyFile?.fileCopy)
+
+        /** Whether the prompt offers to pick a key file. */
+        val unlocksWithKeyFile: Boolean
+            get() = (source as? ImportSourceRef.File)?.format?.unlocksWithKeyFile == true
     }
 
     /**
@@ -247,6 +259,7 @@ suspend fun RememberStateFlowScope.importScreenStateProducer(
     fileService: FileService,
     dirsService: DirsService,
     dateFormatter: DateFormatter,
+    getGpgDecryptionKeys: GetGpgDecryptionKeys,
     /** Without an OAuth client of this platform, Google Drive is not offered. */
     isGoogleDriveAvailable: Boolean = false,
 ): Flow<Loadable<ImportState>> {
@@ -257,6 +270,7 @@ suspend fun RememberStateFlowScope.importScreenStateProducer(
     val formats = importService.formats
 
     val wrongPasswordLabel = translate(Res.string.import_error_wrong_password)
+    val wrongPasswordOrKeyFileLabel = translate(Res.string.import_error_wrong_password_or_key_file)
 
     // Which skipped-items notes are open. Owned here rather than by the row,
     // because the rows are lazy and would forget the moment one scrolled out.
@@ -283,6 +297,7 @@ suspend fun RememberStateFlowScope.importScreenStateProducer(
         backupImportService = backupImportService,
         fileService = fileService,
         dateFormatter = dateFormatter,
+        getGpgDecryptionKeys = getGpgDecryptionKeys,
         passwordHandle = passwordHandle,
         onOpen = transferFlow::dropPayload,
     )
@@ -349,11 +364,19 @@ suspend fun RememberStateFlowScope.importScreenStateProducer(
     }
 
     val actions = ImportStageActions(
+        onGoogleAuthenticator = {
+            val route = OtpMigrationImportRoute(
+                args = OtpMigrationImportRoute.Args(
+                    accountId = args.accountId,
+                ),
+            )
+            navigate(NavigationIntent.NavigateToRoute(route))
+        },
         onImport = ::launchTransfer,
         onLearnMore = {
             navigate(
                 NavigationIntent.NavigateToBrowser(
-                    url = IMPORT_DOCS_URL,
+                    url = URL_DOCS_MIGRATING,
                 ),
             )
         },
@@ -368,6 +391,10 @@ suspend fun RememberStateFlowScope.importScreenStateProducer(
         },
         onPasswordConfirm = sourceFlow::confirmPassword,
         onPasswordCancel = sourceFlow::cancel,
+        onKeyFileSelect = { step ->
+            sourceFlow.pickKeyFile(step, filePickerIntentSink)
+        },
+        onKeyFileClear = { step -> sourceFlow.setKeyFile(step, null) },
         onSnapshotSelect = { step, snapshotId ->
             steps.move(step, step.copy(selectedId = snapshotId))
         },
@@ -418,16 +445,19 @@ suspend fun RememberStateFlowScope.importScreenStateProducer(
         expandedNotesSink,
         passwordHandle.sink,
     ) { profile, step, onSavePayload, expandedNotes, _ ->
-        val passwordText = (step as? Step.Password)
+        val passwordStep = step as? Step.Password
+        val passwordText = passwordStep
             ?.let { passwordText(it.source) }
-        val wrongPassword = (step as? Step.Password)?.wrong == true
+        val wrongPasswordError = passwordStep
+            ?.takeIf { it.wrong }
+            ?.let { if (it.unlocksWithKeyFile) wrongPasswordOrKeyFileLabel else wrongPasswordLabel }
         val stage = step.toStage(
             actions = actions,
             credentialExchange = transferFlow.isOffered,
             formats = formats,
             backupLocations = backupLocations,
             password = passwordHandle.toModel(
-                error = wrongPasswordLabel.takeIf { wrongPassword },
+                error = wrongPasswordError,
             ),
             passwordText = passwordText,
             expandedNoteIds = expandedNotes,
@@ -477,6 +507,9 @@ internal class ImportStageActions(
     val onOpenConfiguredBackup: () -> Unit,
     val onPasswordConfirm: (Step.Password) -> Unit,
     val onPasswordCancel: () -> Unit,
+    /** Asks for the key file of the prompt's source. */
+    val onKeyFileSelect: (Step.Password) -> Unit,
+    val onKeyFileClear: (Step.Password) -> Unit,
     val onSnapshotSelect: (Step.Snapshots, String) -> Unit,
     val onSnapshotConfirm: (Step.Snapshots) -> Unit,
     val onSnapshotCancel: () -> Unit,
@@ -488,6 +521,8 @@ internal class ImportStageActions(
     /** Opens or closes a skipped-items note, keyed by reason name. */
     val onToggleNote: (String) -> Unit,
     val onClose: () -> Unit,
+    /** Opens the import of Google Authenticator export QR codes. */
+    val onGoogleAuthenticator: () -> Unit,
 )
 
 /**
@@ -523,11 +558,10 @@ internal fun Step.toStage(
 
     is Step.Loading -> ImportState.Stage.Loading
 
-    is Step.Password -> passwordStage(
+    is Step.Password -> toPasswordStage(
+        actions = actions,
         text = requireNotNull(passwordText),
         password = requireNotNull(password),
-        onConfirm = { actions.onPasswordConfirm(this) },
-        onCancel = actions.onPasswordCancel,
     )
 
     is Step.Snapshots -> toSnapshotsStage(
@@ -575,6 +609,7 @@ private fun startStage(
     backupLocations: List<BackupStoreConfig>,
 ) = ImportState.Stage.Start(
     onCredentialExchange = actions.onImport.takeIf { credentialExchange },
+    onGoogleAuthenticator = actions.onGoogleAuthenticator,
     formats = formats.map { format ->
         format.toUiFormat(
             onClick = {
@@ -626,22 +661,38 @@ internal fun backupLocationTemplates(
     BackupStoreConfig.GoogleDrive().takeIf { isGoogleDriveAvailable },
 )
 
-private fun Throwable.commitErrorRes(): StringResource = when (this) {
+internal fun Throwable.commitErrorRes(): StringResource = when (this) {
     is PremiumException -> Res.string.import_error_premium
     is ImportTooLargeException -> Res.string.import_error_attachment_too_large
     else -> Res.string.import_error_save
 }
 
-private fun passwordStage(
+private fun Step.Password.toPasswordStage(
+    actions: ImportStageActions,
     text: String,
     password: TextFieldModel,
-    onConfirm: () -> Unit,
-    onCancel: () -> Unit,
 ) = ImportState.Stage.Password(
     text = text,
     password = password,
-    onConfirm = onConfirm.takeIf { password.text.isNotEmpty() },
-    onCancel = onCancel,
+    keyFile = if (unlocksWithKeyFile) {
+        KeePassLoginState.FileItem(
+            onClick = { actions.onKeyFileSelect(this) },
+            onClear = { actions.onKeyFileClear(this) },
+            file = keyFile?.let { file ->
+                KeePassLoginState.FileItem.File(
+                    uri = file.uri.toString(),
+                    name = file.name,
+                    size = file.size,
+                )
+            },
+        )
+    } else {
+        null
+    },
+    // A picked key file unlocks a database on its own.
+    onConfirm = { actions.onPasswordConfirm(this) }
+        .takeIf { password.text.isNotEmpty() || keyFile != null },
+    onCancel = actions.onPasswordCancel,
 )
 
 private fun Step.Review.toReviewStage(

@@ -51,6 +51,8 @@ class AutofillSitesSeedActivity : Activity() {
         val username: String,
         val password: String,
         val urls: List<String>,
+        /** An `otpauth://` URI, kept in the field KeePassXC uses. */
+        val otp: String? = null,
     )
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -153,7 +155,11 @@ class AutofillSitesSeedActivity : Activity() {
                     BasicField.Password() to EntryValue.Encrypted(
                         EncryptedValue.fromString(entry.password),
                     ),
-                ) + urls,
+                ) + urls + listOfNotNull(
+                    entry.otp?.let { otp ->
+                        OTP_FIELD to EntryValue.Encrypted(EncryptedValue.fromString(otp))
+                    },
+                ),
             )
         }
         return database.copy(
@@ -169,6 +175,7 @@ class AutofillSitesSeedActivity : Activity() {
         const val STATUS_FAILED = "autofill-sites:seed-failed:"
 
         private const val TAG = "AutofillSitesSeed"
+        private const val OTP_FIELD = "otp"
         private const val DATABASE_PASSWORD = "autofill-sites-database-password"
         private const val CIPHER_LOAD_TIMEOUT_MS = 120_000L
     }

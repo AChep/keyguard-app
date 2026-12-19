@@ -8,6 +8,8 @@ import com.artemchep.keyguard.feature.applink.AppLinkConnectionRoute
 import com.artemchep.keyguard.feature.applink.AppLinkPairRoute
 import com.artemchep.keyguard.feature.applink.AppLinkRoute
 import com.artemchep.keyguard.feature.duplicates.DuplicatesRoute
+import com.artemchep.keyguard.feature.authrequest.AuthRequestRoute
+import com.artemchep.keyguard.feature.authrequest.AuthRequestsRoute
 import com.artemchep.keyguard.feature.equivalentdomains.EquivalentDomainsRoute
 import com.artemchep.keyguard.feature.export.ExportRoute
 import com.artemchep.keyguard.feature.feedback.FeedbackRoute
@@ -92,6 +94,11 @@ fun RouteDescriptor.toRoute(): Route? = when (this) {
 
     is RouteDescriptor.EquivalentDomains ->
         EquivalentDomainsRoute(EquivalentDomainsRoute.Args(accountId = AccountId(accountId)))
+
+    is RouteDescriptor.AuthRequests -> AuthRequestsRoute(accountId = AccountId(accountId))
+
+    is RouteDescriptor.AuthRequest ->
+        AuthRequestRoute(accountId = AccountId(accountId), requestId = requestId)
 
     is RouteDescriptor.Folders ->
         FoldersRoute(toFoldersRouteArgs())

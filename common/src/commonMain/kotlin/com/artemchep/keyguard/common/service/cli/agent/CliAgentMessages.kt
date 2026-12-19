@@ -435,8 +435,9 @@ object CliAgentMessages {
         /**
          * Over native messaging, as the connector names it:
          * `chrome-extension://<id>/` for a Chromium browser, or the ID of a
-         * Firefox extension. Over WebSocket, the `Origin` header verbatim:
-         * `chrome-extension://<id>` or `moz-extension://<host>`. The agent
+         * Firefox extension. Over WebSocket, the `Origin` header verbatim,
+         * `chrome-extension://<id>` or `moz-extension://<host>`, or
+         * `safari-web-extension://` for any Safari extension. The agent
          * checked its syntax only.
          */
         @ProtoNumber(3)

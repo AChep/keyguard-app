@@ -13,13 +13,16 @@ use sec1::{EcParameters, EcPrivateKey};
 use ssh_key::{
     Algorithm, EcdsaCurve, HashAlg, PrivateKey as OpenSshPrivateKey,
     private::{EcdsaKeypair, KeypairData},
+    public::KeyData,
 };
 use x25519_dalek::{PublicKey as X25519PublicKey, StaticSecret as X25519StaticSecret};
 use zeroize::Zeroizing;
 
 use crate::{
     legacy_pem::validate_legacy_pem_metadata,
+    primitives::PrimitiveError,
     protocol::{PemKeyFormat, PemPrivateKey, pem_block},
+    ssh_keys, ssh_mldsa44_ed25519,
 };
 
 use super::{
@@ -211,35 +214,48 @@ pub(super) fn inspect_sec1_ec(
     )
 }
 
-pub(super) fn inspect_openssh(der: &[u8]) -> Option<pem_block::Payload> {
-    let key = OpenSshPrivateKey::from_bytes(der).ok()?;
-    verify_openssh_keypair(&key)?;
+/// Inspects an OpenSSH private key. `Ok(None)` is a malformed key; an
+/// AWS-LC failure while checking an `ssh-mldsa44-ed25519` key is an error.
+pub(super) fn inspect_openssh(der: &[u8]) -> Result<Option<pem_block::Payload>, PrimitiveError> {
+    let Ok(key) = OpenSshPrivateKey::from_bytes(der) else {
+        return Ok(None);
+    };
+    if !verify_openssh_keypair(&key)? {
+        return Ok(None);
+    }
     let encrypted = key.is_encrypted();
     let encryption_algorithm = if encrypted {
         key.cipher().as_str().to_owned()
     } else {
         String::new()
     };
-    Some(pem_block::Payload::PrivateKey(PemPrivateKey {
+    Ok(Some(pem_block::Payload::PrivateKey(PemPrivateKey {
         format: PemKeyFormat::Openssh as i32,
         encrypted,
         key_type: describe_openssh_key_type(&key),
         encryption_algorithm,
         public_sha256_fingerprint: key.fingerprint(HashAlg::Sha256).as_bytes().to_vec(),
         comment: sanitize_comment(key.comment()),
-    }))
+    })))
 }
 
-/// Verifies that unencrypted Ed25519 and ECDSA OpenSSH private keys actually
-/// derive the public key they advertise.
-fn verify_openssh_keypair(key: &OpenSshPrivateKey) -> Option<()> {
-    match key.key_data() {
+/// Verifies that unencrypted Ed25519, ECDSA and `ssh-mldsa44-ed25519` OpenSSH
+/// private keys actually derive the public key they advertise, and that an
+/// encrypted `ssh-mldsa44-ed25519` key has a usable cleartext public key.
+fn verify_openssh_keypair(key: &OpenSshPrivateKey) -> Result<bool, PrimitiveError> {
+    if let KeyData::Other(public) = key.public_key().key_data()
+        && public.algorithm().as_str() == ssh_mldsa44_ed25519::ALGORITHM
+        && !ssh_mldsa44_ed25519::is_usable_public_key(public.as_ref())?
+    {
+        return Ok(false);
+    }
+    Ok(match key.key_data() {
         KeypairData::Ed25519(kp) => {
             let seed = Zeroizing::new(kp.private.to_bytes());
             let derived = Ed25519SigningKey::from_bytes(&seed)
                 .verifying_key()
                 .to_bytes();
-            (derived == kp.public.0).then_some(())
+            derived == kp.public.0
         }
         KeypairData::Ecdsa(ec) => {
             let (curve, private_bytes, public_bytes) = match ec {
@@ -253,11 +269,19 @@ fn verify_openssh_keypair(key: &OpenSshPrivateKey) -> Option<()> {
                     (NamedCurve::P521, private.as_slice(), public.as_bytes())
                 }
             };
-            curve.derive_verified_point(private_bytes, &[Some(public_bytes)])?;
-            Some(())
+            curve
+                .derive_verified_point(private_bytes, &[Some(public_bytes)])
+                .is_some()
         }
-        _ => Some(()),
-    }
+        KeypairData::Other(kp) if kp.algorithm().as_str() == ssh_mldsa44_ed25519::ALGORITHM => {
+            match ssh_keys::mldsa44_ed25519_keypair(kp) {
+                Ok(_) => true,
+                Err(PrimitiveError::InvalidArgument) => false,
+                Err(error) => return Err(error),
+            }
+        }
+        _ => true,
+    })
 }
 
 fn unencrypted_payload(

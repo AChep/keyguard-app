@@ -31,7 +31,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 // One function per scenario.
-@Suppress("TooManyFunctions")
+@Suppress("TooManyFunctions", "LargeClass")
 class RelayHubTest {
     @Test
     fun `rooms share one WebSocket and the peer id the relay draws`() = runTest {
@@ -358,6 +358,13 @@ class RelayHubTest {
         assertEquals(RelayState.Joined(wire.peer, TICKET, expected), a.client.state.value)
         // A quarter of the queue stays free for the other frames.
         assertEquals(30, a.client.forwardCredit?.total)
+        assertEquals(7, a.client.forwardCredit?.share())
+        // Within the bytes the relay queues too, at the largest message each.
+        assertEquals(15, RelayForwardCredit.of(expected.copy(queuedBytes = 800_000)).total)
+        assertEquals(30, RelayForwardCredit.of(expected.copy(queuedBytes = 1L shl 40)).total)
+        val minimum = RelayForwardCredit.of(expected.copy(queuedBytes = 1))
+        assertEquals(1, minimum.total)
+        assertEquals(1, minimum.share())
 
         // The relay's message size, not the protocol's.
         val tooBig = assertFailsWith<RelayException> { a.client.forward(X, ByteArray(40_000)) }
@@ -680,6 +687,152 @@ class RelayHubTest {
         wire.nextJoin(ROOM_B)
     }
 
+    @Test
+    fun `a hold keeps a WebSocket with no room, and learns its ticket and limits`() = runTest {
+        val dialer = FakeDialer(greeting = { peer -> queueWelcome(peer) })
+        val hub = hub(dialer)
+        val hold = hub.hold()
+        assertEquals(RelayHoldState.Disconnected(null), hold.state.value)
+        val holdJob = backgroundScope.launch { hold.run() }
+        runCurrent()
+        val wire = dialer.wires.receive()
+        val limits = RelayLimits(
+            mailbox = RelayMailboxLimits(),
+            mailboxQueue = RelayMailboxQueueLimits(batch = RelayMailboxQueueBatchLimits()),
+        )
+        assertEquals(RelayHoldState.Open(wire.peer, ticketOf(wire.peer), limits), hold.state.value)
+        // No room: nothing to join.
+        assertTrue(wire.fromClient.tryReceive().isFailure)
+
+        // The pings keep the connection, and its ticket, alive: well within five minutes.
+        advanceTimeBy(RelayHub.PING_INTERVAL_MS + 1)
+        assertEquals("ping", wire.next().field("t"))
+        wire.text("""{"t":"pong"}""")
+        runCurrent()
+
+        // A room joins the held WebSocket, and leaves it open when it stops.
+        val a = hub.open(ROOM_A)
+        val aJob = start(a)
+        runCurrent()
+        wire.nextJoin(ROOM_A)
+        wire.text(joined(ROOM_A))
+        runCurrent()
+        assertEquals(RelayState.Joined(wire.peer, TICKET, limits), a.client.state.value)
+        aJob.cancel()
+        runCurrent()
+        assertEquals("leave", wire.next().field("t"))
+        assertFalse(wire.closed.isCompleted)
+        assertEquals(1, dialer.dials)
+
+        holdJob.cancel()
+        runCurrent()
+        assertTrue(wire.closed.isCompleted)
+        assertEquals(RelayHoldState.Disconnected(null), hold.state.value)
+    }
+
+    @Test
+    fun `a hold shares the WebSocket of the rooms, and keeps it after them`() = runTest {
+        val dialer = FakeDialer()
+        val hub = hub(dialer)
+        val a = hub.open(ROOM_A)
+        val aJob = start(a)
+        runCurrent()
+        val wire = dialer.wires.receive()
+        wire.nextJoin(ROOM_A)
+        wire.text(joined(ROOM_A))
+        runCurrent()
+
+        val hold = hub.hold()
+        val holdJob = backgroundScope.launch { hold.run() }
+        runCurrent()
+        // A relay that keeps no items names no ticket.
+        assertEquals(RelayHoldState.Open(wire.peer, null, RelayLimits()), hold.state.value)
+        aJob.cancel()
+        runCurrent()
+        assertFalse(wire.closed.isCompleted)
+        assertEquals(1, dialer.dials)
+        holdJob.cancel()
+        runCurrent()
+        assertTrue(wire.closed.isCompleted)
+    }
+
+    @Test
+    fun `a hold runs once at a time`() = runTest {
+        val dialer = FakeDialer(greeting = { peer -> queueWelcome(peer) })
+        val hub = hub(dialer)
+        val hold = hub.hold()
+        val first = backgroundScope.launch { hold.run() }
+        runCurrent()
+        val wire = dialer.wires.receive()
+        assertFailsWith<IllegalStateException> { hold.run() }
+        // The refused run took nothing from the first.
+        assertIs<RelayHoldState.Open>(hold.state.value)
+        assertFalse(wire.closed.isCompleted)
+        first.cancel()
+        runCurrent()
+        assertTrue(wire.closed.isCompleted)
+        // Once it ended, it may run again.
+        val again = backgroundScope.launch { hold.run() }
+        runCurrent()
+        dialer.wires.receive()
+        again.cancel()
+    }
+
+    @Test
+    fun `a held connection that drops comes back with a new ticket`() = runTest {
+        val dialer = FakeDialer(greeting = { peer -> queueWelcome(peer) })
+        val hub = hub(dialer)
+        val hold = hub.hold()
+        backgroundScope.launch { hold.run() }
+        runCurrent()
+        val wire = dialer.wires.receive()
+        assertEquals(ticketOf(wire.peer), assertIs<RelayHoldState.Open>(hold.state.value).ticket)
+
+        wire.close(code = 1000)
+        runCurrent()
+        assertEquals(RelayHoldState.Disconnected(RelayError.Timeout), hold.state.value)
+        advanceTimeBy(MAX_FIRST_BACKOFF_MS)
+        runCurrent()
+        val next = dialer.wires.receive()
+        assertNotEquals(wire.peer, next.peer)
+        val open = assertIs<RelayHoldState.Open>(hold.state.value)
+        assertEquals(next.peer, open.self)
+        assertEquals(ticketOf(next.peer), open.ticket)
+        assertNotEquals(ticketOf(wire.peer), open.ticket)
+    }
+
+    @Test
+    fun `a pong on a held connection with no room ends the back-off of the failed ones before it`() = runTest {
+        val dialer = FakeDialer(greeting = { peer -> queueWelcome(peer) })
+        repeat(3) { dialer.refusals += RelayError.TooManyConnections }
+        val hub = hub(dialer)
+        val hold = hub.hold()
+        backgroundScope.launch { hold.run() }
+        runCurrent()
+        // Three refused: the back-off grew to about 4 s, and the next would be about 8 s.
+        while (dialer.dials < 4) {
+            advanceTimeBy(100)
+            runCurrent()
+        }
+        val wire = dialer.wires.receive()
+        assertIs<RelayHoldState.Open>(hold.state.value)
+        assertTrue(wire.fromClient.tryReceive().isFailure)
+
+        // The relay answers a ping: the connection works.
+        advanceTimeBy(RelayHub.PING_INTERVAL_MS + 1)
+        assertEquals("ping", wire.next().field("t"))
+        wire.text("""{"t":"pong"}""")
+        runCurrent()
+
+        // It drops: the next dial comes after the first back-off, not the fourth.
+        wire.close(code = 1000)
+        runCurrent()
+        assertEquals(4, dialer.dials)
+        advanceTimeBy(MAX_FIRST_BACKOFF_MS)
+        runCurrent()
+        assertEquals(5, dialer.dials)
+    }
+
     private fun TestScope.hub(dialer: FakeDialer): RelayHub = RelayHub(
         dialer = dialer,
         scope = backgroundScope,
@@ -797,6 +950,14 @@ class RelayHubTest {
             features: String = "[\"room-forward\",\"future\"]",
             limits: String = "{}",
         ): String = """{"t":"welcome","v":$version,"peer":"$peer","features":$features,"limits":$limits}"""
+
+        /** The ticket the relay of [queueWelcome] draws for the connection [peer]. */
+        fun ticketOf(peer: String): String = peer.reversed()
+
+        /** The welcome of a relay that keeps items and queue slots, with the connection's ticket. */
+        fun queueWelcome(peer: String): String =
+            """{"t":"welcome","v":1,"peer":"$peer","ticket":"${ticketOf(peer)}",""" +
+                """"features":["room-forward","mailbox","mailbox-queue"],"limits":{}}"""
 
         fun joined(room: String, vararg peers: String): String {
             val list = peers.joinToString(",") { "\"$it\"" }

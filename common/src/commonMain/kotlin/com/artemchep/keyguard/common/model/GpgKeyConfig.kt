@@ -25,6 +25,21 @@ sealed interface GpgKeyConfig {
             get() = Type.RSA
     }
 
+    /**
+     * An RFC 9980 key: ML-DSA-65+Ed25519 signing keys and an ML-KEM-768+X25519
+     * encryption subkey. RFC 9980 allows these only in v6 certificates.
+     */
+    data class MlDsa65MlKem768(
+        override val userId: String,
+        override val expiry: GpgKeyExpiry = GpgKeyExpiry.default,
+    ) : GpgKeyConfig {
+        override val type: Type
+            get() = Type.ML_DSA_65_ML_KEM_768
+
+        override val version: GpgKeyVersion
+            get() = GpgKeyVersion.V6
+    }
+
     enum class Type(
         val key: String,
         val title: String,
@@ -36,6 +51,10 @@ sealed interface GpgKeyConfig {
         RSA(
             key = "rsa",
             title = "RSA",
+        ),
+        ML_DSA_65_ML_KEM_768(
+            key = "mldsa65-mlkem768",
+            title = "ML-DSA-65 + ML-KEM-768",
         );
 
         companion object {

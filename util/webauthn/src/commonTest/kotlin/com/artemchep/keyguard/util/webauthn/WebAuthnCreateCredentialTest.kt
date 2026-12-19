@@ -96,6 +96,17 @@ class WebAuthnCreateCredentialTest {
         )
     }
 
+    @Test
+    fun `registration selects the first supported algorithm in site order`() {
+        val supported = PasskeySignatureAlgorithm.entries.toSet()
+        val es256 = CreatePasskeyPubKeyCredParams(-7.0, "public-key")
+        val es384 = CreatePasskeyPubKeyCredParams(-35.0, "public-key")
+        val invalid = CreatePasskeyPubKeyCredParams(-35.1, "public-key")
+        assertEquals(PasskeySignatureAlgorithm.ES384, requirePasskeyAlgorithm(listOf(es384, es256), supported))
+        assertEquals(PasskeySignatureAlgorithm.ES256, requirePasskeyAlgorithm(listOf(invalid, es256, es384), supported))
+        assertNull(findPasskeyAlgorithmOrNull(listOf(es384), setOf(PasskeySignatureAlgorithm.ES256)))
+    }
+
     // Spec coverage: WebAuthn create() skips unsupported
     // PublicKeyCredentialType entries before considering `alg`; if no
     // pubKeyCredParams pairs remain, the create request fails with

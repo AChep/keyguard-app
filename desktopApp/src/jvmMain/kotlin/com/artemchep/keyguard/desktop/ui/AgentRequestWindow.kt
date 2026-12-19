@@ -22,6 +22,8 @@ import androidx.compose.ui.window.rememberWindowState
 import com.artemchep.keyguard.KeyguardPopupScaffold
 import com.artemchep.keyguard.KeyguardWindowEssentials
 import com.artemchep.keyguard.common.model.Loadable
+import com.artemchep.keyguard.common.service.agent.AgentPrompt
+import com.artemchep.keyguard.common.service.browser.BrowserOperation
 import com.artemchep.keyguard.common.model.VaultState
 import com.artemchep.keyguard.common.model.getOrNull
 import com.artemchep.keyguard.di.VaultSessionContent
@@ -49,13 +51,13 @@ import org.koin.core.scope.Scope
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-internal fun <T : Any> ApplicationScope.AgentRequestWindow(
+internal fun ApplicationScope.AgentRequestWindow(
     processLifecycleProvider: LePlatformLifecycleProvider,
-    requestUiState: Loadable<AgentRequestUiState<T>>,
+    requestUiState: Loadable<AgentRequestUiState<AgentPrompt>>,
     title: String,
     authReason: TextHolder,
     focusTag: String,
-    requestContent: @Composable (request: T, onDecision: (approved: Boolean, reason: String) -> Unit) -> Unit,
+    requestContent: @Composable (request: AgentPrompt, onDecision: (approved: Boolean, reason: String) -> Unit) -> Unit,
 ) {
     val updatedRequest by rememberUpdatedState(requestUiState)
     val onDeny: () -> Unit = {
@@ -123,12 +125,12 @@ internal fun <T : Any> ApplicationScope.AgentRequestWindow(
  * reports every press in the window to the [guard].
  */
 @Composable
-private fun <T : Any> ApplicationScope.AgentRequestWindowContent(
+private fun ApplicationScope.AgentRequestWindowContent(
     guard: AgentApprovalInputGuard,
-    requestUiState: Loadable<AgentRequestUiState<T>>,
+    requestUiState: Loadable<AgentRequestUiState<AgentPrompt>>,
     authReason: TextHolder,
     onDeny: () -> Unit,
-    requestContent: @Composable (request: T, onDecision: (approved: Boolean, reason: String) -> Unit) -> Unit,
+    requestContent: @Composable (request: AgentPrompt, onDecision: (approved: Boolean, reason: String) -> Unit) -> Unit,
 ) {
     ProvideAgentApprovalInputGuard(
         guard = guard,
@@ -161,29 +163,28 @@ private fun <T : Any> ApplicationScope.AgentRequestWindowContent(
 }
 
 @Composable
-private fun <T : Any> AgentUnlockWindow(
-    requestUiState: Loadable<AgentRequestUiState<T>>,
-    requestContent: @Composable (request: T, onDecision: (approved: Boolean, reason: String) -> Unit) -> Unit,
+internal fun AgentUnlockWindow(
+    requestUiState: Loadable<AgentRequestUiState<AgentPrompt>>,
+    requestContent: @Composable (request: AgentPrompt, onDecision: (approved: Boolean, reason: String) -> Unit) -> Unit,
 ) {
+    val state = requestUiState.getOrNull()
+    if (state == null) {
+        ManualAppScreenOnLoading()
+        return
+    }
+    val browser = state.request as? AgentPrompt.Browser
+    if (browser?.request?.operation is BrowserOperation.Authorize && !browser.request.requiresIdentity) {
+        // This comparison uses only the paired browser's name and the handshake code.
+        key(state.id) { requestContent(browser, state.onDecision) }
+        return
+    }
     ManualAppScreen { vaultState ->
         when (vaultState) {
             is VaultState.Create -> ManualAppScreenOnCreate(vaultState)
             is VaultState.Unlock -> ManualAppScreenOnUnlock(vaultState)
             is VaultState.Loading -> ManualAppScreenOnLoading(vaultState)
-            is VaultState.Main -> {
-                // If the UI state is loading then just show the
-                // loader interface.
-                when (requestUiState) {
-                    is Loadable.Loading -> ManualAppScreenOnLoading()
-                    is Loadable.Ok -> {
-                        val v = requestUiState.value
-                        // Provide the session Scope so that the content can
-                        // read the vault, e.g. to resolve the key's title.
-                        VaultSessionContent(vaultState.session) {
-                            key(v.id) { requestContent(v.request, v.onDecision) }
-                        }
-                    }
-                }
+            is VaultState.Main -> VaultSessionContent(vaultState.session) {
+                key(state.id) { requestContent(state.request, state.onDecision) }
             }
         }
     }

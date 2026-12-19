@@ -393,7 +393,11 @@ class CredentialProviderViewController: ASCredentialProviderViewController {
             return
         }
         guard beginRequest() else { return }
-        guard request.supportedAlgorithms.contains(.ES256) else {
+        guard
+            let coseAlgorithm = request.supportedAlgorithms.lazy
+                .compactMap({ Int32(exactly: $0.rawValue) })
+                .first(where: KeyguardAutofillCore.companion.supportsPasskeyRegistration(coseAlgorithm:))
+        else {
             showError(L("autofill_unsupported_algorithm"))
             return
         }
@@ -422,6 +426,7 @@ class CredentialProviderViewController: ASCredentialProviderViewController {
                     rpId: rpId,
                     userName: userName,
                     userHandle: userHandle,
+                    coseAlgorithm: coseAlgorithm,
                     clientDataHash: clientDataHash,
                     userVerification: userVerification,
                     prf: prf
@@ -441,6 +446,7 @@ class CredentialProviderViewController: ASCredentialProviderViewController {
         rpId: String,
         userName: String,
         userHandle: Data,
+        coseAlgorithm: Int32,
         clientDataHash: Data,
         userVerification: String,
         prf: PasskeyPrfRegistrationInput?
@@ -466,6 +472,7 @@ class CredentialProviderViewController: ASCredentialProviderViewController {
                             userName: userName,
                             userDisplayName: nil,
                             userHandle: userHandle.toKotlinByteArray(),
+                            coseAlgorithm: coseAlgorithm,
                             userVerification: userVerification,
                             userVerified: true,
                             prfRequested: prf != nil,

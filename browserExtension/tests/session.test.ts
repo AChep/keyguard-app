@@ -54,7 +54,7 @@ function connect(
   return { extension, app, protocol, sent, events, ends };
 }
 
-const hello = { protocol: 1, capabilities: [] };
+const hello = { protocol: 2, capabilities: [] };
 
 describe("ProtocolSession", () => {
   it("sends the suite ID, runs XX and exchanges hello", async () => {
@@ -68,7 +68,7 @@ describe("ProtocolSession", () => {
     expect(handshake.handshakeHash).toEqual(app.handshakeHash);
 
     const response = await protocol.request("hello", hello);
-    expect(response).toMatchObject({ protocol: 1, paired: false, vault: "locked" });
+    expect(response).toMatchObject({ protocol: 2, paired: false, vault: "locked" });
     expect(app.requests[0]).toEqual({ id: 1, type: "hello", ...hello });
   });
 
@@ -175,7 +175,7 @@ describe("ProtocolSession", () => {
     answers.splice(0).forEach((answer) => answer());
     await Promise.all(pending);
     // The session goes on, and takes the deepest message the app does.
-    await expect(protocol.request("hello", hello)).resolves.toMatchObject({ protocol: 1 });
+    await expect(protocol.request("hello", hello)).resolves.toMatchObject({ protocol: 2 });
     await protocol.request("passkey_create", fields(MAX_DEPTH - 1)).catch(() => undefined);
     expect(app.requests.at(-1)).toMatchObject({ type: "passkey_create" });
     expect(ends).toEqual([]);
@@ -209,6 +209,11 @@ describe("ProtocolSession", () => {
     app.event({ event: "vault", state: 1 });
     await flush();
     expect(events).toEqual([{ event: "vault", state: "locked" }]);
+  });
+
+  it.each(["pair_reveal", "authorize_reveal"] as const)("rejects malformed run tokens in %s", async (type) => {
+    const { protocol } = connect({ handler: () => ({ vault: "locked", token: "invalid" }) });
+    await expect(protocol.request(type, { nonce: "unused" })).rejects.toBeInstanceOf(InvalidResponse);
   });
 
   it.each(["password_hidden", "favorite"])("reads %s of an item as an optional boolean", async (field) => {
@@ -274,6 +279,28 @@ describe("ProtocolSession", () => {
     ]) {
       fields = invalid;
       await expect(suggest(), JSON.stringify(invalid)).rejects.toBeInstanceOf(InvalidResponse);
+    }
+  });
+
+  it("checks linked URI fields on search results", async () => {
+    const item = {
+      handle: "h",
+      name: "Example",
+      account: "Work",
+      has_password: true,
+      has_totp: false,
+      reprompt: false,
+      matched: false,
+    };
+    let fields: Record<string, unknown> = { uri_count: 2 };
+    const { protocol } = connect({
+      handler: () => ({ blocked: false, truncated: false, items: [{ ...item, ...fields }] }),
+    });
+    const search = () => protocol.request("search", { query: "ex", url: "https://example.com/" });
+    await expect(search()).resolves.toMatchObject({ items: [{ ...item, uri_count: 2 }] });
+    for (const invalid of [{ uris: "https://example.com/" }, { uris: [1] }, { uri_count: "2" }, { uri_count: 1.5 }]) {
+      fields = invalid;
+      await expect(search(), JSON.stringify(invalid)).rejects.toBeInstanceOf(InvalidResponse);
     }
   });
 

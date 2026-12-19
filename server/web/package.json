@@ -6,6 +6,7 @@
   "description": "Static marketing and docs website for Keyguard",
   "scripts": {
     "dev": "astro dev",
+    "generate:favicons": "sh scripts/generate-favicons.sh",
     "build": "astro build && node scripts/build-agent-docs.mjs && pagefind --site dist",
     "preview": "astro preview",
     "check": "astro check",
@@ -24,6 +25,7 @@
     "@paddle/paddle-js": "^1.6.5",
     "@tailwindcss/vite": "^4.1.0",
     "astro": "^6.4.6",
+    "csv-parse": "^7.0.3",
     "pagefind": "^1.5.2",
     "remark-directive": "^4.0.0",
     "sharp": "^0.35.1",

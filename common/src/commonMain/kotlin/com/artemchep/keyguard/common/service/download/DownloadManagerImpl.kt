@@ -2,8 +2,10 @@ package com.artemchep.keyguard.common.service.download
 
 import arrow.core.Either
 import arrow.core.flatMap
+import arrow.core.left
 import arrow.core.right
 import com.artemchep.keyguard.common.io.bind
+import com.artemchep.keyguard.common.io.throwIfFatalOrCancellation
 import com.artemchep.keyguard.common.model.DownloadAttachmentRequestData
 import com.artemchep.keyguard.common.service.attachment.offline.isOfflineAttachmentUrl
 import com.artemchep.keyguard.common.service.crypto.CryptoGenerator
@@ -14,25 +16,26 @@ import com.artemchep.keyguard.common.service.text.Base64Service
 import com.artemchep.keyguard.common.usecase.WindowCoroutineScope
 import com.artemchep.keyguard.common.util.catch
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -152,25 +155,22 @@ class DownloadManagerImpl(
         }
 
         val downloadScope = windowCoroutineScope + SupervisorJob()
+        val loading = DownloadProgress.Loading()
         activeScopesMutex.withLock {
             activeScopesByDownloadId[info.id] = downloadScope
+            progressById.update { it + (info.id to loading) }
+            progressByTag.update { it + (request.tag to loading) }
         }
-        val sharedFlow = trackProgress(
-            attempt = request.attempt,
-            info = info,
-            tag = request.tag,
-            flow = flow,
-            scope = downloadScope,
-        ).shareIn(
-            scope = downloadScope,
-            started = SharingStarted.Eagerly,
-            replay = 1,
-        )
-        val queueFlow = sharedFlow
-            .transformWhile { progress ->
-                emit(progress)
-                progress is DownloadProgress.Loading
-            }
+        // The worker may outlive the writer. Keep its terminal result even
+        // if cancellation happens before collection starts or a subscriber joins.
+        val progress = MutableStateFlow<DownloadProgress>(loading)
+        downloadScope.launch(start = CoroutineStart.ATOMIC) {
+            collectDownload(downloadScope, request, info, flow, progress)
+        }
+        val queueFlow = progress.transformWhile { value ->
+            emit(value)
+            value is DownloadProgress.Loading
+        }
 
         if (request.scheduleBackground) {
             downloadBackgroundScheduler.enqueue(info.id)
@@ -205,6 +205,7 @@ class DownloadManagerImpl(
         stopActiveDownloadScope(info.id)
         downloadFileStore.delete(info)
         downloadInfoRepositoryController.removeByDownloadId(info.id)
+        downloadBackgroundScheduler.cancel(info.id)
     }
 
     private suspend fun <T> withAttachmentLock(
@@ -235,13 +236,41 @@ class DownloadManagerImpl(
         emit(DownloadProgress.Complete(downloadFileStore.uri(info).right()))
     }
 
+    @Suppress("TooGenericExceptionCaught") // Release subscribers before propagating cancellation or fatal errors.
+    private suspend fun collectDownload(
+        downloadScope: CoroutineScope,
+        request: DownloadQueueRequest,
+        info: DownloadInfoEntity,
+        flow: Flow<DownloadProgress>,
+        progress: MutableStateFlow<DownloadProgress>,
+    ) {
+        try {
+            downloadScope.ensureActive()
+            trackProgress(request.attempt, info, request.tag, flow).collect { progress.value = it }
+            check(progress.value !is DownloadProgress.Loading) { "Download did not complete." }
+        } catch (e: Throwable) {
+            if (progress.value is DownloadProgress.Loading) {
+                progress.value = DownloadProgress.Complete(e.left())
+            }
+            e.throwIfFatalOrCancellation()
+        } finally {
+            withContext(NonCancellable) {
+                clearActiveDownloadScope(info.id, request.tag, downloadScope)
+                downloadScope.cancel()
+            }
+        }
+    }
+
     private fun trackProgress(
         attempt: Int,
         info: DownloadInfoEntity,
         tag: DownloadInfoEntity.AttachmentDownloadTag,
         flow: Flow<DownloadProgress>,
-        scope: CoroutineScope,
     ): Flow<DownloadProgress> = flow
+        .catch { error ->
+            error.throwIfFatalOrCancellation()
+            emit(DownloadProgress.Complete(error.left()))
+        }
         .map { progress ->
             if (progress !is DownloadProgress.Complete) {
                 return@map progress
@@ -273,13 +302,6 @@ class DownloadManagerImpl(
                         )
                     },
                 )
-            }
-        }
-        .onCompletion {
-            // A cancelled writer must still clear its progress and registration.
-            withContext(NonCancellable) {
-                clearActiveDownloadScope(info.id, tag, scope)
-                scope.cancel()
             }
         }
 

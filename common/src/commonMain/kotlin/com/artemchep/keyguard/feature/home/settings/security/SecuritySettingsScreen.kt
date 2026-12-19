@@ -61,6 +61,8 @@ fun rememberSettingsSecurityItems(
                 list = persistentListOf(
                     SettingPaneItem.Item(Setting.YUBIKEY_UNLOCK),
                     SettingPaneItem.Item(Setting.FIDO2_UNLOCK),
+                    SettingPaneItem.Item(Setting.AUTO_UNLOCK_METHOD),
+                    SettingPaneItem.Item(Setting.AUTO_UNLOCK_FALLBACK),
                 ),
             ),
             SettingPaneItem.Group(

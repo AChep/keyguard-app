@@ -15,7 +15,6 @@ import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -24,14 +23,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.graphics.shapes.RoundedPolygon
-import com.artemchep.keyguard.common.model.DAppUpdate
 import com.artemchep.keyguard.common.model.getShapeState
-import com.artemchep.keyguard.common.usecase.GetAppUpdate
 import com.artemchep.keyguard.feature.auth.bitwarden.BitwardenLoginRouteFactory
 import com.artemchep.keyguard.feature.auth.keepass.KeePassLoginRoute
 import com.artemchep.keyguard.feature.home.settings.accounts.AccountListState
 import com.artemchep.keyguard.feature.home.settings.accounts.AccountsSelection
 import com.artemchep.keyguard.feature.home.settings.accounts.accountListScreenState
+import com.artemchep.keyguard.feature.home.settings.accounts.model.AccountItem
 import com.artemchep.keyguard.feature.home.settings.accounts.model.AccountType
 import com.artemchep.keyguard.feature.home.settings.autofill.AutofillSettingsRouteFactory
 import com.artemchep.keyguard.feature.home.settings.display.UiSettingsRouteFactory
@@ -60,7 +58,6 @@ import com.artemchep.keyguard.ui.pulltosearch.pullToSearch
 import com.artemchep.keyguard.ui.toolbar.LargeToolbar
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.currentKoinScope
-import org.koin.compose.koinInject
 
 sealed interface SettingsItem2 {
     val id: String
@@ -93,13 +90,6 @@ data class SettingsAccountsItem(
     val state: State<AccountListState>,
 ) : SettingsItem2 {
     override val contentType: String get() = "settings_accounts"
-}
-
-data class SettingsUpdateItem(
-    override val id: String,
-    val update: DAppUpdate,
-) : SettingsItem2 {
-    override val contentType: String get() = "settings_update"
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -182,7 +172,7 @@ fun rememberSettingsItems(
         uiRoute = uiRoute,
         otherRoute = otherRoute,
     )
-    val baseItems = remember(accountsState, routeItems) {
+    return remember(accountsState, routeItems) {
         val routeSettingsItems = routeItems
             .map { item ->
                 when (item) {
@@ -243,20 +233,6 @@ fun rememberSettingsItems(
                 }
             }
     }
-    val getAppUpdate = koinInject<GetAppUpdate>()
-    val appUpdate by remember(getAppUpdate) {
-        getAppUpdate()
-    }.collectAsState(null)
-    val items = remember(baseItems, appUpdate) {
-        val updateItem = appUpdate?.let { update ->
-            SettingsUpdateItem(
-                id = "app_update",
-                update = update,
-            )
-        }
-        listOfNotNull(updateItem) + baseItems
-    }
-    return items
 }
 
 @OptIn(
@@ -308,6 +284,14 @@ internal fun SettingListScreenContent(
                     NavigationIcon()
                 },
                 actions = {
+                    val accounts = accountsState.value
+                    if (accounts.items.any { it is AccountItem.Item }) {
+                        SettingListAddAccountIconButton(
+                            // A side entry into the list skips it.
+                            modifier = focus.target(ADD_ACCOUNT_FOCUS_KEY, inList = false),
+                            options = accounts.addNewAccountOptions,
+                        )
+                    }
                     IconButton(
                         // A side entry into the list skips it.
                         modifier = focus.target(SEARCH_FOCUS_KEY, inList = false),
@@ -388,12 +372,6 @@ internal fun SettingListScreenContent(
                             },
                         )
                     }
-
-                    is SettingsUpdateItem -> {
-                        SettingListUpdateItem(
-                            item = it,
-                        )
-                    }
                 }
             }
         }
@@ -401,3 +379,5 @@ internal fun SettingListScreenContent(
 }
 
 private const val SEARCH_FOCUS_KEY = "search"
+
+private const val ADD_ACCOUNT_FOCUS_KEY = "add_account"

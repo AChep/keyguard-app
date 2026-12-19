@@ -24,7 +24,7 @@ import com.artemchep.keyguard.common.service.backup.testCipher
 import com.artemchep.keyguard.common.service.download.asSourceLoader
 import com.artemchep.keyguard.common.service.export.ExportVaultData
 import com.artemchep.keyguard.common.service.export.ExportVaultDataService
-import com.artemchep.keyguard.common.service.export.impl.JsonExportServiceImpl
+import com.artemchep.keyguard.common.service.export.model.JsonExportTarget
 import com.artemchep.keyguard.common.service.imports.impl.keyguardbackup.BackupImportServiceImpl
 import com.artemchep.keyguard.common.service.text.impl.Base64ServiceImpl
 import com.artemchep.keyguard.crypto.NativeCipherEncryptor
@@ -84,7 +84,10 @@ class BackupImportServiceTest {
             password = Password(PASSWORD),
             includeAttachments = false,
             exporter = object : ExportVaultDataService by StaticVaultExport {
-                override fun exportJson(data: ExportVaultData): String = metadataExport()
+                override fun exportJson(data: ExportVaultData, target: JsonExportTarget): String {
+                    assertEquals(JsonExportTarget.Keyguard, target)
+                    return metadataExport()
+                }
             },
         )
         val opened = service.open(LOCATION, password = Password(PASSWORD))
@@ -102,38 +105,31 @@ class BackupImportServiceTest {
         backup(
             password = null,
             includeAttachments = false,
-            exporter = object : ExportVaultDataService by StaticVaultExport {
-                override fun exportJson(data: ExportVaultData): String = JsonExportServiceImpl(Json).export(
-                    organizations = emptyList(),
-                    collections = emptyList(),
-                    folders = emptyList(),
-                    ciphers = listOf(
-                        createSecret(
-                            id = "bank",
-                            name = "Savings",
-                            type = DSecret.Type.BankAccount,
-                        ).copy(
-                            bankAccount = DSecret.BankAccount(
-                                bankName = "Bank",
-                                nameOnAccount = "Alice",
-                                accountType = "Joint savings",
-                                accountNumber = "000123",
-                                routingNumber = "011000015",
-                                branchNumber = "0042",
-                                pin = "0007",
-                                swiftCode = "DEUTDEFF",
-                                iban = "DE89370400440532013000",
-                                bankContactPhone = "+1 555 0100",
-                            ),
-                        ),
-                        createSecret(
-                            id = "note",
-                            name = "Note",
-                            type = DSecret.Type.SecureNote,
-                        ),
+            exporter = vaultExportOf(
+                createSecret(
+                    id = "bank",
+                    name = "Savings",
+                    type = DSecret.Type.BankAccount,
+                ).copy(
+                    bankAccount = DSecret.BankAccount(
+                        bankName = "Bank",
+                        nameOnAccount = "Alice",
+                        accountType = "Joint savings",
+                        accountNumber = "000123",
+                        routingNumber = "011000015",
+                        branchNumber = "0042",
+                        pin = "0007",
+                        swiftCode = "DEUTDEFF",
+                        iban = "DE89370400440532013000",
+                        bankContactPhone = "+1 555 0100",
                     ),
-                )
-            },
+                ),
+                createSecret(
+                    id = "note",
+                    name = "Note",
+                    type = DSecret.Type.SecureNote,
+                ),
+            ),
         )
         val opened = service.open(LOCATION, password = null)
         val backup = assertIs<ImportOpenResult.Success>(opened).source
@@ -170,22 +166,15 @@ class BackupImportServiceTest {
         backup(
             password = null,
             includeAttachments = false,
-            exporter = object : ExportVaultDataService by StaticVaultExport {
-                override fun exportJson(data: ExportVaultData): String = JsonExportServiceImpl(Json).export(
-                    organizations = emptyList(),
-                    collections = emptyList(),
-                    folders = emptyList(),
-                    ciphers = listOf(
-                        createSecret(
-                            id = "license",
-                            name = "License",
-                            type = DSecret.Type.DriversLicense,
-                        ).copy(
-                            driversLicense = DRIVERS_LICENSE_ALL_SECRET_VALUES,
-                        ),
-                    ),
-                )
-            },
+            exporter = vaultExportOf(
+                createSecret(
+                    id = "license",
+                    name = "License",
+                    type = DSecret.Type.DriversLicense,
+                ).copy(
+                    driversLicense = DRIVERS_LICENSE_ALL_SECRET_VALUES,
+                ),
+            ),
         )
         val opened = service.open(LOCATION, password = null)
         val backup = assertIs<ImportOpenResult.Success>(opened).source
@@ -206,22 +195,15 @@ class BackupImportServiceTest {
         backup(
             password = null,
             includeAttachments = false,
-            exporter = object : ExportVaultDataService by StaticVaultExport {
-                override fun exportJson(data: ExportVaultData): String = JsonExportServiceImpl(Json).export(
-                    organizations = emptyList(),
-                    collections = emptyList(),
-                    folders = emptyList(),
-                    ciphers = listOf(
-                        createSecret(
-                            id = "passport",
-                            name = "Passport",
-                            type = DSecret.Type.Passport,
-                        ).copy(
-                            passport = PASSPORT_ALL_SECRET_VALUES,
-                        ),
-                    ),
-                )
-            },
+            exporter = vaultExportOf(
+                createSecret(
+                    id = "passport",
+                    name = "Passport",
+                    type = DSecret.Type.Passport,
+                ).copy(
+                    passport = PASSPORT_ALL_SECRET_VALUES,
+                ),
+            ),
         )
         val opened = service.open(LOCATION, password = null)
         val backup = assertIs<ImportOpenResult.Success>(opened).source
@@ -447,6 +429,11 @@ private val LOCATION = BackupStoreConfig.Local(
     path = "/tmp/keyguard-backups",
 )
 
+private fun vaultExportOf(vararg secrets: DSecret) = object : ExportVaultDataService by StaticVaultExport {
+    override fun exportJson(data: ExportVaultData, target: JsonExportTarget): String =
+        exportMetadataSecrets(secrets.toList(), target)
+}
+
 /**
  * The vault of [testCipher], as the exporter writes it: the item under its
  * remote id, listing its one remote attachment.
@@ -463,6 +450,7 @@ private object StaticVaultExport : ExportVaultDataService {
 
     override fun exportJson(
         data: ExportVaultData,
+        target: JsonExportTarget,
     ): String = """
         {
           "encrypted": false,

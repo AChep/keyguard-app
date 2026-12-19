@@ -60,7 +60,8 @@ data class AccountListSnapshot(
 }
 /**
  * Projects the shared `DSyncStatus`. The permission suggestions are dropped: no native surface
- * renders them, and notification authorization is requested on the first posted alert.
+ * renders them, and notification authorization is requested on the first posted alert. The app
+ * update is dropped too: the native popup reads it from the app update snapshot.
  *
  * @property syncing `true` while a sync runs or changes wait to be uploaded.
  * @property failed `true` if nothing syncs and [errorCount] problems need the user.

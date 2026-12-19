@@ -14,6 +14,8 @@ pub(in crate::openpgp) enum KeyKind {
     LegacyEd25519X25519,
     Rsa,
     Ed25519X25519,
+    /// RFC 9980 ML-DSA-65+Ed25519 signing and ML-KEM-768+X25519 encryption, V6 only.
+    MlDsa65MlKem768,
 }
 
 pub(in crate::openpgp) struct KeyGenerationInput {

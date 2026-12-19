@@ -73,7 +73,7 @@ and add two headers:
 2. Select your server.
 3. Enter your **Email**.
    <!-- vale Keyguard.SetUp = NO -->
-4. Select **Log in with SSO**. Your browser opens the web vault's SSO page.
+4. Select **Sign in with SSO**. Your browser opens the web vault's SSO page.
    <!-- vale Keyguard.SetUp = YES -->
 5. Sign in, then return to Keyguard.
 6. Enter your master password, and select **Continue**. Accounts that use Key

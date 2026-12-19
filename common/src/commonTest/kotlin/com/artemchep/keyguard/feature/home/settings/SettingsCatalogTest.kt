@@ -2,6 +2,8 @@ package com.artemchep.keyguard.feature.home.settings
 
 import com.artemchep.keyguard.common.service.flavor.FlavorConfig
 import com.artemchep.keyguard.platform.Platform
+import com.artemchep.keyguard.platform.util.hasSubscription
+import com.artemchep.keyguard.platform.util.hasWebPurchase
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.browser_extension_autofill_windows_text
 import com.artemchep.keyguard.res.browser_extension_title
@@ -13,6 +15,22 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class SettingsCatalogTest {
+    @Test
+    fun `Android offers Premium through the web on direct builds and the store on Play builds`() {
+        val phone = Platform.Mobile.Android(isChromebook = false, isWatch = false, sdk = 35)
+        val direct = FlavorConfig(isFreeAsBeer = true)
+        val play = FlavorConfig(isFreeAsBeer = false)
+        for (config in listOf(direct, play)) {
+            val items = settingsCatalog(config, platform = phone, release = true)
+            assertEquals(listOf("section.premium", "subscription"), items.take(2).map { it.id })
+            assertTrue(items.any { it.id == "app_link" })
+        }
+        assertTrue(phone.hasWebPurchase(direct))
+        assertFalse(phone.hasSubscription(direct))
+        assertFalse(phone.hasWebPurchase(play))
+        assertTrue(phone.hasSubscription(play))
+    }
+
     @Test
     fun `native iOS groups the routes in a fixed order`() {
         val items = settingsCatalog(

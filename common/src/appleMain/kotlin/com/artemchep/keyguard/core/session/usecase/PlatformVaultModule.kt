@@ -85,7 +85,6 @@ class PlatformVaultModule {
                     downloadSourceLoader = get(),
                     downloadAttachmentMetadata = get(),
                     vaultSessionLocker = get(),
-                    onLaunch = {},
                 )
             }
             scoped<ConnectivityService> {
@@ -111,6 +110,7 @@ class PlatformVaultModule {
                     db = get(),
                     queueSyncById = get(),
                     queueSyncAll = get(),
+                    authRequestRepository = get(),
                 )
             }
             scoped<VaultDatabaseManager> {

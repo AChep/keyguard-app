@@ -5,17 +5,21 @@
 // the top frame's answer to a `top_probe`, what it re-checks as the page
 // changes, the password step after a username step, the sign-in after a
 // fill, and a script that an update of the extension orphaned or replaced.
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, assert, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 import { ContentScriptContext } from "wxt/utils/content-script-context";
 import contentScript from "../entrypoints/content/index";
 import { TabWatch, type MessageSenderLike } from "../src/lib/background/frames";
 import { PageController, type AppAccess } from "../src/lib/background/pages";
+import * as detection from "../src/lib/content/detect";
+import { ContentUi } from "../src/lib/content/ui";
 import { orphanSafe } from "../src/lib/content/orphan";
 import { OptionsStore } from "../src/lib/options/store";
-import { documentCommandOf, type ContentCommand } from "../src/lib/page/messages";
+import { documentCommandOf, MAX_MENU_QUERY, type ContentCommand, type ContentMessage } from "../src/lib/page/messages";
 import { ProtocolError } from "../src/lib/protocol/session";
 import { byId, render } from "./support/dom";
+import { siteCases } from "./otp/cases";
+import { SSH_KEY } from "./support/forms";
 
 const PAGE = "https://login.example.com/sign-in";
 const ORIGIN = "https://login.example.com";
@@ -61,7 +65,7 @@ function deliver(command: ContentCommand): Promise<unknown> {
 /** The tokens of the content scripts' messages to the background, in order. */
 let tokens: string[];
 /** The content scripts' messages to the background, in order. */
-let messages: { kind: string }[];
+let messages: ContentMessage[];
 let pages: PageController;
 let sent: { message: ContentCommand; target: { frameId: number; documentId?: string } }[];
 /** The app's prompt for a `fill`, which releases the values once the user approves. */
@@ -84,7 +88,27 @@ beforeEach(() => {
     supports: () => true,
     unlock: async () => null,
     request: (async (type: string) => {
-      if (type === "fill" && fillPrompt !== null) return fillPrompt();
+      if (type === "suggest")
+        return {
+          blocked: false,
+          save_blocked: false,
+          truncated: false,
+          items: [
+            {
+              handle: "h1",
+              name: "Login",
+              account: "Personal",
+              username: "ann",
+              matched: true,
+              has_password: true,
+              has_totp: true,
+              reprompt: false,
+            },
+          ],
+        };
+      if (type === "totp_step") return { code: "012345" };
+      if (type === "suggest_cards") return { items: [{ handle: "card", last4: "4242" }], truncated: false };
+      if ((type === "fill" || type === "fill_card") && fillPrompt !== null) return fillPrompt();
       throw new ProtocolError("not_supported");
     }) as AppAccess["request"],
   };
@@ -111,9 +135,10 @@ beforeEach(() => {
   fakeBrowser.runtime.onMessage.addListener(
     (message: unknown, sender: { id?: string }, sendResponse: (response: unknown) => void) => {
       if (sender.id !== undefined) return false;
-      tokens.push((message as { doc: string }).doc);
-      messages.push(message as { kind: string });
-      if (holdSteps && (message as { kind: string }).kind === "password_step") return true;
+      const request = message as ContentMessage;
+      tokens.push(request.doc);
+      messages.push(request);
+      if (holdSteps && request.kind === "password_step") return true;
       void pages.onContentMessage(message, SENDER).then(sendResponse);
       return true;
     },
@@ -213,12 +238,14 @@ describe("the document token", () => {
       { kind: "fill", target: "page", username: "ann", password: "pw" },
       { kind: "fill_totp", target: "focused", code: "123456" },
       { kind: "fill_password", target: "menu", password: "pw" },
+      { kind: "fill_email_alias", target: "menu", aliasTarget: STALE, url: PAGE, alias: "alias@example.net" },
       { kind: "guard", popup: "menu" },
       { kind: "guard", popup: "menu_details" },
       { kind: "guard", popup: "save_bar" },
       { kind: "focus_popup", popup: "menu_details" },
       { kind: "focus_popup", popup: "menu" },
       { kind: "has_focus" },
+      { kind: "menu_open_focused" },
     ];
     for (const stamp of [
       { doc: STALE, origin },
@@ -267,7 +294,7 @@ describe("the document token", () => {
   });
 
   it("checks every command for one document, and answers those that expect it", () => {
-    for (const kind of ["fill", "fill_totp", "fill_password", "guard", "focus_popup", "has_focus"])
+    for (const kind of ["fill", "fill_totp", "fill_password", "guard", "focus_popup", "has_focus", "menu_open_focused"])
       expect(documentCommandOf(kind), kind).toBe("answer");
     for (const kind of [
       "menu_resize",
@@ -289,6 +316,18 @@ describe("the document token", () => {
 async function ownToken(): Promise<string> {
   await deliver({ kind: "save_bar_show" });
   return tokens.at(-1)!;
+}
+
+/** Focuses [field] and opens its menu with a trusted Down Arrow, as the user does. */
+async function openMenuOn(field: HTMLElement): Promise<void> {
+  field.focus();
+  // The options are read, then the icon shows.
+  await scanned();
+  const arrowDown = new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true });
+  Object.defineProperty(arrowDown, "isTrusted", { value: true });
+  field.dispatchEvent(arrowDown);
+  // The menu reveals.
+  await scanned();
 }
 
 describe("a fill that writes nothing", () => {
@@ -405,14 +444,7 @@ describe("faded fields", () => {
     vi.spyOn(document, "elementFromPoint").mockImplementation(() => byId("username"));
     startDocument(`<div id="wrap">${FORM}</div>`);
     const doc = await ownToken();
-    const field = byId("username");
-    field.focus();
-    // The options are read, then the icon shows.
-    await scanned();
-    const arrowDown = new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true });
-    Object.defineProperty(arrowDown, "isTrusted", { value: true });
-    field.dispatchEvent(arrowDown);
-    await scanned();
+    await openMenuOn(byId("username"));
     expect(messages.map((it) => it.kind)).toContain("menu_open");
 
     byId<HTMLElement>("wrap").style.opacity = "0.5";
@@ -423,6 +455,32 @@ describe("faded fields", () => {
     // Fully opaque again: the menu's field takes it.
     byId<HTMLElement>("wrap").removeAttribute("style");
     expect(await deliver(fill)).toEqual({ ok: true });
+  });
+});
+
+describe("a public key", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("opens the menu of a key field, and fills the key and its title into the menu's form only", async () => {
+    // happy-dom has no layout: each field has a box, and the focused one is on top.
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(10, 10, 200, 32));
+    vi.spyOn(document, "elementFromPoint").mockImplementation(() => document.activeElement);
+    startDocument(`<form>
+      <input id="title" name="ssh_key[title]">
+      <textarea id="key" name="ssh_key[key]" placeholder="Begins with 'ssh-rsa', 'ssh-ed25519'"></textarea>
+    </form>`);
+    const doc = await ownToken();
+    const fill = { kind: "fill_key", role: "ssh-key", key: SSH_KEY, name: "Work laptop", doc, origin: ORIGIN } as const;
+    // No menu yet.
+    expect(await deliver(fill)).toEqual({ ok: false, reason: "field_gone" });
+
+    await openMenuOn(byId("key"));
+    expect(messages).toContainEqual(expect.objectContaining({ kind: "menu_open", role: "ssh-key" }));
+
+    // Not a key of another kind.
+    expect(await deliver({ ...fill, role: "gpg-key" })).toEqual({ ok: false, reason: "field_gone" });
+    expect(await deliver(fill)).toEqual({ ok: true });
+    expect([byId("key").value, byId("title").value]).toEqual([SSH_KEY, "Work laptop"]);
   });
 });
 
@@ -458,15 +516,7 @@ describe("the page's top layer", () => {
   /** Opens the menu of the username field from the keyboard; resolves with the document's token. */
   async function openMenu(): Promise<string> {
     const doc = await ownToken();
-    const field = byId("username");
-    field.focus();
-    // The options are read, then the icon shows.
-    await scanned();
-    const arrowDown = new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true });
-    Object.defineProperty(arrowDown, "isTrusted", { value: true });
-    field.dispatchEvent(arrowDown);
-    // The menu reveals.
-    await scanned();
+    await openMenuOn(byId("username"));
     expect(messages.map((it) => it.kind)).toContain("menu_open");
     return doc;
   }
@@ -535,6 +585,631 @@ describe("the icon", () => {
     byId("username").focus();
     await scanned();
     expect(page.shown()).toBe(true);
+  });
+});
+
+describe("the shortcut's menu", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  /**
+   * happy-dom has no layout: the username field gets a box at the top, and
+   * is what's on top there, unless the returned page's `cover` is.
+   */
+  function fakeLayout() {
+    const page = { cover: null as Element | null };
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      return this.id === "username" ? new DOMRect(10, 10, 200, 32) : new DOMRect(10, 60, 300, 200);
+    });
+    vi.spyOn(document, "elementFromPoint").mockImplementation((_x, y) =>
+      y < 50 ? (page.cover ?? byId("username")) : null,
+    );
+    return page;
+  }
+
+  /** The content script's `menu_open` requests. */
+  const menuRequests = () => messages.filter((it) => it.kind === "menu_open");
+
+  /** The shortcut's command, for the document of [doc]. */
+  const openFocused = (doc: string) => deliver({ kind: "menu_open_focused", doc, origin: ORIGIN });
+
+  function startEmbedded(html: string) {
+    fakeLayout();
+    const parent = { length: 1, 0: window } as unknown as Window;
+    Object.assign(parent, { top: parent });
+    vi.spyOn(window, "top", "get").mockReturnValue(parent);
+    vi.spyOn(window, "parent", "get").mockReturnValue(parent);
+    startDocument(html + '<button id="other">Continue</button>');
+  }
+
+  it.each([FORM, '<form><input autocomplete="cc-number"></form>'])(
+    "reuses the embedded watcher scan and reads settings only for autofill candidates in %s",
+    async (html) => {
+      // Vitest exposes WXT's false flags as the non-empty string "false".
+      vi.stubEnv("FIREFOX", "");
+      vi.stubEnv("SAFARI", "");
+      const get = vi.spyOn(fakeBrowser.storage.local, "get");
+      const collect = vi.spyOn(detection, "collectInputs");
+      const classify = vi.spyOn(detection, "detectFormOf");
+      const prepare = vi.spyOn(ContentUi.prototype, "prepareMenuOrigin").mockImplementation(() => {});
+      try {
+        startEmbedded('<input type="hidden"><input type="search"><input type="radio"><input type="checkbox">');
+        await scanned();
+        expect(classify).not.toHaveBeenCalled();
+        expect(get).not.toHaveBeenCalledWith("options");
+        document.body.insertAdjacentHTML("beforeend", html);
+        await vi.waitFor(() => expect(prepare).toHaveBeenCalled());
+      } finally {
+        vi.unstubAllEnvs();
+      }
+      expect(get.mock.calls.filter(([key]) => key === "options")).toHaveLength(1);
+      expect(collect).not.toHaveBeenCalled();
+    },
+  );
+
+  /** A child whose field starts being watched before the parent answers the open request. */
+  async function openEmbedded(fallback: boolean, html = FORM) {
+    startEmbedded(html);
+    byId("username").focus();
+    await vi.waitFor(() => expect(tokens.length).toBeGreaterThan(0));
+    const doc = tokens[0]!;
+    let watched: unknown;
+    vi.spyOn(pages, "onContentMessage").mockImplementation(async (raw) => {
+      const message = raw as ContentMessage;
+      if (message.kind !== "menu_open" || !message.anchor) return null;
+      const { id, path } = message.anchor;
+      watched = await deliver({ kind: "menu_watch", doc, origin: ORIGIN, id, path });
+      return fallback ? { token: STALE, details: "1".repeat(32) } : { mounted: true };
+    });
+    expect(await openFocused(doc)).toEqual({ ok: true });
+    expect(watched).toMatchObject({ width: 200, height: 32 });
+  }
+
+  it("watches the same-origin ancestors again after falling back to a local menu", async () => {
+    const parentDoc = document.implementation.createHTMLDocument();
+    const frame = parentDoc.createElement("iframe");
+    const listen = vi.spyOn(parentDoc, "addEventListener");
+    vi.stubGlobal("frameElement", frame);
+    try {
+      await openEmbedded(true);
+      expect(listen).toHaveBeenCalledWith("fullscreenchange", expect.any(Function), expect.any(Object));
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  const cardForm = '<form><input id="username" autocomplete="cc-number"></form>';
+
+  it("keeps the hosted card group selected while the top menu has keyboard focus", async () => {
+    await openEmbedded(false, cardForm);
+    expect(menuRequests().at(-1)).toMatchObject({ role: "card", webauthn: false, anchor: { path: [0] } });
+    vi.spyOn(document, "activeElement", "get").mockReturnValue(document.body);
+    vi.spyOn(document, "hasFocus").mockReturnValue(false);
+    await deliver({ kind: "card_probe", probe: STALE });
+    expect(messages.at(-1)).toMatchObject({
+      kind: "card_report",
+      report: { path: [0], groups: [{ focused: true, fields: { number: expect.any(String) } }] },
+    });
+    await new OptionsStore(fakeBrowser.storage.local).setOptions({ cards: false });
+    await vi.waitFor(() => expect(messages.at(-1)).toMatchObject({ kind: "menu_dismiss", restore: false }));
+  });
+
+  it("retires the top-frame icon after a popup fills a hosted card field", async () => {
+    startEmbedded(cardForm);
+    vi.spyOn(pages, "onContentMessage").mockImplementation(async (raw) => (raw as ContentMessage).kind === "menu_icon");
+    byId("username").focus();
+    await vi.waitFor(() => expect(messages.some((it) => it.kind === "menu_icon")).toBe(true));
+    const icon = messages.find((it) => it.kind === "menu_icon")!;
+    await deliver({ kind: "card_probe", probe: STALE });
+    const report = messages.find((it) => it.kind === "card_report")!;
+    const result = await deliver({
+      kind: "fill_card",
+      doc: icon.doc,
+      origin: ORIGIN,
+      group: report.report.groups[0]!,
+      values: { number: "4242424242424242" },
+    });
+    expect(result).toEqual({ ok: true });
+    await vi.waitFor(() =>
+      expect(messages).toContainEqual(expect.objectContaining({ kind: "menu_dismiss", id: icon.id, restore: false })),
+    );
+  });
+
+  it("does not open a disabled card menu with the keyboard shortcut", async () => {
+    fakeLayout();
+    await new OptionsStore(fakeBrowser.storage.local).setOptions({ cards: false });
+    startDocument(cardForm);
+    byId("username").focus();
+    await vi.waitFor(() => expect(tokens.length).toBeGreaterThan(0));
+    expect(await openFocused(tokens[0]!)).toMatchObject({ ok: false });
+    expect(menuRequests()).toEqual([]);
+  });
+
+  it("dismisses the top-frame menu when the source combobox expands", async () => {
+    await openEmbedded(false, FORM.replace('id="username"', 'id="username" role="combobox"'));
+    const send = vi.spyOn(fakeBrowser.runtime, "sendMessage");
+    byId("username").setAttribute("aria-expanded", "true");
+    await vi.waitFor(() =>
+      expect(send).toHaveBeenCalledWith(expect.objectContaining({ kind: "menu_dismiss", restore: false })),
+    );
+  });
+
+  it("dismisses when focus returns to another control in the field document", async () => {
+    await openEmbedded(false);
+    const send = vi.spyOn(fakeBrowser.runtime, "sendMessage");
+    byId<HTMLButtonElement>("other").focus();
+    expect(send).toHaveBeenCalledWith(expect.objectContaining({ kind: "menu_dismiss", restore: false }));
+  });
+
+  it("reports a top-level field taking focus without a pointer event", async () => {
+    fakeLayout();
+    startDocument();
+    byId("username").focus();
+    await vi.waitFor(() => expect(messages.some((it) => it.kind === "menu_field_focus")).toBe(true));
+  });
+
+  it("keeps a usable local menu if a child has no indexed frame path", async () => {
+    fakeLayout();
+    vi.spyOn(window, "top", "get").mockReturnValue({} as Window);
+    startDocument();
+    byId("username").focus();
+    await vi.waitFor(() => expect(tokens.length).toBeGreaterThan(0));
+    expect(await openFocused(tokens[0]!)).toEqual({ ok: true });
+    expect(menuRequests()).toHaveLength(1);
+    expect(menuRequests()[0]).not.toHaveProperty("anchor");
+  });
+
+  it("binds a signup alias to the original empty email and keeps a separate username", async () => {
+    fakeLayout();
+    startDocument(
+      '<form><input id="username" type="email"><input id="account" autocomplete="username" value="alice"><input id="password" type="password" autocomplete="new-password"></form>',
+    );
+    const doc = await ownToken();
+    const email = byId("username");
+    email.focus();
+    await scanned();
+    expect(await openFocused(doc)).toEqual({ ok: true });
+    const aliasTarget = menuRequests()[0]?.aliasTarget;
+    assert.isDefined(aliasTarget);
+    const fill = {
+      kind: "fill_email_alias",
+      alias: "mint@example.net",
+      aliasTarget,
+      target: "menu",
+      doc,
+      origin: ORIGIN,
+      url: PAGE,
+    } as const;
+    expect(await deliver({ ...fill, aliasTarget: STALE })).toMatchObject({ ok: false });
+    email.value = "typed@example.com";
+    expect(await deliver(fill)).toMatchObject({ ok: false });
+    expect(email.value).toBe("typed@example.com");
+    email.value = "";
+    expect(await deliver(fill)).toEqual({ ok: true });
+    expect(email.value).toBe(fill.alias);
+    expect(byId("account").value).toBe("alice");
+    expect(byId("password").value).toBe("");
+  });
+
+  function dispatchTrusted(target: EventTarget, event: Event) {
+    Object.defineProperty(event, "isTrusted", { value: true });
+    target.dispatchEvent(event);
+  }
+
+  it.each(["menu_stop", "menu_reset"] as const)(
+    "cancels only the matching embedded preparation on %s",
+    async (kind) => {
+      await fakeBrowser.storage.local.set({ options: { version: 1, autoShowInlineMenu: true } });
+      vi.spyOn(ContentUi.prototype, "menuOriginReady", "get").mockReturnValue(true);
+      startEmbedded(FORM);
+      const preparation = Promise.withResolvers<boolean>();
+      vi.spyOn(pages, "onContentMessage").mockImplementation(async (raw) => {
+        const message = raw as ContentMessage;
+        if (message.kind === "menu_prepare") return preparation.promise;
+        return message.kind === "menu_icon";
+      });
+      const field = byId("username");
+      field.focus();
+      await vi.waitFor(() => expect(messages.some((it) => it.kind === "menu_icon")).toBe(true));
+      const icon = messages.find((it) => it.kind === "menu_icon")!;
+      dispatchTrusted(field, new FocusEvent("focusin", { bubbles: true }));
+      await vi.waitFor(() => expect(messages.some((it) => it.kind === "menu_prepare")).toBe(true));
+      const attempt = messages.find((it) => it.kind === "menu_prepare")!;
+      const stop = (id: string) =>
+        kind === "menu_stop"
+          ? deliver({ kind, id, doc: icon.doc, origin: ORIGIN, restore: false })
+          : deliver({ kind, id, action: "stop" });
+      await stop(STALE);
+      expect(messages.some((it) => it.kind === "menu_cancel")).toBe(false);
+      await stop(icon.id);
+      expect(document.activeElement).toBe(field);
+      preparation.resolve(true);
+      await scanned();
+      expect(menuRequests()).toEqual([]);
+      expect(messages).toContainEqual(expect.objectContaining({ kind: "menu_cancel", id: attempt.id }));
+    },
+  );
+
+  it("keeps an embedded automatic open when its icon is clicked during mount", async () => {
+    await fakeBrowser.storage.local.set({ options: { version: 1, autoShowInlineMenu: true } });
+    vi.spyOn(ContentUi.prototype, "menuOriginReady", "get").mockReturnValue(true);
+    startEmbedded(FORM);
+    const opening = Promise.withResolvers<unknown>();
+    vi.spyOn(pages, "onContentMessage").mockImplementation(async (raw) => {
+      const message = raw as ContentMessage;
+      if (message.kind === "menu_open") return opening.promise;
+      return message.kind === "menu_icon" || message.kind === "menu_prepare";
+    });
+    const field = byId("username");
+    field.focus();
+    await vi.waitFor(() => expect(messages.some((it) => it.kind === "menu_icon")).toBe(true));
+    dispatchTrusted(field, new FocusEvent("focusin", { bubbles: true }));
+    await vi.waitFor(() => expect(menuRequests()).toMatchObject([{ trigger: "focus" }]));
+    const request = menuRequests()[0]!;
+    if (request.kind !== "menu_open" || !request.anchor) throw new Error("Expected an embedded menu");
+    await deliver({ kind: "menu_activate", id: request.anchor.id, doc: request.doc, origin: ORIGIN });
+    opening.resolve({ mounted: true });
+    await scanned();
+    expect(menuRequests()).toHaveLength(1);
+    expect(messages.map((it) => it.kind)).not.toContain("menu_cancel");
+    expect(messages.map((it) => it.kind)).not.toContain("menu_dismiss");
+  });
+
+  async function startAutomaticMenu(renderer: "local" | "remote" | "fallback", html = FORM, available = true) {
+    await fakeBrowser.storage.local.set({ options: { version: 1, autoShowInlineMenu: true } });
+    if (renderer === "local") {
+      fakeLayout();
+      startDocument(html);
+    } else {
+      vi.spyOn(ContentUi.prototype, "menuOriginReady", "get").mockReturnValue(true);
+      startEmbedded(html);
+    }
+    vi.spyOn(pages, "onContentMessage").mockImplementation(async (raw) => {
+      const message = raw as ContentMessage;
+      if (message.kind === "menu_open") return renderer === "remote" ? { mounted: true } : { token: STALE };
+      return message.kind === "menu_prepare" ? available : message.kind === "menu_icon";
+    });
+    const field = byId("username");
+    const focus = () => dispatchTrusted(field, new FocusEvent("focusin", { bubbles: true }));
+    field.focus();
+    focus();
+    return {
+      field,
+      focus,
+      unlock: () => {
+        available = true;
+      },
+    };
+  }
+
+  it.each(["local", "remote", "fallback"] as const)(
+    "releases the %s menu when the site opens its own list",
+    async (renderer) => {
+      const html = FORM.replace('id="username"', 'id="username" role="combobox"');
+      const { field, focus } = await startAutomaticMenu(renderer, html);
+      await vi.waitFor(() => expect(menuRequests()).toHaveLength(1));
+      field.value = "a";
+      dispatchTrusted(field, new InputEvent("input", { bubbles: true }));
+      await vi.waitFor(() => expect(messages.some((it) => it.kind === "menu_filter")).toBe(true));
+      field.setAttribute("aria-expanded", "true");
+      await scanned();
+      expect(document.activeElement).toBe(field);
+      // Escape now belongs to the site's list. It must not suppress the next focus.
+      dispatchTrusted(field, new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+      field.setAttribute("aria-expanded", "false");
+      field.value = "";
+      focus();
+      await vi.waitFor(() => expect(menuRequests()).toHaveLength(2));
+    },
+  );
+
+  it.each(["unlock", "embedded click"])("retries automatic suggestions on focus after %s", async (reason) => {
+    const embedded = reason === "embedded click";
+    const { field, focus, unlock } = await startAutomaticMenu(embedded ? "remote" : "local", FORM, embedded);
+    await vi.waitFor(() => expect(messages.some((it) => it.kind === "menu_prepare")).toBe(true));
+    if (embedded) {
+      await vi.waitFor(() => expect(menuRequests()).toHaveLength(1));
+      const request = menuRequests()[0]!;
+      if (request.kind !== "menu_open" || !request.anchor) throw new Error("Expected an embedded menu");
+      dispatchTrusted(field, new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+      await deliver({ kind: "menu_stop", id: request.anchor.id, doc: request.doc, origin: ORIGIN, restore: false });
+    } else expect(menuRequests()).toEqual([]);
+    window.dispatchEvent(new FocusEvent("blur"));
+    unlock();
+    if (embedded) dispatchTrusted(field, new PointerEvent("pointerdown", { bubbles: true }));
+    window.dispatchEvent(new FocusEvent("focus"));
+    focus();
+    await vi.waitFor(() => expect(menuRequests()).toHaveLength(embedded ? 2 : 1));
+  });
+
+  it.each(["Escape", "outside press"])(
+    "keeps suggestions dismissed after %s across window focus changes",
+    async (reason) => {
+      const { field, focus } = await startAutomaticMenu("local");
+      const attempts = () => messages.filter((it) => it.kind === "menu_prepare");
+      await vi.waitFor(() => expect(menuRequests()).toHaveLength(1));
+      if (reason === "Escape") dispatchTrusted(field, new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+      else dispatchTrusted(document.body, new PointerEvent("pointerdown", { bubbles: true }));
+      window.dispatchEvent(new FocusEvent("blur"));
+      window.dispatchEvent(new FocusEvent("focus"));
+      focus();
+      await scanned();
+      expect(attempts()).toHaveLength(1);
+      expect(menuRequests()).toHaveLength(1);
+      byId("password").focus();
+      field.focus();
+      focus();
+      await vi.waitFor(() => expect(menuRequests()).toHaveLength(2));
+    },
+  );
+
+  it.each(["outside", "Escape"])(
+    "cancels a pending automatic lookup on %s while keeping field focus",
+    async (reason) => {
+      fakeLayout();
+      await fakeBrowser.storage.local.set({ options: { version: 1, autoShowInlineMenu: true } });
+      startDocument();
+      const lookup = Promise.withResolvers<boolean>();
+      vi.spyOn(pages, "onContentMessage").mockImplementation(async (raw) =>
+        (raw as ContentMessage).kind === "menu_prepare" ? lookup.promise : null,
+      );
+      const field = byId("username");
+      field.focus();
+      dispatchTrusted(field, new FocusEvent("focusin", { bubbles: true }));
+      await vi.waitFor(() => expect(messages.some((it) => it.kind === "menu_prepare")).toBe(true));
+      dispatchTrusted(field, new PointerEvent("pointerdown", { bubbles: true }));
+      expect(messages.some((it) => it.kind === "menu_cancel")).toBe(false);
+      if (reason === "Escape") dispatchTrusted(field, new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+      else dispatchTrusted(document.body, new PointerEvent("pointerdown", { bubbles: true }));
+      lookup.resolve(true);
+      await vi.waitFor(() => expect(messages.some((it) => it.kind === "menu_cancel")).toBe(true));
+      expect(document.activeElement).toBe(field);
+      expect(menuRequests()).toEqual([]);
+    },
+  );
+
+  it("opens without taking focus, waits for composition, and never filters by a password", async () => {
+    fakeLayout();
+    await fakeBrowser.storage.local.set({ options: { version: 1, autoShowInlineMenu: true } });
+    startDocument();
+    const answer = pages.onContentMessage.bind(pages);
+    const classify = vi.spyOn(detection, "detectFormOf");
+    let handoffReads = 0;
+    vi.spyOn(pages, "onContentMessage").mockImplementation(async (raw, sender) => {
+      const message = raw as ContentMessage;
+      if (message.kind === "menu_prepare") {
+        classify.mockClear();
+        return true;
+      }
+      if (message.kind === "menu_open") {
+        handoffReads = classify.mock.calls.length;
+        return { token: STALE, details: "1".repeat(32) };
+      }
+      return answer(raw, sender);
+    });
+    const field = byId("username");
+    field.focus();
+    dispatchTrusted(field, new FocusEvent("focusin", { bubbles: true }));
+    await vi.waitFor(() => expect(menuRequests()).toMatchObject([{ trigger: "focus", role: "username" }]));
+    expect(document.activeElement).toBe(field);
+    expect(handoffReads).toBe(1);
+    const filters = () => messages.filter((it) => it.kind === "menu_filter");
+    field.value = "interim";
+    dispatchTrusted(field, new InputEvent("input", { bubbles: true, isComposing: true }));
+    expect(filters()).toEqual([]);
+    field.value = "安";
+    dispatchTrusted(field, new CompositionEvent("compositionend", { bubbles: true }));
+    dispatchTrusted(field, new InputEvent("input", { bubbles: true }));
+    await vi.waitFor(() => expect(filters()).toMatchObject([{ id: menuRequests()[0]!.id, query: "安" }]));
+    field.type = "password";
+    field.value = "sensitive";
+    dispatchTrusted(field, new InputEvent("input", { bubbles: true }));
+    field.type = "text";
+    dispatchTrusted(field, new InputEvent("input", { bubbles: true }));
+    await scanned();
+    expect(filters()).toHaveLength(1);
+    expect(menuRequests()).toHaveLength(1);
+    expect(JSON.stringify(messages)).not.toContain("sensitive");
+  });
+
+  it("sends a bounded username on explicit open without monitoring typing while closed", async () => {
+    fakeLayout();
+    startDocument();
+    const doc = await ownToken();
+    const field = byId("username");
+    field.focus();
+    const query = "A".repeat(MAX_MENU_QUERY);
+    field.value = query + "extra";
+    const type = () => dispatchTrusted(field, new InputEvent("input", { bubbles: true }));
+    type();
+    expect(await openFocused(doc)).toEqual({ ok: true });
+    expect(menuRequests()).toMatchObject([{ role: "username", trigger: "keyboard", query }]);
+    type();
+    expect(messages.some((message) => message.kind === "menu_filter")).toBe(false);
+    field.value = "";
+    type();
+    await vi.waitFor(() =>
+      expect(messages).toContainEqual(expect.objectContaining({ kind: "menu_filter", query: "" })),
+    );
+  });
+
+  it("omits a previously hidden password from the initial query", async () => {
+    fakeLayout();
+    startDocument('<form><input id="username" type="password" autocomplete="username"></form>');
+    const doc = await ownToken();
+    const field = byId("username");
+    field.value = "private";
+    field.type = "text";
+    field.focus();
+    expect(await openFocused(doc)).toEqual({ ok: true });
+    expect(menuRequests()[0]).not.toHaveProperty("query");
+    expect(JSON.stringify(messages)).not.toContain("private");
+  });
+
+  it("opens the menu of the focused login field, and keeps the one open there", async () => {
+    fakeLayout();
+    startDocument();
+    const doc = await ownToken();
+    byId("username").focus();
+    // The options are read.
+    await scanned();
+    expect(await openFocused(doc)).toEqual({ ok: true });
+    expect(menuRequests()).toMatchObject([{ kind: "menu_open", role: "username" }]);
+    // The menu is the focused field's: the guard of the menu gets past `field_gone`.
+    expect(await deliver({ kind: "guard", popup: "menu", doc, origin: ORIGIN })).not.toEqual({
+      ok: false,
+      reason: "field_gone",
+    });
+
+    expect(await openFocused(doc)).toEqual({ ok: true });
+    expect(menuRequests()).toHaveLength(1);
+  });
+
+  it("reads the options first for a field focused before the script ran", async () => {
+    fakeLayout();
+    render(FORM);
+    byId("username").focus();
+    const invalidated: (() => void)[] = [];
+    contentScript.main({
+      onInvalidated: (callback: () => void) => void invalidated.push(callback),
+    } as unknown as ContentScriptContext);
+    stops.push(() => {
+      for (const callback of invalidated.splice(0)) callback();
+    });
+    const doc = await ownToken();
+    expect(await openFocused(doc)).toEqual({ ok: true });
+    expect(menuRequests()).toHaveLength(1);
+  });
+
+  it("refuses without a focused field, on a covered field, and with the inline menu off", async () => {
+    const page = fakeLayout();
+    startDocument(`${FORM}<input id="search" type="search">`);
+    const doc = await ownToken();
+    expect(await openFocused(doc)).toEqual({ ok: false, reason: "field_gone" });
+
+    byId("username").focus();
+    await scanned();
+    page.cover = byId("search");
+    expect(await openFocused(doc)).toEqual({ ok: false, reason: "field_covered" });
+
+    page.cover = null;
+    await fakeBrowser.storage.local.set({ options: { version: 1, inlineMenu: false } });
+    await scanned();
+    expect(await openFocused(doc)).toEqual({ ok: false, reason: "no_form" });
+    expect(menuRequests()).toEqual([]);
+  });
+
+  it("refuses on a field without a login role", async () => {
+    fakeLayout();
+    startDocument(`${FORM}<input id="search" type="search">`);
+    const doc = await ownToken();
+    byId("search").focus();
+    await scanned();
+    expect(await openFocused(doc)).toMatchObject({ ok: false });
+    expect(menuRequests()).toEqual([]);
+  });
+
+  /** The background answers `menu_open` with [answer]'s result, given its real answer; else as before. */
+  function answerMenuOpen(answer: (real: () => Promise<unknown>) => unknown) {
+    const onContentMessage = pages.onContentMessage.bind(pages);
+    vi.spyOn(pages, "onContentMessage").mockImplementation(async (message, sender) =>
+      (message as { kind?: string }).kind === "menu_open"
+        ? answer(() => onContentMessage(message, sender))
+        : onContentMessage(message, sender),
+    );
+  }
+
+  /** No menu is open in the document of [doc]: its guard finds none. */
+  async function expectNoMenu(doc: string) {
+    expect(await deliver({ kind: "guard", popup: "menu", doc, origin: ORIGIN })).toEqual({
+      ok: false,
+      reason: "field_gone",
+    });
+  }
+
+  it("refuses when the background fails or refuses the menu", async () => {
+    fakeLayout();
+    let answer: unknown = null;
+    answerMenuOpen(() => answer);
+    startDocument();
+    const doc = await ownToken();
+    byId("username").focus();
+    await scanned();
+    for (const it of [null, { error: "vault_locked" }]) {
+      answer = it;
+      expect(await openFocused(doc), JSON.stringify(it)).toMatchObject({ ok: false });
+      await expectNoMenu(doc);
+    }
+    expect(menuRequests()).toHaveLength(2);
+  });
+
+  it("dismisses an opening local menu on an outside press even if the field keeps focus", async () => {
+    fakeLayout();
+    startDocument();
+    const doc = await ownToken();
+    const field = byId("username");
+    field.focus();
+    const reply = Promise.withResolvers<unknown>();
+    answerMenuOpen(() => reply.promise);
+    const opening = openFocused(doc);
+    await vi.waitFor(() => expect(menuRequests()).toHaveLength(1));
+    field.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    expect(messages.some((it) => it.kind === "menu_cancel")).toBe(false);
+    document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    expect(document.activeElement).toBe(field);
+    reply.resolve({ token: STALE });
+    expect(await opening).toMatchObject({ ok: false });
+    await expectNoMenu(doc);
+  });
+
+  it("drops an opening menu when the site expands, but allows a new explicit shortcut", async () => {
+    fakeLayout();
+    startDocument(FORM.replace('id="username"', 'id="username" role="combobox"'));
+    const doc = await ownToken();
+    const field = byId("username");
+    field.focus();
+    answerMenuOpen((real) => {
+      field.setAttribute("aria-expanded", "true");
+      return real();
+    });
+    expect(await openFocused(doc)).toMatchObject({ ok: false });
+    await expectNoMenu(doc);
+    expect(await openFocused(doc)).toEqual({ ok: true });
+  });
+
+  it("opens no menu when focus leaves the field, or the page covers it, while the background answers", async () => {
+    const page = fakeLayout();
+    let release: () => void = () => undefined;
+    answerMenuOpen((real) => new Promise((resolve) => (release = () => resolve(real()))));
+    startDocument();
+    const doc = await ownToken();
+    // Into another field of the page, a cover over the field, and into another frame.
+    const leaves = [
+      () => byId("password").focus(),
+      () => void (page.cover = byId("password")),
+      () => vi.spyOn(document, "hasFocus").mockReturnValue(false),
+    ];
+    for (const [i, leave] of leaves.entries()) {
+      page.cover = null;
+      byId("username").focus();
+      await scanned();
+      const answer = openFocused(doc);
+      await vi.waitFor(() => expect(menuRequests()).toHaveLength(i + 1));
+      leave();
+      release();
+      expect(await answer, `${i}`).toMatchObject({ ok: false });
+      await expectNoMenu(doc);
+    }
+  });
+
+  it("refuses while the document lacks focus, as with focus in another frame", async () => {
+    fakeLayout();
+    startDocument();
+    const doc = await ownToken();
+    byId("username").focus();
+    await scanned();
+    vi.spyOn(document, "hasFocus").mockReturnValue(false);
+    expect(await openFocused(doc)).toEqual({ ok: false, reason: "field_gone" });
+    expect(menuRequests()).toEqual([]);
   });
 });
 
@@ -687,6 +1362,32 @@ describe("a changing page", () => {
   });
 });
 
+describe("payment card filling", () => {
+  afterEach(() => vi.restoreAllMocks());
+  it("fills from the popup through the document token without starting login actions", async () => {
+    const inputs = () => Array.from(document.querySelectorAll("input"));
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      return new DOMRect(10, 10 + 40 * Math.max(inputs().indexOf(this as HTMLInputElement), 0), 200, 32);
+    });
+    vi.spyOn(document, "elementFromPoint").mockImplementation((_x, y) => inputs()[Math.floor((y - 10) / 40)] ?? null);
+    startDocument(
+      '<form id="f"><input autocomplete="cc-number"><input type="password" autocomplete="cc-csc"><button id="go">Pay</button></form>',
+    );
+    const events = recordSignIn();
+    const page = { tabId: 7, origin: ORIGIN };
+    fillPrompt = async () => ({ number: "4242424242424242", code: "012" });
+    expect(await pages.calls.suggest_cards(page)).toEqual({
+      items: [{ handle: "card", last4: "4242" }],
+      truncated: false,
+    });
+    await pages.calls.fill_card({ ...page, handle: "card" });
+    expect(inputs().map((input) => input.value)).toEqual(["4242424242424242", "012"]);
+    expect(sent.map(({ message }) => message.kind)).toEqual(["fill_card"]);
+    expect(events).toEqual([]);
+    expect(messages.some((message) => message.kind === "password_step")).toBe(false);
+  });
+});
+
 describe("the password step", () => {
   const USERNAME_STEP = `<form><input id="username" name="username" autocomplete="username"></form>`;
   const PASSWORD_STEP = `<form><input id="account" name="username" readonly value="ann"><input id="password" type="password"></form>`;
@@ -715,9 +1416,464 @@ describe("the password step", () => {
     document.dispatchEvent(new Event("visibilitychange"));
   }
 
+  describe("automatic authenticator step", () => {
+    const otp = '<form><label>Authenticator code<input id="totp" autocomplete="one-time-code"></label></form>';
+    beforeEach(async () => {
+      vi.spyOn(document, "hasFocus").mockReturnValue(true);
+      await pages.calls.suggest({ tabId: 7 });
+      fillPrompt = async () => ({ username: "ann", password: "secret" });
+    });
+
+    it.each(siteCases)("continues only eligible sign-ins on $id", async (fixture) => {
+      const stop = startDocument();
+      await pages.fillTab(7, PAGE, "h1");
+      stop();
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
+      try {
+        startDocument(fixture.html);
+        const fields = Array.from(document.querySelectorAll("input"));
+        const before = fields.map((field) => field.value);
+        await vi.advanceTimersByTimeAsync(600);
+        const fill = fixture.expect === "fill";
+        expect(messages.filter((m) => m.kind === "totp_step")).toHaveLength(fill ? 1 : 0);
+        expect(fields.map((field) => field.value)).toEqual(
+          fields.map((field, i) => (fill && field.hasAttribute("data-code") ? "012345" : before[i])),
+        );
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("continues across username, password and code documents, without submitting", async () => {
+      const stop = await signIn();
+      await until(() => byId("password").value !== "");
+      expect(byId("password").value).toBe("secret");
+      stop();
+      startDocument(otp.replace("</form>", '<button id="go">Verify</button></form>'));
+      const click = vi.fn();
+      byId("go").addEventListener("click", click);
+      await until(() => byId("totp").value !== "");
+      expect(byId("totp").value).toBe("012345");
+      expect(click).not.toHaveBeenCalled();
+      expect(messages.filter((message) => message.kind === "totp_step")).toHaveLength(1);
+    });
+
+    it("catches a synchronous replacement and fills only one logical group", async () => {
+      startDocument();
+      byId("password").addEventListener("input", () => {
+        render("<fieldset><legend>Authenticator app</legend>" + '<input maxlength="1">'.repeat(6) + "</fieldset>");
+      });
+      await pages.fillTab(7, PAGE, "h1");
+      const digits = () => Array.from(document.querySelectorAll("input"), (field) => field.value).join("");
+      await until(() => digits() === "012345");
+      expect(digits()).toBe("012345");
+      render(otp);
+      await scanned();
+      expect(byId("totp").value).toBe("");
+    });
+
+    it.each([0, 265])("counts the time a field added %i ms into a scan already waited", async (offset) => {
+      const stop = startDocument();
+      await pages.fillTab(7, PAGE, "h1");
+      stop();
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
+      try {
+        startDocument("<main></main>");
+        document.body.append(document.createElement("div"));
+        await vi.advanceTimersByTimeAsync(offset);
+        render(otp);
+        // The page scan runs at 300 ms. Even the last field gets 100 ms to settle.
+        const due = Math.max(300 - offset, 100);
+        await vi.advanceTimersByTimeAsync(due - 5);
+        expect(messages.some((m) => m.kind === "totp_step")).toBe(false);
+        await vi.advanceTimersByTimeAsync(10);
+        expect(messages.filter((m) => m.kind === "totp_step")).toHaveLength(1);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("recognizes a delayed challenge after the password step disappears", async () => {
+      startDocument();
+      await pages.fillTab(7, PAGE, "h1");
+      await scanned();
+      render(otp);
+      await until(() => byId("totp").value !== "");
+      expect(byId("totp").value).toBe("012345");
+    });
+
+    it.each([
+      '<input autocomplete="one-time-code">',
+      otp.replace("Authenticator code", "SMS code"),
+      otp.replace("Authenticator code", "Email code"),
+      otp.replace("Authenticator code", "Recovery code"),
+      otp.replace("Authenticator code", "Set up authenticator"),
+      otp.replace("</form>", "<h2>Set up authenticator</h2></form>"),
+      otp.replace("<form>", "<form><h2>Set up your authenticator</h2>"),
+      otp.replace("Authenticator code", "Резервний код"),
+      otp.replace("Authenticator code", "Card verification"),
+      otp.replace("<input", '<input value="1"'),
+      otp + otp,
+      "<header><h2>Set up authenticator</h2></header>" + otp,
+      otp.replace("<form>", "<form><h1>Sign in</h1><h2>Set up authenticator</h2>"),
+      '<h1>Acme</h1><main><h2>Set up authenticator</h2><input id="totp" autocomplete="one-time-code"></main>',
+      "<h2>Set up authenticator</h2>" + otp,
+      "<h2>Set up authenticator</h2><p>Enter your first code.</p>" + otp,
+      "<main><h2>Set up authenticator</h2><p>Enter your first code.</p>" + otp + "</main>",
+      otp.replace("<form>", '<form><input name="login" readonly value="bob">'),
+      otp.replace("<form>", '<form><input autocomplete="section-login username" value="bob">'),
+      otp.replace("<form>", '<form><input autocomplete="username" value="bob">'),
+    ])("leaves manual challenges alone for %s", async (markup) => {
+      const stop = startDocument();
+      await pages.fillTab(7, PAGE, "h1");
+      stop();
+      startDocument(markup);
+      await scanned();
+      const code = document.querySelector<HTMLInputElement>('[autocomplete="one-time-code"]');
+      expect(code?.value).toBe(code?.getAttribute("value") ?? "");
+    });
+
+    it.each([
+      otp + "<section><h2>Use a recovery code</h2></section>",
+      "<div hidden><h2>SMS verification</h2></div>" + otp,
+      '<h2 style="visibility:hidden">SMS verification</h2>' + otp,
+      '<form><h2 style="visibility:hidden">SMS verification</h2><input id="totp"></form>',
+    ])("ignores unrelated or hidden headings in %s", async (markup) => {
+      const stop = startDocument();
+      await pages.fillTab(7, PAGE, "h1");
+      stop();
+      startDocument("<main>" + markup + "</main>");
+      // Model the missing layout box inside a hidden panel in happy-dom.
+      const hidden = document.querySelector("[hidden] h2");
+      if (hidden) vi.spyOn(hidden, "getClientRects").mockReturnValue(Object.assign([], { item: () => null }));
+      await until(() => byId("totp").value !== "");
+      expect(byId("totp").value).toBe("012345");
+    });
+
+    const titled = "<h2>Enter the code from your authenticator app</h2>";
+    const generic = '<form><label>Verification code<input id="code" autocomplete="one-time-code"></label></form>';
+
+    it.each([
+      titled + generic,
+      generic.replace("<form>", "<form>" + titled),
+      '<div role="heading">認証アプリ</div>' + generic,
+      titled + "<form>" + '<input maxlength="1">'.repeat(6) + "</form>",
+    ])("uses the form title to identify a challenge in %s", async (markup) => {
+      const stop = startDocument();
+      await pages.fillTab(7, PAGE, "h1");
+      stop();
+      startDocument(markup);
+      const digits = () => Array.from(document.querySelectorAll("input"), (field) => field.value).join("");
+      await until(() => digits() === "012345");
+      expect(digits()).toBe("012345");
+      expect(messages.filter((m) => m.kind === "totp_step")).toHaveLength(1);
+    });
+
+    it.each([
+      "<h2>Verification code</h2>" + generic,
+      "<h2>Set up your authenticator app</h2>" + generic,
+      "<h2>Link your authenticator app</h2>" + generic,
+      "<h2>Lost access to your authenticator app?</h2>" + generic,
+      titled + '<form id="other"></form><input form="other" id="code" autocomplete="one-time-code">',
+      titled + generic.replace("<form>", "<form><p>Scan the QR code first</p>"),
+      titled + generic.replace("<form>", "<form><p>We sent an SMS</p>"),
+      titled + generic.replace("Verification code", "Recovery code"),
+      titled + generic.replace("Verification code", "Email code"),
+      titled + generic.replace("Verification code", "Payment code"),
+      titled + generic.replace("<form>", '<form><input name="login" value="a"><input name="username" value="b">'),
+      titled + generic.replace('autocomplete="one-time-code"', 'inputmode="numeric"'),
+      titled + "<div>Another section</div>" + generic,
+      titled.replace("<h2>", '<h2 style="opacity:0">') + generic,
+      titled.replace("<h2>", '<h2 style="visibility:hidden">') + generic,
+      generic + titled,
+    ])("does not request a code from an ambiguous title or field in %s", async (markup) => {
+      const stop = startDocument();
+      await pages.fillTab(7, PAGE, "h1");
+      stop();
+      startDocument(markup);
+      await scanned();
+      expect(messages.some((m) => m.kind === "totp_step")).toBe(false);
+      expect(byId("code").value).toBe("");
+    });
+
+    it("rechecks the authenticator title after focus", async () => {
+      const stop = startDocument();
+      await pages.fillTab(7, PAGE, "h1");
+      stop();
+      startDocument(titled + generic);
+      byId("code").addEventListener("focus", () => {
+        document.querySelector("h2")!.textContent = "Enter the code from your email";
+      });
+      await scanned();
+      expect(messages.some((m) => m.kind === "totp_step")).toBe(true);
+      expect(byId("code").value).toBe("");
+    });
+
+    it("accepts a localized authenticator label without a TOTP identifier", async () => {
+      startDocument();
+      await pages.fillTab(7, PAGE, "h1");
+      render(otp.replace("Authenticator code", "認証アプリ").replace("totp", "code"));
+      await until(() => byId("code").value !== "");
+      expect(byId("code").value).toBe("012345");
+    });
+
+    it("continues when a challenge becomes enabled after page load", async () => {
+      const stop = startDocument();
+      await pages.fillTab(7, PAGE, "h1");
+      stop();
+      startDocument(otp.replace("<input", "<input disabled"));
+      await scanned();
+      byId("totp").disabled = false;
+      await until(() => byId("totp").value !== "");
+      expect(byId("totp").value).toBe("012345");
+    });
+
+    it("ignores a remember-account checkbox when checking the username", async () => {
+      startDocument();
+      await pages.fillTab(7, PAGE, "h1");
+      render(otp.replace("</form>", '<label>Remember this account<input type="checkbox" value="on"></label></form>'));
+      await until(() => byId("totp").value !== "");
+      expect(byId("totp").value).toBe("012345");
+    });
+
+    it.each(["account", "heading", "group", "form"])(
+      "rechecks a changed %s on focus before writing",
+      async (change) => {
+        startDocument();
+        await pages.fillTab(7, PAGE, "h1");
+        render(otp);
+        byId("totp").addEventListener("focus", () => {
+          if (change === "form") {
+            document.body.insertAdjacentHTML("beforeend", otp.replace('id="totp"', 'id="other"'));
+            return;
+          }
+          const content =
+            change === "account"
+              ? '<input autocomplete="username" value="bob">'
+              : change === "heading"
+                ? "<h2>Set up authenticator</h2>"
+                : '<input autocomplete="one-time-code">';
+          byId("totp").form!.insertAdjacentHTML("afterbegin", content);
+        });
+        await until(() => messages.some((m) => m.kind === "totp_step"));
+        await scanned();
+        expect(byId("totp").value).toBe("");
+      },
+    );
+
+    it("honors Escape before a dynamically added field is scanned", async () => {
+      const stop = startDocument();
+      await pages.fillTab(7, PAGE, "h1");
+      stop();
+      startDocument("<main></main>");
+      render(otp);
+      const key = new KeyboardEvent("keydown", { key: "Escape", bubbles: true });
+      Object.defineProperty(key, "isTrusted", { value: true });
+      byId("totp").dispatchEvent(key);
+      await until(() => messages.some((m) => m.kind === "totp_cancel" || m.kind === "totp_step"));
+      expect(messages.some((m) => m.kind === "totp_cancel")).toBe(true);
+      expect(byId("totp").value).toBe("");
+    });
+
+    it("resumes when a challenge slides into view without focus", async () => {
+      const stop = startDocument();
+      await pages.fillTab(7, PAGE, "h1");
+      stop();
+      startDocument("<main></main>");
+      render(otp);
+      const field = byId("totp");
+      field.style.transform = "translateX(200vw)";
+      vi.spyOn(field, "getBoundingClientRect").mockImplementation(
+        () => new DOMRect(field.style.transform ? 10000 : 10, 10, 200, 32),
+      );
+      await scanned();
+      await scanned();
+      expect(field.value).toBe("");
+      field.removeAttribute("style");
+      await until(() => field.value !== "");
+      expect(field.value).toBe("012345");
+    });
+
+    it("honors dismissal while the new document looks up the pending sign-in", async () => {
+      const stop = startDocument();
+      await pages.fillTab(7, PAGE, "h1");
+      stop();
+      const original = pages.onContentMessage.bind(pages);
+      let release!: () => void;
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      vi.spyOn(pages, "onContentMessage").mockImplementation(async (message, sender) => {
+        const result = await original(message, sender);
+        if ((message as ContentMessage).kind === "totp_pending") await gate;
+        return result;
+      });
+      startDocument(otp);
+      await until(() => messages.filter((m) => m.kind === "totp_pending").length >= 2);
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+      release();
+      await scanned();
+      expect(byId("totp").value).toBe("");
+      expect(messages.some((m) => m.kind === "totp_cancel")).toBe(true);
+    });
+
+    it("rechecks the challenge after the field takes focus", async () => {
+      startDocument();
+      await pages.fillTab(7, PAGE, "h1");
+      render(otp);
+      byId("totp").addEventListener("focus", () => byId("totp").setAttribute("aria-label", "SMS code"));
+      await until(() => messages.some((m) => m.kind === "totp_step"));
+      await scanned();
+      expect(byId("totp").value).toBe("");
+    });
+
+    it("ignores synthetic input events from an empty widget", async () => {
+      startDocument();
+      await pages.fillTab(7, PAGE, "h1");
+      render(otp);
+      byId("totp").dispatchEvent(new Event("input", { bubbles: true }));
+      await until(() => byId("totp").value !== "");
+      expect(byId("totp").value).toBe("012345");
+    });
+
+    it("cancels a background page even if it becomes visible before the first input", async () => {
+      const stop = startDocument();
+      await pages.fillTab(7, PAGE, "h1");
+      stop();
+      setVisible(false);
+      startDocument("<main></main>");
+      setVisible(true);
+      render(otp);
+      await until(() => messages.some((m) => m.kind === "totp_cancel" || m.kind === "totp_step"));
+      expect(messages.some((m) => m.kind === "totp_cancel")).toBe(true);
+      expect(byId("totp").value).toBe("");
+    });
+
+    it("rejects a challenge that first loads in a background tab", async () => {
+      const stop = startDocument();
+      await pages.fillTab(7, PAGE, "h1");
+      stop();
+      setVisible(false);
+      startDocument(otp);
+      await scanned();
+      setVisible(true);
+      window.dispatchEvent(new Event("focus"));
+      await scanned();
+      expect(byId("totp").value).toBe("");
+      expect(messages.some((m) => m.kind === "totp_cancel")).toBe(true);
+    });
+
+    it.each(["checkbox", "radio"])("keeps waiting after a %s toggle", async (type) => {
+      startDocument(FORM + '<input id="remember" type="' + type + '">');
+      await pages.fillTab(7, PAGE, "h1");
+      const toggle = new Event("input", { bubbles: true });
+      Object.defineProperty(toggle, "isTrusted", { value: true });
+      byId("remember").dispatchEvent(toggle);
+      render(otp);
+      await until(() => byId("totp").value !== "");
+      expect(byId("totp").value).toBe("012345");
+    });
+
+    it("skips the lookup on pages without fillable inputs", async () => {
+      startDocument('<input type="hidden"><input type="search"><input type="checkbox">');
+      await scanned();
+      expect(messages.some((m) => m.kind === "totp_pending")).toBe(false);
+    });
+
+    it.each(["revealed", "shadow"])("detects removal of a %s password", async (variant) => {
+      const stop = startDocument();
+      await pages.fillTab(7, PAGE, "h1");
+      stop();
+      startDocument('<div id="stage"></div>' + otp);
+      const stage = byId<HTMLElement>("stage");
+      const root = variant === "shadow" ? stage.attachShadow({ mode: "open" }) : stage;
+      root.innerHTML = FORM;
+      await scanned();
+      if (variant === "revealed") {
+        byId("password").type = "text";
+        await scanned();
+      }
+      expect(byId("totp").value).toBe("");
+      root.querySelector("form")!.remove();
+      await until(() => byId("totp").value !== "");
+      expect(byId("totp").value).toBe("012345");
+    });
+
+    it("disarms the tab when it goes into the background", async () => {
+      startDocument();
+      await pages.fillTab(7, PAGE, "h1");
+      setVisible(false);
+      setVisible(true);
+      render(otp);
+      await scanned();
+      expect(messages.some((m) => m.kind === "totp_cancel")).toBe(true);
+      expect(await pages.onContentMessage({ kind: "totp_pending", doc: tokens[0] }, SENDER)).toBeNull();
+    });
+
+    it("cancels even if the user clears what they typed", async () => {
+      startDocument();
+      await pages.fillTab(7, PAGE, "h1");
+      render(otp);
+      const input = byId("totp");
+      input.value = "4";
+      const typed = new Event("input", { bubbles: true });
+      Object.defineProperty(typed, "isTrusted", { value: true });
+      input.dispatchEvent(typed);
+      input.value = "";
+      await scanned();
+      expect(messages.some((m) => m.kind === "totp_step")).toBe(false);
+    });
+
+    it.each(["paste", "Escape"])("stops waiting after %s", async (action) => {
+      startDocument();
+      await pages.fillTab(7, PAGE, "h1");
+      render(otp);
+      byId("totp").dispatchEvent(
+        action === "paste"
+          ? new Event("paste", { bubbles: true })
+          : new KeyboardEvent("keydown", { key: action, bubbles: true }),
+      );
+      await scanned();
+      expect(messages.some((message) => message.kind === "totp_step")).toBe(false);
+    });
+
+    it.each(["visibility", "opacity", "remove"])(
+      "resumes a pending step after a %s change without focus",
+      async (change) => {
+        startDocument(
+          change === "remove"
+            ? FORM
+            : FORM +
+                '<div id="stage" style="' +
+                (change === "visibility" ? "visibility:hidden" : "opacity:0") +
+                '">' +
+                otp +
+                "</div>",
+        );
+        await pages.fillTab(7, PAGE, "h1");
+        if (change === "remove") document.body.insertAdjacentHTML("beforeend", otp);
+        else byId("password").form!.remove();
+        await scanned();
+        expect(byId("totp").value).toBe("");
+        if (change === "remove") await scanned();
+        if (change === "remove") byId("password").form!.remove();
+        else byId("stage").removeAttribute("style");
+        await until(() => byId("totp").value !== "");
+        expect(byId("totp").value).toBe("012345");
+      },
+    );
+
+    it("does not arm on an existing challenge", async () => {
+      startDocument(FORM + otp);
+      await pages.fillTab(7, PAGE, "h1");
+      render(otp);
+      await scanned();
+      expect(messages.some((message) => message.kind === "totp_step")).toBe(false);
+    });
+  });
+
   /** The content scripts' `password_step` reports, in order. */
-  const reports = () =>
-    messages.filter((it) => it.kind === "password_step") as unknown as { step: string; account?: string }[];
+  const reports = () => messages.filter((it) => it.kind === "password_step");
 
   /** A fill of target `step` with the token of [report], for the document that sent it last. */
   const stepFill = (report: { step: string }, password = "pw") =>
@@ -1026,6 +2182,20 @@ describe("the password step", () => {
       );
       stop();
     }
+  });
+
+  it("fills the form of the last login field when focus moved into a comment box", async () => {
+    const stop = startDocument(
+      `<form><input id="username" name="username"><input id="password" type="password"></form><textarea id="comment"></textarea>`,
+    );
+    byId("username").focus();
+    await scanned();
+    byId("comment").focus();
+    await deliver({ kind: "save_bar_show" });
+    const fill = { kind: "fill", target: "focused", username: "ann", password: "pw", origin: ORIGIN } as const;
+    expect(await deliver({ ...fill, doc: tokens.at(-1)! })).toEqual({ ok: true });
+    expect([byId("username").value, byId("password").value]).toEqual(["ann", "pw"]);
+    stop();
   });
 
   it("asks nothing with the option off, or on a form with a username to type", async () => {

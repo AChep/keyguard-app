@@ -16,6 +16,7 @@ import com.artemchep.keyguard.android.CredentialProviderPlatformConfig
 import com.artemchep.keyguard.android.LegacyAndroidCapabilitiesModule
 import com.artemchep.keyguard.android.PasskeysModule
 import com.artemchep.keyguard.android.PhoneCredentialProviderPlatformConfig
+import com.artemchep.keyguard.android.autofill.AutofillIndex
 import com.artemchep.keyguard.android.autofillkeyboard.AutofillKeyboardModule
 import com.artemchep.keyguard.android.downloader.worker.AttachmentDownloadAllWorker
 import com.artemchep.keyguard.android.installVaultKeepAlive
@@ -183,6 +184,7 @@ class Main : BaseApp() {
         installVaultLock()
 
         val processLifecycleOwner = ProcessLifecycleOwner.get()
+        koin.get<AutofillIndex>().launch(processLifecycleOwner.lifecycleScope)
         processLifecycleOwner.lifecycleScope.launch(Dispatchers.Default) {
             companionAuthBridge.sweepExpiredArtifacts()
         }

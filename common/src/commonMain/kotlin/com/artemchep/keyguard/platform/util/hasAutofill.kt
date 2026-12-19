@@ -15,6 +15,9 @@ fun Platform.hasAutofill(): Boolean = when (this) {
     else -> false
 }
 
+internal fun Platform.defaultAutofillLockedSuggestions(): Boolean =
+    this is Platform.Mobile.Android && hasAutofill()
+
 fun Platform.hasWatch(): Boolean =
     this is Platform.Mobile.Android &&
             this.isWatch

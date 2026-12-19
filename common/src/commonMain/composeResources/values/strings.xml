@@ -2668,6 +2668,8 @@
     <string name="pref_item_autofill_auto_copy_otp_title">Auto-copy one-time passwords</string>
     <string name="pref_item_autofill_auto_copy_otp_text">When filling in login information, automatically copy one-time passwords</string>
     <string name="pref_item_autofill_default_match_detection_title">Default match detection</string>
+    <string name="pref_item_autofill_locked_suggestions_title">Suggest logins while locked</string>
+    <string name="pref_item_autofill_locked_suggestions_text">Stores login names, masked usernames, favorite status and app or website matching data outside the vault on this device. Unlock to fill.</string>
     <string name="pref_item_autofill_inline_suggestions_title">Inline suggestions</string>
     <string name="pref_item_autofill_inline_suggestions_text">Embeds autofill suggestions directly into compatible keyboards</string>
     <!-- Keyguard keyboard, Android: the name of Keyguard's fill keyboard, a panel without letters that fills logins into the focused field. Titles its settings switch -->

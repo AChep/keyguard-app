@@ -1,0 +1,27 @@
+CREATE TABLE autofillItem (
+  id INTEGER NOT NULL PRIMARY KEY,
+  accountId TEXT NOT NULL,
+  cipherId TEXT NOT NULL,
+  name TEXT NOT NULL,
+  usernameHint TEXT,
+  hasUsername INTEGER NOT NULL,
+  hasPassword INTEGER NOT NULL,
+  hasOtp INTEGER NOT NULL,
+  favorite INTEGER NOT NULL,
+  UNIQUE (accountId, cipherId)
+);
+
+CREATE TABLE autofillTarget (
+  itemId INTEGER NOT NULL REFERENCES autofillItem(id) ON DELETE CASCADE,
+  targetHash BLOB NOT NULL CHECK (length(targetHash) = 32),
+  signatures TEXT NOT NULL,
+  PRIMARY KEY (targetHash, itemId, signatures)
+);
+
+CREATE INDEX autofillTarget_itemId ON autofillTarget(itemId);
+
+CREATE TABLE autofillIndexState (
+  id INTEGER NOT NULL PRIMARY KEY CHECK (id = 1),
+  generation INTEGER NOT NULL,
+  stamp TEXT
+);

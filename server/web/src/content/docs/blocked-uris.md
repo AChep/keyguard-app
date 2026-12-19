@@ -59,7 +59,7 @@ These tables apply to autofill on Android. For an **Autofill and saving** rule:
 | Rule | Vault locked | Vault unlocked |
 | --- | --- | --- |
 | Exposed | Keyguard offers nothing | Keyguard offers nothing |
-| Not exposed | Keyguard offers to unlock the vault | Keyguard suggests no logins |
+| Not exposed | Keyguard offers to unlock the vault or shows matching logins if **Suggest logins while locked** is on. The rule stops filling after unlock. | Keyguard suggests no logins |
 
 A **Saving only** rule changes only the offer to save a login:
 

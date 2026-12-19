@@ -1,0 +1,17 @@
+-- A single generation of the source data. A null stamp means that the
+-- source changed and the previous snapshot must not be shown while locked.
+CREATE TABLE autofillIndexState (
+  id INTEGER NOT NULL PRIMARY KEY CHECK (id = 1),
+  generation INTEGER NOT NULL,
+  stamp TEXT
+);
+
+get:
+SELECT generation, stamp FROM autofillIndexState WHERE id = 1;
+
+invalidate:
+INSERT OR REPLACE INTO autofillIndexState(id, generation, stamp)
+VALUES (1, COALESCE((SELECT generation FROM autofillIndexState WHERE id = 1), 0) + 1, NULL);
+
+publish:
+UPDATE autofillIndexState SET stamp = :stamp WHERE id = 1 AND generation = :generation;

@@ -60,8 +60,9 @@ sealed interface AutofillVault {
          */
         suspend fun suggestions(
             target: AutofillTarget,
+            candidates: List<DSecret> = ciphers,
         ): List<DSecret> = getSuggestions(
-            ciphers,
+            candidates,
             Getter { it },
             target,
             equivalentDomainsBuilderFactory,
@@ -118,7 +119,7 @@ private class AutofillVaultOpenServices(
     val urlBlocks: VaultUrlBlocks,
 )
 
-private fun autofillVaultOpenFlow(
+internal fun autofillVaultOpenFlow(
     session: MasterSession.Key,
 ): Flow<AutofillVault.Open> {
     val services = session.session.resolve {

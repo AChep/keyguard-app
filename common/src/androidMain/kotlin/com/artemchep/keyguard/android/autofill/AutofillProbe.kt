@@ -67,7 +67,7 @@ internal class AutofillProbe(
             vaultAt = SystemClock.elapsedRealtime()
         }
 
-    /** The number of matching items, when the vault is open. */
+    /** The number of matching items or indexed logins. */
     var suggestions: Int? = null
 
     /** `datasets`, `unlock` or `select`. */

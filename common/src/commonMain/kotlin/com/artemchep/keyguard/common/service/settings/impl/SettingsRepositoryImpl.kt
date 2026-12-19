@@ -51,6 +51,7 @@ import com.artemchep.keyguard.common.service.settings.entity.toDomain
 import com.artemchep.keyguard.common.service.shortcut.GlobalShortcutsConfigState
 import com.artemchep.keyguard.common.service.text.Base64Service
 import com.artemchep.keyguard.platform.CurrentPlatform
+import com.artemchep.keyguard.platform.util.defaultAutofillLockedSuggestions
 import com.artemchep.keyguard.platform.util.hasWatch
 import com.artemchep.keyguard.platform.util.isRelease
 import kotlin.time.Duration
@@ -74,6 +75,7 @@ class SettingsRepositoryImpl(
 ) : SettingsReadWriteRepository {
     companion object {
         private const val KEY_AUTOFILL_DEFAULT_MATCH_DETECTION = "autofill.default_match_detection"
+        private const val KEY_AUTOFILL_LOCKED_SUGGESTIONS = "autofill.locked_suggestions"
         private const val KEY_AUTOFILL_INLINE_SUGGESTIONS = "autofill.inline_suggestions"
         private const val KEY_AUTOFILL_KEYBOARD_MOVE_TO_NEXT_FIELD = "autofill.keyboard_move_to_next_field"
         private const val KEY_AUTOFILL_KEYBOARD_SWITCH_BACK = "autofill.keyboard_switch_back"
@@ -182,6 +184,9 @@ class SettingsRepositoryImpl(
 
     private val autofillDefaultMatchDetectionPref =
         store.getString(KEY_AUTOFILL_DEFAULT_MATCH_DETECTION, "")
+
+    private val autofillLockedSuggestionsPref =
+        store.getBoolean(KEY_AUTOFILL_LOCKED_SUGGESTIONS, CurrentPlatform.defaultAutofillLockedSuggestions())
 
     private val autofillInlineSuggestionsPref =
         store.getBoolean(KEY_AUTOFILL_INLINE_SUGGESTIONS, true)
@@ -646,6 +651,8 @@ class SettingsRepositoryImpl(
         )
 
     private val internalPrefKeys = setOf(
+        // A settings restore must preserve this device's choice about locked login labels.
+        KEY_AUTOFILL_LOCKED_SUGGESTIONS,
         // Hardware access is an opt-in for this device only.
         KEY_AUTO_UNLOCK_METHOD,
         KEY_AUTO_UNLOCK_BIOMETRIC_FALLBACK,
@@ -667,6 +674,7 @@ class SettingsRepositoryImpl(
     private val allPrefs by lazy {
         listOf(
             autofillDefaultMatchDetectionPref,
+            autofillLockedSuggestionsPref,
             autofillInlineSuggestionsPref,
             autofillKeyboardMoveToNextFieldPref,
             autofillKeyboardSwitchBackPref,
@@ -794,6 +802,11 @@ class SettingsRepositoryImpl(
         .setAndCommit(matchDetection)
 
     override fun getAutofillDefaultMatchDetection() = autofillDefaultMatchDetectionPref
+
+    override fun setAutofillLockedSuggestions(enabled: Boolean) =
+        autofillLockedSuggestionsPref.setAndCommit(enabled)
+
+    override fun getAutofillLockedSuggestions() = autofillLockedSuggestionsPref
 
     override fun setAutofillInlineSuggestions(inlineSuggestions: Boolean) =
         autofillInlineSuggestionsPref

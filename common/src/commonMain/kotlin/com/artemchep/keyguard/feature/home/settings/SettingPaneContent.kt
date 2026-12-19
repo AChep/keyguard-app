@@ -38,6 +38,7 @@ import com.artemchep.keyguard.feature.home.settings.component.settingAutofillBlo
 import com.artemchep.keyguard.feature.home.settings.component.settingAutofillCopyTotpProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingAutofillDefaultMatchDetectionProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingAutofillInlineSuggestionsProvider
+import com.artemchep.keyguard.feature.home.settings.component.settingAutofillLockedSuggestionsProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingAutofillKeyboardMoveToNextFieldProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingAutofillKeyboardProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingAutofillKeyboardSwitchBackProvider
@@ -217,6 +218,7 @@ object Setting {
     const val AUTOFILL = "autofill"
     const val AUTOFILL_DEFAULT_MATCH_DETECTION = "autofill_default_match_detection"
     const val AUTOFILL_INLINE_SUGGESTIONS = "autofill_inline_suggestions"
+    const val AUTOFILL_LOCKED_SUGGESTIONS = "autofill_locked_suggestions"
     const val AUTOFILL_MANUAL_SELECTION = "autofill_manual_selection"
     const val AUTOFILL_RESPECT_AUTOFILL_OFF = "autofill_respect_autofill_off"
     const val AUTOFILL_SAVE_REQUEST = "autofill_save_request"
@@ -403,6 +405,7 @@ val hub = mapOf<String, (Scope) -> SettingComponent>(
     Setting.AUTOFILL to ::settingAutofillProvider,
     Setting.AUTOFILL_DEFAULT_MATCH_DETECTION to ::settingAutofillDefaultMatchDetectionProvider,
     Setting.AUTOFILL_INLINE_SUGGESTIONS to ::settingAutofillInlineSuggestionsProvider,
+    Setting.AUTOFILL_LOCKED_SUGGESTIONS to ::settingAutofillLockedSuggestionsProvider,
     Setting.AUTOFILL_MANUAL_SELECTION to ::settingAutofillManualSelectionProvider,
     Setting.AUTOFILL_RESPECT_AUTOFILL_OFF to ::settingAutofillRespectAutofillOffProvider,
     Setting.AUTOFILL_SAVE_REQUEST to ::settingAutofillSaveRequestProvider,

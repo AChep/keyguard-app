@@ -46,6 +46,8 @@ interface SettingsReadWriteRepository : SettingsReadRepository {
         matchDetection: String,
     ): IO<Unit>
 
+    fun setAutofillLockedSuggestions(enabled: Boolean): IO<Unit>
+
     fun setAutofillInlineSuggestions(
         inlineSuggestions: Boolean,
     ): IO<Unit>

@@ -51,18 +51,19 @@ The database holds, among other data:
 
 ### Data readable while locked
 
-Keyguard keeps a few things outside the encrypted database, so it can use them
-while the vault is locked. None of them are secret:
+Keyguard stores these details outside the vault.
 
-- The public halves of your SSH and GPG keys, with fingerprints and optional
-  names. The [SSH agent](/docs/ssh-agent/) and [GPG agent](/docs/gpg-agent/)
-  read them to find a key while the vault is locked. Using a key still needs an
-  unlocked vault and your approval.
-- Your SSH certificates, with their key IDs and principals, so the SSH agent can
-  offer them while the vault is locked.
-- Your accounts' names, so Android can list your accounts for
-  [Credential Exchange](/docs/credential-exchange/).
-- The [Blocked URIs](/docs/blocked-uris/) set to work while the vault is locked.
+- SSH and GPG public keys, fingerprints, optional names, and SSH certificates
+  with key IDs and principals. The [SSH agent](/docs/ssh-agent/) and
+  [GPG agent](/docs/gpg-agent/) can list keys. Using one requires unlocking
+  and approval.
+- Account names for Android [Credential Exchange](/docs/credential-exchange/).
+- [Blocked URIs](/docs/blocked-uris/) marked for use while locked.
+- On Android phones and tablets, Keyguard stores login names, masked
+  usernames, favorite status, item and account IDs, field types, app signing
+  fingerprints and hashes of app and website identifiers by default. These
+  can reveal which services you use. Turn off **Suggest logins while locked**
+  in **Settings > Autofill** to clear the index.
 - Settings and some UI state.
 
 ## Account encryption

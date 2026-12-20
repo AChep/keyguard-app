@@ -81,7 +81,6 @@ import com.artemchep.keyguard.ui.OptionsButton
 import com.artemchep.keyguard.ui.RequestLazyListScrollOnRevision
 import com.artemchep.keyguard.ui.ScaffoldLazyColumn
 import com.artemchep.keyguard.ui.SmallFab
-import com.artemchep.keyguard.ui.dismissKeyboardOnScroll
 import com.artemchep.keyguard.ui.focus.FocusRequester2
 import com.artemchep.keyguard.ui.focus.ListFocus
 import com.artemchep.keyguard.ui.focus.ListFocusRegion
@@ -660,7 +659,7 @@ private fun VaultHomeScreenListPane(
         provideContentUserScrollEnabled = {
             state.content !is VaultListState.Content.Skeleton
         },
-        listModifier = listModifier.dismissKeyboardOnScroll(listState),
+        listModifier = listModifier,
         listState = listState,
         scrollbarSections = scrollbarSections,
         contentFocus = focus.rememberScaffoldContentFocus(),

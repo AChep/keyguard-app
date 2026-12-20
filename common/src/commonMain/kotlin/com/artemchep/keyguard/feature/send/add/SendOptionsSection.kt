@@ -3,13 +3,11 @@ package com.artemchep.keyguard.feature.send.add
 import com.artemchep.keyguard.common.model.DSend
 import com.artemchep.keyguard.common.model.titleH
 import com.artemchep.keyguard.common.usecase.DateFormatter
-import com.artemchep.keyguard.common.util.flow.persistingStateIn
 import com.artemchep.keyguard.feature.auth.common.TextFieldHandle
 import com.artemchep.keyguard.feature.auth.common.TextFieldModel
-import com.artemchep.keyguard.feature.auth.common.Validated
 import com.artemchep.keyguard.feature.editor.buildEditorActions
 import com.artemchep.keyguard.feature.editor.dateTimeItem
-import com.artemchep.keyguard.feature.editor.editAt
+import com.artemchep.keyguard.feature.editor.fieldStateIn
 import com.artemchep.keyguard.feature.editor.model.EditorItem
 import com.artemchep.keyguard.feature.editor.noteItem
 import com.artemchep.keyguard.feature.editor.section
@@ -24,6 +22,7 @@ import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.ui.format
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -36,6 +35,8 @@ import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
+
+private const val OPTION_STOP_TIMEOUT_MS = 1_000L
 
 internal suspend fun RememberStateFlowScope.produceOptionsSection(
     form: SendForm,
@@ -50,8 +51,7 @@ internal suspend fun RememberStateFlowScope.produceOptionsSection(
     val password = EditorItem.Password(
         id = SendFields.passwordId,
         label = if (args.initialValue?.hasPassword == true) translate(Res.string.new_password) else null,
-        state = form.password.models(validation)
-            .persistingStateIn(screenScope, SharingStarted.WhileSubscribed(1000L), TextFieldModel.empty),
+        state = optionState(form.password, validation) { it },
     )
     val emails = emailsItem(form, validation)
     val deletion = durationItem(form.deletion, EditorDecoration.Deletion)
@@ -96,9 +96,9 @@ private suspend fun RememberStateFlowScope.limitItem(
     validation: Flow<ValidationResult>,
 ): EditorItem.Text {
     val label = translate(SendFields.limit.label)
-    val state = form.limit.models(validation).map { value ->
+    val state = optionState(form.limit, validation) { value ->
         EditorItem.Text.State(label = label, purpose = EditorTextPurpose.Digits, value = value)
-    }.persistingStateIn(screenScope, SharingStarted.WhileSubscribed(1000L), EditorItem.Text.State(TextFieldModel.empty))
+    }
     return EditorItem.Text(
         id = SendFields.limit.id,
         decoration = EditorDecoration.Visibility,
@@ -113,9 +113,9 @@ private suspend fun RememberStateFlowScope.emailsItem(
 ): EditorItem.Text {
     val label = translate(Res.string.addsend_auth_emails_label)
     val hint = translate(Res.string.addsend_auth_emails_placeholder)
-    val state = form.emails.models(validation, hint).map { value ->
+    val state = optionState(form.emails, validation, hint) { value ->
         EditorItem.Text.State(label = label, singleLine = true, purpose = EditorTextPurpose.Email, value = value)
-    }.persistingStateIn(screenScope, SharingStarted.WhileSubscribed(1000L), EditorItem.Text.State(TextFieldModel.empty))
+    }
     return EditorItem.Text(
         id = SendFields.emailsId,
         note = translate(Res.string.addsend_auth_emails_note),
@@ -146,17 +146,20 @@ private suspend fun RememberStateFlowScope.accessItem(
     return EditorItem.Enum(id = SendFields.access.id, label = translate(SendFields.access.label), state = state)
 }
 
-private fun TextFieldHandle.models(
+private suspend fun <T> RememberStateFlowScope.optionState(
+    handle: TextFieldHandle,
     validation: Flow<ValidationResult>,
     hint: String? = null,
-) = combine(sink, validation.map { it.error(id) }.distinctUntilChanged()) { cell, error ->
-    TextFieldModel.of(
-        cell = cell,
-        handle = this,
-        onChange = editAt(cell.revision),
-        validated = if (error == null) Validated.Success(cell.text) else Validated.Failure(cell.text, error),
-        hint = hint,
-    )
+    toState: (TextFieldModel) -> T,
+): StateFlow<T> {
+    val errors = validation.map { it.error(handle.id) }.distinctUntilChanged()
+    return handle.fieldStateIn(
+        scope = screenScope,
+        metadata = errors,
+        started = SharingStarted.WhileSubscribed(OPTION_STOP_TIMEOUT_MS),
+    ) { field, error ->
+        toState(field.model(hint = hint, error = error?.takeUnless { field.text.isEmpty() }))
+    }
 }
 
 private suspend fun RememberStateFlowScope.durationItem(

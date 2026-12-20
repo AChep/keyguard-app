@@ -7,7 +7,9 @@ import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
 import com.artemchep.keyguard.platform.LeContext
 import com.artemchep.keyguard.presentation.editor.ValidationResult
 import com.artemchep.keyguard.test.MediumDateFormatter
+import com.artemchep.keyguard.test.createSend
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
@@ -34,6 +36,38 @@ class SendSectionBindingsTest {
         assertNotNull(items.filterIsInstance<EditorItem.Switch>().single().state.value.onChange)(true)
         assertEquals("Refreshed!", form.capture().text)
         assertTrue(form.capture().hidden)
+    }
+
+    @Test
+    fun optionFieldsShowCurrentTextBeforeValidationStarts() = runTest {
+        val scope = object : RememberStateFlowScope by AddStateTestScope(backgroundScope) {
+            override val context = LeContext()
+        }
+        val initial = createSend().copy(
+            maxAccessCount = 7,
+            authType = DSend.AuthType.Email,
+            emails = listOf("recipient@example.org"),
+        )
+        val args = SendAddRoute.Args(DSend.Type.Text, initialValue = initial)
+        val form = SendForm(scope, args, MutableStateFlow(SendOwnershipData("account")))
+        form.password.onChange("draft")
+        val options = scope.produceOptionsSection(form, args, false, MediumDateFormatter, flowOf(true), emptyFlow())
+        val fields = options.first().filterIsInstance<EditorItem.Text>().associateBy { it.id }
+        val limit = fields.getValue(SendFields.limit.id).state.value.value
+        val emails = fields.getValue(SendFields.emailsId).state.value.value
+        assertEquals("7", limit.text)
+        assertEquals("recipient@example.org", emails.text)
+        assertNotNull(emails.onChange)("edited@example.org")
+        assertEquals("edited@example.org", form.capture().access.emails)
+        form.limit.setText("9")
+        assertNotNull(limit.onChange)("stale")
+        assertEquals("9", form.capture().limit)
+        form.access.value = DSend.AuthType.Password.name
+        val items = options.first { rows -> rows.any { it is EditorItem.Password } }
+        val password = items.filterIsInstance<EditorItem.Password>().single().state.value
+        assertEquals("draft", password.text)
+        assertNotNull(password.onChange)("edited")
+        assertEquals("edited", form.capture().access.password)
     }
 
     @Test

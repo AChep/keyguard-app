@@ -10,6 +10,7 @@ import com.artemchep.keyguard.common.usecase.GetCiphers
 import com.artemchep.keyguard.core.store.bitwarden.KeePassIcon
 import com.artemchep.keyguard.feature.auth.common.textFieldHandle
 import com.artemchep.keyguard.feature.datepicker.DatePickerResult
+import com.artemchep.keyguard.feature.editor.DraftFieldScope
 import com.artemchep.keyguard.feature.editor.EditorController
 import com.artemchep.keyguard.feature.editor.acceptSaved
 import com.artemchep.keyguard.feature.editor.model.EditorItem
@@ -89,14 +90,7 @@ class VaultFieldEditingTest {
             ) = updates
         })
         val page = form.fields(backgroundScope)
-        val items = when (original.type) {
-            DSecret.Type.Card -> page.produceCardSection(form, args)
-            DSecret.Type.Identity -> page.produceIdentitySection(form, args)
-            DSecret.Type.BankAccount -> page.produceBankAccountSection(form, args)
-            DSecret.Type.DriversLicense -> page.produceDriversLicenseSection(form, args, MediumDateFormatter)
-            DSecret.Type.Passport -> page.producePassportSection(form, args, MediumDateFormatter)
-            else -> error("Unexpected type")
-        }
+        val items = page.structuredRows(form, args)
         val controls = items.filterIsInstance<EditorItem.HasState<*>>()
         val expected = vaultFields(original.type).map { it.controlId }.toSet()
         assertEquals(expected, controls.map { (it as EditorItem).id }.toSet())
@@ -107,6 +101,41 @@ class VaultFieldEditingTest {
         runCurrent()
         val prefix = vaultFields(original.type).first().id.substringBefore('.')
         return Fixture(scope, form, AddStateTestSection(scope, prefix, items, form), editor, updates)
+    }
+
+    private suspend fun DraftFieldScope.structuredRows(
+        form: VaultForm,
+        args: AddRoute.Args,
+    ) = when (args.editorType) {
+        DSecret.Type.Card -> produceCardSection(form, args)
+        DSecret.Type.Identity -> produceIdentitySection(form, args)
+        DSecret.Type.BankAccount -> produceBankAccountSection(form, args)
+        DSecret.Type.DriversLicense -> produceDriversLicenseSection(form, args, MediumDateFormatter)
+        DSecret.Type.Passport -> producePassportSection(form, args, MediumDateFormatter)
+        else -> error("Unexpected type ${args.editorType}")
+    }
+
+    @Test
+    fun everyStructuredFieldShowsItsCurrentValueBeforeCollection() = runTest {
+        for (type in DSecret.Type.entries) {
+            val fields = vaultFields(type)
+            if (fields.isEmpty()) continue
+            val args = AddRoute.Args(initialValue = createSecret("item", type = type))
+            val form = VaultForm(AddStateTestScope(backgroundScope), args)
+            // Give every field a distinct value while keeping revision zero.
+            for (field in fields) form.controls[field.input].onChange(field.id)
+            val rows = form.fields(backgroundScope).structuredRows(form, args)
+            for ((id, group) in fields.groupBy { it.controlId }) {
+                val values = when (val row = rows.single { it.id == id }) {
+                    is EditorItem.Text -> listOf(row.state.value.value.text)
+                    is EditorItem.Date -> listOf(row.state.value.value.text)
+                    is EditorItem.DateMonthYear -> listOf(row.state.value.month.text, row.state.value.year.text)
+                    is EditorItem.Enum -> listOf(row.state.value.data)
+                    else -> error("Unexpected row $id")
+                }
+                assertEquals(group.map { it.id }, values, id)
+            }
+        }
     }
 
     @Test

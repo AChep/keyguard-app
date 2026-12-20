@@ -22,7 +22,7 @@ import com.artemchep.keyguard.feature.auth.common.textFieldHandle
 import com.artemchep.keyguard.feature.confirmation.ConfirmationRoute
 import com.artemchep.keyguard.feature.confirmation.ConfirmationRouteFactory
 import com.artemchep.keyguard.feature.confirmation.awaitConfirmationDialog
-import com.artemchep.keyguard.feature.editor.editAt
+import com.artemchep.keyguard.feature.editor.fieldStateIn
 import com.artemchep.keyguard.feature.editor.model.EditorItem
 import com.artemchep.keyguard.feature.filepicker.FileDrop
 import com.artemchep.keyguard.feature.filepicker.FilePickerIntent
@@ -38,7 +38,6 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlin.time.Clock
 
@@ -270,30 +269,9 @@ internal suspend fun RememberStateFlowScope.produceSshKeySection(
             )
         }
             .flowOn(Dispatchers.Default)
-            .onStart { emit(null) }
-        val stateFlow = combine(
-            certificateHandle.sink,
-            vlFlow,
-        ) { cell, vl ->
-            EditorItem.Text.State(
-                value = TextFieldModel(
-                    text = cell.text,
-                    textRevision = cell.revision,
-                    vl = vl,
-                    onChange = certificateHandle.editAt(cell.revision),
-                    onSetText = certificateHandle::setText,
-                ),
-                label = label,
-            )
+        val stateFlow = certificateHandle.fieldStateIn(screenScope, vlFlow) { field, warning ->
+            EditorItem.Text.State(value = field.model(vl = warning), label = label)
         }
-            .persistingStateIn(
-                scope = screenScope,
-                started = SharingStarted.WhileSubscribed(),
-                initialValue = EditorItem.Text.State(
-                    value = TextFieldModel.empty,
-                    label = label,
-                ),
-            )
         EditorItem.Text(
             id = certificateHandle.id,
             note = translate(Res.string.ssh_certificate_note, SSH_CERTIFICATE_FILE_SUFFIX),

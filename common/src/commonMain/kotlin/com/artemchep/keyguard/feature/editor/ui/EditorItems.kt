@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.common.model.getShapeState
@@ -137,7 +138,8 @@ fun EditorItemContent(
         )
     }
 
-    is EditorItem.Attachment -> {
+    // A stored Send file and its replacement share a row ID but have independent name buffers.
+    is EditorItem.Attachment -> key(item.state) {
         AttachmentTextField(
             modifier = modifier,
             item = item,

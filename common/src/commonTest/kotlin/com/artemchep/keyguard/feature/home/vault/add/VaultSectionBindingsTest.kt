@@ -5,6 +5,7 @@ import com.artemchep.keyguard.common.model.create.CreateRequest
 import com.artemchep.keyguard.common.usecase.CipherUnsecureUrlCheck
 import com.artemchep.keyguard.common.usecase.GetAutofillDefaultMatchDetection
 import com.artemchep.keyguard.core.store.bitwarden.ElementId
+import com.artemchep.keyguard.feature.auth.common.textFieldHandle
 import com.artemchep.keyguard.feature.confirmation.ConfirmationRouteFactoryDefault
 import com.artemchep.keyguard.feature.confirmation.organization.FolderInfo
 import com.artemchep.keyguard.feature.editor.RepeatableRows
@@ -40,6 +41,19 @@ class VaultSectionBindingsTest {
         links = { listOf(link, link, DSecret.Link("invalid")) },
         attachments = { emptyList() },
     )
+
+    @Test
+    fun rebuiltTagRowStartsWithTheRetainedDraft() = runTest {
+        val scope = AddStateTestScope(backgroundScope)
+        scope.textFieldHandle("tag.draft").onChange("pending")
+        val tags = scope.vaultTags(listOf("saved"), MutableStateFlow(emptyMap()))
+        val model = tags.items.filterIsInstance<EditorItem.Tags>().single().state.value
+        assertEquals(listOf("saved"), model.tags)
+        assertEquals("pending", model.draft.text)
+        assertEquals(0, model.draft.textRevision)
+        assertNotNull(model.draft.onChange)("edited")
+        assertEquals(listOf("saved", "edited"), tags.capture())
+    }
 
     @Test
     fun immediateSaveUsesLatestUriOwnershipAndUncommittedTag() = runTest {

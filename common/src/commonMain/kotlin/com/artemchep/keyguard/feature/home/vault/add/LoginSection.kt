@@ -6,11 +6,9 @@ import com.artemchep.keyguard.common.model.UsernameVariation2
 import com.artemchep.keyguard.common.service.googleauthenticator.OtpMigrationService
 import com.artemchep.keyguard.common.usecase.CopyText
 import com.artemchep.keyguard.common.usecase.GetGravatarUrl
-import com.artemchep.keyguard.common.util.flow.persistingStateIn
 import com.artemchep.keyguard.feature.auth.common.TextFieldHandle
-import com.artemchep.keyguard.feature.auth.common.TextFieldModel
 import com.artemchep.keyguard.feature.confirmation.ConfirmationRouteFactory
-import com.artemchep.keyguard.feature.editor.editAt
+import com.artemchep.keyguard.feature.editor.fieldStateIn
 import com.artemchep.keyguard.feature.editor.model.EditorItem
 import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
 import com.artemchep.keyguard.feature.navigation.state.onClick
@@ -19,12 +17,9 @@ import com.artemchep.keyguard.res.*
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onStart
 
 internal suspend fun RememberStateFlowScope.produceLoginSection(
     form: VaultForm,
@@ -39,14 +34,7 @@ internal suspend fun RememberStateFlowScope.produceLoginSection(
     val password = form.controls[VaultScalars.password]
     val totp = form.controls[VaultScalars.totp]
 
-    val passwordState = password.sink.map { cell ->
-        TextFieldModel(
-            text = cell.text,
-            textRevision = cell.revision,
-            onChange = password.editAt(cell.revision),
-            onSetText = password::setText,
-        )
-    }.persistingStateIn(screenScope, SharingStarted.WhileSubscribed(), TextFieldModel.empty)
+    val passwordState = password.fieldStateIn(screenScope) { it.model() }
     val totpState = totpState(totp, copyText, otpMigrationService, confirmationRouteFactory)
     return listOfNotNull(
         EditorItem.Username(id = username.id, state = usernameState(username, profileFlow, getGravatarUrl)),
@@ -73,26 +61,25 @@ private suspend fun RememberStateFlowScope.loginSuggestion(
     onClick = handle::setText,
 )
 
-private fun RememberStateFlowScope.usernameState(
+private suspend fun RememberStateFlowScope.usernameState(
     username: TextFieldHandle,
     profileFlow: Flow<DProfile?>,
     getGravatarUrl: GetGravatarUrl,
-) = profileFlow.combine(username.sink) { profile, cell ->
-    EditorItem.Username.State(
-        value = TextFieldModel(
-            text = cell.text,
-            textRevision = cell.revision,
-            autocompleteOptions = profile?.email?.let { persistentListOf(it) } ?: persistentListOf(),
-            onChange = username.editAt(cell.revision),
-            onSetText = username::setText,
-        ),
-        type = UsernameVariation2.of(getGravatarUrl, cell.text),
-    )
-}.persistingStateIn(
-    scope = screenScope,
-    started = SharingStarted.WhileSubscribed(),
-    initialValue = EditorItem.Username.State(TextFieldModel.empty, UsernameVariation2.default),
-)
+): StateFlow<EditorItem.Username.State> {
+    val suggestions = profileFlow.map { profile ->
+        profile?.email?.let { persistentListOf(it) } ?: persistentListOf()
+    }
+    return username.fieldStateIn(screenScope, suggestions) { field, options ->
+        EditorItem.Username.State(
+            value = field.model(autocompleteOptions = options ?: persistentListOf()),
+            type = if (options == null) {
+                UsernameVariation2.default
+            } else {
+                UsernameVariation2.of(getGravatarUrl, field.text)
+            },
+        )
+    }
+}
 
 @OptIn(FlowPreview::class)
 private suspend fun RememberStateFlowScope.totpState(
@@ -105,17 +92,9 @@ private suspend fun RememberStateFlowScope.totpState(
     val parsed = handle.sink.map { it.text }
         .debounce(80L)
         .map(TotpFieldParse::of)
-        .onStart { emit(TotpFieldParse(raw = null)) }
-    return combine(handle.sink, parsed) { cell, parse ->
-        val value = TextFieldModel(
-            text = cell.text,
-            textRevision = cell.revision,
-            error = unsupported.takeIf { parse.isUnsupported(cell.text) },
-            onChange = handle.editAt(cell.revision),
-            onSetText = handle::setText,
-        )
+    return handle.fieldStateIn(screenScope, parsed) { field, parse ->
         EditorItem.Totp.State(
-            value = value,
+            value = field.model(error = unsupported.takeIf { parse?.isUnsupported(field.text) == true }),
             copyText = copyText,
             onScanned = { uri ->
                 onTotpScanned(
@@ -125,11 +104,7 @@ private suspend fun RememberStateFlowScope.totpState(
                     onPicked = handle::setText,
                 )
             },
-            totpToken = parse.token,
+            totpToken = parse?.token,
         )
-    }.persistingStateIn(
-        scope = screenScope,
-        started = SharingStarted.WhileSubscribed(),
-        initialValue = EditorItem.Totp.State(value = TextFieldModel.empty, copyText = copyText, totpToken = null),
-    )
+    }
 }

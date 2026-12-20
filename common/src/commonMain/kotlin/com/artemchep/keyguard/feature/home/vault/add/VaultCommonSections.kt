@@ -4,8 +4,8 @@ import com.artemchep.keyguard.common.model.titleH
 import com.artemchep.keyguard.common.util.flow.persistingStateIn
 import com.artemchep.keyguard.feature.editor.model.EditorItem
 import com.artemchep.keyguard.feature.editor.titleItem
+import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
 import com.artemchep.keyguard.feature.navigation.state.translate
-import com.artemchep.keyguard.feature.tags.TagsFieldModel
 import com.artemchep.keyguard.feature.tags.tagUsage
 import com.artemchep.keyguard.feature.tags.tagsField
 import com.artemchep.keyguard.presentation.editor.EditorAction
@@ -16,6 +16,7 @@ import com.artemchep.keyguard.ui.icons.icon
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
@@ -70,6 +71,8 @@ internal suspend fun VaultPage.titleItems(): List<EditorItem> = with(fields) {
     listOfNotNull(title, suggestions)
 }
 
+private const val TAGS_STOP_TIMEOUT_MS = 1_000L
+
 internal class VaultTags(
     val items: List<EditorItem>,
     val capture: () -> List<String>,
@@ -81,16 +84,22 @@ internal suspend fun VaultPage.tags(): VaultTags = with(fields) {
         .distinctUntilChanged()
         .flowOn(Dispatchers.Default)
         .stateIn(screenScope, SharingStarted.Eagerly, emptyMap())
-    val section = VaultSectionRegistry.tags
-    val tags = tagsField(section.id, args.initialValue?.let(section.read).orEmpty(), tagCatalog)
+    vaultTags(args.initialValue?.let(VaultSectionRegistry.tags.read).orEmpty(), tagCatalog)
+}
+
+internal suspend fun RememberStateFlowScope.vaultTags(
+    initial: List<String>,
+    tagCatalog: StateFlow<Map<String, Int>>,
+): VaultTags {
+    val id = VaultSectionRegistry.tags.id
+    val tags = tagsField(id, initial, tagCatalog)
     val tagsItem = EditorItem.Tags(
-        id = section.id,
+        id = id,
         state = tags.models.persistingStateIn(
             scope = screenScope,
-            started = SharingStarted.WhileSubscribed(1000L),
-            initialValue = TagsFieldModel.empty,
+            started = SharingStarted.WhileSubscribed(TAGS_STOP_TIMEOUT_MS),
         ),
     )
     val header = EditorItem.Section(id = "tag.section", text = translate(Res.string.tags))
-    VaultTags(listOf(header, tagsItem)) { tags.capture(tagCatalog.value) }
+    return VaultTags(listOf(header, tagsItem)) { tags.capture(tagCatalog.value) }
 }

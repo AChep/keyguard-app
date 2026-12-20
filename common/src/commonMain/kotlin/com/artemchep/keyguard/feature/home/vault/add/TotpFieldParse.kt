@@ -4,8 +4,8 @@ import com.artemchep.keyguard.common.model.TotpToken
 import com.artemchep.keyguard.common.model.getOrNull
 
 internal data class TotpFieldParse(
-    val raw: String?,
-    val token: TotpToken? = null,
+    val raw: String,
+    val token: TotpToken?,
 ) {
     companion object {
         fun of(raw: String) = TotpFieldParse(
@@ -21,6 +21,6 @@ internal data class TotpFieldParse(
      * edit does not flash the error.
      */
     fun isUnsupported(text: String) = token == null &&
-        !raw.isNullOrBlank() &&
+        raw.isNotBlank() &&
         raw == text
 }

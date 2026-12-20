@@ -15,6 +15,7 @@ class KeyguardRuleSetProvider : RuleSetProvider {
             ::MutablePersistedFlowTypeSafety,
             ::MutablePersistedFlowDuplicateKey,
             ::NativeIdentifierName,
+            ::UnsafeTextFieldInitialValue,
         ),
     )
 }

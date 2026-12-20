@@ -19,8 +19,10 @@ import com.artemchep.keyguard.ui.theme.verticalPaddingHalf
 internal fun MutableState<String>.toTextFieldModel(
     hint: String? = null,
     error: String? = null,
+    textRevision: Int = 0,
 ) = TextFieldModel(
     text = value,
+    textRevision = textRevision,
     hint = hint,
     error = error,
     onChange = ::value::set,

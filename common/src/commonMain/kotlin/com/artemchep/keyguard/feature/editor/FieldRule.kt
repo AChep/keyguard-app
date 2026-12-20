@@ -1,6 +1,5 @@
 package com.artemchep.keyguard.feature.editor
 
-import com.artemchep.keyguard.feature.auth.common.Validated
 import com.artemchep.keyguard.feature.navigation.state.TranslatorScope
 import com.artemchep.keyguard.presentation.editor.ValidationIssue
 import com.artemchep.keyguard.presentation.editor.ValidationResult
@@ -31,10 +30,11 @@ private suspend fun <D, T> FieldSpec<D, T>.checks(scope: TranslatorScope): List<
         check
     }
 
-internal suspend fun <D> FieldSpec<D, String>.validatedText(
+internal suspend fun <D> FieldSpec<D, String>.validationError(
     scope: TranslatorScope,
     text: String,
-): Validated<String> {
+): String? {
+    if (text.isEmpty()) return null
     val error = rules.firstOrNull { it.severity == ValidationIssue.Severity.Error && it.invalid(text) }
-    return if (error == null) Validated.Success(text) else Validated.Failure(text, scope.translate(error.message))
+    return error?.let { scope.translate(it.message) }
 }

@@ -194,7 +194,7 @@ internal class EditorController<D : Any, V : Any>(
         if (verified) session.reconcileLocal(input)
         val status = session.status(input)
         if (verified && !discardingDraft && session.phase == EditorPhase.Editing) {
-            session.version?.let { recovery?.update(input, it, status) }
+            recovery?.update(input, session.version, status)
         }
         val active = canInteract
         val review = workflow.render(input, status, active && session.available)

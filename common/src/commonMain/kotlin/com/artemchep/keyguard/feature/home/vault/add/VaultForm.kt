@@ -17,6 +17,7 @@ import com.artemchep.keyguard.feature.editor.EditorRead
 import com.artemchep.keyguard.feature.editor.EditorRecovery
 import com.artemchep.keyguard.feature.editor.EditorReviewConfig
 import com.artemchep.keyguard.feature.editor.FieldBindings
+import com.artemchep.keyguard.feature.editor.PreparedOwnership
 import com.artemchep.keyguard.feature.editor.reviewPreviews
 import com.artemchep.keyguard.feature.editor.validator
 import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
@@ -166,8 +167,10 @@ internal class VaultForm(
     private val scope: RememberStateFlowScope,
     private val args: AddRoute.Args,
     private val draft: EditorDraft? = null,
+    val ownership: PreparedOwnership<VaultOwnershipData>? = null,
 ) : EditorForm<VaultInput> {
     val draftLease get() = draft?.lease?.token
+    private val newItem = args.isNewItem
     private val existing = args.initialValue
     private val target = existing?.takeIf { args.ownershipRo && args.merge == null }
     private val baseline = existing?.takeIf { target != null || args.merge != null }
@@ -248,9 +251,14 @@ internal class VaultForm(
         groups.map { it.id }.toSet(),
         prefix = prefix,
         textRevision = textRevision,
+        newItem = newItem,
         restored = draft?.takeUnless { it.warm }?.restored?.takeIf { generation.value == restoredGeneration }
             ?.let { restoration.controls() }.orEmpty(),
-    ).also { sections.value = it }
+    ).also {
+        // Never replace a complete snapshot with a partially rebound page.
+        if (newItem) ready.value = false
+        sections.value = it
+    }
 
     fun isCurrent(page: DraftFieldScope) = ready.value && sections.value === page
 
@@ -360,6 +368,10 @@ internal class VaultForm(
             it,
             { version -> (version as? CipherVersion)?.counter },
             restoration::verified,
+            create = { input, edited ->
+                sections.value?.takeIf { newItem && ready.value }
+                    ?.let { input.newItemDraft(edited, it, controls.fields) }
+            },
         ) { input, edited ->
             if (!ready.value) {
                 null
@@ -452,7 +464,11 @@ internal class VaultForm(
     ): EditorController<VaultInput, VaultVersion> {
         val proposals = proposalIds()
         draft?.restored?.let { restored ->
-            restoration.prepare(restored, requireNotNull(target), getCiphers)
+            if (newItem) {
+                restoration.prepareNewItem(restored)
+            } else {
+                restoration.prepare(restored, requireNotNull(target), getCiphers)
+            }
             if (restoration.unmatched && draft.warm) {
                 // Retire all persisted positional controls before constructing the page.
                 generation.value++

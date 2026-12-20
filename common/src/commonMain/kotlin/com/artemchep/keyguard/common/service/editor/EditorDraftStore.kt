@@ -7,21 +7,25 @@ import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
-/** Only edits of an existing item have a stable recovery address. */
+/** A new item belongs to an account and type until it has a permanent ID. */
 internal data class DraftTarget(
     val accountId: String,
     val kind: String,
     val cipherId: String? = null,
     val sendId: String? = null,
+    val prefilled: Boolean = false,
 ) {
+    val newItem get() = cipherId == null && sendId == null
+
     init {
-        require((cipherId == null) != (sendId == null))
+        require(cipherId == null || sendId == null)
+        require(!prefilled || newItem)
     }
 
-    fun exists(db: Database): Boolean = if (cipherId != null) {
-        db.cipherQueries.getByCipherId(cipherId).executeAsOneOrNull()?.accountId == accountId
-    } else {
-        db.sendQueries.getBySendId(requireNotNull(sendId)).executeAsOneOrNull()?.accountId == accountId
+    fun exists(db: Database): Boolean = when {
+        cipherId != null -> db.cipherQueries.getByCipherId(cipherId).executeAsOneOrNull()?.accountId == accountId
+        sendId != null -> db.sendQueries.getBySendId(sendId).executeAsOneOrNull()?.accountId == accountId
+        else -> db.accountQueries.getByAccountId(accountId).executeAsOneOrNull() != null
     }
 }
 
@@ -49,14 +53,22 @@ class EditorDraftStore(private val database: VaultDatabaseManager) {
             val now = Clock.System.now()
             db.pruneDrafts(now)
             if (!target.exists(db)) return@transactionWithResult null
-            val old = dao.findDraft(
-                target.accountId,
-                target.kind,
-                target.cipherId,
-                target.sendId,
-                previousId.orEmpty(),
-                owner,
-            ).executeAsOneOrNull()
+            val old = when {
+                // The last selected account may have changed in another window while locked.
+                target.newItem && previousId != null ->
+                    dao.findNewItemById(previousId, target.kind).executeAsOneOrNull()
+
+                target.prefilled -> null
+
+                else -> dao.findDraft(
+                    target.accountId,
+                    target.kind,
+                    target.cipherId,
+                    target.sendId,
+                    previousId.orEmpty(),
+                    owner,
+                ).executeAsOneOrNull()
+            }
             val id = old?.id ?: Uuid.random().toString()
             val lease = Uuid.random().toString()
             if (old == null) {
@@ -85,11 +97,22 @@ internal class DraftLease(
     val restored: String?,
     val updatedAt: Long?,
 ) {
-    suspend fun checkpoint(payload: String?) {
-        database.mutate("SaveEditorDraft") { db ->
-            db.editorDraftQueries.checkpoint(payload, Clock.System.now().toEpochMilliseconds(), token)
-        }()
-    }
+    /** False if another editor already has a saved draft for this destination. */
+    suspend fun checkpoint(
+        payload: String?,
+        newAccountId: String? = null,
+    ): Boolean = database.mutate("SaveEditorDraft") { db ->
+        val time = Clock.System.now().toEpochMilliseconds()
+        val dao = db.editorDraftQueries
+        if (newAccountId == null) {
+            dao.checkpoint(payload, time, token)
+            true
+        } else {
+            // A late write after save or discard is harmless.
+            dao.checkpointNewItem(newAccountId, payload, time, token).value != 0L ||
+                dao.hasLease(token).executeAsOneOrNull() == null
+        }
+    }()
 
     /** Clear only this editor's payload, keeping its reservation for future edits. */
     suspend fun clear() {

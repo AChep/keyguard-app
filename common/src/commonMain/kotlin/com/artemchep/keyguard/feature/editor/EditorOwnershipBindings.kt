@@ -36,12 +36,10 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 
-interface OwnershipHandle<T : OwnershipState> {
-    val profilesFlow: Flow<List<DProfile>>
-    val ciphersFlow: Flow<List<DSecret>>
-
-    val stateSink: MutableStateFlow<T>
-}
+class OwnershipHandle<T : OwnershipState> internal constructor(
+    val profilesFlow: Flow<List<DProfile>>,
+    val stateSink: MutableStateFlow<T>,
+)
 
 /**
  * [LeParcelable] because the state is persisted through `mutablePersistedFlow`, which requires
@@ -57,7 +55,16 @@ suspend fun <T : OwnershipState> RememberStateFlowScope.ownershipHandle(
     ciphersFlow: Flow<List<DSecret>>,
     initialValue: T?,
     factory: (String?) -> T,
-): OwnershipHandle<T> {
+): OwnershipHandle<T> = prepareOwnership(key, profilesFlow, ciphersFlow, initialValue, factory).bind(this)
+
+/** Resolve the initial destination before opening a draft. Bind its controls on the active page. */
+internal suspend fun <T : OwnershipState> RememberStateFlowScope.prepareOwnership(
+    key: String,
+    profilesFlow: Flow<List<DProfile>>,
+    ciphersFlow: Flow<List<DSecret>>,
+    initialValue: T?,
+    factory: (String?) -> T,
+): PreparedOwnership<T> {
     val disk = loadDiskHandle(key)
     val accountIdSink = mutablePersistedFlow<String?>(
         key = "ownership.account_id",
@@ -115,23 +122,21 @@ suspend fun <T : OwnershipState> RememberStateFlowScope.ownershipHandle(
             accountId,
         )
     }
-    val sink = mutablePersistedFlow("ownership") {
-        initialState
-    }
+    return PreparedOwnership(initialState, profilesFlow, accountIdSink)
+}
 
-    // If we are creating a new item, then remember the
-    // last selected account to pre-select it next time.
-    sink
-        .map { it.accountId }
-        .onEach(accountIdSink::value::set)
-        .launchIn(screenScope)
-
-    return object : OwnershipHandle<T> {
-        override val profilesFlow: Flow<List<DProfile>> get() = profilesFlow
-
-        override val ciphersFlow: Flow<List<DSecret>> get() = ciphersFlow
-
-        override val stateSink: MutableStateFlow<T> get() = sink
+internal class PreparedOwnership<T : OwnershipState>(
+    val initial: T,
+    private val profiles: Flow<List<DProfile>>,
+    private val accountId: MutableStateFlow<String?>,
+) {
+    fun bind(scope: RememberStateFlowScope): OwnershipHandle<T> {
+        val sink = scope.mutablePersistedFlow("ownership") { initial }
+        // Remember the last selection for the next new item.
+        sink.map { it.accountId }
+            .onEach(accountId::value::set)
+            .launchIn(scope.screenScope)
+        return OwnershipHandle(profiles, sink)
     }
 }
 

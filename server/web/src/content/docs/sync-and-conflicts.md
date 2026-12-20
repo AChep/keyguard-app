@@ -39,14 +39,20 @@ Keyguard only offers this action while it can verify your access. If a shared
 item disappears, Keyguard may be unable to distinguish deletion from a loss
 of access.
 
-If Keyguard closes, reopen the existing item or send on that device within
-24 hours to recover your draft from the encrypted vault. **Draft restored**
-shows when Keyguard last saved the draft. Select newly attached files again.
-Recovery excludes environments, new items, copies and merges.
+You can recover a draft on the same device within 24 hours of the last
+autosave. Reopen the existing item or send. For a new item, open a blank
+form of the same type with the same default account.
 
-Select **Discard draft** and confirm to load the latest saved version in the
-editor. This removes all unsaved changes, including edits made since you
-reopened the draft.
+Keyguard keeps one new item draft per account and type in the encrypted
+vault. Autosave for a new item requires a default account when the form opens.
+
+**Draft restored** shows when Keyguard last saved the draft. Select newly
+attached files again. Recovery excludes environments, new sends, copies and
+merges.
+
+Select **Discard draft** and confirm to clear the form for a new item or
+load the latest saved version of an existing item or send. This removes all
+unsaved changes, including edits made since you reopened the draft.
 
 If Keyguard cannot match a saved change to a row, it leaves that change out
 of the form. **Use latest** discards the unmatched changes.

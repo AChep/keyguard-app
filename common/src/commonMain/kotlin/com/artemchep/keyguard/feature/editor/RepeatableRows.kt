@@ -116,15 +116,18 @@ internal suspend fun <A, T, R> RememberStateFlowScope.repeatableRows(
     val kinds = factories.associateBy { it.type }
     val ids = initial.map(elementId)
     val identified = keyByElementId && ids.take(baselineSize).hasUniqueIds()
+    // Autofill can seed URI rows before the first edit. They have no stored
+    // counterpart when the draft is reopened from an empty create screen.
+    val newItem = this is DraftFieldScope && this.newItem
     val initialKeys = initial.mapIndexed { index, arg ->
-        val key = if (identified && index < baselineSize) {
-            storedRowKey(scope, requireNotNull(ids[index]))
-        } else {
-            "$scope.initial.$index"
+        val key = when {
+            newItem -> "$scope.items.prefill.$index"
+            identified && index < baselineSize -> storedRowKey(scope, requireNotNull(ids[index]))
+            else -> "$scope.initial.$index"
         }
         RowDescriptor(key, initialType(arg))
     }
-    val keys = rowKeys(scope, initialKeys, ids, baselineSize, identified)
+    val keys = rowKeys(scope, initialKeys, ids, if (newItem) 0 else baselineSize, identified)
     val arguments = MutableStateFlow(initialKeys.zip(initial).toMap())
     val entries = mutableMapOf<RowDescriptor, RowEntry<T, A>>()
     val readers = MutableStateFlow<Map<RowDescriptor, () -> A?>>(emptyMap())

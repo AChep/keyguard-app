@@ -3,6 +3,7 @@ package com.artemchep.keyguard.feature.home.vault.add
 import com.artemchep.keyguard.common.io.runCatchingUnlessCancelled
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.usecase.GetCiphers
+import com.artemchep.keyguard.feature.editor.DraftFieldScope
 import com.artemchep.keyguard.feature.editor.DraftPayload
 import com.artemchep.keyguard.feature.editor.FieldSpec
 import com.artemchep.keyguard.feature.editor.restoreFields
@@ -13,6 +14,21 @@ internal fun VaultInput.withDraft(
     values: Map<String, String?>,
     scalars: List<FieldSpec<VaultInput, *>>,
 ) = scalars.restoreFields(this, values)
+
+internal fun VaultInput.newItemDraft(
+    edited: Set<String>,
+    page: DraftFieldScope,
+    scalars: List<FieldSpec<VaultInput, *>>,
+): DraftPayload? {
+    val section = page.checkpoint(details.edits)
+    val account = (section["ownership"] as? VaultOwnershipData)?.accountId ?: return null
+    val values = if (edited.isEmpty()) {
+        emptyMap()
+    } else {
+        draftValues(scalars.mapTo(mutableSetOf()) { it.id }, section, scalars)
+    }
+    return DraftPayload(null, edited, emptySet(), values, newAccountId = account)
+}
 
 internal fun VaultInput.draftValues(
     edited: Set<String>,
@@ -47,6 +63,10 @@ internal class VaultDraftRestoration {
     private var held = emptyMap<String, String?>()
     private var withheld = false
     private var controls = emptyMap<String, Any?>()
+
+    fun prepareNewItem(data: DraftPayload) {
+        controls = decodeVaultSection(data.values)
+    }
 
     suspend fun prepare(
         data: DraftPayload,

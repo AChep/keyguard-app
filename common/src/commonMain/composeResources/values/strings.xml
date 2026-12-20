@@ -3956,11 +3956,12 @@
     <string name="editor_draft_updated">Last edited %1$s</string>
     <string name="editor_draft_discard">Discard draft</string>
     <string name="editor_draft_discard_title">Discard draft?</string>
-    <string name="editor_draft_discard_message">You’ll lose this draft and any new edits. The latest saved version will reopen.</string>
+    <string name="editor_draft_discard_message">You’ll lose this draft and any new edits.</string>
     <string name="editor_draft_discard_error">Couldn’t discard the draft. Your changes are still here.</string>
     <string name="editor_draft_discarding">Discarding draft…</string>
     <string name="editor_draft_reselect_files">Select newly attached files again.</string>
     <string name="editor_unmatched_draft">Some saved changes could not be matched to this version. Using the latest version discards those changes.</string>
+    <string name="editor_draft_occupied">This account already has a draft of this type. Changes here won’t be autosaved.</string>
     <string name="editor_draft_error">Could not access the saved draft. Changes may be lost if the app closes.</string>
     <string name="editor_changed">This item changed elsewhere. Review your changes before saving.</string>
     <string name="editor_review">Review changes</string>

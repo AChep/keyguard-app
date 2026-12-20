@@ -9,11 +9,15 @@ CREATE TABLE editorDraft (
   lease TEXT NOT NULL,
   updatedAt INTEGER NOT NULL,
   payload TEXT,
-  CHECK ((cipherId IS NULL) != (sendId IS NULL)),
+  CHECK (cipherId IS NULL OR sendId IS NULL),
   FOREIGN KEY (accountId) REFERENCES account(accountId) ON DELETE CASCADE,
   FOREIGN KEY (cipherId) REFERENCES cipher(cipherId) ON DELETE CASCADE,
   FOREIGN KEY (sendId) REFERENCES send(sendId) ON DELETE CASCADE
 );
+
+-- Empty editor reservations do not compete for the account's saved draft.
+CREATE UNIQUE INDEX idx_editorDraft_newItem ON editorDraft(accountId, kind)
+WHERE cipherId IS NULL AND sendId IS NULL AND payload IS NOT NULL;
 
 findPendingSendEdit:
 SELECT 1 FROM editorDraft
@@ -29,6 +33,10 @@ WHERE accountId = :accountId AND kind = :kind
 ORDER BY (id = :id) DESC, updatedAt DESC
 LIMIT 1;
 
+findNewItemById:
+SELECT * FROM editorDraft
+WHERE id = :id AND kind = :kind AND cipherId IS NULL AND sendId IS NULL;
+
 reserve:
 INSERT INTO editorDraft(id, accountId, cipherId, sendId, kind, owner, lease, updatedAt)
 VALUES (?, ?, ?, ?, ?, ?, ?, ?);
@@ -38,6 +46,14 @@ UPDATE editorDraft SET owner = :owner, lease = :lease WHERE id = :id;
 
 checkpoint:
 UPDATE editorDraft SET payload = :payload, updatedAt = :updatedAt WHERE lease = :lease;
+
+-- Changing accounts or opening another window must not overwrite a different draft.
+checkpointNewItem:
+UPDATE OR IGNORE editorDraft SET accountId = :accountId, payload = :payload, updatedAt = :updatedAt
+WHERE lease = :lease AND cipherId IS NULL AND sendId IS NULL;
+
+hasLease:
+SELECT 1 FROM editorDraft WHERE lease = :lease LIMIT 1;
 
 release:
 UPDATE editorDraft SET owner = NULL WHERE lease = :lease;

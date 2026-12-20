@@ -6,7 +6,6 @@ import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.common.model.create.DeletedItem
 import com.artemchep.keyguard.common.model.create.VaultVersion
 import com.artemchep.keyguard.common.model.getOrNull
-import com.artemchep.keyguard.common.service.editor.DraftTarget
 import com.artemchep.keyguard.common.util.flow.EventFlow
 import com.artemchep.keyguard.feature.auth.common.SwitchFieldModel
 import com.artemchep.keyguard.feature.editor.DraftFieldScope
@@ -14,7 +13,6 @@ import com.artemchep.keyguard.feature.editor.EditorController
 import com.artemchep.keyguard.feature.editor.keyboard.editorSaveShortcuts
 import com.artemchep.keyguard.feature.editor.model.EditorItem
 import com.artemchep.keyguard.feature.editor.model.EditorOwnership
-import com.artemchep.keyguard.feature.editor.openEditorDraft
 import com.artemchep.keyguard.feature.editor.saveAction
 import com.artemchep.keyguard.feature.filepicker.DroppedFileCopies
 import com.artemchep.keyguard.feature.filepicker.FilePickerIntent
@@ -62,14 +60,10 @@ suspend fun RememberStateFlowScope.addCipherStateProducer(
     // Pickers and file leases belong to the editor, including across a section refresh.
     val filePickerEvents = EventFlow<FilePickerIntent<*>>()
     val attachmentCopies = droppedFileCopies(dependencies.fileService)
-    val draft = args.initialValue?.takeIf { args.ownershipRo && args.merge == null && it.type.hasGenericEditor() }
-        ?.let { item ->
-            val kind = "${item.type.name}:${item.organizationId.orEmpty()}:${item.reprompt}"
-            openEditorDraft(dependencies.drafts, DraftTarget(item.accountId, kind, cipherId = item.id)) { data ->
-                data.values["details.attachment.keys"]?.contains("attachment.items.") == true
-            }
-        }
-    val form = VaultForm(this, args, draft)
+    // A new item's draft belongs to its initial account, so resolve it first.
+    val ownership = if (args.isNewItem) prepareVaultOwnership(args, dependencies) else null
+    val draft = openVaultDraft(args, dependencies.drafts, ownership?.initial?.accountId)
+    val form = VaultForm(this, args, draft, ownership)
     val editor = form.editor(
         dependencies.getCiphers, dependencies.cipherMerge,
         access = combine(
@@ -119,14 +113,7 @@ private suspend fun DraftFieldScope.buildVaultPage(
     filePickerEvents: EventFlow<FilePickerIntent<*>>,
     attachmentCopies: DroppedFileCopies,
 ): Flow<Loadable<AddState>> = with(dependencies) {
-    val (ownership, ownershipFlow) = produceOwnershipFlow(
-        args = args,
-        getProfiles = getProfiles,
-        getOrganizations = getOrganizations,
-        getCollections = getCollections,
-        getFolders = getFolders,
-        getCiphers = getCiphers,
-    )
+    val (ownership, ownershipFlow) = produceOwnershipFlow(args, form.ownership, dependencies)
     val page = VaultPage(
         this@buildVaultPage, args, dependencies, form, ownership, getAccounts().stateIn(screenScope),
         filePickerEvents, attachmentCopies,

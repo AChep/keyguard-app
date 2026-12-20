@@ -2,6 +2,7 @@ package com.artemchep.keyguard.feature.home.vault.add
 
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.MatchDetection
+import com.artemchep.keyguard.common.service.editor.DraftTarget
 import com.artemchep.keyguard.feature.auth.common.textFieldHandle
 import com.artemchep.keyguard.feature.confirmation.organization.FolderInfo
 import com.artemchep.keyguard.feature.editor.DraftFieldScope
@@ -22,6 +23,23 @@ class VaultDraftTest {
     private val original = createSecret("id", name = "Original").copy(
         login = DSecret.Login(password = "untouched-password", username = "username"),
     )
+
+    @Test
+    fun onlyBlankNewVaultItemsAutomaticallyRestoreDrafts() {
+        val login = AddRoute.Args(type = DSecret.Type.Login)
+        for (type in DSecret.Type.entries) {
+            val supported = type != DSecret.Type.Environment && type != DSecret.Type.None
+            val target = if (supported) DraftTarget("account", type.name) else null
+            assertEquals(target, login.copy(type = type).draftTarget("account"))
+        }
+        assertNull(login.draftTarget(null))
+        assertNull(login.copy(initialValue = original, ownershipRo = false).draftTarget("account"))
+        assertNull(login.copy(merge = AddRoute.Args.Merge(listOf(original))).draftTarget("account"))
+        val prefilled = DraftTarget("account", "Login", prefilled = true)
+        assertEquals(prefilled, login.copy(password = "generated").draftTarget("account"))
+        val autofill = AddRoute.Args.Autofill(webDomain = "example.com")
+        assertEquals(prefilled, login.copy(autofill = autofill).draftTarget("account"))
+    }
 
     @Test
     fun recoveryDoesNotDuplicateBaselineSecretsOrTrustUnrelatedVersions() {

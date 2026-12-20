@@ -194,9 +194,7 @@ class AddCipherImpl(
                             val row = cipherId?.let { dao.getByCipherId(it).executeAsOneOrNull() }
                             database.verifyEdit(expected, row?.data_, row?.dataRevCounter, request.ownership?.accountId)
                         }
-                        if (request.expectedVersion != null || request.copyOfDeleted != null) {
-                            request.draftLease?.let { database.editorDraftQueries.remove(it) }
-                        }
+                        request.draftLease?.let { database.editorDraftQueries.remove(it) }
                     }
                     val changed = database.applyMergeActions(merges, map.keys, now)
                     models.forEach { prepared ->

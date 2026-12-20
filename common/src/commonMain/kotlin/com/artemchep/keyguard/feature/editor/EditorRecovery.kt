@@ -18,16 +18,20 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 import kotlinx.serialization.json.Json
 import kotlin.time.Instant
 
-/** Only changed controls go into the encrypted vault. No baseline values or UI callbacks. */
+/** Existing edits store a patch. New items have no baseline and include their destination. */
 @Serializable
 internal data class DraftPayload(
     val revision: Long?,
     val groups: Set<String>,
     val pending: Set<String>,
     val values: Map<String, String?>,
+    // Routes the write. The form already stores its ownership.
+    @Transient
+    val newAccountId: String? = null,
 ) {
     override fun toString() = "DraftPayload([redacted])"
 
@@ -84,6 +88,7 @@ internal class EditorDraft(
 
     private val writes = MutableStateFlow(Write(0, null))
     private val writer = Mutex()
+    private var blocked = false
 
     init {
         if (!warm) {
@@ -118,7 +123,11 @@ internal class EditorDraft(
 
     private suspend fun persist(data: DraftPayload) {
         val payload = data.takeIf { it.groups.isNotEmpty() }?.let { Json.encodeToString(it) }
-        lease.checkpoint(payload)
+        val saved = lease.checkpoint(payload, data.newAccountId)
+        if (!saved && !blocked) {
+            scope.message(ToastMessage(title = scope.translate(Res.string.editor_draft_occupied)))
+        }
+        blocked = !saved
     }
 
     fun checkpoint(data: DraftPayload) {
@@ -161,6 +170,7 @@ internal class EditorRecovery<D : Any, V : Any>(
     val draft: EditorDraft,
     private val revision: (V) -> Long?,
     private val prepare: (DraftPayload) -> DraftPayload = { it },
+    private val create: ((D, Set<String>) -> DraftPayload?)? = null,
     private val capture: (D, Set<String>) -> Map<String, String?>?,
 ) {
     private var restored = draft.restored
@@ -170,15 +180,20 @@ internal class EditorRecovery<D : Any, V : Any>(
 
     fun update(
         input: D,
-        version: V,
+        version: V?,
         status: EditorSessionStatus,
     ) {
         val groups = status.editedGroups
-        val values = capture(input, groups) ?: return // A section is still being rebuilt.
+        val payload = if (version == null) {
+            create?.invoke(input, groups) ?: return
+        } else {
+            val values = capture(input, groups) ?: return // A section is still being rebuilt.
+            DraftPayload(revision(version), groups, status.incoming.keys.intersect(groups), values)
+        }
         // An attachment-only recovery still needs its warning even if there are
         // no file grants to restore. A subsequent full revert ends the notice.
         if (status.dirty) hadEdits = true
         if (!status.dirty && (hadEdits || !draft.needsFiles)) draft.dismissNotice()
-        draft.checkpoint(DraftPayload(revision(version), groups, status.incoming.keys.intersect(groups), values))
+        draft.checkpoint(payload)
     }
 }

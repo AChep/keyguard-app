@@ -24,6 +24,7 @@ internal class DraftFieldScope(
     private val prefix: String,
     private val restored: Map<String, Any?> = emptyMap(),
     private val textRevision: Int = 0,
+    val newItem: Boolean = false,
 ) : RememberStateFlowScope by parent {
     override val coroutineContext get() = screenScope.coroutineContext
     private class Field(
@@ -77,16 +78,18 @@ internal class DraftFieldScope(
         },
     )
 
-    /** Include constructor values of new rows even if none of their child controls were edited. */
+    /** New items and added rows must include their prefilled controls as well as edits. */
     fun checkpoint(edits: DraftEdits): Map<String, Any?> {
         val added = edits.addedKeys(lists.value.keys)
         val selected = synchronized(lock) {
-            if (added.isEmpty()) {
-                buildMap {
+            when {
+                newItem -> fields.toMap()
+
+                added.isEmpty() -> buildMap {
                     for (key in edits.keys) fields[key]?.let { put(key, it) }
                 }
-            } else {
-                fields.filterKeys { it in edits || it.substringBeforeLast('.') in added }
+
+                else -> fields.filterKeys { it in edits || it.substringBeforeLast('.') in added }
             }
         }
         return selected.mapValues { it.value.serialized() }

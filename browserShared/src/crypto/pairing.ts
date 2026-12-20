@@ -1,16 +1,18 @@
 // The pairing commitment and code of protocol/README.md §8, with WebCrypto.
-import { compareBytes, concatBytes, utf8 } from "../util/bytes";
+import { compareBytes, concatBytes, utf8 } from "../bytes";
 
 export const NONCE_SIZE = 32;
 const CODE_DIGITS = 6;
 
 /**
- * What a code confirms: pairing, or a new run of a paired browser, protocol
- * §8. Each has its own domain strings, so one never stands in for the other.
+ * Desktop pairing and authorization, enrollment, migration, browser fill (B1)
+ * and web transfer (W1) each use distinct commitment and verification labels.
  */
-export type CodePurpose = "pair" | "authorize" | "enroll" | "migrate";
+export type CodePurpose = "pair" | "authorize" | "enroll" | "migrate" | "share" | "web";
 
 const DOMAINS: Record<CodePurpose, { commit: string; code: string }> = {
+  web: { commit: "keyguard-web-commit/v1\n", code: "keyguard-web-sas/v1" },
+  share: { commit: "keyguard-share-commit/v1\n", code: "keyguard-share-sas/v1" },
   enroll: { commit: "keyguard-browser-enroll-commit/v1\n", code: "keyguard-browser-enroll-sas/v1" },
   migrate: { commit: "keyguard-browser-migrate-commit/v1\n", code: "keyguard-browser-migrate-sas/v1" },
   pair: { commit: "keyguard-browser-commit/v1\n", code: "keyguard-browser-sas/v1" },
@@ -37,7 +39,7 @@ export interface PairingCodeInput {
   purpose?: CodePurpose;
 }
 
-/** `"keyguard-browser-sas/v1" || first || second || app_nonce || extension_nonce` */
+/** Verification label for this purpose, sorted public keys, app nonce and extension nonce. */
 export function pairingCodeInfo(input: PairingCodeInput): Uint8Array {
   const [first, second] =
     compareBytes(input.extensionPublicKey, input.appPublicKey) <= 0
@@ -47,7 +49,7 @@ export function pairingCodeInfo(input: PairingCodeInput): Uint8Array {
   return concatBytes(utf8(domain), first, second, input.appNonce, input.extensionNonce);
 }
 
-async function hmacSha256(key: Uint8Array, data: Uint8Array): Promise<Uint8Array> {
+export async function hmacSha256(key: Uint8Array, data: Uint8Array): Promise<Uint8Array> {
   const hmacKey = await crypto.subtle.importKey("raw", key as BufferSource, { name: "HMAC", hash: "SHA-256" }, false, [
     "sign",
   ]);
@@ -64,7 +66,7 @@ async function hkdfEmptyIkm(salt: Uint8Array, info: Uint8Array, length: number):
   return block.slice(0, length);
 }
 
-/** The 6-digit code both sides show, with the HKDF output it comes from. */
+/** The six-digit code both sides compute, with the HKDF output it comes from. */
 export async function pairingCode(input: PairingCodeInput): Promise<{ code: string; okm: Uint8Array }> {
   const okm = await hkdfEmptyIkm(input.handshakeHash, pairingCodeInfo(input), 4);
   const value = new DataView(okm.buffer, okm.byteOffset, okm.byteLength).getUint32(0, false);

@@ -1,6 +1,6 @@
 // Writes src/generated/rust-licenses.json, the licenses of the Rust crates in
 // the Wasm crypto, for the third-party notices (scripts/third-party-notices.ts).
-// `pnpm generate:licenses`; needs cargo-about, see BUILDING.md.
+// `pnpm generate:licenses`; needs cargo-about, see ../README.md#build.
 import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";

@@ -1,0 +1,149 @@
+{
+  "B1": {
+    "hello": {
+      "type": "hello",
+      "profile": "B1",
+      "min": 1,
+      "version": 1,
+      "capabilities": []
+    },
+    "agreement": {
+      "type": "hello_ack",
+      "profile": "B1",
+      "version": 1,
+      "capabilities": []
+    },
+    "request": {
+      "type": "fill",
+      "id": 1,
+      "origin": "https://login.example",
+      "fields": [
+        "username",
+        "password"
+      ]
+    },
+    "response": {
+      "type": "fill_result",
+      "id": 1,
+      "remaining": 0,
+      "values": {
+        "username": "alice",
+        "password": "synthetic"
+      }
+    },
+    "unavailable": {
+      "type": "fill_result",
+      "id": 1,
+      "remaining": 0,
+      "values": {
+        "username": null,
+        "password": null
+      }
+    }
+  },
+  "W1": {
+    "hello": {
+      "type": "hello",
+      "profile": "W1",
+      "min": 1,
+      "version": 1,
+      "capabilities": [],
+      "limits": {
+        "fields": 512,
+        "files": 5,
+        "fileBytes": 10485760,
+        "manifestBytes": 262144
+      }
+    },
+    "agreement": {
+      "type": "hello_ack",
+      "profile": "W1",
+      "version": 1,
+      "capabilities": [],
+      "limits": {
+        "fields": 512,
+        "files": 5,
+        "fileBytes": 10485760,
+        "manifestBytes": 262144
+      }
+    },
+    "start": {
+      "type": "transfer_start",
+      "manifestBytes": 163
+    },
+    "manifest": {
+      "fields": [
+        {
+          "label": "Login",
+          "value": "alice"
+        }
+      ],
+      "files": [
+        {
+          "name": "sample.bin",
+          "size": 3,
+          "sha256": "039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81"
+        }
+      ]
+    },
+    "metadataAck": {
+      "type": "ack",
+      "bytes": 163
+    },
+    "packet": "01000000010203",
+    "fileAck": {
+      "type": "ack",
+      "bytes": 166
+    }
+  },
+  "control": {
+    "commands": [
+      {
+        "type": "verified"
+      },
+      {
+        "type": "ready"
+      },
+      {
+        "type": "ping"
+      },
+      {
+        "type": "pong"
+      },
+      {
+        "type": "end"
+      },
+      {
+        "type": "preparing"
+      },
+      {
+        "type": "finish"
+      },
+      {
+        "type": "received"
+      }
+    ],
+    "errors": [
+      {
+        "type": "error",
+        "code": "unsupported_version"
+      },
+      {
+        "type": "error",
+        "code": "unsupported_operation"
+      },
+      {
+        "type": "error",
+        "code": "invalid_request"
+      },
+      {
+        "type": "error",
+        "code": "limit_exceeded"
+      },
+      {
+        "type": "error",
+        "code": "cancelled"
+      }
+    ]
+  }
+}

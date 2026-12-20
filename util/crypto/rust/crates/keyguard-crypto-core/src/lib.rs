@@ -6,7 +6,7 @@
 
 // Without the `full` feature, only the envelope, the session registry and
 // Noise with browser identity proofs compile; the dispatchers answer UNSUPPORTED_OPERATION for the rest,
-// including the device KKhfs and XXhfs+psk3 patterns.
+// including the device KKhfs pattern.
 #[cfg(feature = "full")]
 mod argon2_compat;
 #[cfg(feature = "full")]
@@ -171,10 +171,10 @@ pub const CAPABILITY_HYBRID: u64 = 1 << 37;
 pub const CAPABILITY_CTAP_PRF: u64 = 1 << 38;
 /// RFC 8032 Ed25519 key generation, signing, and strict verification.
 pub const CAPABILITY_ED25519: u64 = 1 << 39;
-/// Noise XX, XXhfs and XXpsk3 handshakes and transports over generation-tagged
+/// Noise XX, XXhfs, XXpsk3 and XXhfs+psk3 handshakes and transports over generation-tagged
 /// sessions. They open and close through the stream calls even without
-/// [`CAPABILITY_STREAMING`]. The device patterns KKhfs and XXhfs+psk3 also
-/// need [`CAPABILITY_ML_KEM`].
+/// [`CAPABILITY_STREAMING`]. The device pattern KKhfs also
+/// needs [`CAPABILITY_ML_KEM`].
 pub const CAPABILITY_NOISE: u64 = 1 << 40;
 /// RFC 7748 X25519 key agreement that rejects low-order public keys.
 pub const CAPABILITY_X25519: u64 = 1 << 41;
@@ -342,10 +342,9 @@ pub fn stream_open(request_bytes: &[u8]) -> Vec<u8> {
         | native_stream_open_request::Operation::OpenPgpDecrypt(_) => {
             CAPABILITY_OPENPGP_MESSAGE_STREAMING
         }
-        // The Noise-only build exposes browser XXhfs but no device HFS patterns.
+        // Only long-lived device sessions require the full build.
         native_stream_open_request::Operation::NoiseHandshake(request)
-            if request.pattern == protocol::NoisePattern::KkHfs as i32
-                || request.pattern == protocol::NoisePattern::XxHfsPsk3 as i32 =>
+            if request.pattern == protocol::NoisePattern::KkHfs as i32 =>
         {
             CAPABILITY_ML_KEM
         }

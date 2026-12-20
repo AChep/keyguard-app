@@ -57,5 +57,7 @@ export default defineConfig({
   ],
   vite: {
     plugins: [tailwindcss()],
+    // Keep the previous CSS baseline so Safari 16 retains -webkit-backdrop-filter.
+    build: { cssTarget: ['chrome107', 'edge107', 'firefox104', 'safari16'] },
   },
 });

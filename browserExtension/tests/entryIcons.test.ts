@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { itemViewOf } from "../src/lib/page/messages";
 import { parseResponse } from "../src/lib/protocol/messages";
 import { entryIcon } from "../src/lib/ui/entryIcons";
-import { fromBase64, toBase64 } from "../src/lib/util/bytes";
+import { fromBase64, toBase64 } from "@keyguard/browser-shared/bytes";
 import { responseFields } from "./support/fixtures";
 
 describe("item icons", () => {

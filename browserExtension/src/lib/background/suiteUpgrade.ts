@@ -3,7 +3,7 @@ import type { PairingStore } from "../pairing/store";
 import { checkVersion, RUN_TOKEN_VERSION, type HelloResponse } from "../protocol/messages";
 import { requiresSigningPin, XX, type BrowserSuite, type BrowserSuites } from "../protocol/suites";
 import type { TransportKind } from "../transport/transport";
-import { bytesEqual } from "../util/bytes";
+import { bytesEqual } from "@keyguard/browser-shared/bytes";
 import type { Handshake } from "../protocol/session";
 
 interface PendingUpgrade {

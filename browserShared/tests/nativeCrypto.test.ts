@@ -20,8 +20,8 @@ import {
   NativeCryptoClient,
   NativeCryptoError,
   type NativeCryptoBridge,
-} from "../src/lib/crypto/nativeCrypto";
-import { concatBytes, fromHex, toHex } from "../src/lib/util/bytes";
+} from "../src/crypto/nativeCrypto";
+import { concatBytes, fromHex, toHex } from "../src/bytes";
 import { vectors } from "./support/vectors";
 
 describe("request encoding", () => {
@@ -108,6 +108,7 @@ function bridge(overrides: Partial<NativeCryptoBridge>): NativeCryptoBridge {
 }
 
 const keyPair = { case: "noiseKeyPair", value: create(NoiseKeyPairRequestSchema, {}) } as const;
+const open = { case: "noiseHandshake", value: create(NoiseHandshakeStreamOpenRequestSchema, {}) } as const;
 
 function failure(block: () => unknown): NativeCryptoError {
   try {
@@ -139,12 +140,21 @@ describe("NativeCryptoClient", () => {
     expect(client.callBytes("noise_key_pair", keyPair)).toEqual(Uint8Array.of(4, 5));
     expect(request!.every((byte) => byte === 0)).toBe(true);
     expect(returned!.every((byte) => byte === 0)).toBe(true);
-    expect(
-      client.openHandle("noise_handshake.stream_open", {
-        case: "noiseHandshake",
-        value: create(NoiseHandshakeStreamOpenRequestSchema, {}),
+    expect(client.openHandle("noise_handshake.stream_open", open)).toBe(9n);
+  });
+
+  it("wipes a stream-open request even if the bridge throws", () => {
+    let request: Uint8Array | undefined;
+    const client = new NativeCryptoClient(
+      bridge({
+        streamOpen: (bytes) => {
+          request = bytes;
+          throw new Error("Bridge unavailable");
+        },
       }),
-    ).toBe(9n);
+    );
+    expect(() => client.openHandle("open", open)).toThrow("Bridge unavailable");
+    expect(request).toEqual(new Uint8Array(encodeStreamOpenRequest(open).length));
   });
 
   it("checks the ABI version and the Noise capability first", () => {
@@ -195,7 +205,6 @@ describe("NativeCryptoClient", () => {
         streamOpen: () => response({ protocolVersion: 3, status: OK, result: { case: "uint64Value", value: 0n } }),
       }),
     );
-    const open = { case: "noiseHandshake", value: create(NoiseHandshakeStreamOpenRequestSchema, {}) } as const;
     expect(failure(() => zero.openHandle("open", open)).code).toBe("MALFORMED_RESPONSE");
     const close = new NativeCryptoClient(
       bridge({

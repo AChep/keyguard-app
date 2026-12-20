@@ -1,5 +1,5 @@
 // Browser IDs identify complete handshakes independently of the native Noise pattern.
-import { NoisePattern } from "../../generated/proto/native_crypto_pb";
+import { NoisePattern } from "@keyguard/browser-shared/noise";
 import type { HelloResponse } from "./messages";
 
 export type IdentityProfile = "x25519" | "x25519_ml_dsa_87";

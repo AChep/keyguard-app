@@ -17,8 +17,8 @@ import {
   SAVE_TTL_MS,
   TOKEN_TTL_MS,
 } from "../src/lib/background/pages";
-import type { NativeCryptoNoise } from "../src/lib/crypto/noise";
-import { loadNoise } from "../src/lib/crypto/wasm";
+import type { NativeCryptoNoise } from "@keyguard/browser-shared/noise";
+import { loadNoise } from "@keyguard/browser-shared/wasm";
 import { OptionsStore } from "../src/lib/options/store";
 import {
   MENU_PORT,

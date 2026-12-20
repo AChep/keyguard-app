@@ -30,7 +30,11 @@ if (cryptoWasm || cryptoWasmGc) {
 }
 extensions.configure<RustWasmLibraryExtension> {
     factoryName.set("createKeyguardCrypto")
-    packageFiles.from(layout.projectDirectory.file("wasm/index.mjs"), layout.projectDirectory.file("wasm/package.json"))
+    packageFiles.from(
+        layout.projectDirectory.file("wasm/index.mjs"),
+        layout.projectDirectory.file("wasm/index.d.mts"),
+        layout.projectDirectory.file("wasm/package.json"),
+    )
     environmentVariables.put("AWS_LC_SYS_CMAKE_BUILDER_wasm32_unknown_emscripten", "0")
     clippyPackages.addAll("keyguard-crypto-core", "keyguard-crypto-sensitive")
     exportedFunctions.set(listOf(

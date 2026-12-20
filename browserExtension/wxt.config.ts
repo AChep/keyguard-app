@@ -4,6 +4,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Plugin } from "vite";
 import { defineConfig } from "wxt";
+import { bundlePolicy } from "../browserShared/scripts/bundle-policy";
 import { NOTICES_FILE, thirdPartyNotices } from "./scripts/third-party-notices";
 import { WEB_PAGES } from "./src/lib/options/siteAccess";
 import { webSocketCspSource } from "./src/lib/transport/endpoint";
@@ -70,78 +71,10 @@ function cryptoWasmUrl(): Plugin {
 }
 
 /**
- * The licenses an npm package bundled into the extension may have: the
- * permissive set of the native crypto, which ships in the same extension
- * (.github/native-crypto-deny.toml).
- */
-const ALLOWED_LICENSES = new Set([
-  "0BSD",
-  "Apache-2.0",
-  "BSD-1-Clause",
-  "BSD-2-Clause",
-  "BSD-3-Clause",
-  "CC0-1.0",
-  "ISC",
-  "MIT",
-  "MIT-0",
-  "NCSA",
-  "Unicode-3.0",
-  "Unlicense",
-  "Zlib",
-]);
-
-/**
  * The directories of the npm packages that one `wxt build` bundles, for the
  * third-party notices. WXT builds the entrypoints in several Vite builds.
  */
 const bundledPackages = new Set<string>();
-
-/** The directory of the npm package of a module ID, or `null` for the extension's own code. */
-function packageDirectory(id: string): string | null {
-  const path = id.split("?")[0]!;
-  const index = path.lastIndexOf("/node_modules/");
-  if (path.startsWith("\0") || index < 0) return null;
-  const segments = path.slice(index + "/node_modules/".length).split("/");
-  const name = segments[0]!.startsWith("@") ? segments.slice(0, 2).join("/") : segments[0]!;
-  return path.slice(0, index + "/node_modules/".length + name.length);
-}
-
-/**
- * Fails the build when it bundles an npm package under a license outside
- * ALLOWED_LICENSES, as licensee does for the app's Gradle dependencies.
- * Every license of an SPDX expression must be allowed, `OR` or not. The Wasm
- * crypto is Keyguard's own; its Rust dependencies are checked by cargo-deny.
- * It also collects the packages for the third-party notices.
- */
-function licensePolicy(): Plugin {
-  return {
-    name: "keyguard:license-policy",
-    apply: "build",
-    generateBundle(_options, bundle) {
-      const directories = new Set<string>();
-      for (const output of Object.values(bundle)) {
-        if (output.type !== "chunk") continue;
-        for (const id of output.moduleIds) {
-          const directory = packageDirectory(id);
-          if (directory !== null) directories.add(directory);
-        }
-      }
-      for (const directory of directories) {
-        const { name, license } = JSON.parse(readFileSync(join(directory, "package.json"), "utf8")) as {
-          name: string;
-          license?: unknown;
-        };
-        const ids = (typeof license === "string" ? license.split(/[\s()]+/) : []).filter(
-          (it) => it.length > 0 && it !== "AND" && it !== "OR",
-        );
-        if (ids.length === 0 || !ids.every((it) => ALLOWED_LICENSES.has(it))) {
-          this.error(`${name} is bundled under ${JSON.stringify(license)}, which the license policy doesn't allow`);
-        }
-        bundledPackages.add(directory);
-      }
-    },
-  };
-}
 
 /**
  * The CSP of the extension's pages and background: nothing but the
@@ -189,7 +122,7 @@ export default defineConfig({
     zipSources: false,
   },
   vite: () => ({
-    plugins: [cryptoWasmUrl(), licensePolicy()],
+    plugins: [cryptoWasmUrl(), bundlePolicy("extension", bundledPackages)],
   }),
   manifest: ({ browser, mode, command }) => {
     const firefox = browser === "firefox";

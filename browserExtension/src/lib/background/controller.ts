@@ -2,8 +2,8 @@
 // of the background, and answers the popup's calls about the session;
 // ./pages.ts answers those about a tab's page. Browser APIs come in through
 // [ControllerDeps], so tests can run it against a fake host.
-import type { NativeCryptoNoise, NoiseKeyPair } from "../crypto/noise";
-import { WasmUnavailable } from "../crypto/wasm";
+import type { NativeCryptoNoise, NoiseKeyPair } from "@keyguard/browser-shared/noise";
+import { WasmUnavailable } from "@keyguard/browser-shared/wasm";
 import {
   CAPABILITIES,
   checkVersion,

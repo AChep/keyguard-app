@@ -22,3 +22,6 @@ pnpm-debug.log*
 
 # macOS
 .DS_Store
+
+# Generated from the shared browser transport and Noise Wasm.
+/public/receive/assets/

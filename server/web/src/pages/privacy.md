@@ -109,6 +109,8 @@ License Data is used to provide the requested purchase or entitlement and for th
 
 GitHub Pages hosts `keyguard.dev`. GitHub records visitors' IP addresses for security, including visitors without a GitHub account. See [GitHub's Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
 
+The **Receive** page works without the extension. When you choose **Show QR code**, the page connects to the Keyguard relay. Keyguard on your phone sends only the fields and attachments you select to that tab over an end-to-end encrypted connection. The relay sees IP addresses, random room and peer identifiers, traffic sizes and timing. It does not store the transfer. The website host serves the page and its code. The browser decrypts the data locally and clears the view after five minutes or when you choose **Clear now**. Clipboard copies and downloads can remain on the device.
+
 The website saves your theme preference in browser local storage. Checkout uses tab session storage to retain a transaction reference and private recovery token so you can resume checkout or retrieve your license after a refresh. You can clear this storage through your browser, which also removes the saved recovery information.
 
 Visiting the purchase page loads Paddle and its supporting services to preview prices and support checkout. Paddle uses your IP address to estimate your location for pricing and taxes. Its browser storage and data processing are covered by its Privacy Policy linked above.

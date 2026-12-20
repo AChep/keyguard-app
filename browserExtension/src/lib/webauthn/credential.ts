@@ -4,7 +4,7 @@
 // challenge. The app builds `clientDataJSON` itself (protocol §5); a mismatch
 // is a bug that must not reach another origin.
 import type { JsonObject } from "../protocol/framing";
-import { bytesEqual } from "../util/bytes";
+import { bytesEqual } from "@keyguard/browser-shared/bytes";
 import { isObject } from "../util/json";
 import { fromBase64Url } from "./json";
 

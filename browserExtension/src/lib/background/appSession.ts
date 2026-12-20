@@ -1,6 +1,6 @@
 // The background's session with the app, as the controller and the pairing
 // flow share it, and the statuses it shows.
-import type { NativeCryptoNoise, NoiseKeyPair } from "../crypto/noise";
+import type { NativeCryptoNoise, NoiseKeyPair } from "@keyguard/browser-shared/noise";
 import type { VaultState } from "../protocol/messages";
 import type { Handshake, ProtocolSession } from "../protocol/session";
 import type { DamagedIdentity } from "../pairing/store";

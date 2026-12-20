@@ -6,7 +6,7 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
   import type { BrowserItemIcon } from "../../protocol/messages";
-  import { fromBase64 } from "../../util/bytes";
+  import { fromBase64 } from "@keyguard/browser-shared/bytes";
   import { entryIcon } from "../entryIcons";
   import { initials, monogramAccent } from "../avatar";
 

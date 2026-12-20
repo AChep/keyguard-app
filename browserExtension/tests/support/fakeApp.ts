@@ -2,15 +2,15 @@
 // through the same Wasm, with the pairing code derived independently with
 // node:crypto, that answers with the shapes in the protocol snapshots. Plus a fake
 // native messaging port and host, and their WebSocket twins.
-import { NoisePattern } from "../../src/generated/proto/native_crypto_pb";
+import { NoisePattern } from "@keyguard/browser-shared/noise";
 import nodeCrypto from "node:crypto";
-import type { NativeCryptoNoise, NoiseHandshake, NoiseKeyPair, NoiseTransport } from "../../src/lib/crypto/noise";
+import type { NativeCryptoNoise, NoiseHandshake, NoiseKeyPair, NoiseTransport } from "@keyguard/browser-shared/noise";
 import type { NativePort } from "../../src/lib/native/connection";
 import { fragmentMessage, Reassembler, type JsonObject } from "../../src/lib/protocol/framing";
 import type { VaultState } from "../../src/lib/protocol/messages";
 import { ProtocolError } from "../../src/lib/protocol/session";
 import type { WebSocketLike } from "../../src/lib/transport/webSocket";
-import { concatBytes, fromBase64, toBase64, toHex, utf8 } from "../../src/lib/util/bytes";
+import { concatBytes, fromBase64, toBase64, toHex, utf8 } from "@keyguard/browser-shared/bytes";
 import { exchanges, responseFields } from "./fixtures";
 
 // The wire values (protocol/README.md §2), pinned independently of the

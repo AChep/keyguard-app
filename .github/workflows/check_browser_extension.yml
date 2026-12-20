@@ -10,6 +10,12 @@ on:
       - master
     paths:
       - 'browserExtension/**'
+      - 'browserShared/**'
+      - 'feature/vault-sharing/protocol/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - '.github/actions/setup_browser_shared/**'
       - 'util/crypto/**'
       - 'thirdParty/rust/**'
       - 'common/build.gradle.kts'
@@ -36,6 +42,12 @@ on:
       - master
     paths:
       - 'browserExtension/**'
+      - 'browserShared/**'
+      - 'feature/vault-sharing/protocol/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - '.github/actions/setup_browser_shared/**'
       - 'util/crypto/**'
       - 'thirdParty/rust/**'
       - 'common/build.gradle.kts'
@@ -79,6 +91,13 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup_browser_extension
+      - name: "Check shared browser code"
+        working-directory: browserShared
+        run: |
+          pnpm typecheck
+          pnpm lint
+          pnpm format:check
+          pnpm test
       - name: "Type-check"
         run: pnpm typecheck
       - name: "Lint"

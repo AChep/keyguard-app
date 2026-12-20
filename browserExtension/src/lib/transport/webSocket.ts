@@ -1,7 +1,7 @@
 // The WebSocket to the CLI agent, protocol/README.md §1.2: binary messages
 // carry Noise frames, text messages JSON control. One socket at a time for the
 // background's lifetime, reconnected with backoff when it drops.
-import { MAX_MESSAGE_SIZE } from "../crypto/noise";
+import { MAX_MESSAGE_SIZE } from "@keyguard/browser-shared/noise";
 import {
   parseHostMessage,
   Reconnector,

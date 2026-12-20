@@ -11,9 +11,9 @@ import { PageController } from "../src/lib/background/pages";
 import { siteIconUrl } from "../src/lib/background/siteIcon";
 import type { SessionArea } from "../src/lib/pairing/runToken";
 import { UnsupportedStoreVersion, type StorageArea } from "../src/lib/pairing/store";
-import { NativeCryptoError } from "../src/lib/crypto/nativeCrypto";
-import type { NativeCryptoNoise, NoiseKeyPair } from "../src/lib/crypto/noise";
-import { loadNoise, WasmUnavailable } from "../src/lib/crypto/wasm";
+import { NativeCryptoError } from "@keyguard/browser-shared/noise";
+import type { NativeCryptoNoise, NoiseKeyPair } from "@keyguard/browser-shared/noise";
+import { loadNoise, WasmUnavailable } from "@keyguard/browser-shared/wasm";
 import { NATIVE_HOST_NAME } from "../src/lib/native/connection";
 import { OptionsStore } from "../src/lib/options/store";
 import { PROTOCOL_VERSIONS, RUN_TOKEN_VERSION, type FramePage } from "../src/lib/protocol/messages";
@@ -21,7 +21,7 @@ import { SessionClosed } from "../src/lib/protocol/session";
 import { BrowserSuites, SIGNED, XX } from "../src/lib/protocol/suites";
 import type { TransportKind } from "../src/lib/transport/transport";
 import { prologueOrigin, SAFARI_WEBSOCKET_ORIGIN } from "../src/lib/util/browserInfo";
-import { fromBase64, toHex } from "../src/lib/util/bytes";
+import { fromBase64, toHex } from "@keyguard/browser-shared/bytes";
 import {
   FakeAgent,
   FakeHost,

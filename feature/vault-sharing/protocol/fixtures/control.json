@@ -1,0 +1,50 @@
+{
+  "commands": [
+    {
+      "type": "verified"
+    },
+    {
+      "type": "ready"
+    },
+    {
+      "type": "ping"
+    },
+    {
+      "type": "pong"
+    },
+    {
+      "type": "end"
+    },
+    {
+      "type": "preparing"
+    },
+    {
+      "type": "finish"
+    },
+    {
+      "type": "received"
+    }
+  ],
+  "errors": [
+    {
+      "type": "error",
+      "code": "unsupported_version"
+    },
+    {
+      "type": "error",
+      "code": "unsupported_operation"
+    },
+    {
+      "type": "error",
+      "code": "invalid_request"
+    },
+    {
+      "type": "error",
+      "code": "limit_exceeded"
+    },
+    {
+      "type": "error",
+      "code": "cancelled"
+    }
+  ]
+}

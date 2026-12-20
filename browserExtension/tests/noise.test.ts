@@ -1,12 +1,12 @@
 // The TS client against the real util/crypto Wasm, both sides of XX.
 import { beforeAll, describe, expect, it } from "vitest";
-import { NativeCryptoError } from "../src/lib/crypto/nativeCrypto";
-import type { NativeCryptoNoise } from "../src/lib/crypto/noise";
-import { loadNoise } from "../src/lib/crypto/wasm";
+import { NativeCryptoError } from "@keyguard/browser-shared/noise";
+import type { NativeCryptoNoise } from "@keyguard/browser-shared/noise";
+import { loadNoise } from "@keyguard/browser-shared/wasm";
 import { identityTranscript } from "../src/lib/protocol/identity";
 import { SUITES, SIGNED, XX } from "../src/lib/protocol/suites";
 import { prologue } from "../src/lib/protocol/session";
-import { concatBytes, fromBase64, fromHex, toHex, utf8 } from "../src/lib/util/bytes";
+import { concatBytes, fromBase64, fromHex, toHex, utf8 } from "@keyguard/browser-shared/bytes";
 import { identityVector, hybridVector, vectors } from "./support/vectors";
 
 let noise: NativeCryptoNoise;

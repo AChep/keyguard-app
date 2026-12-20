@@ -9,6 +9,28 @@ on:
       - master
     paths:
       - 'server/web/**'
+      - 'browserShared/**'
+      - 'feature/vault-sharing/protocol/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - '.github/actions/setup_browser_shared/**'
+      - 'browserExtension/protocol/vectors/**'
+      - 'util/crypto/**'
+      - 'thirdParty/rust/**'
+      - 'buildPlugins/**'
+      - 'build.gradle.kts'
+      - 'settings.gradle'
+      - 'gradle.properties'
+      - 'gradle/libs.versions.toml'
+      - 'gradle/gradle-daemon-jvm.properties'
+      - 'gradle/wrapper/**'
+      - 'gradlew'
+      - '.cargo/config.toml'
+      - '.github/actions/setup_cargo_tools/**'
+      - '.github/actions/setup_gradle/**'
+      - '.github/actions/setup_python/**'
+      - '.github/actions/setup_rust/**'
       - 'localization/**'
       - 'scripts/check_glossary.py'
       - 'server/relay/docker-compose.yml'
@@ -24,6 +46,28 @@ on:
       - master
     paths:
       - 'server/web/**'
+      - 'browserShared/**'
+      - 'feature/vault-sharing/protocol/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - '.github/actions/setup_browser_shared/**'
+      - 'browserExtension/protocol/vectors/**'
+      - 'util/crypto/**'
+      - 'thirdParty/rust/**'
+      - 'buildPlugins/**'
+      - 'build.gradle.kts'
+      - 'settings.gradle'
+      - 'gradle.properties'
+      - 'gradle/libs.versions.toml'
+      - 'gradle/gradle-daemon-jvm.properties'
+      - 'gradle/wrapper/**'
+      - 'gradlew'
+      - '.cargo/config.toml'
+      - '.github/actions/setup_cargo_tools/**'
+      - '.github/actions/setup_gradle/**'
+      - '.github/actions/setup_python/**'
+      - '.github/actions/setup_rust/**'
       - 'localization/**'
       - 'scripts/check_glossary.py'
       - 'server/relay/docker-compose.yml'
@@ -50,7 +94,7 @@ jobs:
   check-website:
     name: Check website
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: server/web
@@ -58,17 +102,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - name: "Install pnpm"
-        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413
+      - uses: ./.github/actions/setup_browser_shared
         with:
-          package_json_file: server/web/package.json
-      - name: "Set up Node"
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
-        with:
-          node-version-file: server/web/.nvmrc
-          package-manager-cache: false
-      - name: "Install dependencies"
-        run: pnpm install --frozen-lockfile
+          consumer: server/web
       - name: "Install Vale"
         run: |
           archive="vale_${VALE_VERSION}_Linux_64-bit.tar.gz"
@@ -79,6 +115,11 @@ jobs:
           echo "$RUNNER_TEMP/vale" >> "$GITHUB_PATH"
       - name: "Validate translator glossary"
         run: python3 ../../scripts/check_glossary.py
+      - name: "Check shared code in the website-only install"
+        working-directory: browserShared
+        run: |
+          pnpm typecheck
+          pnpm test
       - name: "Type-check & validate content"
         run: pnpm check
       - name: "Check page structure"
@@ -87,8 +128,8 @@ jobs:
         run: pnpm lint:prose
       - name: "Test checkout configuration"
         run: pnpm test
-      - name: "Install test browser"
-        run: pnpm exec playwright install --with-deps chromium
+      - name: "Install test browsers"
+        run: pnpm exec playwright install --with-deps chromium firefox webkit
       - name: "Test website in the browser"
         run: pnpm test:browser
       - name: "Build"

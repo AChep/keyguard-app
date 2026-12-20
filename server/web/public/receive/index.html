@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self'; connect-src 'self' wss://relay.keyguard.dev; base-uri 'none'; form-action 'none'; object-src 'none'; worker-src 'none'">
+    <meta name="referrer" content="no-referrer">
+    <meta name="robots" content="noindex,nofollow">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Receive from your phone · Keyguard</title>
+    <link rel="icon" href="/favicon-32x32.png">
+    <link rel="stylesheet" href="./receive.css">
+    <script type="module" src="./assets/client.js"></script>
+  </head>
+  <body data-pagefind-ignore="all">
+    <header>
+      <a class="brand" href="/"><img width="34" height="34" src="/apple-touch-icon.png" alt="">Keyguard</a>
+    </header>
+    <main>
+      <section id="flow">
+        <div class="intro">
+          <h1 id="title" tabindex="-1">Receive from your phone</h1>
+          <p id="instructions" aria-live="polite">Choose which fields and attachments to send from Keyguard on your phone.</p>
+          <div id="digits" hidden>
+            <label for="code">Six-digit code</label>
+            <input id="code" type="text" inputmode="numeric" maxlength="6" autocomplete="off" spellcheck="false">
+          </div>
+          <div class="controls">
+            <button id="start" disabled>
+              <svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" aria-hidden="true">
+                <path d="M3 3h6v6H3zM15 3h6v6h-6zM3 15h6v6H3zM16 14v4h-3m8-4v4m-4 3h5"/>
+              </svg>
+              <span id="start-label">Show QR code</span>
+            </button>
+            <button id="verify" hidden disabled>Verify code</button>
+            <button id="cancel" class="plain" hidden>Cancel</button>
+          </div>
+          <p id="status" class="small">JavaScript and WebAssembly are required.</p>
+        </div>
+        <div class="visual">
+          <svg id="illustration" viewBox="0 0 400 330" fill="none" aria-hidden="true">
+            <g stroke="currentColor" stroke-width="2.5">
+              <path d="M100 94V75q0-11 11-11h222q11 0 11 11v157H100z" fill="var(--device)"/>
+              <rect x="114" y="78" width="216" height="140" rx="3" fill="var(--screen)" stroke-width="1.5"/>
+              <path d="M79 232h286v5q-3 10-21 10H100q-18 0-21-10z" fill="var(--device)"/>
+              <path d="M201 232v5h42v-5" stroke-width="1.5"/>
+              <rect x="40" y="100" width="98" height="174" rx="17" fill="var(--device)"/>
+              <rect x="47" y="107" width="84" height="160" rx="12" fill="var(--screen)" stroke-width="1.5"/>
+              <path d="M79 115h20m-23 144h26" stroke-linecap="round"/>
+            </g>
+            <g fill="var(--accent)">
+              <path d="M89 160l22 8v18c0 14-12 23-22 29-10-6-22-15-22-29v-18z"/>
+              <rect x="210" y="125" width="89" height="48" rx="9"/>
+            </g>
+            <g stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m79 185 7 7 13-15"/>
+              <path d="M225 143h21m-21 12h50"/>
+            </g>
+            <path d="M143 183c38 0 25-34 50-34" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 8"/>
+            <path d="m188 141 9 8-9 8" stroke="var(--accent)" stroke-linejoin="round" stroke-width="3"/>
+          </svg>
+          <canvas id="qr" hidden aria-label="Scan with Send to web in Keyguard"></canvas>
+          <div id="waiting" class="spinner" hidden></div>
+          <div id="meter" hidden>
+            <div class="progress-heading">
+              <label for="progress" id="progress-label"></label>
+              <strong id="percent" aria-hidden="true"></strong>
+            </div>
+            <progress id="progress" max="100"></progress>
+          </div>
+        </div>
+      </section>
+      <section id="result" hidden>
+        <h1 tabindex="-1" id="received">Item received</h1>
+        <p>Only the details selected on your phone are shown. Copies and downloads stay on this device after clearing.</p>
+        <div id="values"></div>
+        <div class="controls">
+          <button id="clear">Clear now</button>
+          <span id="expiry" class="small"></span>
+        </div>
+        <p id="feedback" class="small" role="status"></p>
+      </section>
+    </main>
+    <footer>
+      <svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" aria-hidden="true">
+        <rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/>
+      </svg>
+      <span>End-to-end encrypted via the Keyguard relay</span>
+      <a href="/privacy/">Privacy</a><a href="./assets/licenses.txt">Licenses</a>
+    </footer>
+  </body>
+</html>

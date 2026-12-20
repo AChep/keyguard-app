@@ -1,4 +1,4 @@
-// The Noise calls of NativeCryptoNoise.kt that the extension needs: static key
+// The Noise calls of NativeCryptoNoise.kt that browser clients need: static key
 // pairs, the XX handshake and its transport. The Wasm owns the Noise state and
 // its keys; the caller owns framing, timeouts and retries.
 import { create } from "@bufbuild/protobuf";
@@ -21,8 +21,10 @@ import {
   NoiseTransportReadRequestSchema,
   NoiseTransportWriteRequestSchema,
   type NoiseHandshakeStatusResult,
-} from "../../generated/proto/native_crypto_pb";
+} from "../generated/proto/native_crypto_pb";
 import { decodePayload, NativeCryptoClient, NativeCryptoError } from "./nativeCrypto";
+
+export { NoisePattern, NativeCryptoError };
 
 /** Length of a private or public key. */
 export const KEY_SIZE = 32;
@@ -113,6 +115,7 @@ export class NativeCryptoNoise {
     localPrivateKey: Uint8Array;
     prologue: Uint8Array;
     pattern?: NoisePattern;
+    psk?: Uint8Array;
   }): NoiseHandshake {
     const handle = this.client.openHandle(HANDSHAKE_OPEN_OPERATION, {
       case: "noiseHandshake",
@@ -121,6 +124,7 @@ export class NativeCryptoNoise {
         initiator: options.initiator,
         localPrivateKey: options.localPrivateKey,
         prologue: options.prologue,
+        psk: options.psk ?? EMPTY,
       }),
     });
     return new NoiseHandshake(this.client, handle);

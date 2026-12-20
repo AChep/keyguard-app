@@ -1,0 +1,42 @@
+{
+  "hello": {
+    "type": "hello",
+    "profile": "B1",
+    "min": 1,
+    "version": 1,
+    "capabilities": []
+  },
+  "agreement": {
+    "type": "hello_ack",
+    "profile": "B1",
+    "version": 1,
+    "capabilities": []
+  },
+  "request": {
+    "type": "fill",
+    "id": 1,
+    "origin": "https://login.example",
+    "fields": [
+      "username",
+      "password"
+    ]
+  },
+  "response": {
+    "type": "fill_result",
+    "id": 1,
+    "remaining": 0,
+    "values": {
+      "username": "alice",
+      "password": "synthetic"
+    }
+  },
+  "unavailable": {
+    "type": "fill_result",
+    "id": 1,
+    "remaining": 0,
+    "values": {
+      "username": null,
+      "password": null
+    }
+  }
+}

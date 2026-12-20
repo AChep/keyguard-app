@@ -3,11 +3,11 @@
 // IndexedDB of the extension's origin (../storage/indexedDb.ts). One static
 // key serves both transports; each transport has its own pinned app key, as
 // the app pairs per origin and so per transport.
-import type { NativeCryptoNoise, NoiseKeyPair } from "../crypto/noise";
-import { KEY_SIZE } from "../crypto/noise";
+import type { NativeCryptoNoise, NoiseKeyPair } from "@keyguard/browser-shared/noise";
+import { KEY_SIZE } from "@keyguard/browser-shared/noise";
 import { SUITES, XX, RETIRED_GENERATION, type BrowserSuites } from "../protocol/suites";
 import type { TransportKind } from "../transport/transport";
-import { bytesEqual, fromBase64, randomBytes, toBase64 } from "../util/bytes";
+import { bytesEqual, fromBase64, randomBytes, toBase64 } from "@keyguard/browser-shared/bytes";
 import { isObject } from "../util/json";
 import { SerialQueue } from "../util/serial";
 import type { Pairing } from "./pin";

@@ -1526,14 +1526,14 @@ jobs:
         if: steps.amo.outputs.status == 'absent'
         uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413
         with:
-          package_json_file: browserExtension/package.json
+          package_json_file: package.json
       # The submission tool only: it uploads the zip that the build made. No
       # Wasm build, `pnpm generate` or install scripts; keyguard-crypto-wasm
       # stays a link to the missing Wasm build.
       - name: "Install dependencies"
         if: steps.amo.outputs.status == 'absent'
         working-directory: browserExtension
-        run: pnpm install --frozen-lockfile --ignore-scripts
+        run: pnpm --filter 'keyguard-browser-extension...' install --frozen-lockfile --ignore-scripts
       # The publisher that `wxt submit` wraps, run directly: `wxt submit` first
       # loads wxt.config.ts and its modules, with the key in the environment.
       - name: "Submit for review"

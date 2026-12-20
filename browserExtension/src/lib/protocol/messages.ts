@@ -1,5 +1,5 @@
 // The requests, responses and events of protocol/README.md §4–§6 and §9.
-import { fromBase64, toBase64 } from "../util/bytes";
+import { fromBase64, toBase64 } from "@keyguard/browser-shared/bytes";
 import { isObject } from "../util/json";
 import type { JsonObject } from "./framing";
 

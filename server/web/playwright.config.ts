@@ -12,11 +12,17 @@ export default defineConfig({
   },
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 900 } } },
+    ...(['firefox', 'webkit'] as const).map(browserName => ({
+      name: browserName,
+      testMatch: '**/receive.spec.ts',
+      use: { browserName, reducedMotion: 'reduce' as const },
+    })),
     { name: 'mobile', use: { ...devices['Pixel 7'], defaultBrowserType: 'chromium' } },
   ],
   webServer: {
     // Skips pagefind: /purchase/ doesn't load search, and CI runs the full build later.
-    command: 'pnpm exec astro build && pnpm preview --host 127.0.0.1 --port 4322',
+    // Keep Astro in the foreground so Playwright owns the preview server's lifetime.
+    command: 'pnpm build:receiver && pnpm exec astro build && pnpm preview --ignore-lock --host 127.0.0.1 --port 4322',
     url: 'http://127.0.0.1:4322/purchase/',
     timeout: 120_000,
     reuseExistingServer: false,

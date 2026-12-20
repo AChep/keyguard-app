@@ -1,0 +1,55 @@
+{
+  "hello": {
+    "type": "hello",
+    "profile": "W1",
+    "min": 1,
+    "version": 1,
+    "capabilities": [],
+    "limits": {
+      "fields": 512,
+      "files": 5,
+      "fileBytes": 10485760,
+      "manifestBytes": 262144
+    }
+  },
+  "agreement": {
+    "type": "hello_ack",
+    "profile": "W1",
+    "version": 1,
+    "capabilities": [],
+    "limits": {
+      "fields": 512,
+      "files": 5,
+      "fileBytes": 10485760,
+      "manifestBytes": 262144
+    }
+  },
+  "start": {
+    "type": "transfer_start",
+    "manifestBytes": 163
+  },
+  "manifest": {
+    "fields": [
+      {
+        "label": "Login",
+        "value": "alice"
+      }
+    ],
+    "files": [
+      {
+        "name": "sample.bin",
+        "size": 3,
+        "sha256": "039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81"
+      }
+    ]
+  },
+  "metadataAck": {
+    "type": "ack",
+    "bytes": 163
+  },
+  "packet": "01000000010203",
+  "fileAck": {
+    "type": "ack",
+    "bytes": 166
+  }
+}

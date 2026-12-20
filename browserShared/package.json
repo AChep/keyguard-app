@@ -1,0 +1,41 @@
+{
+  "name": "@keyguard/browser-shared",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./fill": "./src/sharing/fill.ts",
+    "./receive": "./src/sharing/receive.ts",
+    "./qr": "./src/qr.ts",
+    "./wasm": "./src/crypto/wasm.ts",
+    "./noise": "./src/crypto/noise.ts",
+    "./pairing": "./src/crypto/pairing.ts",
+    "./bytes": "./src/bytes.ts"
+  },
+  "scripts": {
+    "generate": "pnpm generate:proto && pnpm generate:licenses",
+    "generate:proto": "buf generate",
+    "generate:licenses": "node scripts/rust-licenses.ts",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "format:check": "prettier --check .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@bufbuild/protobuf": "2.17.0",
+    "keyguard-crypto-wasm": "link:../util/crypto/build/wasm/npm-noise",
+    "uqr": "0.1.2"
+  },
+  "devDependencies": {
+    "@bufbuild/buf": "1.75.0",
+    "@bufbuild/protoc-gen-es": "2.17.0",
+    "@eslint/js": "10.0.1",
+    "@types/node": "24.19.2",
+    "eslint": "10.15.0",
+    "globals": "17.14.0",
+    "prettier": "3.10.1",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.72.2",
+    "vite": "8.4.4",
+    "vitest": "5.1.0"
+  }
+}

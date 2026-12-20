@@ -32,7 +32,7 @@ import {
   type SuggestItem,
 } from "../protocol/messages";
 import { isCopyAction, popupActions, type CopyAction } from "../ui/popupKeys";
-import { randomBytes, toHex } from "../util/bytes";
+import { randomBytes, toHex } from "@keyguard/browser-shared/bytes";
 import { isObject } from "../util/json";
 import { validAxes, type MenuBox } from "./geometry";
 

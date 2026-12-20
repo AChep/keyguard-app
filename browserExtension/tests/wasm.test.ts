@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { afterEach, expect, it, vi } from "vitest";
-import { extensionWasmOptions, loadNoise, WasmUnavailable } from "../src/lib/crypto/wasm";
+import { extensionWasmOptions } from "../src/lib/crypto/wasm";
+import { loadNoise, WasmUnavailable } from "@keyguard/browser-shared/wasm";
 
 const getURL = (path: string) => `safari-web-extension://fixture${path}`;
 

@@ -1,7 +1,7 @@
 // The native messaging port to keyguard-browser-host, protocol/README.md §1.
 // One port at a time for the background's lifetime, reconnected with backoff
 // when it drops.
-import { MAX_MESSAGE_SIZE } from "../crypto/noise";
+import { MAX_MESSAGE_SIZE } from "@keyguard/browser-shared/noise";
 import {
   parseHostMessage,
   Reconnector,
@@ -10,7 +10,7 @@ import {
   type Transport,
   type TransportListener,
 } from "../transport/transport";
-import { fromBase64, toBase64 } from "../util/bytes";
+import { fromBase64, toBase64 } from "@keyguard/browser-shared/bytes";
 import { isObject } from "../util/json";
 
 /**

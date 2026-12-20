@@ -1,0 +1,17 @@
+packages:
+  - browserExtension
+  - browserShared
+  - server/web
+
+overrides:
+  vite: 8.4.4
+  esbuild: ^0.28.1
+  js-yaml: ^4.3.0
+  # Keep postcss-load-config's YAML 1 dependency on its supported major.
+  yaml@2: ^2.8.3
+
+allowBuilds:
+  esbuild: true
+  sharp: true
+  # Buf's JS launcher finds the platform binary without the install script.
+  "@bufbuild/buf": false

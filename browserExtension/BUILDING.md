@@ -3,6 +3,9 @@
 This directory is part of the [Keyguard repository](https://github.com/AChep/keyguard-app).
 The build also reads, from outside it:
 
+- [The shared browser package](../browserShared/README.md) for the Noise client,
+  protobuf bindings and third-party notices.
+- The root pnpm workspace and lockfile.
 - `../util/crypto`: the Rust crypto, compiled to WebAssembly with Emscripten.
   The extension uses its Noise-only build. The `keyguard-crypto-wasm`
   dependency links to its output, `../util/crypto/build/wasm/npm-noise`.
@@ -22,7 +25,7 @@ So build from a full checkout or a tag's source archive.
 - Python 3.10 or newer, for Emscripten. Gradle installs Emscripten 4.0.23 into
   `~/.gradle/keyguard/emsdk/` on the first build.
 - Node.js and pnpm: the versions in `engines` and `packageManager` of
-  `package.json`. `.nvmrc` pins the Node.js version of CI.
+  the root `package.json`. `.nvmrc` pins the Node.js version of CI.
 - cargo-about 0.9.1, which lists the licenses of the Rust crates for
   `THIRD_PARTY_NOTICES.txt`:
   `cargo install --locked cargo-about --version 0.9.1 --features cli`.
@@ -41,8 +44,8 @@ From the root of a clean checkout:
 (cd util/crypto && rustup target add wasm32-unknown-emscripten)
 ./gradlew :util:crypto:buildNativeCryptoWasmNoise
 
+pnpm --filter 'keyguard-browser-extension...' install --frozen-lockfile
 cd browserExtension
-pnpm install --frozen-lockfile
 pnpm generate
 pnpm zip          # .output/keyguard-<version>-chrome.zip
 pnpm zip:firefox  # .output/keyguard-<version>-firefox.zip
@@ -52,6 +55,9 @@ pnpm zip:firefox  # .output/keyguard-<version>-firefox.zip
 `.output/chrome-mv3/` and `.output/firefox-mv3/`. `pnpm build:safari` writes
 `.output/safari-mv3/`. Safari 18.4 can load it as a temporary extension, but
 the clipboard and the popover need the app extension below.
+
+The [website](../server/web/CONTRIBUTING.md) builds the static receiver separately.
+Both clients import the shared package through their own entry points.
 
 ### Safari
 
@@ -149,8 +155,8 @@ From the root of the archive:
 (cd util/crypto && rustup target add wasm32-unknown-emscripten)
 ./gradlew :util:crypto:buildNativeCryptoWasmNoise
 
+pnpm --filter 'keyguard-browser-extension...' install --frozen-lockfile
 cd browserExtension
-pnpm install --frozen-lockfile
 pnpm generate
 pnpm zip:firefox  # .output/keyguard-<version>-firefox.zip
 ```
@@ -284,6 +290,7 @@ pnpm render:screenshots
 ## Checks
 
 ```sh
+pnpm --filter @keyguard/browser-shared test
 pnpm typecheck
 pnpm lint
 pnpm format:check
@@ -317,10 +324,9 @@ texts to `licenses/npm/<package>/`.
 - `KEY_FIREFOX_ANDROID_UNSUPPORTED_BY_MIN_VERSION`:
   `data_collection_permissions` needs Firefox for Android 142. The extension
   doesn't support Firefox for Android, which has no native messaging.
-- `UNSAFE_VAR_ASSIGNMENT` in the chunk with the Svelte runtime, which Vite
-  names after one of its modules (now `chunks/Logo-*.js`): the runtime sets
-  `innerHTML` to templates compiled into the extension, never to page or user
-  data.
+- `UNSAFE_VAR_ASSIGNMENT` in the chunk with the Svelte runtime. Vite can
+  change the chunk name between builds. The runtime sets `innerHTML` to
+  templates compiled into the extension, never to page or user data.
 
 ### One-time password compatibility
 

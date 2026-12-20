@@ -5,10 +5,8 @@
   "private": true,
   "description": "Keyguard browser extension: talks to the Keyguard desktop app over native messaging",
   "scripts": {
-    "generate": "pnpm generate:strings && pnpm generate:proto && pnpm generate:licenses",
+    "generate": "pnpm --filter @keyguard/browser-shared generate && pnpm generate:strings",
     "generate:strings": "node scripts/gradlew.ts :common:generateBrowserExtensionStrings",
-    "generate:proto": "buf generate",
-    "generate:licenses": "node scripts/rust-licenses.ts",
     "postinstall": "wxt prepare",
     "dev": "wxt",
     "dev:firefox": "wxt -b firefox",
@@ -33,17 +31,15 @@
     "render:screenshots": "pnpm build && node scripts/render-screenshots.ts"
   },
   "dependencies": {
-    "@bufbuild/protobuf": "2.17.0",
-    "@material/material-color-utilities": "0.3.0",
-    "keyguard-crypto-wasm": "link:../util/crypto/build/wasm/npm-noise"
+    "@keyguard/browser-shared": "workspace:*",
+    "@material/material-color-utilities": "0.3.0"
   },
   "devDependencies": {
     "@angular/common": "22.3.3",
     "@angular/compiler": "22.3.3",
     "@angular/core": "22.3.3",
     "@angular/platform-browser": "22.3.3",
-    "@bufbuild/buf": "1.75.0",
-    "@bufbuild/protoc-gen-es": "2.17.0",
+    "@bufbuild/protobuf": "2.17.0",
     "@eslint/js": "10.0.1",
     "@github/webauthn-json": "2.1.1",
     "@playwright/test": "1.65.1",
@@ -56,6 +52,7 @@
     "fake-indexeddb": "6.2.6",
     "globals": "17.14.0",
     "happy-dom": "21.0.4",
+    "keyguard-crypto-wasm": "link:../util/crypto/build/wasm/npm-noise",
     "prettier": "3.10.1",
     "prettier-plugin-svelte": "4.1.1",
     "react": "19.3.1",
@@ -65,13 +62,12 @@
     "svelte-check": "4.7.8",
     "typescript": "6.0.3",
     "typescript-eslint": "8.72.2",
-    "vite": "8.3.8",
+    "vite": "8.4.4",
     "vitest": "5.1.0",
     "vue": "3.5.47",
     "web-ext": "10.8.0",
     "wxt": "0.21.5"
   },
-  "packageManager": "pnpm@12.18.0",
   "engines": {
     "node": ">=24.16.0",
     "pnpm": ">=12"

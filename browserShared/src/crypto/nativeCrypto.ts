@@ -1,6 +1,6 @@
 // A thin client of util/crypto's protobuf envelope, mirroring the envelope and
 // error handling of NativeCrypto.kt (NativeCryptoClient). Only what the
-// extension needs: calls, handle-returning calls, and stream open/close.
+// browser needs: calls, handle-returning calls, and stream open/close.
 import { create, fromBinary, toBinary, type DescMessage, type MessageShape } from "@bufbuild/protobuf";
 import {
   NativeErrorCode,
@@ -10,7 +10,7 @@ import {
   type NativeRequest,
   type NativeResponse,
   type NativeStreamOpenRequest,
-} from "../../generated/proto/native_crypto_pb";
+} from "../generated/proto/native_crypto_pb";
 
 export const EXPECTED_ABI_VERSION = 1;
 export const PROTOCOL_VERSION = 3;
@@ -138,17 +138,7 @@ export class NativeCryptoClient {
   }
 
   call(operationName: string, operation: RequestOperation): ResponseResult {
-    this.ensureReady();
-    const request = this.envelope(operationName, () => encodeRequest(operation));
-    let response: Uint8Array;
-    try {
-      response = bytesOf(this.bridge.call(request));
-    } finally {
-      request.fill(0);
-    }
-    const result = this.decodeResponse(operationName, response, true);
-    if (result === undefined) throw malformed(operationName);
-    return result;
+    return this.exchange(operationName, "call", () => encodeRequest(operation));
   }
 
   callBytes(operationName: string, operation: RequestOperation): Uint8Array {
@@ -164,15 +154,8 @@ export class NativeCryptoClient {
 
   /** Opens a session whose requests go through [call] with its handle. */
   openHandle(operationName: string, operation: StreamOpenOperation): bigint {
-    this.ensureReady();
-    const request = this.envelope(operationName, () => encodeStreamOpenRequest(operation));
-    let response: Uint8Array;
-    try {
-      response = bytesOf(this.bridge.streamOpen(request));
-    } finally {
-      request.fill(0);
-    }
-    return requireHandle(operationName, this.decodeResponse(operationName, response, true));
+    const result = this.exchange(operationName, "streamOpen", () => encodeStreamOpenRequest(operation));
+    return requireHandle(operationName, result);
   }
 
   /** Releases a session [openHandle] returned. This operation is idempotent. */
@@ -180,7 +163,7 @@ export class NativeCryptoClient {
     const operation = "stream.close";
     const low = Number(handle & 0xffffffffn) | 0;
     const high = Number(handle >> 32n) | 0;
-    const result = this.decodeResponse(operation, bytesOf(this.bridge.streamClose(low, high)), false);
+    const result = this.decodeResponse(operation, bytesOf(this.bridge.streamClose(low, high)));
     if (result === undefined) return;
     if (result.case !== "bytesValue") throw malformed(operation);
     if (result.value.length > 0) {
@@ -189,25 +172,27 @@ export class NativeCryptoClient {
     }
   }
 
-  private envelope(operation: string, encode: () => Uint8Array): Uint8Array {
-    let encoded: Uint8Array;
+  private exchange(operation: string, method: "call" | "streamOpen", encode: () => Uint8Array): ResponseResult {
+    this.ensureReady();
+    let request: Uint8Array;
     try {
-      encoded = encode();
+      request = encode();
     } catch {
       throw new NativeCryptoError(operation, "INTERNAL");
     }
-    if (encoded.length > MAX_CONTROL_ENVELOPE_BYTES) {
-      encoded.fill(0);
-      throw new NativeCryptoError(operation, "RESOURCE_LIMIT");
+    let response: Uint8Array;
+    try {
+      if (request.length > MAX_CONTROL_ENVELOPE_BYTES) throw new NativeCryptoError(operation, "RESOURCE_LIMIT");
+      response = bytesOf(this.bridge[method](request));
+    } finally {
+      request.fill(0);
     }
-    return encoded;
+    const result = this.decodeResponse(operation, response);
+    if (result === undefined) throw malformed(operation);
+    return result;
   }
 
-  private decodeResponse(
-    expectedOperation: string,
-    response: Uint8Array,
-    requireResult: boolean,
-  ): ResponseResult | undefined {
+  private decodeResponse(expectedOperation: string, response: Uint8Array): ResponseResult | undefined {
     try {
       if (response.length > MAX_CONTROL_ENVELOPE_BYTES) {
         throw new NativeCryptoError(expectedOperation, "RESOURCE_LIMIT");
@@ -227,10 +212,7 @@ export class NativeCryptoClient {
         throw new NativeCryptoError(expectedOperation, WIRE_ERROR_CODES[status.code] ?? "INTERNAL");
       }
       const result = decoded.result;
-      if (result.case === undefined) {
-        if (requireResult) throw malformed(expectedOperation);
-        return undefined;
-      }
+      if (result.case === undefined) return undefined;
       // The decoder returns views of the response, which is wiped below.
       if (result.case === "bytesValue") return { case: "bytesValue", value: result.value.slice() };
       return result;
@@ -240,9 +222,9 @@ export class NativeCryptoClient {
   }
 }
 
-function requireHandle(operation: string, result: ResponseResult | undefined): bigint {
-  if (result?.case !== "uint64Value") {
-    if (result?.case === "bytesValue") result.value.fill(0);
+function requireHandle(operation: string, result: ResponseResult): bigint {
+  if (result.case !== "uint64Value") {
+    if (result.case === "bytesValue") result.value.fill(0);
     throw malformed(operation);
   }
   if (result.value === 0n) throw malformed(operation);

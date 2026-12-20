@@ -1,0 +1,164 @@
+---
+import Icon from './Icon.astro';
+import VaultArtwork from './accounts/VaultArtwork.astro';
+---
+
+<VaultArtwork />
+<svg id="illustration" viewBox="0 0 590 340" class="w-full" fill="none" aria-hidden="true">
+  <defs>
+    <g id="item-key">
+      <rect x="-25" y="-25" width="50" height="50" rx="15" fill="#5043aa" />
+      <svg x="-16" y="-16" width="32" height="32" color="white">
+        <Icon name="key" />
+      </svg>
+    </g>
+    <g id="item-card">
+      <rect x="-25" y="-25" width="50" height="50" rx="15" fill="#db465d" />
+      <rect x="-16" y="-11" width="32" height="22" rx="4" fill="white" />
+      <path d="M-16-4h32" stroke="#db465d" stroke-width="4" />
+    </g>
+    <g id="item-note">
+      <rect x="-25" y="-25" width="50" height="50" rx="15" fill="#087860" />
+      <path d="M-10-15H5l7 7v23h-22Z" fill="white" />
+      <path d="M-5-3H6M-5 3H6M-5 9h6" stroke="#087860" stroke-width="2.5" stroke-linecap="round" />
+    </g>
+    <g id="vault-item">
+      <use href="#item-key" y="-15" />
+      <use href="#password" />
+    </g>
+    <path id="shine" d="M0-23C3-5 5-3 21 0 5 3 3 5 0 23-3 5-5 3-21 0-5-3-3-5 0-23" fill="var(--primary)" />
+    <g id="vault-row">
+      <rect x="-127" y="-34" width="254" height="68" rx="20" fill="white" stroke="#10384a" stroke-width="4" />
+      <path d="M-54-7h92" stroke="#28536b" stroke-width="9" stroke-linecap="round" />
+      <path d="M-55 11H3" stroke="#a1bcc9" stroke-width="7" stroke-linecap="round" />
+      <circle cx="94" r="10" stroke="#a1bcc9" stroke-width="3" />
+    </g>
+  </defs>
+
+  {/* Start and connection setup. */}
+  <g data-scene="start">
+    <path class="device-link" d="M134 216C225 310 390 329 390 182" stroke="#079adf" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="1 10" />
+    <g transform="translate(103 196) rotate(-7) scale(1.18)">
+      <use href="#handset" />
+      <use href="#vault-item" />
+    </g>
+    <g transform="translate(390 111) scale(1.25)">
+      <use href="#notebook" />
+      <use href="#vault-item" transform="scale(1.15)" />
+    </g>
+    <g transform="translate(288 289)">
+      <use class="seal" href="#encrypted" />
+    </g>
+  </g>
+
+  {/* Only masked positions, never an example code or the user's input. */}
+  <g data-scene="code" class="hidden">
+    <g transform="translate(186 171) rotate(-10) scale(1.4)">
+      <use href="#handset" />
+      <use href="#item-key" transform="translate(0 -26) scale(1.1)" />
+    </g>
+    <g transform="translate(212 164)">
+      <path d="M0 26Q0 0 26 0H297Q323 0 323 26V76Q323 102 297 102H84L43 128V102H26Q0 102 0 76Z"
+        fill="white" stroke="#10384a" stroke-width="6" stroke-linejoin="round" />
+      {[40, 84, 128, 195, 239, 283].map(x => (
+        <g class="position" transform={`translate(${x} 51)`}>
+          <rect x="-18" y="-28" width="36" height="56" rx="10" fill="#d7f3ff" />
+          <circle r="8" fill="#10384a" />
+        </g>
+      ))}
+    </g>
+    <use href="#shine" transform="translate(402 99) scale(1.1)" />
+    <use href="#shine" transform="translate(435 71) scale(.54)" />
+  </g>
+
+  <g data-scene="confirm" class="hidden">
+    <g transform="translate(267 169) rotate(-7) scale(1.4)">
+      <use href="#handset" />
+      <rect x="-45" y="-57" width="90" height="117" rx="13" fill="white" />
+      <use href="#encrypted" transform="translate(0 -29) scale(.79)" />
+      <path d="M-26 0H26" stroke="#28536b" stroke-width="6" stroke-linecap="round" />
+      <path d="M-17 11H17" stroke="#a1bcc9" stroke-width="5" stroke-linecap="round" />
+      <rect x="-36" y="25" width="72" height="25" rx="12.5" fill="#036fa1" />
+      <path d="m-11 37 5 5 10-10" stroke="white" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+    </g>
+    <g transform="translate(296 219)">
+      <circle class="ripple" r="18" stroke="#54c7f7" stroke-width="4" />
+      <g class="tap">
+        <g transform="rotate(-34)">
+          <path d="M-10 59V10a10 10 0 0 1 20 0v28a10 10 0 0 1 19 0v5a10 10 0 0 1 19 0v7a10 10 0 0 1 19 4v29q0 13-14 29H3L-32 70c-10-13 2-24 12-16l10 9Z"
+            fill="white" stroke="#10384a" stroke-width="5" stroke-linejoin="round" />
+          <path d="M10 38v11m19-6v10m19-3v9" stroke="#10384a" stroke-width="4" stroke-linecap="round" />
+        </g>
+      </g>
+    </g>
+    <g stroke="var(--primary)" stroke-width="7" stroke-linecap="round">
+      <path d="m373 92 22-19m-14 44 32-6m-28 32 23 9" />
+    </g>
+    <use href="#shine" transform="translate(130 214) scale(.8)" />
+  </g>
+
+  <g data-scene="ready" class="hidden">
+    <g transform="translate(195 170) rotate(-8) scale(1.38)">
+      <use href="#handset" />
+    </g>
+    <g transform="translate(339 85)">
+      <use href="#vault-row" />
+      <use href="#item-card" x="-90" />
+    </g>
+    <g transform="translate(339 254)">
+      <use href="#vault-row" />
+      <use href="#item-note" x="-90" />
+    </g>
+    <g transform="translate(372 169)">
+      <g class="selection">
+        <rect x="-143" y="-40" width="286" height="80" rx="23" fill="#d7f3ff" stroke="#036fa1" stroke-width="5" />
+        <use href="#item-key" transform="translate(-99 0) scale(1.12)" />
+        <path d="M-52-9H53" stroke="#10384a" stroke-width="10" stroke-linecap="round" />
+        <path d="M-53 13H14" stroke="#28536b" stroke-width="7" stroke-linecap="round" stroke-dasharray=".1 11" />
+        <g transform="translate(106 0)">
+          <use class="seal" href="#arrived" />
+        </g>
+      </g>
+    </g>
+  </g>
+
+  <g data-scene="preparing" class="hidden">
+    <path d="M130 254V98a23 23 0 0 1 23-23h78l32 32h174a23 23 0 0 1 23 23v124Z" fill="#28536b" />
+    <g class="packing">
+      <g transform="translate(204 138) rotate(-13)">
+        <rect x="-60" y="-76" width="120" height="152" rx="14" fill="white" stroke="#10384a" stroke-width="5" />
+        <use href="#item-key" y="-34" />
+        <path d="M-35 10h70M-35 28h43" stroke="#a1bcc9" stroke-width="8" stroke-linecap="round" />
+      </g>
+    </g>
+    <g class="packing photo">
+      <g transform="translate(358 118) rotate(9)">
+        <rect x="-93" y="-78" width="186" height="154" rx="15" fill="white" stroke="#10384a" stroke-width="5" />
+        <rect x="-79" y="-64" width="158" height="121" rx="6" fill="#a3e4fc" />
+        <circle cx="40" cy="-33" r="16" fill="#fff5c4" />
+        <path d="m-79 14 51-49 73 82H-79Z" fill="#087860" />
+        <path d="m-44 46 87-63 36 32v32Z" fill="#25b69a" />
+      </g>
+    </g>
+    <path d="M118 180q-4-26 23-26h308q27 0 23 26l-18 99q-4 24-28 24H164q-24 0-28-24Z" fill="#54c7f7" />
+    <path d="M127 231q131-74 336 0l-9 48q-4 24-28 24H164q-24 0-28-24Z" fill="#0fadf1" />
+    <path d="M133 263q103 0 232-44 59-21 104-23l-15 83q-4 24-28 24H164q-24 0-28-24Z" fill="#0787cf" />
+    <g transform="translate(295 231) scale(1.85)">
+      <use class="seal" href="#encrypted" />
+    </g>
+    <use href="#shine" transform="translate(502 114) scale(.8)" />
+  </g>
+
+  <g data-scene="receiving" class="hidden">
+    <use href="#notebook" transform="translate(372 165) scale(1.51)" />
+    <path d="M24 166H365" stroke="#079adf" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 11" />
+    <g class="packet" transform="translate(68 166)"><use href="#item-note" /></g>
+    <g class="packet" transform="translate(161 166)"><use href="#item-key" /></g>
+    <g class="packet" transform="translate(254 166)"><use href="#encrypted" transform="scale(1.22)" /></g>
+    <g transform="translate(372 166)">
+      <circle r="59" fill="white" />
+      <path d="M-29 21v8h58v-8" stroke="#10384a" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" />
+      <path class="download-arrow" d="M0-31V9m-17-17L0 9 17-8" stroke="#036fa1" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" />
+    </g>
+  </g>
+</svg>

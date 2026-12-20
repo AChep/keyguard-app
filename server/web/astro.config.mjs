@@ -17,7 +17,12 @@ export default defineConfig({
   },
   integrations: [
     mdx(),
-    sitemap({ filter: (url) => !new URL(url).pathname.startsWith('/glossary/') }),
+    sitemap({
+      filter(url) {
+        const { pathname } = new URL(url);
+        return !pathname.startsWith('/glossary/') && pathname !== '/receive/';
+      },
+    }),
   ],
   // Merged or renamed docs. Released apps and old links keep these URLs, so
   // never remove an entry.
@@ -57,7 +62,16 @@ export default defineConfig({
   ],
   vite: {
     plugins: [tailwindcss()],
-    // Keep the previous CSS baseline so Safari 16 retains -webkit-backdrop-filter.
-    build: { cssTarget: ['chrome107', 'edge107', 'firefox104', 'safari16'] },
+    build: {
+      // Keep the previous CSS baseline so Safari 16 retains -webkit-backdrop-filter.
+      cssTarget: ['chrome107', 'edge107', 'firefox104', 'safari16'],
+      // The receiver's CSP requires external scripts and styles, including
+      // the shared hero animation and Astro's responsive image rules.
+      assetsInlineLimit(file, content) {
+        if (file.includes('HeroKeystream.') || (file.endsWith('.css') && content.includes('@layer astro.images'))) {
+          return false;
+        }
+      },
+    },
   },
 });

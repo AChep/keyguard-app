@@ -8,6 +8,8 @@ const start = node<HTMLButtonElement>("start");
 const verify = node<HTMLButtonElement>("verify");
 const code = node<HTMLInputElement>("code");
 const qr = node<HTMLCanvasElement>("qr");
+const illustration = node("illustration");
+const scenes = illustration.querySelectorAll<SVGGElement>("[data-scene]");
 const meter = node("meter");
 const progress = node<HTMLProgressElement>("progress");
 const status = node("status");
@@ -49,6 +51,11 @@ function draw(text: string) {
   );
 }
 
+function showScene(name: "start" | "scan" | "code" | "confirm" | "ready" | "preparing" | "receiving") {
+  illustration.toggleAttribute("hidden", name === "scan");
+  for (const scene of scenes) scene.classList.toggle("hidden", scene.dataset.scene !== name);
+}
+
 function showProgress(label: string, percent?: number) {
   meter.hidden = !label;
   node("progress-label").textContent = label;
@@ -87,7 +94,7 @@ function update() {
     instructions.textContent = description;
     node("digits").hidden = verify.hidden = stage !== "code";
     qr.hidden = stage !== "scan";
-    node("waiting").hidden = stage !== "code" && stage !== "confirm" && stage !== "ready";
+    if (stage !== "pending") showScene(stage === "connecting" ? "start" : stage);
     qr.width = 0;
     code.value = "";
     verify.disabled = true;
@@ -97,6 +104,7 @@ function update() {
   }
   if (stage === "pending") {
     const percent = session.progress;
+    showScene(percent === undefined ? "preparing" : "receiving");
     showProgress(percent === undefined ? "Preparing on phone…" : "Receiving data", percent);
   } else {
     showProgress(stage === "connecting" ? "Connecting…" : "");
@@ -119,8 +127,8 @@ function reset(message: string) {
   code.value = "";
   qr.width = 0;
   showProgress("");
-  for (const id of ["digits", "waiting", "qr", "verify", "cancel", "result"]) node(id).hidden = true;
-  node("illustration").removeAttribute("hidden");
+  for (const id of ["digits", "qr", "verify", "cancel", "result"]) node(id).hidden = true;
+  showScene("start");
   node("flow").hidden = start.hidden = false;
   start.disabled = !allowed;
   title.textContent = "Receive from your phone";
@@ -134,7 +142,6 @@ async function open() {
   const attempt = ++issued;
   start.disabled = true;
   start.hidden = true;
-  node("illustration").setAttribute("hidden", "");
   node("cancel").hidden = false;
   showProgress("Loading receiver…");
   status.textContent = "Loading secure receiver…";

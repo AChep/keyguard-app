@@ -1,0 +1,89 @@
+---
+import '../../styles/global.css';
+import Header from '../../components/Header.astro';
+import HeroKeystream from '../../components/HeroKeystream.astro';
+import Icon from '../../components/Icon.astro';
+import ReceiveDevices from '../../components/ReceiveDevices.astro';
+
+// Keep BaseLayout's interactive controls and download dialog out of the receiver.
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self' wss://relay.keyguard.dev; base-uri 'none'; form-action 'none'; object-src 'none'; worker-src 'none'">
+    <meta name="referrer" content="no-referrer">
+    <meta name="robots" content="noindex,nofollow">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Receive from your phone · Keyguard</title>
+    <link rel="icon" href="/favicon-32x32.png">
+    <script is:inline src="./theme.js"></script>
+    <link rel="stylesheet" href="./fonts.css">
+    <link rel="stylesheet" href="./receive.css">
+    <link rel="stylesheet" href="./illustrations.css">
+    <script is:inline type="module" src="./assets/client.js"></script>
+  </head>
+  <body data-pagefind-ignore="all" class="flex min-h-svh flex-col bg-surface font-sans text-on-surface antialiased">
+    <Header />
+    <main class="flex flex-1 flex-col">
+      <section id="flow" class="relative isolate flex flex-1 items-center overflow-hidden">
+        <HeroKeystream />
+        <div class="transfer mx-auto grid w-full max-w-6xl items-center gap-y-9 px-5 py-8 sm:px-6 md:grid-cols-[.9fr_1.1fr] md:gap-x-6 md:py-14 lg:py-16">
+          <div data-keystream-quiet class="@container mx-auto w-full max-w-md text-center md:mx-0 md:text-left">
+            <h1 id="title" class="opsz-text text-[clamp(2rem,11vw,3.5rem)] leading-[.99] font-medium tracking-[-.05em] text-balance md:text-[16.5cqi]" tabindex="-1">Receive from your phone</h1>
+            <p id="instructions" aria-live="polite">Choose which fields and attachments to send from Keyguard on your phone.</p>
+            <div id="digits" hidden>
+              <label for="code" class="opsz-text text-lg font-semibold tracking-tight">Six-digit code</label>
+              <input id="code" class="max-md:mx-auto" type="text" inputmode="numeric" maxlength="6" autocomplete="off" spellcheck="false">
+            </div>
+            <div class="controls justify-center md:justify-start">
+              <button id="start" disabled>
+                <svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" aria-hidden="true">
+                  <path d="M3 3h6v6H3zM15 3h6v6h-6zM3 15h6v6H3zM16 14v4h-3m8-4v4m-4 3h5"/>
+                </svg>
+                <span id="start-label">Show QR code</span>
+              </button>
+              <button id="verify" hidden disabled>Verify code</button>
+              <button id="cancel" class="plain" hidden>Cancel</button>
+            </div>
+            <p id="status" class="small">JavaScript and WebAssembly are required.</p>
+          </div>
+          <div class="mx-auto grid w-full min-w-0 max-w-md justify-items-center gap-4 md:max-w-none">
+            <ReceiveDevices />
+            <canvas id="qr" hidden aria-label="Scan with Send to web in Keyguard"></canvas>
+            <div id="meter" hidden>
+              <div class="progress-heading">
+                <label for="progress" id="progress-label"></label>
+                <strong id="percent" aria-hidden="true"></strong>
+              </div>
+              <progress id="progress" max="100"></progress>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="result" class="m-auto w-full max-w-3xl px-6 py-12" hidden>
+        <h1 tabindex="-1" id="received" class="opsz-text text-3xl font-medium tracking-tight sm:text-4xl">Item received</h1>
+        <p>Only the details selected on your phone are shown. Copies and downloads stay on this device after clearing.</p>
+        <div id="values"></div>
+        <div class="controls">
+          <button id="clear">Clear now</button>
+          <span id="expiry" class="small"></span>
+        </div>
+        <p id="feedback" class="small" role="status"></p>
+      </section>
+    </main>
+    <footer class="mx-auto w-full max-w-6xl px-6 text-sm text-on-surface-variant">
+      <div class="flex flex-col gap-3 border-t border-outline-variant py-5 sm:flex-row sm:items-center sm:justify-between">
+        <div class="flex items-center gap-2">
+          <Icon name="lock" class="size-5 shrink-0" />
+          <span>End-to-end encrypted via the Keyguard relay</span>
+        </div>
+        <div class="flex gap-4 pl-7 sm:pl-0">
+          <a href="/privacy/" class="hover:text-primary">Privacy</a>
+          <a href="./assets/licenses.txt" class="hover:text-primary">Licenses</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

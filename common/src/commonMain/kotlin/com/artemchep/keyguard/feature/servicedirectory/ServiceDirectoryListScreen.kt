@@ -35,6 +35,7 @@ import com.artemchep.keyguard.feature.navigation.NavigationIntent
 import com.artemchep.keyguard.ui.DefaultProgressBar
 import com.artemchep.keyguard.ui.RequestLazyListScrollOnRevision
 import com.artemchep.keyguard.ui.ScaffoldLazyColumn
+import com.artemchep.keyguard.ui.dismissKeyboardOnScroll
 import com.artemchep.keyguard.ui.focus.FocusRequester2
 import com.artemchep.keyguard.ui.icons.IconBox
 import com.artemchep.keyguard.ui.pulltosearch.PullToSearch
@@ -189,6 +190,7 @@ internal fun <State, Filter, Content, Item, ContentItem> ServiceDirectoryListSca
         provideContentUserScrollEnabled = {
             loadableState !is Loadable.Loading
         },
+        listModifier = Modifier.dismissKeyboardOnScroll(listState),
         listState = listState,
     ) {
         val contentState = loadableState

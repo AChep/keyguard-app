@@ -40,6 +40,7 @@ import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.ui.DefaultProgressBar
 import com.artemchep.keyguard.ui.MediumEmphasisAlpha
 import com.artemchep.keyguard.ui.ScaffoldLazyColumn
+import com.artemchep.keyguard.ui.dismissKeyboardOnScroll
 import com.artemchep.keyguard.ui.focus.FocusRequester2
 import com.artemchep.keyguard.ui.focus.arrowKeyFocusNavigation
 import com.artemchep.keyguard.ui.focus.focusFirstResultOnDown
@@ -176,7 +177,7 @@ fun SearchSettingsScreenContent(
                 pullRefreshState = pullRefreshState,
             )
         },
-        listModifier = resultsModifier,
+        listModifier = resultsModifier.dismissKeyboardOnScroll(listState),
         listState = listState,
     ) {
         val items = state.items

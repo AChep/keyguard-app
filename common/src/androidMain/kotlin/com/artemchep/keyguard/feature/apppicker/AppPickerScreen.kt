@@ -42,6 +42,7 @@ import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.ui.DefaultProgressBar
 import com.artemchep.keyguard.ui.RequestLazyListScrollOnRevision
 import com.artemchep.keyguard.ui.ScaffoldLazyColumn
+import com.artemchep.keyguard.ui.dismissKeyboardOnScroll
 import com.artemchep.keyguard.ui.focus.FocusRequester2
 import com.artemchep.keyguard.ui.pulltosearch.PullToSearch
 import com.artemchep.keyguard.ui.pulltosearch.pullToSearch
@@ -177,6 +178,7 @@ fun ChangePasswordScreen(
                 pullRefreshState = pullRefreshState,
             )
         },
+        listModifier = Modifier.dismissKeyboardOnScroll(listState),
         listState = listState,
     ) {
         val contentState = loadableState

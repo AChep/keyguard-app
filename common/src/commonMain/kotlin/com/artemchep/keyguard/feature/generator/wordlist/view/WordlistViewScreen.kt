@@ -66,6 +66,7 @@ import com.artemchep.keyguard.ui.FlatItemTextContent
 import com.artemchep.keyguard.ui.OptionsButton
 import com.artemchep.keyguard.ui.RequestLazyListScrollOnRevision
 import com.artemchep.keyguard.ui.ScaffoldLazyColumn
+import com.artemchep.keyguard.ui.dismissKeyboardOnScroll
 import com.artemchep.keyguard.ui.focus.FocusRequester2
 import com.artemchep.keyguard.ui.focus.focusRequester2
 import com.artemchep.keyguard.ui.icons.IconBox
@@ -231,6 +232,7 @@ fun WordlistViewScreen(
                 pullRefreshState = pullRefreshState,
             )
         },
+        listModifier = Modifier.dismissKeyboardOnScroll(listState),
         listState = listState,
     ) {
         val contentState = loadableState

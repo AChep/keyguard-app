@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.AutoDelete
@@ -100,6 +101,7 @@ import com.artemchep.keyguard.ui.KeyguardDropdownMenu
 import com.artemchep.keyguard.ui.MediumEmphasisAlpha
 import com.artemchep.keyguard.ui.OptionsButton
 import com.artemchep.keyguard.ui.ScaffoldLazyColumn
+import com.artemchep.keyguard.ui.dismissKeyboardOnScroll
 import com.artemchep.keyguard.ui.focus.FocusRequester2
 import com.artemchep.keyguard.ui.icons.ChevronIcon
 import com.artemchep.keyguard.ui.icons.IconBox
@@ -265,6 +267,7 @@ private fun SendScreenContent(
     val scrollbarSections = rememberScrollbarSections(items) { item ->
         (item as? SendItem.Section)?.text?.let(TextHolder::Value)
     }
+    val listState = rememberLazyListState()
     ScaffoldLazyColumn(
         modifier = modifier
             .pullToSearch(pullRefreshState)
@@ -383,6 +386,8 @@ private fun SendScreenContent(
                 onFileDrop = state.onFileDrop,
             )
         },
+        listModifier = Modifier.dismissKeyboardOnScroll(listState),
+        listState = listState,
         scrollbarSections = scrollbarSections,
     ) {
         when (state.content) {

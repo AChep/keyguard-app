@@ -4,6 +4,7 @@ import kotlinx.io.Buffer
 import kotlinx.io.Sink
 import kotlinx.io.Source
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
@@ -11,6 +12,22 @@ import kotlin.test.assertNotNull
 import kotlin.time.Instant
 
 class GpgOpenPgpRingOperationsTest {
+    @Test
+    fun `detached signing returns the bytes and hash from the same operation`() {
+        val operations = GpgOpenPgpRingOperations(
+            service = RecordingOpenPgpService(verification(PRIMARY_FINGERPRINT), emptyMap()),
+            certificateMaterialReconciler = RecordingCertificateMaterialReconciler(),
+        )
+        val signature = operations.detachedSign(
+            privateKey = GpgOpenPgpPrivateKey("signer"),
+            candidateRevocationKeys = emptyList(),
+            input = Buffer(),
+            armored = false,
+        )
+        assertContentEquals(byteArrayOf(1, 2, 3), signature.bytes)
+        assertEquals(9, signature.hashAlgorithmId)
+    }
+
     @Test
     fun `v6 verification confirms the full fingerprint when key IDs collide`() {
         val id = "FEDCBA9876543210"
@@ -420,7 +437,10 @@ private class RecordingOpenPgpService(
 
     override fun exportPublicKey(request: GpgOpenPgpExportPublicKeyRequest): Unit = unused()
 
-    override fun signFile(request: GpgOpenPgpSignFileRequest): Unit = unused()
+    override fun signFile(request: GpgOpenPgpSignFileRequest): GpgOpenPgpSignFileResult {
+        request.signatureOutput.write(byteArrayOf(1, 2, 3))
+        return GpgOpenPgpSignFileResult(hashAlgorithmId = 9)
+    }
 
     override fun clearSignFile(request: GpgOpenPgpClearSignFileRequest): Unit = unused()
 

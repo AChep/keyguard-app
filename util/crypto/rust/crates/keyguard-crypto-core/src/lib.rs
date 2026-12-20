@@ -442,7 +442,20 @@ pub fn stream_open(request_bytes: &[u8]) -> Vec<u8> {
         native_stream_open_request::Operation::OpenPgpDetachedSign(request) => {
             stream_open_response(
                 operation_name,
-                sessions::open_openpgp(openpgp::adapter::OpenPgpSession::detached_sign(request)),
+                sessions::open_openpgp(openpgp::adapter::OpenPgpSession::detached_sign(
+                    request,
+                    openpgp::adapter::DetachedSignOutput::Signature,
+                )),
+            )
+        }
+        #[cfg(feature = "full")]
+        native_stream_open_request::Operation::OpenPgpDetachedSignWithMetadata(request) => {
+            stream_open_response(
+                operation_name,
+                sessions::open_openpgp(openpgp::adapter::OpenPgpSession::detached_sign(
+                    request,
+                    openpgp::adapter::DetachedSignOutput::WithMetadata,
+                )),
             )
         }
         #[cfg(feature = "full")]
@@ -1089,6 +1102,9 @@ fn stream_open_operation_name(operation: &native_stream_open_request::Operation)
         }
         native_stream_open_request::Operation::OpenPgpDetachedSign(_) => {
             "open_pgp_detached_sign.stream_open"
+        }
+        native_stream_open_request::Operation::OpenPgpDetachedSignWithMetadata(_) => {
+            "open_pgp_detached_sign_with_metadata.stream_open"
         }
         native_stream_open_request::Operation::OpenPgpClearSign(_) => {
             "open_pgp_clear_sign.stream_open"

@@ -32,7 +32,7 @@ pub(in crate::openpgp) fn sign_request(request: SignInput) -> Result<Vec<u8>, Op
                 candidate_revocation_keys: request.candidate_revocation_keys,
             })?;
             session.update(request.content.as_slice())?;
-            session.finish()
+            Ok(session.finish()?.signature)
         }
         SignKind::ClearText => {
             let mut session = ClearSigningSession::open(ClearSignInput {
@@ -123,16 +123,21 @@ impl DetachedSigningSession {
             .map_err(|_| OpenPgpWriteError::Internal)
     }
 
-    pub(in crate::openpgp) fn finish(self) -> Result<Vec<u8>, OpenPgpWriteError> {
+    pub(in crate::openpgp) fn finish(self) -> Result<DetachedSignResult, OpenPgpWriteError> {
         let packet = self.signing.packet()?;
         let signature = sign_hasher_with_packet(self.hasher, packet)?;
-        if self.armored {
-            armor_signature(signature)
+        let hash_algorithm = signature.hash_alg().ok_or(OpenPgpWriteError::Internal)?;
+        let signature = if self.armored {
+            armor_signature(signature)?
         } else {
             DetachedSignature::new(signature)
                 .to_bytes()
-                .map_err(|_| OpenPgpWriteError::Internal)
-        }
+                .map_err(|_| OpenPgpWriteError::Internal)?
+        };
+        Ok(DetachedSignResult {
+            signature,
+            hash_algorithm,
+        })
     }
 }
 

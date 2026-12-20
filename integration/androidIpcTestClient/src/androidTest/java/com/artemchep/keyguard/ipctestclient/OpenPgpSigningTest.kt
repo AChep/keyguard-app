@@ -12,8 +12,8 @@ import com.artemchep.keyguard.ipctestclient.support.LocalCrypto
 import com.artemchep.keyguard.ipctestclient.support.SuiteState
 import com.artemchep.keyguard.ipctestclient.support.requireOpenPgpSuccess
 import com.artemchep.keyguard.ipctestclient.support.requireSignatureResult
+import org.bouncycastle.openpgp.PGPUtil
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -32,12 +32,14 @@ class OpenPgpSigningTest {
     fun detachedSignReturnsAnArmoredSignatureAndTheSigningKeyId() {
         val signKeyId = state.signKeyId()
         val result = detachedSign(armored = true).requireOpenPgpSuccess()
-        val signature = result.getByteArrayExtra(OpenPgpApi.RESULT_DETACHED_SIGNATURE)
-        assertNotNull("No detached_signature in the result", signature)
+        val signature = requireNotNull(
+            result.getByteArrayExtra(OpenPgpApi.RESULT_DETACHED_SIGNATURE),
+        )
         assertTrue(
             "Expected an armored signature",
-            signature!!.decodeToString().trimStart().startsWith(PgpArmor.SIGNATURE),
+            signature.decodeToString().trimStart().startsWith(PgpArmor.SIGNATURE),
         )
+        assertMicAlgorithm(signature, result.getStringExtra(OpenPgpApi.RESULT_SIGNATURE_MICALG))
         assertEquals(signKeyId, result.getLongExtra(OpenPgpApi.RESULT_SIGN_KEY_ID, 0L))
     }
 
@@ -53,10 +55,17 @@ class OpenPgpSigningTest {
             LocalCrypto.TAG_SIGNATURE,
             LocalCrypto.packetTag(signature),
         )
-        assertEquals(
-            "pgp-sha256",
-            result.getStringExtra(OpenPgpApi.RESULT_SIGNATURE_MICALG),
-        )
+        assertMicAlgorithm(signature, result.getStringExtra(OpenPgpApi.RESULT_SIGNATURE_MICALG))
+    }
+
+    @Test
+    fun micAlgorithmIsIndependentOfCompositeSignatureMaterial() {
+        // The smallest two-octet body length is 192. Only the v6 prefix matters here.
+        for (signer in listOf(30, 31)) {
+            val header = byteArrayOf(0xc2.toByte(), 0xc0.toByte(), 0)
+            val prefix = byteArrayOf(6, 0, signer.toByte(), 10)
+            assertMicAlgorithm(header + prefix + ByteArray(192 - prefix.size), "pgp-sha512")
+        }
     }
 
     @Test
@@ -125,6 +134,11 @@ class OpenPgpSigningTest {
             OpenPgpSignatureResult.SenderStatusResult.USER_ID_CONFIRMED,
             verification.senderStatusResult,
         )
+    }
+
+    private fun assertMicAlgorithm(signature: ByteArray, reported: String?) {
+        val digest = PGPUtil.getDigestName(LocalCrypto.signatureHashAlgorithm(signature))
+        assertEquals("pgp-${digest.lowercase()}", reported)
     }
 
     private fun detachedSign(armored: Boolean): IpcExchange {

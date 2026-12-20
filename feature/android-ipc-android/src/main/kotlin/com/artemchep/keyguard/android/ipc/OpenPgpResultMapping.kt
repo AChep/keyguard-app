@@ -7,6 +7,7 @@ package com.artemchep.keyguard.android.ipc
 import android.app.PendingIntent
 import android.content.Intent
 import android.webkit.MimeTypeMap
+import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpDetachedSignature
 import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpLiteralFormat
 import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpLiteralMetadata
 import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpOperationKind
@@ -43,6 +44,41 @@ import java.util.Date
 
 private const val OPENPGP_LEGACY_RESULT_MAX_API_VERSION = 7
 private const val MILLIS_PER_SECOND = 1000L
+
+private const val OPENPGP_HASH_SHA256 = 8
+private const val OPENPGP_HASH_SHA384 = 9
+private const val OPENPGP_HASH_SHA512 = 10
+private const val OPENPGP_HASH_SHA224 = 11
+private const val OPENPGP_HASH_SHA3_256 = 12
+private const val OPENPGP_HASH_SHA3_512 = 14
+
+/**
+ * OpenPGP hash IDs (RFC 9580 §9.5) as PGP/MIME micalg tokens (RFC 3156 §5).
+ * Cover every digest accepted by `signing_hash_compatible` in openpgp/crypto/signer.rs.
+ */
+internal fun openPgpSignatureMicAlg(hashAlgorithmId: Int): String? = when (hashAlgorithmId) {
+    OPENPGP_HASH_SHA256 -> "pgp-sha256"
+    OPENPGP_HASH_SHA384 -> "pgp-sha384"
+    OPENPGP_HASH_SHA512 -> "pgp-sha512"
+    OPENPGP_HASH_SHA224 -> "pgp-sha224"
+    OPENPGP_HASH_SHA3_256 -> "pgp-sha3-256"
+    OPENPGP_HASH_SHA3_512 -> "pgp-sha3-512"
+    else -> null
+}
+
+internal inline fun openPgpDetachedSignSuccessOrNull(
+    signature: GpgOpenPgpDetachedSignature,
+    primaryKeyId: Long,
+    recordSuccess: () -> Unit,
+): Intent? {
+    val micAlg = openPgpSignatureMicAlg(signature.hashAlgorithmId) ?: return null
+    recordSuccess()
+    return openPgpSuccess {
+        putExtra(OpenPgpApi.RESULT_SIGN_KEY_ID, primaryKeyId)
+        putExtra(OpenPgpApi.RESULT_DETACHED_SIGNATURE, signature.bytes)
+        putExtra(OpenPgpApi.RESULT_SIGNATURE_MICALG, micAlg)
+    }
+}
 
 internal fun normalizeArmorCharset(value: String): String? {
     val candidate = value.trim()

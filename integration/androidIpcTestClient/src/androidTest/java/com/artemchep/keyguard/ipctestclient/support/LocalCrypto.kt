@@ -3,7 +3,9 @@ package com.artemchep.keyguard.ipctestclient.support
 import android.os.Build
 import com.artemchep.keyguard.ipctestclient.ipc.SshSignatureFrame
 import com.artemchep.keyguard.ipctestclient.ipc.SshWireReader
+import org.bouncycastle.openpgp.PGPUtil
 import org.openintents.ssh.authentication.SshAuthenticationApi
+import java.io.DataInputStream
 import java.security.KeyFactory
 import java.security.Signature
 import java.security.interfaces.ECPublicKey
@@ -131,6 +133,42 @@ object LocalCrypto {
             header and FORMAT_MARKER == 0 -> null
             header and NEW_FORMAT_MARKER != 0 -> header and NEW_FORMAT_TAG_MASK
             else -> (header shr OLD_FORMAT_TAG_SHIFT) and OLD_FORMAT_TAG_MASK
+        }
+    }
+
+    /**
+     * Read the common v4/v6 signature prefix (RFC 9580 §5.2.3). Parsing the
+     * signature material would require BC to support every signer, including ML-DSA.
+     */
+    fun signatureHashAlgorithm(signature: ByteArray): Int {
+        val packet = PGPUtil.getDecoderStream(signature.inputStream()).use { it.readBytes() }
+        require(packetTag(packet) == TAG_SIGNATURE)
+        val input = DataInputStream(packet.inputStream())
+        val length = input.packetBodyLength()
+        require(length == input.available()) { "Expected exactly one signature packet" }
+        val version = input.readUnsignedByte()
+        require(version == 4 || version == 6) { "Unsupported signature version $version" }
+        input.readUnsignedByte() // Signature type
+        input.readUnsignedByte() // Public-key algorithm
+        return input.readUnsignedByte()
+    }
+
+    // Keyguard emits a single definite-length packet for a detached signature.
+    private fun DataInputStream.packetBodyLength(): Int {
+        val header = readUnsignedByte()
+        if (header and NEW_FORMAT_MARKER == 0) {
+            return when (header and 3) {
+                0 -> readUnsignedByte()
+                1 -> readUnsignedShort()
+                2 -> readInt()
+                else -> error("Indeterminate packet length")
+            }
+        }
+        return when (val first = readUnsignedByte()) {
+            in 0..191 -> first
+            in 192..223 -> ((first - 192) shl 8) + readUnsignedByte() + 192
+            255 -> readInt()
+            else -> error("Partial packet length")
         }
     }
 

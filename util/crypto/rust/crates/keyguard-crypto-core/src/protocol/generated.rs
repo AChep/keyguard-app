@@ -258,7 +258,7 @@ pub struct NativeStreamOpenRequest {
     pub protocol_version: u32,
     #[prost(
         oneof = "native_stream_open_request::Operation",
-        tags = "11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23"
+        tags = "11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24"
     )]
     pub operation: ::core::option::Option<native_stream_open_request::Operation>,
 }
@@ -296,6 +296,10 @@ pub mod native_stream_open_request {
         OpenPgpClearVerify(super::OpenPgpClearVerifyStreamOpenRequest),
         #[prost(message, tag = "23")]
         NoiseHandshake(super::NoiseHandshakeStreamOpenRequest),
+        /// Same inputs as field 16, but finish returns OpenPgpDetachedSignFinal
+        /// instead of raw signature bytes.
+        #[prost(message, tag = "24")]
+        OpenPgpDetachedSignWithMetadata(super::OpenPgpDetachedSignStreamOpenRequest),
     }
 }
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1791,6 +1795,14 @@ pub struct OpenPgpDetachedSignStreamOpenRequest {
     pub candidate_revocation_keys: ::prost::alloc::vec::Vec<
         ::prost::alloc::vec::Vec<u8>,
     >,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct OpenPgpDetachedSignFinal {
+    #[prost(bytes = "vec", tag = "1")]
+    pub signature: ::prost::alloc::vec::Vec<u8>,
+    /// OpenPGP hash algorithm ID (RFC 9580 section 9.5).
+    #[prost(uint32, tag = "2")]
+    pub hash_algorithm_id: u32,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct OpenPgpClearSignStreamOpenRequest {

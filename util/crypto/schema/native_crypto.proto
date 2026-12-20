@@ -160,6 +160,9 @@ message NativeStreamOpenRequest {
     OpenPgpClearSignStreamOpenRequest open_pgp_clear_sign = 21;
     OpenPgpClearVerifyStreamOpenRequest open_pgp_clear_verify = 22;
     NoiseHandshakeStreamOpenRequest noise_handshake = 23;
+    // Same inputs as field 16, but finish returns OpenPgpDetachedSignFinal
+    // instead of raw signature bytes.
+    OpenPgpDetachedSignStreamOpenRequest open_pgp_detached_sign_with_metadata = 24;
   }
 }
 
@@ -1502,6 +1505,12 @@ message OpenPgpDetachedSignStreamOpenRequest {
   optional uint64 signature_time_epoch_seconds = 4;
   optional uint64 reference_time_epoch_seconds = 5;
   repeated bytes candidate_revocation_keys = 6;
+}
+
+message OpenPgpDetachedSignFinal {
+  bytes signature = 1;
+  // OpenPGP hash algorithm ID (RFC 9580 section 9.5).
+  uint32 hash_algorithm_id = 2;
 }
 
 message OpenPgpClearSignStreamOpenRequest {

@@ -18,8 +18,9 @@ pub(crate) use read::{
 };
 pub(in crate::openpgp) use write::{
     ClearSignInput, DecryptInput, DecryptStreamInput, DecryptionResult, DecryptionWarning,
-    DetachedSignInput, EncryptInput, EncryptStreamInput, EncryptionResult, LiteralMetadata,
-    ProtectionMode, SignInput, SignKind, decrypt_request, encrypt_request, sign_request,
+    DetachedSignInput, DetachedSignResult, EncryptInput, EncryptStreamInput, EncryptionResult,
+    LiteralMetadata, ProtectionMode, SignInput, SignKind, decrypt_request, encrypt_request,
+    sign_request,
 };
 pub(crate) use write::{
     ClearSigningSession, DetachedSigningSession, OpenPgpDecryptionSession, OpenPgpEncryptionSession,

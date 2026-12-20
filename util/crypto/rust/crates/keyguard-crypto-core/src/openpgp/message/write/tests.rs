@@ -2,23 +2,24 @@
 
 use super::decryption::*;
 use super::*;
-use crate::openpgp::adapter::OpenPgpSession;
 use crate::openpgp::adapter::key::wire_key_material;
 use crate::openpgp::adapter::wire::{
     OpenPgpClearSignStreamOpenRequest, OpenPgpDecryptFinal, OpenPgpDecryptRequest,
     OpenPgpDecryptResult, OpenPgpDecryptStreamOpenRequest, OpenPgpDecryptionWarning,
-    OpenPgpDetachedSignStreamOpenRequest, OpenPgpEncryptFinal, OpenPgpEncryptRequest,
-    OpenPgpEncryptResult, OpenPgpEncryptStreamOpenRequest, OpenPgpKeyGenerateRequest,
-    OpenPgpKeyImportErrorReason, OpenPgpKeyImportRequest, OpenPgpKeyImportResult, OpenPgpKeyKind,
-    OpenPgpKeyMaterial, OpenPgpMetadataResolveRequest, OpenPgpMetadataResolveResult,
-    OpenPgpProtectionMode, OpenPgpSignKind, OpenPgpSignRequest, OpenPgpVerification,
-    OpenPgpVerificationStatus, OpenPgpVerifyKind, OpenPgpVerifyRequest, open_pgp_key_import_result,
+    OpenPgpDetachedSignFinal, OpenPgpDetachedSignStreamOpenRequest, OpenPgpEncryptFinal,
+    OpenPgpEncryptRequest, OpenPgpEncryptResult, OpenPgpEncryptStreamOpenRequest,
+    OpenPgpKeyGenerateRequest, OpenPgpKeyImportErrorReason, OpenPgpKeyImportRequest,
+    OpenPgpKeyImportResult, OpenPgpKeyKind, OpenPgpKeyMaterial, OpenPgpMetadataResolveRequest,
+    OpenPgpMetadataResolveResult, OpenPgpProtectionMode, OpenPgpSignKind, OpenPgpSignRequest,
+    OpenPgpVerification, OpenPgpVerificationStatus, OpenPgpVerifyKind, OpenPgpVerifyRequest,
+    open_pgp_key_import_result,
 };
 use crate::openpgp::adapter::write::{
     clear_sign_input, decrypt as decrypt_request, decrypt_stream_input, detached_sign_input,
     encode_decrypt_final, encode_encrypt_final, encrypt as encrypt_request, encrypt_stream_input,
     sign as sign_request,
 };
+use crate::openpgp::adapter::{DetachedSignOutput, OpenPgpSession};
 use crate::openpgp::crypto::secret::is_rsa_private_algorithm;
 use crate::openpgp::policy::ValidatedCertificate;
 use crate::openpgp::{
@@ -4424,7 +4425,7 @@ fn one_shot_and_streaming_signature_armor_follow_signature_version() {
         let detached_stream = detached_stream
             .finish()
             .unwrap_or_else(|error| panic!("finish streaming {label} detached signer: {error}"));
-        assert_signature_armor_reparses(&detached_stream, expected_checksum);
+        assert_signature_armor_reparses(&detached_stream.signature, expected_checksum);
 
         let clear = sign_request(OpenPgpSignRequest {
             kind: OpenPgpSignKind::ClearText as i32,
@@ -6191,18 +6192,68 @@ fn import_accepts_signature_expired_subkey_binding() {
 }
 
 #[test]
+fn detached_sign_metadata_matches_the_signature_packet_for_each_signing_subkey() {
+    let content = b"detached signature with a signing subkey";
+    for (curve, hash) in [
+        (ECCCurve::P256, HashAlgorithm::Sha256),
+        (ECCCurve::P384, HashAlgorithm::Sha384),
+        (ECCCurve::P521, HashAlgorithm::Sha512),
+    ] {
+        // A P-256 primary cannot predict the hash used by its signing subkey.
+        let secret = SecretKeyParamsBuilder::default()
+            .key_type(KeyType::ECDSA(ECCCurve::P256))
+            .can_certify(true)
+            .primary_user_id("Signer <signer@example.test>".to_owned())
+            .subkey(
+                SubkeyParamsBuilder::default()
+                    .key_type(KeyType::ECDSA(curve))
+                    .can_sign(true)
+                    .build()
+                    .unwrap(),
+            )
+            .build()
+            .unwrap()
+            .generate(AwsLcRng)
+            .unwrap();
+        for armored in [false, true] {
+            let request = OpenPgpDetachedSignStreamOpenRequest {
+                private_key: secret.to_bytes().unwrap(),
+                preferred_fingerprint: fingerprint_hex(&secret.primary_key),
+                armored,
+                signature_time_epoch_seconds: None,
+                reference_time_epoch_seconds: None,
+                candidate_revocation_keys: Vec::new(),
+            };
+            let mut session =
+                OpenPgpSession::detached_sign(request, DetachedSignOutput::WithMetadata).unwrap();
+            session.update(content).unwrap();
+            let result =
+                OpenPgpDetachedSignFinal::decode(session.finish().unwrap().as_slice()).unwrap();
+            let (parsed, _) =
+                DetachedSignature::from_reader_single(Cursor::new(result.signature)).unwrap();
+            assert_eq!(parsed.signature.hash_alg(), Some(hash));
+            assert_eq!(result.hash_algorithm_id, u32::from(u8::from(hash)));
+            parsed
+                .verify(secret.secret_subkeys[0].key.public_key(), content)
+                .unwrap();
+        }
+    }
+}
+
+#[test]
 fn generated_certificate_stream_signature_verifies_through_read_policy() {
     let material = generated_modern_material();
     let content = b"streamed OpenPGP detached signature";
-    let mut session = open_detached_sign_session(OpenPgpDetachedSignStreamOpenRequest {
+    let request = OpenPgpDetachedSignStreamOpenRequest {
         private_key: material.private_key_armored.clone(),
         preferred_fingerprint: material.fingerprint.clone(),
         armored: false,
         signature_time_epoch_seconds: Some(TEST_TIME + 1),
         reference_time_epoch_seconds: Some(TEST_TIME + 1),
         candidate_revocation_keys: Vec::new(),
-    })
-    .expect("open detached signing session");
+    };
+    let mut session = OpenPgpSession::detached_sign(request, DetachedSignOutput::Signature)
+        .expect("open detached signing session");
     session.update(&content[..11]).expect("first signing chunk");
     session
         .update(&content[11..])

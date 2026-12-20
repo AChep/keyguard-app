@@ -1060,18 +1060,18 @@ class OpenPgpService : Service(), KeyguardKoinOwner {
                 .buffered(),
             armored = normalized.extras.asciiArmor,
         )
-        recordUsage(
-            vault = vault,
-            rings = listOf(signer),
-            caller = caller,
-            type = GpgUsageHistoryRequestType.AGENT_SIGN_HASH,
-            response = GpgUsageHistoryResponseType.SUCCESS,
+        return openPgpDetachedSignSuccessOrNull(signature, signer.primaryKeyId) {
+            recordUsage(
+                vault = vault,
+                rings = listOf(signer),
+                caller = caller,
+                type = GpgUsageHistoryRequestType.AGENT_SIGN_HASH,
+                response = GpgUsageHistoryResponseType.SUCCESS,
+            )
+        } ?: openPgpError(
+            OpenPgpError.GENERIC_ERROR,
+            "Unsupported detached signature hash algorithm.",
         )
-        return openPgpSuccess {
-            putExtra(OpenPgpApi.RESULT_SIGN_KEY_ID, signer.primaryKeyId)
-            putExtra(OpenPgpApi.RESULT_DETACHED_SIGNATURE, signature)
-            putExtra(OpenPgpApi.RESULT_SIGNATURE_MICALG, "pgp-sha256")
-        }
     }
 
     @Suppress("LongMethod", "ReturnCount")

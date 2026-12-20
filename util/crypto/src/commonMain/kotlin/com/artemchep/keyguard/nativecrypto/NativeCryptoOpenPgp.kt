@@ -657,6 +657,12 @@ public interface NativeOpenPgpClearVerificationSession : AutoCloseable {
     override fun close()
 }
 
+public class NativeOpenPgpDetachedSignFinal(
+    val signature: ByteArray,
+    /** OpenPGP hash algorithm ID from the completed signature packet. */
+    val hashAlgorithmId: Int,
+)
+
 public interface NativeOpenPgpDetachedSigningSession : AutoCloseable {
     /** Supplies at most 64 KiB of the exact file body to sign. */
     public fun update(
@@ -666,7 +672,10 @@ public interface NativeOpenPgpDetachedSigningSession : AutoCloseable {
     )
 
     /** Finishes and consumes this session, returning the detached signature. */
-    public fun finish(): ByteArray
+    public fun finish(): ByteArray = finishWithMetadata().signature
+
+    /** Finishes and consumes this session, including the digest used by the signer. */
+    public fun finishWithMetadata(): NativeOpenPgpDetachedSignFinal
 
     /** Releases this session. This operation is idempotent. */
     override fun close()
@@ -1360,8 +1369,8 @@ public object NativeCryptoOpenPgp {
         )
         return NativeOpenPgpDetachedSigningSessionImpl(
             NativeCrypto.openSession(
-                operationName = "open_pgp_detached_sign.stream_open",
-                operation = OpenPgpDetachedSignStreamOpenOperationProto(
+                operationName = "open_pgp_detached_sign_with_metadata.stream_open",
+                operation = OpenPgpDetachedSignWithMetadataStreamOpenOperationProto(
                     OpenPgpDetachedSignStreamOpenRequestProto(
                         privateKey = privateKey,
                         preferredFingerprint = preferredFingerprint,
@@ -1968,17 +1977,29 @@ private class NativeOpenPgpDetachedSigningSessionImpl(
         val output = delegate.update(data, offset, length)
         if (output.isNotEmpty()) {
             output.fill(0)
-            malformedOpenPgp("open_pgp_detached_sign.stream_update")
+            malformedOpenPgp("open_pgp_detached_sign_with_metadata.stream_update")
         }
     }
 
-    override fun finish(): ByteArray = delegate.finish().also { signature ->
-        if (signature.isEmpty()) malformedOpenPgp("open_pgp_detached_sign.stream_finish")
+    override fun finishWithMetadata(): NativeOpenPgpDetachedSignFinal {
+        val operation = "open_pgp_detached_sign_with_metadata.stream_finish"
+        return decodePayload<OpenPgpDetachedSignFinalProto>(operation, delegate.finish())
+            .toPublicDetachedSignFinal(operation)
     }
 
     override fun close() {
         delegate.close()
     }
+}
+
+internal fun OpenPgpDetachedSignFinalProto.toPublicDetachedSignFinal(
+    operation: String,
+): NativeOpenPgpDetachedSignFinal {
+    if (signature.isEmpty() || hashAlgorithmId !in 1..UByte.MAX_VALUE.toInt()) {
+        signature.fill(0)
+        malformedOpenPgp(operation)
+    }
+    return NativeOpenPgpDetachedSignFinal(signature, hashAlgorithmId)
 }
 
 private class NativeOpenPgpClearSigningSessionImpl(

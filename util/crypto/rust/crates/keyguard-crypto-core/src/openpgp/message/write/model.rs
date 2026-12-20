@@ -4,6 +4,7 @@
 //! Protobuf defaults, enum numbers, optional message fields, and final payload
 //! encoding belong exclusively to the native adapter.
 
+use pgp::crypto::hash::HashAlgorithm;
 use zeroize::Zeroizing;
 
 pub(in crate::openpgp) use crate::openpgp::message::read::Verification;
@@ -33,6 +34,11 @@ pub(in crate::openpgp) struct DetachedSignInput {
     pub(in crate::openpgp) signature_time_epoch_seconds: Option<u64>,
     pub(in crate::openpgp) reference_time_epoch_seconds: Option<u64>,
     pub(in crate::openpgp) candidate_revocation_keys: Vec<Vec<u8>>,
+}
+
+pub(in crate::openpgp) struct DetachedSignResult {
+    pub(in crate::openpgp) signature: Vec<u8>,
+    pub(in crate::openpgp) hash_algorithm: HashAlgorithm,
 }
 
 pub(in crate::openpgp) struct ClearSignInput {

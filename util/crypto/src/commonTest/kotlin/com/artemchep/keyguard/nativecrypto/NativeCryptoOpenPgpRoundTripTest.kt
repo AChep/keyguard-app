@@ -54,19 +54,53 @@ class NativeCryptoOpenPgpRoundTripTest {
     @Test
     fun streamedDetachedSignatureVerifies() = withOpenPgpTestMaterial { material ->
         val plaintext = "native detached signing".encodeToByteArray()
-        val signature = NativeCrypto.openPgp.openDetachedSigning(
+        fun openSession() = NativeCrypto.openPgp.openDetachedSigning(
             privateKey = material.privateKeyArmored,
             candidateRevocationKeys = emptyList(),
             armored = false,
-        ).use { session ->
+        )
+        val result = openSession().use { session ->
             session.update(plaintext, offset = 0, length = 3)
             session.update(plaintext, offset = 3, length = plaintext.size - 3)
+            session.finishWithMetadata()
+        }
+        assertEquals(8, result.hashAlgorithmId)
+        material.assertValidDetachedSignature(plaintext, result.signature)
+
+        val signature = openSession().use { session ->
+            session.update(plaintext)
             session.finish()
         }
+        material.assertValidDetachedSignature(plaintext, signature)
+    }
+
+    @Test
+    fun legacyDetachedSignStreamReturnsRawSignatureBytes() = withOpenPgpTestMaterial { material ->
+        val plaintext = "legacy detached signing".encodeToByteArray()
+        val signature = NativeCrypto.openSession(
+            operationName = "open_pgp_detached_sign.stream_open",
+            operation = OpenPgpDetachedSignStreamOpenOperationProto(
+                OpenPgpDetachedSignStreamOpenRequestProto(
+                    privateKey = material.privateKeyArmored,
+                    candidateRevocationKeys = emptyList(),
+                    armored = false,
+                ),
+            ),
+        ).use { session ->
+            session.update(plaintext)
+            session.finish()
+        }
+        material.assertValidDetachedSignature(plaintext, signature)
+    }
+
+    private fun NativeOpenPgpKeyMaterial.assertValidDetachedSignature(
+        plaintext: ByteArray,
+        signature: ByteArray,
+    ) {
         val verification = NativeCrypto.openPgp.verifyDetached(
             content = plaintext,
             signature = signature,
-            publicKeys = listOf(material.publicKeyArmored),
+            publicKeys = listOf(publicKeyArmored),
         )
         assertEquals(NativeOpenPgpVerificationStatus.VALID, verification.status)
     }

@@ -17,6 +17,7 @@ import kotlinx.io.Buffer
 import kotlinx.io.readByteArray
 import org.bouncycastle.bcpg.ArmoredOutputStream
 import org.bouncycastle.bcpg.HashAlgorithmTags
+import org.bouncycastle.bcpg.PublicKeyPacket
 import org.bouncycastle.bcpg.SymmetricKeyAlgorithmTags
 import org.bouncycastle.jce.provider.BouncyCastleProvider
 import org.bouncycastle.openpgp.PGPEncryptedDataGenerator
@@ -31,6 +32,7 @@ import org.bouncycastle.openpgp.PGPSignature
 import org.bouncycastle.openpgp.PGPSignatureGenerator
 import org.bouncycastle.openpgp.PGPSignatureList
 import org.bouncycastle.openpgp.PGPUtil
+import org.bouncycastle.openpgp.api.bc.BcOpenPGPKeyGenerator
 import org.bouncycastle.openpgp.jcajce.JcaPGPObjectFactory
 import org.bouncycastle.openpgp.operator.jcajce.JcaKeyFingerprintCalculator
 import org.bouncycastle.openpgp.operator.jcajce.JcaPGPContentSignerBuilder
@@ -51,6 +53,7 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -225,6 +228,33 @@ class GpgOpenPgpServiceJvmTest {
                 publicKeys = listOf(publicKey),
             ))
             assertEquals(GpgOpenPgpVerificationStatus.VALID, result.status)
+        }
+    }
+
+    @Test
+    fun `detached signature metadata matches the Ed448 packet in both encodings`() {
+        // Ed448 requires a 512-bit digest, so a fixed SHA-256 result cannot pass.
+        val key = BcOpenPGPKeyGenerator(PublicKeyPacket.VERSION_6)
+            .ed448x448Key("Signer <ed448@test.invalid>")
+            .build()
+            .getPGPSecretKeyRing()
+        val signer = GpgOpenPgpPrivateKey(armored = key.armored())
+        for (armored in listOf(false, true)) {
+            val output = Buffer()
+            val signed = service.signFile(
+                GpgOpenPgpSignFileRequest(
+                    input = "file payload".encodeToByteArray().toSource(),
+                    signatureOutput = output,
+                    privateKey = signer,
+                    candidateRevocationKeys = emptyList(),
+                    armored = armored,
+                ),
+            )
+            PGPUtil.getDecoderStream(output.readByteArray().inputStream()).use { input ->
+                val signatures = assertIs<PGPSignatureList>(JcaPGPObjectFactory(input).nextObject())
+                assertEquals(1, signatures.size())
+                assertEquals(signatures[0].hashAlgorithm, signed.hashAlgorithmId)
+            }
         }
     }
 

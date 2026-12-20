@@ -28,6 +28,7 @@ import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpReadFileRequest
 import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpReadFileResult
 import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpService
 import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpSignFileRequest
+import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpSignFileResult
 import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpSignTextRequest
 import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpUserIdCertificationRequest
 import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpVerifier
@@ -525,7 +526,7 @@ class NativeGpgOpenPgpService internal constructor(
 
     override fun signFile(
         request: GpgOpenPgpSignFileRequest,
-    ) = signFileStream(
+    ): GpgOpenPgpSignFileResult = signFileStream(
         input = request.input,
         output = request.signatureOutput,
         privateKey = request.privateKey,
@@ -542,9 +543,10 @@ class NativeGpgOpenPgpService internal constructor(
             input.consumeWithErasedBuffer { data, length ->
                 session.update(data, length = length)
             }
-            val signature = session.finish()
-            writeAndErase(output, signature)
+            val result = session.finishWithMetadata()
+            writeAndErase(output, result.signature)
             output.flush()
+            GpgOpenPgpSignFileResult(hashAlgorithmId = result.hashAlgorithmId)
         }
     }
 
@@ -571,7 +573,7 @@ class NativeGpgOpenPgpService internal constructor(
         }
     }
 
-    private fun signFileStream(
+    private fun <T> signFileStream(
         input: Source,
         output: Sink,
         privateKey: GpgOpenPgpPrivateKey,
@@ -583,9 +585,9 @@ class NativeGpgOpenPgpService internal constructor(
             candidateRevocationKeys: List<ByteArray>,
             preferredFingerprint: String,
             referenceTimeEpochSeconds: Long,
-        ) -> Unit,
-    ) {
-        input.use {
+        ) -> T,
+    ): T {
+        return input.use {
             output.use {
                 privateKey.withEncoded { keyData, preferredFingerprint ->
                     candidateRevocationKeys.withEncodedRevocationKeyCandidates(

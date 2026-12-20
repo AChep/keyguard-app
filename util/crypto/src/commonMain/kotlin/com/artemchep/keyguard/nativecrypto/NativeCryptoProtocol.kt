@@ -664,6 +664,13 @@ internal data class OpenPgpClearVerifyStreamOpenOperationProto(
 ) : NativeStreamOpenOperationProto
 
 @Serializable
+@SerialName("open_pgp_detached_sign_with_metadata")
+internal data class OpenPgpDetachedSignWithMetadataStreamOpenOperationProto(
+    @ProtoNumber(24)
+    val value: OpenPgpDetachedSignStreamOpenRequestProto,
+) : NativeStreamOpenOperationProto
+
+@Serializable
 internal data class DigestStreamOpenRequestProto(
     @ProtoNumber(1)
     val algorithm: HashAlgorithmProto,
@@ -2469,6 +2476,14 @@ internal data class OpenPgpDetachedSignStreamOpenRequestProto(
     val referenceTimeEpochSeconds: Long? = null,
     @ProtoNumber(6)
     val candidateRevocationKeys: List<ByteArray>,
+)
+
+@Serializable
+internal data class OpenPgpDetachedSignFinalProto(
+    @ProtoNumber(1)
+    val signature: ByteArray = byteArrayOf(),
+    @ProtoNumber(2)
+    val hashAlgorithmId: Int = 0,
 )
 
 @Serializable

@@ -205,11 +205,20 @@ data class EditorReviewItemSnapshot(
     override fun toString() = "EditorReviewItemSnapshot([redacted])"
 }
 
+data class EditorRestoredDraftSnapshot(
+    val updatedAtMillis: Long,
+    val reselectFiles: Boolean,
+    val canDiscard: Boolean,
+)
+
 data class EditorStateSnapshot(
     val dirty: Boolean,
     val saving: Boolean,
     val validationId: String?,
     val validationErrors: List<EditorValidationIssueSnapshot>,
+    val restoredDraft: EditorRestoredDraftSnapshot?,
+    val confirmingReset: Boolean,
+    val discardingDraft: Boolean,
     val exitId: String?,
     val reviewToken: String?,
     val unavailable: Boolean,
@@ -233,6 +242,11 @@ internal fun com.artemchep.keyguard.feature.editor.EditorState.toSnapshot(
     saving = saving,
     validationId = validationDialog?.id,
     validationErrors = validation.errors.map { EditorValidationIssueSnapshot(it.fieldId, it.label, it.message) },
+    restoredDraft = restoredDraft?.let {
+        EditorRestoredDraftSnapshot(it.updatedAt.toEpochMilliseconds(), it.reselectFiles, it.discard != null)
+    },
+    confirmingReset = confirmingReset,
+    discardingDraft = discardingDraft,
     exitId = exitId,
     reviewToken = review?.token,
     unavailable = unavailable,

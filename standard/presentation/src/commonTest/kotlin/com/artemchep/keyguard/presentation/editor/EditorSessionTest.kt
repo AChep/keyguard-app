@@ -46,6 +46,22 @@ class EditorSessionTest {
     }
 
     @Test
+    fun resetDropsRecoveredConflictsAndNewChangesAgainstLatestVersion() = runCase { f ->
+        f.input = initial.copy(title = "recovered")
+        observe(VersionedInput(initial, 2), RestoredEdits(setOf("title"), setOf("title")))
+        val stale = review
+        f.input = f.input.copy(note = "new")
+        val latest = initial.copy(title = "synced", text = "latest")
+        observe(VersionedInput(latest, 3))
+        resetToLatest()
+        check(f.input == latest && conflicts.isEmpty() && exit() == ExitDecision.Allow)
+        applyChoices(stale, mapOf("title" to ConflictChoice.KeepMine))
+        f.input = latest.copy(text = "next edit")
+        check(status.editedGroups == setOf("text.text"))
+        check(beginSave()?.version == 3)
+    }
+
+    @Test
     fun recoverStaleDraftWithLocalValueEqualToOldRoute() = runCase { f ->
         val now = initial.copy(title = "newer", text = "remote")
         observe(VersionedInput(now, 3), RestoredEdits(setOf("title"), setOf("title")))
@@ -408,7 +424,7 @@ class EditorSessionTest {
     fun failedRefreshAllowsLeavingAndALaterReadRestoresSave() = runCase { f ->
         f.input = initial.copy(title = "mine")
         check(beginSave() != null)
-        refreshFailed()
+        failed(fresh = null)
         check(exit() == ExitDecision.Confirm && !canSave)
         observe(VersionedInput(initial.copy(note = "latest"), 2))
         check(canSave && f.input == initial.copy(title = "mine", note = "latest"))

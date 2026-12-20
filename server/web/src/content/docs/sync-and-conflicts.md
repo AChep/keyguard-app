@@ -40,8 +40,13 @@ item disappears, Keyguard may be unable to distinguish deletion from a loss
 of access.
 
 If Keyguard closes, reopen the existing item or send on that device within
-24 hours to recover your draft from the encrypted vault. Select newly attached
-files again. Recovery excludes environments, new items, copies and merges.
+24 hours to recover your draft from the encrypted vault. **Draft restored**
+shows when Keyguard last saved the draft. Select newly attached files again.
+Recovery excludes environments, new items, copies and merges.
+
+Select **Discard draft** and confirm to load the latest saved version in the
+editor. This removes all unsaved changes, including edits made since you
+reopened the draft.
 
 If Keyguard cannot match a saved change to a row, it leaves that change out
 of the form. **Use latest** discards the unmatched changes.

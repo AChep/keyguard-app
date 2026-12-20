@@ -340,7 +340,18 @@ internal class VaultForm(
             // An unresolved details conflict still owns the old initial values.
             val unresolved = refreshed && before.details == after.details && !after.details.edits.isEmpty()
             val seed = if (unresolved) pages.value.args.initialValue else latest.initialValue
-            pages.value = Page(latest.copy(initialValue = seed, keyPair = null, gpgKey = null, gpgKeyValue = null))
+            // A proposed autofill URI belongs to the draft. Rebuilding after a reset
+            // must not append it again to the saved list.
+            val autofill = latest.autofill?.takeIf { "uri.keys" in after.details.edits }
+            pages.value = Page(
+                latest.copy(
+                    initialValue = seed,
+                    autofill = autofill,
+                    keyPair = null,
+                    gpgKey = null,
+                    gpgKeyValue = null,
+                ),
+            )
         }
     }
 

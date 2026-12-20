@@ -11,6 +11,7 @@ import com.artemchep.keyguard.presentation.editor.EditorForm
 import com.artemchep.keyguard.presentation.editor.EditorPhase
 import com.artemchep.keyguard.presentation.editor.EditorSession
 import com.artemchep.keyguard.presentation.editor.EditorSessionStatus
+import com.artemchep.keyguard.presentation.editor.ExitDecision
 import com.artemchep.keyguard.presentation.editor.ValidationIssue
 import com.artemchep.keyguard.presentation.editor.ValidationPolicy
 import com.artemchep.keyguard.presentation.editor.ValidationResult
@@ -20,12 +21,14 @@ import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
 data class EditorState(
@@ -44,10 +47,19 @@ data class EditorState(
     val retry: (() -> Unit)? = null,
     val review: EditorReview? = null,
     val saveFeedback: SaveFeedback? = null,
+    val restoredDraft: RestoredDraft? = null,
+    val confirmingReset: Boolean = false,
+    val discardingDraft: Boolean = false,
     val exitId: String? = null,
     val answerExit: ((Boolean) -> Unit)? = null,
     val requestExit: (() -> Unit) -> Unit = { it() },
 ) {
+    data class RestoredDraft(
+        val updatedAt: Instant,
+        val reselectFiles: Boolean,
+        val discard: (() -> Unit)?,
+    )
+
     class ValidationDialog(
         val id: String,
         val errors: List<ValidationIssue>,
@@ -98,7 +110,13 @@ internal class EditorController<D : Any, V : Any>(
         ::reviewAction,
     )
     val state = MutableStateFlow(EditorState())
-    private val exit = EditorExit(scope, session::exit, lock, recovery?.draft) { publish() }
+    private var discardingDraft = false
+    private val exit = EditorExit(
+        scope = scope,
+        decision = { if (discardingDraft) ExitDecision.Wait else session.exit() },
+        lock = lock,
+        draft = recovery?.draft,
+    ) { publish() }
 
     init {
         scope.screenScope.coroutineContext[Job]?.invokeOnCompletion {
@@ -159,7 +177,8 @@ internal class EditorController<D : Any, V : Any>(
         observe()
     }
 
-    private val canInteract get() = scope.screenScope.isActive && !reading && !readFailed && !exit.pending
+    private val canInteract
+        get() = scope.screenScope.isActive && !reading && !readFailed && !exit.pending && !discardingDraft
 
     private val hasVerifiedSource get() = !reading && !readFailed && session.available
 
@@ -174,7 +193,7 @@ internal class EditorController<D : Any, V : Any>(
         val verified = hasVerifiedSource
         if (verified) session.reconcileLocal(input)
         val status = session.status(input)
-        if (verified && session.phase == EditorPhase.Editing) {
+        if (verified && !discardingDraft && session.phase == EditorPhase.Editing) {
             session.version?.let { recovery?.update(input, it, status) }
         }
         val active = canInteract
@@ -195,10 +214,49 @@ internal class EditorController<D : Any, V : Any>(
             retry = if (readFailed) ::retry else null,
             review = review,
             saveFeedback = feedback.current.takeIf { verified },
+            restoredDraft = restoredDraft,
+            confirmingReset = exit.confirmingReset,
+            discardingDraft = discardingDraft,
             exitId = exit.id,
             answerExit = exit.answer,
             requestExit = exit.request,
         )
+    }
+
+    private val canReset get() = editing && session.available && form.readyToSave
+
+    private val restoredDraft: EditorState.RestoredDraft?
+        get() {
+            if (!hasVerifiedSource) return null
+            return recovery?.draft?.notice(if (canReset) ::requestReset else null)
+        }
+
+    private fun requestReset() = synchronized(lock) {
+        val draft = recovery?.draft ?: return@synchronized
+        if (!canReset || draft.timestamp == null || state.value.review?.dialog != null) return@synchronized
+        exit.requestReset {
+            // A source update may have invalidated the editor while the question was open.
+            if (canReset && draft.timestamp != null) resetDraft(draft)
+        }
+    }
+
+    private fun resetDraft(draft: EditorDraft) {
+        discardingDraft = true
+        scope.screenScope.launch(Dispatchers.Main.immediate) {
+            withContext(NonCancellable) {
+                val cleared = draft.clear()
+                synchronized(lock) {
+                    if (cleared) {
+                        draft.dismissNotice()
+                        workflow.reset()
+                        feedback.clear()
+                        session.resetToLatest()
+                    }
+                    discardingDraft = false
+                    publish()
+                }
+            }
+        }
     }
 
     private fun validationDialog(
@@ -315,7 +373,7 @@ internal class EditorController<D : Any, V : Any>(
                                 session.failed()
                             } else {
                                 feedback.staleWrite = error is StaleEditException
-                                session.refreshFailed()
+                                session.failed(fresh = null)
                                 retry()
                             }
                             publish()

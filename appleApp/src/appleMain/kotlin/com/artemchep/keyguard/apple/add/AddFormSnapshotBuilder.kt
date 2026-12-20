@@ -51,7 +51,7 @@ internal class AddFormSnapshotBuilder(
 
     suspend fun build(): Pair<AddItemFormSnapshot, AddFormActions> {
         val snapshot = formSnapshot()
-        val saving = model.editor.saving
+        val saving = model.editor.saving || model.editor.discardingDraft
         // Saving freezes everything that could edit or resubmit the form.
         return snapshot to AddFormActions(
             requestExit = { model.editor.requestExit(model.onClose) },

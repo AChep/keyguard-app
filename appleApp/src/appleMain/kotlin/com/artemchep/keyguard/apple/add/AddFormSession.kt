@@ -68,6 +68,8 @@ class AddFormSession internal constructor(
 
     fun scanAddTotp(id: String, value: String) = session.withActions { it.totpScan[id]?.invoke(value) }
 
+    fun requestDraftDiscard() = session.withActions { it.editor?.restoredDraft?.discard?.invoke() }
+
     fun requestEditorExit() = session.withActions { it.requestExit?.invoke() }
 
     fun answerEditorExit(id: String, discard: Boolean) = session.withActions {

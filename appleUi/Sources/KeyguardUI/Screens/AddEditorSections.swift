@@ -7,6 +7,54 @@ struct EditorNotice: View {
     @ViewBuilder
     var body: some View {
         if let editor = addItemModel.addForm.editor {
+            if let draft = editor.restoredDraft {
+                let updatedAt = Date(timeIntervalSince1970: Double(draft.updatedAtMillis) / 1000)
+                Section {
+                    let heading = HStack(spacing: 12) {
+                        Image(systemName: "clock.arrow.circlepath")
+                            .font(.title2)
+                            .foregroundStyle(.tint)
+                            .accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(L10n.editorDraftTitle).font(.body)
+                            TimelineView(.periodic(from: updatedAt, by: 60)) { context in
+                                let time = relativeTimeShort(since: updatedAt, now: context.date)
+                                Text(L10n.editorDraftUpdated(time))
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                    .accessibilityElement(children: .combine)
+                    let action = Group {
+                        if editor.discardingDraft {
+                            ProgressView(L10n.editorDraftDiscarding)
+                        } else {
+                            Button(
+                                L10n.editorDraftDiscard, role: .destructive, action: addItemModel.requestDraftDiscard
+                            )
+                            .buttonStyle(.bordered)
+                            .buttonBorderShape(.capsule)
+                            .disabled(!draft.canDiscard)
+                        }
+                    }
+                    ViewThatFits(in: .horizontal) {
+                        HStack {
+                            heading
+                            Spacer(minLength: 8)
+                            action
+                        }
+                        VStack(alignment: .leading, spacing: 8) {
+                            heading
+                            action
+                        }
+                    }
+                    if draft.reselectFiles {
+                        Label(L10n.editorDraftReselectFiles, systemImage: "paperclip")
+                            .font(.subheadline)
+                    }
+                }
+            }
             if editor.canRetry {
                 Section {
                     Text(L10n.editorReadError)

@@ -64,8 +64,11 @@ fun EditorDialog(
     onField: ((String) -> Unit)? = null,
 ) {
     val answer = editor.answerExit
-    EditorDiscardDialog(answer)
-    EditorSavingDialog(visible = answer == null && editor.saving)
+    EditorDiscardDialog(answer, editor.confirmingReset)
+    EditorSavingDialog(
+        visible = answer == null && (editor.saving || editor.discardingDraft),
+        discarding = editor.discardingDraft,
+    )
     val review = editor.review?.dialog?.takeIf { answer == null && !editor.saving }
     EditorReviewDialog(review)
     EditorValidationDialog(
@@ -198,7 +201,10 @@ private fun EditorValidationItem(
  * dismissed: the editor waits for the write before it exits.
  */
 @Composable
-private fun EditorSavingDialog(visible: Boolean) {
+private fun EditorSavingDialog(
+    visible: Boolean,
+    discarding: Boolean,
+) {
     EditorDialogPopup(
         expanded = visible,
         onDismissRequest = {},
@@ -219,7 +225,7 @@ private fun EditorSavingDialog(visible: Boolean) {
                     .size(48.dp),
             )
             Text(
-                text = stringResource(Res.string.editor_saving),
+                text = stringResource(if (discarding) Res.string.editor_draft_discarding else Res.string.editor_saving),
                 style = MaterialTheme.typography.titleMedium,
             )
         }
@@ -227,18 +233,35 @@ private fun EditorSavingDialog(visible: Boolean) {
 }
 
 /**
- * Asks before an editor with unsaved changes closes. Cancel
+ * Asks before closing the editor or resetting a recovered draft. Cancel
  * keeps editing and takes the initial focus.
  */
 @Composable
-internal fun EditorDiscardDialog(answer: ((Boolean) -> Unit)?) {
+internal fun EditorDiscardDialog(
+    answer: ((Boolean) -> Unit)?,
+    reset: Boolean = false,
+) {
     val current by rememberUpdatedState(answer)
     EditorDialogPopup(
         expanded = answer != null,
         onDismissRequest = { current?.invoke(false) },
     ) {
-        val title = stringResource(Res.string.editor_discard_title)
-        val message = stringResource(Res.string.editor_discard_message)
+        val (titleRes, messageRes, actionRes) = if (reset) {
+            Triple(
+                Res.string.editor_draft_discard_title,
+                Res.string.editor_draft_discard_message,
+                Res.string.editor_draft_discard,
+            )
+        } else {
+            Triple(
+                Res.string.editor_discard_title,
+                Res.string.editor_discard_message,
+                Res.string.editor_discard_action,
+            )
+        }
+        val title = stringResource(titleRes)
+        val message = stringResource(messageRes)
+        val action = stringResource(actionRes)
         BoxWithConstraints {
             if (maxHeight < 220.dp) {
                 // On a watch, stacked actions can consume the whole viewport.
@@ -254,7 +277,7 @@ internal fun EditorDiscardDialog(answer: ((Boolean) -> Unit)?) {
                     Text(title, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
                     Text(message, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
                     FlowRow(horizontalArrangement = Arrangement.Center) {
-                        EditorDiscardActions { current?.invoke(it) }
+                        EditorDiscardActions(action) { current?.invoke(it) }
                     }
                 }
             } else {
@@ -266,7 +289,7 @@ internal fun EditorDiscardDialog(answer: ((Boolean) -> Unit)?) {
                             text = message,
                         )
                     },
-                    actions = { EditorDiscardActions { current?.invoke(it) } },
+                    actions = { EditorDiscardActions(action) { current?.invoke(it) } },
                 )
             }
         }
@@ -274,7 +297,10 @@ internal fun EditorDiscardDialog(answer: ((Boolean) -> Unit)?) {
 }
 
 @Composable
-private fun EditorDiscardActions(answer: (Boolean) -> Unit) {
+private fun EditorDiscardActions(
+    action: String,
+    answer: (Boolean) -> Unit,
+) {
     TextButton(
         modifier = Modifier.focusOnDialogOpen(),
         onClick = { answer(false) },
@@ -285,11 +311,14 @@ private fun EditorDiscardActions(answer: (Boolean) -> Unit) {
         colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
         onClick = { answer(true) },
     ) {
-        Text(stringResource(Res.string.editor_discard_action))
+        Text(action)
     }
 }
 
 internal fun LazyListScope.editorNotice(editor: EditorState) {
+    editor.restoredDraft?.let { draft ->
+        item("editor.draft") { RestoredDraftNotice(draft) }
+    }
     val review = editor.review
     val retry = editor.retry
     val hasMessage = editor.unavailable || editor.deleted != null || editor.saveFeedback != null

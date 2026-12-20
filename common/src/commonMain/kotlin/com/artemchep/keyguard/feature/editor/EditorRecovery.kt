@@ -13,12 +13,13 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import org.jetbrains.compose.resources.StringResource
+import kotlin.time.Instant
 
 /** Only changed controls go into the encrypted vault. No baseline values or UI callbacks. */
 @Serializable
@@ -39,7 +40,7 @@ internal data class DraftPayload(
 internal suspend fun RememberStateFlowScope.openEditorDraft(
     store: EditorDraftStore,
     target: DraftTarget,
-    notice: (DraftPayload) -> StringResource = { Res.string.editor_draft_restored },
+    reselectFiles: (DraftPayload) -> Boolean = { false },
 ): EditorDraft? {
     val id = mutablePersistedFlow<String?>("editor.draft.id") { null }
     val lease = runCatchingUnlessCancelled { store.open(target, id.value) }
@@ -49,12 +50,9 @@ internal suspend fun RememberStateFlowScope.openEditorDraft(
             .onFailure { draftError() }.getOrNull()
     }
     val warm = id.value == lease.id
-    if (data != null && !warm) {
-        message(ToastMessage(title = translate(notice(data))))
-    }
     id.value = lease.id
     // Live screen fields survive a lock and may be newer than the last database write.
-    return EditorDraft(this, lease, data, warm)
+    return EditorDraft(this, lease, data, warm, reselectFiles)
 }
 
 private suspend fun RememberStateFlowScope.draftError() {
@@ -66,25 +64,53 @@ internal class EditorDraft(
     val lease: DraftLease,
     val restored: DraftPayload?,
     val warm: Boolean,
+    reselectFiles: (DraftPayload) -> Boolean,
 ) {
-    private val writes = MutableStateFlow<DraftPayload?>(null)
+    // A lock reuses the live editor. Retain its original notice and timestamp even
+    // though subsequent checkpoints have updated the database row.
+    private val restoredAt = scope.mutablePersistedFlow<Long?>("editor.draft.restoredAt") { null }
+    private val files = scope.mutablePersistedFlow("editor.draft.reselectFiles") { false }
+    val timestamp get() = restoredAt.value?.let(Instant::fromEpochMilliseconds)
+    val needsFiles get() = files.value
+
+    fun notice(discard: (() -> Unit)?) = timestamp?.let {
+        EditorState.RestoredDraft(it, needsFiles, discard)
+    }
+
+    private data class Write(
+        val generation: Long,
+        val data: DraftPayload?,
+    )
+
+    private val writes = MutableStateFlow(Write(0, null))
+    private val writer = Mutex()
 
     init {
+        if (!warm) {
+            restoredAt.value = lease.updatedAt.takeIf { restored != null }
+            files.value = restored?.let(reselectFiles) == true
+        }
         scope.screenScope.launch {
-            var written: DraftPayload? = null
+            var written: Write? = null
             try {
                 // Conflate typing while a write is in flight. Always persist the first edit.
-                writes.filterNotNull().collect { data ->
-                    runCatchingUnlessCancelled { persist(data) }
-                        .onSuccess { written = data }
-                        .onFailure { scope.draftError() }
+                writes.collect { write ->
+                    val data = write.data ?: return@collect
+                    writer.withLock {
+                        if (write.generation != writes.value.generation) return@withLock
+                        runCatchingUnlessCancelled { persist(data) }
+                            .onSuccess { written = write }
+                            .onFailure { scope.draftError() }
+                    }
                 }
             } finally {
                 withContext(NonCancellable) {
-                    runCatchingUnlessCancelled {
-                        writes.value?.takeUnless { it == written }?.let { persist(it) }
+                    writer.withLock {
+                        runCatchingUnlessCancelled {
+                            writes.value.takeUnless { it == written }?.data?.let { persist(it) }
+                        }
+                        runCatchingUnlessCancelled { lease.release() }
                     }
-                    runCatchingUnlessCancelled { lease.release() }
                 }
             }
         }
@@ -96,8 +122,24 @@ internal class EditorDraft(
     }
 
     fun checkpoint(data: DraftPayload) {
-        writes.value = data
+        writes.value = writes.value.copy(data = data)
     }
+
+    fun dismissNotice() {
+        restoredAt.value = null
+        files.value = false
+    }
+
+    /** Wait for an in-flight write and invalidate queued writes, including the shutdown flush. */
+    suspend fun clear(): Boolean = runCatchingUnlessCancelled {
+        writer.withLock {
+            lease.clear()
+            writes.value = Write(writes.value.generation + 1, null)
+        }
+    }.onFailure {
+        val title = scope.translate(Res.string.editor_draft_discard_error)
+        scope.message(ToastMessage(type = ToastMessage.Type.ERROR, title = title))
+    }.isSuccess
 
     /** Called only after every guard approved and the router revalidated the removal. */
     fun retire(done: () -> Unit) {
@@ -122,6 +164,7 @@ internal class EditorRecovery<D : Any, V : Any>(
     private val capture: (D, Set<String>) -> Map<String, String?>?,
 ) {
     private var restored = draft.restored
+    private var hadEdits = false
 
     fun verify(version: V) = restored?.let(prepare)?.verify(revision(version)).also { restored = null }
 
@@ -132,6 +175,10 @@ internal class EditorRecovery<D : Any, V : Any>(
     ) {
         val groups = status.editedGroups
         val values = capture(input, groups) ?: return // A section is still being rebuilt.
+        // An attachment-only recovery still needs its warning even if there are
+        // no file grants to restore. A subsequent full revert ends the notice.
+        if (status.dirty) hadEdits = true
+        if (!status.dirty && (hadEdits || !draft.needsFiles)) draft.dismissNotice()
         draft.checkpoint(DraftPayload(revision(version), groups, status.incoming.keys.intersect(groups), values))
     }
 }

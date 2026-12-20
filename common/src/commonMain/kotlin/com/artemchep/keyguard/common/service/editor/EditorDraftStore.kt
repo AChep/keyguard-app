@@ -73,7 +73,7 @@ class EditorDraftStore(private val database: VaultDatabaseManager) {
             } else {
                 dao.claim(owner, lease, id)
             }
-            DraftLease(database, id, lease, old?.payload)
+            DraftLease(database, id, lease, old?.payload, old?.updatedAt)
         }
     }()
 }
@@ -83,10 +83,20 @@ internal class DraftLease(
     val id: String,
     val token: String,
     val restored: String?,
+    val updatedAt: Long?,
 ) {
     suspend fun checkpoint(payload: String?) {
         database.mutate("SaveEditorDraft") { db ->
             db.editorDraftQueries.checkpoint(payload, Clock.System.now().toEpochMilliseconds(), token)
+        }()
+    }
+
+    /** Clear only this editor's payload, keeping its reservation for future edits. */
+    suspend fun clear() {
+        database.mutate("ClearEditorDraft") { db ->
+            val now = Clock.System.now().toEpochMilliseconds()
+            // Fail when another editor has taken over the row.
+            check(db.editorDraftQueries.checkpoint(null, now, token).value > 0L)
         }()
     }
 

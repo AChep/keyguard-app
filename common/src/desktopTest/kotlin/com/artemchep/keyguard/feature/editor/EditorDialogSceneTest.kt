@@ -2,14 +2,17 @@
 
 package com.artemchep.keyguard.feature.editor
 
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.use
 import com.artemchep.keyguard.feature.editor.ui.EditorDialog
 import com.artemchep.keyguard.feature.editor.ui.EditorReviewDialog
+import com.artemchep.keyguard.feature.editor.ui.editorNotice
 import com.artemchep.keyguard.presentation.editor.ConflictChoice
 import com.artemchep.keyguard.presentation.editor.ValidationIssue
 import com.artemchep.keyguard.ui.advanceTimeBy
@@ -26,6 +29,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.Clock
 
 class EditorDialogSceneTest {
     @Test
@@ -87,6 +91,48 @@ class EditorDialogSceneTest {
                     assertEquals(node.size.height.toFloat(), node.boundsInRoot.height, text)
                 }
             }
+        }
+    }
+
+    @Test
+    fun recoveredDraftShowsAgeAndFileWarningAndOffersDiscard() {
+        var requested = false
+        val draft = EditorState.RestoredDraft(Clock.System.now(), true) { requested = true }
+        withScene({ LazyColumn { editorNotice(EditorState(restoredDraft = draft)) } }) {
+            advanceTimeBy(400)
+            nodeWithText("Draft restored")
+            nodeWithText("Last edited now")
+            nodeWithText("Select newly attached files again.")
+            clickText("Discard draft")
+            assertTrue(requested)
+        }
+    }
+
+    @Test
+    fun discardWrapsBelowTheHeadingWithLargeText() {
+        val draft = EditorState.RestoredDraft(Clock.System.now(), false, discard = null)
+        SwingUtilities.invokeAndWait {
+            keyboardScene(width = 320, height = 480, density = Density(1f, fontScale = 1.5f)) {
+                WizardPreview { LazyColumn { editorNotice(EditorState(restoredDraft = draft)) } }
+            }.use { scene ->
+                scene.draw()
+                val time = scene.nodeWithText("Last edited now")
+                val action = scene.nodeWithText("Discard draft")
+                assertTrue(action.boundsInRoot.top >= time.boundsInRoot.bottom)
+                assertEquals(action.size.width.toFloat(), action.boundsInRoot.width)
+                assertTrue(SemanticsProperties.Disabled in action.config)
+            }
+        }
+    }
+
+    @Test
+    fun resetConfirmationDefaultsToCancel() {
+        val answers = mutableListOf<Boolean>()
+        withScene({ EditorDialog(EditorState(confirmingReset = true, answerExit = { answers += it })) }) {
+            advanceTimeBy(400)
+            nodeWithText("Discard draft?")
+            press(Key.Enter)
+            assertEquals(listOf(false), answers)
         }
     }
 

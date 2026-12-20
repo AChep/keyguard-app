@@ -66,9 +66,7 @@ suspend fun RememberStateFlowScope.addCipherStateProducer(
         ?.let { item ->
             val kind = "${item.type.name}:${item.organizationId.orEmpty()}:${item.reprompt}"
             openEditorDraft(dependencies.drafts, DraftTarget(item.accountId, kind, cipherId = item.id)) { data ->
-                if (data.values["details.attachment.keys"]?.contains("attachment.items.") == true) {
-                    Res.string.editor_draft_reselect_files
-                } else Res.string.editor_draft_restored
+                data.values["details.attachment.keys"]?.contains("attachment.items.") == true
             }
         }
     val form = VaultForm(this, args, draft)

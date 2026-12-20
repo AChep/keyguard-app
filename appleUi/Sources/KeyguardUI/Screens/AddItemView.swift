@@ -158,13 +158,17 @@ struct AddItemSheetContent: View {
                 .fixedSize()
             }
         }
-        .disabled(form.editor?.saving == true)
+        .disabled(form.editor?.saving == true || form.editor?.discardingDraft == true)
         .editorSheetExit(
             active: form.editor != nil,
             dirty: userIds != nil || form.editor?.dirty == true || form.editor?.saving == true,
             onAttempt: requestExit
         )
-        .editorDiscardConfirmation(id: form.editor?.exitId, answer: addItemModel.answerEditorExit)
+        .editorDiscardConfirmation(
+            id: form.editor?.exitId,
+            reset: form.editor?.confirmingReset == true,
+            answer: addItemModel.answerEditorExit
+        )
         .sheet(isPresented: $showingIconPicker, onDismiss: openPendingImagePicker) {
             if let picker = form.iconPicker {
                 EntryIconPicker(picker: picker) { id in

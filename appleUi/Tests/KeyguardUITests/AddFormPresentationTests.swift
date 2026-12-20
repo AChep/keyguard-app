@@ -98,6 +98,7 @@ final class AddFormPresentationTests: XCTestCase {
     func testDeletedItemOffersSaveAsNew() {
         let editor = EditorStateSnapshot(
             dirty: true, saving: false, validationId: nil, validationErrors: [],
+            restoredDraft: nil, confirmingReset: false, discardingDraft: false,
             exitId: nil, reviewToken: nil, unavailable: false, canSaveAsNew: true, canRetry: false,
             reviewId: nil, reviewCount: 0, reviewRowIds: [], reviewItems: [], applyToken: nil,
             saveAgain: false, alreadyCurrent: false, favorite: nil
@@ -117,6 +118,10 @@ final class AddFormPresentationTests: XCTestCase {
             )
             return EditorStateSnapshot(
                 dirty: true, saving: false, validationId: nil, validationErrors: [],
+                restoredDraft: EditorRestoredDraftSnapshot(
+                    updatedAtMillis: 1234, reselectFiles: false, canDiscard: true
+                ),
+                confirmingReset: false, discardingDraft: false,
                 exitId: nil, reviewToken: "v2", unavailable: false, canSaveAsNew: false,
                 canRetry: false, reviewId: "sheet",
                 reviewCount: 1, reviewRowIds: ["title"], reviewItems: [item],
@@ -127,6 +132,7 @@ final class AddFormPresentationTests: XCTestCase {
         probe.publish(snapshot("Editor", editor: review(selected: false)))
         try await settle()
         XCTAssertEqual(model.addForm.editor?.primaryActionTitle, L10n.editorReview)
+        XCTAssertEqual(model.addForm.editor?.restoredDraft?.updatedAtMillis, 1234)
         XCTAssertNil(model.addForm.editor?.applyToken)
         let sheet = EditorReviewSheet(id: "sheet").environment(model).dynamicTypeSize(.accessibility1)
         #if os(macOS)

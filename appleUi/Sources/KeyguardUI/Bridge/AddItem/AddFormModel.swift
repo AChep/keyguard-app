@@ -208,6 +208,10 @@ final class AddFormModel: SnapshotObserving {
         session?.dropFileOnAddItem(itemId: itemId, uri: url.absoluteString, name: file.name, size: file.size)
     }
 
+    func requestDraftDiscard() {
+        session?.requestDraftDiscard()
+    }
+
     func requestEditorExit() {
         session?.requestEditorExit()
     }

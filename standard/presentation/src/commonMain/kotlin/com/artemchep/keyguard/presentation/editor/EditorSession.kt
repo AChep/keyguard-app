@@ -235,6 +235,16 @@ class EditorSession<D : Any, V>(
         if (draft != local) form.applyChanges(local, draft)
     }
 
+    /** Drop all local edits, including unreconciled changes to complex sections. */
+    fun resetToLatest() {
+        check(phase == EditorPhase.Editing)
+        val local = form.capture()
+        base = incoming
+        unverified.clear()
+        review++
+        if (local != incoming) form.applyChanges(local, incoming)
+    }
+
     /** A review is applied as a single control update, or rejected in its entirety. */
     fun applyChoices(
         seen: Long,
@@ -291,18 +301,11 @@ class EditorSession<D : Any, V>(
         return form.capture().takeUnless { validate(it).hasErrors }?.also { phase = EditorPhase.Saving }
     }
 
+    /** Pass null when the source needs to be checked again before another save. */
     fun failed(fresh: VersionedInput<D, V>? = latest) {
         check(phase == EditorPhase.Saving)
         phase = EditorPhase.Editing
         observe(fresh)
-    }
-
-    // Called after a failed write whose follow-up read also failed.
-    fun refreshFailed() {
-        check(phase == EditorPhase.Saving)
-        available = false
-        phase = EditorPhase.Editing
-        review++
     }
 }
 

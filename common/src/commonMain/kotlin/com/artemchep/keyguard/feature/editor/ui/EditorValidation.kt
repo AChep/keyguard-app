@@ -7,6 +7,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
@@ -17,6 +18,16 @@ import com.artemchep.keyguard.feature.editor.EditorState
 @Composable
 internal fun EditorScreenScope.rememberEditorListState(editor: EditorState?): LazyListState {
     val list = rememberLazyListState()
+    // The loading skeleton and form share the ownership row's key. Without an
+    // explicit first position the list can anchor there and hide the notice above it.
+    var revealedDraft by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(editor?.restoredDraft?.updatedAt) {
+        if (editor?.restoredDraft != null && !revealedDraft) {
+            revealedDraft = true
+            initialFocusRequestedState.value = true
+            list.scrollToItem(0)
+        }
+    }
     var target by remember { mutableStateOf<String?>(null) }
     if (editor != null) {
         EditorDialog(editor) { id ->

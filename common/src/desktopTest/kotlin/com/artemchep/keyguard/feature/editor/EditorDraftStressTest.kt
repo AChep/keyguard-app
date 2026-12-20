@@ -9,11 +9,14 @@ import com.artemchep.keyguard.provider.bitwarden.sync.v2.UploadTestVaultDatabase
 import com.artemchep.keyguard.provider.bitwarden.usecase.AddCipherFixture
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class EditorDraftStressTest {
@@ -23,7 +26,14 @@ class EditorDraftStressTest {
     @Test
     fun closingDuringASlowWriteFlushesTheLatestEdit() = exerciseWriter(closeDuringWrite = true)
 
-    private fun exerciseWriter(closeDuringWrite: Boolean) = editorWorkload {
+    @Test
+    fun clearingDuringASlowWriteInvalidatesQueuedWritesAndTheFinalFlush() =
+        exerciseWriter(closeDuringWrite = false, clear = true)
+
+    private fun exerciseWriter(
+        closeDuringWrite: Boolean,
+        clear: Boolean = false,
+    ) = editorWorkload {
         AddCipherFixture().use { fixture ->
             fixture.create(AddCipherFixture.request())
             val row = fixture.rows().single()
@@ -60,6 +70,15 @@ class EditorDraftStressTest {
                 runCurrent()
             }
             assertEquals(1, attempts)
+            if (clear) {
+                val result = async { draft.clear() }
+                runCurrent()
+                resume.complete(Unit)
+                assertTrue(result.await())
+                closeEditor(screen)
+                assertNull(store.open(target, null)?.restored)
+                return@editorWorkload
+            }
             if (!closeDuringWrite) {
                 resume.complete(Unit)
                 runCurrent()

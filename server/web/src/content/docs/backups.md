@@ -153,21 +153,20 @@ encrypted and unencrypted, start over with a new backup location.
 Zero or **Never clear** keeps all snapshots. Keyguard prunes older snapshots beyond
 the limit, and removes attachments that no kept snapshot uses.
 
-Keyguard spreads the kept snapshots over time, so a burst of edits doesn't push
-out older history:
+Each backup keeps the snapshot it creates, even if the device clock moves
+back or two snapshots have the same timestamp. Keyguard spreads the remaining
+snapshots over time so a burst of edits doesn't push out older history.
 
 | Age | What Keyguard keeps |
 | --- | --- |
-| Newest | Always kept, whatever its age |
 | Last 24 hours | The most recent snapshots, in the room left over |
 | 1 to 7 days | About one per day: the newest snapshot of each day |
 | 1 to 4 weeks | About one per week |
-| Older than about 31 days | Dropped, except the newest snapshot |
+| Older than 31 days | Dropped |
 
-All of this fits inside your limit. With a small limit, Keyguard keeps the
-newest snapshot first, then the weekly ones, then the daily ones. A larger
-limit spends the extra room on recent snapshots. The default keeps about one
-month of history.
+The current snapshot counts toward your limit. Keyguard fills the remaining
+slots with weekly snapshots first, then daily ones, then the most recent
+snapshots. The default keeps about one month of history.
 
 ## Repository structure
 

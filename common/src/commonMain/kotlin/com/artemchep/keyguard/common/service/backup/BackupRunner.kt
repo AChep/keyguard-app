@@ -45,6 +45,7 @@ class BackupRunner(
     private val downloadSourceLoader: DownloadAttachmentSourceLoader,
     private val downloadAttachmentMetadata: DownloadAttachmentMetadata,
     private val diagnostics: BackupDiagnostics = BackupDiagnostics.NoOp,
+    private val clock: Clock = Clock.System,
 ) {
     private val mutex = Mutex()
 
@@ -90,7 +91,7 @@ class BackupRunner(
             val password = config.password
                 ?.takeIf { it.value.isNotEmpty() }
 
-            val now = Clock.System.now()
+            val now = clock.now()
             val store = backupObjectStoreFactory.open(config.store)
 
             val newlyWrittenBlobPaths = LinkedHashSet<String>()
@@ -227,6 +228,7 @@ class BackupRunner(
                     password = password,
                     retention = config.retention,
                     index = updatedIndex,
+                    writtenSnapshotId = snapshotId,
                     now = now,
                 )
 
@@ -702,6 +704,7 @@ class BackupRunner(
         password: Password?,
         retention: BackupRetention,
         index: BackupIndex,
+        writtenSnapshotId: String,
         now: Instant,
     ) {
         val maxSnapshots = retention.maxSnapshots
@@ -732,6 +735,7 @@ class BackupRunner(
         )
         val retainedSnapshotIds = selectRetainedSnapshotIds(
             snapshotsByNewest = snapshotsByNewest,
+            writtenSnapshotId = writtenSnapshotId,
             maxSnapshots = maxSnapshots,
             now = now,
         )
@@ -740,6 +744,7 @@ class BackupRunner(
             .filter { it !in retainedSnapshotIds }
         val retainedSnapshots = index.snapshots
             .filterKeys { it in retainedSnapshotIds }
+        check(writtenSnapshotId in retainedSnapshots) { "Backup retention excluded the snapshot just written." }
         val retainedBlobIds = retainedSnapshots
             .values
             .flatMap { it.blobIds }
@@ -802,6 +807,7 @@ class BackupRunner(
 
     private fun selectRetainedSnapshotIds(
         snapshotsByNewest: List<Map.Entry<String, BackupIndexSnapshot>>,
+        writtenSnapshotId: String,
         maxSnapshots: Int,
         now: Instant,
     ): Set<String> {
@@ -809,13 +815,11 @@ class BackupRunner(
             return emptySet()
         }
 
-        val newestSnapshot = snapshotsByNewest.first()
         val retentionWindowStart = now - BackupRetentionMaxAge
         val eligibleSnapshots = snapshotsByNewest
-            .filter { (snapshotId, snapshot) ->
-                snapshotId == newestSnapshot.key || snapshot.createdAt >= retentionWindowStart
-            }
-        val retainedSnapshotIds = LinkedHashSet<String>()
+            .filter { it.value.createdAt >= retentionWindowStart }
+        // A clock change or timestamp tie can put an earlier backup first.
+        val retainedSnapshotIds = linkedSetOf(writtenSnapshotId)
 
         fun retain(snapshotId: String) {
             if (retainedSnapshotIds.size < maxSnapshots) {
@@ -823,7 +827,6 @@ class BackupRunner(
             }
         }
 
-        retain(newestSnapshot.key)
         BackupRetentionSparseBuckets
             .mapNotNull { bucket ->
                 eligibleSnapshots.firstOrNull { (_, snapshot) ->

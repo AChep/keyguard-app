@@ -696,6 +696,53 @@ class BackupRunnerTest {
     }
 
     @Test
+    fun `retention keeps the written snapshot and its attachment after the clock moves back`() = runTest {
+        val repository = MemoryBackupRepository()
+        val now = retentionClock.now()
+        seedRetentionSnapshots(
+            repository = repository,
+            updatedAt = now,
+            createdAtBySnapshotId = (1..5).associate { "future-$it" to now + it.hours },
+        )
+
+        val result = retentionRunner(repository).run(
+            config().copy(retention = BackupRetention(maxSnapshots = 5)),
+        )
+
+        val writtenId = assertNotNull(result.snapshotId)
+        assertEquals(5, repository.index.snapshots.size)
+        val snapshot = assertNotNull(repository.index.snapshots[writtenId])
+        val manifest = assertNotNull(repository.snapshots[writtenId])
+        val blobId = manifest.attachments.single().blobId
+        assertEquals(setOf(blobId), snapshot.blobIds)
+        assertTrue(repository.index.blobs.getValue(blobId).path in repository.blobs)
+        assertEquals(listOf("future-1"), repository.deletedSnapshots)
+        assertEquals(listOf(retentionBlobPath("future-1")), repository.deletedBlobs)
+    }
+
+    @Test
+    fun `retention keeps the written snapshot when timestamps tie and its id sorts last`() = runTest {
+        val repository = MemoryBackupRepository()
+        val timestamp = retentionClock.now()
+        val previousId = "20260101T000000-zzz"
+        seedRetentionSnapshots(
+            repository = repository,
+            updatedAt = timestamp,
+            createdAtBySnapshotId = mapOf(previousId to timestamp),
+        )
+
+        val result = retentionRunner(repository).run(
+            config().copy(retention = BackupRetention(maxSnapshots = 1)),
+        )
+
+        val writtenId = assertNotNull(result.snapshotId)
+        assertTrue(writtenId < previousId)
+        assertEquals(setOf(writtenId), repository.index.snapshots.keys)
+        assertTrue(writtenId in repository.snapshots)
+        assertEquals(listOf(previousId), repository.deletedSnapshots)
+    }
+
+    @Test
     fun `retention writes retained index before deleting garbage`() = runTest {
         val repository = MemoryBackupRepository()
         val downloadTask = CountingDownloadTask()
@@ -709,26 +756,25 @@ class BackupRunnerTest {
             ),
         )
 
-        runner.run(config)
-        runner.run(config)
+        val first = runner.run(config)
+        val second = runner.run(config)
 
         val lastRetentionIndexWrite = repository.operations.indexOfLast { it == "writeIndex" }
         val firstDeleteSnapshot = repository.operations.indexOf("deleteSnapshot")
 
         assertTrue(lastRetentionIndexWrite >= 0)
         assertTrue(firstDeleteSnapshot > lastRetentionIndexWrite)
-        assertEquals(1, repository.index.snapshots.size)
+        assertEquals(setOf(assertNotNull(second.snapshotId)), repository.index.snapshots.keys)
+        assertEquals(listOf(assertNotNull(first.snapshotId)), repository.deletedSnapshots)
+        assertEquals(1, repository.blobs.size)
+        assertTrue(repository.deletedBlobs.isEmpty())
     }
 
     @Test
     fun `retention prunes snapshots older than one month`() = runTest {
         val repository = MemoryBackupRepository()
-        val downloadTask = CountingDownloadTask()
-        val runner = runner(
-            repository = repository,
-            downloadTask = downloadTask,
-        )
-        val now = Clock.System.now()
+        val runner = retentionRunner(repository)
+        val now = retentionClock.now()
         seedRetentionSnapshots(
             repository = repository,
             updatedAt = now,
@@ -757,12 +803,8 @@ class BackupRunnerTest {
     @Test
     fun `retention never clear keeps all snapshots and blobs`() = runTest {
         val repository = MemoryBackupRepository()
-        val downloadTask = CountingDownloadTask()
-        val runner = runner(
-            repository = repository,
-            downloadTask = downloadTask,
-        )
-        val now = Clock.System.now()
+        val runner = retentionRunner(repository)
+        val now = retentionClock.now()
         seedRetentionSnapshots(
             repository = repository,
             updatedAt = now,
@@ -794,16 +836,13 @@ class BackupRunnerTest {
     @Test
     fun `retention keeps weekly representatives before recent fill`() = runTest {
         val repository = MemoryBackupRepository()
-        val downloadTask = CountingDownloadTask()
-        val runner = runner(
-            repository = repository,
-            downloadTask = downloadTask,
-        )
-        val now = Clock.System.now()
+        val runner = retentionRunner(repository)
+        val now = retentionClock.now()
         seedRetentionSnapshots(
             repository = repository,
             updatedAt = now,
             createdAtBySnapshotId = mapOf(
+                "snapshot-ahead" to now + 1.hours,
                 "snapshot-1-hour" to now - 1.hours,
                 "snapshot-2-hours" to now - 2.hours,
                 "snapshot-1-day" to now - 1.days,
@@ -818,7 +857,7 @@ class BackupRunnerTest {
             ),
         )
 
-        runner.run(
+        val result = runner.run(
             config().copy(
                 includeAttachments = false,
                 retention = BackupRetention(
@@ -827,44 +866,51 @@ class BackupRunnerTest {
             ),
         )
 
-        val retainedSnapshotIds = repository.index.snapshots.keys
-        val generatedSnapshotIds = retainedSnapshotIds - setOf(
-            "snapshot-1-day",
-            "snapshot-2-days",
-            "snapshot-3-days",
-            "snapshot-4-days",
-            "snapshot-5-days",
-            "snapshot-8-days",
-            "snapshot-15-days",
-            "snapshot-22-days",
-            "snapshot-29-days",
-        )
-        assertEquals(1, generatedSnapshotIds.size)
         assertEquals(
             setOf(
-                generatedSnapshotIds.single(),
+                assertNotNull(result.snapshotId),
                 "snapshot-8-days",
                 "snapshot-15-days",
                 "snapshot-22-days",
                 "snapshot-29-days",
             ),
-            retainedSnapshotIds,
+            repository.index.snapshots.keys,
         )
     }
 
     @Test
-    fun `retention fills remaining budget with newest monthly snapshots`() = runTest {
-        val repository = MemoryBackupRepository()
-        val downloadTask = CountingDownloadTask()
-        val runner = runner(
-            repository = repository,
-            downloadTask = downloadTask,
+    fun `retention keeps daily representatives before more recent snapshots`() = runTest {
+        assertEquals(
+            weeklySnapshots + setOf("snapshot-1-day", "snapshot-2-days"),
+            retainedHistory(maxSnapshots = 7),
         )
-        val now = Clock.System.now()
+    }
+
+    @Test
+    fun `retention fills the last slot with the most recent remaining snapshot`() = runTest {
+        assertEquals(
+            weeklySnapshots + setOf("snapshot-1-day", "snapshot-2-days", "snapshot-3-days", "snapshot-1-hour"),
+            retainedHistory(maxSnapshots = 9),
+        )
+    }
+
+    private val weeklySnapshots = setOf(
+        "snapshot-8-days",
+        "snapshot-15-days",
+        "snapshot-22-days",
+        "snapshot-29-days",
+    )
+
+    private suspend fun retainedHistory(maxSnapshots: Int): Set<String> {
+        val repository = MemoryBackupRepository()
+        val runner = retentionRunner(repository)
+        val now = retentionClock.now()
         seedRetentionSnapshots(
             repository = repository,
             updatedAt = now,
             createdAtBySnapshotId = mapOf(
+                "snapshot-1-hour" to now - 1.hours,
+                "snapshot-2-hours" to now - 2.hours,
                 "snapshot-1-day" to now - 1.days,
                 "snapshot-2-days" to now - 2.days,
                 "snapshot-3-days" to now - 3.days,
@@ -875,26 +921,16 @@ class BackupRunnerTest {
             ),
         )
 
-        runner.run(
+        val result = runner.run(
             config().copy(
                 includeAttachments = false,
-                retention = BackupRetention(
-                    maxSnapshots = 7,
-                ),
+                retention = BackupRetention(maxSnapshots = maxSnapshots),
             ),
         )
 
         val retainedSnapshotIds = repository.index.snapshots.keys
-        assertEquals(7, retainedSnapshotIds.size)
-        assertTrue("snapshot-1-hour" !in retainedSnapshotIds)
-        assertTrue("snapshot-2-hours" !in retainedSnapshotIds)
-        assertTrue("snapshot-1-day" in retainedSnapshotIds)
-        assertTrue("snapshot-2-days" in retainedSnapshotIds)
-        assertTrue("snapshot-3-days" !in retainedSnapshotIds)
-        assertTrue("snapshot-8-days" in retainedSnapshotIds)
-        assertTrue("snapshot-15-days" in retainedSnapshotIds)
-        assertTrue("snapshot-22-days" in retainedSnapshotIds)
-        assertTrue("snapshot-29-days" in retainedSnapshotIds)
+        assertEquals(maxSnapshots, retainedSnapshotIds.size)
+        return retainedSnapshotIds - assertNotNull(result.snapshotId)
     }
 
     @Test
@@ -1121,6 +1157,7 @@ class BackupRunnerTest {
         diagnostics: BackupDiagnostics = BackupDiagnostics.NoOp,
         exportVaultDataService: ExportVaultDataService = StaticExportVaultDataService(),
         storeFactory: BackupObjectStoreFactory = FakeBackupObjectStoreFactory,
+        clock: Clock = Clock.System,
     ) = BackupRunner(
         exportVaultDataService = exportVaultDataService,
         backupRepository = repository,
@@ -1131,6 +1168,7 @@ class BackupRunnerTest {
         downloadSourceLoader = downloadTask.asSourceLoader(),
         downloadAttachmentMetadata = FakeDownloadAttachmentMetadata,
         diagnostics = diagnostics,
+        clock = clock,
     )
 
     private fun config() = BackupConfig(
@@ -1154,6 +1192,16 @@ class BackupRunnerTest {
         )
         return updatedBlob
     }
+
+    private val retentionClock = object : Clock {
+        override fun now() = Instant.parse("2026-01-01T00:00:00Z")
+    }
+
+    private fun retentionRunner(repository: BackupRepository) = runner(
+        repository = repository,
+        downloadTask = CountingDownloadTask(),
+        clock = retentionClock,
+    )
 
     private fun seedRetentionSnapshots(
         repository: MemoryBackupRepository,

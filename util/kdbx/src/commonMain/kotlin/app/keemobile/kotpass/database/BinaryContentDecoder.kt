@@ -178,15 +178,16 @@ private fun visitBinaryContentsVer3x(
             )
         }
 
+        // Reject unsupported inner streams before opening a gzip source.
+        val saltGenerator = EncryptionSaltGenerator.create(
+            header.innerRandomStreamId,
+            header.innerRandomStreamKey,
+        )
         val blocks = ContentBlocks.ver3Source(
             source = decryptedSource,
             maximumBlockSize = limits.maximumBlockSize,
         )
         val contentSource = blocks.decodeCompression(header.compression, limits).buffer()
-        val saltGenerator = EncryptionSaltGenerator.create(
-            header.innerRandomStreamId,
-            header.innerRandomStreamKey,
-        )
         contentSource.use { plaintext ->
             val headerHash = visitXmlBinaryContents(
                 source = plaintext,

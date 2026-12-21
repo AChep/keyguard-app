@@ -187,30 +187,52 @@ class KeePassDatabaseStreamingTest {
     }
 
     @Test
-    fun malformedV3SetupClosesDecryptorSession() {
-        val database =
-            database(
+    fun bothReadersCloseTheDecryptorOnUnsupportedV3InnerStreams() {
+        val wrongCredentials = Credentials.from(EncryptedValue.fromString("wrong-password"))
+        DatabaseHeader.Compression.entries.forEach { compression ->
+            val database = database(
                 version = 3,
                 cipher = BaseCiphers.Aes,
-                compression = DatabaseHeader.Compression.None,
+                compression = compression,
             )
-        val encoded =
-            Buffer()
-                .also {
-                    database.encodeTo(it, cipherProviders = cipherProviders)
-                }.readByteArray()
+            val encoded = Buffer()
+                .also { database.encodeTo(it, cipherProviders = cipherProviders) }
+                .readByteArray()
                 .withV3InnerRandomStream(CrsAlgorithm.None)
-        val trackingCipher = TrackingCipherProvider(BaseCiphers.Aes)
 
-        assertFailsWith<FormatError.InvalidHeader> {
+            assertV3SetupFailure<FormatError.InvalidHeader>(encoded, credentials)
+            assertV3SetupFailure<CryptoError.InvalidKey>(encoded, wrongCredentials)
+        }
+    }
+
+    private inline fun <reified T : Throwable> assertV3SetupFailure(
+        encoded: ByteArray,
+        credentials: Credentials,
+    ) {
+        // Changing the stream ID also invalidates the stored header hash.
+        // Skip that check so only the unsupported stream can cause InvalidHeader.
+        val decoderCipher = TrackingCipherProvider(BaseCiphers.Aes)
+        assertFailsWith<T> {
             KeePassDatabase.decode(
                 encoded,
                 credentials,
-                cipherProviders = listOf(trackingCipher),
+                validateHashes = false,
+                cipherProviders = listOf(decoderCipher),
             )
         }
+        assertEquals(1, decoderCipher.decryptorCloseCount)
 
-        assertEquals(1, trackingCipher.decryptorCloseCount)
+        val visitorCipher = TrackingCipherProvider(BaseCiphers.Aes)
+        assertFailsWith<T> {
+            KeePassDatabase.visitBinaryContents(
+                source = Buffer().apply { write(encoded) },
+                credentials = credentials,
+                validateHashes = false,
+                visitor = KdbxBinaryContentVisitor { _, _ -> error("Unexpected binary content") },
+                cipherProviders = listOf(visitorCipher),
+            )
+        }
+        assertEquals(1, visitorCipher.decryptorCloseCount)
     }
 
     @Test

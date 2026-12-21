@@ -22,11 +22,18 @@ internal class BrowserVaultAccess(
 ) {
     /** The state of the vault, as the extensions see it. */
     @OptIn(ExperimentalCoroutinesApi::class)
-    val state: Flow<BrowserVaultState> = getVaultSession()
+    val sessionId: Flow<String?> = getVaultSession()
         .flatMapLatest { session ->
-            if (session is MasterSession.Key) session.session.active else flowOf(false)
+            if (session is MasterSession.Key) {
+                session.session.active.map { active -> session.session.id.takeIf { active } }
+            } else {
+                flowOf(null)
+            }
         }
-        .map(::vaultStateOf)
+        .distinctUntilChanged()
+
+    val state: Flow<BrowserVaultState> = sessionId
+        .map { vaultStateOf(it != null) }
         .distinctUntilChanged()
 
     /** What the operations read in the vault, or `null` while it is locked. */

@@ -54,6 +54,15 @@ import kotlinx.serialization.json.putJsonObject
 @Suppress("LargeClass")
 class BrowserPasskeyTest {
     @Test
+    fun `a queued assertion cannot outlive the signing vault`() = browserTest { scope ->
+        val fixture = BrowserFixture(scope)
+        fixture.passkeyLogin("a")
+        val client = paired(fixture)
+        val reply = fixture.queuedRelease(client, passkeyGet(11, handle = client.passkeyHandle(10)))
+        assertEquals("vault_locked", reply.string("error"))
+    }
+
+    @Test
     fun `suggest lists the passkeys of the relying party`() = browserTest { scope ->
         val fixture = BrowserFixture(scope)
         fixture.passkeyLogin("a")

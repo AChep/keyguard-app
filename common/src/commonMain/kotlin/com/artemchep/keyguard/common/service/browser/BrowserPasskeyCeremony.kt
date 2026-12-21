@@ -89,7 +89,10 @@ internal class BrowserPasskeyCeremony(
     private val clock: Clock = Clock.System,
 ) {
     /** Signs in to the page with a passkey of the vault, once the user approves. */
-    suspend fun get(request: PasskeyGetRequest): BrowserReply =
+    suspend fun get(
+        request: PasskeyGetRequest,
+        signingVault: (MasterSession.Key) -> Unit,
+    ): BrowserReply =
         recorded(CliAgentUsageHistoryRequestType.BROWSER_PASSKEY_GET, request.privateWindow) { usage ->
             val mediation = Mediation.of(request.mediation)
             // The browser handles the calls of a frame of another site, silent
@@ -147,6 +150,7 @@ internal class BrowserPasskeyCeremony(
                     )
                     vault.dependencies.addCipherUsedPasskeyHistory(history).attempt().bind()
                 }
+                signingVault(vault.key)
                 credentialReply(response)
             }
         }

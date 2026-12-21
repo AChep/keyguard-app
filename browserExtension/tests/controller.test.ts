@@ -236,7 +236,10 @@ function setup(
       copies.push(text);
     },
     mayCopyPassword: (tabId, handle) => pages.mayCopyPassword(tabId, handle),
-    onStatus: (status) => statuses.push(status),
+    onStatus: (status) => {
+      statuses.push(status);
+      pages.statusChanged();
+    },
     initialBackoffMs: options.backoffMs ?? 1,
   });
   // The tabs' content scripts: the frame with the form answers a `form_probe`, and takes the fill.
@@ -984,7 +987,17 @@ describe("BackgroundController", () => {
       type: "hello",
       protocol: PROTOCOL_VERSIONS.max,
       supported_suites: [6, 3],
-      capabilities: ["passkeys", "save", "email_aliases", "links", "cards", "keys", "totp_step", "save_preview"],
+      capabilities: [
+        "passkeys",
+        "save",
+        "email_aliases",
+        "links",
+        "cards",
+        "identities",
+        "keys",
+        "totp_step",
+        "save_preview",
+      ],
     });
 
     app.vault = "unlocked";
@@ -2113,11 +2126,42 @@ describe("BackgroundController", () => {
     });
   });
 
+  it("does not request an explicit login fill while the vault is locked", async () => {
+    const context = setup();
+    await pair(context);
+    await expect(context.pages.calls.fill({ tabId: 1, handle: "h1", origin: LOGIN_ORIGIN })).rejects.toMatchObject({
+      code: "vault_locked",
+    });
+    expect(context.host().app!.requests.some((r) => r.type === "fill")).toBe(false);
+    expect(context.fills).toEqual([]);
+  });
+
+  it("drops a clipboard release after the same connection locks and unlocks", async () => {
+    let answer: () => void = () => undefined;
+    const context = setup({
+      handler: (request) =>
+        request.type === "totp"
+          ? new Promise((resolve) => {
+              answer = () => resolve({ code: "123456" });
+            })
+          : undefined,
+    });
+    await pair(context, "unlocked");
+    const app = context.host().app!;
+    const copy = context.controller.calls.copy_totp({ tabId: 1, handle: "h1", origin: LOGIN_ORIGIN });
+    await until(() => app.requests.some((r) => r.type === "totp"), "code requested");
+    app.event({ event: "vault", state: "locked" });
+    app.event({ event: "vault", state: "unlocked" });
+    answer();
+    await expect(copy).rejects.toMatchObject({ code: "cancelled" });
+    expect(context.copies).toEqual([]);
+  });
+
   it("asks the app to fill for the frame with the form, and for nothing without one", async () => {
     const context = setup({
       handler: (request) => (request.type === "fill" ? { username: "ann", password: "secret" } : undefined),
     });
-    await pair(context);
+    await pair(context, "unlocked");
     const app = context.host().app!;
     // A sign-in page that the tab's page embeds.
     context.formFrames[1] = { url: "https://idmsa.example.com/signin", top_origin: "https://login.example.com" };
@@ -2180,7 +2224,17 @@ describe("BackgroundController", () => {
       await older.waitFor("not_paired");
       expect(app.requests[0]).toMatchObject({
         type: "hello",
-        capabilities: ["passkeys", "save", "email_aliases", "links", "cards", "keys", "totp_step", "save_preview"],
+        capabilities: [
+          "passkeys",
+          "save",
+          "email_aliases",
+          "links",
+          "cards",
+          "identities",
+          "keys",
+          "totp_step",
+          "save_preview",
+        ],
       });
       expect(await older.controller.calls.list_links({})).toBeNull();
       expect(app.requests).toHaveLength(1);
@@ -2266,7 +2320,7 @@ describe("BackgroundController", () => {
     const context = setup({
       handler: (request) => (request.type === "fill" ? new Promise(() => undefined) : undefined),
     });
-    await pair(context);
+    await pair(context, "unlocked");
     const app = context.host().app!;
     const fillIds = () => app.requests.filter((it) => it.type === "fill").map((it) => it.id);
 

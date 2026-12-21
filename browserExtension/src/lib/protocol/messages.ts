@@ -1,6 +1,7 @@
 // The requests, responses and events of protocol/README.md §4–§6 and §9.
 import { fromBase64, toBase64 } from "@keyguard/browser-shared/bytes";
 import { isObject } from "../util/json";
+import { isIdentityFields, type IdentityRole, type AddressMode } from "./identityFields";
 import type { JsonObject } from "./framing";
 
 /**
@@ -39,7 +40,7 @@ export function checkVersion(
 
 export type VaultState = "locked" | "unlocked";
 export type Capability =
-  "passkeys" | "save" | "email_aliases" | "links" | "cards" | "keys" | "totp_step" | "save_preview";
+  "passkeys" | "save" | "email_aliases" | "links" | "cards" | "identities" | "keys" | "totp_step" | "save_preview";
 
 /** The optional features this extension implements, offered in every `hello`. */
 export const CAPABILITIES: readonly Capability[] = [
@@ -48,6 +49,7 @@ export const CAPABILITIES: readonly Capability[] = [
   "email_aliases",
   "links",
   "cards",
+  "identities",
   "keys",
   "totp_step",
   "save_preview",
@@ -153,6 +155,21 @@ export interface PagePrivacy {
 export function privateWindow(isPrivate: boolean | undefined): PagePrivacy {
   return isPrivate === true ? { private_window: true } : {};
 }
+
+export interface IdentityPage extends PagePrivacy {
+  origin: string;
+  fields: IdentityRole[];
+  mode?: AddressMode;
+}
+
+export interface IdentitySuggestion {
+  handle: string;
+  title: string;
+  available: IdentityRole[];
+  details?: { account: string; folder?: string };
+}
+
+export type IdentityValues = Partial<Record<IdentityRole, string>>;
 
 export interface CardSuggestion {
   icon?: BrowserItemIcon;
@@ -425,6 +442,11 @@ export interface Requests {
     { items: CardSuggestion[]; truncated: boolean },
   ];
   fill_card: [CardPage & { handle: string }, CardValues & { number: string }];
+  suggest_identities: [
+    IdentityPage & { offset: number; include_details?: boolean },
+    { items: IdentitySuggestion[]; truncated: boolean },
+  ];
+  fill_identity: [IdentityPage & { handle: string }, { values: IdentityValues }];
   suggest_keys: [SuggestKeysRequest, SuggestKeysResponse];
   fill_key: [HandleRequest, FillKeyResponse];
   suggest: [SuggestRequest, SuggestResponse];
@@ -547,6 +569,23 @@ const RESPONSE_SHAPES: { [T in RequestType]: Check } = {
     year: optional(isString),
     code: optional(isString),
   }),
+  suggest_identities: shape({
+    truncated: isBoolean,
+    items: arrayOf(
+      shape({
+        handle: isString,
+        title: isString,
+        available: isIdentityFields,
+        details: optional(shape({ account: isString, folder: optional(isString) })),
+      }),
+    ),
+  }),
+  fill_identity: shape({
+    values: (value) =>
+      isObject(value) &&
+      isIdentityFields(Object.keys(value)) &&
+      Object.values(value).every((v) => typeof v === "string" && v.trim() !== ""),
+  }),
   suggest_keys: shape({
     blocked: isBoolean,
     truncated: isBoolean,
@@ -623,9 +662,36 @@ function validPng(text: string): boolean {
 }
 
 /** Checks the fields of a successful response and returns it typed. */
-export function parseResponse<T extends RequestType>(type: T, message: JsonObject): ResponseOf<T> {
+export function parseResponse<T extends RequestType>(
+  type: T,
+  message: JsonObject,
+  request?: RequestOf<T>,
+): ResponseOf<T> {
   if (!RESPONSE_SHAPES[type](message)) throw new InvalidResponse(type);
   let response = typeof message.vault === "string" ? { ...message, vault: vaultState(message.vault) } : message;
+  if (type === "suggest_identities" || type === "fill_identity") {
+    // A successful response can only narrow the requested set of roles.
+    const page = request as IdentityPage | undefined;
+    const { id, ok } = message;
+    const requested = page && new Set<string>(page.fields);
+    if (type === "fill_identity") {
+      const values = response.values as IdentityValues;
+      if (requested && Object.keys(values).some((field) => !requested.has(field))) throw new InvalidResponse(type);
+      return { id, ok, values } as ResponseOf<T>;
+    }
+    const items = (response.items as IdentitySuggestion[]).map(({ handle, title, available, details }) => {
+      if (requested && available.some((field) => !requested.has(field))) throw new InvalidResponse(type);
+      const item: IdentitySuggestion = { handle, title, available };
+      if (details && (!page || ("include_details" in page && page.include_details))) {
+        item.details = {
+          account: details.account,
+          ...(details.folder !== undefined ? { folder: details.folder } : {}),
+        };
+      }
+      return item;
+    });
+    return { id, ok, items, truncated: response.truncated } as ResponseOf<T>;
+  }
   if (type === "save_preview") response = withItemIcon(response);
   if (["suggest", "search", "list_links", "suggest_cards", "suggest_keys"].includes(type)) {
     const items = (response.items as JsonObject[]).map(withItemIcon);

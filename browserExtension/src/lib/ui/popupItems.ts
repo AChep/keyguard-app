@@ -1,12 +1,14 @@
-// The popup uses one selection and one listbox. Keep login handles and card
-// handles distinct even if the desktop issued the same string for both.
-import type { CardSuggestion, SearchItem, SuggestItem } from "../protocol/messages";
-import { filterCards } from "./filterCards";
+// One selection and one listbox. Handles of different item types are distinct
+// even if the desktop issued the same string for both.
+import type { IdentityChoices } from "../background/api";
+import type { CardSuggestion, IdentitySuggestion, SearchItem, SuggestItem } from "../protocol/messages";
+import { filterCards, termMatcher } from "./filterCards";
 import { popupActions, type PopupAction } from "./popupKeys";
 
 export type LoginItem = (SuggestItem | SearchItem) & { kind: "login" };
 export type CardItem = CardSuggestion & { kind: "card"; name: string };
-export type Item = LoginItem | CardItem;
+export type IdentityItem = IdentitySuggestion & { kind: "identity"; name: string; mode?: IdentityChoices["mode"] };
+export type Item = LoginItem | CardItem | IdentityItem;
 
 export function popupItems(
   logins: (SuggestItem | SearchItem)[],
@@ -14,13 +16,25 @@ export function popupItems(
   query: string,
   fallback: string,
   searching: boolean,
+  identities?: IdentityChoices | null,
+  identityFallback = "",
 ) {
   const matches = filterCards(cards, query);
+  const match = termMatcher(query);
+  const people = (identities?.items ?? []).filter(({ title, details }) =>
+    match(title, details?.account, details?.folder),
+  );
   const items: Item[] = [
     ...matches.map((card): CardItem => ({
       ...card,
       kind: "card",
       name: card.details?.title.trim() || card.brand || fallback,
+    })),
+    ...people.map((item): IdentityItem => ({
+      ...item,
+      kind: "identity",
+      name: item.title.trim() || identityFallback,
+      mode: identities?.mode,
     })),
     ...logins.map((login): LoginItem => ({ ...login, kind: "login" })),
   ];
@@ -28,7 +42,8 @@ export function popupItems(
   return {
     items,
     cardCount: matches.length,
-    suggested: suggested < 0 ? null : matches.length + suggested,
+    identityCount: people.length,
+    suggested: suggested < 0 ? null : matches.length + people.length + suggested,
   };
 }
 
@@ -37,5 +52,5 @@ export function sameItem(a: Item, b: Item): boolean {
 }
 
 export function itemActions(item: Item): PopupAction[] {
-  return item.kind === "card" ? ["fill"] : popupActions(item);
+  return item.kind !== "login" ? ["fill"] : popupActions(item);
 }

@@ -40,11 +40,12 @@ others **Remember approvals**.
 items and most passkeys still verify your identity.
 
 Each approval covers one key for callers within scope. GPG signing and decryption
-need separate approvals. Locking the vault clears all approvals. Changing a
-setting clears the approvals it governs.
+need separate approvals. Locking clears all approvals. Changing a setting
+clears affected approvals.
 
 Browser approvals cover one item on one site until restart or reconfirmation.
-Pairing, browser confirmation, and fills in another site's frame always ask.
+Pairing, browser confirmation, card and identity fills, and cross-site
+frame fills always ask.
 
 ## Approval scope
 

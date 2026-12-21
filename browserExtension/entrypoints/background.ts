@@ -201,7 +201,7 @@ export default defineBackground(() => {
     origin: (transport) => prologueOrigin(transport, browser.runtime, self.location.origin, SAFARI),
     browserName: browserName(),
     tab: getTab,
-    copyText: (text) => clipboard.write(text),
+    copyText: (text, current) => clipboard.write(text, current),
     mayCopyPassword: (tabId, handle) => pages.mayCopyPassword(tabId, handle),
     onStatus: (status) => {
       showStatus(status, controller.keyExchange);
@@ -269,7 +269,7 @@ export default defineBackground(() => {
     // popover instead.
     openPopup: (windowId) => openActionPopup(browser, SAFARI, windowId),
     // The card beside the inline menu, and a login fill's one-time password, copy as the popup does: through the background.
-    copyText: (text) => clipboard.write(text),
+    copyText: (text, current) => clipboard.write(text, current),
     // Firefox has no `documentId` in `tabs.sendMessage`, and rejects it.
     documentIds: !import.meta.env.FIREFOX,
   });

@@ -3777,6 +3777,7 @@
     <string name="cli_agent_history_request_browser_pair">Pair a browser</string>
     <string name="cli_agent_history_request_browser_authorize">Confirm a browser</string>
     <string name="cli_agent_history_request_browser_unlock">Unlock the vault</string>
+    <string name="cli_agent_history_request_browser_fill_identity">Fill an identity</string>
     <string name="cli_agent_history_request_browser_fill_card">Fill a payment card</string>
     <string name="cli_agent_history_request_browser_fill_key">Fill a public key</string>
     <string name="cli_agent_history_request_browser_fill">Fill a login</string>
@@ -3811,12 +3812,22 @@
     <string name="browser_extension_approval_unidentified_extension">Keyguard can’t identify the extension.</string>
     <string name="browser_extension_approval_origin">Extension: <xliff:g id="origin" example="chrome-extension://abcdefghijklmnop/">%1$s</xliff:g></string>
     <string name="browser_extension_approval_fill_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> wants to fill a login on <xliff:g id="site" example="https://example.com">%2$s</xliff:g>:</string>
+    <string name="browser_extension_approval_identity_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> wants to fill an identity on <xliff:g id="site" example="https://example.com">%2$s</xliff:g>.</string>
+    <string name="browser_extension_approval_identity_shipping">Shipping details</string>
+    <string name="browser_extension_approval_identity_billing">Billing details</string>
+    <string name="browser_extension_approval_identity_fields">Personal details</string>
     <string name="browser_extension_approval_card_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> wants to fill a payment card on <xliff:g id="site" example="https://example.com">%2$s</xliff:g>:</string>
     <string name="browser_extension_approval_ssh_key_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> wants to fill an SSH public key on <xliff:g id="site" example="https://example.com">%2$s</xliff:g>:</string>
     <string name="browser_extension_approval_gpg_key_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> wants to fill a GPG public key on <xliff:g id="site" example="https://example.com">%2$s</xliff:g>:</string>
     <string name="browser_extension_logins">Logins</string>
     <string name="browser_extension_more_cards">Show more cards</string>
-    <string name="browser_extension_vault_search_empty">No matching cards or logins</string>
+    <string name="browser_extension_vault_search_empty">No matching items</string>
+    <string name="browser_extension_identities">Identities</string>
+    <string name="browser_extension_identities_text">Fill names, contact details and addresses on HTTPS pages. Approve each fill in Keyguard.</string>
+    <string name="browser_extension_identities_empty">No identities available for this form.</string>
+    <string name="browser_extension_more_identities">Show more identities</string>
+    <string name="browser_extension_identity_focus">Focus a field in the address or contact section you want to fill.</string>
+    <string name="browser_extension_identity_incomplete">Some personal details couldn’t be filled. Check the form before continuing.</string>
     <string name="browser_extension_cards">Payment cards</string>
     <string name="browser_extension_cards_empty">No cards available for this form.</string>
     <string name="browser_extension_ssh_keys_empty">No SSH keys available.</string>

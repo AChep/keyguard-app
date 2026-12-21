@@ -92,9 +92,9 @@ export interface MenuDetailsHost {
   /** The page of a release for [frame], see [PageController.pageOf]. */
   pageOf(frame: FrameRef): Promise<FramePage>;
   /** The app session, which releases a password or a one-time password to copy. */
-  app: Pick<AppAccess, "request">;
+  app: Pick<AppAccess, "request" | "vaultGuard">;
   /** Writes [text] to the clipboard, see [PageDeps.copyText]. */
-  copyText(text: string): Promise<void>;
+  copyText(text: string, current: () => boolean): Promise<void>;
 }
 
 /** What the card beside [menu] shows of [item], an item of its `items` view: metadata only, never a secret. */
@@ -378,10 +378,11 @@ export class MenuDetailsController {
       return this.host.post(card.port, { kind: "error", error: "invalid_request" });
     await this.host.act(card, async (signal) => {
       if (!(await this.host.guardMenu(menu, "menu_details"))) return;
+      const current = this.host.app.vaultGuard();
       const value = await this.detailsValue(menu.frame, item, action, signal);
       // The card or its menu closed while the app asked.
-      if (signal.aborted) return;
-      await this.host.copyText(value);
+      if (signal.aborted || !current()) return;
+      await this.host.copyText(value, current);
       this.host.post(card.port, { kind: "copied" });
     });
   }

@@ -90,6 +90,12 @@
       title: "browser_extension_cards",
     },
     {
+      key: "identities",
+      icon: "person_outline",
+      title: "browser_extension_identities",
+      text: "browser_extension_identities_text",
+    },
+    {
       key: "fillPasswordStep",
       icon: "password",
       title: "browser_extension_options_password_step_title",

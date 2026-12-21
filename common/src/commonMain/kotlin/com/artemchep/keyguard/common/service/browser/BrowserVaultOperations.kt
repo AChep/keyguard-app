@@ -93,6 +93,8 @@ internal class BrowserVaultOperations(
 
     val cards = BrowserCards(vaultAccess, releases, handles, tldService)
 
+    val identities = BrowserIdentities(vaultAccess, releases, handles)
+
     val keys = BrowserKeys(vaultAccess, releases, handles, tldService)
 
     /**
@@ -165,7 +167,6 @@ internal class BrowserVaultOperations(
             truncated = matches.size > MAX_SUGGESTIONS,
             items = items,
         )
-        vaultAccess.requireCurrent(vault.key)
         return browserOk(response)
     }
 
@@ -273,7 +274,6 @@ internal class BrowserVaultOperations(
             truncated = found.size > MAX_SEARCH_RESULTS,
             items = items,
         )
-        vaultAccess.requireCurrent(vault.key)
         return browserOk(response)
     }
 
@@ -285,7 +285,6 @@ internal class BrowserVaultOperations(
         }
         val vault = vaultAccess.currentVault() ?: fail(BrowserError.VAULT_LOCKED)
         val result = vault.dependencies.logins().linkPage(query, request.offset, request.includeIcons)
-        vaultAccess.requireCurrent(vault.key)
         return browserOk(result)
     }
 
@@ -749,7 +748,6 @@ internal class BrowserVaultOperations(
         } else {
             null
         }
-        vaultAccess.requireCurrent(vault.key)
         return browserOk(SavePreviewResponse(icon))
     }
 
@@ -759,7 +757,7 @@ internal class BrowserVaultOperations(
         private val ROLLOVER_WINDOW = 3.seconds
         private val ROLLOVER_MARGIN = 25.milliseconds
 
-        /** The most items of a `suggest`, `suggest_cards` or `suggest_keys` response. */
+        /** The most items of a `suggest`, `suggest_cards`, `suggest_identities` or `suggest_keys` response. */
         const val MAX_SUGGESTIONS = 50
 
         /** The most URIs listed per item in `suggest` and `search`. */
@@ -796,17 +794,26 @@ internal suspend fun BrowserExtensionSessionDependencies.isSaveBlocked(page: Bro
  */
 private suspend fun BrowserExtensionSessionDependencies.urlBlocksOf(page: BrowserPage): List<DGlobalUrlBlock> {
     val defaultMatchDetection = getAutofillDefaultMatchDetection().first()
-    // The same target that the matching of the suggestions checks, see [BrowserPage.link].
-    val target = "${page.scheme}://${page.host}"
+    // Keep host-wide blocks and also honor an exact origin on a non-default port.
+    val host = "${page.scheme}://${page.host}"
+    val withPort = "$host:${page.url.port}"
+    val targets = if (page.url.port == page.url.protocol.defaultPort) listOf(host) else listOf(host, withPort)
+    // Host matching treats a missing target port as unknown. Browsers know even the default port.
+    val hostTargets = listOf(withPort)
     val equivalentDomains = equivalentDomainsBuilderFactory.build().getAndCacheAll()
     return getUrlBlocks()
         .first()
         .filter { block ->
+            if (!block.enabled) return@filter false
+            val mode = block.mode.matchType ?: defaultMatchDetection
+            val candidates = if (mode == DSecret.Uri.MatchType.Host) hostTargets else targets
             // A rule that can't be checked, such as an invalid regular expression, blocks nothing.
-            block.enabled && blockedUrlCheck(block, target, defaultMatchDetection, equivalentDomains)
-                .attempt()
-                .bind()
-                .getOrElse { false }
+            candidates.any { target ->
+                blockedUrlCheck(block, target, defaultMatchDetection, equivalentDomains)
+                    .attempt()
+                    .bind()
+                    .getOrElse { false }
+            }
         }
 }
 

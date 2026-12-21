@@ -59,6 +59,40 @@ import kotlinx.serialization.json.jsonPrimitive
 @Suppress("LargeClass", "TooManyFunctions")
 class BrowserVaultOperationsTest {
     @Test
+    fun `queued login and code releases cannot outlive the vault`() = browserTest { scope ->
+        for (type in listOf("fill", "totp", "totp_step")) {
+            val fixture = BrowserFixture(scope, approvalWindow = AGENT_APPROVAL_WINDOW_NEVER_ASK)
+            fixture.login("a", totp = TOTP)
+            val client = paired(fixture)
+            val handle = client.handle(10, PAGE)
+            val request = """{"id":11,"type":"$type","handle":"$handle","url":"$PAGE"}"""
+            val reply = fixture.queuedRelease(client, request, approve = null)
+            assertEquals("vault_locked", reply.string("error"), type)
+        }
+    }
+
+    @Test
+    fun `a replacement vault does not mask a denied release`() = browserTest { scope ->
+        val fixture = BrowserFixture(scope)
+        fixture.login("a")
+        val client = paired(fixture)
+        val reply = fixture.queuedRelease(client, fill(11, client.handle(10, PAGE), PAGE), approve = false)
+        assertEquals("user_denied", reply.string("error"))
+    }
+
+    @Test
+    fun `a queued card cannot outlive the vault`() = browserTest { scope ->
+        val fixture = BrowserFixture(scope)
+        val item = fixture.login("a").copy(type = DSecret.Type.Card, login = null, card = activeCard)
+        fixture.ciphers.value = listOf(item)
+        val client = paired(fixture)
+        val page = """"origin":"https://shop.example","targets":{"number":"https://shop.example"}"""
+        val handle = client.call("""{"id":10,"type":"suggest_cards",$page}""").items().single().string("handle")
+        val reply = fixture.queuedRelease(client, """{"id":11,"type":"fill_card","handle":"$handle",$page}""")
+        assertEquals("vault_locked", reply.string("error"))
+    }
+
+    @Test
     fun `icons are opt in and save preview requires one eligible login`() = browserTest { scope ->
         val fixture = BrowserFixture(scope)
         val png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGMQDJ35HwADeQH/CRbg0gAAAABJRU5ErkJggg=="
@@ -426,6 +460,17 @@ class BrowserVaultOperationsTest {
 
     private suspend fun BrowserClient.provider(): JsonObject =
         (callSkippingEvents(listAliasProviders).getValue("providers") as JsonArray).single().jsonObject
+
+    @Test
+    fun `a queued response still reports an alias that was created`() = browserTest { scope ->
+        val fixture = BrowserFixture(scope)
+        fixture.aliasProviders.value = listOf(provider)
+        val client = paired(fixture)
+        val handle = checkNotNull(client.provider().string("handle"))
+        val reply = fixture.queuedRelease(client, createAlias(handle), approve = null)
+        assertEquals("alias@example.net", reply.string("alias"))
+        assertEquals(1, fixture.generated.size)
+    }
 
     @Test
     fun `aliases omit the site and record only normal windows`() = browserTest { scope ->

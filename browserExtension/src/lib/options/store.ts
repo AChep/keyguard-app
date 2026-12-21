@@ -9,7 +9,7 @@ import { SerialQueue } from "../util/serial";
 export const OPTIONS_KEY = "options";
 
 export interface ExtensionOptions {
-  /** The inline icon and menu on login and payment fields. */
+  /** The inline icon and menu on supported fields. */
   inlineMenu: boolean;
   /** Expand the inline menu on focus when there are matches. */
   autoShowInlineMenu: boolean;
@@ -21,6 +21,8 @@ export interface ExtensionOptions {
   filterInlineMenu: boolean;
   /** Saved payment cards in the inline menu and toolbar popup. */
   cards: boolean;
+  /** Identity suggestions in the inline menu and toolbar popup. */
+  identities: boolean;
   /** After a fill of only a username, fills the password on the sign-in's next page. */
   fillPasswordStep: boolean;
   /** After a password fill, fill the next authenticator challenge once. */
@@ -43,6 +45,7 @@ export const DEFAULT_OPTIONS: Readonly<ExtensionOptions> = {
   autoShowInlineMenu: false,
   filterInlineMenu: true,
   cards: true,
+  identities: true,
   fillPasswordStep: true,
   fillTotpStep: true,
   submitAfterFill: false,

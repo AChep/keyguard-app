@@ -711,18 +711,29 @@ export function findFrameElement(
 // endregion
 
 /** The [Layout] of a live document. */
-export function browserLayout(doc: Document, shadowRootOf: (element: Element) => ShadowRoot | null): Layout {
+export function browserLayout(
+  doc: Document,
+  shadowRootOf: (element: Element) => ShadowRoot | null,
+  ignore?: Element,
+): Layout {
   const win = doc.defaultView!;
+  const hit = (root: Document | ShadowRoot, x: number, y: number) => {
+    const first = root.elementFromPoint(x, y);
+    if (first !== ignore) return first;
+    // WebKit also lists the shadow host ahead of its own controls.
+    const host = "host" in root ? root.host : null;
+    return root.elementsFromPoint(x, y).find((element) => element !== ignore && element !== host) ?? null;
+  };
   return {
     rendered: (element) => element.isConnected && element.getClientRects().length > 0,
     rect: (element) => element.getBoundingClientRect(),
     topHit: (x, y) => doc.elementFromPoint(x, y),
     hit: (x, y) => {
-      let element = doc.elementFromPoint(x, y);
+      let element = hit(doc, x, y);
       // Into shadow roots: their hosts are what the document sees.
       for (let depth = 0; element !== null && depth < 32; depth++) {
         const root = shadowRootOf(element);
-        const inner = root?.elementFromPoint(x, y) ?? null;
+        const inner = root ? hit(root, x, y) : null;
         if (inner === null || inner === element) break;
         element = inner;
       }

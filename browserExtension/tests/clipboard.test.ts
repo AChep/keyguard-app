@@ -84,6 +84,46 @@ describe("ClipboardWriter", () => {
     expect(calls.at(-1)).toBe("close");
   });
 
+  it("checks the vault again when a queued write can start", async () => {
+    const written: string[] = [];
+    let current = true;
+    const writer = new ClipboardWriter({
+      route: "document",
+      writeText: async (text) => {
+        written.push(text);
+        current = false;
+      },
+    });
+    const first = writer.write("first");
+    const queued = writer.write("second", () => current);
+    await first;
+    await expect(queued).rejects.toBeInstanceOf(ClipboardUnavailable);
+    expect(written).toEqual(["first"]);
+  });
+
+  it("does not send a stale value after creating the offscreen document", async () => {
+    let current = true;
+    const calls: string[] = [];
+    const writer = new ClipboardWriter({
+      route: "offscreen",
+      offscreenUrl: "offscreen.html",
+      offscreen: {
+        createDocument: async () => {
+          current = false;
+        },
+        closeDocument: async () => {
+          calls.push("close");
+        },
+      },
+      sendMessage: async () => {
+        calls.push("send");
+        return { ok: true };
+      },
+    });
+    await expect(writer.write("secret", () => current)).rejects.toBeInstanceOf(ClipboardUnavailable);
+    expect(calls).toEqual(["close"]);
+  });
+
   it("writes with the DOM on Firefox", async () => {
     const written: string[] = [];
     const writer = new ClipboardWriter({ route: "document", writeText: async (text) => void written.push(text) });

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { browser } from "wxt/browser";
+  import { sectionLabel } from "../../src/lib/ui/identityLabels";
   import { t, tp } from "../../src/lib/i18n";
   import { openActionPopup } from "../../src/lib/native/appex";
   import {
@@ -53,6 +54,7 @@
           // Loading cards, keys or alias providers can move rows under the pointer.
           if (
             event.refiltered ||
+            event.view.kind === "identities" ||
             event.view.kind === "cards" ||
             event.view.kind === "keys" ||
             (event.view.kind === "items" && event.view.aliases)
@@ -499,6 +501,33 @@
         <p class="body-small medium">{t("browser_extension_site_blocked_text")}</p>
       </div>
     </div>
+  {:else if view.kind === "identities"}
+    {#each view.items as item (item.handle)}
+      <button
+        class="row"
+        role="menuitem"
+        disabled={busy}
+        onclick={(event) => act(event, { kind: "fill_identity", handle: item.handle })}
+      >
+        <span class="tile primary"><Icon name="person_outline" size={20} /></span>
+        <span class="row-content">
+          <bdi class="row-title">{item.title.trim() || t("cipher_type_identity")}</bdi>
+          <span class="row-text">{sectionLabel(view.mode)}</span>
+        </span>
+      </button>
+    {:else}
+      <p class="empty body-medium">{t("browser_extension_identities_empty")}</p>
+    {/each}
+    {#if view.truncated}
+      <button
+        class="row text"
+        role="menuitem"
+        disabled={busy}
+        onclick={(event) => act(event, { kind: "more_identities" })}
+      >
+        {t("browser_extension_more_identities")}
+      </button>
+    {/if}
   {:else if view.kind === "cards"}
     {#each view.items as item (item.handle)}
       <button

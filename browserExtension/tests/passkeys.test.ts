@@ -125,6 +125,7 @@ function setup(options: { status?: ExtensionStatus; capabilities?: string[] } = 
     signals: [] as (AbortSignal | undefined)[],
   };
   const app: AppAccess = {
+    vaultGuard: () => () => state.status.kind === "unlocked",
     get snapshot() {
       return state.status;
     },

@@ -11,6 +11,8 @@
 // the sign-in button when the background asks
 // (../../src/lib/content/submit.ts).
 import { AutoMenuController, type MenuTarget } from "../../src/lib/content/autoMenu";
+import { identityReport, isIdentityField } from "../../src/lib/content/identities";
+import { fillIdentity } from "../../src/lib/content/fillIdentity";
 import { CardDocument } from "../../src/lib/content/cards";
 import { browser } from "wxt/browser";
 import type { ContentScriptContext } from "wxt/utils/content-script-context";
@@ -258,14 +260,9 @@ function startContentScript(ctx: ContentScriptContext) {
   /** Whether the popup's fill may write into a field: it picks the form it fills by this. */
   const pageCanFill = (input: HTMLInputElement) => pageFieldCheck(input) === null;
 
-  // The open menu may itself overlap the expiry and security code below the number.
-  const cards = new CardDocument(doc, detect, {
-    ...guardLayout,
-    hit: (x, y) => {
-      const hit = guardLayout.hit(x, y);
-      return hit === ui.host ? (doc.elementsFromPoint(x, y).find((el) => el !== ui.host) ?? null) : hit;
-    },
-  });
+  // Only our own menu may cover subsequent fields, including in shadow roots.
+  const formLayout = browserLayout(doc, guardReader, ui.host);
+  const cards = new CardDocument(doc, detect, formLayout);
 
   /** Values Keyguard filled from the vault, to tell them from typed ones. */
   const filled = new WeakMap<HTMLInputElement, string>();
@@ -295,7 +292,11 @@ function startContentScript(ctx: ContentScriptContext) {
         if (!next.inlineMenu || !next.autoShowInlineMenu) autoMenu.cancel();
         if (!next.inlineMenu) ui.releaseMenuOrigin();
         else prepareEmbeddedForm();
-        if (!next.inlineMenu || (!next.cards && field && !isTextArea(field) && cards.isCardField(field))) {
+        if (
+          !next.inlineMenu ||
+          (!next.identities && currentMenu?.role === "identity") ||
+          (!next.cards && field && !isTextArea(field) && cards.isCardField(field))
+        ) {
           ui.hideIcon();
           closeMenu();
         } else if (!next.autoShowInlineMenu && currentMenu?.trigger === "focus") closeMenu();
@@ -345,13 +346,23 @@ function startContentScript(ctx: ContentScriptContext) {
   /**
    * The form of [input], [form] when detected already, and the input's role
    * in it. A card field or a key field has no login form, as in [claimOf].
-   * A textarea is only ever a key field.
+   * A textarea can hold a public key or a street address.
    */
   function roleOf(input: TextField, form?: DetectedForm | null): { form: DetectedForm | null; role: FieldRole } | null {
     const isCard = (field: HTMLInputElement) =>
       location.protocol === "https:" && !field.value && cards.isCardField(field);
     const claim = claimOf(input, isCard, detect);
     if (claim !== null) return { form: null, role: claim };
+    if (
+      isTop &&
+      location.protocol === "https:" &&
+      !input.value &&
+      !filling &&
+      options?.identities !== false &&
+      ["text", "email", "tel", "textarea"].includes(input.type) &&
+      isIdentityField(input, detect, formLayout)
+    )
+      return { form: null, role: "identity" };
     if (isTextArea(input)) return null;
     const found = form === undefined ? detectFormOf(input, detect) : form;
     const role = found === null ? null : roleIn(found, input);
@@ -359,7 +370,7 @@ function startContentScript(ctx: ContentScriptContext) {
   }
 
   function menuEnabled(role: FieldRole): boolean {
-    return !!options?.inlineMenu && (role !== "card" || options.cards);
+    return !!options?.inlineMenu && (role !== "card" || options.cards) && (role !== "identity" || options.identities);
   }
 
   /** Shows the icon on a focused field with a role, if the page shows the field. [form]: its form, when detected already. */
@@ -390,6 +401,14 @@ function startContentScript(ctx: ContentScriptContext) {
     }
     ui.otpGroup = isTextArea(input) ? undefined : found.form?.otpGroups?.get(input);
     if (remote.field === input) return;
+    if (found.role === "identity") {
+      void send<boolean>({ kind: "identity_supported" }).then((supported) => {
+        if (signal.aborted || deepActiveElement() !== input || !menuEnabled("identity")) return;
+        if (supported && !input.value && fieldShown(input, layout) === null) ui.showIcon(input);
+        else if (ui.iconTarget === input) ui.hideIcon();
+      });
+      return;
+    }
     if (isTop || ui.iconTarget === input || ui.menuField === input) ui.showIcon(input);
     else if (doc.hasFocus() && !filling) void remote.showIcon(input);
   }
@@ -474,6 +493,7 @@ function startContentScript(ctx: ContentScriptContext) {
       // reads go before the icon's writes.
       if (!isTextArea(input) && input.type === "password" && !filling) passwordSteps.focused(input, form);
       if (!filling) totpSteps.changed();
+      if (filling?.kind === "fill_identity") return;
       evaluate(input, form);
       if (lastField === input) {
         focusedAt = Date.now();
@@ -500,6 +520,7 @@ function startContentScript(ctx: ContentScriptContext) {
   doc.addEventListener(
     "focusout",
     (event) => {
+      if (filling?.kind === "fill_identity") return;
       // After focus settles. A window losing focus (to Keyguard's prompt) keeps
       // the UI here: the card hides on its frames' word, see `has_focus`. Focus
       // moving into the menu or between its frames lands on the host, which
@@ -841,8 +862,19 @@ function startContentScript(ctx: ContentScriptContext) {
 
   /** The sign-in after the last login fill: the next fill, or the end of this script, cancels it. */
   let submitting: SignInWatch | null = null;
-  /** Whether a fill is running: it moves focus. */
-  let filling = false;
+  // Only one extension writer may move focus in this document at a time.
+  type WriteKind = FillCommand["kind"] | "fill_identity" | "fill_card" | "fill_key";
+  let filling: { kind: WriteKind; id: string | undefined; abort: AbortController } | null = null;
+
+  function beginWrite(kind: WriteKind, id?: string) {
+    const abort = new AbortController();
+    filling = { kind, id, abort };
+    return abort;
+  }
+
+  function liveCheck(check: FieldCheck): FieldCheck {
+    return (input) => (signal.aborted || filling?.abort.signal.aborted ? "field_gone" : check(input));
+  }
   const submitOptions: SubmitOptions = { ...detect, layout, canFill, filledValue };
 
   /**
@@ -860,7 +892,7 @@ function startContentScript(ctx: ContentScriptContext) {
       return { result: ok ? { ok: true } : { ok: false, reason: "field_gone" } };
     }
     totpSteps.cancel();
-    const check = fieldCheckOf(command.target);
+    const check = liveCheck(fieldCheckOf(command.target));
     const found = targetForm(command);
     if (found === null) return { result: { ok: false, reason: "no_form" } };
     const { form, field, report } = found;
@@ -925,6 +957,10 @@ function startContentScript(ctx: ContentScriptContext) {
       }
     } finally {
       if (result.written.length === 0) watch?.stop();
+    }
+    if (signal.aborted || filling?.abort.signal.aborted) {
+      watch?.stop();
+      return { result: { ok: false, reason: "field_gone" } };
     }
     const fields = result.written;
     if (fields.length === 0) return { result: { ok: false, reason: result.refusal ?? "nothing_to_fill" } };
@@ -1133,16 +1169,29 @@ function startContentScript(ctx: ContentScriptContext) {
       if (forDocument === "answer") sendResponse({ ok: false, reason: "origin" } satisfies DocumentResult);
       return false;
     }
+    /** One extension write at a time, and none once this script ends. */
+    const refuseWrite = (refused = false) => {
+      if (!filling && !signal.aborted && !refused) return false;
+      sendResponse({ ok: false, reason: "field_gone" } satisfies DocumentResult);
+      return true;
+    };
     switch (command.kind) {
+      case "cancel_fill":
+        if (filling && filling.id === command.writeId) {
+          filling.abort.abort();
+          if (filling.kind === "fill_totp") totpSteps.cancel();
+        }
+        return false;
       case "fill":
       case "fill_totp":
       case "fill_password":
       case "fill_email_alias":
+        if (refuseWrite()) return false;
         // Answers once the fields are filled; `true` keeps the channel open till then.
         autoMenu.cancel();
-        filling = true;
+        beginWrite(command.kind, command.writeId);
         fill(command)
-          .finally(() => (filling = false))
+          .finally(() => (filling = null))
           .then(
             ({ result, after }) => {
               sendResponse(result);
@@ -1280,6 +1329,17 @@ function startContentScript(ctx: ContentScriptContext) {
       case "save_bar_close":
         ui.closeSaveBar();
         return false;
+      case "identity_probe": {
+        if (isTop) {
+          const groups = identityReport(doc, menuField() ?? deepActiveElement(), detect, formLayout);
+          void send({ kind: "identity_report", probe: command.probe, groups });
+        }
+        sendResponse(null);
+        return false;
+      }
+      case "identity_incomplete":
+        if (isTop) ui.showNotice(t("browser_extension_identity_incomplete"));
+        return false;
       case "card_probe": {
         const report = cards.report(menuField() ?? deepActiveElement());
         if (report && (isTop || report.groups.length || report.children.length))
@@ -1290,12 +1350,54 @@ function startContentScript(ctx: ContentScriptContext) {
       case "card_incomplete":
         if (isTop) ui.showNotice(t("browser_extension_card_incomplete"));
         return false;
-      case "fill_card":
+      case "fill_identity":
+      case "fill_card": {
+        const identity = command.kind === "fill_identity";
+        const incomplete: DocumentResult = { ok: false, reason: identity ? "identity_incomplete" : "card_incomplete" };
+        if (refuseWrite(identity && !isTop)) return false;
         submitting?.stop();
         autoMenu.cancel();
-        filling = true;
-        cards
-          .fill(command.group, command.values)
+        const interaction = beginWrite(command.kind, command.writeId);
+        const lifetime = AbortSignal.any([signal, interaction.signal]);
+        // A new user action takes priority over the rest of an identity fill.
+        if (identity) {
+          const interrupt = (event: Event) => {
+            if (event.isTrusted) interaction.abort();
+          };
+          for (const type of ["pointerdown", "keydown", "input", "pagehide"])
+            window.addEventListener(type, interrupt, { capture: true, signal: interaction.signal });
+        }
+        let completed = false;
+        const action = identity
+          ? fillIdentity(
+              doc,
+              detect,
+              formLayout,
+              command.group,
+              command.values,
+              command.url,
+              async () =>
+                !signal.aborted && (await send<boolean>({ kind: "identity_continue", token: command.token })) === true,
+              lifetime,
+            )
+          : cards.fill(command.group, command.values, lifetime);
+        action
+          .then((result) => {
+            completed = result.ok;
+            return result;
+          })
+          .finally(() => {
+            const resync = identity && (!completed || interaction.signal.aborted);
+            interaction.abort();
+            filling = null;
+            // We ignored focus events while moving between the approved fields.
+            if (resync && !signal.aborted) {
+              const active = textFieldOf(deepActiveElement());
+              if (ui.menuField && ui.menuField !== active) closeLocalMenu(false);
+              ui.hideIcon();
+              if (active) evaluate(active);
+            }
+          })
           .then(
             (result) => {
               sendResponse(result);
@@ -1307,11 +1409,12 @@ function startContentScript(ctx: ContentScriptContext) {
                 if (!remote.frame) ui.hideIcon();
               }
             },
-            () => sendResponse({ ok: false, reason: "card_incomplete" }),
-          )
-          .finally(() => (filling = false));
+            () => sendResponse(incomplete),
+          );
         return true;
+      }
       case "fill_key": {
+        if (refuseWrite()) return false;
         submitting?.stop();
         autoMenu.cancel();
         // Only into the menu's field, while it still takes the key: see fillKey.
@@ -1320,8 +1423,9 @@ function startContentScript(ctx: ContentScriptContext) {
           sendResponse({ ok: false, reason: "field_gone" } satisfies DocumentResult);
           return false;
         }
-        filling = true;
-        fillKey(field, command.role, command.key, command.name, fieldCheck, detect)
+        beginWrite(command.kind, command.writeId);
+        fillKey(field, command.role, command.key, command.name, liveCheck(fieldCheck), detect)
+          .finally(() => (filling = null))
           .then(
             (refusal) => {
               if (refusal === null) closeMenu();
@@ -1331,8 +1435,7 @@ function startContentScript(ctx: ContentScriptContext) {
               console.warn("Keyguard: a key fill failed", error);
               sendResponse(null);
             },
-          )
-          .finally(() => (filling = false));
+          );
         return true;
       }
       case "focus_probe": {

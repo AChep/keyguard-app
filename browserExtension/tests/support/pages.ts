@@ -244,6 +244,10 @@ export function setup(
   };
 
   const app: AppAccess = {
+    vaultGuard() {
+      const { sessionId, status } = state;
+      return () => state.status.kind === "unlocked" && status === state.status && sessionId === state.sessionId;
+    },
     get snapshot() {
       return state.status;
     },

@@ -826,6 +826,7 @@ describe("inline menu", () => {
     ]);
     expect(sent[1]!.message).toEqual({
       kind: "fill",
+      writeId: expect.any(String),
       doc: docOf(contentSender()),
       origin: "https://login.example.com",
       target: "menu",
@@ -1345,6 +1346,7 @@ describe("inline menu", () => {
       expect(fills().map((it) => it.message)).toEqual([
         {
           kind: "fill_email_alias",
+          writeId: expect.any(String),
           target: "menu",
           aliasTarget: token,
           alias,
@@ -1458,6 +1460,7 @@ describe("inline menu", () => {
     expect(requests.at(-1)).toEqual({ type: "generate", url: LOGIN_URL });
     expect(fills().at(-1)!.message).toEqual({
       kind: "fill_password",
+      writeId: expect.any(String),
       doc: docOf(contentSender()),
       origin: "https://login.example.com",
       target: "menu",
@@ -2448,6 +2451,7 @@ describe("shortcut and popup", () => {
       tabId: 7,
       message: {
         kind: "fill",
+        writeId: expect.any(String),
         doc: docOf(focused),
         origin: "https://login.example.com",
         target: "focused",
@@ -2801,6 +2805,7 @@ describe("shortcut and popup", () => {
     ]);
     expect(context.sent[2]!.message).toEqual({
       kind: "fill",
+      writeId: expect.any(String),
       doc: docOf(topForm().sender),
       origin: "https://login.example.com",
       target: "page",
@@ -2848,6 +2853,7 @@ describe("the popup's fill", () => {
         tabId: 7,
         message: {
           kind: "fill",
+          writeId: expect.any(String),
           doc: docOf(contentSender(SIGN_IN)),
           origin: "https://idmsa.example.com",
           target: "page",
@@ -3479,6 +3485,7 @@ describe("the password step", () => {
         // The password only: the page has the username.
         message: {
           kind: "fill",
+          writeId: expect.any(String),
           target: "step",
           step: STEP,
           password: "secret-h1",
@@ -3696,6 +3703,7 @@ describe("the password step", () => {
       expect.objectContaining({
         message: {
           kind: "fill",
+          writeId: expect.any(String),
           target: "step",
           step: STEP,
           password: "secret-h1",
@@ -4497,6 +4505,7 @@ describe("with the app session", () => {
       tabId: 7,
       message: {
         kind: "fill",
+        writeId: expect.any(String),
         doc: docOf(sender),
         origin: "https://auth.idp.example",
         target: "menu",

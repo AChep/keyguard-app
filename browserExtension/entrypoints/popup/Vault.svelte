@@ -24,7 +24,14 @@
   import { enter } from "../../src/lib/ui/motion";
   import { errorText } from "../../src/lib/ui/statusText";
   import { backgroundClick, firstDestination } from "../../src/lib/ui/links";
-  import { PopupCards, emptyCards } from "../../src/lib/ui/popupCards";
+  import IdentityDetail from "./IdentityDetail.svelte";
+  import {
+    PopupCards,
+    PopupIdentities,
+    emptySuggestions,
+    type CardView,
+    type IdentityView,
+  } from "../../src/lib/ui/popupCards";
   import { itemActions, popupItems, sameItem, type Item, type LoginItem } from "../../src/lib/ui/popupItems";
   import CardDetail from "./CardDetail.svelte";
   import Links from "./Links.svelte";
@@ -61,8 +68,11 @@
   // Late card suggestions must not displace a login the user already selected.
   let picked = $state.raw<{ page: PageSuggestions | null; query: string; item: Item } | null>(null);
   let cards = $state.raw<PopupCards | null>(null);
-  let cardView = $state.raw(emptyCards);
-  let cardError = $state<string | null>(null);
+  let cardView = $state.raw<CardView>(emptySuggestions);
+  let identities = $state.raw<PopupIdentities | null>(null);
+  let identityView = $state.raw<IdentityView>(emptySuggestions);
+  let identitiesEnabled = $state(DEFAULT_OPTIONS.identities);
+  let fillError = $state<string | null>(null);
   let generator = $state<"password" | "alias" | null>(null);
   const generatorOpen = $derived(generator !== null);
   const aliasOrigin = $derived(page?.kind === "items" && page.aliases ? page.origin : null);
@@ -121,14 +131,24 @@
   $effect(() => () => searcher.dispose());
 
   $effect(() => {
-    cardView = emptyCards;
-    cardError = null;
+    cardView = emptySuggestions;
+    fillError = null;
     cards = null;
     if (page?.kind !== "items" || typeof tabId !== "number") return;
     const checkout = new PopupCards(client, { tabId, origin: page.origin }, (view) => (cardView = view));
     cards = checkout;
     void checkout.load();
     return () => checkout.dispose();
+  });
+
+  $effect(() => {
+    identityView = emptySuggestions;
+    identities = null;
+    if (!identitiesEnabled || page?.kind !== "items" || typeof tabId !== "number") return;
+    const people = new PopupIdentities(client, { tabId, origin: page.origin }, (view) => (identityView = view));
+    identities = people;
+    void people.load();
+    return () => people.dispose();
   });
 
   const result = $derived(search.kind === "results" ? search.result : page);
@@ -141,6 +161,8 @@
       (search.kind === "matches" || (search.error === null && (result === null || listOrigin === page.origin))),
   );
   const choices = $derived(samePage ? cardView.choices : null);
+  const people = $derived(samePage ? identityView.choices : null);
+  const suggestionError = $derived(cardView.error ?? identityView.error);
 
   const pageIcon = $derived(page?.kind === "items" ? page.icon : null);
   /** The origin of the page "New login" is for, if offered. */
@@ -149,6 +171,7 @@
   $effect(() =>
     watchOptions(browser.storage.local as unknown as ObservableStorageArea, (options) => {
       showFavoritesRow = options.showFavoritesRow;
+      identitiesEnabled = options.identities;
     }),
   );
 
@@ -185,7 +208,13 @@
   // A checkout can have cards without a matching login. Wait for its suggestions
   // before opening the favorites grid, and keep any retry action reachable.
   const checkoutVisible = $derived(
-    cardView.loading || !!cardView.choices?.items.length || !!cardView.error || !!cardError,
+    cardView.loading ||
+      !!cardView.choices?.items.length ||
+      identityView.loading ||
+      !!people?.items.length ||
+      !!people?.focusRequired ||
+      !!suggestionError ||
+      !!fillError,
   );
   const automatic = $derived(
     page?.kind === "unsupported" ||
@@ -238,14 +267,25 @@
     if (result?.kind === "blocked")
       return { kind: "empty", icon: "block", text: t("browser_extension_site_blocked_text") };
     const logins = result?.items ?? [];
-    const rows = popupItems(logins, choices?.items ?? [], searchText, t("cipher_type_card"), searching);
+    const rows = popupItems(
+      logins,
+      choices?.items ?? [],
+      searchText,
+      t("cipher_type_card"),
+      searching,
+      people,
+      t("cipher_type_identity"),
+    );
     if (!rows.items.length) {
-      if (!result || cardView.loading) return { kind: "loading" };
-      const message = choices?.items.length
-        ? "browser_extension_vault_search_empty"
-        : searching
-          ? "browser_extension_search_empty"
-          : "items_empty_label";
+      if (!result || cardView.loading || identityView.loading) return { kind: "loading" };
+      if (people?.focusRequired && !searching)
+        return { kind: "empty", icon: "person_outline", text: t("browser_extension_identity_focus") };
+      const message =
+        choices?.items.length || people?.items.length
+          ? "browser_extension_vault_search_empty"
+          : searching
+            ? "browser_extension_search_empty"
+            : "items_empty_label";
       return { kind: "empty", icon: "search_off", text: t(message) };
     }
     const note = result?.truncated
@@ -289,7 +329,7 @@
     if (item === undefined || busy !== null) return;
     if (!selected || !sameItem(item, selected)) {
       error = null;
-      cardError = null;
+      fillError = null;
     }
     picked = { page, query: searchText, item };
     generator = null;
@@ -361,7 +401,7 @@
     if (generatorOpen || selected === null || !actions.includes(action)) return;
     if (selected.kind === "login" && searcher.pending && (action === "open" || action === "fill")) return;
     event.preventDefault();
-    if (selected.kind === "card" && (!event.isTrusted || event.repeat)) return;
+    if (selected.kind !== "login" && (!event.isTrusted || event.repeat)) return;
     if (busy === null) void run(selected, action);
   }
 
@@ -377,18 +417,23 @@
     return code === "cancelled" ? null : errorText(code);
   }
 
+  /** The suggestions a card or identity row belongs to. */
+  const checkoutOf = (item: Item) => (item.kind === "identity" ? identities : item.kind === "card" ? cards : null);
+  const checkoutLoading = (item: Item | null) =>
+    item?.kind === "identity" ? identityView.loading : item?.kind === "card" && cardView.loading;
+
   async function act(item: Item, action: PopupAction | UriCopy, body: () => Promise<void>) {
-    const checkout = cards;
-    cardError = null;
+    const checkout = checkoutOf(item);
+    fillError = null;
     busy = { item, action };
     error = null;
     createError = null;
     try {
       await body();
     } catch (failure) {
-      if (item.kind === "card") {
+      if (item.kind !== "login") {
         // A declined fill may replace every handle. Keep its error on this checkout.
-        if (checkout === cards) cardError = failureText(failure);
+        if (checkout === checkoutOf(item)) fillError = failureText(failure);
       } else {
         const text = failureText(failure);
         if (text !== null) error = { item, text };
@@ -407,9 +452,9 @@
 
   function run(item: Item, action: PopupAction, event?: MouseEvent) {
     if (busy !== null || creating) return;
-    if (item.kind === "card") {
-      const checkout = cards;
-      if (action !== "fill" || (event && !event.isTrusted) || !checkout || !samePage || cardView.loading) return;
+    if (item.kind !== "login") {
+      const checkout = checkoutOf(item);
+      if (action !== "fill" || (event && !event.isTrusted) || !checkout || !samePage || checkoutLoading(item)) return;
       return act(item, action, () => checkout.fill(item.handle));
     }
     if (typeof tabId !== "number" || listOrigin === null) return;
@@ -499,7 +544,7 @@
       oninput={(event) => {
         // Narrow: the list shows again, for what is typed.
         detailOpen = false;
-        cardError = null;
+        fillError = null;
         searchText = event.currentTarget.value;
         if (!linkSearch) searcher.input(searchText);
       }}
@@ -509,7 +554,7 @@
         if (event.defaultPrevented) {
           detailOpen = false;
           searchText = "";
-          cardError = null;
+          fillError = null;
         }
       }}
     />
@@ -583,6 +628,18 @@
           onpick={pick}
           onopen={openLink}
         />
+        {#if people?.focusRequired && list.kind === "items"}
+          <p class="body-medium medium identity-focus">{t("browser_extension_identity_focus")}</p>
+        {/if}
+        {#if people?.truncated}
+          <button
+            class="btn btn-text btn-xs more-cards"
+            disabled={identityView.loading || !!busy}
+            onclick={() => void identities?.load(true)}
+          >
+            {t("browser_extension_more_identities")}
+          </button>
+        {/if}
         {#if choices?.truncated}
           <button
             class="btn btn-text btn-xs more-cards"
@@ -628,7 +685,9 @@
           {/if}
           {#key `${selected.kind}:${selected.handle}`}
             <div {@attach detailEnter}>
-              {#if selected.kind === "card"}
+              {#if selected.kind === "identity"}
+                <IdentityDetail item={selected} />
+              {:else if selected.kind === "card"}
                 <CardDetail item={selected} />
               {:else}
                 <ItemDetail
@@ -651,15 +710,16 @@
       </section>
     </div>
   {/if}
-  {#if samePage && !showLinks && !generatorOpen && (cardView.error || cardError)}
+  {#if samePage && !showLinks && !generatorOpen && (suggestionError || fillError)}
     <p class="banner strip-banner" role="alert">
-      <Icon name="error_outline" />{cardView.error ? errorText(cardView.error) : cardError}
-      {#if cardView.error}
+      <Icon name="error_outline" />{suggestionError ? errorText(suggestionError) : fillError}
+      {#if suggestionError}
         <button
           class="btn btn-text btn-xs"
           onclick={() => {
-            cardError = null;
-            void cards?.load();
+            fillError = null;
+            if (cardView.error) void cards?.load();
+            if (identityView.error) void identities?.load();
           }}>{t("retry")}</button
         >
       {/if}
@@ -672,14 +732,7 @@
     <p class="banner strip-banner" role="alert"><Icon name="error_outline" />{selectedError}</p>
   {/if}
   {#if showActions}
-    <ActionStrip
-      {actions}
-      {openFirst}
-      {mac}
-      busy={selectedBusy}
-      disabled={selected?.kind === "card" && cardView.loading}
-      {onaction}
-    />
+    <ActionStrip {actions} {openFirst} {mac} busy={selectedBusy} disabled={checkoutLoading(selected)} {onaction} />
   {/if}
 
   <Snackbar bind:this={snackbar} />
@@ -760,6 +813,7 @@
     min-height: 0;
   }
 
+  .identity-focus,
   .more-cards {
     margin: 0 8px 8px;
   }

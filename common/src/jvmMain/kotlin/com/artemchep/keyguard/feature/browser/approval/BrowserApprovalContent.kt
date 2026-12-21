@@ -11,6 +11,7 @@ import androidx.compose.material.icons.outlined.Devices
 import androidx.compose.material.icons.outlined.Key
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Password
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Pin
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.LocalContentColor
@@ -44,6 +45,7 @@ import com.artemchep.keyguard.platform.LocalLeContext
 import com.artemchep.keyguard.feature.browserextension.protocol.BrowserTransport
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.browser_extension_approval_card_message
+import com.artemchep.keyguard.res.browser_extension_approval_identity_message
 import com.artemchep.keyguard.res.browser_extension_approval_add_uri
 import com.artemchep.keyguard.res.browser_extension_approval_always_ask_note
 import com.artemchep.keyguard.res.browser_extension_approval_authorize_message_known_app
@@ -138,9 +140,7 @@ fun BrowserApprovalContent(
             is BrowserOperation.Authorize -> BrowserCodeContent(code = operation.code)
 
             is BrowserOperation.Release -> BrowserReleaseContent(
-                release = operation.release,
-                icon = operation.presentation().first,
-                card = operation as? BrowserOperation.FillCard,
+                operation = operation,
                 addUri = addUri,
                 onAddUriChange = onAddUriChange.takeUnless { busy },
             )
@@ -156,6 +156,7 @@ fun BrowserApprovalContent(
 
 /** The icon of the item that the operation releases, and the message of its prompt. */
 private fun BrowserOperation.Release.presentation(): Pair<ImageVector, StringResource> = when (this) {
+    is BrowserOperation.FillIdentity -> Icons.Outlined.Person to Res.string.browser_extension_approval_identity_message
     is BrowserOperation.FillCard -> Icons.Outlined.CreditCard to Res.string.browser_extension_approval_card_message
     is BrowserOperation.FillKey -> when (kind) {
         BrowserKeyKind.SSH -> Icons.Outlined.KeyguardSshKey to Res.string.browser_extension_approval_ssh_key_message
@@ -326,18 +327,17 @@ internal fun BrowserReleasePageNotes(
 /** The item, its username and account, and what approving allows. */
 @Composable
 private fun ColumnScope.BrowserReleaseContent(
-    release: BrowserRelease,
-    icon: ImageVector,
-    card: BrowserOperation.FillCard?,
+    operation: BrowserOperation.Release,
     addUri: Boolean,
     onAddUriChange: ((Boolean) -> Unit)?,
 ) {
+    val release = operation.release
     val item = remember(release) { release.toChoiceItem() }
     AgentApprovalChoiceList(
         items = listOf(item),
         selected = 0,
         onSelect = null,
-        icon = icon,
+        icon = operation.presentation().first,
     )
     Spacer(modifier = Modifier.height(12.dp))
     // Found by search: no URI of the item matches the page.
@@ -351,7 +351,8 @@ private fun ColumnScope.BrowserReleaseContent(
     }
     BrowserReleasePageNotes(release)
     BrowserReleaseNote(release)
-    if (card != null) BrowserCardRecipients(card.targets)
+    if (operation is BrowserOperation.FillCard) BrowserCardRecipients(operation.targets)
+    if (operation is BrowserOperation.FillIdentity) BrowserIdentityFields(operation)
     val uri = release.addUri
         ?.sanitizedAgentDisplayValue(MAX_AGENT_CALLER_APP_BUNDLE_PATH_LENGTH)
     if (uri != null) {

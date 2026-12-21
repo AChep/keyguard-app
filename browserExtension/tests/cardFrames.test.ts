@@ -200,7 +200,9 @@ describe("hosted card checkout", () => {
     const { port } = await openMenu("card", children[0]!);
     await timeUp();
     port.emit({ kind: "more_cards" });
-    const popup = pages.calls.suggest_cards({ ...page, more: true });
+    const popup = expect(pages.calls.suggest_cards({ ...page, more: true })).rejects.toMatchObject({
+      code: "cancelled",
+    });
     await timeUp();
     expect(pending).toHaveLength(2);
     state.status = { kind: "locked", unlocking: false };
@@ -210,7 +212,7 @@ describe("hosted card checkout", () => {
     pages.statusChanged();
     await timeUp();
     for (const release of pending) release();
-    await expect(popup).rejects.toMatchObject({ code: "disconnected" });
+    await popup;
     await settle();
     expect(port.lastView()).toEqual({ kind: "cards", ...fresh });
   });
@@ -371,6 +373,15 @@ describe("hosted card checkout", () => {
     expect(await finish(pages.calls.suggest_cards(page))).toBeNull();
     expect(requests).toEqual([]);
   });
+  it("skips the partial fill warning when every destination refuses before writing", async () => {
+    const { pages, state, sent } = payment();
+    const send = state.contentScript;
+    state.contentScript = (message, target) =>
+      message.kind === "fill_card" ? { ok: false, reason: "field_gone" } : send(message, target);
+    await finish(pages.calls.suggest_cards(page));
+    await expect(finish(pages.calls.fill_card(picked))).rejects.toMatchObject({ code: "field_gone" });
+    expect(sent.some(({ message }) => message.kind === "card_incomplete")).toBe(false);
+  });
   it("warns the top document without sending payment data when a frame cannot finish", async () => {
     const { pages, state, sent } = payment();
     const send = state.contentScript;
@@ -385,18 +396,62 @@ describe("hosted card checkout", () => {
     expect(notice.message).toEqual({ kind: "card_incomplete", origin: LOGIN_ORIGIN, doc: expect.any(String) });
   });
 
-  it.each(["lock", "tab", "session"])("stops on a %s change during approval", async (change) => {
+  it.each(["lock", "tab", "session", "relock"])("stops on a %s change during approval", async (change) => {
     const { state, pages, fills } = payment();
     await finish(pages.calls.suggest_cards(page));
     const previous = state.app;
     state.app = (r) => {
       if (change === "lock") state.status = { kind: "locked", unlocking: false };
+      if (change === "relock") {
+        state.status = { kind: "locked", unlocking: false };
+        pages.statusChanged();
+        state.status = { kind: "unlocked" };
+        pages.statusChanged();
+      }
       if (change === "tab") state.active = false;
       if (change === "session") state.sessionId = 2;
       return previous(r);
     };
-    await expect(finish(pages.calls.fill_card(picked))).rejects.toMatchObject({ code: "origin" });
+    await expect(finish(pages.calls.fill_card(picked))).rejects.toMatchObject({
+      code: change === "relock" ? "cancelled" : "origin",
+    });
     expect(fills()).toHaveLength(0);
+  });
+
+  it.each(["closed", "replaced"])("discards a late card lookup after the tab or lookup was %s", async (reason) => {
+    const { pages, state, signalOf } = payment();
+    const app = state.app;
+    const late = Promise.withResolvers<typeof response>();
+    state.app = () => late.promise;
+    const pending = pages.calls.suggest_cards(page).catch(() => null);
+    await timeUp();
+    const signal = signalOf("suggest_cards");
+    state.app = app;
+    if (reason === "closed") pages.tabRemoved(page.tabId);
+    else await finish(pages.calls.suggest_cards(page));
+    late.resolve({ ...response, items: [{ ...response.items[0]!, handle: "old" }] });
+    await pending;
+    if (reason === "closed") await expect(pages.calls.fill_card({ ...page, handle: "old" })).rejects.toThrow();
+    else expect(await finish(pages.calls.fill_card(picked))).toBeNull();
+    expect(signal?.aborted).toBe(true);
+  });
+
+  it("a newer card choice cancels an earlier prompt without cancelling the new choice", async () => {
+    const { state, pages, signalOf, fills } = payment();
+    const app = state.app;
+    let hold = true;
+    state.app = (request) => (request.type === "fill_card" && hold ? new Promise(() => undefined) : app(request));
+    await finish(pages.calls.suggest_cards(page));
+    const pending = expect(pages.calls.fill_card(picked)).rejects.toMatchObject({ code: "cancelled" });
+    await timeUp();
+    const signal = signalOf("fill_card");
+    expect(signal?.aborted).toBe(false);
+    hold = false;
+    await finish(pages.calls.suggest_cards(page));
+    await finish(pages.calls.fill_card(picked));
+    await pending;
+    expect(signal?.aborted).toBe(true);
+    expect(fills()).toHaveLength(4);
   });
 
   it("does not list or fill when disabled or unsupported", async () => {

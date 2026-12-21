@@ -305,6 +305,10 @@ To check typing, focus and positioning in nested, scaled and rotated Chromium fr
 To check that a fixed-height inline menu asks for one height whatever its rows,
 run `node scripts/check-menu-height.ts` after `pnpm build`.
 
+Run `pnpm test:identities chromium` to check identity fills on local HTTPS
+fixtures. With Chromium, Firefox and WebKit installed, `pnpm test:identities`
+runs all three engines. The tests supply synthetic identity values.
+
 Run `pnpm format` to apply Prettier formatting to the extension source.
 
 The build fails when it bundles an npm package under a license outside the

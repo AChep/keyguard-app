@@ -1,0 +1,24 @@
+{
+  "request": {
+    "id": 41,
+    "type": "suggest_identities",
+    "origin": "https://shop.example",
+    "mode": "shipping",
+    "fields": ["name", "address-line1", "address-line2", "postal-code"],
+    "offset": 0,
+    "include_details": true
+  },
+  "response": {
+    "id": 41,
+    "ok": true,
+    "items": [
+      {
+        "handle": "identityHandle",
+        "title": "Home",
+        "available": ["name", "address-line1", "postal-code"],
+        "details": { "account": "Personal", "folder": "Family" }
+      }
+    ],
+    "truncated": false
+  }
+}

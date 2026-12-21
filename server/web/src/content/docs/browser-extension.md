@@ -1,6 +1,6 @@
 ---
 title: Browser extension
-description: "Fill logins, one-time passwords, cards, passkeys and public SSH and GPG keys from the Keyguard desktop app in Chrome, Edge, Firefox, Safari and other browsers."
+description: "Fill logins, one-time passwords, cards, identities, passkeys and public SSH and GPG keys from the Keyguard desktop app in Chrome, Edge, Firefox, Safari and other browsers."
 section: autofill
 type: feature
 order: 70
@@ -8,27 +8,29 @@ platforms: [linux, macos, windows]
 related: [agent-approvals, url-matching, blocked-uris, passkeys, cli]
 ---
 
-The extension fills logins, one-time passwords, cards, passkeys and public
-SSH and GPG keys from Keyguard desktop. The connector uses end-to-end encryption.
+The extension connects to Keyguard desktop with end-to-end encryption.
 
-Paired, confirmed browsers can fill matching logins while Keyguard is unlocked.
+Confirmed browsers can fill matching logins while Keyguard is unlocked.
 Keyguard asks for **Auth re-prompt** items, unmatched logins and fills in
 another site's frame. See [Agent approvals](/docs/agent-approvals/#approval-window).
 
-At HTTPS checkout, focus an empty card field or select its Keyguard icon.
-Or search the popup by name, brand or last four digits. Only valid cards
-with saved expiry dates appear. Choose a card, then **Fill**.
-Keyguard always asks for approval. Check each field’s destination,
-including the security code. Submit the payment yourself.
+At HTTPS checkout, focus an empty card field or search the popup by name,
+brand or last four digits. Valid cards need saved expiry dates. Select a
+card and **Fill**. Check each destination, including the security code,
+before approving. Submit the payment yourself.
+
+On HTTPS pages, focus a contact or address field and choose an identity.
+Approve each fill in Keyguard. Shipping and billing need separate approvals.
+Only visible, empty fields outside frames qualify.
 
 ### Before you begin
 
 - A running Keyguard desktop build that supports the extension. See
   [Limitations](#limitations).
 - Google Chrome, Chromium, Microsoft Edge, Brave, Brave Origin or Vivaldi,
-  based on Chromium 130 or later; or Firefox, LibreWolf, Waterfox, Zen Browser
-  or Floorp, based on Firefox 140 or later. The Beta, Dev, Canary and Nightly
-  channels of Chrome, Edge and Brave work too.
+  based on Chromium 130+, or Firefox, LibreWolf, Waterfox, Zen Browser
+  or Floorp based on Firefox 140+. Chrome, Edge and Brave also support
+  Beta, Dev, Canary and Nightly.
 - Safari 18.4 or later, on macOS.
 
 ## Set up the extension
@@ -100,9 +102,9 @@ In the popup, select a login, then **Fill**. Or press Ctrl+Shift+L
 **Open** (Shift+Enter) opens the first linked website in a new tab without
 filling. For another address, select its open icon under **Linked URIs**.
 
-**Favorites** opens on new tabs and sites without logins. Select a favorite
-or its link count for more addresses. Enable **Favorites on sign-in pages**
-to show favorites above logins.
+**Favorites** opens on new tabs and sites without suggestions. Select a
+favorite or link count for more addresses. **Favorites on sign-in pages**
+shows favorites above logins.
 
 Matches precede **Suggested** logins whose name or username resembles the site.
 **Last used** marks the login filled in this tab and origin within
@@ -172,6 +174,7 @@ browsers and results. Private windows leave no request or item usage history.
 | **Show autofill suggestions when a form field is in focus** | Shows matches in empty fields while unlocked | On for new installs, off on upgrade |
 | **Filter suggestions as you type** | Filters by username at a fixed size | On |
 | **Payment cards** | Lists cards in the menu and popup | On |
+| **Identities** | Fills contact details and addresses | On |
 | **Fill the password step** | Fills the password within 2 minutes of filling a username | On |
 | **Fill the one-time password step** | Autofills one authenticator code on HTTPS | On |
 | **Sign in after filling** | Selects sign-in or next after filling | Off |

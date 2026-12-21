@@ -114,6 +114,9 @@ class BrowserProtocolFixturesTest {
         BrowserRequestType.LIST_LINKS -> read<ListLinksRequest>(request) to write<ListLinksResponse>(response)
         BrowserRequestType.SUGGEST_CARDS -> read<SuggestCardsRequest>(request) to write<SuggestCardsResponse>(response)
         BrowserRequestType.FILL_CARD -> read<FillCardRequest>(request) to write<FillCardResponse>(response)
+        BrowserRequestType.SUGGEST_IDENTITIES ->
+            read<SuggestIdentitiesRequest>(request) to write<SuggestIdentitiesResponse>(response)
+        BrowserRequestType.FILL_IDENTITY -> read<FillIdentityRequest>(request) to write<FillIdentityResponse>(response)
         BrowserRequestType.SUGGEST_KEYS -> read<SuggestKeysRequest>(request) to write<SuggestKeysResponse>(response)
         BrowserRequestType.FILL_KEY -> read<HandleRequest>(request) to write<FillKeyResponse>(response)
         BrowserRequestType.SEARCH -> read<SearchRequest>(request) to write<SearchResponse>(response)

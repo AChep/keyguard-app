@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
-import type { CardChoices } from "../src/lib/background/api";
+import type { CardChoices, IdentityChoices } from "../src/lib/background/api";
 import { PopupCallError } from "../src/lib/ui/popupClient";
-import { PopupCards, type CardView } from "../src/lib/ui/popupCards";
+import { PopupCards, PopupIdentities, type CardView, type IdentityView } from "../src/lib/ui/popupCards";
 import { itemActions, popupItems, sameItem } from "../src/lib/ui/popupItems";
 
 const page = { tabId: 7, origin: "https://shop.example" };
@@ -48,6 +48,37 @@ describe("popup list", () => {
       { ...other, kind: "card", name: "Card" },
     ]);
     expect(popupItems([login], [], "", "Card", false).cardCount).toBe(0);
+  });
+});
+
+describe("identity suggestions in the popup", () => {
+  const choices: IdentityChoices = {
+    items: [{ handle: "a", title: "Home", available: ["email"], details: { account: "Personal", folder: "Family" } }],
+    mode: "shipping",
+    truncated: false,
+  };
+  it("counts filtered identities between cards and logins without merging handles", () => {
+    const result = popupItems([login, { ...login, matched: false }], [visa], "", "Card", false, choices);
+    expect(result.items.map((item) => item.kind)).toEqual(["card", "identity", "login", "login"]);
+    expect(result.suggested).toBe(3);
+    expect(sameItem(result.items[0]!, result.items[1]!)).toBe(false);
+    expect(popupItems([], [], "family HOME", "Card", true, choices).identityCount).toBe(1);
+    expect(popupItems([], [], "work", "Card", true, choices).identityCount).toBe(0);
+  });
+
+  it("refreshes the section after an incomplete fill", async () => {
+    const call = vi
+      .fn()
+      .mockResolvedValueOnce(choices)
+      .mockRejectedValueOnce(new PopupCallError("identity_incomplete"))
+      .mockResolvedValueOnce({ items: [], truncated: false, focusRequired: true });
+    const views: IdentityView[] = [];
+    const identities = new PopupIdentities({ call }, page, (view) => views.push(view));
+    await identities.load();
+    await expect(identities.fill("a")).rejects.toThrow();
+    expect(call).toHaveBeenNthCalledWith(2, "fill_identity", { ...page, handle: "a" });
+    expect(call.mock.calls[2]?.[0]).toBe("suggest_identities");
+    expect(views.at(-1)?.choices?.focusRequired).toBe(true);
   });
 });
 

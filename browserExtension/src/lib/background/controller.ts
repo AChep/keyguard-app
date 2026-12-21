@@ -25,7 +25,7 @@ import { RunTokenStore, type SessionArea } from "../pairing/runToken";
 import { DamagedIdentity, PairingStore, UnsupportedStoreVersion, type StorageArea } from "../pairing/store";
 import { TransportSwitch, type TransportSwitchOptions } from "../transport/switch";
 import type { Disconnect, HostStatus, TransportKind, TransportListener } from "../transport/transport";
-import type { CallHandlers, ExtensionStatus, PageCallMethod } from "./api";
+import type { CallArgs, CallHandlers, ExtensionStatus, PageCallMethod } from "./api";
 import { identityRecovery, vaultStatus, type ActiveSession } from "./appSession";
 import { CallFailure, callErrorOf, releaseCopy } from "./calls";
 import { webUrl, type TabInfo } from "./frames";
@@ -51,7 +51,7 @@ export interface ControllerDeps extends Omit<TransportSwitchOptions, "listener">
   /** A tab, as `tabs.get` tells; its URL is `undefined` when the extension can't see it. */
   tab(tabId: number): Promise<TabInfo>;
   /** Writes the clipboard from the background, see ./clipboard.ts. */
-  copyText(text: string): Promise<void>;
+  copyText(text: string, current: () => boolean): Promise<void>;
   /** Whether the popup may copy the password of [handle] on tab [tabId], see PageController.mayCopyPassword. */
   mayCopyPassword(tabId: number, handle: string): boolean;
   onStatus(status: ExtensionStatus): void;
@@ -65,6 +65,7 @@ export class BackgroundController implements TransportListener {
   private session: ActiveSession | null = null;
   /** Bumped as each session starts or ends; a session's own is its `id`. */
   private generation = 0;
+  private vaultRevision = 0;
   /** The `unlock` in flight: the app answers a second one with `busy`. */
   private readonly unlocking = new SharedCall((signal) => this.unlockOnce(signal));
   /** Pairs the session, and keeps the pins in step with what the app knows. */
@@ -91,18 +92,12 @@ export class BackgroundController implements TransportListener {
     pair_reject: async () => this.pairingFlow.confirm(this.session, false),
     repair: () => this.repair(),
     unlock: () => this.unlock(),
-    copy_password: async ({ tabId, handle, origin }) => {
+    copy_password: async (args) => {
       // Unlisted, or its collections hide the password.
-      if (!this.deps.mayCopyPassword(tabId, handle)) throw new CallFailure("not_allowed");
-      await this.deps.copyText(
-        await releaseCopy(this, "copy_password", { handle, ...(await this.page(tabId, origin)) }),
-      );
-      return null;
+      if (!this.deps.mayCopyPassword(args.tabId, args.handle)) throw new CallFailure("not_allowed");
+      return this.copyReleased("copy_password", args);
     },
-    copy_totp: async ({ tabId, handle, origin }) => {
-      await this.deps.copyText(await releaseCopy(this, "copy_totp", { handle, ...(await this.page(tabId, origin)) }));
-      return null;
-    },
+    copy_totp: (args) => this.copyReleased("copy_totp", args),
     list_links: async (args) =>
       this.supports("links") ? this.request("list_links", { ...args, include_icons: true }) : null,
     generate: async ({ tabId }) => {
@@ -133,6 +128,25 @@ export class BackgroundController implements TransportListener {
   /** The status the popup shows. */
   get snapshot(): ExtensionStatus {
     return this.current;
+  }
+
+  /** Locking retires deferred work even if the same connection unlocks again. */
+  vaultGuard() {
+    const { sessionId, vaultRevision } = this;
+    return () =>
+      this.current.kind === "unlocked" && this.sessionId === sessionId && this.vaultRevision === vaultRevision;
+  }
+
+  /** Copies a released secret only while the vault that released it stays unlocked. */
+  private async copyReleased(
+    action: "copy_password" | "copy_totp",
+    { tabId, handle, origin }: CallArgs<"copy_password">,
+  ): Promise<null> {
+    const current = this.vaultGuard();
+    const text = await releaseCopy(this, action, { handle, ...(await this.page(tabId, origin)) });
+    if (!current()) throw new CallFailure("cancelled");
+    await this.deps.copyText(text, current);
+    return null;
   }
 
   /** The transport of new sessions. */
@@ -623,6 +637,7 @@ export class BackgroundController implements TransportListener {
   // endregion
 
   private setStatus(status: ExtensionStatus) {
+    if (status.kind !== "unlocked") this.vaultRevision++;
     this.current = status;
     this.deps.onStatus(status);
   }

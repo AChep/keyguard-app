@@ -1,3 +1,4 @@
+import { rankFields, type FieldDecision, type FieldEvidence } from "./fieldRanking";
 import type { CardField } from "../protocol/messages";
 import {
   paymentTerms,
@@ -87,11 +88,8 @@ type Source =
   | "paymentOnly"
   | "namePair"
   | "numericInput";
-export interface Evidence {
-  role: PaymentRole;
-  source: Source;
-  weight: number;
-}
+export type Evidence = FieldEvidence<PaymentRole, Source>;
+export type Decision = FieldDecision<PaymentRole, Source>;
 
 export interface PaymentFeatures {
   excluded?: boolean;
@@ -103,12 +101,6 @@ export interface PaymentFeatures {
   dateSequence?: "labeled" | "unlabeled";
   dateInput?: { caption?: number; part?: "month" | "year" };
   section: string;
-}
-
-export interface Decision {
-  reason?: "excluded" | "noMatch" | "weak" | "ambiguous";
-  role: PaymentRole | null;
-  candidates: { role: PaymentRole; score: number; evidence: Evidence[] }[];
 }
 
 function compatible(type: string, role: PaymentRole): boolean {
@@ -365,35 +357,16 @@ export function paymentFeatures(
 /** Rank independent role candidates. An insufficient lead is an unknown field.
  * Add independent constraints and form context to the strongest field hint. */
 export function decidePayment(field: PaymentFeatures, extra: Evidence[] = []): Decision {
-  const candidates: Decision["candidates"] = [];
   const independent =
     field.generic === "number"
       ? [{ role: "number", source: "numericInput", weight: paymentWeights.numericInput } as const, ...extra]
       : extra;
-  for (const item of field.evidence) {
-    let found = candidates.find((c) => c.role === item.role);
-    if (!found) {
-      found = { role: item.role, score: 0, evidence: [] };
-      candidates.push(found);
-    }
-    found.score = Math.max(found.score, item.weight);
-    found.evidence.push(item);
-  }
-  for (const item of independent) {
-    const found = candidates.find((c) => c.role === item.role);
-    if (!found) candidates.push({ role: item.role, score: item.weight, evidence: [item] });
-    else {
-      found.score += item.weight;
-      found.evidence.push(item);
-    }
-  }
-  candidates.sort((a, b) => b.score - a.score);
-  const [best, next] = candidates;
-  if (!best) return { role: null, candidates, reason: field.excluded ? "excluded" : "noMatch" };
-  if (best.score < MIN_SCORE || (field.namePart && best.role === "name"))
-    return { role: null, candidates, reason: "weak" };
-  if (next && best.score - next.score < MIN_LEAD) return { role: null, candidates, reason: "ambiguous" };
-  return { role: best.role, candidates };
+  return rankFields<PaymentRole, Source>(field.evidence, independent, {
+    minimum: MIN_SCORE,
+    lead: MIN_LEAD,
+    excluded: field.excluded,
+    weakRole: field.namePart ? "name" : undefined,
+  });
 }
 
 export function cardContext(field: PaymentFeatures): Evidence[] {

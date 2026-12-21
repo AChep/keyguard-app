@@ -29,7 +29,6 @@ import com.artemchep.keyguard.feature.browserextension.protocol.BrowserVaultStat
 import com.artemchep.keyguard.feature.browserextension.protocol.CancelRequest
 import com.artemchep.keyguard.feature.browserextension.protocol.PairCommitRequest
 import com.artemchep.keyguard.feature.browserextension.protocol.PairRevealRequest
-import com.artemchep.keyguard.feature.browserextension.protocol.VaultEvent
 import com.artemchep.keyguard.feature.browserextension.protocol.VaultResponse
 import com.artemchep.keyguard.feature.browserextension.protocol.browserOk
 import com.artemchep.keyguard.feature.generator.PasswordGeneratorConfigReader
@@ -42,7 +41,6 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelChildren
@@ -54,10 +52,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -180,8 +176,7 @@ internal class BrowserSession(
     private val grantKey: ByteArray
         get() = identity?.let { extensionStatic + it.pin.encodeToByteArray() } ?: extensionStatic
 
-    // Guarded by the writer: the vault state the extension last learned.
-    private var reportedVault: BrowserVaultState? = null
+    private val vaultReports = BrowserVaultReports(vaultAccess, ::isAuthorized, ::pairingError)
 
     /** Serves the session over [stream]; ends quietly when the extension breaks the protocol. */
     suspend fun run(stream: ByteStream) {
@@ -243,7 +238,7 @@ internal class BrowserSession(
                 ended.complete(Unit)
             }
         }
-        launch { pushVaultEvents(writer) }
+        launch { vaultReports.push(runGrant, writer) }
         launch { followPairingName() }
         ended.await()
         coroutineContext.cancelChildren()
@@ -450,7 +445,11 @@ internal class BrowserSession(
         }
         return {
             val restricted = agreement.discovery || (identity != null && !paired)
-            val vault = if (restricted) BrowserVaultState.LOCKED else reportVault()
+            val vault = if (restricted) {
+                BrowserVaultState.LOCKED
+            } else {
+                vaultReports.report()
+            }
             browserOk(agreement.response(paired, vault))
         }
     }
@@ -507,44 +506,55 @@ internal class BrowserSession(
         type: BrowserRequestType,
         request: BrowserRequestEnvelope,
         flow: BrowserPairingFlow,
-    ): BrowserAnswer = when (type) {
-        BrowserRequestType.PAIR_COMMIT -> flow.commit(request.decode<PairCommitRequest>()).answer()
-        BrowserRequestType.PAIR_CONFIRM -> flow.confirm(request.decode()).answer()
-        BrowserRequestType.PAIR_REVEAL -> reveal(flow, request.decode()) { storePairing(it, request.id) }
-        BrowserRequestType.AUTHORIZE_COMMIT -> authorization.commit(request.decode<AuthorizeCommitRequest>()).answer()
-        BrowserRequestType.AUTHORIZE_REVEAL -> reveal(authorization, request.decode()) { confirmRun(request.id) }
-        BrowserRequestType.AUTHORIZE -> resumeRun(request.decode())
-        BrowserRequestType.UNLOCK -> unlock()
-        BrowserRequestType.SUGGEST -> vaultListing { operations.suggest(request.decode()) }
-        BrowserRequestType.LIST_LINKS -> vaultListing { operations.listLinks(request.decode()) }
-        BrowserRequestType.SUGGEST_CARDS -> vaultListing { operations.cards.suggest(request.decode()) }
-        BrowserRequestType.FILL_CARD -> operations.cards.fill(request.decode()).answer()
-        BrowserRequestType.SUGGEST_KEYS -> vaultListing { operations.keys.suggest(request.decode()) }
-        BrowserRequestType.FILL_KEY -> operations.keys.fill(request.decode()).answer()
-        BrowserRequestType.SEARCH -> vaultListing { operations.search(request.decode()) }
-        BrowserRequestType.FILL -> operations.fill(request.decode()).answer()
-        BrowserRequestType.TOTP -> operations.totp(request.decode()).answer()
-        BrowserRequestType.TOTP_STEP -> operations.totp(request.decode(), automaticStep = true).answer()
-        BrowserRequestType.GENERATE -> operations.generate(request.decode()).answer()
-        BrowserRequestType.LIST_EMAIL_ALIAS_PROVIDERS -> operations.listEmailAliasProviders(request.decode()).answer()
-        BrowserRequestType.CREATE_EMAIL_ALIAS -> operations.createEmailAlias(request.decode()).answer()
-        BrowserRequestType.SAVE_PREVIEW -> vaultListing { operations.savePreview(request.decode()) }
-        BrowserRequestType.SAVE -> operations.save(request.decode()).answer()
-        BrowserRequestType.NEVER_SAVE -> operations.neverSave(request.decode()).answer()
-        BrowserRequestType.PASSKEY_GET -> ceremony.get(request.decode()).answer()
-        BrowserRequestType.PASSKEY_CREATE -> ceremony.create(request.decode()).answer()
-        // Answered before it is read.
-        BrowserRequestType.HELLO,
-        BrowserRequestType.CANCEL,
-        -> BrowserReply.Error(BrowserError.INVALID_REQUEST).answer()
-    }
+    ): BrowserAnswer {
+        val binding = type.replyBinding
+        var key = if (binding == ReplyBinding.CURRENT_VAULT) vaultAccess.currentKey() else null
+        val answer = when (type) {
+            BrowserRequestType.PAIR_COMMIT -> flow.commit(request.decode<PairCommitRequest>()).answer()
+            BrowserRequestType.PAIR_CONFIRM -> flow.confirm(request.decode()).answer()
+            BrowserRequestType.PAIR_REVEAL -> reveal(flow, request.decode()) { storePairing(it, request.id) }
+            BrowserRequestType.AUTHORIZE_COMMIT ->
+                authorization.commit(request.decode<AuthorizeCommitRequest>()).answer()
+            BrowserRequestType.AUTHORIZE_REVEAL ->
+                reveal(authorization, request.decode()) { confirmRun(request.id) }
+            BrowserRequestType.AUTHORIZE -> resumeRun(request.decode())
+            BrowserRequestType.UNLOCK -> unlock()
+            BrowserRequestType.GENERATE -> operations.generate(request.decode()).answer()
+            BrowserRequestType.CREATE_EMAIL_ALIAS -> operations.createEmailAlias(request.decode()).answer()
+            BrowserRequestType.SAVE -> operations.save(request.decode()).answer()
+            BrowserRequestType.NEVER_SAVE -> operations.neverSave(request.decode()).answer()
+            BrowserRequestType.PASSKEY_CREATE -> ceremony.create(request.decode()).answer()
+            BrowserRequestType.HELLO,
+            BrowserRequestType.CANCEL,
+            -> fail(BrowserError.INVALID_REQUEST)
 
-    /** The writer may be busy long after a read finishes. Never send a listing from a retired vault. */
-    private suspend fun vaultListing(read: suspend () -> BrowserReply): BrowserAnswer {
-        val key = vaultAccess.currentKey() ?: fail(BrowserError.VAULT_LOCKED)
-        val reply = read()
+            // The ceremony may unlock a vault after the request starts.
+            BrowserRequestType.PASSKEY_GET -> ceremony.get(request.decode()) { key = it }.answer()
+            BrowserRequestType.SUGGEST -> operations.suggest(request.decode()).answer()
+            BrowserRequestType.LIST_LINKS -> operations.listLinks(request.decode()).answer()
+            BrowserRequestType.SUGGEST_CARDS -> operations.cards.suggest(request.decode()).answer()
+            BrowserRequestType.FILL_CARD -> operations.cards.fill(request.decode()).answer()
+            BrowserRequestType.SUGGEST_IDENTITIES -> operations.identities.suggest(request.decode()).answer()
+            BrowserRequestType.FILL_IDENTITY -> operations.identities.fill(request.decode()).answer()
+            BrowserRequestType.SUGGEST_KEYS -> operations.keys.suggest(request.decode()).answer()
+            BrowserRequestType.FILL_KEY -> operations.keys.fill(request.decode()).answer()
+            BrowserRequestType.SEARCH -> operations.search(request.decode()).answer()
+            BrowserRequestType.FILL -> operations.fill(request.decode()).answer()
+            BrowserRequestType.TOTP -> operations.totp(request.decode()).answer()
+            BrowserRequestType.TOTP_STEP -> operations.totp(request.decode(), automaticStep = true).answer()
+            BrowserRequestType.LIST_EMAIL_ALIAS_PROVIDERS ->
+                operations.listEmailAliasProviders(request.decode()).answer()
+            BrowserRequestType.SAVE_PREVIEW -> operations.savePreview(request.decode()).answer()
+        }
+        if (binding == ReplyBinding.SESSION) return answer
+        val bound = key
         return {
-            if (vaultAccess.isCurrent(key)) reply else BrowserReply.Error(BrowserError.VAULT_LOCKED)
+            val reply = answer()
+            if (reply is BrowserReply.Ok && (bound == null || !vaultAccess.isCurrent(bound))) {
+                BrowserReply.Error(BrowserError.VAULT_LOCKED)
+            } else {
+                reply
+            }
         }
     }
 
@@ -589,14 +599,17 @@ internal class BrowserSession(
     }
 
     /** The writer may have been busy while another confirmation replaced the grant. */
-    private fun installGrant(grant: BrowserRunGrants.Grant, checked: Boolean, token: String? = null): BrowserAnswer = {
-        if (pairing.value?.id == grant.pairingId && runGrants.isCurrent(grant)) {
-            runGrant.value = grant
-            // A later unlock is reported by pushVaultEvents only after the vault confirms this pairing.
-            val vault = reportVault(checked)
-            if (token == null) browserOk(VaultResponse(vault)) else browserOk(AuthorizedResponse(vault, token))
-        } else {
-            BrowserReply.Error(BrowserError.UNAUTHORIZED)
+    private fun installGrant(grant: BrowserRunGrants.Grant, checked: Boolean, token: String? = null): BrowserAnswer {
+        val confirmed = if (checked) vaultAccess.currentKey()?.session?.id else null
+        return {
+            if (pairing.value?.id == grant.pairingId && runGrants.isCurrent(grant)) {
+                runGrant.value = grant
+                // A later unlock is reported only after that vault confirms the pairing.
+                val vault = vaultReports.report(confirmed)
+                if (token == null) browserOk(VaultResponse(vault)) else browserOk(AuthorizedResponse(vault, token))
+            } else {
+                BrowserReply.Error(BrowserError.UNAUTHORIZED)
+            }
         }
     }
 
@@ -638,6 +651,7 @@ internal class BrowserSession(
         } finally {
             synchronized(lock) { unlocking = false }
         }
+        val confirming = vaultAccess.currentKey()?.session?.id
         val error = when (approval) {
             is BrowserApproval.Refused -> approval.error
             // Unlocked, or approved: the answer reports the vault as it is.
@@ -645,7 +659,7 @@ internal class BrowserSession(
             null, is BrowserApproval.Approved -> pairingError()
         }
         if (prompted) recordUnlock(error = error, cancelled = false)
-        return error?.let { BrowserReply.Error(it).answer() } ?: ::vaultReply
+        return error?.let { BrowserReply.Error(it).answer() } ?: { vaultReports.unlockReply(confirming) }
     }
 
     private fun recordUnlock(error: BrowserError?, cancelled: Boolean) = requestLog.record(
@@ -655,27 +669,6 @@ internal class BrowserSession(
         error = error,
         cancelled = cancelled,
     )
-
-    /** Pushes the changes of the vault's state to an authorized session. */
-    @OptIn(ExperimentalCoroutinesApi::class)
-    private suspend fun pushVaultEvents(writer: BrowserSessionWriter) {
-        runGrant
-            .flatMapLatest { if (it != null) vaultAccess.state else emptyFlow() }
-            .collect { state ->
-                // An unlocked vault must confirm the pairing.
-                if (pairingError() != null || !isAuthorized()) return@collect
-                writer.send {
-                    val reported = reportedVault ?: return@send null
-                    // A newer state must pass its own confirmation check before we send it.
-                    if (reported != state && state == vaultAccess.currentState() && isAuthorized()) {
-                        reportedVault = state
-                        BrowserMessages.event(BrowserEvent.VAULT, browserOk(VaultEvent(state)).fields)
-                    } else {
-                        null
-                    }
-                }
-            }
-    }
 
     /**
      * Follows the stored name of the pairing, which the user may change in
@@ -759,12 +752,6 @@ internal class BrowserSession(
         onPaired(session.value.id, found.id)
     }
 
-    private fun vaultReply(): BrowserReply = browserOk(VaultResponse(vault = reportVault()))
-
-    /** A new lock takes effect immediately, even while an authorized reply waits for the writer. */
-    private fun reportVault(confirmed: Boolean = true): BrowserVaultState =
-        (if (confirmed) vaultAccess.currentState() else BrowserVaultState.LOCKED).also { reportedVault = it }
-
     private companion object {
         const val TAG = "BrowserSession"
 
@@ -801,6 +788,50 @@ private suspend fun Flow<Boolean>.awaitDisabled(generation: Deferred<Unit>) = co
     }
     inactive.cancel()
 }
+
+/** Admission and delivery differ. A command that committed a change must keep its result. */
+private enum class ReplyBinding {
+    SESSION,
+    CURRENT_VAULT,
+    SIGNING_VAULT,
+}
+
+private val BrowserRequestType.replyBinding: ReplyBinding
+    get() = when (this) {
+        BrowserRequestType.PAIR_COMMIT,
+        BrowserRequestType.PAIR_CONFIRM,
+        BrowserRequestType.PAIR_REVEAL,
+        BrowserRequestType.AUTHORIZE_COMMIT,
+        BrowserRequestType.AUTHORIZE_REVEAL,
+        BrowserRequestType.AUTHORIZE,
+        BrowserRequestType.UNLOCK,
+        BrowserRequestType.GENERATE,
+        BrowserRequestType.CREATE_EMAIL_ALIAS,
+        BrowserRequestType.SAVE,
+        BrowserRequestType.NEVER_SAVE,
+        BrowserRequestType.PASSKEY_CREATE,
+        BrowserRequestType.HELLO,
+        BrowserRequestType.CANCEL,
+        -> ReplyBinding.SESSION
+
+        BrowserRequestType.PASSKEY_GET -> ReplyBinding.SIGNING_VAULT
+
+        BrowserRequestType.SUGGEST,
+        BrowserRequestType.LIST_LINKS,
+        BrowserRequestType.SUGGEST_CARDS,
+        BrowserRequestType.FILL_CARD,
+        BrowserRequestType.SUGGEST_IDENTITIES,
+        BrowserRequestType.FILL_IDENTITY,
+        BrowserRequestType.SUGGEST_KEYS,
+        BrowserRequestType.FILL_KEY,
+        BrowserRequestType.SEARCH,
+        BrowserRequestType.FILL,
+        BrowserRequestType.TOTP,
+        BrowserRequestType.TOTP_STEP,
+        BrowserRequestType.LIST_EMAIL_ALIAS_PROVIDERS,
+        BrowserRequestType.SAVE_PREVIEW,
+        -> ReplyBinding.CURRENT_VAULT
+    }
 
 private fun BrowserReply.answer(): BrowserAnswer = { this }
 

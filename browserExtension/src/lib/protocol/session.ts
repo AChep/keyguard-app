@@ -224,7 +224,7 @@ export class ProtocolSession {
     const stop = () => this.cancel(sent.id);
     signal?.addEventListener("abort", stop, { once: true });
     try {
-      return parseResponse(type, await sent.response);
+      return parseResponse(type, await sent.response, fields);
     } finally {
       signal?.removeEventListener("abort", stop);
     }

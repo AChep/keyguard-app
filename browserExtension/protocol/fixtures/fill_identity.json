@@ -1,0 +1,15 @@
+{
+  "request": {
+    "id": 42,
+    "type": "fill_identity",
+    "origin": "https://shop.example",
+    "mode": "shipping",
+    "fields": ["name", "address-line1", "address-line2", "postal-code"],
+    "handle": "identityHandle"
+  },
+  "response": {
+    "id": 42,
+    "ok": true,
+    "values": { "name": "Alex Example", "address-line1": "1 Example Street", "postal-code": "01234" }
+  }
+}

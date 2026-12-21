@@ -9,7 +9,9 @@ import {
 } from "../page/messages";
 import { fillValues, privateWindow, type FramePage, type SuggestItem } from "../protocol/messages";
 import { ProtocolError } from "../protocol/session";
+import { CallFailure } from "./calls";
 import { originOf, webUrl, type FrameRef, type TabInfo } from "./frames";
+import type { FillOperation, FillOperations } from "./fillOperations";
 import type { PageDeps } from "./pages";
 
 /** Prefer the last login in this tab for five minutes. */
@@ -25,19 +27,13 @@ interface RecentFill {
   sessionId: number | null;
 }
 
-interface Operation {
-  tabId: number;
-  sessionId: number | null;
-  abort: AbortController;
-}
-
 /** Identifies a user action from before its first guard, tab lookup or probe. */
-export interface SignInSelection extends Operation {
+export interface SignInSelection extends FillOperation {
   kind: "selection";
   allowOtp: boolean;
 }
 
-interface PendingStep extends Operation {
+interface PendingStep extends FillOperation {
   login: RecentFill;
   deadline: number;
 }
@@ -54,10 +50,11 @@ interface TotpStep extends PendingStep {
 }
 
 type Step = PasswordStep | TotpStep;
+export type SignInOperation = SignInSelection | Step;
 
 interface Delivery {
   pageOf(frame: FrameRef): Promise<FramePage>;
-  fill(frame: FrameRef, command: FillCommand): Promise<Extract<DocumentResult, { ok: true }>>;
+  fill(frame: FrameRef, command: FillCommand, signal: AbortSignal): Promise<Extract<DocumentResult, { ok: true }>>;
   copyTotp(code?: string): void;
   now(): number;
   randomToken(): string;
@@ -85,12 +82,10 @@ function sameAccount(a: string, b: string): boolean {
 
 export class SignInCoordinator {
   private readonly recent = new Map<number, RecentFill>();
-  private readonly active = new Map<number, SignInSelection | Step>();
-  // A shortcut might just open a picker. It must not disarm a step until it chooses a fill.
-  private readonly shortcuts = new Map<number, SignInSelection>();
 
   constructor(
     private readonly deps: Pick<PageDeps, "app" | "tabs" | "options" | "tab">,
+    private readonly fills: FillOperations,
     private readonly delivery: Delivery,
   ) {}
 
@@ -100,6 +95,7 @@ export class SignInCoordinator {
     source: "menu" | "popup" | "shortcut",
     action: (selection: SignInSelection) => Promise<void>,
   ): Promise<void> {
+    if (source !== "shortcut" && this.deps.app.snapshot.kind !== "unlocked") throw new CallFailure("vault_locked");
     const selection: SignInSelection = {
       kind: "selection",
       tabId,
@@ -107,46 +103,24 @@ export class SignInCoordinator {
       abort: new AbortController(),
       allowOtp: true,
     };
-    this.shortcuts.get(tabId)?.abort.abort();
-    if (source === "shortcut") this.shortcuts.set(tabId, selection);
-    else this.activate(selection);
+    if (source === "shortcut") this.fills.park(selection);
+    else this.fills.activate(selection);
     try {
       await action(selection);
     } finally {
-      if (this.shortcuts.get(tabId) === selection) this.shortcuts.delete(tabId);
-      this.end(selection);
+      this.fills.end(selection);
     }
-  }
-
-  private activate(next: SignInSelection | Step): void {
-    const previous = this.active.get(next.tabId);
-    this.active.set(next.tabId, next);
-    previous?.abort.abort();
-  }
-
-  private end(op: Operation): void {
-    if (this.active.get(op.tabId) !== op) return;
-    this.active.delete(op.tabId);
-    op.abort.abort();
   }
 
   private beginFill(selection: SignInSelection, signal?: AbortSignal): AbortSignal {
     if (selection.abort.signal.aborted || signal?.aborted || selection.sessionId !== this.deps.app.sessionId)
       throw new ProtocolError("cancelled");
-    if (this.shortcuts.get(selection.tabId) === selection) {
-      this.shortcuts.delete(selection.tabId);
-      this.activate(selection);
-    }
+    if (this.fills.get(selection.tabId) !== selection) this.fills.activate(selection);
     return signal ? AbortSignal.any([selection.abort.signal, signal]) : selection.abort.signal;
   }
 
   statusChanged(): void {
     const { sessionId, snapshot } = this.deps.app;
-    for (const op of this.active.values()) if (snapshot.kind !== "unlocked" || sessionId !== op.sessionId) this.end(op);
-    // The shortcut itself may have started an unlock.
-    const unlocking = snapshot.kind === "locked" && snapshot.unlocking;
-    for (const shortcut of this.shortcuts.values())
-      if (sessionId !== shortcut.sessionId || (snapshot.kind !== "unlocked" && !unlocking)) shortcut.abort.abort();
     for (const [tabId, login] of this.recent) {
       if (sessionId !== login.sessionId) this.recent.delete(tabId);
       // The handle survives a lock in the same session, but its private image does not.
@@ -155,19 +129,15 @@ export class SignInCoordinator {
   }
 
   tabRemoved(tabId: number): void {
-    this.shortcuts.get(tabId)?.abort.abort();
-    this.shortcuts.delete(tabId);
-    const op = this.active.get(tabId);
-    if (op) this.end(op);
     this.recent.delete(tabId);
   }
 
   /** Disabling OTP leaves the password step and the manual menu available. */
   cancelTotpSteps(): void {
-    for (const shortcut of this.shortcuts.values()) shortcut.allowOtp = false;
-    for (const op of this.active.values()) {
+    for (const op of this.fills.values()) {
+      if (op.kind === "direct") continue;
       if ("allowOtp" in op) op.allowOtp = false;
-      else this.end(op);
+      else this.fills.end(op);
     }
   }
 
@@ -218,7 +188,7 @@ export class SignInCoordinator {
     if (signal.aborted || !this.current(selection)) return;
     const { code } = await this.deps.app.request("totp", { handle, ...page }, signal);
     if (!signal.aborted && this.current(selection))
-      await this.delivery.fill(frame, { kind: "fill_totp", target, code });
+      await this.delivery.fill(frame, { kind: "fill_totp", target, code }, signal);
   }
 
   async login(
@@ -234,9 +204,9 @@ export class SignInCoordinator {
   }
 
   private current(op: SignInSelection | Step): boolean {
-    if (this.active.get(op.tabId) !== op || op.sessionId !== this.deps.app.sessionId) return false;
+    if (!this.fills.current(op)) return false;
     if (op.kind !== "selection" && this.delivery.now() > op.deadline) {
-      this.end(op);
+      this.fills.end(op);
       return false;
     }
     return true;
@@ -259,23 +229,24 @@ export class SignInCoordinator {
     const actions = await this.afterLogin(frame, item);
     if (op.kind === "filling-password" && !(await this.activeTabWith(frame, "fillPasswordStep"))) return;
     if (signal.aborted || !this.current(op)) return;
-    // The desktop authorizes an explicit fill. Automatic work also needs an unlocked snapshot.
-    const unlocked = this.deps.app.snapshot.kind === "unlocked";
-    if (step && !unlocked) return;
     const values = fillValues(step ? { password: response.password } : response);
-    if (!unlocked || !op.allowOtp) delete actions.otpAttempt;
+    if (!op.allowOtp) delete actions.otpAttempt;
     // A successful fill closes the inline menu. Only the operation and the
     // origin watch, not the menu port, govern the acknowledgement.
     const watch = actions.otpAttempt ? this.deps.tabs.watch(frame.tabId, frame.url) : undefined;
     if (watch) op.abort.signal.addEventListener("abort", watch.stop, { once: true });
     try {
-      const result = await this.delivery.fill(frame, {
-        kind: "fill",
-        target,
-        ...(step ? { step } : {}),
-        ...values,
-        ...actions,
-      });
+      const result = await this.delivery.fill(
+        frame,
+        {
+          kind: "fill",
+          target,
+          ...(step ? { step } : {}),
+          ...values,
+          ...actions,
+        },
+        signal,
+      );
       if (!this.current(op)) return;
       const login: RecentFill = {
         handle,
@@ -287,7 +258,6 @@ export class SignInCoordinator {
       this.recent.set(frame.tabId, login);
       if (
         !step &&
-        unlocked &&
         frame.frameId === 0 &&
         result.passwordStep &&
         values.password !== undefined &&
@@ -359,22 +329,23 @@ export class SignInCoordinator {
     const step: TotpStep = { ...this.pending(frame.tabId, login, TOTP_WINDOW_MS), kind: "waiting-totp", id };
     // Leaving the origin ends automatic OTP, even if the tab comes back.
     const watch = this.deps.tabs.watch(frame.tabId, frame.url);
-    watch.signal.addEventListener("abort", () => this.end(step), { once: true });
+    watch.signal.addEventListener("abort", () => this.fills.end(step), { once: true });
     step.abort.signal.addEventListener("abort", watch.stop, { once: true });
     this.wait(step);
   }
 
   private wait(step: Step): void {
-    const timer = setTimeout(() => this.end(step), step.deadline - this.delivery.now() + 1);
+    const timer = setTimeout(() => this.fills.end(step), step.deadline - this.delivery.now() + 1);
     step.abort.signal.addEventListener("abort", () => clearTimeout(timer), { once: true });
-    this.activate(step);
+    this.fills.activate(step);
   }
 
   private stepFor(frame: FrameRef): Step | undefined {
     if (frame.frameId !== 0) return;
-    const op = this.active.get(frame.tabId);
+    const op = this.fills.get(frame.tabId);
     if (
       !op ||
+      op.kind === "direct" ||
       op.kind === "selection" ||
       op.login.origin !== frame.origin ||
       originOf(frame.url) !== frame.origin ||
@@ -412,7 +383,7 @@ export class SignInCoordinator {
     } catch {
       // The tab closed, the user declined, or the page changed.
     } finally {
-      this.end(step);
+      this.fills.end(step);
     }
   }
 
@@ -423,7 +394,7 @@ export class SignInCoordinator {
 
   cancelTotp(frame: FrameRef, id: string): void {
     const step = this.stepFor(frame);
-    if (step && "id" in step && step.id === id) this.end(step);
+    if (step && "id" in step && step.id === id) this.fills.end(step);
   }
 
   /** Claim before any wait. An ambiguous page never reports. A reported conflict consumes the attempt. */
@@ -440,11 +411,11 @@ export class SignInCoordinator {
         step.abort.signal,
       );
       if (!this.totpHolds(frame, step, await this.activeTabWith(frame, "fillTotpStep"))) return;
-      await this.delivery.fill(frame, { kind: "fill_totp", target: "step", step: id, code });
+      await this.delivery.fill(frame, { kind: "fill_totp", target: "step", step: id, code }, step.abort.signal);
     } catch {
       // No retry or interactive fallback. The user can still choose a code.
     } finally {
-      this.end(step);
+      this.fills.end(step);
     }
   }
 

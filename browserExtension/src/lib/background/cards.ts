@@ -3,7 +3,8 @@ import { parseDocumentResult, sameCardGroup } from "../page/messages";
 import { CARD_FIELDS, privateWindow, type CardField, type CardPage, type CardValues } from "../protocol/messages";
 import type { CardChoices } from "./api";
 import { CallFailure } from "./calls";
-import { sameDocument, sameSite, webUrl, type FrameRef } from "./frames";
+import { sameDocument, sameSite, type FrameRef } from "./frames";
+import { activeTab } from "./checkout";
 import type { PageDeps } from "./pages";
 
 export interface CardFrame {
@@ -161,7 +162,7 @@ function samePlan(a: Plan, b: Plan): boolean {
 
 export interface CardList {
   plan: Plan;
-  sessionId: number | null;
+  current: () => boolean;
   response: CardChoices;
 }
 
@@ -170,7 +171,7 @@ export class CardFills {
   constructor(
     private readonly deps: PageDeps,
     private readonly collect: (tabId: number, signal?: AbortSignal) => Promise<CardFrame[]>,
-    private readonly send: (frame: FrameRef, command: DocumentCommand) => Promise<unknown>,
+    private readonly send: (frame: FrameRef, command: DocumentCommand, signal?: AbortSignal) => Promise<unknown>,
   ) {}
 
   private async plan(tabId: number, anchor?: FrameRef, signal?: AbortSignal): Promise<Plan | null> {
@@ -184,17 +185,14 @@ export class CardFills {
     if (signal?.aborted) return null;
     const plan = cardPlan(frames, anchor);
     if (!plan) return null;
-    const tab = await this.deps.tab(tabId);
-    if (!tab.active || webUrl(tab.url)?.origin !== plan.top.origin) return null;
-    if (tab.incognito && !plan.top.privateWindow) return null;
-    return plan;
+    return (await activeTab(this.deps, plan.top)) ? plan : null;
   }
 
   async list(tabId: number, anchor?: FrameRef, previous?: CardList, signal?: AbortSignal): Promise<CardList | null> {
-    const sessionId = this.deps.app.sessionId;
+    const current = this.deps.app.vaultGuard();
     const plan = await this.plan(tabId, anchor, signal);
     if (!plan || signal?.aborted) return null;
-    if (previous && (!samePlan(previous.plan, plan) || previous.sessionId !== sessionId))
+    if (!current() || (previous && (!previous.current() || !samePlan(previous.plan, plan))))
       throw new CallFailure("origin");
     // Only the toolbar popup has no anchor frame. The embedded menu gets
     // the icon, brand and last four digits even if a peer sends extra fields.
@@ -210,8 +208,7 @@ export class CardFills {
       },
       signal,
     );
-    if (this.deps.app.snapshot.kind !== "unlocked" || sessionId !== this.deps.app.sessionId)
-      throw new CallFailure("disconnected");
+    if (signal?.aborted || !current()) throw new CallFailure("disconnected");
     const choices = new Map(items.map((item) => [item.handle, item]));
     for (const { handle, brand, last4, details, icon } of result.items) {
       choices.set(handle, {
@@ -233,24 +230,18 @@ export class CardFills {
     }
     return {
       plan,
-      sessionId,
+      current,
       response: { items: [...choices.values()], truncated: result.truncated },
     };
   }
 
   async fill(list: CardList, handle: string, signal: AbortSignal, anchor?: FrameRef): Promise<void> {
-    const { plan, sessionId } = list;
+    const { plan } = list;
     if (!list.response.items.some((item) => item.handle === handle)) throw new CallFailure("invalid_request");
     const verify = async () => {
       const current = await this.plan(plan.top.tabId, anchor, signal);
-      if (
-        signal.aborted ||
-        this.deps.app.snapshot.kind !== "unlocked" ||
-        this.deps.app.sessionId !== sessionId ||
-        !current ||
-        !samePlan(current, plan)
-      )
-        throw new CallFailure("origin");
+      if (signal.aborted) throw new CallFailure("cancelled");
+      if (!list.current() || !current || !samePlan(current, plan)) throw new CallFailure("origin");
     };
     await verify();
     const card = await this.deps.app.request("fill_card", { ...plan.page, handle }, signal);
@@ -261,11 +252,13 @@ export class CardFills {
         for (const key of CARD_FIELDS) {
           if (group.fields[key] && card[key] !== undefined) values[key] = card[key];
         }
-        const reply = await this.send(frame, { kind: "fill_card", group, values }).catch(() => null);
+        const reply = await this.send(frame, { kind: "fill_card", group, values }, signal).catch(() => null);
         return parseDocumentResult(reply, "card_incomplete");
       }),
     );
     if (results.some((r) => !r.ok)) {
+      if (signal.aborted) throw new CallFailure("cancelled");
+      if (results.every((result) => !result.ok && result.reason === "field_gone")) throw new CallFailure("field_gone");
       // Switching to the desktop prompt can close the toolbar popup.
       await this.send(plan.top, { kind: "card_incomplete" }).catch(() => undefined);
       throw new CallFailure("card_incomplete");

@@ -450,8 +450,13 @@ export function roleIn(form: DetectedForm, input: HTMLInputElement): FieldRole |
 
 /** All forms under a root, through reachable shadow roots, in tree order. */
 export function detectForms(root: Document | ShadowRoot, options: DetectOptions = {}): DetectedForm[] {
+  return classifyForms(collectInputs(root, options), options);
+}
+
+/** Reuse a document scan when callers also need non-input controls. */
+export function classifyForms(inputs: HTMLInputElement[], options: DetectOptions): DetectedForm[] {
   const groups = new Map<FormRoot, HTMLInputElement[]>();
-  for (const input of collectInputs(root, options)) {
+  for (const input of inputs) {
     const formRoot = formRootOf(input);
     const group = groups.get(formRoot) ?? [];
     group.push(input);

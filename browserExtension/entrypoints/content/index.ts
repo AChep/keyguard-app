@@ -872,8 +872,11 @@ function startContentScript(ctx: ContentScriptContext) {
     return abort;
   }
 
-  function liveCheck(check: FieldCheck): FieldCheck {
-    return (input) => (signal.aborted || filling?.abort.signal.aborted ? "field_gone" : check(input));
+  function liveCheck(check: FieldCheck, expectedUrl?: string): FieldCheck {
+    return (input) =>
+      signal.aborted || filling?.abort.signal.aborted || (expectedUrl !== undefined && location.href !== expectedUrl)
+        ? "field_gone"
+        : check(input);
   }
   const submitOptions: SubmitOptions = { ...detect, layout, canFill, filledValue };
 
@@ -892,7 +895,7 @@ function startContentScript(ctx: ContentScriptContext) {
       return { result: ok ? { ok: true } : { ok: false, reason: "field_gone" } };
     }
     totpSteps.cancel();
-    const check = liveCheck(fieldCheckOf(command.target));
+    const check = liveCheck(fieldCheckOf(command.target), command.kind === "fill" ? command.expectedUrl : undefined);
     const found = targetForm(command);
     if (found === null) return { result: { ok: false, reason: "no_form" } };
     const { form, field, report } = found;
@@ -1453,14 +1456,17 @@ function startContentScript(ctx: ContentScriptContext) {
         return false;
       }
       case "form_probe": {
-        // The popup's fill picks among the frames with a form; see PageController.fillTab.
-        const form = bestPageForm();
-        if (form !== null) {
+        // Inline phone approval is for the form that opened the menu, even on a page with several logins.
+        const field = menuField();
+        const form = command.menu ? field && roleOf(field)?.form : bestPageForm();
+        if (form) {
           void send({
             kind: "form_report",
             probe: command.probe,
             focused_at: focusedAt,
             writable: hasWritableLogin(form),
+            username: form.username !== null && !form.username.readOnly,
+            password: form.currentPassword !== null && !form.currentPassword.readOnly,
           });
         }
         sendResponse(null);

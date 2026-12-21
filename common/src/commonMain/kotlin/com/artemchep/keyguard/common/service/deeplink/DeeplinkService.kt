@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.Flow
 interface DeeplinkService {
     companion object {
         const val CUSTOM_FILTER = "customFilter"
+        const val VAULT_SHARE = "vaultShare"
         const val CUSTOM_HOME = "customHome"
     }
 

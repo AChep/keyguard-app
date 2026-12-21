@@ -7,7 +7,7 @@ import { defineConfig } from "wxt";
 import { bundlePolicy } from "../browserShared/scripts/bundle-policy";
 import { NOTICES_FILE, thirdPartyNotices } from "./scripts/third-party-notices";
 import { WEB_PAGES } from "./src/lib/options/siteAccess";
-import { webSocketCspSource } from "./src/lib/transport/endpoint";
+import { PHONE_RELAY_ORIGIN, webSocketCspSource } from "./src/lib/transport/endpoint";
 import { toolbarIconPaths } from "./src/lib/ui/toolbarIcons";
 
 // The add-on ID on Firefox, which is also the origin the app sees.
@@ -84,7 +84,7 @@ const bundledPackages = new Set<string>();
  *
  * `connect-src` also allows the app's WebSocket of this build's channel, which
  * the background opens when the user turns it on (protocol/README.md §1.2):
- * `ws://127.0.0.1` on one port, no other host or port.
+ * `ws://127.0.0.1` on one port, and the hosted relay for Use phone.
  *
  * Site icons (src/lib/background/siteIcon.ts): Chromium serves them from the
  * extension's origin; on Firefox they're the tabs' `https:` or `data:` favicons.
@@ -98,7 +98,7 @@ function extensionPagesCsp(browser: string, mode: string, devServer: boolean): s
   return [
     "default-src 'none'",
     "script-src 'self' 'wasm-unsafe-eval'",
-    `connect-src 'self' ${webSocketCspSource(mode)}${dev("http://localhost:*", "ws://localhost:*")}`,
+    `connect-src 'self' ${webSocketCspSource(mode)} ${PHONE_RELAY_ORIGIN}${dev("http://localhost:*", "ws://localhost:*")}`,
     `style-src 'self'${dev("'unsafe-inline'")}`,
     `img-src 'self'${browser === "firefox" ? " https: data:" : ""}`,
     "object-src 'none'",
@@ -206,9 +206,8 @@ export default defineConfig({
               gecko: {
                 id: GECKO_ID,
                 strict_min_version: "140.0",
-                // Mozilla counts data that leaves the browser, and the app is
-                // outside it: pages' URLs go to the app to find their logins,
-                // and submitted logins go to it to be saved.
+                // Desktop matching and saving use page URLs and credentials.
+                // Use phone sends the origin and receives approved login fields.
                 data_collection_permissions: { required: ["browsingActivity", "authenticationInfo"] },
               },
             },

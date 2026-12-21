@@ -221,7 +221,7 @@ private fun parseTotpAuth(
     )
 }
 
-private data class OtpAuthLabel(
+internal data class OtpAuthLabel(
     val issuer: String?,
     val username: String?,
 )
@@ -231,7 +231,7 @@ private data class OtpAuthLabel(
  * for `otpauth://totp/ACME%20Co:alice?...` — and splits it on the first `:` into
  * the optional issuer prefix and the account name.
  */
-private fun parseOtpAuthLabel(
+internal fun parseOtpAuthLabel(
     url: Url,
 ): OtpAuthLabel {
     val label = url.segments.joinToString(separator = "/")

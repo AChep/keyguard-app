@@ -7,6 +7,7 @@ import KeyguardShared
 /// device. Leaving the screen stops the pairing.
 struct KeyguardPairView: View {
     @State private var model: KeyguardPairingModel
+    private let initial: VaultQrResult?
     private let title: String
     /// Shown while linking needs Premium.
     private let premiumNote: String
@@ -20,9 +21,11 @@ struct KeyguardPairView: View {
         title: String,
         premiumNote: String,
         addAnotherTitle: String,
+        initial: VaultQrResult? = nil,
         onComplete: @escaping () -> Void
     ) {
         _model = State(wrappedValue: KeyguardPairingModel(makeSource: makeSource))
+        self.initial = initial
         self.title = title
         self.premiumNote = premiumNote
         self.addAnotherTitle = addAnotherTitle
@@ -76,6 +79,9 @@ struct KeyguardPairView: View {
         }
         .navigationTitle(title)
         .observing(start: model.start, stop: model.stop)
+        .onChange(of: snapshot.step is KeyguardPairingStepSnapshot.Scan, initial: true) { _, ready in
+            if ready, let code = initial?.take() { model.submitScannedCode(text: code) }
+        }
         // The vault locked.
         .onChange(of: model.didComplete) { _, completed in
             if completed { onComplete() }

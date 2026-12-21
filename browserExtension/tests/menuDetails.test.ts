@@ -11,6 +11,7 @@ import {
   parseMenuDetailsRequest,
   parseMenuRequest,
   type ContentCommand,
+  type MenuPhoneStatus,
 } from "../src/lib/page/messages";
 import { TOKEN_TTL_MS } from "../src/lib/background/pages";
 import { ProtocolError } from "../src/lib/protocol/session";
@@ -26,6 +27,7 @@ import {
   pageSender,
   settle,
   setup,
+  topForm,
   type Sent,
 } from "./support/pages";
 
@@ -1119,5 +1121,181 @@ describe("the card beside the inline menu", () => {
     card.emit({ kind: "resize", height: 150 });
     await settle();
     expect(cardCommands(sent)).toEqual([]);
+  });
+});
+
+describe("phone controls in the suggestions card", () => {
+  const selectPhone = { kind: "select", handle: null, top: 116, height: 36 };
+  const phoneAction = (action: string, seq = 1) => ({ kind: "phone", action, seq });
+
+  function controller(stage: MenuPhoneStatus["stage"]) {
+    return {
+      menuStatus: { stage, seconds: stage === "setup" ? 0 : 90 },
+      start: vi.fn(async () => {}),
+      fill: vi.fn(async () => false),
+      end: vi.fn(),
+    };
+  }
+
+  async function open(stage: MenuPhoneStatus["stage"], unpaired = false) {
+    const phone = controller(stage);
+    const context = setup({
+      phone,
+      status: unpaired ? { kind: "not_paired", pairing: { phase: "idle" }, webSocket: false } : undefined,
+    });
+    const { port: menu, details } = await context.openMenu("username", topForm().sender);
+    expect(menu.posted.findLast((event) => event.kind === "view")).toMatchObject({ phone: stage });
+    menu.emit(selectPhone);
+    await settle();
+    const card = await context.bindDetails(details);
+    expect(card.posted.at(-1)).toEqual({
+      kind: "phone",
+      handle: null,
+      status: phone.menuStatus,
+      origin: LOGIN_ORIGIN,
+      seq: 1,
+    });
+    card.emit({ kind: "resize", seq: 1, height: 168 });
+    await settle();
+    expect(context.sent.at(-1)?.message).toMatchObject({ kind: "menu_details", top: 116, row: 36, height: 168 });
+    return { ...context, menu, card, phone };
+  }
+
+  it("offers setup with no desktop, but opens the setup tab only on a guarded card click", async () => {
+    const { phone, card, sent, requests } = await open("setup", true);
+    expect(phone.start).not.toHaveBeenCalled();
+    card.emit(phoneAction("fill"));
+    card.emit(phoneAction("start"));
+    await settle();
+    expect(sent.some(({ message }) => message.kind === "guard" && message.popup === "menu_details")).toBe(true);
+    expect(phone.start).toHaveBeenCalledOnce();
+    expect(phone.fill).not.toHaveBeenCalled();
+    expect(requests).toEqual([]);
+  });
+
+  it("preserves the card on ticks, ignores stale actions and cancels a fill when switching to a login", async () => {
+    const { phone, menu, card, pages } = await open("ready");
+    phone.menuStatus = { stage: "ready", seconds: 89 };
+    pages.phoneChanged();
+    expect(card.posted.at(-1)).toMatchObject({ kind: "phone", seq: 1, status: { seconds: 89 } });
+    let signal: AbortSignal | undefined;
+    phone.fill.mockImplementationOnce(async (target?: { signal: AbortSignal }) => {
+      signal = target?.signal;
+      return new Promise<boolean>((resolve) => signal?.addEventListener("abort", () => resolve(false)));
+    });
+    card.emit(phoneAction("fill"));
+    await settle();
+    expect(signal?.aborted).toBe(false);
+    phone.menuStatus = { stage: "pending", seconds: 45 };
+    pages.phoneChanged();
+    expect(card.posted.at(-1)).toMatchObject({ kind: "phone", seq: 2, status: { stage: "pending" } });
+    expect(menu.posted.at(-1)).toEqual({ kind: "phone_stage", stage: "pending" });
+    card.emit({ kind: "resize", seq: 2, height: 170 });
+    card.emit(phoneAction("end", 1));
+    menu.emit({ ...selectPhone, handle: "h1" });
+    await settle();
+    card.emit(phoneAction("end", 2));
+    await settle();
+    expect(signal?.aborted).toBe(true);
+    expect(phone.end).not.toHaveBeenCalled();
+    expect(card.posted.at(-1)).toMatchObject({ kind: "view", handle: "h1" });
+  });
+
+  const noRoom = { kind: "popup_shown", popup: "menu_details", shown: false, room: false };
+
+  it("moves phone controls into the guarded menu only when the side card cannot fit", async () => {
+    const { phone, menu, card, pages, sent, state } = await open("setup", true);
+    menu.emit(phoneAction("start"));
+    await settle();
+    expect(phone.start).not.toHaveBeenCalled();
+    await fromContent(pages, noRoom, topForm().sender);
+    expect(card.posted.at(-1)).toEqual({ kind: "clear" });
+    expect(menu.posted.at(-1)).toEqual({
+      kind: "phone",
+      handle: null,
+      seq: 2,
+      origin: LOGIN_ORIGIN,
+      status: phone.menuStatus,
+    });
+    card.emit({ kind: "resize", seq: 2, height: 150 });
+    card.emit(phoneAction("start", 2));
+    menu.emit(phoneAction("start", 1));
+    await settle();
+    expect(phone.start).not.toHaveBeenCalled();
+    state.contentScript = () => ({ ok: false, reason: "popup_covered" });
+    menu.emit(phoneAction("start", 2));
+    await settle();
+    expect(phone.start).not.toHaveBeenCalled();
+    expect(sent.at(-1)?.message).toMatchObject({ kind: "guard", popup: "menu" });
+    state.contentScript = () => ({ ok: true });
+    menu.emit(phoneAction("start", 2));
+    await settle();
+    expect(phone.start).toHaveBeenCalledOnce();
+  });
+
+  it("keeps a compact panel through ticks and cancels a pending fill on Back", async () => {
+    const { phone, menu, card, pages } = await open("ready");
+    await fromContent(pages, noRoom, topForm().sender);
+    phone.menuStatus = { stage: "ready", seconds: 89 };
+    pages.phoneChanged();
+    expect(menu.posted.at(-1)).toMatchObject({ kind: "phone", seq: 2, status: { seconds: 89 } });
+    let signal: AbortSignal | undefined;
+    phone.fill.mockImplementationOnce(async (target?: { signal: AbortSignal }) => {
+      signal = target?.signal;
+      return new Promise<boolean>((resolve) => signal?.addEventListener("abort", () => resolve(false)));
+    });
+    menu.emit(phoneAction("fill", 2));
+    await settle();
+    expect(signal?.aborted).toBe(false);
+    phone.menuStatus = { stage: "pending", seconds: 60 };
+    pages.phoneChanged();
+    expect(menu.posted.at(-1)).toMatchObject({ kind: "phone", seq: 3, status: { stage: "pending" } });
+    expect(card.posted.at(-1)).toEqual({ kind: "clear" });
+    menu.emit({ kind: "deselect" });
+    await settle();
+    expect(signal?.aborted).toBe(true);
+    menu.emit(phoneAction("end", 3));
+    await settle();
+    expect(phone.end).not.toHaveBeenCalled();
+    expect(menu.posted.some((e) => e.kind === "phone_unavailable")).toBe(false);
+  });
+
+  it("refuses a covered card and ends a live grant only from the current panel", async () => {
+    const { phone, card, state } = await open("ready");
+    state.contentScript = () => ({ ok: false, reason: "popup_covered" });
+    card.emit(phoneAction("fill"));
+    await settle();
+    expect(phone.fill).not.toHaveBeenCalled();
+    state.contentScript = () => ({ ok: true });
+    card.emit(phoneAction("end"));
+    await settle();
+    expect(phone.end).toHaveBeenCalledOnce();
+  });
+
+  it("rejects forged selections on ineligible forms, subframes and private tabs", async () => {
+    const top = topForm().sender;
+    for (const [role, sender] of [
+      ["otp", top],
+      ["new-password", top],
+      ["email", top],
+      ["username", contentSender()],
+      ["username", { ...top, tab: { ...top.tab, incognito: true } }],
+      ["username", { ...top, origin: "http://login.example.com", url: "http://login.example.com" }],
+    ] as const) {
+      const phone = controller("ready");
+      const context = setup({ phone });
+      const { port, details } = await context.openMenu(role, sender);
+      const card = await context.bindDetails(details);
+      expect(port.posted.findLast((event) => event.kind === "view")?.phone).toBeUndefined();
+      port.emit(selectPhone);
+      card.emit(phoneAction("fill"));
+      await settle();
+      expect(card.posted).toEqual([{ kind: "bound" }]);
+      expect(phone.fill).not.toHaveBeenCalled();
+    }
+    expect(parseMenuRequest(phoneAction("unknown"))).toBeNull();
+    expect(parseMenuRequest(phoneAction("fill", 1.5))).toBeNull();
+    expect(parseMenuDetailsRequest(phoneAction("unknown"))).toBeNull();
+    expect(parseMenuDetailsRequest(phoneAction("fill", 1.5))).toBeNull();
   });
 });

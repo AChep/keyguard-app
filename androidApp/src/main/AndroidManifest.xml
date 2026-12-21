@@ -25,6 +25,15 @@
         tools:ignore="CredentialDependency,Instantiatable"
         tools:targetApi="tiramisu">
 
+        <service
+            android:name="com.artemchep.keyguard.android.sharing.VaultShareService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync"
+            android:stopWithTask="true" />
+        <receiver
+            android:name="com.artemchep.keyguard.android.sharing.VaultShareStopReceiver"
+            android:exported="false" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileProvider"

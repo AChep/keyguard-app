@@ -80,6 +80,7 @@ import {
   type MenuEvent,
   type MenuItem,
   type MenuPasskey,
+  type MenuPhoneStatus,
   type MenuRequest,
   type MenuView,
   type SaveBarEvent,
@@ -89,6 +90,8 @@ import {
 import { filterSuggestions, otpChoices, type MenuFilter } from "./menuSuggestions";
 import { EmailAliases } from "./aliases";
 import type { CallHandlers, ExtensionStatus, PageCallMethod, PageSearch, PageSuggestions } from "./api";
+import type { InlinePhoneTarget, PhoneController } from "./phoneController";
+import type { PhoneSession } from "@keyguard/browser-shared/fill";
 import { CallFailure, callErrorOf } from "./calls";
 import {
   frameOf,
@@ -150,6 +153,7 @@ export interface PagePort {
 }
 
 export interface PageDeps {
+  readonly phone?: Pick<PhoneController, "menuStatus" | "start" | "fill" | "end"> | null;
   extensionId: string;
   locale?: string;
   app: AppAccess;
@@ -203,6 +207,8 @@ interface FormReport {
   focusedAt: number | null;
   /** Whether its form has a username or password that isn't read-only. */
   writable: boolean;
+  username: boolean;
+  password: boolean;
 }
 
 /** A content script's answer to a probe. */
@@ -636,6 +642,9 @@ export class PageController {
       randomToken: this.randomToken,
     });
     this.details = new MenuDetailsController({
+      get phone() {
+        return deps.phone;
+      },
       post: (port, event) => this.post(port, event),
       notify: (frame, command) => this.notify(frame, command),
       hasFocus: (frame) => this.hasFocus(frame),
@@ -1332,9 +1341,27 @@ export class PageController {
     return view.kind === "items" ? { ...view, fixedHeight: menu.filter } : view;
   }
 
+  private phoneStage: MenuPhoneStatus["stage"] = "setup";
+
+  phoneChanged() {
+    const stage = this.deps.phone?.menuStatus.stage ?? "setup";
+    for (const menu of this.menus) {
+      if (stage !== this.phoneStage && this.details.offersPhone(menu)) {
+        this.post(menu.port, { kind: "phone_stage", stage });
+      }
+      this.details.phoneChanged(menu);
+    }
+    this.phoneStage = stage;
+  }
+
   private presentMenu(menu: MenuSession, refiltered = false) {
     const view = this.shownView(menu);
-    this.post(menu.port, { kind: "view", view, ...(refiltered ? { refiltered } : {}) });
+    this.post(menu.port, {
+      kind: "view",
+      view,
+      ...(refiltered ? { refiltered } : {}),
+      ...(this.details.offersPhone(menu) ? { phone: this.deps.phone?.menuStatus.stage } : {}),
+    });
     this.details.viewShown(menu, view);
   }
 
@@ -1851,6 +1878,9 @@ export class PageController {
         // The content script keeps the menu's frame within its bounds.
         await this.notify(menu.renderer, { kind: "menu_resize", height: request.height });
         return;
+      case "phone":
+        await this.details.phoneAction(menu, request);
+        return;
       case "select":
         this.details.selectDetails(menu, request);
         return;
@@ -2094,6 +2124,73 @@ export class PageController {
     await this.signIns.select(tabId, "popup", (selection) => this.fillPage(selection, url, handle, signal));
   }
 
+  /** A manual phone fill never acquires a desktop handle or schedules a follow-up. */
+  async fillFromPhone(
+    tabId: number,
+    phone: Pick<PhoneSession, "signal" | "request" | "ensureLive" | "delivered">,
+    cancel: AbortSignal,
+    inline?: InlinePhoneTarget,
+  ): Promise<boolean> {
+    let filled = false;
+    await this.signIns.select(tabId, "phone", async (selection) => {
+      const signal = AbortSignal.any([
+        selection.abort.signal,
+        phone.signal,
+        cancel,
+        ...(inline ? [inline.signal] : []),
+      ]);
+      const top = async () => {
+        const tab = await this.deps.tab(tabId);
+        if (!tab.active || tab.incognito || !tab.url?.startsWith("https://")) throw new CallFailure("origin");
+        const page = new URL(tab.url);
+        let reports = await this.probeForms(tabId, signal, !!inline);
+        if (reports === null && !inline) {
+          await this.deps.injectContentScript(tabId);
+          reports = await this.probeForms(tabId, signal);
+        }
+        signal.throwIfAborted();
+        const report = reports?.find(({ frame }) => frame.frameId === 0);
+        if (
+          !report?.frame.doc ||
+          (inline && (!sameDocument(inline.frame, report.frame) || report.frame.origin !== inline.frame.origin)) ||
+          report.frame.url !== page.href ||
+          report.frame.origin !== page.origin ||
+          !report.writable ||
+          !(report.username || report.password)
+        )
+          throw new CallFailure("no_form");
+        return report;
+      };
+      const before = await top();
+      const { frame, username, password } = before;
+      const values = await phone.request(frame.url, { username, password }, signal);
+      try {
+        if (!values.username && !values.password) return;
+        const after = await top();
+        if (
+          !sameDocument(frame, after.frame) ||
+          frame.origin !== after.frame.origin ||
+          frame.url !== after.frame.url ||
+          after.username !== username ||
+          after.password !== password
+        )
+          throw new CallFailure("origin");
+        if (inline && !(await inline.guard())) throw new CallFailure("origin");
+        phone.ensureLive();
+        signal.throwIfAborted();
+        await this.fill(
+          frame,
+          { kind: "fill", target: inline ? "menu" : "page", expectedUrl: frame.url, ...values },
+          signal,
+        );
+        filled = true;
+      } finally {
+        phone.delivered();
+      }
+    });
+    return filled;
+  }
+
   private async fillPage(selection: SignInSelection, url: string, handle: string, signal?: AbortSignal): Promise<void> {
     const probeSignal = signal ? AbortSignal.any([signal, selection.abort.signal]) : selection.abort.signal;
     const frame = await this.formFrame(selection.tabId, url, probeSignal);
@@ -2301,14 +2398,20 @@ export class PageController {
    * have one once the top frame answers with a writable form or the time is
    * up; `null` when no frame has a content script.
    */
-  private async probeForms(tabId: number, signal: AbortSignal): Promise<FormReport[] | null> {
+  private async probeForms(tabId: number, signal: AbortSignal, menu = false): Promise<FormReport[] | null> {
     const reports: FormReport[] = [];
     const sent = await this.probeFrames(
       tabId,
-      (probe) => this.deps.sendToTab(tabId, { kind: "form_probe", probe }),
+      (probe) => this.deps.sendToTab(tabId, { kind: "form_probe", probe, ...(menu ? { menu: true } : {}) }),
       (frame, report) => {
         if (report.kind !== "form_report") return false;
-        reports.push({ frame, focusedAt: report.focused_at, writable: report.writable });
+        reports.push({
+          frame,
+          focusedAt: report.focused_at,
+          writable: report.writable,
+          username: report.username === true,
+          password: report.password === true,
+        });
         return frame.frameId === 0 && report.writable;
       },
       signal,

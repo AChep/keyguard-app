@@ -32,10 +32,24 @@ import ReceiveDevices from '../../components/ReceiveDevices.astro';
         <div class="transfer mx-auto grid w-full max-w-6xl items-center gap-y-9 px-5 py-8 sm:px-6 md:grid-cols-[.9fr_1.1fr] md:gap-x-6 md:py-14 lg:py-16">
           <div data-keystream-quiet class="@container mx-auto w-full max-w-md text-center md:mx-0 md:text-left">
             <h1 id="title" class="opsz-text text-[clamp(2rem,11vw,3.5rem)] leading-[.99] font-medium tracking-[-.05em] text-balance md:text-[16.5cqi]" tabindex="-1">Receive from your phone</h1>
-            <p id="instructions" aria-live="polite">Choose which fields and attachments to send from Keyguard on your phone.</p>
+            <p id="instructions" aria-live="polite">Get a password, a note or a file from Keyguard without signing in on this computer or installing an extension.</p>
             <div id="digits" hidden>
-              <label for="code" class="opsz-text text-lg font-semibold tracking-tight">Six-digit code</label>
-              <input id="code" class="max-md:mx-auto" type="text" inputmode="numeric" maxlength="6" autocomplete="off" spellcheck="false">
+              <label for="pairing-digits" class="opsz-text text-lg font-semibold tracking-tight">Six digits from the app</label>
+              <input
+                id="pairing-digits"
+                class="max-md:mx-auto keeper-ignore"
+                type="text"
+                inputmode="numeric"
+                maxlength="6"
+                spellcheck="false"
+                autocomplete="off"
+                data-keyguard-ignore
+                data-1p-ignore
+                data-bwignore="true"
+                data-lpignore="true"
+                data-protonpass-ignore="true"
+                data-form-type="other"
+              >
             </div>
             <div class="controls justify-center md:justify-start">
               <button id="start" disabled>
@@ -50,6 +64,44 @@ import ReceiveDevices from '../../components/ReceiveDevices.astro';
             <p id="status" class="small">JavaScript and WebAssembly are required.</p>
           </div>
           <div class="mx-auto grid w-full min-w-0 max-w-md justify-items-center gap-4 md:max-w-none">
+            <section id="guide" data-keystream-quiet aria-labelledby="guide-title" class="w-full max-w-lg md:justify-self-end">
+              <h2 id="guide-title" class="opsz-text text-[clamp(2rem,3.5vw,2.75rem)] leading-[1.1] font-medium tracking-[-.035em]">How it works</h2>
+              <p>
+                In Keyguard, open <strong>Vault → More → Send to web</strong> and scan this page’s QR code.
+                Type the six digits from your phone into this tab, then confirm in the app.
+              </p>
+              <p>
+                Choose which fields and attachments to share from one item.
+                Review your selection on your phone and tap <strong>Send once</strong>.
+              </p>
+              <p>
+                Your phone encrypts your selection and this tab decrypts it.
+                The Keyguard relay forwards the data but never gets the keys to read it.
+              </p>
+              <details>
+                <summary>What do the six digits verify?</summary>
+                <p>
+                  The digits check that both devices share the same encrypted connection.
+                  They can’t verify the website’s address. Check for <strong>keyguard.dev/receive/</strong>
+                  in the address bar and never scan a QR code someone sends you.
+                </p>
+              </details>
+              <details>
+                <summary>What can the relay see?</summary>
+                <p>
+                  The relay sees both IP addresses, random connection IDs, message sizes and timing.
+                  It can’t read your fields, filenames or file contents.
+                </p>
+              </details>
+              <details>
+                <summary>What does this tab keep?</summary>
+                <p>
+                  This tab gets a one-time copy of what you approve. It can’t browse your vault.
+                  The page clears the item after five minutes, or sooner if you select <strong>Clear now</strong>.
+                  Anything you copy or download can remain on this computer.
+                </p>
+              </details>
+            </section>
             <ReceiveDevices />
             <canvas id="qr" hidden aria-label="Scan with Send to web in Keyguard"></canvas>
             <div id="meter" hidden>

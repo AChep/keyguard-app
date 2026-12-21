@@ -178,6 +178,7 @@ jobs:
           :feature:autofill-keyboard-presentation:iosSimulatorArm64Test
           :feature:p2p-sync:iosSimulatorArm64Test
           :feature:p2p-webrtc:iosSimulatorArm64Test
+          :feature:vault-sharing:iosSimulatorArm64Test
           :standard:presentation:iosSimulatorArm64Test
           :appleApp:iosSimulatorArm64Test
           :util:crypto:iosSimulatorArm64Test

@@ -9,6 +9,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.core.content.pm.ShortcutManagerCompat
 import com.artemchep.keyguard.AppMode
 import com.artemchep.keyguard.LocalAppMode
+import com.artemchep.keyguard.android.sharing.AndroidVaultShareForeground
 import com.artemchep.keyguard.android.util.ShortcutIds
 import com.artemchep.keyguard.common.service.deeplink.DeeplinkService
 import com.artemchep.keyguard.feature.keyguard.AppRoute
@@ -50,6 +51,11 @@ class MainActivity : BaseActivity() {
     }
 
     private fun updateDeeplinkFromIntent(intent: Intent) {
+        if (intent.hasExtra(DeeplinkService.VAULT_SHARE)) {
+            koin.getOrNull<AndroidVaultShareForeground>()?.lookup(intent)?.let { request ->
+                deeplinkService.put(DeeplinkService.VAULT_SHARE, request.id)
+            }
+        }
         val customFilter = intent.getStringExtra("customFilter")
         if (customFilter != null) {
             ShortcutManagerCompat.reportShortcutUsed(

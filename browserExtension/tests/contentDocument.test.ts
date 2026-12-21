@@ -361,6 +361,23 @@ describe("a fill that writes nothing", () => {
     expect(byId("password").value).toBe("");
   });
 
+  it("stops a phone fill when the page changes route on focus", async () => {
+    startDocument();
+    const doc = await ownToken();
+    byId("username").addEventListener("focus", () => history.replaceState(null, "", "/other"));
+    const result = await deliver({
+      kind: "fill",
+      target: "page",
+      doc,
+      origin: ORIGIN,
+      expectedUrl: PAGE,
+      username: "ann",
+      password: "pw",
+    });
+    expect(result).toEqual({ ok: false, reason: "field_gone" });
+    expect([byId("username").value, byId("password").value]).toEqual(["", ""]);
+  });
+
   it("tells fields the page removed as it got focus", async () => {
     startDocument();
     const doc = await ownToken();
@@ -420,7 +437,7 @@ describe("fields the page makes writable on focus", () => {
     expect(document.querySelector<HTMLInputElement>("[autocomplete=cc-number]")!.value).toBe("");
   });
 
-  it.each(["tab", "caller"])("cancels a delayed write when its %s retires", async (reason) => {
+  it.each(["tab", "caller", "phone"])("cancels a delayed write when its %s retires", async (reason) => {
     const caller = new AbortController();
     startDocument(FORM.replace("<input ", "<input readonly "));
     fillPrompt = async () => ({ username: "ann", password: "pw" });
@@ -431,7 +448,20 @@ describe("fields the page makes writable on focus", () => {
         else caller.abort();
         username.readOnly = false;
       }, 5);
-    await expect(pages.fillTab(7, PAGE, "h1", caller.signal)).rejects.toMatchObject({ code: "cancelled" });
+    const write =
+      reason === "phone"
+        ? pages.fillFromPhone(
+            7,
+            {
+              signal: caller.signal,
+              request: async () => ({ username: "ann", password: "pw" }),
+              ensureLive: vi.fn(),
+              delivered: vi.fn(),
+            },
+            new AbortController().signal,
+          )
+        : pages.fillTab(7, PAGE, "h1", caller.signal);
+    await expect(write).rejects.toMatchObject({ code: "cancelled" });
     expect(sent.some(({ message }) => message.kind === "cancel_fill")).toBe(true);
     expect(username.value).toBe("");
     expect(byId("password").value).toBe("");

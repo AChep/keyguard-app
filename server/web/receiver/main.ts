@@ -6,7 +6,7 @@ import { WebReceiver, type Received } from "@keyguard/browser-shared/receive";
 const node = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const start = node<HTMLButtonElement>("start");
 const verify = node<HTMLButtonElement>("verify");
-const code = node<HTMLInputElement>("code");
+const code = node<HTMLInputElement>("pairing-digits");
 const qr = node<HTMLCanvasElement>("qr");
 const illustration = node("illustration");
 const scenes = illustration.querySelectorAll<SVGGElement>("[data-scene]");
@@ -51,8 +51,9 @@ function draw(text: string) {
   );
 }
 
-function showScene(name: "start" | "scan" | "code" | "confirm" | "ready" | "preparing" | "receiving") {
-  illustration.toggleAttribute("hidden", name === "scan");
+function showScene(name: "start" | "connecting" | "scan" | "code" | "confirm" | "ready" | "preparing" | "receiving") {
+  node("guide").hidden = name !== "start";
+  illustration.classList.toggle("hidden", name === "start" || name === "scan");
   for (const scene of scenes) scene.classList.toggle("hidden", scene.dataset.scene !== name);
 }
 
@@ -94,7 +95,7 @@ function update() {
     instructions.textContent = description;
     node("digits").hidden = verify.hidden = stage !== "code";
     qr.hidden = stage !== "scan";
-    if (stage !== "pending") showScene(stage === "connecting" ? "start" : stage);
+    if (stage !== "pending") showScene(stage);
     qr.width = 0;
     code.value = "";
     verify.disabled = true;
@@ -143,6 +144,7 @@ async function open() {
   start.disabled = true;
   start.hidden = true;
   node("cancel").hidden = false;
+  showScene("connecting");
   showProgress("Loading receiver…");
   status.textContent = "Loading secure receiver…";
   try {

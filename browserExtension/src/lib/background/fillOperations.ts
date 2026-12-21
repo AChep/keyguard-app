@@ -60,8 +60,9 @@ export class FillOperations {
     return (
       this.owners.get(op.tabId) === op &&
       !op.abort.signal.aborted &&
-      this.app.snapshot.kind === "unlocked" &&
-      this.app.sessionId === op.sessionId
+      // Phone fills own the tab, but are independent of the paired desktop session.
+      ((op.kind === "selection" && op.phone) ||
+        (this.app.snapshot.kind === "unlocked" && this.app.sessionId === op.sessionId))
     );
   }
 

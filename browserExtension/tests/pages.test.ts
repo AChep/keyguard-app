@@ -7,7 +7,7 @@ import { fakeBrowser } from "wxt/testing/fake-browser";
 import { ALIAS_TTL_MS } from "../src/lib/background/aliases";
 import type { ExtensionStatus } from "../src/lib/background/api";
 import { BackgroundController } from "../src/lib/background/controller";
-import { TabWatch, type FrameRef, type MessageSenderLike } from "../src/lib/background/frames";
+import { frameOf, TabWatch, type FrameRef, type MessageSenderLike } from "../src/lib/background/frames";
 import {
   CONTINUE_WINDOW_MS,
   PageController,
@@ -4521,5 +4521,109 @@ describe("with the app session", () => {
     port.close();
     for (let i = 0; i < 200 && host!.app!.cancels.length === 0; i++) await settle();
     expect(host!.app!.cancels).toEqual([requests.find((it) => it.type === "totp")!.id]);
+  });
+});
+
+describe("manual phone fills", () => {
+  function phone(approve = () => {}) {
+    return {
+      signal: new AbortController().signal,
+      request: vi.fn(async () => {
+        approve();
+        return { username: "alice", password: "phone-only" };
+      }),
+      ensureLive: vi.fn(),
+      delivered: vi.fn(),
+    };
+  }
+
+  it("fills only the top document with desktop unpaired and stores no follow-up", async () => {
+    const context = setup({ status: { kind: "not_paired", pairing: { phase: "idle" }, webSocket: false } });
+    const peer = phone(() => context.pages.statusChanged());
+    expect(await finish(context.pages.fillFromPhone(7, peer, new AbortController().signal))).toBe(true);
+    expect(peer.request).toHaveBeenCalledWith(LOGIN_URL, { username: true, password: true }, expect.any(AbortSignal));
+    expect(context.requests).toEqual([]);
+    expect(context.state.copies).toEqual([]);
+    expect(context.fills().map((fill) => fill.message)).toMatchObject([
+      { kind: "fill", target: "page", username: "alice", password: "phone-only", origin: LOGIN_ORIGIN },
+    ]);
+    expect(peer.delivered).toHaveBeenCalledOnce();
+  });
+
+  it("checks the menu document and its own form twice, then fills only that form", async () => {
+    const context = setup();
+    const peer = phone();
+    const guard = vi.fn(async () => true);
+    const signal = new AbortController().signal;
+    const frame = frameOf(topForm().sender, ID, docOf(topForm().sender))!;
+    expect(await finish(context.pages.fillFromPhone(7, peer, signal, { frame, signal, guard }))).toBe(true);
+    expect(guard).toHaveBeenCalledOnce();
+    const probes = context.sent.filter(({ message }) => message.kind === "form_probe");
+    expect(probes.map(({ message }) => message)).toMatchObject([{ menu: true }, { menu: true }]);
+    expect(context.fills().map(({ message }) => message)).toMatchObject([
+      { target: "menu", username: "alice", password: "phone-only" },
+    ]);
+  });
+
+  it("never asks for a replaced menu document and discards approval if the card is covered", async () => {
+    const context = setup();
+    const peer = phone();
+    const signal = new AbortController().signal;
+    const frame = frameOf(topForm().sender, ID, docOf(topForm().sender))!;
+    const inline = { frame, signal, guard: async () => false };
+    await expect(
+      finish(context.pages.fillFromPhone(7, peer, signal, { ...inline, frame: { ...frame, doc: "replaced" } })),
+    ).rejects.toThrow();
+    expect(peer.request).not.toHaveBeenCalled();
+    await expect(finish(context.pages.fillFromPhone(7, peer, signal, inline))).rejects.toThrow();
+    expect(peer.request).toHaveBeenCalledOnce();
+    expect(peer.delivered).toHaveBeenCalledOnce();
+    expect(context.fills()).toEqual([]);
+  });
+
+  it("keeps paired desktop fills independent of a temporary phone account", async () => {
+    const context = setup();
+    const peer = phone();
+    await context.fillFromPopup("personal");
+    const desktopRequests = context.requests.slice();
+    expect(await finish(context.pages.fillFromPhone(7, peer, new AbortController().signal))).toBe(true);
+    expect(context.requests).toEqual(desktopRequests);
+    await context.fillFromPopup("personal");
+    expect(peer.request).toHaveBeenCalledOnce();
+    expect(context.fills().map((fill) => fill.message)).toMatchObject([
+      { username: "ann", password: "secret-personal" },
+      { username: "alice", password: "phone-only" },
+      { username: "ann", password: "secret-personal" },
+    ]);
+  });
+
+  it("drops a phone approval after navigation within the same document and origin", async () => {
+    const { pages, state, fills } = setup();
+    const peer = phone(() => {
+      state.forms = [form({ frameId: 0, documentId: topForm().sender.documentId, url: LOGIN_URL + "?different" })];
+    });
+    await expect(finish(pages.fillFromPhone(7, peer, new AbortController().signal))).rejects.toThrow();
+    expect(peer.delivered).toHaveBeenCalledOnce();
+    expect(fills()).toEqual([]);
+  });
+
+  it("drops a delayed approval after a same-origin reload", async () => {
+    const { pages, state, fills } = setup();
+    const peer = phone(() => {
+      state.forms = [form({ frameId: 0, documentId: "replacement" })];
+    });
+    await expect(finish(pages.fillFromPhone(7, peer, new AbortController().signal))).rejects.toThrow();
+    expect(peer.request).toHaveBeenCalledOnce();
+    expect(fills()).toEqual([]);
+  });
+
+  it("shares no origin from private or inactive tabs or embedded forms", async () => {
+    for (const setting of [{ active: false }, { incognito: true }, { forms: [form({ frameId: 2 })] }]) {
+      const { pages, state } = setup();
+      Object.assign(state, setting);
+      const peer = phone();
+      await expect(finish(pages.fillFromPhone(7, peer, new AbortController().signal))).rejects.toThrow();
+      expect(peer.request).not.toHaveBeenCalled();
+    }
   });
 });

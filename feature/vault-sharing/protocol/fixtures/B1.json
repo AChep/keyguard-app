@@ -15,7 +15,7 @@
   "request": {
     "type": "fill",
     "id": 1,
-    "origin": "https://login.example",
+    "url": "https://login.example/sign-in?account=work#login",
     "fields": [
       "username",
       "password"

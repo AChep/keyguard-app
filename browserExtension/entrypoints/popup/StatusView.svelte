@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PhoneLauncher from "./PhoneLauncher.svelte";
   import type { CallMethod, ExtensionStatus } from "../../src/lib/background/api";
   import { t, tp, type I18nKey, type I18nPluralKey } from "../../src/lib/i18n";
   import Code from "../../src/lib/ui/components/Code.svelte";
@@ -14,12 +15,14 @@
   const DOCS_URL = "https://keyguard.dev/docs/browser-extension/";
 
   interface Props {
+    start?: () => void;
     client: PopupClient;
     status: ExtensionStatus;
     statusRevision: number;
+    choice: boolean;
   }
 
-  let { client, status, statusRevision }: Props = $props();
+  let { client, status, statusRevision, start, choice }: Props = $props();
 
   /**
    * The calls in flight, which disable their buttons: the action's, and the
@@ -203,9 +206,14 @@
 
 <section class="status">
   {#if view.progress && !view.text}
-    <!-- Starting or connecting: no more to say. -->
     <div class="column">
       <LoadingIndicator label={t("loading")} />
+      {#if start && (status.kind === "starting" || status.kind === "connecting")}
+        <!-- Phone setup doesn't depend on the desktop connector. -->
+        <div class="actions">
+          <PhoneLauncher {start} />
+        </div>
+      {/if}
     </div>
   {:else}
     <div class="column">
@@ -217,14 +225,14 @@
         <Logo size={56} />
         <Wordmark class="title-large brand" />
       {/if}
-      <h1 class="headline-small">{title}</h1>
+      <h1 class="headline-small">{choice ? t("browser_extension_phone_setup_title") : title}</h1>
       {#if code !== null}
         <div class="code" aria-live="polite">
           <Code {code} class="headline-small" />
         </div>
       {/if}
       {#if view.text}
-        <p class="message body-medium">{messageText(view.text)}</p>
+        <p class="message body-medium">{choice ? t("browser_extension_phone_setup_text") : messageText(view.text)}</p>
       {/if}
       {#if shownError}
         <p class="banner" role="alert"><Icon name="error_outline" />{shownError}</p>
@@ -241,13 +249,20 @@
           </button>
         </div>
       {/if}
-      {#if view.action || view.docs}
+      {#if view.action || view.docs || (start && code === null)}
         <div class="actions">
           {#if view.action}
             <button class="btn btn-filled" disabled={busy.action} onclick={() => run(view.action!.method)}>
               <Icon name={view.action.icon} />
               {t(view.action.label)}
             </button>
+          {/if}
+          {#if start && choice}
+            <button class="btn btn-tonal use-phone" onclick={start}
+              ><Icon name="smartphone" />{t("browser_extension_phone_use_button")}</button
+            >
+          {:else if start && code === null}
+            <PhoneLauncher {start} />
           {/if}
           {#if view.docs}
             <a class="btn btn-text" href={DOCS_URL} target="_blank" rel="noreferrer">
@@ -325,6 +340,14 @@
     width: 100%;
     margin-top: 16px;
     text-align: start;
+  }
+
+  .use-phone {
+    max-width: 100%;
+    height: auto;
+    min-height: var(--btn-height);
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 
   .actions {

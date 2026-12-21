@@ -54,11 +54,14 @@ struct WizardPrimaryButton<Label: View>: View {
 
 extension View {
     /// Pins the controls of a wizard step below its scrolling content.
-    func wizardFooter<Footer: View>(@ViewBuilder _ footer: () -> Footer) -> some View {
+    func wizardFooter<Footer: View>(
+        material: Material = .bar, tint: Color = .clear, @ViewBuilder _ footer: () -> Footer
+    ) -> some View {
         safeAreaInset(edge: .bottom, spacing: 0) {
             footer()
                 .padding(16)
-                .background(.bar)
+                .background(tint)
+                .background(material)
         }
     }
 }

@@ -21,3 +21,6 @@ class NumberFormatterJvm(
         return formatCompactNumber(number) { format.format(it) }
     }
 }
+
+internal actual fun formatPercentage(percent: Int): String =
+    NumberFormat.getPercentInstance().format(percent / PERCENT_SCALE)

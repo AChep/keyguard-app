@@ -25,6 +25,7 @@ import com.artemchep.keyguard.android.installVaultPersistedSession
 import com.artemchep.keyguard.android.installWorkers
 import com.artemchep.keyguard.android.ipc.AndroidIpcModule
 import com.artemchep.keyguard.android.ipc.installAndroidIpcProviders
+import com.artemchep.keyguard.android.sharing.AndroidVaultShareModule
 import com.artemchep.keyguard.android.util.ShortcutIds
 import com.artemchep.keyguard.android.util.ShortcutInfo
 import com.artemchep.keyguard.android.worker.BackupWorker
@@ -126,6 +127,7 @@ private class PhoneApplicationModule(
     application: () -> android.app.Application,
 ) {
     val module = module {
+        includes(AndroidVaultShareModule().module)
         single<android.app.Application> { application() }
         single<android.content.Context> { get<android.app.Application>() }
         single<BillingManager> { BillingManagerImpl(application()) }

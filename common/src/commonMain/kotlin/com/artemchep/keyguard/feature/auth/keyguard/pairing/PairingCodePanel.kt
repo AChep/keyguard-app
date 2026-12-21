@@ -63,6 +63,7 @@ import com.artemchep.keyguard.ui.theme.combineAlpha
 import com.artemchep.keyguard.ui.theme.monoFontFamily
 import com.artemchep.keyguard.ui.theme.warning
 import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Clock
 import kotlin.time.Duration
@@ -377,9 +378,11 @@ private fun CacheDrawScope.roundRectFromTop(
     path.close()
 }
 
+/** The time that is [remaining], as a pill; the [label] formats it as `m:ss`. */
 @Composable
-private fun PairingCodeCountdown(
+internal fun PairingCodeCountdown(
     remaining: Duration,
+    label: StringResource = Res.string.app_link_pairing_expires_in,
 ) {
     Row(
         modifier = Modifier
@@ -403,7 +406,7 @@ private fun PairingCodeCountdown(
         Spacer(Modifier.size(8.dp))
         Text(
             text = stringResource(
-                Res.string.app_link_pairing_expires_in,
+                label,
                 formatPairingCountdown(remaining),
             ),
             style = MaterialTheme.typography.labelLarge,

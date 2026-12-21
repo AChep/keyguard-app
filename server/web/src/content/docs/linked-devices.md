@@ -4,7 +4,7 @@ description: Link Keyguard on your devices to sync app settings, such as email f
 section: accounts
 type: feature
 order: 70
-platforms: [android, linux, macos, windows]
+platforms: [android, ios, linux, macos, windows]
 premium: true
 stage: beta
 related: [blocked-uris, email-relays, generator, premium, security, url-overrides]
@@ -73,6 +73,9 @@ Keyguard suggests your device's name or model when available.
 On a linked device, select **Link another device** instead. The new device
 joins the link of the linked one. If both devices are linked to other devices,
 unlink one of them first.
+
+On Android and iPhone, you can also start step 2 with **Scan QR code** in
+the vault. After scanning, enter your app password and continue with step 4.
 
 A code works once, for 3 minutes. **New code** makes another. Anyone who scans
 the code can ask to join, so show it only to your own devices.

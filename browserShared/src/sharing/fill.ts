@@ -6,7 +6,7 @@ export type { ShareStatus, ShareStage } from "./channel";
 const REVIEW = 60_000;
 const GRANT = 300_000;
 const REQUEST_INTERVAL = 2000;
-// Match PhoneFillRequest before spending a request ID. The phone ends the session on invalid input.
+// Match ShareMessage.Fill before spending a request ID. The phone ends the session on invalid input.
 const ORIGIN = /^https:\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)*(?::[1-9][0-9]{0,4})?$/;
 export interface PhoneFields {
   username: boolean;
@@ -45,10 +45,14 @@ export class PhoneSession extends ShareChannel {
     this.pending = undefined;
   }
 
-  async request(origin: string, { username, password }: PhoneFields, signal: AbortSignal): Promise<PhoneValues> {
+  async request(url: string, { username, password }: PhoneFields, signal: AbortSignal): Promise<PhoneValues> {
     this.ensureLive();
     check(this.stage === "ready" && !this.pending && this.elapsed() >= this.nextRequest && !signal.aborted);
-    check(origin.length <= 267 && ORIGIN.test(origin) && new URL(origin).origin === origin);
+    const { origin, href } = new URL(url);
+    check(origin.length <= 267 && ORIGIN.test(origin));
+    // A complete browser URL, without user information or normalization.
+    check(url === href && url.startsWith(origin + "/"));
+    check(url.length <= 8192 && /^[!-~]+$/.test(url) && !/["\\]/.test(url));
     check(username || password);
     this.stage = "pending";
     this.reviewDeadline = this.elapsed() + REVIEW;
@@ -64,7 +68,7 @@ export class PhoneSession extends ShareChannel {
         const requested: ("username" | "password")[] = [];
         if (username) requested.push("username");
         if (password) requested.push("password");
-        this.write({ type: "fill", id: ++this.sequence, origin, fields: requested });
+        this.write({ type: "fill", id: ++this.sequence, url, fields: requested });
         this.changed();
       });
     } catch (error) {

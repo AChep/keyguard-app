@@ -1,5 +1,5 @@
 // One sign-in per tab. The last confirmed fill outlives its automatic steps.
-// Only the content script knows the fields. Only the desktop can release values.
+// Only the content script knows the fields. The phone never supplies follow-up steps.
 import {
   TOTP_WINDOW_MS,
   type DocumentResult,
@@ -30,6 +30,7 @@ interface RecentFill {
 /** Identifies a user action from before its first guard, tab lookup or probe. */
 export interface SignInSelection extends FillOperation {
   kind: "selection";
+  phone?: boolean;
   allowOtp: boolean;
 }
 
@@ -92,17 +93,20 @@ export class SignInCoordinator {
   /** Newer choices win even if an older guard, app reply or document acknowledgement arrives last. */
   async select(
     tabId: number,
-    source: "menu" | "popup" | "shortcut",
+    source: "menu" | "popup" | "shortcut" | "phone",
     action: (selection: SignInSelection) => Promise<void>,
   ): Promise<void> {
-    if (source !== "shortcut" && this.deps.app.snapshot.kind !== "unlocked") throw new CallFailure("vault_locked");
+    if ((source === "menu" || source === "popup") && this.deps.app.snapshot.kind !== "unlocked")
+      throw new CallFailure("vault_locked");
     const selection: SignInSelection = {
       kind: "selection",
+      phone: source === "phone",
       tabId,
       sessionId: this.deps.app.sessionId,
       abort: new AbortController(),
       allowOtp: true,
     };
+    if (source === "phone") this.recent.delete(tabId);
     if (source === "shortcut") this.fills.park(selection);
     else this.fills.activate(selection);
     try {

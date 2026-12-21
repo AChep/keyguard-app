@@ -32,6 +32,9 @@ class EquivalentDomainsBuilderFactory(
         private const val TAG = "EqDomainsFactory"
     }
 
+    /** Keep one snapshot for a single browser operation. Approval starts a fresh operation. */
+    internal fun forRequest() = EquivalentDomainsBuilderFactory(logRepository, getEquivalentDomains)
+
     private val ref = atomic<EquivalentDomainsBuilder?>(null)
     private val refLock = SynchronizedObject()
 

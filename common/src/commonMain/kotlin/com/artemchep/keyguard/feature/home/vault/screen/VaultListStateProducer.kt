@@ -78,6 +78,7 @@ import com.artemchep.keyguard.feature.navigation.keyboard.interceptKeyEvents
 import com.artemchep.keyguard.feature.navigation.state.PersistedStorage
 import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
 import com.artemchep.keyguard.feature.navigation.state.produceScreenState
+import com.artemchep.keyguard.feature.qr.ScanQrRouteFactory
 import com.artemchep.keyguard.feature.passkeys.PasskeyHybridRouteFactory
 import com.artemchep.keyguard.feature.passkeys.PasskeysCredentialViewRouteFactory
 import com.artemchep.keyguard.leof
@@ -204,6 +205,7 @@ internal fun vaultListScreenState(
         bitwardenLoginRouteFactory = get(),
         passkeysCredentialViewRouteFactory = get(),
         // Bound only on some platforms. Resolve once: Koin reports a missing binding by throwing.
+        shareScanner = remember(this) { getOrNull<ScanQrRouteFactory>() },
         passkeyHybridRouteFactory = remember(this) { getOrNull<PasskeyHybridRouteFactory>() },
     )
 }
@@ -249,6 +251,7 @@ internal fun vaultListScreenState(
     clipboardService: ClipboardService,
     bitwardenLoginRouteFactory: BitwardenLoginRouteFactory,
     passkeysCredentialViewRouteFactory: PasskeysCredentialViewRouteFactory,
+    shareScanner: ScanQrRouteFactory?,
     passkeyHybridRouteFactory: PasskeyHybridRouteFactory?,
 ): VaultListState = produceScreenState(
     key = VaultListPersistence.SCREEN_COMPOSE,
@@ -301,6 +304,7 @@ internal fun vaultListScreenState(
         clipboardService = clipboardService,
         bitwardenLoginRouteFactory = bitwardenLoginRouteFactory,
         passkeysCredentialViewRouteFactory = passkeysCredentialViewRouteFactory,
+        shareScanner = shareScanner,
         passkeyHybridRouteFactory = passkeyHybridRouteFactory,
     )
 }
@@ -345,6 +349,7 @@ internal suspend fun RememberStateFlowScope.vaultListScreenStateProducer(
     clipboardService: ClipboardService,
     bitwardenLoginRouteFactory: BitwardenLoginRouteFactory,
     passkeysCredentialViewRouteFactory: PasskeysCredentialViewRouteFactory,
+    shareScanner: ScanQrRouteFactory? = null,
     passkeyHybridRouteFactory: PasskeyHybridRouteFactory? = null,
 ): Flow<VaultListState> {
     // Start all repository-backed session sources before the disk restore. The
@@ -623,6 +628,7 @@ internal suspend fun RememberStateFlowScope.vaultListScreenStateProducer(
         foldersFlow = foldersFlow,
         queueSyncAll = queueSyncAll,
         clearVaultSession = clearVaultSession,
+        shareScanner = shareScanner.takeIf { mode == AppMode.Main && args.main },
         passkeyHybridRouteFactory = passkeyHybridRouteFactory.takeIf { mode == AppMode.Main && args.main },
         onRename = { folders ->
             vaultRenameFoldersAction(

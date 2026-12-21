@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -45,6 +46,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalFocusManager
@@ -88,6 +90,7 @@ fun <T : Any> WizardScaffold(
     bottomBar: @Composable () -> Unit = {},
     floatingActionState: State<FabState?> = rememberUpdatedState(newValue = null),
     floatingActionButton: @Composable FabScope.() -> Unit = {},
+    listVerticalArrangement: Arrangement.Vertical = Arrangement.Top,
     content: @Composable ColumnScope.(T) -> Unit,
 ) {
     val scrollBehavior = ToolbarBehavior.behavior()
@@ -105,6 +108,7 @@ fun <T : Any> WizardScaffold(
         expressive = true,
         topAppBarScrollBehavior = scrollBehavior,
         listState = listState,
+        listVerticalArrangement = listVerticalArrangement,
         contentFocus = rememberScaffoldContentFocus(stepsFocus, enabled = hasContent),
         topBar = {
             LargeToolbar(
@@ -266,12 +270,15 @@ fun WizardBottomBar(
     loading: Boolean = false,
     modifier: Modifier = Modifier,
     tonal: Boolean = false,
+    containerColor: Color = MaterialTheme.colorScheme.surface,
     guidance: @Composable ColumnScope.() -> Unit = {},
 ) {
     val focusManager = LocalFocusManager.current
     val primaryFocus = LocalWizardPrimaryFocus.current
     Surface(
         modifier = modifier,
+        color = containerColor,
+        contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
         Box(
             modifier = Modifier.fillMaxWidth().windowInsetsPadding(
@@ -346,6 +353,22 @@ fun WizardHeader(
         modifier = Modifier.padding(horizontal = Dimens.textHorizontalPadding),
         verticalArrangement = Arrangement.spacedBy(Dimens.verticalPadding),
     ) {
+        WizardProgress(stepNumber, stepCount)
+        WizardStepTitle(title, detail)
+    }
+}
+
+@Composable
+internal fun WizardProgress(
+    stepNumber: Int,
+    stepCount: Int,
+    trailing: (@Composable () -> Unit)? = null,
+) {
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
         Text(
             // The label is shared by every wizard, the key
             // keeps its name to keep the translations.
@@ -357,10 +380,20 @@ fun WizardHeader(
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.primary,
         )
-        LinearProgressIndicator(
-            modifier = Modifier.fillMaxWidth(),
-            progress = { stepNumber.toFloat() / stepCount },
-        )
+        trailing?.invoke()
+    }
+    LinearProgressIndicator(
+        modifier = Modifier.fillMaxWidth(),
+        progress = { stepNumber.toFloat() / stepCount },
+    )
+}
+
+@Composable
+internal fun WizardStepTitle(
+    title: String,
+    detail: String?,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(Dimens.verticalPadding)) {
         Text(
             modifier = Modifier.semantics { heading() },
             text = title,

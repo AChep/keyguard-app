@@ -12,7 +12,7 @@ interopTest("fills a synthetic login approved by the Kotlin owner", async () => 
   await pairWithDriver(session);
   await vi.waitFor(() => expect(session.status.stage).toBe("ready"), { timeout: 10000 });
   const result = await session.request(
-    "https://example.com",
+    "https://login.example.com/sign-in?account=work#login",
     { username: true, password: true },
     new AbortController().signal,
   );
@@ -25,9 +25,9 @@ interopTest("fills a synthetic login approved by the Kotlin owner", async () => 
       await new Promise((resolve) => setTimeout(resolve, 2100));
       return session.request(site, { username: false, password: true }, new AbortController().signal);
     };
-    expect(await request("https://other.example")).toEqual({ username: undefined, password: undefined });
+    expect(await request("https://other.example/")).toEqual({ username: undefined, password: undefined });
     session.delivered();
-    await expect(request("https://payroll.example")).rejects.toThrow();
+    await expect(request("https://payroll.example/")).rejects.toThrow();
     expect(session.signal.aborted).toBe(true);
   } else {
     expect(session.status.stage).toBe("ended");

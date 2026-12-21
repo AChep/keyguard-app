@@ -35,7 +35,9 @@ import com.artemchep.keyguard.feature.passkeyhybrid.presentation.HybridPhase
 import com.artemchep.keyguard.feature.passkeyhybrid.presentation.HybridSaveTarget
 import com.artemchep.keyguard.feature.passkeyhybrid.presentation.HybridSessionState
 import com.artemchep.keyguard.feature.qr.ScanQrRouteFactory
+import com.artemchep.keyguard.feature.qr.VaultQrScan
 import com.artemchep.keyguard.res.Res
+import com.artemchep.keyguard.res.continue_
 import com.artemchep.keyguard.res.passkey_hybrid_save
 import com.artemchep.keyguard.res.passkey_hybrid_scan_again
 import com.artemchep.keyguard.res.passkey_hybrid_title
@@ -50,7 +52,7 @@ import org.koin.compose.currentKoinScope
 import kotlin.uuid.Uuid
 
 @Composable
-internal fun HybridSignInScreen(state: HybridSessionState) {
+internal fun HybridSignInScreen(state: HybridSessionState, scan: VaultQrScan? = null) {
     if (state.phase == HybridPhase.PERMISSION) {
         HybridBluetoothPermission(state.onPermission)
     }
@@ -58,12 +60,13 @@ internal fun HybridSignInScreen(state: HybridSessionState) {
         // Both own the whole surface, as they do in the passkey provider flow.
         HybridPhase.SAVE -> HybridSavePicker(state)
         HybridPhase.VERIFY -> HybridVerification(state)
-        else -> HybridWizard(state)
+        else -> HybridWizard(state, scan)
     }
 }
 
 @Composable
-private fun HybridWizard(state: HybridSessionState) {
+private fun HybridWizard(state: HybridSessionState, scan: VaultQrScan?) {
+    val pending = scan?.pending == true && state.phase == HybridPhase.SCAN
     val relay = rememberHybridRelay()
     WizardScaffold(
         title = stringResource(Res.string.passkey_hybrid_title),
@@ -71,10 +74,10 @@ private fun HybridWizard(state: HybridSessionState) {
         // so each one cross-fades to a page of its own.
         step = state,
         navigationIcon = { NavigationIcon() },
-        floatingActionState = rememberHybridFabState(state, relay),
-        floatingActionButton = { HybridFab(state) },
+        floatingActionState = rememberHybridFabState(state, relay, scan),
+        floatingActionButton = { HybridFab(state, pending) },
     ) { page ->
-        HybridPage(page, relay)
+        HybridPage(page, relay, pending)
     }
 }
 
@@ -83,8 +86,9 @@ private fun HybridWizard(state: HybridSessionState) {
 private fun rememberHybridFabState(
     state: HybridSessionState,
     relay: State<HybridRelaySelection?>,
+    pending: VaultQrScan?,
 ): State<FabState?> {
-    val scan = rememberHybridScanAction(state.onScan, relay)
+    val scan = rememberHybridScanAction(state.onScan, relay, pending)
     val fabState =
         when (state.phase) {
             HybridPhase.SCAN,
@@ -97,14 +101,16 @@ private fun rememberHybridFabState(
 }
 
 @Composable
-private fun FabScope.HybridFab(state: HybridSessionState) {
+private fun FabScope.HybridFab(state: HybridSessionState, pending: Boolean) {
     DefaultFab(
         icon = {
             Icon(Icons.Outlined.QrCodeScanner, null)
         },
         text = {
             val res =
-                if (state.phase == HybridPhase.ERROR) {
+                if (pending) {
+                    Res.string.continue_
+                } else if (state.phase == HybridPhase.ERROR) {
                     Res.string.passkey_hybrid_scan_again
                 } else {
                     Res.string.scanqr_title
@@ -119,17 +125,22 @@ private fun FabScope.HybridFab(state: HybridSessionState) {
 private fun rememberHybridScanAction(
     onScan: ((String, HybridRelay) -> Unit)?,
     relay: State<HybridRelaySelection?>,
+    pending: VaultQrScan?,
 ): (() -> Unit)? {
     val controller = LocalNavigationController.current
     val koin = currentKoinScope()
     val scanner = remember(koin) { koin.getOrNull<ScanQrRouteFactory>() }
     val currentOnScan by rememberUpdatedState(onScan)
     val action =
-        remember(controller, scanner, relay) {
+        remember(controller, scanner, relay, pending) {
             scanner?.let {
                 scan@{
                     // Freeze the displayed choice before opening the scanner, including on retries.
                     val selected = relay.value?.relay ?: return@scan
+                    pending?.take()?.let { value ->
+                        currentOnScan?.invoke(value, selected)
+                        return@scan
+                    }
                     val route =
                         registerRouteResultReceiver(it.create()) { raw ->
                             controller.queue(NavigationIntent.Pop)

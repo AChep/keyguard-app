@@ -1,13 +1,9 @@
 package com.artemchep.keyguard.common.service.browser
 
-import arrow.core.getOrElse
-import arrow.optics.Getter
 import com.artemchep.keyguard.common.io.attempt
 import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.model.AddCipherOpenedHistoryRequest
 import com.artemchep.keyguard.common.model.AddUriCipherRequest
-import com.artemchep.keyguard.common.model.AutofillHint
-import com.artemchep.keyguard.common.model.AutofillTarget
 import com.artemchep.keyguard.common.model.CliAgentUsageHistoryRequestType
 import com.artemchep.keyguard.common.model.DCollection
 import com.artemchep.keyguard.common.model.DGlobalUrlBlock
@@ -101,7 +97,7 @@ internal class BrowserVaultOperations(
      * The logins that match the page of the request, by a URI or by a name
      * alike its site, and with `"passkey"`, the logins with a passkey of the
      * relying party; with their handles. Only the logins that match the page
-     * by a URI are matched, see [uriMatcher]. The one used last on this device
+     * by a URI are matched, see [BrowserLoginMatcher]. The one used last on this device
      * comes first, marked.
      */
     @Suppress("ReturnCount") // Each refusal has its own error code.
@@ -114,7 +110,8 @@ internal class BrowserVaultOperations(
         }
         val vault = vaultAccess.currentVault() ?: fail(BrowserError.VAULT_LOCKED)
         val dependencies = vault.dependencies
-        val blocks = dependencies.urlBlocksOf(page)
+        val matcher = dependencies.loginMatcher.forPage(page)
+        val blocks = matcher.blocks()
         // A rule that blocks autofill blocks saving too.
         if (blocks.any { it.blocksFill }) {
             val response = SuggestResponse(blocked = true, saveBlocked = true, truncated = false, items = emptyList())
@@ -123,32 +120,17 @@ internal class BrowserVaultOperations(
         // The page learns only the passkeys of a relying party it may use.
         val rpId = requestedRpId?.let { passkeys.validateRpId(it, page.origin) }
         if (requestedRpId != null && rpId == null) return BrowserReply.Error(BrowserError.SECURITY)
-        val logins = if (KIND_LOGIN in kinds) dependencies.matches(page) else emptyList()
-        val pageLogins = logins.mapTo(mutableSetOf()) { it.accountId to it.id }
-        val passkeyLogins = rpId
-            ?.let { dependencies.passkeyLogins(it) }
-            .orEmpty()
-            // A login of the page is listed once, with its passkeys.
-            .filter { login -> (login.accountId to login.id) !in pageLogins }
-        val found = logins + passkeyLogins
-        val lastUsed = dependencies.lastUsed(found)
-        // Most recently used first, before the list is cut. The sort is
-        // stable: the logins never used follow in the order of the match.
-        val matches = found.sortedByDescending { lastUsed[it.id] }
-        val listed = matches.take(MAX_SUGGESTIONS)
+        val result = matcher.suggest(
+            logins = if (KIND_LOGIN in kinds) dependencies.logins() else emptyList(),
+            passkeys = rpId?.let { dependencies.passkeyLogins(it) }.orEmpty(),
+        )
         val site = page.site(tldService)
         val accountNames = dependencies.accountNames()
         val collections = dependencies.getCollections().first()
-        val folderNames = dependencies.folderNames(listed)
-        val isMatched = dependencies.uriMatcher(page, strictHttp = true)
-        // Finish the suspending URI checks before issuing any handles.
-        val checked = listed.map { cipher ->
-            val matched = (cipher.accountId to cipher.id) in pageLogins && isMatched(cipher)
-            cipher to matched
-        }
+        val folderNames = dependencies.folderNames(result.items.map { it.cipher })
         vaultAccess.requireCurrent(vault.key)
-        val items = checked
-            .mapIndexed { index, (cipher, matched) ->
+        val items = result.items
+            .map { (cipher, matched, lastUsed) ->
                 suggestion(
                     cipher = cipher,
                     site = site,
@@ -157,14 +139,14 @@ internal class BrowserVaultOperations(
                     collections = collections,
                     folderNames = folderNames,
                     matched = matched,
-                    lastUsed = index == 0 && cipher.id in lastUsed,
+                    lastUsed = lastUsed,
                     includeIcons = request.includeIcons,
                 )
             }
         val response = SuggestResponse(
             blocked = false,
             saveBlocked = blocks.any { it.blocksSave },
-            truncated = matches.size > MAX_SUGGESTIONS,
+            truncated = result.truncated,
             items = items,
         )
         return browserOk(response)
@@ -229,7 +211,7 @@ internal class BrowserVaultOperations(
     /**
      * The logins whose name, username or URI host holds the query, with
      * their handles: those that match the page by a URI first, see
-     * [uriMatcher], then those whose name starts with it. Metadata only; a
+     * [BrowserLoginMatcher], then those whose name starts with it. Metadata only; a
      * release of an unmatched one prompts.
      */
     @Suppress("ReturnCount") // Each refusal has its own error code.
@@ -246,7 +228,7 @@ internal class BrowserVaultOperations(
             return browserOk(SearchResponse(blocked = true, truncated = false, items = emptyList()))
         }
         val needle = query.lowercase()
-        val isMatched = dependencies.uriMatcher(page, strictHttp = true)
+        val isMatched = dependencies.loginMatcher.forPage(page).uriMatcher()
         val found = dependencies.logins()
             .filter { it.holds(needle) }
             // By a URI only: search doesn't list by a name alike the page.
@@ -579,7 +561,7 @@ internal class BrowserVaultOperations(
             fail(BrowserError.INVALID_REQUEST)
         }
         // A matched handle doesn't outlive an edit of the item's URIs.
-        val matched = handle.matched && dependencies.uriMatcher(to.page, strictHttp = true)(cipher)
+        val matched = handle.matched && dependencies.loginMatcher.forPage(to.page).matchesUri(cipher)
         // What `AddUriCipher` writes; offered only for an item the user can edit.
         val addUri = "${to.page.scheme}://${to.page.host}"
             .takeIf { !matched && dependencies.canEdit(cipher) }
@@ -600,7 +582,7 @@ internal class BrowserVaultOperations(
             approved = cipher,
             read = { login(handle) },
             // An item matched at approval must still match.
-            covers = { !matched || uriMatcher(to.page, strictHttp = true)(it) },
+            covers = { !matched || loginMatcher.forPage(to.page).matchesUri(it) },
         )
         answer(dependencies, item).also { reply ->
             if (reply is BrowserReply.Ok) {
@@ -624,63 +606,9 @@ internal class BrowserVaultOperations(
         block: suspend (BrowserUsage) -> BrowserReply,
     ): BrowserReply = requestLog.recorded(session, pairing, type, privateWindow == true, block)
 
-    /** The logins of the visible accounts, best match first. */
-    private suspend fun BrowserExtensionSessionDependencies.matches(page: BrowserPage): List<DSecret> {
-        val logins = logins()
-        if (logins.isEmpty()) return emptyList()
-        val target = AutofillTarget(
-            links = listOf(page.link),
-            hints = listOf(AutofillHint.USERNAME, AutofillHint.PASSWORD),
-            maxCount = MAX_SUGGESTIONS,
-        )
-        return getSuggestions(logins, Getter { it as DSecret }, target, equivalentDomainsBuilderFactory)
-            .bind()
-            .filterIsInstance<DSecret>()
-    }
-
-    /**
-     * When each of the [logins] was last used on this device, by a fill or a
-     * passkey sign-in; none if the history can't be read.
-     */
-    private suspend fun BrowserExtensionSessionDependencies.lastUsed(logins: List<DSecret>): Map<String, Instant> =
-        getCipherLastUsed(logins.mapTo(mutableSetOf()) { it.id })
-            .attempt()
-            .bind()
-            .getOrElse { e ->
-                val message = "Failed to read the last use of the logins: ${e::class.simpleName}"
-                logRepository.post(TAG, message, LogLevel.WARNING)
-                emptyMap()
-            }
-
     /** The logins of the visible accounts with a discoverable passkey of the relying party [rpId]. */
     private suspend fun BrowserExtensionSessionDependencies.passkeyLogins(rpId: String): List<DSecret> =
         logins().filter { it.discoverablePasskeys(rpId).isNotEmpty() }
-
-    /**
-     * Tells whether a URI of a login matches the [page], as the suggestions
-     * score it; a name alike doesn't count. With [strictHttp], on an `http`
-     * page only a URI that names `http://` counts, so an `https` login never
-     * fills silently on the `http` page of its host.
-     */
-    private suspend fun BrowserExtensionSessionDependencies.uriMatcher(
-        page: BrowserPage,
-        strictHttp: Boolean,
-    ): suspend (DSecret) -> Boolean {
-        val httpOnly = strictHttp && page.scheme == SCHEME_HTTP
-        val defaultMatchDetection = getAutofillDefaultMatchDetection().first()
-        val equivalentDomainsBuilder = equivalentDomainsBuilderFactory.build()
-        val url = page.link.url.toString()
-        return { cipher ->
-            val equivalentDomains = equivalentDomainsBuilder.getAndCache(cipher.accountId)
-            cipher.uris.any { uri ->
-                (!httpOnly || uri.uri.trim().startsWith("$SCHEME_HTTP://", ignoreCase = true)) &&
-                    cipherUrlCheck(uri, url, defaultMatchDetection, equivalentDomains)
-                        .attempt()
-                        .bind()
-                        .getOrElse { false }
-            }
-        }
-    }
 
     /**
      * Adds the scheme and host of the [page] to the [item], as autofill does;
@@ -732,8 +660,9 @@ internal class BrowserVaultOperations(
         username: String,
     ): List<DSecret> {
         // By a URI only; on an `http` page a URI need not name `http://`.
-        val matchesPage = uriMatcher(page, strictHttp = false)
-        return matches(page)
+        val matcher = loginMatcher.forPage(page)
+        val matchesPage = matcher.uriMatcher(strictHttp = false)
+        return matcher.matches(logins())
             .filter { !it.reprompt && it.login?.username == username }
             .filter { matchesPage(it) && canEdit(it) }
     }
@@ -776,46 +705,16 @@ internal class BrowserVaultOperations(
         private const val KIND_LOGIN = "login"
         private const val KIND_PASSKEY = "passkey"
 
-        private const val SCHEME_HTTP = "http"
     }
 }
 
 /** Whether a blocked URI of the user stops autofill on the page; see [blocksFill]. */
 internal suspend fun BrowserExtensionSessionDependencies.isBlocked(page: BrowserPage): Boolean =
-    urlBlocksOf(page).any { it.blocksFill }
+    loginMatcher.forPage(page).blocks().any { it.blocksFill }
 
 /** Whether a blocked URI of the user stops the offer to save a login on the page; see [blocksSave]. */
 internal suspend fun BrowserExtensionSessionDependencies.isSaveBlocked(page: BrowserPage): Boolean =
-    urlBlocksOf(page).any { it.blocksSave }
-
-/**
- * The enabled blocked URIs of the user that match the page, also by the
- * equivalent domains of any account: a rule belongs to no account.
- */
-private suspend fun BrowserExtensionSessionDependencies.urlBlocksOf(page: BrowserPage): List<DGlobalUrlBlock> {
-    val defaultMatchDetection = getAutofillDefaultMatchDetection().first()
-    // Keep host-wide blocks and also honor an exact origin on a non-default port.
-    val host = "${page.scheme}://${page.host}"
-    val withPort = "$host:${page.url.port}"
-    val targets = if (page.url.port == page.url.protocol.defaultPort) listOf(host) else listOf(host, withPort)
-    // Host matching treats a missing target port as unknown. Browsers know even the default port.
-    val hostTargets = listOf(withPort)
-    val equivalentDomains = equivalentDomainsBuilderFactory.build().getAndCacheAll()
-    return getUrlBlocks()
-        .first()
-        .filter { block ->
-            if (!block.enabled) return@filter false
-            val mode = block.mode.matchType ?: defaultMatchDetection
-            val candidates = if (mode == DSecret.Uri.MatchType.Host) hostTargets else targets
-            // A rule that can't be checked, such as an invalid regular expression, blocks nothing.
-            candidates.any { target ->
-                blockedUrlCheck(block, target, defaultMatchDetection, equivalentDomains)
-                    .attempt()
-                    .bind()
-                    .getOrElse { false }
-            }
-        }
-}
+    loginMatcher.forPage(page).blocks().any { it.blocksSave }
 
 /** The logins that a browser may see: not of a hidden account, not in the trash or the archive. */
 internal suspend fun BrowserExtensionSessionDependencies.logins(): List<DSecret> =

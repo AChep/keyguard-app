@@ -4,6 +4,7 @@ import com.artemchep.keyguard.common.usecase.NumberFormatter
 import platform.Foundation.NSNumber
 import platform.Foundation.NSNumberFormatter
 import platform.Foundation.NSNumberFormatterDecimalStyle
+import platform.Foundation.NSNumberFormatterPercentStyle
 
 /** Locale-aware number formatting with grouping separators, like the JVM implementation. */
 class NumberFormatterApple : NumberFormatter {
@@ -32,5 +33,15 @@ class NumberFormatterApple : NumberFormatter {
         return formatCompactNumber(number) {
             format.stringFromNumber(NSNumber(double = it)) ?: it.toString()
         }
+    }
+}
+
+internal actual fun formatPercentage(percent: Int): String =
+    percentageFormatter.get().stringFromNumber(NSNumber(double = percent / PERCENT_SCALE)) ?: "$percent%"
+
+private val percentageFormatter = LocaleCache { locale ->
+    NSNumberFormatter().apply {
+        setLocale(locale)
+        setNumberStyle(NSNumberFormatterPercentStyle)
     }
 }

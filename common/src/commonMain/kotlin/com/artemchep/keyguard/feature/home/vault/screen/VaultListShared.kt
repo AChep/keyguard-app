@@ -1,6 +1,7 @@
 package com.artemchep.keyguard.feature.home.vault.screen
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.outlined.Archive
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Delete
@@ -12,6 +13,7 @@ import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material.icons.outlined.Save
 import androidx.compose.material.icons.outlined.SortByAlpha
+import androidx.compose.material.icons.outlined.Web
 import androidx.compose.material3.Icon
 import androidx.compose.ui.graphics.Color
 import arrow.core.partially1
@@ -60,6 +62,8 @@ import com.artemchep.keyguard.feature.navigation.NavigationIntent
 import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
 import com.artemchep.keyguard.feature.navigation.state.onClick
 import com.artemchep.keyguard.feature.passkeys.PasskeysCredentialViewRoute
+import com.artemchep.keyguard.feature.qr.ScanQrRouteFactory
+import com.artemchep.keyguard.feature.sharing.ShareProfile
 import com.artemchep.keyguard.feature.passkeys.PasskeyHybridRouteFactory
 import com.artemchep.keyguard.feature.passkeys.PasskeysCredentialViewRouteFactory
 import com.artemchep.keyguard.feature.passkeys.passkeyPickAction
@@ -96,6 +100,7 @@ internal fun RememberStateFlowScope.vaultListToolbarFlow(
     foldersFlow: Flow<List<DFolder>> = getFolders(),
     clearVaultSession: ClearVaultSession,
     onRename: (List<DFolder>) -> Unit,
+    shareScanner: ScanQrRouteFactory? = null,
     passkeyHybridRouteFactory: PasskeyHybridRouteFactory? = null,
 ): Flow<List<ContextItem>> {
     val actionArchiveItem = FlatItemAction(
@@ -285,6 +290,28 @@ internal fun RememberStateFlowScope.vaultListToolbarFlow(
     // it works with a device other than this one.
     val actionHybridFlow = flowOf(
         buildContextItems {
+            this += shareScanner.takeUnless { isRelease }?.let { scanner ->
+                FlatItemAction(
+                    id = "vaultList.shareWeb",
+                    leading = { Icon(Icons.AutoMirrored.Outlined.Send, null) },
+                    title = Res.string.web_share_title.wrap(),
+                    trailing = { ChevronIcon() },
+                    onClick = {
+                        navigate(NavigationIntent.NavigateToRoute(VaultShareRoute(scanner, ShareProfile.Web)))
+                    },
+                )
+            }
+            this += shareScanner?.let { scanner ->
+                FlatItemAction(
+                    id = "vaultList.shareBrowser",
+                    leading = { Icon(Icons.Outlined.Web, null) },
+                    title = Res.string.phone_share_title.wrap(),
+                    trailing = { ChevronIcon() },
+                    onClick = {
+                        navigate(NavigationIntent.NavigateToRoute(VaultShareRoute(scanner, ShareProfile.Fill)))
+                    },
+                )
+            }
             this += passkeyHybridRouteFactory?.let { factory ->
                 FlatItemAction(
                     id = "vaultList.hybridPasskey",

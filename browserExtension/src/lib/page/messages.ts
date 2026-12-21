@@ -17,6 +17,7 @@
 //   These pages never get secrets, only names, usernames and the details the
 //   card shows. The content script gets no details: only the card's place and size.
 //   The card copies a login's fields and URIs: the background writes the clipboard.
+import type { PhoneSession } from "@keyguard/browser-shared/fill";
 import type { AliasOptions, CallError, ExtensionStatus } from "../background/api";
 import {
   CARD_FIELDS,
@@ -220,7 +221,14 @@ export type ContentRequest =
    * `writable`: whether the form's username or password isn't read-only, as
    * an account the page only shows. Answers `null`.
    */
-  | { kind: "form_report"; probe: string; focused_at: number | null; writable: boolean }
+  | {
+      kind: "form_report";
+      probe: string;
+      focused_at: number | null;
+      writable: boolean;
+      username?: boolean;
+      password?: boolean;
+    }
   /** The top frame's answer to a `top_probe`: the background reads its origin from the sender. Answers `null`. */
   | { kind: "top_report"; probe: string }
   /**
@@ -312,6 +320,8 @@ export type FillCommand =
       kind: "fill";
       target: FillTarget;
       step?: string;
+      /** A phone approval covers only this exact top-level page. */
+      expectedUrl?: string;
       otpAttempt?: string;
       username?: string;
       password?: string;
@@ -473,7 +483,7 @@ export type ContentCommand =
    * frames, each of which answers `null` so the background sees the tab has
    * a content script.
    */
-  | { kind: "form_probe"; probe: string }
+  | { kind: "form_probe"; probe: string; menu?: true }
   /**
    * The top frame answers with a `top_report`, for a release in a frame of a
    * tab whose URL doesn't tell the top frame's origin. Sent to the top frame,
@@ -645,9 +655,12 @@ export type MenuView =
       fixedHeight?: boolean;
     };
 
+export type PhonePanelRequest = { kind: "phone"; action: "start" | "fill" | "end"; seq: number };
+
 export type MenuRequest =
   | { kind: "fill_identity"; handle: string }
   | { kind: "more_identities" }
+  | PhonePanelRequest
   | { kind: "fill_card"; handle: string }
   | { kind: "fill_key"; handle: string }
   | { kind: "more_cards" }
@@ -669,18 +682,18 @@ export type MenuRequest =
   | { kind: "close" }
   | { kind: "resize"; height: number }
   /**
-   * A trusted Space on a login's row selected it: the card beside the menu
+   * A login row, or the phone action (null handle), was selected. The card beside the menu
    * shows its details. Sent again as the row moves. [top] and [height]: the
    * row's box in the menu's frame.
    */
-  | { kind: "select"; handle: string; top: number; height: number }
+  | { kind: "select"; handle: string | null; top: number; height: number }
   /** No login's row is selected: the card hides. */
   | { kind: "deselect" }
   /**
    * A trusted ArrowRight (ArrowLeft right to left) on the row of login
    * [handle]: focus moves into the card, if it shows that login.
    */
-  | { kind: "details_focus"; handle: string }
+  | { kind: "details_focus"; handle: string | null }
   /**
    * The menu's frame lost focus. Once the page lost it too, as the window did
    * to the app's prompt, the card hides and the menu selects no login, as for
@@ -694,6 +707,7 @@ export type MenuRequest =
  * [height]: the card shows only at the height of what it shows.
  */
 export type MenuDetailsRequest =
+  | PhonePanelRequest
   | { kind: "bind"; token: string }
   | { kind: "resize"; height: number; seq: number }
   /**
@@ -714,7 +728,19 @@ export type MenuDetailsRequest =
   /** The card's frame lost focus: as the menu's [MenuRequest] `blurred`. */
   | { kind: "blurred" };
 
+/** The embedded card never receives invitation bytes, verification codes or fill results. */
+export interface MenuPhoneStatus {
+  stage: "setup" | "ready" | "pending";
+  seconds: number;
+  deadline?: PhoneSession["deadlineKind"];
+}
+
+export type PhonePanelEvent =
+  | { kind: "phone"; seq: number; handle: null; origin: string; status: MenuPhoneStatus }
+  | { kind: "phone_unavailable"; seq: number };
+
 export type MenuDetailsEvent =
+  | PhonePanelEvent
   | { kind: "bound" }
   /** Forget the rendered login on lock or disconnect. A temporary hide keeps the view. */
   | { kind: "clear" }
@@ -738,6 +764,7 @@ export type MenuDetailsEvent =
 export type PageError = CallError | FillRefusal;
 
 export type MenuEvent =
+  | PhonePanelEvent
   | { kind: "bound" }
   /**
    * Focus the first row: the content script moved focus into the frame on a
@@ -749,9 +776,10 @@ export type MenuEvent =
    * wait starts. The page itself can't tell, see ../ui/clickGate.ts.
    */
   | { kind: "shown" }
-  | { kind: "view"; view: MenuView; refiltered?: boolean }
+  | { kind: "view"; view: MenuView; refiltered?: boolean; phone?: MenuPhoneStatus["stage"] }
+  | { kind: "phone_stage"; stage: MenuPhoneStatus["stage"] }
   /** Focus went back from the card beside the menu: focus the row of login [handle], on the background's word as `focus`. */
-  | { kind: "focus_row"; handle: string }
+  | { kind: "focus_row"; handle: string | null }
   /** The card beside the menu shows on [side], see [DetailsSide]. */
   | { kind: "details_side"; side: DetailsSide }
   /**
@@ -1097,7 +1125,14 @@ function parseRequest(message: Record<string, unknown>): ContentRequest | null {
       return isToken(message.probe) &&
         (at === null || (isFiniteNumber(at) && at >= 0)) &&
         typeof message.writable === "boolean"
-        ? { kind: "form_report", probe: message.probe, focused_at: at, writable: message.writable }
+        ? {
+            kind: "form_report",
+            probe: message.probe,
+            focused_at: at,
+            writable: message.writable,
+            ...(typeof message.username === "boolean" ? { username: message.username } : {}),
+            ...(typeof message.password === "boolean" ? { password: message.password } : {}),
+          }
         : null;
     }
     case "top_report":
@@ -1118,9 +1153,17 @@ function parseRequest(message: Record<string, unknown>): ContentRequest | null {
   }
 }
 
+function parsePhoneAction(message: Record<string, unknown>): PhonePanelRequest | null {
+  return isSeq(message.seq) && (message.action === "start" || message.action === "fill" || message.action === "end")
+    ? { kind: "phone", action: message.action, seq: message.seq }
+    : null;
+}
+
 export function parseMenuRequest(message: unknown): MenuRequest | null {
   if (!isObject(message)) return null;
   switch (message.kind) {
+    case "phone":
+      return parsePhoneAction(message);
     case "bind":
       return isToken(message.token) ? { kind: "bind", token: message.token } : null;
     case "fill_identity":
@@ -1143,11 +1186,15 @@ export function parseMenuRequest(message: unknown): MenuRequest | null {
     case "blurred":
       return { kind: message.kind };
     case "details_focus":
-      return isHandle(message.handle) ? { kind: "details_focus", handle: message.handle } : null;
+      return message.handle === null || isHandle(message.handle)
+        ? { kind: "details_focus", handle: message.handle }
+        : null;
     case "resize":
       return parseResize(message);
     case "select":
-      return isHandle(message.handle) && isFiniteNumber(message.top) && isFiniteNumber(message.height)
+      return (message.handle === null || isHandle(message.handle)) &&
+        isFiniteNumber(message.top) &&
+        isFiniteNumber(message.height)
         ? { kind: "select", handle: message.handle, top: message.top, height: message.height }
         : null;
     default:
@@ -1160,6 +1207,8 @@ export function parseMenuDetailsRequest(message: unknown): MenuDetailsRequest | 
   switch (message.kind) {
     case "bind":
       return isToken(message.token) ? { kind: "bind", token: message.token } : null;
+    case "phone":
+      return parsePhoneAction(message);
     case "resize": {
       const resize = parseResize(message);
       return resize !== null && isSeq(message.seq) ? { ...resize, seq: message.seq } : null;

@@ -58,9 +58,9 @@ binary application records are the W1 manifest and file chunks.
   within its offer. Versions are positive 32-bit signed integers.
 - A capability list contains up to 32 distinct strings matching
   `[a-z][a-z0-9_]{0,47}`. Return the intersection in offer order. Ignore
-  unknown offers and reject duplicate or unsolicited selections. Neither
-  profile currently defines optional operations. Future operations need
-  mutual support and their own authorization checks.
+  unknown offers and reject duplicate or unsolicited selections. Both profiles
+  currently send empty lists. New optional operations need mutual support
+  and their own authorization checks.
 - W1 requires `limits` in both messages. The [W1 fixture](fixtures/W1.json)
   gives the four positive integer ceilings. Take each minimum independently.
   Enforce the negotiated values on both sides. Never raise a local limit,
@@ -77,9 +77,13 @@ The phone answers `pong`, including during approval. End on 30 seconds of
 peer inactivity, any unexpected message, a lost connection or vault lock.
 The browser sends `end` on close when possible. A close is never a receipt.
 
-- B1 allows a single outstanding `fill` with a positive sequential ID, a
-  top-level HTTPS origin and a nonempty, duplicate-free subset of
-  `username` and `password`. A `fill_result` contains the same ID, remaining
+- B1 allows a single outstanding `fill` with a positive sequential ID, the
+  full top-level HTTPS `url` and a nonempty, duplicate-free subset of
+  `username` and `password`. Use the browser's serialized address, including
+  the path, query and fragment. The phone derives the origin from this URL.
+  Reject user information, spaces, double quotes, backslashes and addresses
+  over 8,192 printable ASCII characters. Never truncate a URL.
+  A `fill_result` contains the same ID, remaining
   grant milliseconds and both nullable values. Never disclose an unrequested
   field or distinguish rejection from no match. See [B1 messages](fixtures/B1.json).
 - W1 sends `preparing`, then `transfer_start` with `manifestBytes`, followed by
@@ -103,12 +107,13 @@ out-of-order messages, mismatched profiles and malformed data. New optional
 operations use capabilities. Incompatible application semantics require a new
 session version. A different consent model needs a separate profile.
 
-Version 1 is the first negotiated wire contract. Earlier pre-release builds
-that used bare text commands need both endpoints updated together.
-There is no legacy retry.
-
 Update [current examples](fixtures) when changing the protocol. Keep
 [compatibility snapshots](compatibility) frozen. Add a snapshot for every new
 supported version. Run `pnpm --filter @keyguard/browser-shared test` and the
 [website receiver tests](../web-item-transfer.md#local-tests).
 Use synthetic examples only.
+
+The [browser fill specification](../../../browserExtension/protocol/temporary-vault-access.md#browser-fill-v1-wire-format)
+describes the phone's side of B1. Kotlin also reads the fixtures. Run
+`./gradlew :feature:vault-sharing:desktopTest` and the
+[relay interop tests](../web-item-transfer.md#native-interop-tests).

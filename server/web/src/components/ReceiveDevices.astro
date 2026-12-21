@@ -4,7 +4,7 @@ import VaultArtwork from './accounts/VaultArtwork.astro';
 ---
 
 <VaultArtwork />
-<svg id="illustration" viewBox="0 0 590 340" class="w-full" fill="none" aria-hidden="true">
+<svg id="illustration" viewBox="0 0 590 340" class="hidden w-full" fill="none" aria-hidden="true">
   <defs>
     <g id="item-key">
       <rect x="-25" y="-25" width="50" height="50" rx="15" fill="#5043aa" />
@@ -35,8 +35,7 @@ import VaultArtwork from './accounts/VaultArtwork.astro';
     </g>
   </defs>
 
-  {/* Start and connection setup. */}
-  <g data-scene="start">
+  <g data-scene="connecting" class="hidden">
     <path class="device-link" d="M134 216C225 310 390 329 390 182" stroke="#079adf" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="1 10" />
     <g transform="translate(103 196) rotate(-7) scale(1.18)">
       <use href="#handset" />

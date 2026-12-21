@@ -369,21 +369,36 @@ internal class BrowserFixture(
         getProfiles = object : GetProfiles {
             override fun invoke(): Flow<List<DProfile>> = profiles
         },
-        getSuggestions = GetSuggestionsImpl(
-            getAutofillDefaultMatchDetection = defaultMatchDetection,
+        loginMatcher = BrowserLoginMatcher(
+            getSuggestions = GetSuggestionsImpl(
+                getAutofillDefaultMatchDetection = defaultMatchDetection,
+                getUrlBlocks = getUrlBlocks,
+                cipherUrlCheck = cipherUrlCheck,
+            ),
+            equivalentDomainsBuilderFactory = EquivalentDomainsBuilderFactory(
+                logRepository = RecordingLogRepository(),
+                getEquivalentDomains = object : GetEquivalentDomains {
+                    override fun invoke(): Flow<List<DEquivalentDomains>> = equivalentDomains
+                },
+            ),
             getUrlBlocks = getUrlBlocks,
+            blockedUrlCheck = BlockedUrlCheckImpl(cipherUrlCheck),
             cipherUrlCheck = cipherUrlCheck,
-        ),
-        equivalentDomainsBuilderFactory = EquivalentDomainsBuilderFactory(
-            logRepository = RecordingLogRepository(),
-            getEquivalentDomains = object : GetEquivalentDomains {
-                override fun invoke(): Flow<List<DEquivalentDomains>> = equivalentDomains
+            getAutofillDefaultMatchDetection = defaultMatchDetection,
+            // The last of the uses that autofill and the passkeys recorded.
+            getCipherLastUsed = object : GetCipherLastUsed {
+                override fun invoke(cipherIds: Set<String>): IO<Map<String, Instant>> = ioEffect {
+                    if (lastUsedFails) throw IOException("The read failed")
+                    val autofill = synchronized(autofillHistory) { autofillHistory.map { it.cipherId to it.instant } }
+                    val passkey = synchronized(passkeyHistory) { passkeyHistory.map { it.cipherId to it.instant } }
+                    (autofill + passkey)
+                        .filter { (cipherId, _) -> cipherId in cipherIds }
+                        .groupBy({ it.first }, { it.second })
+                        .mapValues { (_, instants) -> instants.max() }
+                }
             },
+            logRepository = log,
         ),
-        getUrlBlocks = getUrlBlocks,
-        blockedUrlCheck = BlockedUrlCheckImpl(cipherUrlCheck),
-        cipherUrlCheck = cipherUrlCheck,
-        getAutofillDefaultMatchDetection = defaultMatchDetection,
         getAutofillCopyTotp = object : GetAutofillCopyTotp {
             override fun invoke(): Flow<Boolean> = copyTotp
         },
@@ -408,18 +423,6 @@ internal class BrowserFixture(
         addCipherUsedAutofillHistory = object : AddCipherUsedAutofillHistory {
             override fun invoke(request: AddCipherOpenedHistoryRequest): IO<Unit> = ioEffect {
                 synchronized(autofillHistory) { autofillHistory += request }
-            }
-        },
-        // The last of the uses that autofill and the passkeys recorded.
-        getCipherLastUsed = object : GetCipherLastUsed {
-            override fun invoke(cipherIds: Set<String>): IO<Map<String, Instant>> = ioEffect {
-                if (lastUsedFails) throw IOException("The read failed")
-                val autofill = synchronized(autofillHistory) { autofillHistory.map { it.cipherId to it.instant } }
-                val passkey = synchronized(passkeyHistory) { passkeyHistory.map { it.cipherId to it.instant } }
-                (autofill + passkey)
-                    .filter { (cipherId, _) -> cipherId in cipherIds }
-                    .groupBy({ it.first }, { it.second })
-                    .mapValues { (_, instants) -> instants.max() }
             }
         },
         addUriCipher = object : AddUriCipher {

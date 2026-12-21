@@ -238,7 +238,7 @@ private fun SasPeerLabel(
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun SasButtons(
+internal fun SasButtons(
     rejectText: StringResource,
     onReject: () -> Unit,
     approveText: StringResource,
@@ -311,6 +311,7 @@ fun PairingSasDigits(
     sas: String,
     /** `true` to show the digits as matching the ones of the other device. */
     matched: Boolean = false,
+    animate: Boolean = true,
 ) {
     // Read out one digit at a time.
     val description = sas.toList().joinToString(separator = " ")
@@ -330,7 +331,9 @@ fun PairingSasDigits(
             PairingSasTile(
                 digit = digit,
                 index = index,
+                animate = animate,
                 matched = matched,
+                modifier = if (animate) Modifier else Modifier.weight(1f, fill = false),
             )
         }
     }
@@ -350,8 +353,9 @@ private class SasTileRoll(
 private fun rememberSasTileRoll(
     digit: Char,
     index: Int,
+    animate: Boolean,
 ): SasTileRoll {
-    val motionEnabled = rememberMotionEnabled()
+    val motionEnabled = animate && rememberMotionEnabled()
     val haptic = LocalHapticFeedback.current
     val final = digit.digitToIntOrNull() ?: 0
     val shown = remember(digit) {
@@ -391,8 +395,10 @@ private fun PairingSasTile(
     digit: Char,
     index: Int,
     matched: Boolean,
+    animate: Boolean,
+    modifier: Modifier,
 ) {
-    val roll = rememberSasTileRoll(digit, index)
+    val roll = rememberSasTileRoll(digit, index, animate)
     val containerColor = if (matched) {
         MaterialTheme.colorScheme.okContainer
     } else {
@@ -404,7 +410,7 @@ private fun PairingSasTile(
         MaterialTheme.colorScheme.onSecondaryContainer
     }
     Box(
-        modifier = Modifier
+        modifier = modifier
             .size(width = SasTileWidth, height = SasTileHeight)
             .graphicsLayer {
                 val scale = roll.scale.value

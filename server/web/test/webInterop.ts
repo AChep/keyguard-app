@@ -52,7 +52,7 @@ try {
   const canvas = page.locator("#qr");
   await canvas.waitFor();
   const invitation = "png:" + (await canvas.screenshot()).toString("base64");
-  await page.getByLabel("Six-digit code").fill(await verificationCode(invitation));
+  await page.getByLabel("Six digits from the app").fill(await verificationCode(invitation));
   const scene = page.locator("#illustration [data-scene]:not(.hidden)");
   await expect(scene).toHaveAttribute("data-scene", "code");
   // The entire transfer can finish between two Playwright calls on loopback.
@@ -76,7 +76,7 @@ try {
   await page.getByRole("button", { name: "Reveal" }).click();
   await expect(page.locator("[data-hero-keystream]")).toBeHidden();
   const { values: progress, scenes } = await readings.jsonValue();
-  expect(scenes).toEqual(["confirm", "ready", "preparing", "receiving", "start"]);
+  expect(scenes).toEqual(["confirm", "ready", "preparing", "receiving"]);
   expect(progress[0]).toBeNull();
   expect(progress.some((value) => value !== null && value > 0 && value < 100)).toBe(true);
   expect(progress.at(-1)).toBe(100);
@@ -91,7 +91,8 @@ try {
   const data = await readFile(await saved.path());
   expect(data.equals(Buffer.from(Uint8Array.from({ length: 72023 }, (_, i) => i)))).toBe(true);
   await page.getByRole("button", { name: "Clear now" }).click();
-  await expect(scene).toHaveAttribute("data-scene", "start");
+  await expect(page.getByRole("region", { name: "How it works" })).toBeVisible();
+  await expect(page.locator("#illustration")).toBeHidden();
   await expect(page.locator("[data-hero-keystream]")).toBeVisible();
   expect(await page.locator("#values").textContent()).toBe("");
   expect(await page.evaluate(() => [localStorage.length, sessionStorage.length])).toEqual([0, 0]);

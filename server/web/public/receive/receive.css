@@ -19,6 +19,23 @@ p {
   line-height: 1.625;
   text-wrap: pretty;
 }
+#guide p { margin-top: 1rem; font-size: 1rem; line-height: 1.65; }
+#guide strong { color: var(--on-surface); font-weight: 550; }
+#guide details:first-of-type { margin-top: 1.5rem; }
+#guide details { border-top: 1px solid var(--outline-variant); padding-block: 1rem; }
+#guide summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  font: 600 1.075rem/1.45 var(--font-display);
+  cursor: pointer;
+}
+#guide summary:hover { color: var(--accent); }
+#guide summary::-webkit-details-marker { display: none; }
+#guide summary::after { content: '+' / ''; font: 400 1.5rem/1 var(--font-sans); color: var(--on-surface-variant); }
+#guide details[open] summary::after { transform: rotate(45deg); }
+#guide details p { margin-top: .625rem; }
 #qr { width: min(100%, 340px); border-radius: 1rem; image-rendering: pixelated; }
 .controls, button, .line { display: flex; align-items: center; gap: .75rem; }
 .controls { margin-top: 1.75rem; flex-wrap: wrap; }
@@ -84,6 +101,11 @@ progress:indeterminate {
   background-repeat: no-repeat;
 }
 @media (prefers-reduced-motion: no-preference) {
+  #guide summary::after { transition: transform .2s; }
+  #guide details[open] p { animation: reveal .22s ease-out; }
+  @keyframes reveal {
+    from { opacity: 0; transform: translateY(-.35rem); }
+  }
   button { transition: opacity .2s, transform .2s; }
   button:enabled:hover { transform: translateY(-2px); }
   progress:indeterminate { animation: loading 1.4s ease-in-out infinite; }

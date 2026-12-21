@@ -66,7 +66,7 @@ export type Outgoing =
   | Hello
   | { type: "verified" | "ping" | "end" | "received" }
   | { type: "error"; code: ErrorCode }
-  | { type: "fill"; id: number; origin: string; fields: ("username" | "password")[] }
+  | { type: "fill"; id: number; url: string; fields: ("username" | "password")[] }
   | { type: "ack"; bytes: number };
 
 export function encode(message: Outgoing): Uint8Array {

@@ -92,6 +92,7 @@ fun produceOtpMigrationImportState(
         changeCipherTotpById = changeCipherTotpById,
     )
     otpMigrationImportStateProducer(
+        initialCode = args.initialScan?.take(),
         otpMigrationService = otpMigrationService,
         getCiphers = getCiphers,
         writer = writer,
@@ -133,6 +134,7 @@ private class OtpMigrationSinks {
 }
 
 private fun RememberStateFlowScope.otpMigrationImportStateProducer(
+    initialCode: String?,
     otpMigrationService: OtpMigrationService,
     getCiphers: GetCiphers,
     writer: OtpMigrationWriter,
@@ -152,6 +154,7 @@ private fun RememberStateFlowScope.otpMigrationImportStateProducer(
             sinks = sinks,
         )
     }
+    initialCode?.let(onScanned)
     val onPasteLink: () -> Unit = {
         askOtpMigrationLink(
             confirmationRouteFactory = confirmationRouteFactory,

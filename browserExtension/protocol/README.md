@@ -21,6 +21,9 @@ Conventions:
 - Byte strings in this file are UTF-8. `||` is concatenation.
 - Lengths are in bytes unless they say characters.
 
+[Temporary phone access](temporary-vault-access.md) has a separate invitation,
+connection, confirmation and lifetime. It never sends these desktop messages.
+
 ## 1. Transports
 
 The extension reaches the app by native messaging by default. WebSocket is off
@@ -568,7 +571,9 @@ Blocked URIs are the user's rules in the app that keep Keyguard away from
 some pages. A rule blocks autofill and saving, or saving only. A page is
 _blocked_ when an enabled rule of autofill and saving matches it. _Saving is
 blocked_ on a page when any enabled rule matches it, so on every blocked page
-too. A rule of saving only never applies to passkeys.
+too. A rule of saving only never applies to passkeys. Check the scheme and
+host, the origin including any nondefault port, and the page URL. This
+preserves host-wide rules and also allows page-specific rules.
 
 ## 5. Requests
 

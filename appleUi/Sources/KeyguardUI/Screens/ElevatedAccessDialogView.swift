@@ -128,6 +128,7 @@ enum ElevatedAccessLocalHost: Int, Hashable {
     case recents
     case environmentApproval
     case cliApproval
+    case vaultShare
 }
 
 private struct LocalElevatedAccessModifier: ViewModifier {

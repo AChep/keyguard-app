@@ -113,6 +113,8 @@
     <string name="card_cvv_short_label">CVV</string>
     <string name="card_valid_from">Valid from</string>
     <string name="card_valid_to">Valid to</string>
+    <string name="card_valid_from_month">Valid from month</string>
+    <string name="card_valid_from_year">Valid from year</string>
     <string name="card_expiry_month">Card expiry month</string>
     <string name="card_expiry_year">Card expiry year</string>
     <string name="cardholder_name">Cardholder name</string>
@@ -1099,6 +1101,28 @@
     <string name="scanqr_camera_permission_required_text">Camera permission is required to scan the QR codes.</string>
     <string name="scanqr_camera_unavailable_text">Camera scanning is unavailable on this device.</string>
 
+    <!-- Vault QR scanner. Check the source of the code before continuing a sharing session. -->
+    <string name="scanqr_supported_title">What you can scan</string>
+    <string name="scanqr_passkey_text">Sign in or create a passkey on a nearby device.</string>
+    <string name="scanqr_browser_text">Fill a login in the Keyguard browser extension.</string>
+    <string name="scanqr_web_text">Send selected fields and attachments to a browser.</string>
+    <string name="scanqr_link_text">Sync app settings with another device running Keyguard.</string>
+    <string name="scanqr_authenticator_text">Add a one-time password to a new or existing login.</string>
+    <string name="scanqr_migration_text">Import accounts from an export QR code.</string>
+    <string name="scanqr_file_support_note">You can also load device links, authenticator keys and Google Authenticator exports from an image.</string>
+    <string name="scanqr_unsupported_error">This QR code is invalid, expired or unsupported here.</string>
+    <string name="scanqr_ios_passkey_camera_note">Scan this code with the iPhone Camera app to use a nearby passkey.</string>
+    <string name="scanqr_confirm_browser_text">Continue only if you started a phone connection in the Keyguard extension on a computer you trust.</string>
+    <string name="scanqr_confirm_web_text">Continue only if you opened <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> on a computer you trust.</string>
+    <!-- An authenticator key is the setup secret used to generate one-time passwords. -->
+    <string name="scanqr_authenticator_title">Add authenticator key</string>
+    <string name="scanqr_authenticator_suggested_logins">Suggested logins</string>
+    <string name="scanqr_authenticator_replace_button">Replace authenticator key</string>
+    <string name="scanqr_authenticator_replace_warning">This will replace the existing authenticator key. Make sure you can still sign in.</string>
+    <string name="scanqr_authenticator_saved_title">Authenticator key saved</string>
+    <string name="scanqr_authenticator_error">Could not add the authenticator key. Check the code, the login and your access to the vault.</string>
+    <string name="scanqr_authenticator_partial_warning">Only supported accounts in this code are shown. Scan each additional export code separately.</string>
+
     <string name="post_notifications_permission_banner_title">Notifications are disabled</string>
     <string name="post_notifications_permission_banner_text">Grant the notification permission to allow Keyguard to show one-time passwords when autofilling &amp; more.</string>
 
@@ -2069,6 +2093,14 @@
     <string name="watchtower_alerts_empty_text">Security alerts about your vault items appear here.</string>
     <string name="watchtower_alerts_unread_label">Unread</string>
     <string name="watchtower_mark_all_as_read_title">Mark all as read</string>
+
+    <!-- Android foreground notification for both sharing flows. Do not include vault or website details. -->
+    <string name="notification_vault_share_channel_name">Browser sharing</string>
+    <string name="notification_vault_share_title">Sharing with a browser</string>
+    <string name="notification_vault_share_connected">Connected · <xliff:g id="time" example="4:59">%1$s</xliff:g> remaining</string>
+    <string name="notification_vault_share_requested">Review a fill request · <xliff:g id="time" example="0:59">%1$s</xliff:g> remaining</string>
+    <string name="notification_vault_share_review">Review</string>
+    <string name="notification_vault_share_stop">Stop</string>
 
     <string name="notification_vault_backup_title">Backing up vault</string>
 
@@ -3215,6 +3247,7 @@
     <string name="gpg_user_ids_retry_at">The key’s signature times prevent this change. Try again after %1$s. Check that your devices’ clocks are correct.</string>
     <string name="gpg_user_ids_time_conflict">The key’s signature times prevent this change. Check that your devices’ clocks are correct.</string>
 
+    <!-- Vault item picker title shared by field linking and Send to web. -->
     <string name="cipher_field_picker_items_title">Choose an item</string>
     <string name="cipher_field_picker_fields_title">Choose a field</string>
     <string name="cipher_field_picker_items_empty">No items with a password or custom fields</string>
@@ -3614,9 +3647,137 @@
     <string name="app_link_alert_removed_this_by_former_text">A device that is no longer linked removed this device. If you didn't do this, link your devices again.</string>
     <string name="app_link_alert_removed_with_text"><xliff:g id="device" example="Phone">%1$s</xliff:g> was removed with the device that added it.</string>
     <string name="app_link_alert_left_text"><xliff:g id="device" example="Phone">%1$s</xliff:g> left.</string>
+    <!-- Temporary browser access and one-time web transfers. The phone displays the digits. -->
+    <string name="vault_share_password_safety_note">Enter your app password only in Keyguard on this device.</string>
+    <string name="vault_share_confirm_button">Yes, continue</string>
+    <string name="vault_share_cancel_button">No, cancel</string>
+    <string name="vault_share_time_remaining"><xliff:g id="time" example="2:59">%1$s</xliff:g> remaining</string>
+    <string name="vault_share_encryption_title">End-to-end encrypted</string>
+    <string name="vault_share_verify_step_title">Verify the connection</string>
+    <string name="vault_share_relay_note">Connects through the Keyguard relay</string>
+
+    <!-- Share with a browser. The phone reviews each login request, even during timed access. -->
+    <string name="phone_share_title">Share with a browser</string>
+    <string name="phone_share_scan_title">Fill a login from your phone</string>
+    <string name="phone_share_intro_text">Connect the Keyguard extension temporarily. You approve each fill on your phone.</string>
+    <string name="phone_share_scan_step_title">Open the Keyguard extension</string>
+    <string name="phone_share_scan_text">On a computer you trust, choose “<xliff:g id="action" example="Use phone">%1$s</xliff:g>”, then “<xliff:g id="show" example="Show QR code">%2$s</xliff:g>” if prompted.</string>
+    <string name="phone_share_check_step_title">Check the QR code</string>
+    <string name="phone_share_verify_step_text">Scan the QR code, type the six digits into the extension, then confirm on your phone.</string>
+    <string name="phone_share_scanned_verify_step_text">Type the six digits into the extension, then confirm on your phone.</string>
+    <string name="phone_share_fill_step_text">On the login page, request a fill. Check the address and choose a login on your phone.</string>
+    <string name="phone_share_encryption_text">The Keyguard relay can’t read your login. The browser can keep your password after access ends.</string>
+    <string name="phone_share_scan_warning">Only scan a code from the Keyguard extension. Never use one from a website or message.</string>
+    <string name="phone_share_code_title">Type these digits into the Keyguard extension.</string>
+    <string name="phone_share_confirm_title">Did the extension accept the code you entered?</string>
+    <string name="phone_share_ready_title">Ready for requests</string>
+    <string name="phone_share_ready_text">Keep this screen open. On the login page, ask the Keyguard extension to fill from your phone.</string>
+    <string name="phone_share_ready_background_text">On the login page, ask the Keyguard extension to fill from your phone. Tap the notification to review each request. Locking your vault ends access.</string>
+    <string name="phone_share_fill">Fill from phone</string>
+    <string name="phone_share_origin_warning">Check the address in the browser’s address bar. Your phone can’t verify the address reported by the extension.</string>
+    <string name="phone_share_choose_login_title">Choose a login</string>
+    <string name="phone_share_duration_title">Access duration</string>
+    <string name="phone_share_duration_once">Fill once</string>
+    <string name="phone_share_scope_note">You approve each request on your phone.</string>
+    <string name="phone_share_select_all_logins">Select all eligible logins in this account</string>
+    <string name="phone_share_password_retention_warning">The browser can keep your password after access ends.</string>
+    <string name="phone_share_approve_button">Approve and fill</string>
+    <string name="phone_share_end_access_button">End access</string>
+    <string name="phone_share_ended_title">Access ended</string>
+    <string name="phone_share_empty_text">No eligible login matches this address.</string>
+    <string name="phone_share_failed_title">Could not complete the request</string>
+    <string name="phone_share_failed_text">The request failed or expired. Start again with a new code.</string>
+
+    <!-- Send to web. Send is a one-time action here, separate from Bitwarden Send. -->
+    <string name="web_share_address" translatable="false">keyguard.dev/receive/</string>
+    <string name="web_share_title">Send to web</string>
+    <string name="web_share_scan_title">Send an item to your browser</string>
+    <string name="web_share_intro_text">Share a one-time copy of selected fields and attachments. You don’t need Keyguard installed on the computer.</string>
+    <string name="web_share_scan_step_title">Open the receiving page</string>
+    <string name="web_share_address_step_title">Check the address</string>
+    <string name="web_share_verify_step_text">Scan the QR code, enter the six digits from your phone on the page, then confirm on your phone.</string>
+    <string name="web_share_scanned_verify_step_text">Enter the six digits from your phone on the page, then confirm on your phone.</string>
+    <string name="web_share_send_step_title">Review and send</string>
+    <string name="web_share_send_step_text">Choose one item, review the fields and attachments you want to share, then tap Send once.</string>
+    <string name="web_share_selected_step_text">Review your selection and tap Send once.</string>
+    <string name="web_share_encryption_text">Your phone encrypts your selection and the browser tab decrypts it. The Keyguard relay can’t read it.</string>
+    <string name="web_share_scan_text">On a computer you trust, open <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> and display the QR code.</string>
+    <string name="web_share_code_title">Enter these six digits at <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g>.</string>
+    <string name="web_share_confirm_title">Did the page at <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> accept your code?</string>
+    <string name="web_share_pick_text">Choose one item. You’ll decide which fields and attachments to send next.</string>
+    <string name="web_share_search_placeholder">Search items</string>
+    <string name="web_share_unlock_text">Confirm your identity to choose what to share from this item.</string>
+    <string name="web_share_select_title">Choose what to send</string>
+    <string name="web_share_connect_button">Connect browser</string>
+    <string name="web_share_end_title">End transfer?</string>
+    <string name="web_share_end_text">You’ll need to scan a new QR code to start again.</string>
+    <string name="web_share_end_button">End transfer</string>
+    <!-- The field and attachment arguments are independently pluralized counts, including their nouns. -->
+    <string name="web_share_limits_title">Transfer limits</string>
+    <string name="web_share_limits_note">Up to <xliff:g id="fields" example="512 fields">%1$s</xliff:g> and <xliff:g id="attachments" example="5 attachments">%2$s</xliff:g> per transfer (<xliff:g id="size" example="10 MiB">%3$s</xliff:g> total). Only synced attachments can be sent.</string>
+    <string name="web_share_empty_note">Select at least one field or attachment.</string>
+    <string name="web_share_selection_summary"><xliff:g id="fields" example="2 fields">%1$s</xliff:g> · <xliff:g id="attachments" example="1 attachment">%2$s</xliff:g></string>
+    <string name="web_share_size_estimate">Estimated file size · <xliff:g id="size" example="2.5 MiB">%1$s</xliff:g></string>
+    <string name="web_share_size_warning">Files may exceed <xliff:g id="size" example="10 MiB">%1$s</xliff:g>. Keyguard checks the actual size before sending.</string>
+    <string name="web_share_review_title">Review selection</string>
+    <string name="web_share_review_warning">Check that the address bar shows <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g>.</string>
+    <string name="web_share_copy_note">The browser can keep a copy of everything you send.</string>
+    <string name="web_share_send_button">Send once</string>
+    <string name="web_share_background_button">Continue in background</string>
+    <string name="web_share_keep_open_note">Keep this screen open until the transfer finishes.</string>
+    <string name="web_share_preparing_title">Preparing your selection…</string>
+    <string name="web_share_sending_title">Sending · <xliff:g id="percent" example="42%">%1$s</xliff:g></string>
+    <!-- A transfer can reach 100% before the browser acknowledges receipt. -->
+    <string name="web_share_waiting_for_receipt">Waiting for receipt…</string>
+    <string name="web_share_received_title">Received by browser</string>
+    <string name="web_share_data_sent">Data sent · <xliff:g id="size" example="2.5 MiB">%1$s</xliff:g></string>
+    <string name="web_share_closing_in">Closing in <xliff:g id="time" example="0:10">%1$s</xliff:g></string>
+    <string name="web_share_canceled_title">Transfer canceled</string>
+    <string name="web_share_failed_title">Could not send this item</string>
+    <string name="web_share_failed_text">Check your selection, file sizes and connection, then try again with a new code.</string>
+    <string name="web_share_uncertain_title">Delivery unconfirmed</string>
+    <string name="web_share_uncertain_text">The item may have arrived. Check the browser before trying again.</string>
+
     <!-- Browser extension: the name and description in the browser's extension list -->
     <string name="browser_extension_name" translatable="false">Keyguard</string>
-    <string name="browser_extension_description">Fill logins, one-time passwords and payment cards from the Keyguard desktop app.</string>
+    <!-- Only the desktop app can fill one-time passwords and payment cards. -->
+    <string name="browser_extension_description">Fill logins from your phone or the Keyguard desktop app. Only the desktop app fills one-time passwords and payment cards.</string>
+
+    <!-- Browser extension. The toolbar popup, form suggestions and setup tab connect to a phone temporarily. -->
+    <string name="browser_extension_phone_setup_title">Use Keyguard in this browser</string>
+    <string name="browser_extension_phone_setup_text">Pair with the desktop app or connect your phone temporarily via the Keyguard relay.</string>
+    <string name="browser_extension_phone_use_button">Use phone</string>
+    <string name="browser_extension_phone_show_qr_button">Show QR code</string>
+    <string name="browser_extension_phone_inline_setup_text">A Keyguard tab will open. Scan its QR code with your phone, then return to this page.</string>
+    <string name="browser_extension_phone_connecting_title">Connecting to your phone…</string>
+    <string name="browser_extension_phone_scan_title">Scan with your phone</string>
+    <string name="browser_extension_phone_scan_text">In Keyguard on your phone, open the QR scanner in your vault and scan this code.</string>
+    <string name="browser_extension_phone_scan_warning">Only use the Keyguard extension on a computer you trust. Never scan a code from a website or message. The browser can keep your password after access ends.</string>
+    <string name="browser_extension_phone_code_title">Enter the six digits shown on your phone.</string>
+    <string name="browser_extension_phone_confirm_title">Confirm the connection on your phone.</string>
+    <string name="browser_extension_phone_confirm_text">Code accepted. Confirm the connection in Keyguard on your phone.</string>
+    <string name="browser_extension_phone_connected_title">Phone connected</string>
+    <string name="browser_extension_phone_connected_text">Return to the login page. Choose to fill from your phone in the suggestions or the Keyguard toolbar popup.</string>
+    <string name="browser_extension_phone_close_tab_note">Keep Keyguard open on your phone. Closing this tab keeps the connection active.</string>
+    <string name="browser_extension_phone_close_tab_button">Close tab</string>
+    <string name="browser_extension_phone_url_note">Your phone receives the full page address when you request a fill.</string>
+    <string name="browser_extension_phone_fill_site_text">Fill a login on <xliff:g id="site" example="https://example.com">%1$s</xliff:g></string>
+    <string name="browser_extension_phone_no_page_text">Open an HTTPS login page in a regular tab to fill from your phone.</string>
+    <string name="browser_extension_phone_pending_title">Check your phone</string>
+    <string name="browser_extension_phone_pending_text">Choose a login on your phone.</string>
+    <string name="browser_extension_phone_waiting_label">Waiting…</string>
+    <string name="browser_extension_phone_back_to_logins_button">Back to logins</string>
+    <string name="browser_extension_phone_filled_title">Login filled</string>
+    <string name="browser_extension_phone_fill_error">Could not fill this page.</string>
+    <string name="browser_extension_phone_failed_title">Connection failed</string>
+    <string name="browser_extension_phone_disconnected_text">To reconnect, open the Keyguard extension from the browser toolbar and choose to use your phone again.</string>
+    <string name="browser_extension_phone_new_code_button">New code</string>
+    <!-- These countdowns describe different deadlines. The time is formatted as minutes and seconds. -->
+    <string name="browser_extension_phone_code_timer">Code expires in <xliff:g id="time" example="1:30">%1$s</xliff:g></string>
+    <string name="browser_extension_phone_setup_timer">Setup expires in <xliff:g id="time" example="1:30">%1$s</xliff:g></string>
+    <string name="browser_extension_phone_review_timer">Review within <xliff:g id="time" example="1:30">%1$s</xliff:g></string>
+    <string name="browser_extension_phone_access_timer">Access ends in <xliff:g id="time" example="1:30">%1$s</xliff:g></string>
+
     <string name="browser_extension_connector_missing_title">Connector not installed</string>
     <string name="browser_extension_connector_missing_text">Turn on Settings → Autofill → Browser extension in the Keyguard desktop app.</string>
     <string name="browser_extension_app_unavailable_title">Keyguard isn’t running</string>

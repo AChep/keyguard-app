@@ -131,7 +131,14 @@ async function unnegotiated<T extends ShareChannel>(session: T, expected: "B1" |
   const limits =
     expected === "W1" ? { limits: { fields: 512, files: 5, fileBytes: 10485760, manifestBytes: 262144 } } : {};
   const offer = await next();
-  expect(offer).toEqual({ type: "hello", profile: expected, min: 1, version: 1, capabilities: [], ...limits });
+  expect(offer).toEqual({
+    type: "hello",
+    profile: expected,
+    min: 1,
+    version: 1,
+    capabilities: [],
+    ...limits,
+  });
   expect(session.status.stage).toBe("connecting");
   const agreement = { type: "hello_ack", profile: expected, version: 1, capabilities: [], ...limits };
   return { session, code, send, next, socket, out, agreement, offer };
@@ -299,24 +306,28 @@ it.each(["transport", "notification"])(
 
 describe("temporary phone session", () => {
   const fields = { username: true, password: false };
-  const site = "https://login.example";
-  it("rejects unsupported origins and empty requests without spending a request ID or ending access", async () => {
+  const site = "https://login.example/";
+  it("rejects invalid page URLs and empty requests without spending a request ID or ending access", async () => {
     const { session, next, send } = await connected();
     const signal = new AbortController().signal;
-    for (const origin of [
-      "http://example.org",
-      "https://[::1]",
-      "https://example.org.",
-      "https://example.org:443",
-      "https://example.org:99999",
-      "https://" + "a".repeat(260),
+    for (const url of [
+      "http://example.org/",
+      "https://example.org",
+      "https://user:secret@example.org/sign-in",
+      "https://[::1]/",
+      "https://example.org./",
+      "https://example.org:443/",
+      "https://example.org:99999/",
+      "https://" + "a".repeat(260) + "/",
+      "https://login.example/".padEnd(8193, "x"),
     ]) {
-      await expect(session.request(origin, fields, signal)).rejects.toThrow();
+      await expect(session.request(url, fields, signal)).rejects.toThrow();
     }
     await expect(session.request(site, { username: false, password: false }, signal)).rejects.toThrow();
     expect(session.status.stage).toBe("ready");
-    const result = session.request("https://login.example:8443", fields, signal);
-    expect(await next()).toEqual({ type: "fill", id: 1, origin: "https://login.example:8443", fields: ["username"] });
+    const url = "https://login.example:8443/".padEnd(8192, "x");
+    const result = session.request(url, fields, signal);
+    expect(await next()).toEqual({ type: "fill", id: 1, url, fields: ["username"] });
     send({ type: "fill_result", id: 1, remaining: 0, values: { username: "alice", password: null } });
     await expect(result).resolves.toEqual({ username: "alice" });
     session.delivered();
@@ -334,7 +345,7 @@ describe("temporary phone session", () => {
   it("exchanges a single minimal fill through the real Wasm transport", async () => {
     const { session, send, next } = await connected();
     const response = session.request(site, fields, new AbortController().signal);
-    expect(await next()).toEqual({ type: "fill", id: 1, origin: site, fields: ["username"] });
+    expect(await next()).toEqual({ type: "fill", id: 1, url: site, fields: ["username"] });
     send({ type: "fill_result", id: 1, remaining: 0, values: { username: "alice", password: null } });
     expect(await response).toEqual({ username: "alice" });
     session.delivered();
@@ -538,7 +549,7 @@ const snapshots = [
 ];
 
 describe.each(snapshots)("sharing fixtures $name", ({ B1, W1, control }) => {
-  it("can still use the phone's original responses", async () => {
+  it("sends the full URL and accepts approved and unavailable responses", async () => {
     for (const answer of [B1.response, B1.unavailable]) {
       const session = phone();
       const peer = await unnegotiated(session, "B1");
@@ -550,7 +561,7 @@ describe.each(snapshots)("sharing fixtures $name", ({ B1, W1, control }) => {
       peer.send(control.commands[1]);
       await waitForStage(session, "ready");
       const pending = session.request(
-        "https://login.example",
+        "https://login.example/sign-in?account=work#login",
         { username: true, password: true },
         new AbortController().signal,
       );

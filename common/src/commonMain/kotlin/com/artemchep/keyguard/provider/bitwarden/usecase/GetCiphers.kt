@@ -25,7 +25,7 @@ class GetCiphersImpl internal constructor(
             snapshots
                 .map(CipherSnapshot::cipher)
         }
-        .shareIn(windowCoroutineScope, SharingStarted.WhileSubscribed(5000L), replay = 1)
+        .shareIn(windowCoroutineScope, SharingStarted.WhileSubscribed(5000L, replayExpirationMillis = 0), replay = 1)
 
     override fun invoke(): Flow<List<DSecret>> = sharedFlow
 

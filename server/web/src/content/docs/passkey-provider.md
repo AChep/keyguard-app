@@ -66,7 +66,11 @@ Keyguard, select a passkey or choose where to save a new one, and verify your
 identity. Both devices need internet access and Bluetooth. This flow supports sign-in,
 passkey creation, and PRF.
 
-Before scanning, choose **Relay server**. Google is the default. You can also
+You can also select **Scan QR code** above **Recents** in the vault.
+Scan the code on your computer, check the relay and select **Continue**.
+Use the camera for passkeys. A screenshot cannot start a passkey session.
+
+Under **Relay server**, Google is the default. You can also
 choose **Keyguard**, Apple (experimental), or **Custom**. Requests are encrypted
 between the phone and computer. The relay can see connection times and IP addresses.
 

@@ -73,6 +73,7 @@ internal fun forEachVaultListSize(
     query: String = "",
     focusFirstField: Boolean = true,
     fabs: Boolean = false,
+    scanAction: VaultScanAction? = null,
     fields: () -> List<VaultViewItem> = { DEFAULT_FIELDS },
     onEdit: (NavigationComposeHarness.() -> Unit)? = null,
     actions: NavigationComposeHarness.() -> List<FlatItemAction> = { emptyList() },
@@ -88,6 +89,7 @@ internal fun forEachVaultListSize(
         query = query,
         focusFirstField = focusFirstField,
         fabs = fabs,
+        scanAction = scanAction,
         fields = fields,
         onEdit = onEdit,
         actions = actions,
@@ -106,6 +108,7 @@ internal fun forEachVaultListSize(
  * [fields] read. A new [revision] scrolls the list to the top.
  * With [rail], a [RAIL] button is on the start side of the list.
  * With [fabs], the list shows its History and New item FABs.
+ * With [scanAction], the scanner appears above them or on its own.
  * With [onEdit], the toolbar of the item has an enabled Edit button,
  * and with [actions] an options button. Edit and the actions run in
  * a click handler, so they queue a route with [queueRoute] and render
@@ -120,6 +123,7 @@ internal fun withVaultList(
     focusFirstField: Boolean = true,
     rail: Boolean = false,
     fabs: Boolean = false,
+    scanAction: VaultScanAction? = null,
     layoutDirection: LayoutDirection = LayoutDirection.Ltr,
     fields: () -> List<VaultViewItem> = { DEFAULT_FIELDS },
     onEdit: (NavigationComposeHarness.() -> Unit)? = null,
@@ -130,7 +134,7 @@ internal fun withVaultList(
     val harness = this
     val edit = onEdit?.let { { it(harness) } }
     val itemActions = actions(harness)
-    val route = VaultListTestRoute(rows, query, filters, revision, fabs) { itemId ->
+    val route = VaultListTestRoute(rows, query, filters, revision, fabs, scanAction) { itemId ->
         VaultViewTestRoute(itemId, focusFirstField, fields, edit, itemActions)
     }
     val host = if (rail) railHost(route) else twoPaneHost("vault", route)
@@ -268,6 +272,7 @@ private class VaultListTestRoute(
     private val filters: () -> List<FilterItem>,
     private val revision: () -> Int,
     private val fabs: Boolean,
+    private val scanAction: VaultScanAction?,
     private val item: (itemId: String) -> VaultViewTestRoute,
 ) : Route {
     @Composable
@@ -301,8 +306,9 @@ private class VaultListTestRoute(
         }
         WizardPreview {
             VaultListScreenContent(
-                args = VaultRoute.Args(),
+                args = VaultRoute.Args(main = scanAction != null),
                 state = state,
+                scanAction = scanAction,
                 // Like the vault list: the top item next to the list.
                 openItemId = {
                     val entries = stack.value

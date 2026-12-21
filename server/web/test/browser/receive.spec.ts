@@ -61,15 +61,31 @@ test('the site header and background work without inline code or a valid theme',
     canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data.some(byte => byte !== 0)
   )).toBe(true);
 
-  const seal = page.locator('#illustration [data-scene="start"] .seal');
-  await expect(seal).toHaveCSS('animation-name', 'none');
+  const guide = page.getByRole('region', { name: 'How it works' });
+  await guide.getByText('What can the relay see?').click();
+  const answer = guide.locator('details[open] p');
+  await expect(answer).toBeVisible();
+  await expect(answer).toHaveCSS('animation-name', 'none');
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' });
   await expect(page.locator('html')).not.toHaveClass(/\bdark\b/);
-  await expect(seal).toHaveCSS('animation-name', 'seal');
+  await expect(answer).toHaveCSS('animation-name', 'reveal');
   await expect(page.locator('#illustration .download-arrow')).toHaveCSS('animation-name', 'none');
   expect(await page.evaluate(() => localStorage.getItem('theme'))).toBe('unknown');
   await expect(page.locator('style, [style], script:not([src])')).toHaveCount(0);
   await expect(page.locator('html')).not.toHaveAttribute('data-blocked');
+});
+
+test('the phone pairing field opts out of browser and password manager autofill', async ({ page }) => {
+  await page.goto('/receive/');
+  const digits = page.getByLabel('Six digits from the app');
+  await expect(digits).toHaveAttribute('autocomplete', 'off');
+  await expect(digits).toHaveAttribute('data-keyguard-ignore', '');
+  await expect(digits).toHaveAttribute('data-1p-ignore', '');
+  await expect(digits).toHaveAttribute('data-bwignore', 'true');
+  await expect(digits).toHaveAttribute('data-lpignore', 'true');
+  await expect(digits).toHaveAttribute('data-protonpass-ignore', 'true');
+  await expect(digits).toHaveAttribute('data-form-type', 'other');
+  await expect(digits).toContainClass('keeper-ignore');
 });
 
 test('the isolated receiver connects only on demand and forgets canceled and expired invitations', async ({ page, isMobile }) => {
@@ -81,8 +97,14 @@ test('the isolated receiver connects only on demand and forgets canceled and exp
   });
   let connections = 0;
   const progress = page.getByRole('progressbar');
+  const guide = page.locator('#guide');
+  const devices = page.locator('#illustration');
+  const scene = devices.locator('[data-scene]:not(.hidden)');
   await page.routeWebSocket('wss://relay.keyguard.dev/v1/ws', async socket => {
     connections++;
+    await expect(guide).toBeHidden();
+    await expect(devices).toBeVisible();
+    await expect(scene).toHaveAttribute('data-scene', 'connecting');
     await expect(progress).toBeVisible();
     await expect(progress).toHaveAccessibleName('Connecting…');
     await expect(progress).not.toHaveAttribute('value');
@@ -102,14 +124,19 @@ test('the isolated receiver connects only on demand and forgets canceled and exp
   const introduction = await instructions.innerText();
   const start = page.getByRole('button', { name: 'Show QR code' });
   await expect(start).toBeEnabled();
-  const devices = page.locator('#illustration');
-  const scene = devices.locator('[data-scene]:not(.hidden)');
-  await expect(devices).toBeVisible();
-  await expect(scene).toHaveAttribute('data-scene', 'start');
+  await expect(guide).toBeVisible();
+  await expect(devices).toBeHidden();
+  await expect(start).toBeInViewport({ ratio: 1 });
+  await guide.getByText('What do the six digits verify?').press('Enter');
+  await expect(guide.getByText(/keyguard\.dev\/receive\//)).toBeVisible();
+  await guide.getByText('What does this tab keep?').click();
+  await expect(guide.getByText(/five minutes/)).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await expect(progress).toBeHidden();
   expect(connections).toBe(0);
   await start.click();
   await expect(page.locator('#qr')).toBeInViewport({ ratio: 1 });
+  await expect(guide).toBeHidden();
   await expect(devices).toBeHidden();
   await expect(scene).toHaveCount(0);
   await expect(progress).toBeHidden();
@@ -117,8 +144,8 @@ test('the isolated receiver connects only on demand and forgets canceled and exp
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.getByRole('button', { name: 'Cancel' }).click();
   await expect(instructions).toHaveText(introduction);
-  await expect(devices).toBeVisible();
-  await expect(scene).toHaveAttribute('data-scene', 'start');
+  await expect(guide).toBeVisible();
+  await expect(devices).toBeHidden();
   await expect(progress).toBeHidden();
   await expect(page.locator('#qr')).toBeHidden();
   await expect(page.locator('#qr')).toHaveAttribute('width', '0');
@@ -130,6 +157,7 @@ test('the isolated receiver connects only on demand and forgets canceled and exp
   await expect(page.locator('#qr')).toBeVisible();
   await page.clock.fastForward(121_000);
   await expect(start).toBeEnabled();
+  await expect(guide).toBeVisible();
   await expect(page.locator('#qr')).toBeHidden();
   await expect(page.locator('#qr')).toHaveAttribute('width', '0');
   expect(connections).toBe(2);

@@ -23,6 +23,7 @@ import { BackgroundController } from "../src/lib/background/controller";
 import { isOwnPage, safariFrameTarget, TabWatch } from "../src/lib/background/frames";
 import { HostAccessRequests } from "../src/lib/background/hostAccess";
 import { PageController, type PagePort } from "../src/lib/background/pages";
+import { PhoneController } from "../src/lib/background/phoneController";
 import { PasskeyController } from "../src/lib/background/passkeys";
 import { siteIconSource, siteIconUrl, type SiteIconEnv } from "../src/lib/background/siteIcon";
 import { ThemeSync, type FirefoxThemeApi } from "../src/lib/background/theme";
@@ -179,17 +180,21 @@ export default defineBackground(() => {
     }
   });
 
-  const controller: BackgroundController = new BackgroundController({
-    connectNative: (application) => browser.runtime.connectNative(application) as unknown as NativePort,
-    lastError: () => browser.runtime.lastError?.message,
-    // The cast: `send` takes no SharedArrayBuffer views, which no frame is.
-    openWebSocket: (url) => new WebSocket(url) as WebSocketLike,
+  const sessionRuntime = {
     // Firefox suspends the event page after 30 seconds with only WebSocket
     // traffic; an extension API call on each ping keeps it running.
     keepAlive: () => void browser.runtime.getPlatformInfo().catch(() => undefined),
     // The Wasm loads from the extension's files: wxt.config.ts copies the file there, outside the typed public paths.
     loadNoise: () =>
       loadNoise(() => extensionWasmOptions((path) => browser.runtime.getURL(path as PublicPath), SAFARI)),
+  };
+
+  const controller: BackgroundController = new BackgroundController({
+    connectNative: (application) => browser.runtime.connectNative(application) as unknown as NativePort,
+    lastError: () => browser.runtime.lastError?.message,
+    // The cast: `send` takes no SharedArrayBuffer views, which no frame is.
+    openWebSocket: (url) => new WebSocket(url) as WebSocketLike,
+    ...sessionRuntime,
     // Safari's app extension can't reach the agent's socket.
     webSocketOnly: SAFARI,
     // Content scripts can read `storage.local`, but not the extension origin's IndexedDB.
@@ -246,6 +251,9 @@ export default defineBackground(() => {
   });
 
   const pages: PageController = new PageController({
+    get phone() {
+      return phone;
+    },
     extensionId,
     locale: browser.i18n.getUILanguage(),
     app: controller,
@@ -274,8 +282,9 @@ export default defineBackground(() => {
     documentIds: !import.meta.env.FIREFOX,
   });
 
+  const phone = new PhoneController(pages, sessionRuntime);
   const updater = new ExtensionUpdater({
-    idle: () => popups.size === 0 && !controller.busy && !pages.busy && !passkeys.busy,
+    idle: () => popups.size === 0 && !controller.busy && !pages.busy && !passkeys.busy && !phone.busy,
     reload: () => browser.runtime.reload(),
     // Firefox and Safari have none.
     requestUpdateCheck:
@@ -301,6 +310,7 @@ export default defineBackground(() => {
   const calls: CallHandlers = { ...controller.calls, ...pages.calls };
 
   browser.runtime.onConnect.addListener((port) => {
+    if (phone.connect(port)) return;
     if (port.name === WEBAUTHN_PORT) {
       // A passkey request of a content script: PasskeyController checks the sender.
       passkeys.connect(port as unknown as PagePort);

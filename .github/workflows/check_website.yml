@@ -2,6 +2,11 @@ name: "✔️ Check website"
 
 on:
   workflow_dispatch:
+    inputs:
+      interop:
+        description: "Test the Kotlin sender with a local relay and the built website"
+        type: boolean
+        default: false
   # The website, glossary, inputs to its relay Compose download and the files
   # that link into its docs (see server/web/scripts/check-app-links.mjs).
   push:
@@ -143,6 +148,30 @@ jobs:
           PUBLIC_PURCHASE_TERMS_URL: ${{ vars.PUBLIC_PURCHASE_TERMS_URL }}
           PUBLIC_PURCHASE_PRIVACY_URL: ${{ vars.PUBLIC_PURCHASE_PRIVACY_URL }}
           PUBLIC_PURCHASE_REFUND_URL: ${{ vars.PUBLIC_PURCHASE_REFUND_URL }}
+      - name: "Exercise both sharing profiles with the local relay"
+        if: inputs.interop
+        working-directory: .
+        run: |
+          (cd server/relay && cargo build --locked)
+          export KEYGUARD_TEST_RELAY_PORT=17400
+          RELAY_BIND=127.0.0.1:17400 server/relay/target/debug/keyguard-relay &
+          relay=$!
+          trap 'kill "$relay" 2>/dev/null || true' EXIT
+          curl --fail --retry 5 --retry-connrefused http://127.0.0.1:17400/healthz
+          for ui in "" chromium firefox webkit; do
+            kill -0 "$relay"
+            tests='*WebShareInteropTest'
+            if [[ -z "$ui" ]]; then tests='*ShareInteropTest'; fi
+            KEYGUARD_TEST_RECEIVER_UI="$ui" ./gradlew :common:desktopTest --tests "$tests"
+            python3 - "$ui" <<'PY'
+          import sys, pathlib, xml.etree.ElementTree as ET
+          results = pathlib.Path("common/build/test-results/desktopTest")
+          suites = [ET.parse(f).getroot() for f in results.glob("TEST-*ShareInteropTest.xml")]
+          expected = 2 if sys.argv[1] else 4
+          if sum(int(s.get("tests")) - int(s.get("skipped")) for s in suites) < expected:
+              sys.exit("Sharing interop tests were missing or skipped")
+          PY
+          done
       - name: "Check Markdown exports and agent discovery"
         run: pnpm check:agents
       - name: "Check links from the app and README"

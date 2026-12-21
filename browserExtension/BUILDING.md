@@ -56,6 +56,24 @@ pnpm zip:firefox  # .output/keyguard-<version>-firefox.zip
 `.output/safari-mv3/`. Safari 18.4 can load it as a temporary extension, but
 the clipboard and the popover need the app extension below.
 
+All builds include [temporary phone access](protocol/temporary-vault-access.md).
+In a regular window, select **Use phone** in the toolbar popup or suggestions.
+Select **Show QR code** if prompted. In Keyguard on Android or iOS, choose
+**Scan QR code** in the vault. Use synthetic test logins. Desktop
+pairing is optional for this flow, including in Safari.
+
+After building all three release packages above, check the packaged pages
+in Chromium, Firefox and WebKit. The tests use simulated extension ports,
+an expired QR code and local files. They do not contact the relay.
+
+```sh
+pnpm exec playwright install chromium firefox webkit
+pnpm build:dev
+pnpm exec wxt build -b firefox --mode development
+pnpm exec wxt build -b safari --mode development
+pnpm test:phone
+```
+
 The [website](../server/web/CONTRIBUTING.md) builds the static receiver separately.
 Both clients import the shared package through their own entry points.
 

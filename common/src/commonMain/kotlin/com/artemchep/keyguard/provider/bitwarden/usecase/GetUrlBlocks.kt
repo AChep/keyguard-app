@@ -28,7 +28,7 @@ class GetUrlBlocksImpl(
         .flowOn(dispatcher)
         .shareIn(
             scope = GlobalScope,
-            started = SharingStarted.WhileSubscribed(5000L),
+            started = SharingStarted.WhileSubscribed(5000L, replayExpirationMillis = 0),
             replay = 1,
         )
 

@@ -2,40 +2,74 @@ import SwiftUI
 
 /// Compact step identity and progress for a multi-step flow.
 struct WizardHeader: View {
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
     let title: String
     let subtitle: String
     let systemImage: String
     let step: Int
     let stepCount: Int
 
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            WizardProgress(step: step, stepCount: stepCount) { EmptyView() }
+            WizardStepTitle(title: title, subtitle: subtitle, systemImage: systemImage)
+        }
+    }
+}
+
+/// Separated from the title so searchable lists can keep progress above their scrolling content.
+struct WizardProgress<Trailing: View>: View {
+    let step: Int
+    let stepCount: Int
+    @ViewBuilder let trailing: () -> Trailing
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    label.fixedSize()
+                    Spacer()
+                    trailing().fixedSize()
+                }
+                VStack(alignment: .leading, spacing: 8) {
+                    label
+                    trailing()
+                }
+            }
+            HStack(spacing: 6) {
+                ForEach(0..<max(stepCount, 0), id: \.self) { index in
+                    Capsule()
+                        .fill(.quaternary)
+                        .overlay {
+                            if index < step {
+                                Capsule()
+                                    .fill(Color.accentColor)
+                            }
+                        }
+                }
+            }
+            .frame(height: 4)
+            .accessibilityHidden(true)
+        }
+    }
+
+    private var label: some View {
+        Text(L10n.prefItemAutomaticBackupsWizardStepLabel(step, stepCount))
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+struct WizardStepTitle: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    let title: String
+    let subtitle: String
+    let systemImage: String
+
     @ScaledMetric(relativeTo: .title2) private var iconSize = 48
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(L10n.prefItemAutomaticBackupsWizardStepLabel(step, stepCount))
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                HStack(spacing: 6) {
-                    ForEach(0..<max(stepCount, 0), id: \.self) { index in
-                        Capsule()
-                            .fill(.quaternary)
-                            .overlay {
-                                if index < step {
-                                    Capsule()
-                                        .fill(Color.accentColor)
-                                }
-                            }
-                    }
-                }
-                .frame(height: 4)
-                .accessibilityHidden(true)
-            }
-
             titleLayout {
                 Image(systemName: systemImage)
                     .font(.title2)

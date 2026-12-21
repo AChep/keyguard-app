@@ -27,3 +27,19 @@ body::after {
   border-radius: var(--frame-radius);
   pointer-events: none;
 }
+
+.tile {
+  --tile-size: 32px;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: var(--tile-size);
+  height: var(--tile-size);
+  border-radius: calc(var(--tile-size) / 3);
+}
+
+.tile.primary {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}

@@ -25,6 +25,7 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:identities": "node scripts/test-identities.ts",
+    "test:phone": "node scripts/test-phone.ts",
     "test:otp": "node scripts/test-otp.ts",
     "test:checkouts": "node scripts/test-checkouts.ts",
     "test:checkouts:validation": "node scripts/test-checkouts.ts --validation",

@@ -17,9 +17,11 @@ import androidx.compose.material.ExperimentalMaterialApi
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material.pullrefresh.rememberPullRefreshState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
@@ -75,7 +77,6 @@ import com.artemchep.keyguard.ui.DefaultProgressBar
 import com.artemchep.keyguard.ui.DefaultSelection
 import com.artemchep.keyguard.ui.DropdownMenuItemFlat
 import com.artemchep.keyguard.ui.FabState
-import com.artemchep.keyguard.ui.FlatItemAction
 import com.artemchep.keyguard.ui.KeyguardDropdownMenu
 import com.artemchep.keyguard.ui.OptionsButton
 import com.artemchep.keyguard.ui.RequestLazyListScrollOnRevision
@@ -105,11 +106,12 @@ import kotlinx.coroutines.delay
 fun VaultListScreen(
     args: VaultRoute.Args,
 ) {
+    val mode = LocalAppMode.current
     val state = vaultListScreenState(
         args = args,
         highlightBackgroundColor = MaterialTheme.colorScheme.tertiaryContainer,
         highlightContentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-        mode = LocalAppMode.current,
+        mode = mode,
     )
     val old = remember {
         mutableStateOf<VaultListState?>(null)
@@ -180,6 +182,7 @@ fun VaultListScreen(
     VaultListScreenContent(
         args = args,
         state = state,
+        scanAction = if (args.main && mode == AppMode.Main) vaultScanAction() else null,
         openItemId = { openItemIdState.value },
     )
 }
@@ -193,6 +196,7 @@ fun VaultListScreen(
 internal fun VaultListScreenContent(
     args: VaultRoute.Args,
     state: VaultListState,
+    scanAction: VaultScanAction? = null,
     openItemId: () -> String?,
 ) {
     val focusRequester = remember { FocusRequester2() }
@@ -285,6 +289,7 @@ internal fun VaultListScreenContent(
             focusRequester = focusRequester,
             title = args.appBar?.title,
             subtitle = subtitle,
+            scanAction = scanAction,
             fab = args.canAddSecrets,
             tabletUi = tabletUi,
             preselect = args.preselect,
@@ -439,6 +444,7 @@ private fun VaultHomeScreenListPane(
     focusRequester: FocusRequester2,
     title: String?,
     subtitle: String?,
+    scanAction: VaultScanAction?,
     fab: Boolean,
     tabletUi: Boolean,
     preselect: Boolean,
@@ -492,6 +498,7 @@ private fun VaultHomeScreenListPane(
     if (state.primaryActions.isEmpty()) {
         dp.value = false
     }
+    val showItemFabs = fab && state.primaryActions.isNotEmpty()
     val updatedSelectCipher by rememberUpdatedState(newValue = state.selectCipher)
     val queryVisualTransformation = rememberSearchQueryHighlightVisualTransformation(
         state.queryHighlighting,
@@ -549,46 +556,40 @@ private fun VaultHomeScreenListPane(
             }
         },
         floatingActionState = run {
-            val fabVisible = fab && state.primaryActions.isNotEmpty()
-            val fabState = if (fabVisible) {
-                // If there's only one primary action, then there's no
-                // need to show the dropdown.
-                val onClick = run {
-                    val action =
-                        state.primaryActions.firstNotNullOfOrNull { it as? FlatItemAction }
-                    action?.onClick
-                        ?.takeIf {
-                            val count = state.primaryActions
-                                .count { it is FlatItemAction }
-                            count == 1
-                        }
-                } ?:
-                // lambda
-                {
-                    dp.value = true
-                }
-                FabState(
-                    onClick = onClick,
-                    model = null,
-                )
+            val onClick: (() -> Unit)? = if (showItemFabs) {
+                // A single action can skip the New item menu.
+                state.primaryActions.singleOrNull()?.onClick ?: { dp.value = true }
             } else {
-                null
+                // Scanning is also available before the user adds an account.
+                scanAction?.onClick
             }
+            val fabState = onClick?.let { FabState(onClick = it, model = null) }
             rememberUpdatedState(newValue = fabState)
         },
         floatingActionButton = {
-            val (recentsFabModifier, newItemFabModifier) = rememberFabFocusOrder(count = 2)
+            val recentsIndex = if (scanAction != null) 1 else 0
+            val modifiers = rememberFabFocusOrder(count = recentsIndex + if (showItemFabs) 2 else 0)
             Column(
                 horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
+                if (scanAction != null) {
+                    SmallFab(
+                        modifier = modifiers.first(),
+                        onClick = scanAction.onClick,
+                        icon = {
+                            Icon(Icons.Outlined.QrCodeScanner, stringResource(scanAction.title))
+                        },
+                    )
+                }
+                if (!showItemFabs) return@Column
                 SmallFab(
-                    modifier = recentsFabModifier,
+                    modifier = modifiers[recentsIndex],
                     onClick = {
                         rp.value = true
                     },
                     icon = {
-                        IconBox(main = Icons.Outlined.History)
+                        Icon(Icons.Outlined.History, stringResource(Res.string.vault_recents_title))
 
                         RecentsButtonRaw(
                             visible = rp,
@@ -602,7 +603,7 @@ private fun VaultHomeScreenListPane(
                     },
                 )
                 DefaultFab(
-                    modifier = newItemFabModifier,
+                    modifier = modifiers.last(),
                     icon = {
                         IconBox(main = Icons.Outlined.Add)
 

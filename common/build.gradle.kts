@@ -218,6 +218,7 @@ kotlin {
                 api(project(":feature:cli"))
                 api(project(":feature:environments"))
                 api(project(":feature:browser-extension"))
+                implementation(project(":feature:vault-sharing"))
                 api(project(":util:dns"))
                 api(project(":util:googledrive"))
                 api(project(":util:s3"))
@@ -510,6 +511,18 @@ tasks.named<Test>("desktopTest") {
     val stress = providers.environmentVariable("KEYGUARD_WATCHTOWER_STRESS").getOrElse("0")
     inputs.property("KEYGUARD_WATCHTOWER_STRESS", stress)
     environment("KEYGUARD_WATCHTOWER_STRESS", stress)
+
+    // The optional interop test also exercises a running relay and the TypeScript client.
+    val relayPort = providers.environmentVariable("KEYGUARD_TEST_RELAY_PORT").orNull
+    inputs.property("KEYGUARD_TEST_RELAY_PORT", relayPort.orEmpty())
+    if (relayPort != null) {
+        val receiver = providers.environmentVariable("KEYGUARD_TEST_RECEIVER_UI").getOrElse("")
+        inputs.property("KEYGUARD_TEST_RECEIVER_UI", receiver)
+        environment("KEYGUARD_TEST_RELAY_PORT", relayPort)
+        environment("KEYGUARD_TEST_RECEIVER_UI", receiver)
+        outputs.upToDateWhen { false }
+        outputs.doNotCacheIf("Uses a live relay") { true }
+    }
 }
 
 registerJvmBenchmark(

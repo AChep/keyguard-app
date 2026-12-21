@@ -1,10 +1,8 @@
 package com.artemchep.keyguard.feature.passkeyhybrid
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -17,10 +15,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.feature.favicon.FaviconUrl
 import com.artemchep.keyguard.feature.home.vault.component.FlatItemLayoutExpressive
@@ -33,15 +27,13 @@ import com.artemchep.keyguard.res.passkey_hybrid_request_sign_in
 import com.artemchep.keyguard.ui.AvatarBuilder
 import com.artemchep.keyguard.ui.FlatItemTextContent
 import com.artemchep.keyguard.ui.MediumEmphasisAlpha
+import com.artemchep.keyguard.ui.StatusCard
 import com.artemchep.keyguard.ui.icons.KeyguardPasskey
 import com.artemchep.keyguard.ui.theme.Dimens
 import com.artemchep.keyguard.ui.theme.combineAlpha
 import org.jetbrains.compose.resources.stringResource
 
-/**
- * The state of the flow at a glance: an expressive icon,
- * a title that is announced when it changes, and a detail.
- */
+/** The state of the flow at a glance, see [StatusCard]. */
 @Composable
 internal fun HybridStatusCard(
     icon: @Composable () -> Unit,
@@ -49,51 +41,12 @@ internal fun HybridStatusCard(
     text: String,
     content: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = Dimens.contentPadding)
-            .background(
-                color = MaterialTheme.colorScheme.surfaceContainer,
-                shape = MaterialTheme.shapes.extraLarge,
-            )
-            .padding(
-                horizontal = Dimens.horizontalPadding,
-                vertical = 20.dp,
-            ),
-    ) {
-        icon()
-        Spacer(
-            modifier = Modifier
-                .height(Dimens.verticalPadding),
-        )
-        Text(
-            modifier = Modifier
-                .semantics {
-                    heading()
-                    liveRegion = LiveRegionMode.Polite
-                },
-            text = title,
-            style = MaterialTheme.typography.titleLarge,
-        )
-        Spacer(
-            modifier = Modifier
-                .height(4.dp),
-        )
-        Text(
-            text = text,
-            style = MaterialTheme.typography.bodyMedium,
-            color = LocalContentColor.current
-                .combineAlpha(MediumEmphasisAlpha),
-        )
-        if (content != null) {
-            Spacer(
-                modifier = Modifier
-                    .height(16.dp),
-            )
-            content()
-        }
-    }
+    StatusCard(
+        icon = icon,
+        title = title,
+        text = text,
+        content = content,
+    )
 }
 
 /** The website the nearby browser asked about, once its request is known. */

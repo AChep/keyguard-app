@@ -181,7 +181,13 @@ export interface Sent {
 
 /** The app and the browser around a PageController. */
 export function setup(
-  options: { locale?: string; documentIds?: boolean; status?: ExtensionStatus; capabilities?: Capability[] } = {},
+  options: {
+    locale?: string;
+    documentIds?: boolean;
+    status?: ExtensionStatus;
+    capabilities?: Capability[];
+    phone?: PageDeps["phone"];
+  } = {},
 ) {
   let clock = 1_000_000;
   let tokens = 0;
@@ -291,6 +297,7 @@ export function setup(
   const deps: PageDeps = {
     extensionId: ID,
     locale: options.locale,
+    phone: options.phone,
     app,
     options: new OptionsStore(fakeBrowser.storage.local),
     passkeys: {
@@ -326,7 +333,14 @@ export function setup(
       if (message.kind !== "form_probe") return undefined;
       if (state.forms === null) throw new Error("Could not establish connection. Receiving end does not exist.");
       for (const { sender, focusedAt, writable } of state.forms) {
-        const report = { kind: "form_report", probe: message.probe, focused_at: focusedAt, writable };
+        const report = {
+          kind: "form_report",
+          probe: message.probe,
+          focused_at: focusedAt,
+          writable,
+          username: writable,
+          password: writable,
+        };
         realSetTimeout(() => void fromContent(pages, report, sender), 0);
       }
       return null;

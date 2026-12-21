@@ -5,6 +5,7 @@
   stack: the details cover the list, with a back button.
 -->
 <script lang="ts">
+  import PhoneLauncher from "./PhoneLauncher.svelte";
   import { tick, untrack } from "svelte";
   import { MediaQuery } from "svelte/reactivity";
   import { browser } from "wxt/browser";
@@ -42,12 +43,13 @@
   import ItemList, { optionId, type ListView } from "./ItemList.svelte";
 
   interface Props {
+    start?: () => void;
     client: PopupClient;
     /** The active tab: undefined until known, null for none. */
     tabId: number | null | undefined;
   }
 
-  let { client, tabId }: Props = $props();
+  let { client, tabId, start }: Props = $props();
 
   const LISTBOX_ID = "vault-items";
   /** Matches the layout's media queries below. */
@@ -379,6 +381,7 @@
   }
 
   function onKeydown(event: KeyboardEvent) {
+    if (start && document.querySelector("#phone-menu:popover-open")) return;
     // The field's Escape cleared it.
     if (event.defaultPrevented || event.isComposing) return;
     if (showLinks) {
@@ -569,6 +572,7 @@
         <Icon name="add" />
       </button>
     {/if}
+    {#if start}<PhoneLauncher {start} toolbar />{/if}
     {#if aliasOrigin !== null}
       <button
         class="icon-btn"

@@ -308,7 +308,6 @@ private struct PairingScanPanel: View {
     #endif
 }
 
-#if os(macOS)
 /// Reads the text of the first QR code in an image file.
 enum PairingQRImageReader {
     static func code(in url: URL) -> String? {
@@ -323,7 +322,6 @@ enum PairingQRImageReader {
             .first
     }
 }
-#endif
 
 // MARK: - Check the digits
 
@@ -428,10 +426,11 @@ private struct PairingSasEntryPanel: View {
 
 /// The six digits both devices must agree on, as two groups of tiles. Each tile rolls
 /// through a few digits before it lands on its own, one after another, with a tick.
-private struct KeyguardPairingSasDigits: View {
+struct KeyguardPairingSasDigits: View {
     let sas: String
     /// Shows the digits as matching the ones of the other device.
     var matched = false
+    var animate = true
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var shown: [Int] = []
@@ -453,17 +452,18 @@ private struct KeyguardPairingSasDigits: View {
         .accessibilityLabel(digits.map(String.init).joined(separator: " "))
         .sensoryFeedback(.selection, trigger: landed)
         .task(id: sas) {
-            await roll()
+            if animate { await roll() }
         }
     }
 
     private func tile(_ index: Int) -> some View {
         let value = index < shown.count ? shown[index] : digits[index]
-        let isLanded = reduceMotion || index < landed
+        let isLanded = !animate || reduceMotion || index < landed
         return Text(String(value))
             .font(.system(size: 34, weight: .semibold, design: .monospaced))
             .contentTransition(.numericText(value: Double(value)))
-            .frame(width: 44, height: 60)
+            .minimumScaleFactor(0.6)
+            .frame(minWidth: 0, idealWidth: 44, maxWidth: 44, minHeight: 60)
             .background(
                 (matched ? Color.green : Color.accentColor).opacity(0.14),
                 in: RoundedRectangle(cornerRadius: 14, style: .continuous)

@@ -56,6 +56,17 @@ final class SessionFactory {
 
     func makeAppLinkSession() -> AppLinkSession { core.appLink.makeAppLinkSession() }
 
+    func makeWebShareSession(itemId: String?) -> WebShareSession {
+        core.appLink.makeWebShareSession(itemId: itemId)
+    }
+
+    /// A temporary browser session approved from the unlocked vault.
+    func makeVaultAuthenticatorSession(_ result: VaultQrResult) -> VaultAuthenticatorSession {
+        core.appLink.makeVaultAuthenticatorSession(result: result, fallback: L10n.oneTimePasswordAuthenticatorKey)
+    }
+
+    func makePhoneShareSession() -> PhoneShareSession { core.appLink.makePhoneShareSession() }
+
     /// How this device reaches its linked apps.
     func makeAppLinkConnectionSession() -> AppLinkConnectionSession { core.appLink.makeAppLinkConnectionSession() }
 

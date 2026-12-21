@@ -741,6 +741,7 @@ private suspend fun BitwardenCipher.Companion.of(
         createdDate = createdDate,
         deletedDate = deletedDate,
         archivedDate = archivedDate,
+        expiredDate = old?.expiredDate,
         keyBase64 = keyBase64,
         // service fields
         service = BitwardenService(

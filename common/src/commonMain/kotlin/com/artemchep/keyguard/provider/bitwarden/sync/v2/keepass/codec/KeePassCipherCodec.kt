@@ -335,11 +335,12 @@ class KeePassCipherCodec(
                     now = local.createdDate
                         ?: revisionDate,
                 )
+            // Older caches can contain disabled expiry dates. Keep both fields from existing entries.
             base.copy(
                 lastAccessTime = revisionDate,
                 lastModificationTime = revisionDate,
-                expiryTime = local.expiredDate ?: base.expiryTime,
-                expires = local.expiredDate != null || base.expires,
+                expiryTime = if (remote == null) local.expiredDate else base.expiryTime,
+                expires = if (remote == null) local.expiredDate != null else base.expires,
             )
         }
         return EncodedCipher(
@@ -638,8 +639,7 @@ class KeePassCipherCodec(
             createdDate = remote.times?.creationTime
                 ?.takeIf { it.toEpochMilliseconds() != 0L }
                 ?: local?.createdDate,
-            expiredDate = remote.times?.expiryTime
-                ?.takeIf { it.toEpochMilliseconds() != 0L },
+            expiredDate = remote.times?.takeIf { it.expires }?.expiryTime,
             archivedDate = archivedDate,
             deletedDate = deletedDate,
             revisionDate = revisionDate,

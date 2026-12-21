@@ -173,6 +173,18 @@ class AddCipherStagedAttachmentTest {
     }
 
     @Test
+    fun `editing an item keeps its expiration even before sync`() = runTest {
+        AddCipherFixture().use { fixture ->
+            fixture.create(request())
+            val original = fixture.rows().single().data_
+            val expiration = Instant.fromEpochSeconds(500L)
+            fixture.insert(original.copy(expiredDate = expiration))
+            fixture.save(mapOf(original.cipherId to request().copy(title = "Edited")))
+            assertEquals(expiration, fixture.rows().single().data_.expiredDate)
+        }
+    }
+
+    @Test
     fun `edits preserve an unspecified icon and can replace or clear it`() = runTest {
         AddCipherFixture().use { fixture ->
             val image = EntryImage("preview")

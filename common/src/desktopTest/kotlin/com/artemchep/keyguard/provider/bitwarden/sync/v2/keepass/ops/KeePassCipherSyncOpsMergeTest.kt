@@ -85,7 +85,7 @@ class KeePassCipherSyncOpsMergeTest {
             title = "Base name",
             notes = "Remote notes",
             revisionDate = REMOTE_REVISION,
-        )
+        ).copy(times = TimeData.create(REMOTE_REVISION).copy(expires = false, expiryTime = BASE_REVISION))
         val mutator = KeePassDbMutator(createTestKeePassDatabase()).also {
             it.addEntry(remoteEntry)
         }
@@ -103,6 +103,9 @@ class KeePassCipherSyncOpsMergeTest {
         assertEquals(local.keyBase64, merged.keyBase64)
         assertEquals("Local name", publishedEntry.fields.title?.content)
         assertEquals("Remote notes", publishedEntry.fields.notes?.content)
+        assertEquals(false, publishedEntry.times?.expires)
+        assertEquals(BASE_REVISION, publishedEntry.times?.expiryTime)
+        assertNull(merged.expiredDate)
         val snapshot = assertNotNull(merged.remoteEntity)
         assertNull(snapshot.remoteEntity)
         assertEquals(

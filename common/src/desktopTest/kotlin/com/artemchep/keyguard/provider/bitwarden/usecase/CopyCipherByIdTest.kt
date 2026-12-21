@@ -56,6 +56,18 @@ import kotlin.uuid.Uuid
 
 class CopyCipherByIdTest {
     @Test
+    fun `copies keep expiration independently of the source account`() = runTest {
+        for (destination in listOf("source", "destination")) {
+            Fixture().use { fixture ->
+                val expiration = Instant.fromEpochSeconds(500L)
+                fixture.insert(cipher("original").copy(expiredDate = expiration))
+                fixture.copy(setOf("original"), destination)
+                assertEquals(expiration, fixture.copies().single().expiredDate)
+            }
+        }
+    }
+
+    @Test
     fun `copy uses the source preview across accounts and keeps the UUID within its account`() = runTest {
         for (destination in listOf("source", "destination")) {
             Fixture().use { fixture ->

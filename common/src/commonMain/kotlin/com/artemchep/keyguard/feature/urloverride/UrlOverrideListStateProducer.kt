@@ -26,6 +26,7 @@ import com.artemchep.keyguard.feature.confirmation.ConfirmationRouteFactory
 import com.artemchep.keyguard.feature.confirmation.createConfirmationDialogIntent
 import com.artemchep.keyguard.feature.confirmation.registerRouteResultReceiver
 import com.artemchep.keyguard.feature.crashlytics.crashlyticsAttempt
+import com.artemchep.keyguard.feature.generator.history.mapLatestScoped
 import com.artemchep.keyguard.feature.home.settings.SettingsItem
 import com.artemchep.keyguard.feature.home.vault.model.VaultItemIcon
 import com.artemchep.keyguard.feature.home.vault.model.short
@@ -296,7 +297,7 @@ suspend fun RememberStateFlowScope.urlOverrideListStateProducer(
             )
         }
     val itemsFlow = itemsRawFlow
-        .map { list ->
+        .mapLatestScoped { list ->
             val items = list
                 .map {
                     val dropdown = buildContextItems {

@@ -22,6 +22,7 @@ import com.artemchep.keyguard.feature.confirmation.toConfirmationFile
 import com.artemchep.keyguard.feature.crashlytics.crashlyticsAttempt
 import com.artemchep.keyguard.feature.filepicker.FilePickerResult
 import com.artemchep.keyguard.feature.generator.emailrelay.EmailRelayListState
+import com.artemchep.keyguard.feature.generator.history.mapLatestScoped
 import com.artemchep.keyguard.feature.generator.wordlist.WordlistsRoute
 import com.artemchep.keyguard.feature.generator.wordlist.util.WordlistUtil
 import com.artemchep.keyguard.feature.generator.wordlist.view.WordlistViewRoute
@@ -219,7 +220,7 @@ suspend fun RememberStateFlowScope.wordlistListStateProducer(
             )
         }
     val itemsFlow = itemsRawFlow
-        .map { list ->
+        .mapLatestScoped { list ->
             val items = list
                 .map {
                     val icon = VaultItemIcon.TextIcon.short(it.name)

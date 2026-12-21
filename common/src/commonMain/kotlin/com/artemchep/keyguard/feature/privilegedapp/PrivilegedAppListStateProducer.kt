@@ -15,6 +15,7 @@ import com.artemchep.keyguard.feature.attachments.SelectableItemStateRaw
 import com.artemchep.keyguard.feature.confirmation.ConfirmationRouteFactory
 import com.artemchep.keyguard.feature.confirmation.createConfirmationDialogIntent
 import com.artemchep.keyguard.feature.crashlytics.crashlyticsAttempt
+import com.artemchep.keyguard.feature.generator.history.mapLatestScoped
 import com.artemchep.keyguard.feature.home.vault.model.VaultItemIcon
 import com.artemchep.keyguard.feature.home.vault.model.short
 import com.artemchep.keyguard.feature.localization.wrap
@@ -33,6 +34,7 @@ import com.artemchep.keyguard.ui.selection.removeMissingSelection
 import com.artemchep.keyguard.ui.selection.selectionHandle
 import kotlin.collections.map
 import kotlinx.collections.immutable.toPersistentList
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -97,7 +99,9 @@ fun producePrivilegedAppListState(
         navigate(intent)
     }
 
-    suspend fun DPrivilegedApp.toItem(): PrivilegedAppListState.Item.Content {
+    suspend fun DPrivilegedApp.toItem(
+        scope: CoroutineScope,
+    ): PrivilegedAppListState.Item.Content {
         val app = this
         val canEdit = app.source == DPrivilegedApp.Source.USER
         val dropdown = buildContextItems {
@@ -148,7 +152,7 @@ fun producePrivilegedAppListState(
         val selectableStateFlow =
             kotlin.run {
                 val sharing = SharingStarted.WhileSubscribed(1000L)
-                selectableFlow.persistingStateIn(this@produceScreenState, sharing)
+                selectableFlow.persistingStateIn(scope, sharing)
             }
         return PrivilegedAppListState.Item.Content(
             key = app.id.orEmpty(),
@@ -160,9 +164,10 @@ fun producePrivilegedAppListState(
     }
 
     suspend fun List<DPrivilegedApp>.toItems(
+        scope: CoroutineScope,
     ): List<PrivilegedAppListState.Item.Content> = this
         .map { app ->
-            app.toItem()
+            app.toItem(scope)
         }
 
     val itemsRawFlow = getPrivilegedApps()
@@ -230,14 +235,14 @@ fun producePrivilegedAppListState(
             )
         }
     val itemsFlow = itemsRawFlow
-        .map { list ->
+        .mapLatestScoped { list ->
             val userItems = list
                 .filter { it.source == DPrivilegedApp.Source.USER }
-                .toItems()
+                .toItems(this)
                 .mapListShape()
             val communityItems = list
                 .filter { it.source == DPrivilegedApp.Source.APP }
-                .toItems()
+                .toItems(this)
                 .mapListShape()
             sequence {
                 if (userItems.isNotEmpty()) {

@@ -21,6 +21,7 @@ import com.artemchep.keyguard.feature.filter.util.CipherFilterUtil
 import com.artemchep.keyguard.feature.filter.util.addShortcutActionOrNull
 import com.artemchep.keyguard.feature.filter.view.CipherFilterViewDialogRoute
 import com.artemchep.keyguard.feature.filter.view.CipherFilterViewFullRoute
+import com.artemchep.keyguard.feature.generator.history.mapLatestScoped
 import com.artemchep.keyguard.feature.home.vault.model.VaultItemIcon
 import com.artemchep.keyguard.feature.home.vault.model.short
 import com.artemchep.keyguard.feature.home.vault.search.IndexedText
@@ -46,6 +47,7 @@ import com.artemchep.keyguard.ui.selection.deselect
 import com.artemchep.keyguard.ui.selection.removeMissingSelection
 import com.artemchep.keyguard.ui.selection.selectionHandle
 import kotlinx.collections.immutable.toPersistentList
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
@@ -122,7 +124,9 @@ suspend fun RememberStateFlowScope.cipherFiltersListStateProducer(
         navigate(intent)
     }
 
-    suspend fun List<DCipherFilter>.toItems(): List<CipherFiltersListState.Item> {
+    suspend fun List<DCipherFilter>.toItems(
+        scope: CoroutineScope,
+    ): List<CipherFiltersListState.Item> {
         return this
             .map { filter ->
                 val id = filter.id
@@ -160,9 +164,9 @@ suspend fun RememberStateFlowScope.cipherFiltersListStateProducer(
                 val selectableStateFlow =
                     if (this.size >= 100) {
                         val sharing = SharingStarted.WhileSubscribed(1000L)
-                        selectableFlow.persistingStateIn(this@cipherFiltersListStateProducer, sharing)
+                        selectableFlow.persistingStateIn(scope, sharing)
                     } else {
-                        selectableFlow.stateIn(this@cipherFiltersListStateProducer)
+                        selectableFlow.stateIn(scope)
                     }
                 CipherFiltersListState.Item(
                     key = id,
@@ -180,9 +184,9 @@ suspend fun RememberStateFlowScope.cipherFiltersListStateProducer(
 
     val itemsRawFlow = getCipherFilters()
     val itemsFlow = itemsRawFlow
-        .map { filters ->
+        .mapLatestScoped { filters ->
             filters
-                .toItems()
+                .toItems(this)
                 // Index for the search.
                 .map { item ->
                     IndexedModel(

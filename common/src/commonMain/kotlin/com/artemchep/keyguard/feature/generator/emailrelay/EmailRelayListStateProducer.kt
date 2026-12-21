@@ -31,6 +31,7 @@ import com.artemchep.keyguard.feature.confirmation.ConfirmationRouteFactory
 import com.artemchep.keyguard.feature.confirmation.createConfirmationDialogIntent
 import com.artemchep.keyguard.feature.confirmation.registerRouteResultReceiver
 import com.artemchep.keyguard.feature.crashlytics.crashlyticsAttempt
+import com.artemchep.keyguard.feature.generator.history.mapLatestScoped
 import com.artemchep.keyguard.feature.home.vault.model.VaultItemIcon
 import com.artemchep.keyguard.feature.home.vault.model.short
 import com.artemchep.keyguard.feature.localization.TextHolder
@@ -319,7 +320,7 @@ suspend fun RememberStateFlowScope.emailRelayListStateProducer(
             )
         }
     val itemsFlow = itemsRawFlow
-        .map { list ->
+        .mapLatestScoped { list ->
             val items = list
                 .map {
                     val relay = emailRelays

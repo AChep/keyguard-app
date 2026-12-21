@@ -5,7 +5,6 @@ import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
-import androidx.camera.mlkit.vision.MlKitAnalyzer
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,8 +23,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -38,10 +38,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.artemchep.keyguard.common.io.runCatchingNonFatal
+import com.artemchep.keyguard.feature.navigation.LocalNavigationEntry
 import com.artemchep.keyguard.feature.navigation.NavigationIcon
 import com.artemchep.keyguard.feature.navigation.RouteResultTransmitter
+import com.artemchep.keyguard.feature.navigation.isNavigationNodeFinishing
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.grant_permission
 import com.artemchep.keyguard.res.scanqr_camera_permission_required_text
@@ -57,7 +59,7 @@ import com.artemchep.keyguard.ui.toolbar.SmallToolbar
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.PermissionStatus
 import com.google.accompanist.permissions.rememberPermissionState
-import com.google.mlkit.vision.barcode.BarcodeScanning
+import com.google.mlkit.vision.barcode.common.Barcode
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -65,20 +67,48 @@ fun ScanQrScreen(
     transmitter: RouteResultTransmitter<String>,
 ) {
     val state = scanQrScreenState()
-
-    CollectedEffect(state.effects.onSuccessFlow) { rawValue ->
-        transmitter.invoke(rawValue)
+    val entry = LocalNavigationEntry.current
+    val isRouteActive = remember(entry) { { !entry.isDestroyed } }
+    if (!isNavigationNodeFinishing()) {
+        CollectedEffect(
+            flow = state.effects.onSuccessFlow,
+            action = qrResultHandler(isRouteActive, transmitter),
+        )
     }
 
-    ScanQrScreen(
+    ScanQrScreenContent(
         state = state,
+        isRouteActive = isRouteActive,
+    )
+}
+
+// A queued result can outlive its navigation entry until the next composition.
+internal fun qrResultHandler(
+    isRouteActive: () -> Boolean,
+    transmitter: (String) -> Unit,
+): suspend (String) -> Unit = { rawValue ->
+    if (isRouteActive()) transmitter(rawValue)
+}
+
+@Composable
+fun ScanQrScreen(
+    state: ScanQrState,
+    onLoad: (() -> Unit)? = null,
+    capabilities: VaultQrCapabilities? = null,
+) {
+    ScanQrScreenContent(
+        state = state,
+        isRouteActive = { true },
+        onLoad = onLoad,
+        capabilities = capabilities,
     )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ScanQrScreen(
+private fun ScanQrScreenContent(
     state: ScanQrState,
+    isRouteActive: () -> Boolean,
     onLoad: (() -> Unit)? = null,
     capabilities: VaultQrCapabilities? = null,
 ) {
@@ -112,11 +142,11 @@ fun ScanQrScreen(
         Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
             if (capabilities == null) {
                 Box(Modifier.widthIn(max = screenMaxWidth).verticalScroll(rememberScrollState())) {
-                    ScanQrCameraWithPermission(state)
+                    ScanQrCameraWithPermission(state, isRouteActive)
                 }
             } else {
                 VaultQrLayout(capabilities, canLoadImage = onLoad != null) {
-                    ScanQrCameraWithPermission(state)
+                    ScanQrCameraWithPermission(state, isRouteActive)
                 }
             }
         }
@@ -127,6 +157,7 @@ fun ScanQrScreen(
 @Composable
 private fun ScanQrCameraWithPermission(
     state: ScanQrState,
+    isRouteActive: () -> Boolean,
 ) {
     val cameraPermissionState = rememberPermissionState(Manifest.permission.CAMERA)
     when (cameraPermissionState.status) {
@@ -137,6 +168,7 @@ private fun ScanQrCameraWithPermission(
                     .clip(RoundedCornerShape(16.dp))
                     .aspectRatio(1f),
                 state = state,
+                isRouteActive = isRouteActive,
             )
         }
 
@@ -164,51 +196,72 @@ private fun ScanQrCameraWithPermission(
 private fun ScanQrCamera(
     modifier: Modifier = Modifier,
     state: ScanQrState,
+    isRouteActive: () -> Boolean,
 ) {
     val onScan by rememberUpdatedState(state.onScan)
     val context = LocalContext.current
-    val lifecycle = LocalLifecycleOwner.current
-    val preview = remember(context, lifecycle) { Preview.Builder().build() }
-    var unavailable by remember(preview) { mutableStateOf(false) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var unavailable by remember(context, lifecycleOwner) { mutableStateOf(false) }
     if (unavailable) {
         Text(stringResource(Res.string.scanqr_camera_unavailable_text))
         return
     }
-
-    AndroidView(
-        modifier = modifier,
-        factory = { PreviewView(it) },
-        update = { preview.surfaceProvider = it.surfaceProvider },
-    )
-    DisposableEffect(preview) {
-        val executor = ContextCompat.getMainExecutor(context)
-        val scanner = BarcodeScanning.getClient()
-        val analysis = ImageAnalysis.Builder()
-            .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
-            .build()
-        var disposed = false
-        var provider: ProcessCameraProvider? = null
-        val analyzer = MlKitAnalyzer(listOf(scanner), ImageAnalysis.COORDINATE_SYSTEM_ORIGINAL, executor) { result ->
-            if (!disposed) result.getValue(scanner)?.let { onScan?.invoke(it) }
-        }
-        analysis.setAnalyzer(executor, analyzer)
-        val future = ProcessCameraProvider.getInstance(context)
-        future.addListener(
-            {
-                if (disposed) return@addListener
-                runCatchingNonFatal {
-                    val camera = future.get()
-                    provider = camera
-                    camera.bindToLifecycle(lifecycle, CameraSelector.DEFAULT_BACK_CAMERA, analysis, preview)
-                }.onFailure { unavailable = true }
-            },
-            executor,
+    val previewView = remember(context) { PreviewView(context) }
+    key(previewView) {
+        AndroidView(
+            modifier = modifier,
+            factory = { previewView },
         )
-        onDispose {
-            disposed = true
-            analysis.clearAnalyzer()
-            provider?.unbind(analysis, preview)
-            scanner.close()
+    }
+
+    // An outgoing route can stay composed during the navigation animation.
+    if (!isNavigationNodeFinishing()) {
+        LaunchedEffect(previewView, lifecycleOwner, isRouteActive) {
+            runQrCamera(
+                awaitSession = {
+                    CameraXQrSession(
+                        provider = ProcessCameraProvider.getInstance(context).awaitCameraProvider(),
+                        lifecycleOwner = lifecycleOwner,
+                        view = previewView,
+                    )
+                },
+                isRouteActive = isRouteActive,
+                onUnavailable = { unavailable = true },
+                onScan = { onScan?.invoke(it) },
+            )
+        }
+    }
+}
+
+private class CameraXQrSession(
+    private val provider: ProcessCameraProvider,
+    private val lifecycleOwner: LifecycleOwner,
+    private val view: PreviewView,
+) : QrCameraSession {
+    private val preview = Preview.Builder().build()
+    private val analysis = ImageAnalysis.Builder()
+        .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+        .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_NV21)
+        .build()
+    private var analyzer: QrImageAnalyzer? = null
+
+    override fun bind(onScan: (List<Barcode>) -> Unit) {
+        preview.surfaceProvider = view.surfaceProvider
+        val executor = ContextCompat.getMainExecutor(view.context)
+        val analyzer = QrImageAnalyzer(executor, onScan)
+        this.analyzer = analyzer
+        analysis.setAnalyzer(executor, analyzer)
+        provider.bindToLifecycle(lifecycleOwner, CameraSelector.DEFAULT_BACK_CAMERA, analysis, preview)
+    }
+
+    override fun close() {
+        analyzer.use {
+            try {
+                analysis.clearAnalyzer()
+                preview.setSurfaceProvider(null)
+            } finally {
+                provider.unbind(analysis, preview)
+            }
         }
     }
 }

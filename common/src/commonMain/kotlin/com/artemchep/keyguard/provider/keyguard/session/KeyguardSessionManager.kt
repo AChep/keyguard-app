@@ -807,6 +807,7 @@ class KeyguardSessionManager internal constructor(
                         peerId = peer.id,
                         blobs = it,
                         changes = dependencies.store.changes(groupId),
+                        clock = clock,
                     )
                 },
             )

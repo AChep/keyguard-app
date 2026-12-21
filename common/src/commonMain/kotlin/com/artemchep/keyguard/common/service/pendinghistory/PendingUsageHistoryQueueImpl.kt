@@ -3,7 +3,6 @@ package com.artemchep.keyguard.common.service.pendinghistory
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.io.ioEffect
-import com.artemchep.keyguard.common.service.database.DatabaseDispatcher
 import com.artemchep.keyguard.common.service.database.exposed.ExposedDatabaseManager
 import com.artemchep.keyguard.common.service.logging.LogLevel
 import com.artemchep.keyguard.common.service.logging.LogRepository
@@ -86,29 +85,50 @@ class PendingUsageHistoryQueueImpl(
             }
         }
         databaseManager.mutate("PendingUsageHistoryQueue.enqueue") { db ->
-            db.pendingUsageHistoryQueries.transaction {
-                val id = resolveRowId(db, item)
-                // Overwriting a coalesced row does not grow the queue,
-                // so only fresh rows may push it over the cap.
-                if (id == item.id) {
-                    val overflow = db.pendingUsageHistoryQueries.count()
-                        .executeAsOne() - MAX_PENDING + 1L
-                    if (overflow > 0L) {
-                        db.pendingUsageHistoryQueries.deleteOldest(overflow)
-                        logRepository.post(
-                            tag = TAG,
-                            message = "Dropped $overflow pending usage history entries.",
-                            level = LogLevel.WARNING,
-                        )
-                    }
-                }
-                db.pendingUsageHistoryQueries.insert(
-                    id = id,
-                    timestampEpochMilliseconds = item.timestampEpochMilliseconds,
-                    payload = payload,
-                )
-            }
+            insert(db, item, payload)
         }.bind()
+    }
+
+    private fun insert(
+        db: DatabaseExposed,
+        item: PendingUsageHistory,
+        payload: ByteArray,
+    ) {
+        val queries = db.pendingUsageHistoryQueries
+        queries.transaction {
+            val id = resolveRowId(db, item)
+            // Overwriting a coalesced row does not grow the queue.
+            val overflow = if (id == item.id) {
+                queries.count().executeAsOne() - MAX_PENDING + 1L
+            } else {
+                0L
+            }
+            if (overflow > 0L) {
+                queries.deleteOldest(overflow)
+            }
+            queries.insert(
+                id = id,
+                timestampEpochMilliseconds = item.timestampEpochMilliseconds,
+                payload = payload,
+            )
+
+            // Even a keyless insert can evict a keyed row. Let SQLite decide
+            // which ids survived, and leave the index alone on rollback.
+            val liveIds = if (overflow > 0L) queries.getIds().executeAsList().toSet() else null
+            afterCommit {
+                if (liveIds != null) {
+                    coalescenceIds.values.retainAll(liveIds)
+                }
+                item.coalescenceKey?.let { key -> coalescenceIds[key] = id }
+                if (overflow > 0L) {
+                    logRepository.post(
+                        tag = TAG,
+                        message = "Dropped $overflow pending usage history entries.",
+                        level = LogLevel.WARNING,
+                    )
+                }
+            }
+        }
     }
 
     /**
@@ -124,19 +144,17 @@ class PendingUsageHistoryQueueImpl(
     ): String {
         val key = item.coalescenceKey
             ?: return item.id
-        val known = coalescenceIds[key]
+        return coalescenceIds[key]
             ?.takeIf { id ->
                 db.pendingUsageHistoryQueries.countById(id)
                     .executeAsOne() > 0L
             }
-        if (known == null) {
-            coalescenceIds[key] = item.id
-        }
-        return known ?: item.id
+            ?: item.id
     }
 
     override fun remove(id: String): IO<Unit> =
         databaseManager.mutate("PendingUsageHistoryQueue.remove") { db ->
             db.pendingUsageHistoryQueries.deleteById(id)
+            coalescenceIds.values.removeAll { it == id }
         }
 }

@@ -1131,7 +1131,7 @@
     {
       "type": "android",
       "info": {
-        "package_name": "com.dev.fido.bridge",
+        "package_name": "io.github.gn998.librecable",
         "signatures": [
           {
             "build": "release",

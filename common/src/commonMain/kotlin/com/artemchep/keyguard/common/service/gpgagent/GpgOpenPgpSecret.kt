@@ -33,3 +33,35 @@ fun DSecret.toGpgOpenPgpSecretOrNull(): GpgAgentSecret? {
         metadata = metadata,
     )
 }
+
+/** Private operations available for the primary certificate exposed to OpenPGP apps. */
+data class GpgOpenPgpKeyCapabilities(
+    val primaryFingerprint: String,
+    val canSign: Boolean,
+    val canDecrypt: Boolean,
+)
+
+/**
+ * A subkey may belong to several certificates. Only an exact primary
+ * fingerprint (or a single certificate when none was stored) selects a ring.
+ * Public discovery remains available without a live policy evaluation.
+ */
+fun GpgAgentSecret.openPgpCapabilities(): GpgOpenPgpKeyCapabilities? {
+    val selector = fingerprint?.takeIf(String::isNotBlank)?.normalizeGpgFingerprint()
+    val certificate = metadata.certificates.singleOrNull {
+        selector == null || it.primaryFingerprint.normalizeGpgFingerprint() == selector
+    }
+    val primary = certificate?.primaryFingerprint?.normalizeGpgFingerprint()
+    if (certificate == null || primary.isNullOrEmpty()) return null
+    val policy = authorization?.takeIf { it.isSupported && hasPrivateKey }
+    fun hasAuthorizedComponent(fingerprints: Set<String>): Boolean =
+        certificate.components.any { component ->
+            component.storedSecretMaterial && component.fingerprint.normalizeGpgFingerprint() in fingerprints
+        }
+
+    return GpgOpenPgpKeyCapabilities(
+        primaryFingerprint = primary,
+        canSign = policy != null && hasAuthorizedComponent(policy.signingFingerprints),
+        canDecrypt = policy != null && hasAuthorizedComponent(policy.encryptionFingerprints),
+    )
+}

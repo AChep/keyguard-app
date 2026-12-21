@@ -66,12 +66,15 @@ internal fun NativeOpenPgpMetadataResolution.toDomain(): GpgAgentMetadataResolut
                     }
                 }
                 .toMap(),
-            signingFingerprints = toAuthorizedSigningFingerprints(),
+            signingFingerprints = toAuthorizedSecretFingerprints(NativeOpenPgpPolicyUse.SIGN_NEW_DATA),
+            encryptionFingerprints = toAuthorizedSecretFingerprints(NativeOpenPgpPolicyUse.ENCRYPT_NEW_DATA),
         ),
     )
 }
 
-private fun NativeOpenPgpMetadataResolution.toAuthorizedSigningFingerprints(): Set<String> {
+private fun NativeOpenPgpMetadataResolution.toAuthorizedSecretFingerprints(
+    use: NativeOpenPgpPolicyUse,
+): Set<String> {
     if (policyRevision != GpgAgentAuthorizationSnapshot.SUPPORTED_POLICY_REVISION) {
         return emptySet()
     }
@@ -84,7 +87,7 @@ private fun NativeOpenPgpMetadataResolution.toAuthorizedSigningFingerprints(): S
                     certificate.policy.any { policy ->
                         policy.fingerprint == component.fingerprint &&
                             policy.revocationStatus == NativeOpenPgpRevocationStatus.NOT_REVOKED &&
-                            NativeOpenPgpPolicyUse.SIGN_NEW_DATA in policy.allowedNewDataUses
+                            use in policy.allowedNewDataUses
                     }
                 }
         }

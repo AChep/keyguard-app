@@ -58,6 +58,12 @@ data class GpgAgentAuthorizationSnapshot(
      * depend on the gpg-agent being able to route a component.
      */
     val signingFingerprints: Set<String> = emptySet(),
+    /**
+     * Stored secret components authorized for new encryption. Android uses
+     * these as active decryption candidates. Historical agent decryption
+     * continues to use the structural inventory.
+     */
+    val encryptionFingerprints: Set<String> = emptySet(),
 ) {
     val isSupported: Boolean
         get() = policyRevision == SUPPORTED_POLICY_REVISION

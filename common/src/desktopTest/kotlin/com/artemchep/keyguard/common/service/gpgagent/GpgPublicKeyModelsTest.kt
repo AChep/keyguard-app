@@ -228,6 +228,45 @@ class GpgPublicKeyModelsTest {
         }
     }
 
+    @Test
+    fun `OpenPGP uses the selected primary and its own secret components`() {
+        val own = gpgMetadata(
+            createMetadataKey("", FINGERPRINT_1),
+            createMetadataKey(KEYGRIP_2, FINGERPRINT_2),
+        ).certificates.single()
+        val other = gpgMetadata(
+            createMetadataKey(KEYGRIP_3, FINGERPRINT_3),
+            storedSecretMaterial = false,
+        ).certificates.single()
+        val policy = GpgAgentAuthorizationSnapshot(
+            evaluatedAtEpochSeconds = 1,
+            policyRevision = GpgAgentAuthorizationSnapshot.SUPPORTED_POLICY_REVISION,
+            keys = emptyList(),
+            signingFingerprints = setOf(FINGERPRINT_1),
+            encryptionFingerprints = setOf(FINGERPRINT_2),
+        )
+        val secret = createSecret(
+            fingerprint = " ",
+            certificates = listOf(own),
+            authorization = policy,
+        )
+        val active = GpgOpenPgpKeyCapabilities(FINGERPRINT_1, canSign = true, canDecrypt = true)
+        assertEquals(active, secret.openPgpCapabilities())
+        val multiple = secret.copy(metadata = GpgAgentKeyMetadata(listOf(other, own)))
+        assertNull(multiple.openPgpCapabilities())
+        assertNull(multiple.copy(fingerprint = FINGERPRINT_2).openPgpCapabilities())
+        assertEquals(active, multiple.copy(fingerprint = FINGERPRINT_1.lowercase()).openPgpCapabilities())
+        assertEquals(
+            GpgOpenPgpKeyCapabilities(FINGERPRINT_3, canSign = false, canDecrypt = false),
+            multiple.copy(fingerprint = FINGERPRINT_3).openPgpCapabilities(),
+        )
+
+        val publicOnly = active.copy(canSign = false, canDecrypt = false)
+        assertEquals(publicOnly, secret.copy(privateKeyArmored = null).openPgpCapabilities())
+        assertEquals(publicOnly, secret.copy(authorization = null).openPgpCapabilities())
+        assertEquals(publicOnly, secret.copy(authorization = policy.copy(policyRevision = -1)).openPgpCapabilities())
+    }
+
     private fun GpgAgentSecret.agentKeygrips(operation: GpgAgentOperation) =
         agentKeysFor(operation).map { it.keygrip.normalizeGpgKeygrip() }
 

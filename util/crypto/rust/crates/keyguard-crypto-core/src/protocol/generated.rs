@@ -1617,6 +1617,8 @@ pub struct OpenPgpKeyComponentIndexV2 {
     pub stored_secret_material: bool,
     #[prost(enumeration = "OpenPgpAgentOperation", repeated, tag = "7")]
     pub agent_operations: ::prost::alloc::vec::Vec<i32>,
+    #[prost(bool, tag = "8")]
+    pub supports_message_decryption: bool,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct OpenPgpLegacyDesignatedRevokerV2 {

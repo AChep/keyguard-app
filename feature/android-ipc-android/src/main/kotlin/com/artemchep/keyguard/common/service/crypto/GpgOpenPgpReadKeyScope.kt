@@ -44,10 +44,13 @@ internal class GpgOpenPgpReadKeyScope private constructor(
                     "An OpenPGP operation ring does not belong to the vault snapshot."
                 }
             }
+            // Keep active recipients ahead of historical ones when the native
+            // reader limits the number of private key documents per request.
+            val (active, historical) = selectedRings
+                .filter(GpgOpenPgpRing::canDecrypt)
+                .partition(GpgOpenPgpRing::canEncrypt)
             return GpgOpenPgpReadKeyScope(
-                decryptionKeys = selectedRings
-                    .filter(GpgOpenPgpRing::canDecrypt)
-                    .mapNotNull(GpgOpenPgpRing::privateKey),
+                decryptionKeys = (active + historical).mapNotNull(GpgOpenPgpRing::privateKey),
                 verificationKeys = selectedRings.map(GpgOpenPgpRing::publicKey),
                 // Without authorities nothing can be confirmed, so skip
                 // building the revision evidence for the whole vault.

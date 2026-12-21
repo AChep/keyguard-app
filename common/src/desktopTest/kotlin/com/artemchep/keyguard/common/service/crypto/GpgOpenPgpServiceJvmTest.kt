@@ -27,6 +27,7 @@ import org.bouncycastle.openpgp.PGPLiteralDataGenerator
 import org.bouncycastle.openpgp.PGPPublicKey
 import org.bouncycastle.openpgp.PGPPublicKeyEncryptedData
 import org.bouncycastle.openpgp.PGPPublicKeyRing
+import org.bouncycastle.openpgp.PGPSecretKeyRing
 import org.bouncycastle.openpgp.PGPSecretKeyRingCollection
 import org.bouncycastle.openpgp.PGPSignature
 import org.bouncycastle.openpgp.PGPSignatureGenerator
@@ -1360,7 +1361,14 @@ class GpgOpenPgpServiceJvmTest {
     }
 
     @Test
-    fun `revoked primary invalidates an otherwise usable encryption subkey`() {
+    fun `revoked primary blocks new encryption but preserves historical decryption`() {
+        val ciphertext = service.encryptText(
+            GpgOpenPgpEncryptTextRequest(
+                text = "before revocation",
+                publicKeys = listOf(publicKey),
+                candidateRevocationKeys = emptyList(),
+            ),
+        )
         val secretCollection = PGPSecretKeyRingCollection(
             PGPUtil.getDecoderStream(ByteArrayInputStream(GpgTestKeyFixtures.CV25519.encodeToByteArray())),
             JcaKeyFingerprintCalculator(),
@@ -1382,19 +1390,30 @@ class GpgOpenPgpServiceJvmTest {
             certificate,
             PGPPublicKey.addCertification(primary, revocation),
         )
-        val out = ByteArrayOutputStream()
-        ArmoredOutputStream(out).use { armoredOut ->
-            revokedCertificate.encode(armoredOut)
-        }
+        val revokedPublicKey = revokedCertificate.armored()
+        val revokedPrivateKey = PGPSecretKeyRing.replacePublicKeys(secretRing, revokedCertificate).armored()
+        val resolution = assertNotNull(
+            NativeGpgKeyMetadataResolver.resolve(revokedPrivateKey, revokedPublicKey, primary.fingerprintHex()),
+        )
+        assertTrue(resolution.authorization.signingFingerprints.isEmpty())
+        assertEquals(
+            setOf(encryptionPublicKeyOf(revokedPrivateKey).fingerprintHex()),
+            resolution.authorization.decryptionFingerprints,
+        )
+        val decrypted = service.decryptText(
+            GpgOpenPgpDecryptTextRequest(
+                encryptedText = ciphertext,
+                privateKeys = listOf(GpgOpenPgpPrivateKey(revokedPrivateKey)),
+            ),
+        )
+        assertEquals("before revocation", decrypted.text)
 
         assertFailsWith<IllegalStateException> {
             service.encryptText(
                 GpgOpenPgpEncryptTextRequest(
                     candidateRevocationKeys = emptyList(),
                     text = "do not encrypt",
-                    publicKeys = listOf(
-                        GpgOpenPgpPublicKey(out.toString(Charsets.UTF_8)),
-                    ),
+                    publicKeys = listOf(GpgOpenPgpPublicKey(revokedPublicKey)),
                 ),
             )
         }

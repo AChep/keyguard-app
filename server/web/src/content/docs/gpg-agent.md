@@ -184,6 +184,10 @@ Later requests can ask you to choose keys, unlock the vault or authenticate.
 Apps can select recipients and signing keys, read public keys, sign, verify,
 encrypt and decrypt. They never get the private key.
 
+If you keep the matching private key in your vault, you can decrypt old
+messages even after the key expires or you revoke it. Keyguard excludes
+expired and revoked keys when you sign or encrypt new messages.
+
 Android apps can encrypt a message for up to 64 recipient keys. When you
 sign and encrypt, Keyguard also includes your signing key in that limit if
 it can encrypt.

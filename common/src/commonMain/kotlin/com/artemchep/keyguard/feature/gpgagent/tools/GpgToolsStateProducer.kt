@@ -1030,6 +1030,11 @@ internal data class ResolvedGpgKey(
     val fingerprint: String?,
     /** See [GpgAgentAuthorizationSnapshot.signingFingerprints]. */
     val signingFingerprints: Set<String>,
+    /**
+     * False only when a supported evaluation found no stored component the
+     * reader can decrypt with. Unknown metadata lets the reader try the key.
+     */
+    private val mayDecrypt: Boolean,
 ) {
     private val hasPrivateKey: Boolean
         get() = privateKeyArmored?.isNotBlank() == true
@@ -1038,10 +1043,7 @@ internal data class ResolvedGpgKey(
         get() = hasPrivateKey && signingFingerprints.isNotEmpty()
 
     val canDecrypt: Boolean
-        // Message decryption matches recipients against the private key packets.
-        // Agent capabilities are narrower (for example, no native X25519), and
-        // current authorization must not prevent decrypting historical messages.
-        get() = hasPrivateKey
+        get() = hasPrivateKey && mayDecrypt
 
     fun toPrivateKey() = GpgOpenPgpPrivateKey(
         armored = privateKeyArmored
@@ -1124,6 +1126,11 @@ internal fun GpgAgentSecret.toResolvedGpgKey(): ResolvedGpgKey = ResolvedGpgKey(
     publicKeyArmored = publicKeyArmored,
     fingerprint = preferredGpgFingerprintOrNull(),
     signingFingerprints = authorizedSigningFingerprints,
+    mayDecrypt = authorization
+        ?.takeIf(GpgAgentAuthorizationSnapshot::isSupported)
+        ?.decryptionFingerprints
+        ?.isNotEmpty()
+        ?: true,
 )
 
 private suspend fun RememberStateFlowScope.toStateItem(

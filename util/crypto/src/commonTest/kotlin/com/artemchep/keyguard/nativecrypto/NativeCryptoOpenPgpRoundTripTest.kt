@@ -34,6 +34,48 @@ class NativeCryptoOpenPgpRoundTripTest {
     }
 
     @Test
+    fun expiredCertificateRetainsTheDecryptionComponentForOldMessages() {
+        val created = 1_700_000_000L
+        val material = NativeCrypto.openPgp.generateKey(
+            kind = NativeOpenPgpKeyKind.ED25519_X25519,
+            version = NativeOpenPgpKeyVersion.V6,
+            userId = "Expired <expired@test.invalid>",
+            creationTimeEpochSeconds = created,
+            expirationSeconds = 60,
+        )
+        try {
+            val plaintext = "before expiry".encodeToByteArray()
+            val ciphertext = NativeCrypto.openPgp.encrypt(
+                content = plaintext,
+                publicKeys = listOf(material.publicKeyArmored),
+                candidateRevocationKeys = emptyList(),
+                fileName = "message.txt",
+                armored = false,
+                referenceTimeEpochSeconds = created,
+            )
+            val expired = created + 61
+            val metadata = NativeCrypto.openPgp.resolveMetadata(
+                privateKeyData = material.privateKeyArmored,
+                publicKeyData = material.publicKeyArmored,
+                referenceTimeEpochSeconds = expired,
+            )
+            val certificate = requireNotNull(metadata).certificates.single()
+            assertTrue(certificate.policy.all { it.allowedNewDataUses.isEmpty() })
+            val recipient = certificate.index.components.single { it.supportsMessageDecryption }
+            assertTrue(recipient.storedSecretMaterial)
+            val decrypted = NativeCrypto.openPgp.decrypt(
+                content = ciphertext.data,
+                privateKeys = listOf(material.privateKeyArmored),
+                referenceTimeEpochSeconds = expired,
+            )
+            assertEquals(recipient.fingerprint, decrypted.decryptionKeyFingerprint)
+            assertContentEquals(plaintext, decrypted.data)
+        } finally {
+            material.privateKeyArmored.fill(0)
+        }
+    }
+
+    @Test
     fun tamperedCiphertextDoesNotReturnPlaintext() = withOpenPgpTestMaterial { material ->
         val encrypted = NativeCrypto.openPgp.encrypt(
             content = "authenticated message".encodeToByteArray(),

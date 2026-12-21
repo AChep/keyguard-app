@@ -31,6 +31,7 @@ pub(super) fn certificate_index(index: CertificateIndex) -> OpenPgpCertificateIn
                         AgentOperation::Decrypt => OpenPgpAgentOperation::Decrypt,
                     } as i32)
                     .collect(),
+                supports_message_decryption: component.supports_message_decryption,
             })
             .collect(),
         legacy_designated_revokers: index

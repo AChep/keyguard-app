@@ -1340,6 +1340,7 @@ message OpenPgpKeyComponentIndexV2 {
   repeated string keygrips = 5;
   bool stored_secret_material = 6;
   repeated OpenPgpAgentOperation agent_operations = 7;
+  bool supports_message_decryption = 8;
 }
 
 message OpenPgpLegacyDesignatedRevokerV2 {

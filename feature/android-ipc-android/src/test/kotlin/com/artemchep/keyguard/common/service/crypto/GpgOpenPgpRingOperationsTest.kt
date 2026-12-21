@@ -13,7 +13,7 @@ import kotlin.time.Instant
 
 class GpgOpenPgpRingOperationsTest {
     @Test
-    fun `signing-only and inactive keys do not crowd out an active decryption key`() {
+    fun `decryption tries active keys before expired and revoked keys and skips signing-only keys`() {
         val signingKeys = List(64) { index ->
             ring("signer-$index").copy(hasSigningPrivateMaterial = true, privateKeyArmored = "signing-$index")
         }
@@ -26,7 +26,14 @@ class GpgOpenPgpRingOperationsTest {
         val vault = GpgOpenPgpVault(session = null, rings = rings, certificationAuthorities = emptyList())
 
         val scope = vault.readKeyScope(rings)
-        assertEquals(listOf("private-recipient"), scope.decryptionKeys.map { it.armored })
+        assertEquals(
+            listOf("private-recipient", "private-expired", "private-revoked"),
+            scope.decryptionKeys.map { it.armored },
+        )
+        assertEquals(
+            listOf("private-revoked"),
+            vault.readKeyScope(listOf(revoked)).decryptionKeys.map { it.armored },
+        )
         assertEquals(rings.size, scope.verificationKeys.size)
     }
 
@@ -339,7 +346,7 @@ class GpgOpenPgpRingOperationsTest {
             }.orEmpty(),
         ),
         hasSigningPrivateMaterial = false,
-        hasDecryptionPrivateMaterial = canDecrypt,
+        canDecrypt = canDecrypt,
         privateKeyArmored = "private-$publicKey".takeIf { canDecrypt },
         now = REFERENCE_TIME,
     )

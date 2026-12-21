@@ -2206,6 +2206,8 @@ internal data class OpenPgpKeyComponentIndexV2Proto(
     @ProtoNumber(7)
     @ProtoPacked
     val agentOperations: List<Int> = emptyList(),
+    @ProtoNumber(8)
+    val supportsMessageDecryption: Boolean = false,
 )
 
 @Serializable

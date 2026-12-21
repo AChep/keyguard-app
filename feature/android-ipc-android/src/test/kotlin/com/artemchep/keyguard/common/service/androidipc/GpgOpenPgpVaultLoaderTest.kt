@@ -92,7 +92,7 @@ class GpgOpenPgpVaultLoaderTest {
             name = "V6",
             info = requireNotNull(parser.parsePrimaryKeyInfo("public", fingerprint)),
             hasSigningPrivateMaterial = true,
-            hasDecryptionPrivateMaterial = true,
+            canDecrypt = true,
             privateKeyArmored = null,
             now = Instant.fromEpochSeconds(1),
         )
@@ -102,11 +102,24 @@ class GpgOpenPgpVaultLoaderTest {
         assertFalse(decryptOnly.needsPrivateKey(sign, hasDetachedSignature = false))
         assertFalse(ring.needsPrivateKey(GpgOpenPgpOperationKind.ENCRYPT, hasDetachedSignature = false))
 
-        val signOnly = ring.copy(hasDecryptionPrivateMaterial = false)
+        val signOnly = ring.copy(canDecrypt = false)
+        val inactive = listOf(
+            ring.copy(info = ring.info.copy(expiresAt = ring.now)),
+            ring.copy(info = ring.info.copy(revoked = true)),
+        )
+        for (key in inactive) {
+            assertFalse(key.needsPrivateKey(sign, hasDetachedSignature = false))
+            assertFalse(key.canEncrypt)
+            assertFalse(key.canExport)
+        }
         for (kind in listOf(GpgOpenPgpOperationKind.DECRYPT_VERIFY, GpgOpenPgpOperationKind.DECRYPT_METADATA)) {
             assertTrue(ring.needsPrivateKey(kind, hasDetachedSignature = false))
             assertFalse(signOnly.needsPrivateKey(kind, hasDetachedSignature = false))
             assertFalse(ring.needsPrivateKey(kind, hasDetachedSignature = true))
+            for (key in inactive) {
+                assertTrue(key.needsPrivateKey(kind, hasDetachedSignature = false))
+                assertFalse(key.needsPrivateKey(kind, hasDetachedSignature = true))
+            }
         }
     }
 

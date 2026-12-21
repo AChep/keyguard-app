@@ -4,7 +4,7 @@
 //! designated-revoker declarations are authenticated; the certificate layer
 //! supplies structural component metadata; the adapter assigns wire values.
 
-use pgp::types::KeyDetails;
+use pgp::{crypto::public_key::PublicKeyAlgorithm, types::KeyDetails};
 
 use crate::openpgp::{
     certificate::{
@@ -71,5 +71,9 @@ fn component_index(
         keygrips,
         stored_secret_material: secret_fingerprints.contains(&fingerprint),
         agent_operations,
+        // The message reader also handles legacy ElGamal, but has no PKESK
+        // implementation for the reserved Diffie-Hellman algorithm.
+        supports_message_decryption: component.algorithm().can_encrypt()
+            && component.algorithm() != PublicKeyAlgorithm::DiffieHellman,
     }
 }

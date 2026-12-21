@@ -291,7 +291,7 @@ class GpgOpenPgpRingSelectionTest {
             subKeys = emptyList(),
         ),
         hasSigningPrivateMaterial = hasSigningPrivateMaterial,
-        hasDecryptionPrivateMaterial = false,
+        canDecrypt = false,
         privateKeyArmored = "private-$cipherId".takeIf { hasSigningPrivateMaterial },
         now = NOW,
     )

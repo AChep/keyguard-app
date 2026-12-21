@@ -40,7 +40,7 @@ fun GpgPublicKeyInfo.canSignAt(now: Instant): Boolean =
 /**
  * True when this certificate can still be used as an encryption recipient,
  * either with the primary key itself or through a subkey that is still
- * active. Decryption additionally requires the private material.
+ * active. Historical decryption is independent of this check.
  */
 fun GpgPublicKeyInfo.canEncryptAt(now: Instant): Boolean =
     isActiveAt(now) &&

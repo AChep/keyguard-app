@@ -243,7 +243,7 @@ class GpgPublicKeyModelsTest {
             policyRevision = GpgAgentAuthorizationSnapshot.SUPPORTED_POLICY_REVISION,
             keys = emptyList(),
             signingFingerprints = setOf(FINGERPRINT_1),
-            encryptionFingerprints = setOf(FINGERPRINT_2),
+            decryptionFingerprints = setOf(FINGERPRINT_2),
         )
         val secret = createSecret(
             fingerprint = " ",

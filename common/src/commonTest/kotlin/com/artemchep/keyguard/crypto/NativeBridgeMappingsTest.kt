@@ -37,7 +37,10 @@ class NativeBridgeMappingsTest {
         assertFalse(keys.containsKey(fingerprint('8')))
         assertFalse(keys.containsKey(fingerprint('9')))
         assertEquals(setOf(fingerprint('3'), fingerprint('5')), authorization.signingFingerprints)
-        assertEquals(setOf(fingerprint('6'), fingerprint('9')), authorization.encryptionFingerprints)
+        assertEquals(
+            setOf(fingerprint('6'), fingerprint('7'), fingerprint('9')),
+            authorization.decryptionFingerprints,
+        )
     }
 
     @Test
@@ -57,6 +60,7 @@ class NativeBridgeMappingsTest {
     @Test
     fun `revocation states are transient and missing or unsupported policy stays indeterminate`() {
         val primary = component('A', NativeOpenPgpKeyComponentRole.PRIMARY)
+            .copy(supportsMessageDecryption = true)
         val subkey = component('B', NativeOpenPgpKeyComponentRole.SUBKEY)
         for (revision in listOf(1, GpgAgentAuthorizationSnapshot.SUPPORTED_POLICY_REVISION, 3)) {
             for (status in NativeOpenPgpRevocationStatus.entries) {
@@ -101,7 +105,8 @@ class NativeBridgeMappingsTest {
                     emptySet()
                 }
                 assertEquals(authorized, domain.authorization.signingFingerprints)
-                assertEquals(authorized, domain.authorization.encryptionFingerprints)
+                val decryptable = if (domain.authorization.isSupported) setOf(primary.fingerprint) else emptySet()
+                assertEquals(decryptable, domain.authorization.decryptionFingerprints)
                 if (expected != GpgRevocationStatus.NOT_REVOKED) {
                     assertEquals(GpgRenewalAuthorization.NONE, domain.authorization.renewals[primary.fingerprint])
                 }
@@ -175,6 +180,7 @@ class NativeBridgeMappingsTest {
                 component(
                     marker = '8',
                     role = NativeOpenPgpKeyComponentRole.SUBKEY,
+                    operations = setOf(NativeOpenPgpAgentOperation.DECRYPT),
                     storedSecretMaterial = false,
                 ),
                 NativeOpenPgpRenewalAuthorization.AUTHENTICATED,
@@ -182,7 +188,7 @@ class NativeBridgeMappingsTest {
             ),
             PolicyFixture(
                 component('9', NativeOpenPgpKeyComponentRole.SUBKEY, operations = emptySet())
-                    .copy(keygrips = emptyList()),
+                    .copy(keygrips = emptyList(), supportsMessageDecryption = true),
                 NativeOpenPgpRenewalAuthorization.AUTHENTICATED,
                 setOf(NativeOpenPgpPolicyUse.ENCRYPT_NEW_DATA),
             ),
@@ -225,6 +231,7 @@ class NativeBridgeMappingsTest {
         keygrips = listOf(marker.lowercaseChar().toString().repeat(40)),
         storedSecretMaterial = storedSecretMaterial,
         agentOperations = operations,
+        supportsMessageDecryption = NativeOpenPgpAgentOperation.DECRYPT in operations,
     )
 
     private fun policy(

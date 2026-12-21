@@ -214,6 +214,8 @@ public data class NativeOpenPgpKeyComponentIndex(
     val keygrips: List<String>,
     val storedSecretMaterial: Boolean,
     val agentOperations: Set<NativeOpenPgpAgentOperation>,
+    /** The message reader supports this algorithm, independent of key validity or secret availability. */
+    val supportsMessageDecryption: Boolean = false,
 )
 
 public data class NativeOpenPgpLegacyDesignatedRevoker(
@@ -3217,6 +3219,7 @@ private fun OpenPgpKeyComponentIndexV2Proto.toPublic(
         keygrips = keygrips,
         storedSecretMaterial = storedSecretMaterial,
         agentOperations = agentOperations.toPublicAgentOperations(),
+        supportsMessageDecryption = supportsMessageDecryption,
     )
 }
 

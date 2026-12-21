@@ -39,8 +39,11 @@ recipient needs a key that can encrypt.
 1. Open **GPG tools** and select **Decrypt**.
 2. Paste the message into **Encrypted message**, or select **File** and choose
    the input file.
-3. Select **Run**. Keyguard tries the private keys in your vault and shows the
-   decrypted result.
+3. Select **Run**. Keyguard shows the decrypted result.
+
+Keyguard tries your stored private keys automatically and skips keys it
+identifies as signing-only. Expired and revoked private keys can still
+decrypt old messages.
 
 ## Sign a message
 

@@ -72,7 +72,7 @@ internal class GpgOpenPgpVaultLoader(
                 name = row.name ?: info.userIds.firstOrNull() ?: info.fingerprint,
                 info = info,
                 hasSigningPrivateMaterial = row.canSign,
-                hasDecryptionPrivateMaterial = row.canDecrypt,
+                canDecrypt = row.canDecrypt,
                 privateKeyArmored = null,
                 now = now,
             )

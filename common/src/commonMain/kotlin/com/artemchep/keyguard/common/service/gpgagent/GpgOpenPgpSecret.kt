@@ -74,6 +74,6 @@ internal fun GpgAgentSecret.openPgpCapabilities(): GpgOpenPgpKeyCapabilities? {
     return GpgOpenPgpKeyCapabilities(
         primaryFingerprint = certificate.primaryFingerprint.normalizeGpgFingerprint(),
         canSign = policy != null && hasAuthorizedComponent(policy.signingFingerprints),
-        canDecrypt = policy != null && hasAuthorizedComponent(policy.encryptionFingerprints),
+        canDecrypt = policy != null && hasAuthorizedComponent(policy.decryptionFingerprints),
     )
 }

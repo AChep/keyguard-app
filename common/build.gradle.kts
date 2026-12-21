@@ -117,8 +117,11 @@ kotlin {
             isIncludeAndroidResources = true
         }
     }
+    // Loading the Apple vault graph references the native driver even without opening a database.
+    targets.withType<KotlinNativeTarget>().configureEach {
+        binaries.getTest(NativeBuildType.DEBUG).linkerOpts("-lsqlite3")
+    }
     // Explicit integration binaries use the same SQLCipher artifact as the apps.
-    // Ordinary graph tests keep the system SQLite linker setup.
     targets.withType<KotlinNativeTargetWithTests<*>>().configureEach {
         val slice = when (name) {
             "macosArm64" -> "macos-arm64_x86_64"

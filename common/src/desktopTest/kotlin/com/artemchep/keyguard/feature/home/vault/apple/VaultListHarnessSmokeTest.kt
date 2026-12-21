@@ -24,6 +24,9 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeout
 
 class VaultListHarnessSmokeTest {
     private val vaultListDiskKey =
@@ -34,6 +37,23 @@ class VaultListHarnessSmokeTest {
     private val fixtureIds = fixtures.ciphers
         .map { it.id }
         .toSet()
+
+    @Test
+    fun `Apple list releases its handle in the vault store when the screen closes`() {
+        val harness = VaultListTestHarness(fixtures)
+        try {
+            harness.runDual {
+                val store = koinScope.get<AppleVaultListStore>()
+                assertEquals(1, store.size())
+                scope.screenScope.cancel()
+                withTimeout(VaultListHandle.DEFAULT_TIMEOUT) {
+                    while (store.size() != 0) delay(10)
+                }
+            }
+        } finally {
+            harness.koin.close()
+        }
+    }
 
     @Test
     fun `canonical producer emits the fixture items with expected ids and titles`() {

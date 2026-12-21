@@ -33,6 +33,7 @@ import com.artemchep.keyguard.common.util.toHex
 import com.artemchep.keyguard.copy.FileWatcherServiceApple
 import com.artemchep.keyguard.data.Database
 import com.artemchep.keyguard.di.VaultSessionScope
+import com.artemchep.keyguard.feature.home.vault.apple.AppleVaultListStore
 import com.artemchep.keyguard.platform.AppleSessionMode
 import com.artemchep.keyguard.platform.LocalPath
 import com.artemchep.keyguard.platform.AppleStorageDirectories
@@ -53,6 +54,8 @@ import org.koin.dsl.module
 class PlatformVaultModule {
     val module = module {
         scope<VaultSessionScope> {
+            scoped { AppleVaultListStore() }
+
             // The AutoFill extension never syncs: its graph is disposable and must not
             // start network work on behalf of a credential request.
             scoped<QueueSyncAll> {

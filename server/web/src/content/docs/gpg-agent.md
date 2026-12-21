@@ -184,6 +184,10 @@ Later requests can ask you to choose keys, unlock the vault or authenticate.
 Apps can select recipients and signing keys, read public keys, sign, verify,
 encrypt and decrypt. They never get the private key.
 
+Android apps can encrypt a message for up to 64 recipient keys. When you
+sign and encrypt, Keyguard also includes your signing key in that limit if
+it can encrypt.
+
 Apps with this integration include
 [Thunderbird for Android and K-9 Mail](https://github.com/thunderbird/thunderbird-android/tree/main/plugins/openpgp-api-lib)
 and [FairEmail](https://github.com/M66B/FairEmail/tree/master/openpgp-api).

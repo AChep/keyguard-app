@@ -31,7 +31,8 @@ appears in the navigation once your vault has a **GPG Key** item.
 5. Select **Run**. The result shows the encrypted message, ready to copy or
    save.
 
-Every recipient needs a key that can encrypt.
+Choose up to 64 recipient keys in total, including any you paste. Every
+recipient needs a key that can encrypt.
 
 ## Decrypt a message
 

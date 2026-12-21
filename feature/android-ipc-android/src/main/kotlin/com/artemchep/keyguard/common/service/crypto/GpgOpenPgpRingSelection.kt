@@ -1,5 +1,7 @@
 package com.artemchep.keyguard.common.service.crypto
 
+import com.artemchep.keyguard.nativecrypto.NativeCryptoOpenPgp
+
 /**
  * Resolves the requested key IDs against the vault, requiring every ID
  * to match exactly one ring. Returns null when an ID is missing or
@@ -86,7 +88,13 @@ internal fun resolveGpgOpenPgpRecipients(
 internal sealed interface GpgOpenPgpRecipientSelection {
     data class Resolved(
         val recipients: List<GpgOpenPgpRing>,
-    ) : GpgOpenPgpRecipientSelection
+    ) : GpgOpenPgpRecipientSelection {
+        /** Count the sender's copy only when it adds another encryption key. */
+        fun recipientsIncludingSignerOrNull(signer: GpgOpenPgpRing?): List<GpgOpenPgpRing>? {
+            val all = if (signer?.canEncrypt == true && signer !in recipients) recipients + signer else recipients
+            return all.takeIf { it.size <= NativeCryptoOpenPgp.MAX_KEY_DOCUMENTS_PER_REQUEST }
+        }
+    }
 
     /** A requested recipient is missing, ambiguous, or not in the approved selection. */
     data object RequestedKeyUnavailable : GpgOpenPgpRecipientSelection

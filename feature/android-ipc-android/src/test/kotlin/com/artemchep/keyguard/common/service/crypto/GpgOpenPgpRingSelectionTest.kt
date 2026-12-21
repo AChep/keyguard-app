@@ -1,11 +1,46 @@
 package com.artemchep.keyguard.common.service.crypto
 
+import com.artemchep.keyguard.nativecrypto.NativeCryptoOpenPgp
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.time.Instant
 
 class GpgOpenPgpRingSelectionTest {
+    @Test
+    fun `encryption counts the union of email and key ID recipients after resolving duplicates`() {
+        val limit = NativeCryptoOpenPgp.MAX_KEY_DOCUMENTS_PER_REQUEST
+        val rings = List(limit + 1, ::recipient)
+        val vault = vault(*rings.toTypedArray())
+        val keyIds = rings.take(limit).map(GpgOpenPgpRing::primaryKeyId)
+        fun recipients(email: String): List<GpgOpenPgpRing>? {
+            val selection = selectGpgOpenPgpEncryptionRecipients(
+                vault = vault,
+                selectedRings = rings,
+                recipientEmails = listOf(email),
+                keyIds = keyIds,
+            )
+            return assertIs<GpgOpenPgpRecipientSelection.Resolved>(selection).recipientsIncludingSignerOrNull(null)
+        }
+
+        assertEquals(rings.take(limit), recipients("user-0@example.test"))
+        assertNull(recipients("user-$limit@example.test"))
+    }
+
+    @Test
+    fun `a distinct encryption capable signer needs room in the final recipient set`() {
+        val rings = List(NativeCryptoOpenPgp.MAX_KEY_DOCUMENTS_PER_REQUEST, ::recipient)
+        val full = GpgOpenPgpRecipientSelection.Resolved(rings)
+        val signer = ring("signer", "F".repeat(40), "signer@example.test", canEncrypt = true)
+        val signOnly = signer.copy(info = signer.info.copy(canEncrypt = false))
+        assertEquals(rings, full.recipientsIncludingSignerOrNull(rings.last()))
+        assertEquals(rings, full.recipientsIncludingSignerOrNull(signOnly))
+        assertNull(full.recipientsIncludingSignerOrNull(signer))
+        val partial = GpgOpenPgpRecipientSelection.Resolved(rings.dropLast(1))
+        assertEquals(rings, partial.recipientsIncludingSignerOrNull(rings.last()))
+    }
+
     @Test
     fun `encryption keeps the email recipient alongside an explicit key ID`() {
         val alice = ring("alice", FIRST_FINGERPRINT, "alice@example.test", canEncrypt = true)
@@ -214,6 +249,13 @@ class GpgOpenPgpRingSelectionTest {
             candidates.map(GpgOpenPgpRing::cipherId),
         )
     }
+
+    private fun recipient(index: Int) = ring(
+        cipherId = "key-$index",
+        fingerprint = (index + 1).toString(16).padStart(40, '0'),
+        email = "user-$index@example.test",
+        canEncrypt = true,
+    )
 
     private fun vault(
         vararg rings: GpgOpenPgpRing,

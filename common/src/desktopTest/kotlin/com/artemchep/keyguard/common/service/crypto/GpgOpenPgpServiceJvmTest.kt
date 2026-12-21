@@ -118,6 +118,64 @@ class GpgOpenPgpServiceJvmTest {
     }
 
     @Test
+    fun `text and file encryption reject oversized recipient lists before processing input`() {
+        val recipients = List(NativeCryptoOpenPgp.MAX_KEY_DOCUMENTS_PER_REQUEST + 1) { index ->
+            GpgOpenPgpPublicKey(publicKey.armored + "\n".repeat(index))
+        }
+        val textFailure = assertFailsWith<NativeCryptoException> {
+            service.encryptText(
+                GpgOpenPgpEncryptTextRequest(
+                    text = "message",
+                    publicKeys = recipients,
+                    candidateRevocationKeys = emptyList(),
+                ),
+            )
+        }
+        assertEquals(NativeCryptoErrorCode.RESOURCE_LIMIT, textFailure.code)
+
+        val input = Buffer().apply { write(byteArrayOf(1, 2, 3)) }
+        val output = Buffer()
+        val fileFailure = assertFailsWith<NativeCryptoException> {
+            service.encryptFile(
+                GpgOpenPgpEncryptFileRequest(
+                    input = input,
+                    output = output,
+                    publicKeys = recipients,
+                    candidateRevocationKeys = emptyList(),
+                    signingPrivateKey = privateKey,
+                    fileName = GpgOpenPgpLiteralFileName.fromUntrusted("message.bin"),
+                ),
+            )
+        }
+        assertEquals(NativeCryptoErrorCode.RESOURCE_LIMIT, fileFailure.code)
+        assertEquals(3L, input.size)
+        assertEquals(0L, output.size)
+    }
+
+    @Test
+    fun `the final recipient at the limit can decrypt and verify with a larger vault`() {
+        val rsaKey = GpgOpenPgpPublicKey(publicKeyArmoredOf(GpgTestKeyFixtures.RSA))
+        val recipients = List(NativeCryptoOpenPgp.MAX_KEY_DOCUMENTS_PER_REQUEST - 1) { rsaKey } + publicKey
+        val encrypted = service.encryptText(
+            GpgOpenPgpEncryptTextRequest(
+                text = "last recipient",
+                publicKeys = recipients,
+                candidateRevocationKeys = emptyList(),
+                signingPrivateKey = privateKey,
+            ),
+        )
+        val decrypted = service.decryptText(
+            GpgOpenPgpDecryptTextRequest(
+                encryptedText = encrypted,
+                privateKeys = listOf(privateKey),
+                publicKeys = recipients + rsaKey,
+            ),
+        )
+        assertEquals("last recipient", decrypted.text)
+        assertEquals(GpgOpenPgpVerificationStatus.VALID, decrypted.verification?.status)
+    }
+
+    @Test
     fun `certification evaluation coalesces duplicate authorities beyond the native boundary`() {
         val authority = GpgOpenPgpCertificationAuthority(
             publicKey = publicKey,

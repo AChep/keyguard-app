@@ -124,13 +124,17 @@ object NativeGpgKeyMetadataResolver : GpgKeyMetadataResolver {
     }
 }
 
+internal inline fun <T> List<GpgOpenPgpPublicKey>.withEncodedVerificationKeys(
+    block: (List<ByteArray>) -> T,
+): T = clampToNativeOpenPgpKeyLimit().withEncodedPublicKeys(block)
+
 object NativeGpgOpenPgpVerifier : GpgOpenPgpVerifier {
     override fun verifyClearSignedText(
         request: GpgOpenPgpVerifyTextRequest,
     ): GpgOpenPgpVerification {
         val signedDocument = request.signedText.encodeToByteArray()
         return try {
-            request.publicKeys.withEncodedPublicKeys { publicKeys ->
+            request.publicKeys.withEncodedVerificationKeys { publicKeys ->
                 NativeCrypto.openPgp.verifyClearSigned(
                     signedDocument = signedDocument,
                     publicKeys = publicKeys,
@@ -147,7 +151,7 @@ object NativeGpgOpenPgpVerifier : GpgOpenPgpVerifier {
         val content = request.text.encodeToByteArray()
         val signature = request.signature.encodeToByteArray()
         return try {
-            request.publicKeys.withEncodedPublicKeys { publicKeys ->
+            request.publicKeys.withEncodedVerificationKeys { publicKeys ->
                 NativeCrypto.openPgp.verifyDetached(
                     content = content,
                     signature = signature,
@@ -168,7 +172,7 @@ object NativeGpgOpenPgpVerifier : GpgOpenPgpVerifier {
             operation = OPEN_PGP_DETACHED_VERIFY_STREAM_OPEN_OPERATION,
         )
         try {
-            request.publicKeys.withEncodedPublicKeys { publicKeys ->
+            request.publicKeys.withEncodedVerificationKeys { publicKeys ->
                 NativeCrypto.openPgp.openDetachedVerification(
                     signature = signature,
                     publicKeys = publicKeys,

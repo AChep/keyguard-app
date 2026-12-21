@@ -2937,6 +2937,7 @@
     <string name="gpg_tools_public_key_invalid">Paste valid armored public certificates. Unsupported or incomplete input cannot be added.</string>
     <string name="gpg_tools_public_key_private">Paste public certificates only. Private keys cannot be added here.</string>
     <string name="gpg_tools_public_key_not_encryptable">Every recipient must have a currently usable encryption key.</string>
+    <string name="gpg_encryption_recipient_limit">You can encrypt for up to <xliff:g id="limit" example="64">%1$d</xliff:g> recipient keys at a time.</string>
     <string name="gpg_tools_export_failed">Could not save the result. Try another location.</string>
     <string name="gpg_tools_importing">Importing file…</string>
     <string name="gpg_tools_exporting">Saving file…</string>

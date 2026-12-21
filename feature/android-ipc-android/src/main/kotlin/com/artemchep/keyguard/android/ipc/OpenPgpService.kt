@@ -47,7 +47,9 @@ import com.artemchep.keyguard.di.keyguardKoin
 import com.artemchep.keyguard.di.resolve
 import com.artemchep.keyguard.nativecrypto.NativeCryptoErrorCode
 import com.artemchep.keyguard.nativecrypto.NativeCryptoException
+import com.artemchep.keyguard.nativecrypto.NativeCryptoOpenPgp
 import com.artemchep.keyguard.res.Res
+import com.artemchep.keyguard.res.gpg_encryption_recipient_limit
 import com.artemchep.keyguard.res.ipc_protocol_openpgp
 import kotlin.getValue
 import kotlin.time.Instant
@@ -60,6 +62,7 @@ import kotlinx.io.buffered
 import kotlinx.io.discardingSink
 import kotlinx.serialization.json.Json
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.getString
 import org.openintents.openpgp.IOpenPgpService2
 import org.openintents.openpgp.OpenPgpError
 import org.openintents.openpgp.OpenPgpMetadata
@@ -1094,7 +1097,7 @@ class OpenPgpService : Service(), KeyguardKoinOwner {
         output: ParcelFileDescriptor,
         sign: Boolean,
     ): Intent {
-        var recipients = when (
+        val recipientSelection = when (
             val selection = selectGpgOpenPgpEncryptionRecipients(
                 vault = vault,
                 selectedRings = selectedRings,
@@ -1102,7 +1105,7 @@ class OpenPgpService : Service(), KeyguardKoinOwner {
                 keyIds = normalized.extras.keyIds.toList(),
             )
         ) {
-            is GpgOpenPgpRecipientSelection.Resolved -> selection.recipients
+            is GpgOpenPgpRecipientSelection.Resolved -> selection
             GpgOpenPgpRecipientSelection.RequestedKeyUnavailable -> return openPgpError(
                 OpenPgpError.GENERIC_ERROR,
                 "A requested recipient key is missing or ambiguous.",
@@ -1136,9 +1139,11 @@ class OpenPgpService : Service(), KeyguardKoinOwner {
             null
         }
         val signer = signerSelection?.ring
-        if (signer?.canEncrypt == true) {
-            recipients = (recipients + signer).distinct()
-        }
+        val recipients = recipientSelection.recipientsIncludingSignerOrNull(signer)
+            ?: return openPgpError(
+                OpenPgpError.GENERIC_ERROR,
+                getString(Res.string.gpg_encryption_recipient_limit, NativeCryptoOpenPgp.MAX_KEY_DOCUMENTS_PER_REQUEST),
+            )
         ringOperations.encrypt(
             recipients = recipients,
             candidateRevocationKeys = vault.revocationKeyCandidates(),

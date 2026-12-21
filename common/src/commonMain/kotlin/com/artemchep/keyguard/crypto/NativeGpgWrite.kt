@@ -362,8 +362,6 @@ private object NativeGpgOpenPgpCertificationEvaluator : GpgOpenPgpCertificationE
     override fun evaluateUserIdCertifications(
         request: GpgOpenPgpUserIdCertificationRequest,
     ): List<String> {
-        // At most MAX_KEY_DOCUMENTS_PER_REQUEST - 1 coalesced authorities, so
-        // neither withEncodedPublicKeys clamp below can drop a document.
         val authorities = request.authorities.coalesceCertificationAuthorities()
         return listOf(request.publicKey).withEncodedPublicKeys { publicKeys ->
             authorities.map { authority -> authority.publicKey }
@@ -462,7 +460,7 @@ class NativeGpgOpenPgpService internal constructor(
     ): GpgOpenPgpDecryptTextResult {
         check(request.privateKeys.isNotEmpty()) { "At least one OpenPGP private key is required." }
         return request.privateKeys.withEncodedPrivateKeys { privateKeys ->
-            request.publicKeys.withEncodedPublicKeys { publicKeys ->
+            request.publicKeys.withEncodedVerificationKeys { publicKeys ->
                 val content = request.encryptedText.encodeToByteArray()
                 try {
                     val result = translateNativeOpenPgpWriteError {
@@ -621,7 +619,7 @@ class NativeGpgOpenPgpService internal constructor(
             stagingSpoolFactory = stagingSpoolFactory,
         ) { stagedOutput ->
             request.input.use { input ->
-                request.publicKeys.withEncodedPublicKeys { publicKeys ->
+                request.publicKeys.withEncodedVerificationKeys { publicKeys ->
                     NativeCrypto.openPgp.openClearVerification(
                         publicKeys = publicKeys,
                     ).use { session ->
@@ -702,7 +700,7 @@ class NativeGpgOpenPgpService internal constructor(
             ) { stagedOutput ->
                 request.input.use { input ->
                     request.privateKeys.withEncodedPrivateKeys { privateKeys ->
-                        request.publicKeys.withEncodedPublicKeys { publicKeys ->
+                        request.publicKeys.withEncodedVerificationKeys { publicKeys ->
                             translateNativeOpenPgpWriteError {
                                 NativeCrypto.openPgp.openDecryption(
                                     privateKeys = privateKeys,

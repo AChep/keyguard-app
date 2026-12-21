@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
 import kotlinx.coroutines.withContext
@@ -74,6 +75,10 @@ internal class CoreContext(
      * scope the Compose `FlowHolderViewModel` gives the same producers.
      */
     val backgroundScope = scope + Dispatchers.Default
+
+    /** A session can cancel its remaining observers together without retaining cancelled handles. */
+    fun newObserverScope(): CoroutineScope =
+        backgroundScope + SupervisorJob(backgroundScope.coroutineContext.job)
 
     val unlockUseCase: UnlockUseCase by lazy { koin.get() }
 

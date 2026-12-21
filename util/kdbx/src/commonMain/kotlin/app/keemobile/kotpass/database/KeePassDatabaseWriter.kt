@@ -17,6 +17,7 @@ import app.keemobile.kotpass.models.BinaryData
 import app.keemobile.kotpass.models.DatabaseContent
 import app.keemobile.kotpass.models.XmlContext
 import app.keemobile.kotpass.xml.DefaultXmlContentParser
+import app.keemobile.kotpass.xml.StreamingXmlContentParser
 import app.keemobile.kotpass.xml.XmlContentParser
 import okio.Buffer
 import okio.BufferedSink
@@ -51,16 +52,17 @@ fun KeePassDatabase.Ver4x.openWriter(
  * Encodes a KDBX 4 database with binaries written one by one.
  *
  * KDBX 4 stores the binaries ahead of the content, so [writeBinary] copies
- * a binary into the output right away and its source may be released after
- * the call. [finish] writes the content, which may reference only the written
- * binaries.
+ * a binary into the output right away. With the built-in XML parsers its
+ * source may be released after the call. Custom parsers can still access
+ * [XmlContext.Encode.binaries] during [finish] and may need the sources then.
+ * The content may reference only the written binaries.
  *
  * If encoding fails, or the writer is closed before [finish], the sink
  * may contain a partial KDBX payload.
  */
 @Suppress("TooGenericExceptionCaught")
 class KeePassDatabaseWriter private constructor(
-    private val database: KeePassDatabase.Ver4x,
+    database: KeePassDatabase.Ver4x,
     private val output: BufferedSink,
     private val contentParser: XmlContentParser,
     private val blockSink: ContentBlocks.BlockSink,
@@ -68,7 +70,17 @@ class KeePassDatabaseWriter private constructor(
 ) : AutoCloseable {
     // Inner header + XML -> gzip -> cipher -> v4 blocks.
     private val contentSink = cipherSink.compressedSink(database.header.compression)
-    private val writtenBinaries = linkedMapOf<ByteString, BinaryData>()
+    private val version = database.header.version
+    private val randomStreamId = database.innerHeader.randomStreamId
+    private val randomStreamKey = database.innerHeader.randomStreamKey
+    private val refsByHash = mutableMapOf<ByteString, Int>()
+    // Only custom parsers need the full binary pool after the inner header is written.
+    private val parserBinaries =
+        if (contentParser === DefaultXmlContentParser || contentParser is StreamingXmlContentParser) {
+            null
+        } else {
+            linkedMapOf<ByteString, BinaryData>()
+        }
     private var failed = false
     private var finished = false
     private var closed = false
@@ -100,9 +112,10 @@ class KeePassDatabaseWriter private constructor(
         hash: ByteString,
         binary: BinaryData,
     ) = write {
-        if (hash !in writtenBinaries) {
+        if (hash !in refsByHash) {
             DatabaseInnerHeader.writeBinaryTo(contentSink, binary)
-            writtenBinaries[hash] = binary
+            refsByHash[hash] = refsByHash.size
+            parserBinaries?.put(hash, binary)
         }
     }
 
@@ -111,18 +124,18 @@ class KeePassDatabaseWriter private constructor(
      */
     fun finish(content: DatabaseContent) = write {
         finished = true
-        val innerHeader = database.innerHeader
         DatabaseInnerHeader.writeTerminatorTo(contentSink)
         val innerEncryption =
             EncryptionSaltGenerator.create(
-                id = innerHeader.randomStreamId,
-                key = innerHeader.randomStreamKey,
+                id = randomStreamId,
+                key = randomStreamKey,
             )
         val context =
             XmlContext.Encode.Encrypted(
-                version = database.header.version,
+                version = version,
                 innerEncryption = innerEncryption,
-                binaryWritePlan = BinaryWritePlan.create(writtenBinaries),
+                binaryWritePlan = parserBinaries?.let { BinaryWritePlan.create(it) }
+                    ?: BinaryWritePlan.referencesOnly(refsByHash),
             )
         contentParser.marshalContentTo(context, content, contentSink)
 

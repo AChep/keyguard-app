@@ -361,7 +361,11 @@ export default defineBackground(() => {
   browser.tabs.onRemoved.addListener((tabId) => {
     tabs.removed(tabId);
     pages.tabRemoved(tabId);
+    hostAccess?.tabRemoved(tabId);
   });
+  if (hostAccess) {
+    browser.tabs.onReplaced?.addListener((_, removedTabId) => hostAccess.tabRemoved(removedTabId));
+  }
 
   // Turning passkeys off hands the waiting conditional requests to the browser.
   // The event's value applies at once: a pick that comes next must see it.

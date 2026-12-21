@@ -4,7 +4,7 @@
 // and the vault has logins for it, the background asks the browser to show its
 // "request access" prompt in the toolbar and the extensions menu
 // (`permissions.addHostAccessRequest`, Chrome 133). The browser drops it as the
-// tab leaves the origin.
+// tab leaves the origin or closes.
 //
 // - Only with logins that match the page by a URI: a request on every site
 //   would nag. A page without such logins gets its request withdrawn.
@@ -51,13 +51,16 @@ export interface HostAccessDeps {
 }
 
 export class HostAccessRequests {
-  /** The latest check of each tab, while it runs: an older one's answer is dropped. */
-  private readonly checks = new Map<number, number>();
-  private sequence = 0;
+  /** Skips tabs that closed or navigated since a scan started listing open tabs. */
+  private readonly scans = new Set<(tabId: number) => void>();
+  /** Cancel a tab's login check when the tab closes or a newer check replaces it. */
+  private readonly checks = new Map<number, AbortController>();
   private unlocked = false;
   /** Aborts as the vault leaves `unlocked`, which cancels the checks of the unlock. */
   private unlock: AbortController | null = null;
-  /** The tabs that got a request during this unlock, to withdraw as it ends. */
+  /** Pending adds share a tab's prompt. The latest unlock to ask for it owns its withdrawal. */
+  private readonly adding = new Map<number, { signal: AbortSignal; pending: number }>();
+  /** The open tabs that got a request during this unlock, to withdraw as it ends. */
   private readonly added = new Set<number>();
   /** Access to every website, as last heard; until then, assumed missing. */
   private allSites = false;
@@ -69,40 +72,80 @@ export class HostAccessRequests {
 
   constructor(private readonly deps: HostAccessDeps) {}
 
+  /** The browser drops the request when the tab closes. Discard any pending check too. */
+  tabRemoved(tabId: number): void {
+    for (const forget of this.scans) forget(tabId);
+    this.checks.get(tabId)?.abort();
+    this.checks.delete(tabId);
+    this.adding.delete(tabId);
+    this.added.delete(tabId);
+  }
+
   /**
    * The top frame of tab [tabId] has a new URL, from `tabs.onUpdated`. Asks
    * for access to its site when the vault has logins for it. Never fails: the
    * app may go away and the tab may close meanwhile.
    */
-  async navigated(tabId: number, url: string, incognito?: boolean): Promise<void> {
-    const check = ++this.sequence;
+  navigated(tabId: number, url: string, incognito?: boolean): Promise<void> {
+    // A queued check of the old URL mustn't withdraw the new page's prompt.
+    for (const forget of this.scans) forget(tabId);
+    return this.checkTab(tabId, url, incognito);
+  }
+
+  private async checkTab(tabId: number, url: string, incognito?: boolean): Promise<void> {
+    this.checks.get(tabId)?.abort();
+    const check = new AbortController();
     this.checks.set(tabId, check);
     try {
       const page = webUrl(url);
       const { app, api } = this.deps;
       if (page === null || app.snapshot.kind !== "unlocked") return;
-      const { signal } = (this.unlock ??= new AbortController());
-      const current = () => this.checks.get(tabId) === check && !signal.aborted;
-      if ((await this.deps.hasAccess(page.href)) || !current()) return;
+      const unlock = (this.unlock ??= new AbortController());
+      const signal = AbortSignal.any([unlock.signal, check.signal]);
+      if ((await this.deps.hasAccess(page.href)) || signal.aborted) return;
       const response = await app.request("suggest", { url: page.href, ...privateWindow(incognito) }, signal);
-      if (!current()) return;
+      if (signal.aborted) return;
       if (response.blocked || !response.items.some((item) => item.matched)) {
-        this.added.delete(tabId);
         await api.remove(tabId);
+        // Keep the request for lock-time cleanup if withdrawal fails. A
+        // newer check may already have asked for the prompt again.
+        if (!check.signal.aborted) {
+          this.adding.delete(tabId);
+          this.added.delete(tabId);
+        }
         return;
       }
       // The request is for the tab's page now: a check of the open tabs may
       // have listed it before it left [url].
       const tab = await this.deps.tab(tabId);
-      if (webUrl(tab.url)?.origin !== page.origin || !current()) return;
-      await api.add(tabId);
-      // Locked while the browser added it.
-      if (signal.aborted) await api.remove(tabId);
-      else this.added.add(tabId);
+      if (webUrl(tab.url)?.origin !== page.origin || signal.aborted) return;
+      await this.add(tabId, unlock.signal);
     } catch {
       // The app disconnected, the vault locked, or the tab closed.
     } finally {
       if (this.checks.get(tabId) === check) this.checks.delete(tabId);
+    }
+  }
+
+  /** A new check on the same site can start while an earlier request is still being added. */
+  private async add(tabId: number, signal: AbortSignal): Promise<void> {
+    let adding = this.adding.get(tabId);
+    if (adding) {
+      adding.signal = signal;
+    } else {
+      adding = { signal, pending: 0 };
+      this.adding.set(tabId, adding);
+    }
+    adding.pending++;
+    try {
+      await this.deps.api.add(tabId);
+      // The tab closed or the request was withdrawn while the browser added it.
+      if (this.adding.get(tabId) !== adding) return;
+      if (adding.signal.aborted) await this.deps.api.remove(tabId);
+      else this.added.add(tabId);
+    } finally {
+      adding.pending--;
+      if (adding.pending === 0 && this.adding.get(tabId) === adding) this.adding.delete(tabId);
     }
   }
 
@@ -161,6 +204,7 @@ export class HostAccessRequests {
   private endUnlock(): void {
     this.unlock?.abort();
     this.unlock = null;
+    this.scans.clear();
     for (const tabId of this.added) void this.withdraw(tabId);
     this.added.clear();
   }
@@ -176,21 +220,35 @@ export class HostAccessRequests {
   /** Checks the open tabs, [SCAN_CONCURRENCY] at a time, until the vault locks. */
   private async checkTabs(): Promise<void> {
     const { signal } = (this.unlock ??= new AbortController());
-    let tabs: readonly (TabInfo & { id?: number })[];
+    const queue = new Map<number, { url: string; incognito?: boolean }>();
+    // Remember outdated tab IDs only until the browser answers. After that,
+    // remove them directly from the queue while the workers check the others.
+    let skipped: Set<number> | null = new Set();
+    const forget = (tabId: number) => {
+      if (skipped) skipped.add(tabId);
+      else queue.delete(tabId);
+    };
+    this.scans.add(forget);
     try {
-      tabs = await this.deps.tabs();
+      const tabs = await this.deps.tabs();
+      if (signal.aborted) return;
+      for (const { id, url, incognito } of tabs) {
+        if (id !== undefined && url !== undefined && !skipped.has(id)) queue.set(id, { url, incognito });
+      }
+      skipped = null;
+      const remaining = queue.entries();
+      const next = async () => {
+        for (const [id, tab] of remaining) {
+          if (signal.aborted) return;
+          queue.delete(id);
+          await this.checkTab(id, tab.url, tab.incognito);
+        }
+      };
+      await Promise.all(Array.from({ length: SCAN_CONCURRENCY }, next));
     } catch {
       // The browser couldn't list the tabs.
-      return;
+    } finally {
+      this.scans.delete(forget);
     }
-    const queue = tabs.flatMap(({ id, url, incognito }) =>
-      id === undefined || url === undefined ? [] : [{ id, url, incognito }],
-    );
-    const next = async () => {
-      for (let tab = queue.shift(); tab !== undefined && !signal.aborted; tab = queue.shift()) {
-        await this.navigated(tab.id, tab.url, tab.incognito);
-      }
-    };
-    await Promise.all(Array.from({ length: SCAN_CONCURRENCY }, next));
   }
 }

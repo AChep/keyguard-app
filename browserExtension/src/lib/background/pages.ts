@@ -440,6 +440,8 @@ interface PendingSave {
   /** The icon of the site, from its tab when the login was submitted, see [PageDeps.siteIcon]. */
   icon: string | null;
   at: number;
+  /** Cancelled as soon as the offer leaves [PageController.saves]. */
+  expiry: ReturnType<typeof setTimeout>;
 }
 
 /** An item the popup lists: what its fill and its copy of the password need. */
@@ -684,11 +686,15 @@ export class PageController {
    * `suggest` says. `false` when the app can't tell, as with the vault
    * locked: it checks again when the user saves.
    */
-  private async isSaveBlocked(frame: FrameRef): Promise<boolean> {
+  private async isSaveBlocked(frame: FrameRef, signal: AbortSignal): Promise<boolean> {
     try {
       // No kinds: the app matches no logins, and answers with the blocks only.
       return (
-        await this.deps.app.request("suggest", { url: frame.url, kinds: [], ...privateWindow(frame.privateWindow) })
+        await this.deps.app.request(
+          "suggest",
+          { url: frame.url, kinds: [], ...privateWindow(frame.privateWindow) },
+          signal,
+        )
       ).save_blocked;
     } catch {
       return false;
@@ -894,7 +900,8 @@ export class PageController {
         return null;
       }
       case "save_candidate":
-        await this.offerSave(frame, request.candidate);
+        // The offer can follow a navigation, but its tab may close while the app checks the site.
+        await this.deps.tabs.run(frame.tabId, undefined, (signal) => this.offerSave(frame, request.candidate, signal));
         return null;
       case "username_step":
         this.usernames.set(frame.tabId, { username: request.username, origin: frame.origin, at: this.now() });
@@ -1204,7 +1211,7 @@ export class PageController {
     this.popupIdentities.remove(tabId);
     this.popupCards.remove(tabId);
     this.listed.delete(tabId);
-    this.saves.delete(tabId);
+    this.dropSave(tabId);
     this.usernames.delete(tabId);
     for (const [key, issued] of this.tokens) if (issued.frame.tabId === tabId) this.drop(key);
     for (const menu of this.menus) if (menu.frame.tabId === tabId) this.end(menu, { notify: false });
@@ -2588,14 +2595,14 @@ export class PageController {
 
   // region Save
 
-  private async offerSave(frame: FrameRef, candidate: SaveCandidate) {
+  private async offerSave(frame: FrameRef, candidate: SaveCandidate, signal: AbortSignal) {
     const url = webUrl(frame.url);
     if (url === null || !this.deps.app.supports("save")) return;
-    if (!(await this.deps.options.options()).savePrompts) return;
+    if (!(await this.deps.options.options()).savePrompts || signal.aborted) return;
     // From the tab of the submitted page: the bar may show on the page that follows.
-    const [blocked, icon] = await Promise.all([this.isSaveBlocked(frame), this.siteIcon(frame, true)]);
+    const [blocked, icon] = await Promise.all([this.isSaveBlocked(frame, signal), this.siteIcon(frame, true)]);
     // Saving is blocked there, as after "Never for this site": the app would refuse this one.
-    if (blocked) return;
+    if (blocked || signal.aborted) return;
     // The username step of the same origin only.
     const recent = this.usernames.get(frame.tabId);
     const username =
@@ -2603,23 +2610,18 @@ export class PageController {
       (recent !== undefined && this.now() - recent.at <= USERNAME_TTL_MS && recent.origin === frame.origin
         ? recent.username
         : undefined);
+    this.dropSave(frame.tabId);
+    const offer = ++this.offers;
     const save: PendingSave = {
-      offer: ++this.offers,
+      offer,
       frame,
       host: url.hostname,
       candidate: username === undefined ? candidate : { ...candidate, username },
       icon,
       at: this.now(),
+      expiry: this.scheduleSaveExpiry(frame.tabId, offer),
     };
     this.saves.set(frame.tabId, save);
-    // An offer nobody takes doesn't keep the password in memory, nor its bar
-    // on the page: a later Save would only close it. A bar that saves goes on.
-    setTimeout(() => {
-      if (this.saves.get(frame.tabId) !== save) return;
-      this.saves.delete(frame.tabId);
-      for (const bar of this.saveBars)
-        if (bar.frame.tabId === frame.tabId && !bar.busy) this.end(bar, { notify: true });
-    }, SAVE_TTL_MS);
     let shown = false;
     for (const bar of this.saveBars) {
       if (bar.frame.tabId !== frame.tabId) continue;
@@ -2634,11 +2636,32 @@ export class PageController {
     await this.deps.sendToFrame(frame.tabId, { kind: "save_bar_show" }, { frameId: 0 }).catch(() => undefined);
   }
 
+  /**
+   * Drop an unanswered offer and close its idle bar. Capture only the IDs
+   * so the timer can't keep a replaced offer's passwords in memory.
+   */
+  private scheduleSaveExpiry(tabId: number, offer: number) {
+    return setTimeout(() => {
+      if (!this.dropSave(tabId, offer)) return;
+      // An action in flight can finish even after its offer expires.
+      for (const bar of this.saveBars) if (bar.frame.tabId === tabId && !bar.busy) this.end(bar, { notify: true });
+    }, SAVE_TTL_MS);
+  }
+
+  /** A late action or timer must leave a newer offer and its timer alone. */
+  private dropSave(tabId: number, offer?: number): boolean {
+    const save = this.saves.get(tabId);
+    if (!save || (offer !== undefined && save.offer !== offer)) return false;
+    clearTimeout(save.expiry);
+    this.saves.delete(tabId);
+    return true;
+  }
+
   private pendingSave(tabId: number): PendingSave | null {
     const save = this.saves.get(tabId);
     if (save === undefined) return null;
     if (this.now() - save.at > SAVE_TTL_MS) {
-      this.saves.delete(tabId);
+      this.dropSave(tabId, save.offer);
       return null;
     }
     return save;
@@ -2740,13 +2763,13 @@ export class PageController {
             ...privateWindow(save.frame.privateWindow),
           };
           await this.requestUnlocked("save", fields, signal);
-          if (this.saves.get(tabId) === save) this.saves.delete(tabId);
+          this.dropSave(tabId, save.offer);
           // A newer offer, submitted meanwhile, stays on the bar, which shows it since it came.
           if (this.pendingSave(tabId) === null) this.end(bar, { notify: true });
         });
         break;
       case "dismiss":
-        this.saves.delete(tabId);
+        this.dropSave(tabId, save.offer);
         this.end(bar, { notify: true });
         return;
       case "never":
@@ -2759,7 +2782,7 @@ export class PageController {
             { url: save.frame.url, ...privateWindow(save.frame.privateWindow) },
             signal,
           );
-          if (this.saves.get(tabId) === save) this.saves.delete(tabId);
+          this.dropSave(tabId, save.offer);
           this.end(bar, { notify: true });
         });
         break;

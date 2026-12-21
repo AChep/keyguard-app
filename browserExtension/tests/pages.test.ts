@@ -1903,12 +1903,14 @@ describe("save", () => {
       { kind: "busy", busy: false },
     ]);
     expect(bar.disconnected).toBe(false);
+    expect(vi.getTimerCount()).toBe(1);
     // The user tries again.
     refuse = false;
     bar.emit({ kind: "never", offer: bar.offer() });
     await settle();
     expect(context.requests.filter((it) => it.type === "never_save")).toHaveLength(2);
     expect(bar.disconnected).toBe(true);
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it("sizes the bar in its own frame, and keeps it on a resize after the offer expired", async () => {
@@ -1984,11 +1986,60 @@ describe("save", () => {
     expect(locked.sent).toEqual([{ tabId: 7, message: { kind: "save_bar_show" }, target: { frameId: 0 } }]);
   });
 
+  it("keeps one expiry timer per tab and clears it when the tab closes", async () => {
+    const context = setup();
+    await submit(context);
+    await submit(context, { password: "second", previous_password: "first" });
+    expect(vi.getTimerCount()).toBe(1);
+    await submit(context, undefined, contentSender({ tab: { id: 8, url: LOGIN_URL } }));
+    expect(vi.getTimerCount()).toBe(2);
+    context.pages.tabRemoved(7);
+    expect(vi.getTimerCount()).toBe(1);
+    expect(await openBar(context)).toBeNull();
+    context.pages.tabRemoved(8);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it.each(["closes", "navigates"])(
+    "checks the offer's lifetime when the tab %s during the site check",
+    async (event) => {
+      const context = setup();
+      let answer!: () => void;
+      context.state.app = (request) =>
+        request.type === "suggest" ? new Promise((resolve) => (answer = () => resolve(undefined))) : undefined;
+      const pending = submit(context);
+      await settle();
+      if (event === "closes") {
+        context.tabs.removed(7);
+        context.pages.tabRemoved(7);
+      } else {
+        context.tabs.navigated(7, "https://other.example/");
+      }
+      answer();
+      await pending;
+      expect(context.signalOf("suggest")?.aborted).toBe(event === "closes");
+      expect(context.sent.map((it) => it.message.kind)).toEqual(event === "closes" ? [] : ["save_bar_show"]);
+      expect(vi.getTimerCount()).toBe(event === "closes" ? 0 : 1);
+    },
+  );
+
+  it.each(["save", "never", "dismiss"])("clears the offer's timer after %s", async (kind) => {
+    const context = setup();
+    await submit(context);
+    const bar = (await openBar(context))!;
+    expect(vi.getTimerCount()).toBe(1);
+    bar.emit({ kind, offer: bar.offer() });
+    await settle();
+    expect(vi.getTimerCount()).toBe(0);
+    expect(await openBar(context)).toBeNull();
+  });
+
   it("forgets an unanswered offer after a while", async () => {
     const context = setup();
     await submit(context);
     context.advance(SAVE_TTL_MS + 1);
     expect(await openBar(context)).toBeNull();
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it("drops an offer nobody takes from memory once it expires, though nothing asks for it", async () => {
@@ -2092,10 +2143,13 @@ describe("save", () => {
       await settle();
       vi.advanceTimersByTime(SAVE_TTL_MS / 2);
       await submit(context, { username: "bob", password: "second" });
+      expect(vi.getTimerCount()).toBe(1);
       // The first offer would have expired by now.
       vi.advanceTimersByTime(SAVE_TTL_MS / 2);
       answer();
       await settle();
+      expect(vi.getTimerCount()).toBe(1);
+      vi.advanceTimersByTime(SAVE_TTL_MS / 2 - 1);
       expect(bar.disconnected, String(succeeds)).toBe(false);
       expect(bar.posted.at(-1), String(succeeds)).toEqual({ kind: "busy", busy: false });
       expect(
@@ -2111,7 +2165,32 @@ describe("save", () => {
         password: "second",
       });
       expect(bar.disconnected, String(succeeds)).toBe(true);
+      expect(vi.getTimerCount()).toBe(0);
     }
+  });
+
+  it("keeps a newer offer until its own expiry when Never finishes for the previous one", async () => {
+    const context = setup();
+    await submit(context);
+    const bar = (await openBar(context))!;
+    let answer!: () => void;
+    context.state.app = (request) =>
+      request.type === "never_save" ? new Promise((resolve) => (answer = () => resolve({}))) : undefined;
+    bar.emit({ kind: "never", offer: bar.offer() });
+    await settle();
+    vi.advanceTimersByTime(SAVE_TTL_MS / 2);
+    await submit(context, { username: "bob", password: "second" });
+    answer();
+    await settle();
+
+    vi.advanceTimersByTime(SAVE_TTL_MS - 1);
+    expect(vi.getTimerCount()).toBe(1);
+    const next = (await openBar(context))!;
+    expect(next.posted.at(-1)).toMatchObject({ kind: "view", username: "bob" });
+    vi.advanceTimersByTime(1);
+    expect(vi.getTimerCount()).toBe(0);
+    expect(next.disconnected).toBe(true);
+    expect(await openBar(context)).toBeNull();
   });
 
   it("shows a newer offer on the bar that shows, which keeps its Save going: a new bar would replace it", async () => {

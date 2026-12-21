@@ -408,7 +408,7 @@ fn render_mailbox(out: &mut String, mailbox: &Mailbox) {
     counters_by(
         out,
         "mailbox_evictions_total",
-        "Items the relay deleted before a client did: expired, or trimmed for disk space or the item cap.",
+        "Items retired on expiry, for disk space or for the item cap. Deletion retries do not count again.",
         "reason",
         Eviction::LABELS.into_iter().zip(&mailbox.store.evictions),
     );

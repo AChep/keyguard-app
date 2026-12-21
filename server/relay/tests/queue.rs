@@ -1066,7 +1066,8 @@ async fn a_failed_storage_probe_keeps_queue_items() {
     assert_eq!(answer.header("retry-after"), Some("60"));
     // Retries keep failing meanwhile, and the item stays on disk.
     tokio::time::sleep(Duration::from_millis(200)).await;
-    assert_eq!(files_in(&dir.path().join("queue")).len(), 1);
+    // A concurrent write probe briefly adds a second file to this directory.
+    wait_for_files(&dir.path().join("queue"), 1).await;
 
     failing.store(false, Ordering::Relaxed);
     relay
@@ -1298,26 +1299,31 @@ async fn a_body_changed_on_disk_is_not_served() {
 }
 
 #[tokio::test]
-async fn an_order_that_cannot_be_followed_is_malformed() {
-    let dir = TempDir::new().unwrap();
-    let config = queue_config(dir.path());
-    let relay = Fixture::start(config.clone()).await;
-    relay.add(1, "last").await;
-    relay.stop().await;
-    let [item] = files_in(&dir.path().join("queue")).try_into().unwrap();
-    let mut bytes = fs::read(&item).unwrap();
-    bytes[QUEUE_HEADER_LEN - 8..QUEUE_HEADER_LEN].fill(0xff);
-    fs::write(&item, bytes).unwrap();
+async fn malformed_and_expired_orders_do_not_block_new_queue_items() {
+    for (order, age) in [(u64::MAX, 0), (u64::MAX - 1, 60)] {
+        let dir = TempDir::new().unwrap();
+        let mut config = queue_config(dir.path());
+        let clock = TestClock::install(&mut config);
+        let relay = Fixture::start(config.clone()).await;
+        let reply = relay.put_with(1, "last", &[("X-Keyguard-Ttl", "60")]).await;
+        assert_eq!(reply.status, 204);
+        relay.stop().await;
+        let [item] = files_in(&dir.path().join("queue")).try_into().unwrap();
+        let mut bytes = fs::read(&item).unwrap();
+        bytes[QUEUE_HEADER_LEN - 8..QUEUE_HEADER_LEN].copy_from_slice(&order.to_be_bytes());
+        fs::write(&item, bytes).unwrap();
+        clock.advance(age);
 
-    let relay = Fixture::start(config).await;
-    assert_eq!(relay.list(1).await, []);
-    assert!(!item.exists());
-    for body in ["next", "after"] {
-        relay.add(1, body).await;
+        let relay = Fixture::start(config).await;
+        assert_eq!(relay.list(1).await, []);
+        assert!(!item.exists());
+        for body in ["next", "after"] {
+            relay.add(1, body).await;
+        }
+        let entries: Vec<String> = relay.list(1).await.into_iter().map(|item| item.0).collect();
+        assert_eq!(entries, [entry_of("next"), entry_of("after")]);
+        relay.stop().await;
     }
-    let entries: Vec<String> = relay.list(1).await.into_iter().map(|item| item.0).collect();
-    assert_eq!(entries, [entry_of("next"), entry_of("after")]);
-    relay.stop().await;
 }
 
 #[tokio::test]

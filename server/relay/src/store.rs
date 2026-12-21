@@ -26,7 +26,7 @@ use std::io::{self, Read, Write};
 use std::net::{IpAddr, Ipv4Addr};
 use std::ops::{Add, AddAssign, SubAssign};
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use sha2::{Digest, Sha256};
 
@@ -370,6 +370,13 @@ struct Entry {
     place: Option<QueuePlace>,
 }
 
+/// The exact commit a cleanup job may remove within one store generation.
+#[derive(Clone, Copy)]
+struct Removal {
+    file: FileId,
+    seq: u64,
+}
+
 impl Entry {
     fn usage(&self) -> Usage {
         Usage {
@@ -392,9 +399,10 @@ struct Index {
     /// pending file deletions.
     generation: u64,
     entries: HashMap<FileId, Entry>,
-    /// Queue files awaiting deletion, by file name and commit order. Recovery must
-    /// still recognize them if the clock moves back before the unlink runs.
-    retired_queue: BTreeMap<FileId, u64>,
+    /// Hidden from readers and slots, but charged until deleted or replaced.
+    /// While unavailable we keep only the records, without charges or owners.
+    /// Recovery charges any files still awaiting deletion.
+    retired: BTreeMap<FileId, Entry>,
     next_seq: u64,
     /// Stored state and blob bytes and items, per [`Kind`].
     per_kind: [Usage; 2],
@@ -424,7 +432,7 @@ impl Index {
             available: false,
             generation: 0,
             entries: HashMap::new(),
-            retired_queue: BTreeMap::new(),
+            retired: BTreeMap::new(),
             next_seq: 0,
             per_kind: [Usage::default(); 2],
             queue: Usage::default(),
@@ -483,6 +491,23 @@ impl Index {
         owner: Option<IpAddr>,
         place: Option<QueuePlace>,
     ) {
+        let entry = self.charge(file, header, owner, place);
+        if let Some(place) = place {
+            let slot = self.slots.entry(place.slot).or_default();
+            slot.items.insert((place.order, file));
+            self.next_order = self.next_order.max(place.order.saturating_add(1));
+        }
+        self.entries.insert(file, entry);
+    }
+
+    /// Accounts for a file without publishing it to readers or queue slots.
+    fn charge(
+        &mut self,
+        file: FileId,
+        header: Header,
+        owner: Option<IpAddr>,
+        place: Option<QueuePlace>,
+    ) -> Entry {
         self.remove(&file);
         let entry = Entry {
             header,
@@ -491,19 +516,17 @@ impl Index {
             place,
         };
         self.next_seq += 1;
-        if let Some(place) = place {
-            self.retired_queue.remove(&file);
-            let slot = self.slots.entry(place.slot).or_default();
-            slot.items.insert((place.order, file));
-            self.next_order = self.next_order.max(place.order.saturating_add(1));
-        }
         self.account(&entry, true);
-        self.entries.insert(file, entry);
+        entry
     }
 
-    fn remove(&mut self, file: &FileId) -> Option<Entry> {
+    /// A replacement can reuse the charge even if the old file awaits deletion.
+    fn stored(&self, file: &FileId) -> Option<&Entry> {
+        self.entries.get(file).or_else(|| self.retired.get(file))
+    }
+
+    fn detach(&mut self, file: &FileId) -> Option<Entry> {
         let entry = self.entries.remove(file)?;
-        self.account(&entry, false);
         if let Some(place) = entry.place {
             self.change_slot(&place.slot, |slot| {
                 slot.items.remove(&(place.order, *file));
@@ -512,11 +535,18 @@ impl Index {
         Some(entry)
     }
 
-    /// Removes an item whose file will be deleted after releasing the index lock.
-    fn retire(&mut self, file: &FileId) {
-        if let Some(place) = self.remove(file).and_then(|entry| entry.place) {
-            self.retired_queue.insert(*file, place.order);
+    /// Releases the charge once the file is gone or a replacement is in place.
+    fn remove(&mut self, file: &FileId) {
+        if let Some(entry) = self.detach(file).or_else(|| self.retired.remove(file)) {
+            self.account(&entry, false);
         }
+    }
+
+    fn retire(&mut self, file: FileId) -> Removal {
+        let entry = self.detach(&file).expect("retiring an indexed item");
+        let seq = entry.seq;
+        self.retired.insert(file, entry);
+        Removal { file, seq }
     }
 
     /// Changes the slot `key`, which is forgotten once it holds nothing.
@@ -539,8 +569,8 @@ impl Index {
             .filter(move |entry| !entry.header.is_expired(now))
     }
 
-    /// Takes the expired items of the slot `key` out of the index. Returns their files.
-    fn retire_expired(&mut self, key: &SlotKey, now: u64) -> Vec<FileId> {
+    /// Retires expired items in the slot `key` and returns their pending removals.
+    fn retire_expired(&mut self, key: &SlotKey, now: u64) -> Vec<Removal> {
         let expired: Vec<FileId> = self
             .slots
             .get(key)
@@ -553,26 +583,26 @@ impl Index {
                     .is_some_and(|entry| entry.header.is_expired(now))
             })
             .collect();
-        for file in &expired {
-            self.retire(file);
-        }
-        expired
+        expired.into_iter().map(|file| self.retire(file)).collect()
     }
 
-    /// Forgets every item and reservation.
-    fn clear(&mut self) {
-        let next = Self::new(self.limit_bytes, self.limit_items);
-        *self = Self {
+    /// An empty generation that invalidates old reservations and removals.
+    fn cleared(&self) -> Self {
+        Self {
             generation: self.generation + 1,
-            ..next
-        };
+            ..Self::new(self.limit_bytes, self.limit_items)
+        }
     }
 
     /// Removes items until the index is within [`TRIM_TO_PERCENT`] of each limit it is
     /// over: expired items first, then blobs, then state, oldest first. Live queue items
-    /// stay. Returns the removed files, their kinds and why.
-    fn trim(&mut self, now: u64) -> Vec<(FileId, Kind, Eviction)> {
-        let used = self.used();
+    /// stay. Files already awaiting deletion count toward admission, but must
+    /// not cause another round of evictions on each probe.
+    fn trim(&mut self, now: u64) -> Vec<(Removal, Eviction)> {
+        let mut used = self.used();
+        for entry in self.retired.values() {
+            used -= entry.usage();
+        }
         let over_bytes = used.bytes > self.limit_bytes;
         let over_items = used.items > self.limit_items;
         if !over_bytes && !over_items {
@@ -605,14 +635,12 @@ impl Index {
                     header.created_at,
                     entry.seq,
                     *file,
-                    header.kind as u8,
                 )
             })
             .collect();
         order.sort_unstable();
         let mut removed = Vec::new();
-        for (live, _, _, _, file, kind) in order {
-            let used = self.used();
+        for (live, _, _, _, file) in order {
             let bytes_over = used.bytes > target_bytes;
             if live && !bytes_over && used.items <= target_items {
                 break;
@@ -622,9 +650,8 @@ impl Index {
                 (true, true) => Eviction::Pressure,
                 (true, false) => Eviction::Items,
             };
-            self.retire(&file);
-            let kind = Kind::from_byte(kind).expect("the byte of a kind");
-            removed.push((file, kind, reason));
+            used -= self.entries[&file].usage();
+            removed.push((self.retire(file), reason));
         }
         removed
     }
@@ -963,10 +990,7 @@ impl Store {
             self.evictions[Eviction::Expired as usize].add(retired.len() as u64);
             let store = Arc::clone(self);
             let unlink = move || {
-                store.unlink_removed(
-                    generation,
-                    retired.into_iter().map(|file| (file, Kind::Queue)),
-                );
+                store.unlink_removed(generation, retired);
             };
             match tokio::runtime::Handle::try_current() {
                 Ok(runtime) => _ = runtime.spawn_blocking(unlink),
@@ -1110,7 +1134,7 @@ impl Store {
         queue: Option<QueuePlace>,
     ) -> Result<Reservation, Refusal> {
         let network = quota_network_of(key, queue.is_some());
-        let old = index.entries.get(&file).filter(|_| queue.is_none());
+        let old = index.stored(&file).filter(|_| queue.is_none());
         let replaces = old.map(|old| old.seq);
         let grow = |replaces: bool| match old {
             Some(old) if replaces => Usage {
@@ -1219,7 +1243,7 @@ impl Store {
     ) -> Result<(), CommitError> {
         let now = self.now();
         let files = lock(&self.files);
-        let current = {
+        let recheck = {
             let index = lock(&self.index);
             if !index.available || index.generation != reservation.generation {
                 return Err(CommitError::Refused(Refusal::Unavailable));
@@ -1231,11 +1255,12 @@ impl Store {
             if create_only && entry.is_some_and(live) {
                 return Err(CommitError::Exists);
             }
-            entry.map(|entry| entry.seq)
+            entry.map(|entry| entry.seq) != reservation.replaces
+                || index.retired.contains_key(&reservation.file)
         };
-        if current != reservation.replaces {
-            // The item changed during the upload, and the room it freed may be in use:
-            // hold room again, for what the upload adds to the item there now.
+        if recheck {
+            // The item changed or was retired under a lower limit. Check room
+            // again, crediting any file the upload will replace.
             let (key, file) = (reservation.key, reservation.file);
             drop(reservation);
             reservation = self
@@ -1463,6 +1488,7 @@ impl Store {
             None => return Deleted::Missing,
             Some(entry) if entry.header.kind != kind => return Deleted::Missing,
             Some(entry) if entry.header.is_expired(now) => {
+                index.retire(*file);
                 self.evictions[Eviction::Expired as usize].inc();
                 Deleted::Missing
             }
@@ -1471,10 +1497,12 @@ impl Store {
             }
             Some(_) => Deleted::Yes,
         };
-        index.remove(file);
         drop(index);
-        self.unlink(&self.path_of(file, kind));
-        answer
+        if self.unlink(file, kind) || answer == Deleted::Missing {
+            answer
+        } else {
+            Deleted::Unavailable
+        }
     }
 
     /// Deletes the queue item `file`. Its file goes first: the index and the counts
@@ -1558,7 +1586,10 @@ impl Store {
             tracing::debug!(%error, "could not delete a mailbox item");
             return Removed::Failed;
         }
-        lock(&self.index).remove(file);
+        let mut index = lock(&self.index);
+        // A reservation can retire and count an expired queue item during the unlink.
+        let expired = expired && index.entries.contains_key(file);
+        index.remove(file);
         Removed::Deleted { expired }
     }
 
@@ -1567,95 +1598,118 @@ impl Store {
         let now = self.now();
         let _files = lock(&self.files);
         let mut index = lock(&self.index);
+        if !index.available {
+            return;
+        }
         let expired = index
             .entries
             .get(file)
             .filter(|entry| entry.header.is_expired(now))
             .map(|entry| entry.header.kind);
         if let Some(kind) = expired {
-            index.remove(file);
+            index.retire(*file);
             drop(index);
             self.evictions[Eviction::Expired as usize].inc();
-            self.unlink(&self.path_of(file, kind));
+            self.unlink(file, kind);
         }
     }
 
-    /// Deletes the file at `path` of an item that is no longer in the index. The files
-    /// lock must be held.
-    fn unlink(&self, path: &Path) {
-        match fs::remove_file(path) {
-            Ok(()) => {}
-            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
-            // It expires with its header; a restart drops it then.
-            Err(error) => tracing::debug!(%error, "could not delete a mailbox item"),
+    /// The caller holds `files` from validation through deletion and settlement.
+    fn unlink(&self, file: &FileId, kind: Kind) -> bool {
+        if let Err(error) = remove_existing(&self.path_of(file, kind)) {
+            tracing::debug!(%error, "could not delete a mailbox item");
+            return false;
         }
+        lock(&self.index).remove(file);
+        true
     }
 
-    /// Clears each queue retirement and deletes files still absent from the same
-    /// index. If storage fails, recovery takes over the remaining retirements and
-    /// checks the commit order to spare replacements.
+    /// A replacement or a later retirement invalidates delayed work for the same file.
     /// One file per lock, so uploads and deletions don't wait for a batch.
-    fn unlink_removed(&self, generation: u64, removed: impl IntoIterator<Item = (FileId, Kind)>) {
-        for (file, kind) in removed {
+    /// Returns how many deletions failed.
+    fn unlink_removed(&self, generation: u64, removed: impl IntoIterator<Item = Removal>) -> usize {
+        let mut failed = 0;
+        for Removal { file, seq } in removed {
             let _files = lock(&self.files);
-            let mut index = lock(&self.index);
+            let index = lock(&self.index);
             if !index.available || index.generation != generation {
-                return;
+                break;
             }
-            if kind == Kind::Queue {
-                index.retired_queue.remove(&file);
-            }
-            if index.entries.contains_key(&file) {
+            let Some(entry) = index.retired.get(&file).filter(|entry| entry.seq == seq) else {
                 continue;
-            }
+            };
+            let kind = entry.header.kind;
             drop(index);
-            self.unlink(&self.path_of(&file, kind));
+            if !self.unlink(&file, kind) {
+                failed += 1;
+            }
         }
+        failed
     }
 
-    /// Deletes expired items. Blocks.
+    /// Retires expired items and retries outstanding deletions. Blocks.
     pub(crate) fn sweep(&self) {
         let now = self.now();
-        let (generation, expired) = {
+        let (generation, removals) = {
             let _files = lock(&self.files);
             let mut index = lock(&self.index);
-            let expired: Vec<(FileId, Kind)> = index
+            if !index.available {
+                return;
+            }
+            let expired: Vec<_> = index
                 .entries
                 .iter()
                 .filter(|(_, entry)| entry.header.is_expired(now))
-                .map(|(file, entry)| (*file, entry.header.kind))
+                .map(|(file, _)| *file)
                 .collect();
-            for (file, _) in &expired {
+            self.evictions[Eviction::Expired as usize].add(expired.len() as u64);
+            for file in expired {
                 index.retire(file);
             }
-            (index.generation, expired)
+            let removals: Vec<_> = index
+                .retired
+                .iter()
+                .map(|(&file, entry)| Removal {
+                    file,
+                    seq: entry.seq,
+                })
+                .collect();
+            (index.generation, removals)
         };
-        self.evictions[Eviction::Expired as usize].add(expired.len() as u64);
-        self.unlink_removed(generation, expired);
+        let failed = self.unlink_removed(generation, removals);
+        if failed > 0 {
+            tracing::warn!(
+                failed,
+                "mailbox deletions failed; the next sweep will retry"
+            );
+        }
     }
 
     /// Recomputes the limits from free disk space and trims down to them. A directory
     /// that can't be probed makes the store unavailable; a full one doesn't. Blocks.
     pub(crate) fn probe(&self) {
+        // Match the free-space sample to the charges used by limit(). An unlink
+        // between them would subtract the same space twice.
+        let files = lock(&self.files);
         if !self.is_available() {
             return;
         }
         let free = match self.check_writable().and_then(|()| self.free()) {
             Ok(free) => free,
-            Err(error) => return self.fail(&error),
+            Err(error) => return self.fail_locked(files, &error),
         };
         let now = self.now();
         let (generation, removed) = {
-            let _files = lock(&self.files);
             let mut index = lock(&self.index);
             (index.generation, self.limit(&mut index, free, now))
         };
+        drop(files);
         self.evict(generation, removed);
     }
 
     /// Sets the limits of `index` from `free` disk space and trims it down to them.
     /// Returns the removed items, whose files [`Self::evict`] deletes.
-    fn limit(&self, index: &mut Index, free: Free, now: u64) -> Vec<(FileId, Kind, Eviction)> {
+    fn limit(&self, index: &mut Index, free: Free, now: u64) -> Vec<(Removal, Eviction)> {
         let used = index.used();
         let limit = effective_limit(
             self.config.max_bytes,
@@ -1686,20 +1740,17 @@ impl Store {
         index.trim(now)
     }
 
-    fn evict(&self, generation: u64, removed: Vec<(FileId, Kind, Eviction)>) {
+    fn evict(&self, generation: u64, removed: Vec<(Removal, Eviction)>) {
         if !removed.is_empty() {
             tracing::info!(
                 items = removed.len(),
                 "trimmed the mailbox under disk pressure"
             );
         }
-        for (_, _, reason) in &removed {
+        for (_, reason) in &removed {
             self.evictions[*reason as usize].inc();
         }
-        self.unlink_removed(
-            generation,
-            removed.into_iter().map(|(file, kind, _)| (file, kind)),
-        );
+        self.unlink_removed(generation, removed.into_iter().map(|(removal, _)| removal));
     }
 
     /// Answers a failed create, write, sync or rename of an upload, whose temp file is
@@ -1782,16 +1833,23 @@ impl Store {
     }
 
     /// Drops the index and, best effort, the files of state and blob items and uploads:
-    /// they no longer count toward anything. Queue items stay on disk, and the next
-    /// [`Self::retry`] that succeeds finds them again. Requests get 503 until then.
+    /// they no longer count toward anything. Retirements survive without client
+    /// addresses. Queue items stay on disk, and the next [`Self::retry`] that
+    /// succeeds finds them again. Requests get 503 until then.
     pub(crate) fn fail(&self, error: &io::Error) {
-        let _files = lock(&self.files);
+        self.fail_locked(lock(&self.files), error);
+    }
+
+    fn fail_locked(&self, _files: MutexGuard<'_, ()>, error: &io::Error) {
         let was_available = {
             let mut index = lock(&self.index);
             let was_available = index.available;
-            let retired = std::mem::take(&mut index.retired_queue);
-            index.clear();
-            index.retired_queue = retired;
+            let mut retired = std::mem::take(&mut index.retired);
+            for entry in retired.values_mut() {
+                entry.owner = None;
+            }
+            *index = index.cleared();
+            index.retired = retired;
             was_available
         };
         if was_available {
@@ -1808,33 +1866,25 @@ impl Store {
 
     /// Restores the store from the directory while it is unavailable. Blocks.
     pub(crate) fn retry(&self) {
+        let files = lock(&self.files);
         if self.is_available() {
             return;
         }
-        let now = self.now();
-        let files = lock(&self.files);
-        let (found, free) = match self.scan(now).and_then(|found| Ok((found, self.free()?))) {
+        let (mut restored, now, free) = match self.restore() {
             Ok(restored) => restored,
             Err(error) => {
                 tracing::warn!(%error, "relay storage is unusable; mailbox requests get 503 until it works");
                 // Its items count toward nothing, and deleting them may make room, such
                 // as inodes on a full volume, for the next try.
-                drop(files);
-                self.fail(&error);
-                return;
+                return self.fail_locked(files, &error);
             }
         };
         // Within its limits before the first request.
-        let (generation, removed, used) = {
-            let mut index = lock(&self.index);
-            index.clear();
-            for (file, header, place) in found {
-                index.insert_entry(file, header, None, place);
-            }
-            let removed = self.limit(&mut index, free, now);
-            index.available = true;
-            (index.generation, removed, index.used())
-        };
+        let removed = self.limit(&mut restored, free, now);
+        let generation = restored.generation;
+        let used = restored.used();
+        restored.available = true;
+        *lock(&self.index) = restored;
         drop(files);
         tracing::info!(
             items = used.items,
@@ -1844,10 +1894,48 @@ impl Store {
         self.evict(generation, removed);
     }
 
-    /// Creates the directories, deletes temp files, reads the headers of the items and
-    /// checks the directories work. Drops expired and malformed items and retired
-    /// queue items. Returns the rest, oldest first.
-    fn scan(&self, now: u64) -> io::Result<Vec<(FileId, Header, Option<QueuePlace>)>> {
+    /// Builds the next generation privately under `files`. Reclaim expired files
+    /// before measuring free space: their headers and padding also take space.
+    fn restore(&self) -> io::Result<(Index, u64, Free)> {
+        let found = self.scan()?;
+        let now = self.now();
+        let (mut restored, retired) = {
+            let mut index = lock(&self.index);
+            (index.cleared(), std::mem::take(&mut index.retired))
+        };
+        for (file, header, place) in found {
+            // A clock rollback must not revive a retired file. A replacement
+            // at the same path has its own header or queue order.
+            let already_retired = retired
+                .get(&file)
+                .is_some_and(|old| old.header == header && old.place == place);
+            if !already_retired && !header.is_expired(now) {
+                restored.insert_entry(file, header, None, place);
+                continue;
+            }
+            if !already_retired {
+                self.evictions[Eviction::Expired as usize].inc();
+            }
+            if let Err(error) = remove_existing(&self.path_of(&file, header.kind)) {
+                tracing::debug!(%error, "could not delete a mailbox item");
+                // Charge it without advancing the recovered queue order.
+                let entry = restored.charge(file, header, None, place);
+                restored.retired.insert(file, entry);
+            }
+        }
+        match self.check_writable().and_then(|()| self.free()) {
+            Ok(free) => Ok((restored, now, free)),
+            Err(error) => {
+                // Keep failed deletions for the next retry, even after a clock rollback.
+                lock(&self.index).retired = restored.retired;
+                Err(error)
+            }
+        }
+    }
+
+    /// Creates the directories, deletes temp files and reads the headers of the
+    /// items. Returns valid files oldest first, including expired items.
+    fn scan(&self) -> io::Result<Vec<(FileId, Header, Option<QueuePlace>)>> {
         fs::create_dir_all(&self.items)?;
         fs::create_dir_all(&self.queue)?;
         fs::create_dir_all(&self.tmp)?;
@@ -1857,34 +1945,24 @@ impl Store {
         let mut found = Vec::new();
         for entry in fs::read_dir(&self.items)? {
             let entry = entry?;
-            let file = entry.file_name().to_str().and_then(decode_hex::<32>);
-            let header = file
-                .and_then(|_| open_item(&entry.path()).ok().flatten())
-                .filter(|(_, place, _)| place.is_none())
-                .map(|(header, _, _)| header);
-            match (file, header) {
-                (Some(file), Some(header)) if !header.is_expired(now) => {
-                    found.push((file, header, None));
-                }
-                _ => _ = fs::remove_file(entry.path()),
+            let Some(file) = entry.file_name().to_str().and_then(decode_hex::<32>) else {
+                _ = fs::remove_file(entry.path());
+                continue;
+            };
+            match open_item(&entry.path()) {
+                Ok(Some((header, None, _))) => found.push((file, header, None)),
+                _ => self.discard_invalid(&file, &entry.path())?,
             }
         }
-        self.scan_queue(now, &mut found)?;
-        // Last: the scan deleted expired items, which may give a full volume the room.
-        self.check_writable()?;
+        self.scan_queue(&mut found)?;
         found.sort_by_key(|(_, header, _)| header.created_at);
         Ok(found)
     }
 
-    /// Reads the headers of the queue items into `found`. Drops retired and expired
-    /// items, items with the wrong file name and orders that can't be followed.
+    /// Reads the headers of the queue items into `found`. Drops items with the
+    /// wrong file name and orders that can't be followed.
     /// A file that can't be read fails the scan and stays.
-    fn scan_queue(
-        &self,
-        now: u64,
-        found: &mut Vec<(FileId, Header, Option<QueuePlace>)>,
-    ) -> io::Result<()> {
-        let has_retired = !lock(&self.index).retired_queue.is_empty();
+    fn scan_queue(&self, found: &mut Vec<(FileId, Header, Option<QueuePlace>)>) -> io::Result<()> {
         for entry in fs::read_dir(&self.queue)? {
             let entry = entry?;
             let Some(file) = entry.file_name().to_str().and_then(decode_hex::<32>) else {
@@ -1896,16 +1974,25 @@ impl Store {
                 let place = place?;
                 let named = queue_file(&place.slot, &header.tag) == file;
                 let followed = place.order.checked_add(1).is_some();
-                let retired =
-                    has_retired && lock(&self.index).retired_queue.get(&file) == Some(&place.order);
-                (named && followed && !retired).then_some((header, place))
+                (named && followed).then_some((header, place))
             });
             match item {
-                Some((header, place)) if !header.is_expired(now) => {
+                Some((header, place)) => {
                     found.push((file, header, Some(place)));
                 }
-                _ => _ = fs::remove_file(entry.path()),
+                None => self.discard_invalid(&file, &entry.path())?,
             }
+        }
+        Ok(())
+    }
+
+    /// A scan may skip an invalid file, but it must not lose a known retirement
+    /// if it can neither verify the header nor delete the file.
+    fn discard_invalid(&self, file: &FileId, path: &Path) -> io::Result<()> {
+        if let Err(error) = remove_existing(path)
+            && lock(&self.index).retired.contains_key(file)
+        {
+            return Err(error);
         }
         Ok(())
     }
@@ -2064,6 +2151,42 @@ mod tests {
     }
 
     #[test]
+    fn probes_see_stable_usage_and_recovery_publishes_only_after_success() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let original = queue_store(dir.path(), |_| {});
+        add_queue(&original, "203.0.113.1", b"item").unwrap();
+        drop(original);
+
+        let store = Arc::new_cyclic(|weak: &std::sync::Weak<Store>| {
+            let mut config = MailboxConfig::new(dir.path());
+            let target = weak.clone();
+            let first = Mutex::new(true);
+            config.hooks.free_space = Some(Arc::new(move || {
+                let store = target.upgrade().unwrap();
+                // No unlink may settle between this sample and the limit calculation.
+                assert!(store.files.try_lock().is_err());
+                assert!(store.index.try_lock().is_ok());
+                let stats = store.stats();
+                if !stats.available {
+                    assert_eq!(stats.per_kind, [Usage::default(); 3]);
+                    assert!(lock(&store.index).entries.is_empty());
+                }
+                if std::mem::take(&mut *lock(&first)) {
+                    return Err(io::Error::other("probe failed"));
+                }
+                Ok(1 << 40)
+            }));
+            Store::new(&config)
+        });
+        store.retry();
+        assert!(!store.is_available());
+        store.retry();
+        assert!(store.is_available());
+        assert_eq!(store.stats().per_kind[Kind::Queue as usize].items, 1);
+        store.probe();
+    }
+
+    #[test]
     fn the_item_limit_follows_free_inodes() {
         let dir = tempfile::TempDir::new().unwrap();
         let free = Arc::new(Mutex::new(Some(MIN_FREE_INODES + 5)));
@@ -2102,12 +2225,15 @@ mod tests {
         [n; 32]
     }
 
-    /// [`Index::trim`], without the kinds.
+    /// [`Index::trim`] with successful file removal.
     fn trim(index: &mut Index, now: u64) -> Vec<(FileId, Eviction)> {
         let removed = index.trim(now);
         removed
             .into_iter()
-            .map(|(file, _, reason)| (file, reason))
+            .map(|(removal, reason)| {
+                index.remove(&removal.file);
+                (removal.file, reason)
+            })
             .collect()
     }
 
@@ -2635,6 +2761,286 @@ mod tests {
         (store, now)
     }
 
+    // Force remove_file to fail even when the test process can bypass permissions.
+    fn block_unlink(path: PathBuf) -> impl FnOnce() {
+        // Keep the original outside the directories that failure and recovery clean.
+        let saved = tempfile::NamedTempFile::new().unwrap().into_temp_path();
+        fs::rename(&path, &saved).unwrap();
+        fs::create_dir(&path).unwrap();
+        move || {
+            fs::remove_dir(&path).unwrap();
+            fs::rename(saved, path).unwrap();
+        }
+    }
+
+    #[test]
+    fn failed_expiry_stays_charged_and_hidden_until_a_sweep_succeeds() {
+        check_failed_expiry(Store::expire);
+    }
+
+    #[test]
+    fn delete_retires_an_expired_item_before_checking_the_tag() {
+        check_failed_expiry(|store, id| {
+            let mismatch = Some(Some([8; TAG_LEN]));
+            assert_eq!(store.delete(id, Kind::Blob, mismatch), Deleted::Missing);
+        });
+    }
+
+    fn check_failed_expiry(expire: impl FnOnce(&Store, &FileId)) {
+        let dir = tempfile::TempDir::new().unwrap();
+        let (store, now) = timed_queue_store(dir.path());
+        let key = "203.0.113.1".parse().unwrap();
+        let id = file(1);
+        assert!(commit(&store, store.reserve(key, id, 10).unwrap(), 10).is_ok());
+        let path = store.item_path(&id);
+        let restore = block_unlink(path.clone());
+        *lock(&now) += 600;
+        expire(&store, &id);
+        // Verify retirement before a sweep can hide a missed deletion.
+        *lock(&now) -= 1;
+        assert!(matches!(
+            store.lookup(&id, Kind::Blob, store.now()),
+            Lookup::Missing
+        ));
+        assert_eq!(lock(&store.index).keys.get(key).bytes, 10);
+        store.sweep();
+        restore();
+        store.sweep();
+        store.sweep();
+        assert!(!path.exists());
+        assert_eq!(lock(&store.index).used(), Usage::default());
+        assert_eq!(lock(&store.index).keys.get(key), Usage::default());
+    }
+
+    #[test]
+    fn failed_queue_cleanup_frees_the_slot_but_keeps_the_disk_charge() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let (store, now) = timed_queue_store(dir.path());
+        let slot = slot_key(&[1; 32]);
+        let header = add_queue(&store, "203.0.113.1", b"body").unwrap();
+        let path = store.queue_path(&queue_file(&slot, &header.tag));
+        let restore = block_unlink(path.clone());
+        *lock(&now) = header.expires_at;
+        retire_queue_items(&store, slot)();
+        assert!(lock(&store.index).slots.is_empty());
+        assert_eq!(lock(&store.index).queue.bytes, 4);
+        restore();
+        // Publishing the same body again still needs room under the current limits.
+        let key = "203.0.113.1".parse().unwrap();
+        let upload = store.reserve_queue(key, slot, 4).unwrap();
+        let (temp, header) = upload_queue(&upload, &store, b"body");
+        lock(&store.index).limit_bytes = 0;
+        assert!(matches!(
+            store.commit_queue(upload, temp, header, store.queue_max_ttl()),
+            Err(CommitError::Refused(Refusal::Full))
+        ));
+        assert_eq!(lock(&store.index).queue.bytes, 4);
+        store.sweep();
+        assert!(!path.exists());
+        assert_eq!(lock(&store.index).queue, Usage::default());
+    }
+
+    #[test]
+    fn a_replacement_in_flight_cannot_revive_a_pressure_eviction() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let store = queue_store(dir.path(), |_| {});
+        let key = "203.0.113.1".parse().unwrap();
+        let id = file(1);
+        assert!(commit(&store, store.reserve(key, id, 10).unwrap(), 10).is_ok());
+        let upload = store.reserve(key, id, 10).unwrap();
+        {
+            let mut index = lock(&store.index);
+            index.limit_bytes = 0;
+            assert_eq!(index.trim(store.now()).len(), 1);
+        }
+        assert!(matches!(
+            commit(&store, upload, 10),
+            Err(CommitError::Refused(Refusal::Full))
+        ));
+        store.sweep();
+        assert_eq!(lock(&store.index).used(), Usage::default());
+    }
+
+    #[test]
+    fn failed_pressure_cleanup_does_not_overtrim_or_charge_a_replacement_twice() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let store = queue_store(dir.path(), |config| config.items_per_ip = 3);
+        let key = "203.0.113.1".parse().unwrap();
+        for i in 1..=3 {
+            let hold = store.reserve(key, file(i), 10).unwrap();
+            assert!(commit(&store, hold, 10).is_ok());
+        }
+        let path = store.item_path(&file(1));
+        let restore = block_unlink(path.clone());
+        let (generation, removed) = {
+            let mut index = lock(&store.index);
+            index.limit_bytes = 25;
+            (index.generation, index.trim(store.now()))
+        };
+        store.evict(generation, removed);
+        assert!(matches!(
+            store.lookup(&file(1), Kind::Blob, store.now()),
+            Lookup::Missing
+        ));
+        {
+            let mut index = lock(&store.index);
+            assert_eq!(index.used().bytes, 30);
+            assert!(index.trim(store.now()).is_empty());
+            assert_eq!(index.entries.len(), 2);
+        }
+        restore();
+        store.probe();
+        assert!(matches!(store.reserve(key, file(4), 1), Err(Refusal::Full)));
+        let hold = store.reserve(key, file(1), 7).unwrap();
+        assert!(commit_with(&store, hold, 7, true).is_ok());
+        store.sweep();
+        assert!(path.exists());
+        assert_eq!(
+            lock(&store.index).keys.get(key),
+            Usage {
+                bytes: 27,
+                items: 3
+            }
+        );
+        assert!(lock(&store.index).retired.is_empty());
+    }
+
+    #[test]
+    fn an_old_cleanup_cannot_settle_a_later_retirement_in_the_same_generation() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let (store, now) = timed_queue_store(dir.path());
+        let slot = slot_key(&[1; 32]);
+        let first = add_queue(&store, "203.0.113.1", b"body").unwrap();
+        *lock(&now) = first.expires_at;
+        let old = retire_queue_items(&store, slot);
+        let replacement = add_queue(&store, "203.0.113.1", b"body").unwrap();
+        *lock(&now) = replacement.expires_at;
+        let current = retire_queue_items(&store, slot);
+        let path = store.queue_path(&queue_file(&slot, &replacement.tag));
+        old();
+        assert!(path.exists());
+        assert_eq!(lock(&store.index).queue.items, 1);
+        current();
+        assert!(!path.exists());
+        assert_eq!(lock(&store.index).queue, Usage::default());
+    }
+
+    #[test]
+    fn recovery_cannot_forget_a_retired_file_it_cannot_read_or_remove() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let (store, now) = timed_queue_store(dir.path());
+        let id = file(1);
+        let key = "203.0.113.1".parse().unwrap();
+        assert!(commit(&store, store.reserve(key, id, 10).unwrap(), 10).is_ok());
+        let path = store.item_path(&id);
+        let restore = block_unlink(path.clone());
+        *lock(&now) += 600;
+        store.expire(&id);
+        store.fail(&io::Error::other("probe failed"));
+        store.retry();
+        assert!(!store.is_available());
+        assert!(lock(&store.index).retired.contains_key(&id));
+
+        restore();
+        *lock(&now) -= 60;
+        store.retry();
+        assert!(store.is_available());
+        assert!(!path.exists());
+        assert_eq!(lock(&store.index).used(), Usage::default());
+    }
+
+    #[test]
+    fn a_restart_reclaims_expired_files_before_trimming_live_items() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let (store, now) = timed_queue_store(dir.path());
+        let key = "203.0.113.1".parse().unwrap();
+        assert!(commit(&store, store.reserve(key, file(1), 10).unwrap(), 10).is_ok());
+        *lock(&now) += 60;
+        assert!(commit(&store, store.reserve(key, file(2), 60).unwrap(), 60).is_ok());
+        let expired = store.item_path(&file(1));
+        let mut config = store.config.clone();
+        drop(store);
+        *lock(&now) += 540;
+        // The space reclaimed includes the header, beyond the charged body.
+        config.min_free_bytes = 100;
+        config.hooks.free_space = Some(Arc::new(move || {
+            Ok(if expired.exists() { 70 } else { 140 })
+        }));
+        let store = Store::new(&config);
+        store.retry();
+        assert_eq!(lock(&store.index).used().bytes, 60);
+        assert!(store.item_path(&file(2)).exists());
+    }
+
+    fn restart_with_blocked_deletions(dir: &Path) -> (Store, impl FnOnce(), u64) {
+        let (store, _) = timed_queue_store(dir);
+        let key = "203.0.113.1";
+        let hold = store.reserve(key.parse().unwrap(), file(1), 10).unwrap();
+        assert!(commit(&store, hold, 10).is_ok());
+        let queued = add_queue(&store, key, b"body").unwrap();
+        let queue = store.queue_path(&queue_file(&slot_key(&[1; 32]), &queued.tag));
+        let blob = store.item_path(&file(1));
+        let mut config = store.config.clone();
+        drop(store);
+
+        // Recovery checks the clock after the scan has read both headers.
+        let paths = Mutex::new(Some((blob, queue)));
+        let restore = Arc::new(Mutex::new(None));
+        let hook = Arc::clone(&restore);
+        config.hooks.clock = Some(Arc::new(move || {
+            if let Some((blob, queue)) = lock(&paths).take() {
+                *lock(&hook) = Some((block_unlink(blob), block_unlink(queue)));
+            }
+            queued.expires_at
+        }));
+        let unblock = move || {
+            let (restore_blob, restore_queue) = lock(&restore).take().unwrap();
+            restore_blob();
+            restore_queue();
+        };
+        (Store::new(&config), unblock, queued.created_at)
+    }
+
+    #[test]
+    fn a_restart_retries_expired_files_that_could_not_be_deleted() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let (store, unblock, _) = restart_with_blocked_deletions(dir.path());
+        store.retry();
+        assert!(store.is_available());
+        assert_eq!(
+            lock(&store.index).used(),
+            Usage {
+                bytes: 14,
+                items: 2
+            }
+        );
+        assert!(lock(&store.index).entries.is_empty());
+        unblock();
+        store.sweep();
+        assert_eq!(lock(&store.index).used(), Usage::default());
+        assert_eq!(fs::read_dir(&store.items).unwrap().count(), 0);
+        assert_eq!(fs::read_dir(&store.queue).unwrap().count(), 0);
+    }
+
+    #[test]
+    fn a_failed_space_check_preserves_retirements_across_a_clock_rollback() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let (mut store, unblock, before_expiry) = restart_with_blocked_deletions(dir.path());
+        store.config.hooks.free_space = Some(Arc::new(|| Err(io::Error::other("probe failed"))));
+        store.retry();
+        assert!(!store.is_available());
+        assert_eq!(lock(&store.index).used(), Usage::default());
+
+        unblock();
+        store.config.hooks.free_space = None;
+        store.config.hooks.clock = Some(Arc::new(move || before_expiry));
+        store.retry();
+        assert!(store.is_available());
+        assert_eq!(lock(&store.index).used(), Usage::default());
+        assert_eq!(fs::read_dir(&store.items).unwrap().count(), 0);
+        assert_eq!(fs::read_dir(&store.queue).unwrap().count(), 0);
+    }
+
     // Defer the unlink just as reserve_queue does, so the test controls when it runs.
     fn retire_queue_items(store: &Store, slot: SlotKey) -> impl FnOnce() + '_ {
         let now = store.now();
@@ -2643,10 +3049,7 @@ mod tests {
         let retired = index.retire_expired(&slot, now);
         assert!(!retired.is_empty());
         move || {
-            store.unlink_removed(
-                generation,
-                retired.into_iter().map(|file| (file, Kind::Queue)),
-            )
+            store.unlink_removed(generation, retired);
         }
     }
 
@@ -2660,7 +3063,7 @@ mod tests {
         let cleanup = retire_queue_items(&store, slot);
         let replacement = add_queue(&store, "203.0.113.1", b"body").unwrap();
         assert!(replacement.expires_at > first.expires_at);
-        assert!(lock(&store.index).retired_queue.is_empty());
+        assert!(lock(&store.index).retired.is_empty());
 
         store.fail(&io::Error::other("probe failed"));
         cleanup();
@@ -2710,7 +3113,7 @@ mod tests {
         cleanup();
         assert!(store.queue_path(&queue_file(&slot, &first.tag)).exists());
         assert!(!store.queue_path(&queue_file(&slot, &second.tag)).exists());
-        assert!(lock(&store.index).retired_queue.is_empty());
+        assert!(lock(&store.index).retired.is_empty());
     }
 
     #[test]
@@ -2736,7 +3139,7 @@ mod tests {
         let listed = store.list(&slot, store.now()).unwrap();
         assert_eq!(listed.len(), MAILBOX_QUEUE_SLOT_ITEMS);
         assert!(!listed.contains(&first));
-        assert!(lock(&store.index).retired_queue.is_empty());
+        assert!(lock(&store.index).retired.is_empty());
         assert!(!store.queue_path(&queue_file(&slot, &first.tag)).exists());
     }
 

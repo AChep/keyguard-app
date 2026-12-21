@@ -20,7 +20,7 @@
 //! time. A queue reservation does so too for the expired items of its slot, without
 //! `files`: a queue commit looks only for a live item of its name.
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Read, Write};
 use std::net::{IpAddr, Ipv4Addr};
@@ -388,10 +388,13 @@ struct Slot {
 
 struct Index {
     available: bool,
-    /// Changes whenever the index is dropped, so reservations made before can't touch
-    /// the new one.
+    /// Changes whenever the index is dropped, invalidating old reservations and
+    /// pending file deletions.
     generation: u64,
     entries: HashMap<FileId, Entry>,
+    /// Queue files awaiting deletion, by file name and commit order. Recovery must
+    /// still recognize them if the clock moves back before the unlink runs.
+    retired_queue: BTreeMap<FileId, u64>,
     next_seq: u64,
     /// Stored state and blob bytes and items, per [`Kind`].
     per_kind: [Usage; 2],
@@ -421,6 +424,7 @@ impl Index {
             available: false,
             generation: 0,
             entries: HashMap::new(),
+            retired_queue: BTreeMap::new(),
             next_seq: 0,
             per_kind: [Usage::default(); 2],
             queue: Usage::default(),
@@ -488,6 +492,7 @@ impl Index {
         };
         self.next_seq += 1;
         if let Some(place) = place {
+            self.retired_queue.remove(&file);
             let slot = self.slots.entry(place.slot).or_default();
             slot.items.insert((place.order, file));
             self.next_order = self.next_order.max(place.order.saturating_add(1));
@@ -505,6 +510,13 @@ impl Index {
             });
         }
         Some(entry)
+    }
+
+    /// Removes an item whose file will be deleted after releasing the index lock.
+    fn retire(&mut self, file: &FileId) {
+        if let Some(place) = self.remove(file).and_then(|entry| entry.place) {
+            self.retired_queue.insert(*file, place.order);
+        }
     }
 
     /// Changes the slot `key`, which is forgotten once it holds nothing.
@@ -542,7 +554,7 @@ impl Index {
             })
             .collect();
         for file in &expired {
-            self.remove(file);
+            self.retire(file);
         }
         expired
     }
@@ -610,7 +622,7 @@ impl Index {
                 (true, true) => Eviction::Pressure,
                 (true, false) => Eviction::Items,
             };
-            self.remove(&file);
+            self.retire(&file);
             let kind = Kind::from_byte(kind).expect("the byte of a kind");
             removed.push((file, kind, reason));
         }
@@ -938,19 +950,23 @@ impl Store {
         len: u64,
     ) -> Result<Reservation, Refusal> {
         let now = self.now();
-        let (reserved, retired) = {
+        let (reserved, retired, generation) = {
             let mut index = lock(&self.index);
             if !index.available {
                 return Err(Refusal::Unavailable);
             }
             let retired = index.retire_expired(&slot, now);
-            (self.hold_queue(&mut index, key, slot, len, now), retired)
+            let reserved = self.hold_queue(&mut index, key, slot, len, now);
+            (reserved, retired, index.generation)
         };
         if !retired.is_empty() {
             self.evictions[Eviction::Expired as usize].add(retired.len() as u64);
             let store = Arc::clone(self);
             let unlink = move || {
-                store.unlink_removed(retired.into_iter().map(|file| (file, Kind::Queue)));
+                store.unlink_removed(
+                    generation,
+                    retired.into_iter().map(|file| (file, Kind::Queue)),
+                );
             };
             match tokio::runtime::Handle::try_current() {
                 Ok(runtime) => _ = runtime.spawn_blocking(unlink),
@@ -1575,21 +1591,32 @@ impl Store {
         }
     }
 
-    /// Deletes the files of items taken out of the index, unless a commit has put one
-    /// back since. One file per lock, so uploads and deletions don't wait for a batch.
-    fn unlink_removed(&self, removed: impl IntoIterator<Item = (FileId, Kind)>) {
+    /// Clears each queue retirement and deletes files still absent from the same
+    /// index. If storage fails, recovery takes over the remaining retirements and
+    /// checks the commit order to spare replacements.
+    /// One file per lock, so uploads and deletions don't wait for a batch.
+    fn unlink_removed(&self, generation: u64, removed: impl IntoIterator<Item = (FileId, Kind)>) {
         for (file, kind) in removed {
             let _files = lock(&self.files);
-            if !lock(&self.index).entries.contains_key(&file) {
-                self.unlink(&self.path_of(&file, kind));
+            let mut index = lock(&self.index);
+            if !index.available || index.generation != generation {
+                return;
             }
+            if kind == Kind::Queue {
+                index.retired_queue.remove(&file);
+            }
+            if index.entries.contains_key(&file) {
+                continue;
+            }
+            drop(index);
+            self.unlink(&self.path_of(&file, kind));
         }
     }
 
     /// Deletes expired items. Blocks.
     pub(crate) fn sweep(&self) {
         let now = self.now();
-        let expired: Vec<(FileId, Kind)> = {
+        let (generation, expired) = {
             let _files = lock(&self.files);
             let mut index = lock(&self.index);
             let expired: Vec<(FileId, Kind)> = index
@@ -1599,12 +1626,12 @@ impl Store {
                 .map(|(file, entry)| (*file, entry.header.kind))
                 .collect();
             for (file, _) in &expired {
-                index.remove(file);
+                index.retire(file);
             }
-            expired
+            (index.generation, expired)
         };
         self.evictions[Eviction::Expired as usize].add(expired.len() as u64);
-        self.unlink_removed(expired);
+        self.unlink_removed(generation, expired);
     }
 
     /// Recomputes the limits from free disk space and trims down to them. A directory
@@ -1618,11 +1645,12 @@ impl Store {
             Err(error) => return self.fail(&error),
         };
         let now = self.now();
-        let removed = {
+        let (generation, removed) = {
             let _files = lock(&self.files);
-            self.limit(&mut lock(&self.index), free, now)
+            let mut index = lock(&self.index);
+            (index.generation, self.limit(&mut index, free, now))
         };
-        self.evict(removed);
+        self.evict(generation, removed);
     }
 
     /// Sets the limits of `index` from `free` disk space and trims it down to them.
@@ -1658,7 +1686,7 @@ impl Store {
         index.trim(now)
     }
 
-    fn evict(&self, removed: Vec<(FileId, Kind, Eviction)>) {
+    fn evict(&self, generation: u64, removed: Vec<(FileId, Kind, Eviction)>) {
         if !removed.is_empty() {
             tracing::info!(
                 items = removed.len(),
@@ -1668,7 +1696,10 @@ impl Store {
         for (_, _, reason) in &removed {
             self.evictions[*reason as usize].inc();
         }
-        self.unlink_removed(removed.into_iter().map(|(file, kind, _)| (file, kind)));
+        self.unlink_removed(
+            generation,
+            removed.into_iter().map(|(file, kind, _)| (file, kind)),
+        );
     }
 
     /// Answers a failed create, write, sync or rename of an upload, whose temp file is
@@ -1758,7 +1789,9 @@ impl Store {
         let was_available = {
             let mut index = lock(&self.index);
             let was_available = index.available;
+            let retired = std::mem::take(&mut index.retired_queue);
             index.clear();
+            index.retired_queue = retired;
             was_available
         };
         if was_available {
@@ -1792,7 +1825,7 @@ impl Store {
             }
         };
         // Within its limits before the first request.
-        let (removed, used) = {
+        let (generation, removed, used) = {
             let mut index = lock(&self.index);
             index.clear();
             for (file, header, place) in found {
@@ -1800,7 +1833,7 @@ impl Store {
             }
             let removed = self.limit(&mut index, free, now);
             index.available = true;
-            (removed, index.used())
+            (index.generation, removed, index.used())
         };
         drop(files);
         tracing::info!(
@@ -1808,12 +1841,12 @@ impl Store {
             bytes = used.bytes,
             "relay storage ready"
         );
-        self.evict(removed);
+        self.evict(generation, removed);
     }
 
     /// Creates the directories, deletes temp files, reads the headers of the items and
-    /// checks the directories work. Expired and malformed items are deleted. Returns the
-    /// rest, oldest first.
+    /// checks the directories work. Drops expired and malformed items and retired
+    /// queue items. Returns the rest, oldest first.
     fn scan(&self, now: u64) -> io::Result<Vec<(FileId, Header, Option<QueuePlace>)>> {
         fs::create_dir_all(&self.items)?;
         fs::create_dir_all(&self.queue)?;
@@ -1843,14 +1876,15 @@ impl Store {
         Ok(found)
     }
 
-    /// Reads the headers of the queue items into `found`. Expired and malformed items are
-    /// deleted: a queue item under another name than its slot and entry give, or whose
-    /// order can't be followed. A file that can't be read fails the scan and stays.
+    /// Reads the headers of the queue items into `found`. Drops retired and expired
+    /// items, items with the wrong file name and orders that can't be followed.
+    /// A file that can't be read fails the scan and stays.
     fn scan_queue(
         &self,
         now: u64,
         found: &mut Vec<(FileId, Header, Option<QueuePlace>)>,
     ) -> io::Result<()> {
+        let has_retired = !lock(&self.index).retired_queue.is_empty();
         for entry in fs::read_dir(&self.queue)? {
             let entry = entry?;
             let Some(file) = entry.file_name().to_str().and_then(decode_hex::<32>) else {
@@ -1862,7 +1896,9 @@ impl Store {
                 let place = place?;
                 let named = queue_file(&place.slot, &header.tag) == file;
                 let followed = place.order.checked_add(1).is_some();
-                (named && followed).then_some((header, place))
+                let retired =
+                    has_retired && lock(&self.index).retired_queue.get(&file) == Some(&place.order);
+                (named && followed && !retired).then_some((header, place))
             });
             match item {
                 Some((header, place)) if !header.is_expired(now) => {
@@ -2588,6 +2624,120 @@ mod tests {
             QueueRead::Found(_, ref body) if body == b"body"
         ));
         assert_eq!(lock(&store.index).queue.items, 1);
+    }
+
+    fn timed_queue_store(dir: &Path) -> (Arc<Store>, Arc<Mutex<u64>>) {
+        let now = Arc::new(Mutex::new(1_800_000_000));
+        let clock = Arc::clone(&now);
+        let store = queue_store(dir, |config| {
+            config.hooks.clock = Some(Arc::new(move || *lock(&clock)));
+        });
+        (store, now)
+    }
+
+    // Defer the unlink just as reserve_queue does, so the test controls when it runs.
+    fn retire_queue_items(store: &Store, slot: SlotKey) -> impl FnOnce() + '_ {
+        let now = store.now();
+        let mut index = lock(&store.index);
+        let generation = index.generation;
+        let retired = index.retire_expired(&slot, now);
+        assert!(!retired.is_empty());
+        move || {
+            store.unlink_removed(
+                generation,
+                retired.into_iter().map(|file| (file, Kind::Queue)),
+            )
+        }
+    }
+
+    #[test]
+    fn delayed_expiry_preserves_a_replacement_while_storage_is_unavailable() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let (store, now) = timed_queue_store(dir.path());
+        let slot = slot_key(&[1; 32]);
+        let first = add_queue(&store, "203.0.113.1", b"body").unwrap();
+        *lock(&now) = first.expires_at;
+        let cleanup = retire_queue_items(&store, slot);
+        let replacement = add_queue(&store, "203.0.113.1", b"body").unwrap();
+        assert!(replacement.expires_at > first.expires_at);
+        assert!(lock(&store.index).retired_queue.is_empty());
+
+        store.fail(&io::Error::other("probe failed"));
+        cleanup();
+        store.retry();
+
+        assert_eq!(store.list(&slot, store.now()).unwrap(), [replacement]);
+        let file = queue_file(&slot, &replacement.tag);
+        assert!(matches!(
+            store.read_queue(&file, &replacement.tag, store.now()),
+            QueueRead::Found(header, ref body) if header == replacement && body == b"body"
+        ));
+    }
+
+    #[test]
+    fn delayed_expiry_cannot_unlink_a_file_retired_after_recovery() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let (store, now) = timed_queue_store(dir.path());
+        let slot = slot_key(&[1; 32]);
+        let first = add_queue(&store, "203.0.113.1", b"body").unwrap();
+        *lock(&now) = first.expires_at;
+        let stale = retire_queue_items(&store, slot);
+        let replacement = add_queue(&store, "203.0.113.1", b"body").unwrap();
+        store.fail(&io::Error::other("probe failed"));
+        store.retry();
+
+        // Both batches now name the same unindexed file. Only the new one owns it.
+        *lock(&now) = replacement.expires_at;
+        let current = retire_queue_items(&store, slot);
+        let path = store.queue_path(&queue_file(&slot, &replacement.tag));
+        stale();
+        assert!(path.exists());
+        current();
+        assert!(!path.exists());
+    }
+
+    #[test]
+    fn delayed_expiry_skips_only_replaced_files_in_the_same_generation() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let (store, now) = timed_queue_store(dir.path());
+        let slot = slot_key(&[1; 32]);
+        let first = add_queue(&store, "203.0.113.1", b"first").unwrap();
+        let second = add_queue(&store, "203.0.113.1", b"second").unwrap();
+        *lock(&now) = second.expires_at;
+        let cleanup = retire_queue_items(&store, slot);
+        add_queue(&store, "203.0.113.1", b"first").unwrap();
+
+        cleanup();
+        assert!(store.queue_path(&queue_file(&slot, &first.tag)).exists());
+        assert!(!store.queue_path(&queue_file(&slot, &second.tag)).exists());
+        assert!(lock(&store.index).retired_queue.is_empty());
+    }
+
+    #[test]
+    fn delayed_expiry_keeps_a_slot_within_its_cap_after_a_clock_rollback() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let (store, now) = timed_queue_store(dir.path());
+        let slot = slot_key(&[1; 32]);
+        let key = "203.0.113.1";
+        let first = add_queue(&store, key, b"first").unwrap();
+        *lock(&now) += 60;
+        for i in 1..MAILBOX_QUEUE_SLOT_ITEMS {
+            add_queue(&store, key, &i.to_le_bytes()).unwrap();
+        }
+        *lock(&now) = first.expires_at;
+        let cleanup = retire_queue_items(&store, slot);
+        add_queue(&store, key, b"last").unwrap();
+
+        store.fail(&io::Error::other("probe failed"));
+        cleanup();
+        *lock(&now) -= 60;
+        store.retry();
+
+        let listed = store.list(&slot, store.now()).unwrap();
+        assert_eq!(listed.len(), MAILBOX_QUEUE_SLOT_ITEMS);
+        assert!(!listed.contains(&first));
+        assert!(lock(&store.index).retired_queue.is_empty());
+        assert!(!store.queue_path(&queue_file(&slot, &first.tag)).exists());
     }
 
     #[test]

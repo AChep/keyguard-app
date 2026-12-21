@@ -3,7 +3,7 @@ package com.artemchep.keyguard.common.service.crypto
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.service.gpgagent.getGpgAgentPublicKeyArmored
 
-fun Iterable<DSecret>.toGpgRevocationKeyCandidates(): List<GpgOpenPgpPublicKey> =
+internal fun Iterable<DSecret>.toGpgRevocationKeyCandidates(): List<GpgOpenPgpPublicKey> =
     asSequence()
         .filterNot { cipher -> cipher.deleted }
         .mapNotNull { cipher ->

@@ -267,6 +267,30 @@ class GpgPublicKeyModelsTest {
         assertEquals(publicOnly, secret.copy(authorization = policy.copy(policyRevision = -1)).openPgpCapabilities())
     }
 
+    @Test
+    fun `private lookup matches the indexed primary without a live policy snapshot`() {
+        val own = gpgMetadata(
+            createMetadataKey("", FINGERPRINT_1),
+            createMetadataKey("", FINGERPRINT_2),
+        ).certificates.single()
+        val other = gpgMetadata(
+            createMetadataKey("", FINGERPRINT_3),
+            storedSecretMaterial = false,
+        ).certificates.single()
+        val secret = createSecret(fingerprint = null, certificates = listOf(own)).copy(authorization = null)
+        assertEquals("private-key", secret.openPgpPrivateKeyArmoredOrNull(FINGERPRINT_1.lowercase()))
+        assertNull(secret.openPgpPrivateKeyArmoredOrNull(FINGERPRINT_2))
+        assertNull(secret.copy(privateKeyArmored = null).openPgpPrivateKeyArmoredOrNull(FINGERPRINT_1))
+        assertNull(secret.copy(privateKeyArmored = " ").openPgpPrivateKeyArmoredOrNull(FINGERPRINT_1))
+
+        val multiple = secret.copy(metadata = GpgAgentKeyMetadata(listOf(other, own)))
+        assertNull(multiple.openPgpPrivateKeyArmoredOrNull(FINGERPRINT_1))
+        val selected = multiple.copy(fingerprint = FINGERPRINT_1)
+        assertEquals("private-key", selected.openPgpPrivateKeyArmoredOrNull(FINGERPRINT_1))
+        assertNull(selected.openPgpPrivateKeyArmoredOrNull(FINGERPRINT_3))
+        assertNull(multiple.copy(fingerprint = FINGERPRINT_3).openPgpPrivateKeyArmoredOrNull(FINGERPRINT_3))
+    }
+
     private fun GpgAgentSecret.agentKeygrips(operation: GpgAgentOperation) =
         agentKeysFor(operation).map { it.keygrip.normalizeGpgKeygrip() }
 

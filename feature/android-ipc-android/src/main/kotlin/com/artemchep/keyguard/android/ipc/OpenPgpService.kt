@@ -514,7 +514,13 @@ class OpenPgpService : Service(), KeyguardKoinOwner {
             )
         }
         val vault = if (privateAuthorized && session != null) {
-            vaultLoader.withPrivateKeys(publicVault, session, selectedCipherIds, admitted.kind)
+            vaultLoader.withPrivateKeys(
+                vault = publicVault,
+                session = session,
+                selectedCipherIds = selectedCipherIds,
+                kind = admitted.kind,
+                hasDetachedSignature = admitted.normalized.extras.detachedSignature != null,
+            )
         } else {
             publicVault
         }

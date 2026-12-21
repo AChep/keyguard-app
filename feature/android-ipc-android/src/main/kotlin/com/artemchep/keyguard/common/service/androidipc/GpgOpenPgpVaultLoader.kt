@@ -9,15 +9,11 @@ import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpRing
 import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpVault
 import com.artemchep.keyguard.common.service.crypto.GpgPublicKeyParser
 import com.artemchep.keyguard.common.service.crypto.parsePrimaryKeyInfo
-import com.artemchep.keyguard.common.service.crypto.toGpgRevocationKeyCandidates
-import com.artemchep.keyguard.common.service.gpgagent.GpgOpenPgpKeyCapabilities
 import com.artemchep.keyguard.common.service.gpgagent.GpgPublicKeyCatalog
 import com.artemchep.keyguard.common.service.gpgagent.GpgPublicKeyRepository
 import com.artemchep.keyguard.common.service.gpgagent.GpgPublicKeySnapshot
 import com.artemchep.keyguard.common.service.gpgagent.filterGpgCiphers
-import com.artemchep.keyguard.common.service.gpgagent.normalizeGpgFingerprint
-import com.artemchep.keyguard.common.service.gpgagent.openPgpCapabilities
-import com.artemchep.keyguard.common.service.gpgagent.resolveAuthorizationOrClear
+import com.artemchep.keyguard.common.service.gpgagent.openPgpPrivateKeyArmoredOrNull
 import com.artemchep.keyguard.common.service.logging.LogRepository
 import com.artemchep.keyguard.common.service.logging.postDebug
 import com.artemchep.keyguard.common.service.session.GpgAgentSessionAccess
@@ -104,31 +100,26 @@ internal class GpgOpenPgpVaultLoader(
         session: MasterSession.Key,
         selectedCipherIds: Set<String>,
         kind: GpgOpenPgpOperationKind,
+        hasDetachedSignature: Boolean,
     ): GpgOpenPgpVault = withContext(Dispatchers.IO) {
-        fun needsMaterial(ring: GpgOpenPgpRing) = ring.cipherId in selectedCipherIds && ring.needsPrivateKey(kind)
+        fun needsMaterial(ring: GpgOpenPgpRing) =
+            ring.cipherId in selectedCipherIds && ring.needsPrivateKey(kind, hasDetachedSignature)
+
         if (vault.rings.none(::needsMaterial)) return@withContext vault
         val dependencies = sessionAccess(session) ?: return@withContext vault
-        val resolver = dependencies.metadataResolver ?: return@withContext vault
         val ciphers = dependencies.getCiphers().first()
-        val revocationKeys = ciphers.toGpgRevocationKeyCandidates()
         val filtered = getGpgAgentFilter().first()
             .filterGpgCiphers(dependencies.filterContext, ciphers)
             .groupBy { it.accountId to it.id }
 
-        // The cipher or the filter may have changed since the catalog was
-        // read. Re-evaluate only the selected private operations.
+        // Use the catalog's operation flags. Recheck the current filter and
+        // indexed identity without re-parsing every candidate's key material.
         val rings = vault.rings.map { ring ->
             if (!needsMaterial(ring)) return@map ring
             val cipher = filtered[ring.accountId to ring.cipherId]?.singleOrNull() ?: return@map ring
             val secret = GpgPublicKeyCatalog.OPEN_PGP.secretOrNull(cipher) ?: return@map ring
-            val armored = secret.privateKeyArmored ?: return@map ring
-            val resolved = secret.resolveAuthorizationOrClear(
-                resolver = resolver,
-                candidateRevocationKeys = revocationKeys,
-                logRepository = logRepository,
-                tag = TAG,
-            )
-            ring.withPrivateKey(armored, resolved.openPgpCapabilities(), kind)
+            val armored = secret.openPgpPrivateKeyArmoredOrNull(ring.info.fingerprint) ?: return@map ring
+            ring.copy(privateKeyArmored = armored)
         }
         if (getVaultSession.valueOrNull !== session || !session.session.active.value) return@withContext vault
         vault.copy(session = session, rings = rings)
@@ -160,23 +151,13 @@ internal class GpgOpenPgpVaultLoader(
     }
 }
 
-private fun GpgOpenPgpRing.needsPrivateKey(kind: GpgOpenPgpOperationKind): Boolean = when (kind) {
+internal fun GpgOpenPgpRing.needsPrivateKey(
+    kind: GpgOpenPgpOperationKind,
+    hasDetachedSignature: Boolean,
+): Boolean = when (kind) {
     GpgOpenPgpOperationKind.DECRYPT_VERIFY,
     GpgOpenPgpOperationKind.DECRYPT_METADATA,
-    -> canDecrypt
+    -> !hasDetachedSignature && canDecrypt
 
     else -> kind.requiresPrivateKeyAuthorization && canSign
-}
-
-internal fun GpgOpenPgpRing.withPrivateKey(
-    armored: String,
-    capabilities: GpgOpenPgpKeyCapabilities?,
-    kind: GpgOpenPgpOperationKind,
-): GpgOpenPgpRing {
-    if (capabilities?.primaryFingerprint != info.fingerprint.normalizeGpgFingerprint()) return this
-    val current = copy(
-        hasSigningPrivateMaterial = hasSigningPrivateMaterial && capabilities.canSign,
-        hasDecryptionPrivateMaterial = hasDecryptionPrivateMaterial && capabilities.canDecrypt,
-    )
-    return if (current.needsPrivateKey(kind)) current.copy(privateKeyArmored = armored) else current
 }

@@ -4,6 +4,8 @@ import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.model.DFilter
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.GpgAgentFilter
+import com.artemchep.keyguard.common.model.GpgKeyConfig
+import com.artemchep.keyguard.common.model.GpgKeyVersion
 import com.artemchep.keyguard.common.model.testCipherFilterContext
 import com.artemchep.keyguard.common.service.crypto.GpgKeyMetadataResolver
 import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpPublicKey
@@ -12,22 +14,29 @@ import com.artemchep.keyguard.common.service.gpgagent.GpgAgentKeyInfoRow
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentKeyMetadataKey
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentMetadataResolution
 import com.artemchep.keyguard.common.service.gpgagent.GpgCertificationAuthorityEntry
+import com.artemchep.keyguard.common.service.gpgagent.GpgPublicKeyCatalog
 import com.artemchep.keyguard.common.service.gpgagent.GpgPublicKeyEntry
 import com.artemchep.keyguard.common.service.gpgagent.GpgPublicKeyRepository
 import com.artemchep.keyguard.common.service.gpgagent.GpgPublicKeyRow
 import com.artemchep.keyguard.common.service.gpgagent.GpgPublicKeySnapshot
 import com.artemchep.keyguard.common.service.gpgagent.GpgRevocationStatus
 import com.artemchep.keyguard.common.service.gpgagent.isEligibleForGpgAgent
+import com.artemchep.keyguard.common.service.gpgagent.resolveAuthorizationOrClear
 import com.artemchep.keyguard.common.service.gpgagent.routableAgentKeys
+import com.artemchep.keyguard.common.service.gpgagent.toGpgPublicKeyEntry
 import com.artemchep.keyguard.common.service.logging.LogRepositoryBridge
 import com.artemchep.keyguard.common.usecase.GetCiphers
 import com.artemchep.keyguard.common.usecase.GetGpgAgent
 import com.artemchep.keyguard.common.usecase.GetGpgAgentDisplayKeyNames
 import com.artemchep.keyguard.common.usecase.GetGpgAgentFilter
+import com.artemchep.keyguard.crypto.NativeGpgKeyGenerator
+import com.artemchep.keyguard.crypto.NativeGpgKeyMetadataResolver
+import com.artemchep.keyguard.platform.Platform
 import com.artemchep.keyguard.test.createSecret
 import com.artemchep.keyguard.test.gpgMetadata
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineDispatcher
@@ -193,6 +202,98 @@ class GpgPublicKeySyncerImplTest {
     }
 
     @Test
+    fun `OpenPGP exposes v6 recipients independently of agent routing and honors the filter`() = runTest {
+        val (privateKey, publicKey, mixed) = v6Ciphers()
+        val android = Platform.Mobile.Android(isChromebook = false, isWatch = false, sdk = 35)
+        val catalog = GpgPublicKeyCatalog.forPlatform(android)
+        assertEquals(GpgPublicKeyCatalog.AGENT, GpgPublicKeyCatalog.forPlatform(android.copy(isWatch = true)))
+        assertEquals(GpgPublicKeyCatalog.AGENT, GpgPublicKeyCatalog.forPlatform(Platform.Desktop.Windows))
+        assertNull(GpgPublicKeyCatalog.AGENT.secretOrNull(privateKey))
+        assertNull(catalog.secretOrNull(privateKey.copy(archivedDate = Instant.DISTANT_PAST)))
+        assertNull(catalog.secretOrNull(privateKey.copy(deletedDate = Instant.DISTANT_PAST)))
+        val repository = RecordingGpgPublicKeyRepository()
+        val enabled = MutableStateFlow(true)
+        val filter = MutableStateFlow(GpgAgentFilter())
+        val syncer = createSyncer(
+            repository = repository,
+            ciphers = MutableStateFlow(listOf(privateKey, publicKey, mixed)),
+            gpgAgentEnabled = enabled,
+            displayKeyNames = MutableStateFlow(false),
+            filter = filter,
+            gpgKeyMetadataResolver = NativeGpgKeyMetadataResolver,
+            defaultDispatcher = StandardTestDispatcher(testScheduler),
+            catalog = catalog,
+        )
+        val job = syncer.launch(this)
+        try {
+            advanceUntilIdle()
+            val (own, recipient, v6) = repository.entries
+            val primary = requireNotNull(privateKey.gpgKey?.metadata).certificates.single().primaryFingerprint
+            assertEquals(primary, own.primaryFingerprint)
+            assertTrue(own.canSign && own.canDecrypt && own.keyInfo.isEmpty())
+            assertEquals(primary, recipient.primaryFingerprint)
+            assertTrue(!recipient.canSign && !recipient.canDecrypt && recipient.keyInfo.isEmpty())
+            assertTrue(v6.canSign && v6.canDecrypt)
+            assertTrue(v6.keyInfo.any { it.canSign })
+            assertTrue(v6.keyInfo.none { it.canDecrypt })
+            assertTrue(repository.entries.all { it.name == null })
+
+            filter.value = GpgAgentFilter(
+                state = mapOf("cipher" to setOf(DFilter.ById(id = publicKey.id, what = DFilter.ById.What.CIPHER))),
+            )
+            advanceUntilIdle()
+            assertEquals(listOf(recipient), repository.entries)
+            assertTrue(repository.certificationAuthorities.isEmpty())
+            enabled.value = false
+            advanceUntilIdle()
+            assertTrue(repository.entries.isEmpty())
+        } finally {
+            job.cancel()
+        }
+    }
+
+    @Test
+    fun `refreshing a stale index cannot add agent keys that the unlocked agent skips`() {
+        val (pq, _, modern) = v6Ciphers()
+        val stale = modern.copy(
+            gpgKey = requireNotNull(modern.gpgKey).copy(metadata = requireNotNull(pq.gpgKey).metadata),
+        )
+        fun entry(cipher: DSecret, catalog: GpgPublicKeyCatalog) = requireNotNull(catalog.secretOrNull(cipher))
+            .resolveAuthorizationOrClear(NativeGpgKeyMetadataResolver, emptyList())
+            .toGpgPublicKeyEntry(name = null, catalog = catalog)
+
+        val android = entry(modern, GpgPublicKeyCatalog.OPEN_PGP)
+        assertEquals(entry(modern, GpgPublicKeyCatalog.AGENT).keyInfo, android.keyInfo)
+        assertNull(GpgPublicKeyCatalog.AGENT.secretOrNull(stale))
+        assertEquals(android.copy(keyInfo = emptyList()), entry(stale, GpgPublicKeyCatalog.OPEN_PGP))
+    }
+
+    private fun v6Ciphers(): List<DSecret> {
+        val pq = NativeGpgKeyGenerator.generate(GpgKeyConfig.MlDsa65MlKem768("PQ <pq@test.invalid>"))
+        val modern = NativeGpgKeyGenerator.generate(
+            GpgKeyConfig.Modern("V6 <v6@test.invalid>", version = GpgKeyVersion.V6),
+        )
+        val key = DSecret.GpgKey(
+            privateKeyArmored = pq.privateKeyArmored,
+            publicKeyArmored = pq.publicKeyArmored,
+            fingerprint = null,
+            metadata = pq.metadata,
+        )
+        val privateKey = createSecret(id = "pq", type = DSecret.Type.GpgKey, gpgKey = key)
+        val publicKey = privateKey.copy(id = "public", gpgKey = key.copy(privateKeyArmored = null))
+        val mixed = privateKey.copy(
+            id = "modern",
+            gpgKey = DSecret.GpgKey(
+                privateKeyArmored = modern.privateKeyArmored,
+                publicKeyArmored = modern.publicKeyArmored,
+                fingerprint = modern.fingerprint,
+                metadata = modern.metadata,
+            ),
+        )
+        return listOf(privateKey, publicKey, mixed)
+    }
+
+    @Test
     fun `GPG filter also limits certification authorities`() = runTest {
         val repository = RecordingGpgPublicKeyRepository()
         val (allowedAgent, filteredOutAgent, allowedCertificationOnly) =
@@ -276,6 +377,7 @@ class GpgPublicKeySyncerImplTest {
         filter: Flow<GpgAgentFilter>,
         gpgKeyMetadataResolver: GpgKeyMetadataResolver,
         defaultDispatcher: CoroutineDispatcher,
+        catalog: GpgPublicKeyCatalog = GpgPublicKeyCatalog.current,
     ) = GpgPublicKeySyncerImpl(
         filterContext = testCipherFilterContext(),
         getCiphers = object : GetCiphers {
@@ -294,6 +396,7 @@ class GpgPublicKeySyncerImplTest {
         logRepository = LogRepositoryBridge(emptyList()),
         gpgKeyMetadataResolver = gpgKeyMetadataResolver,
         defaultDispatcher = defaultDispatcher,
+        catalog = catalog,
     )
 
     private fun metadataResolver(

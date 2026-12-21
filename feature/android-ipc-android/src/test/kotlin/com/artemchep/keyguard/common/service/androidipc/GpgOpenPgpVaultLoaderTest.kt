@@ -3,10 +3,14 @@ package com.artemchep.keyguard.common.service.androidipc
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.model.GpgAgentFilter
 import com.artemchep.keyguard.common.model.MasterSession
+import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpOperationKind
+import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpRing
 import com.artemchep.keyguard.common.service.crypto.GpgPublicKeyInfo
 import com.artemchep.keyguard.common.service.crypto.GpgPublicKeyParseResult
 import com.artemchep.keyguard.common.service.crypto.GpgPublicKeyParser
+import com.artemchep.keyguard.common.service.crypto.parsePrimaryKeyInfo
 import com.artemchep.keyguard.common.service.gpgagent.GpgCertificationAuthorityEntry
+import com.artemchep.keyguard.common.service.gpgagent.GpgOpenPgpKeyCapabilities
 import com.artemchep.keyguard.common.service.gpgagent.GpgPublicKeyRepository
 import com.artemchep.keyguard.common.service.gpgagent.GpgPublicKeyRepositoryEmpty
 import com.artemchep.keyguard.common.service.gpgagent.GpgPublicKeyRow
@@ -17,6 +21,8 @@ import com.artemchep.keyguard.common.usecase.GetGpgAgentFilter
 import com.artemchep.keyguard.common.usecase.GetVaultSession
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
@@ -74,6 +80,35 @@ class GpgOpenPgpVaultLoaderTest {
             listOf(authorityFingerprint),
             vault.certificationAuthorities.map { it.primaryFingerprint },
         )
+    }
+
+    @Test
+    fun `keygrip-less private material requires the approved primary and a live operation grant`() {
+        val fingerprint = "AB".repeat(32)
+        val parser = FakePublicKeyParser(mapOf("public" to fingerprint))
+        val ring = GpgOpenPgpRing(
+            accountId = "account",
+            cipherId = "key",
+            name = "V6",
+            info = requireNotNull(parser.parsePrimaryKeyInfo("public", fingerprint)),
+            hasSigningPrivateMaterial = true,
+            hasDecryptionPrivateMaterial = true,
+            privateKeyArmored = null,
+            now = Instant.fromEpochSeconds(1),
+        )
+        val grant = GpgOpenPgpKeyCapabilities(fingerprint, canSign = true, canDecrypt = true)
+        val sign = GpgOpenPgpOperationKind.DETACHED_SIGN
+        val decrypt = GpgOpenPgpOperationKind.DECRYPT_VERIFY
+        assertEquals("private", ring.withPrivateKey("private", grant, sign).privateKey()?.armored)
+        assertEquals(fingerprint, ring.withPrivateKey("private", grant, decrypt).privateKey()?.preferredFingerprint)
+        assertNull(ring.withPrivateKey("private", grant, GpgOpenPgpOperationKind.ENCRYPT).privateKey())
+        assertNull(ring.withPrivateKey("private", null, decrypt).privateKey())
+        val replaced = grant.copy(primaryFingerprint = "CD".repeat(32))
+        assertNull(ring.withPrivateKey("private", replaced, decrypt).privateKey())
+        assertNull(ring.withPrivateKey("private", grant.copy(canDecrypt = false), decrypt).privateKey())
+        assertNull(ring.withPrivateKey("private", grant.copy(canSign = false), sign).privateKey())
+        val publicOnly = ring.copy(hasDecryptionPrivateMaterial = false)
+        assertNull(publicOnly.withPrivateKey("private", grant, decrypt).privateKey())
     }
 
     private class RecordingSnapshotRepository(

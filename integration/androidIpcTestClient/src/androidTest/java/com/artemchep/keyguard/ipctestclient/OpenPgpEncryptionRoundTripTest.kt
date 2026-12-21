@@ -1,6 +1,7 @@
 package com.artemchep.keyguard.ipctestclient
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import com.artemchep.keyguard.ipctestclient.ipc.OpenPgpOperation
 import com.artemchep.keyguard.ipctestclient.ipc.OpenPgpRequestSpec
 import com.artemchep.keyguard.ipctestclient.ipc.openPgpDecryptionStatusName
@@ -16,6 +17,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -44,6 +46,37 @@ class OpenPgpEncryptionRoundTripTest {
         assertEquals(
             openPgpDecryptionStatusName(OpenPgpDecryptionResult.RESULT_ENCRYPTED),
             openPgpDecryptionStatusName(decryption.result),
+        )
+    }
+
+    /**
+     * Set openPgpV6Fingerprint to the primary fingerprint of a v6 X25519,
+     * X448 or ML-KEM test key. Address only that key so another recipient
+     * cannot mask a missing private key.
+     */
+    @Test
+    fun v6KeySignsEncryptsAndDecryptsAsTheOnlyRecipient() {
+        val fingerprint = InstrumentationRegistry.getArguments().getString("openPgpV6Fingerprint")
+        assumeTrue("No v6 OpenPGP fixture configured", fingerprint != null)
+        requireNotNull(fingerprint)
+        require(fingerprint.matches(Regex("[0-9a-fA-F]{64}")))
+        val keyId = fingerprint.take(16).toULong(16).toLong()
+        state.ensureRegistered()
+        val signed = provider.openPgpRunner().run(
+            OpenPgpRequestSpec(
+                operation = OpenPgpOperation.SIGN_AND_ENCRYPT,
+                payload = PAYLOAD,
+                keyIds = listOf(keyId),
+                signKeyId = keyId,
+            ),
+        )
+        signed.requireOpenPgpSuccess()
+        val read = decrypt(signed.output.orEmptyBytes(), OpenPgpOperation.DECRYPT_VERIFY)
+        val signature = read.requireOpenPgpSuccess().requireSignatureResult()
+        assertArrayEquals(PAYLOAD, read.output)
+        assertTrue(
+            signature.result == OpenPgpSignatureResult.RESULT_VALID_KEY_CONFIRMED ||
+                signature.result == OpenPgpSignatureResult.RESULT_VALID_KEY_UNCONFIRMED,
         )
     }
 

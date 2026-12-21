@@ -59,15 +59,17 @@ data class GpgPublicKeySnapshot(
  * Builds the canonical catalog entry for a secret. Both the persisted
  * catalog and the live, unlocked-vault KEYINFO listing map through this
  * function, so the agent's answers cannot drift between the locked and
- * unlocked states.
+ * unlocked states. Only the per-cipher OpenPGP flags and primary
+ * fingerprint depend on the catalog's audience.
  */
 fun GpgAgentSecret.toGpgPublicKeyEntry(
     name: String?,
+    catalog: GpgPublicKeyCatalog = GpgPublicKeyCatalog.AGENT,
 ): GpgPublicKeyEntry {
     val agentKeys = metadata.routableAgentKeys
     val signingKeygrips = agentKeygripsFor(GpgAgentOperation.SIGN)
     val decryptionKeygrips = agentKeygripsFor(GpgAgentOperation.DECRYPT)
-    return GpgPublicKeyEntry(
+    val entry = GpgPublicKeyEntry(
         accountId = cipher.accountId,
         cipherId = cipher.id,
         publicKeyArmored = publicKeyArmored
@@ -94,6 +96,17 @@ fun GpgAgentSecret.toGpgPublicKeyEntry(
                     canDecrypt = keygrip in decryptionKeygrips,
                 )
             },
+    )
+    if (catalog == GpgPublicKeyCatalog.AGENT) return entry
+
+    val capabilities = openPgpCapabilities()
+    return entry.copy(
+        primaryFingerprint = capabilities?.primaryFingerprint,
+        canSign = capabilities?.canSign == true,
+        canDecrypt = capabilities?.canDecrypt == true,
+        // The unlocked agent admits ciphers using their stored index before
+        // resolving live metadata. A refreshed OpenPGP row must do the same.
+        keyInfo = entry.keyInfo.takeIf { cipher.isEligibleForGpgAgent() }.orEmpty(),
     )
 }
 

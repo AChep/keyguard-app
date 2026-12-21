@@ -13,6 +13,24 @@ import kotlin.time.Instant
 
 class GpgOpenPgpRingOperationsTest {
     @Test
+    fun `signing-only and inactive keys do not crowd out an active decryption key`() {
+        val signingKeys = List(64) { index ->
+            ring("signer-$index").copy(hasSigningPrivateMaterial = true, privateKeyArmored = "signing-$index")
+        }
+        val recipient = ring("recipient", canDecrypt = true)
+        val expired = ring("expired", canDecrypt = true).let {
+            it.copy(info = it.info.copy(expiresAt = REFERENCE_TIME))
+        }
+        val revoked = ring("revoked", canDecrypt = true).let { it.copy(info = it.info.copy(revoked = true)) }
+        val rings = signingKeys + listOf(expired, revoked, recipient)
+        val vault = GpgOpenPgpVault(session = null, rings = rings, certificationAuthorities = emptyList())
+
+        val scope = vault.readKeyScope(rings)
+        assertEquals(listOf("private-recipient"), scope.decryptionKeys.map { it.armored })
+        assertEquals(rings.size, scope.verificationKeys.size)
+    }
+
+    @Test
     fun `detached signing returns the bytes and hash from the same operation`() {
         val operations = GpgOpenPgpRingOperations(
             service = RecordingOpenPgpService(verification(PRIMARY_FINGERPRINT), emptyMap()),

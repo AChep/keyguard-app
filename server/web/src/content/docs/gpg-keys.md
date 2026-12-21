@@ -95,10 +95,11 @@ Keyguard recognizes these public-key algorithms by their OpenPGP algorithm IDs.
 | ML-KEM-768+X25519, ML-KEM-1024+X448 | RFC 9980 post-quantum encryption |
 
 Keyguard shows any other algorithm generically. GnuPG's Kyber keys (algorithm
-ID 8) are not supported. Post-quantum keys have no keygrip, so the
-[GPG agent](/docs/gpg-agent/) can't use them. They work in
-[GPG tools](/docs/gpg-tools/) and when you
+ID 8) are not supported. Post-quantum keys work in compatible Android apps,
+in [GPG tools](/docs/gpg-tools/) and when you
 [import a pass store](/docs/migrating/#import-a-pass-store).
+They have no keygrip, so GnuPG on desktop and in Termux can't use them
+through Keyguard's [GPG agent](/docs/gpg-agent/).
 
 ## Import
 

@@ -5,19 +5,17 @@ import com.artemchep.keyguard.common.io.throwIfFatalOrCancellation
 import com.artemchep.keyguard.common.model.CipherFilterContext
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.GpgAgentFilter
-import com.artemchep.keyguard.common.model.filterCiphers
-import com.artemchep.keyguard.common.service.agent.isEligibleForAgent
 import com.artemchep.keyguard.common.service.crypto.GpgKeyMetadataResolver
 import com.artemchep.keyguard.common.service.crypto.GpgKeyMetadataResolverUnsupported
 import com.artemchep.keyguard.common.service.crypto.toGpgRevocationKeyCandidates
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentSecret
 import com.artemchep.keyguard.common.service.gpgagent.GpgCertificationAuthorityEntry
+import com.artemchep.keyguard.common.service.gpgagent.GpgPublicKeyCatalog
 import com.artemchep.keyguard.common.service.gpgagent.GpgPublicKeyEntry
 import com.artemchep.keyguard.common.service.gpgagent.GpgPublicKeyRepository
 import com.artemchep.keyguard.common.service.gpgagent.GpgPublicKeySyncer
-import com.artemchep.keyguard.common.service.gpgagent.isGpgAgentSecretType
+import com.artemchep.keyguard.common.service.gpgagent.filterGpgCiphers
 import com.artemchep.keyguard.common.service.gpgagent.resolveAuthorizationOrClear
-import com.artemchep.keyguard.common.service.gpgagent.toGpgAgentSecretOrNull
 import com.artemchep.keyguard.common.service.gpgagent.toGpgCertificationAuthorityEntries
 import com.artemchep.keyguard.common.service.gpgagent.toGpgPublicKeyEntry
 import com.artemchep.keyguard.common.service.logging.LogLevel
@@ -52,6 +50,7 @@ class GpgPublicKeySyncerImpl(
     private val logRepository: LogRepository,
     private val gpgKeyMetadataResolver: GpgKeyMetadataResolver = GpgKeyMetadataResolverUnsupported,
     private val defaultDispatcher: CoroutineDispatcher = Dispatchers.Default,
+    private val catalog: GpgPublicKeyCatalog = GpgPublicKeyCatalog.current,
 ) : GpgPublicKeySyncer {
     companion object {
         private const val TAG = "GpgPublicKeySyncer"
@@ -115,16 +114,11 @@ class GpgPublicKeySyncerImpl(
         // authorities, so the two surfaces provably see the same cipher set.
         // Both surfaces only accept live GPG key ciphers, so the filter never
         // needs to see the rest of the vault.
-        val filteredCiphers = filter.filterCiphers(
-            context = filterContext,
-            ciphers = ciphers.filter { cipher ->
-                cipher.isGpgAgentSecretType() && cipher.isEligibleForAgent()
-            },
-        )
+        val filteredCiphers = filter.filterGpgCiphers(filterContext, ciphers)
         val filteredSecrets = mutableListOf<GpgAgentSecret>()
         val certificationAuthorities = mutableListOf<GpgCertificationAuthorityEntry>()
         filteredCiphers.forEach { cipher ->
-            val secret = cipher.toGpgAgentSecretOrNull()
+            val secret = catalog.secretOrNull(cipher)
             if (secret != null) {
                 val resolved = secret.resolveAuthorizationOrClear(
                     resolver = gpgKeyMetadataResolver,
@@ -187,6 +181,7 @@ class GpgPublicKeySyncerImpl(
         val entries = secrets.map { secret ->
             secret.toGpgPublicKeyEntry(
                 name = secret.cipher.name.takeIf { displayKeyNames },
+                catalog = catalog,
             )
         }
         logRepository.postDebug(TAG) {

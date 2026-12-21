@@ -2,21 +2,25 @@ package com.artemchep.keyguard.common.service.androidipc
 
 import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.model.MasterSession
-import com.artemchep.keyguard.common.model.filterCiphers
-import com.artemchep.keyguard.common.service.agent.isEligibleForAgent
 import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpCertificationAuthority
+import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpOperationKind
 import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpPublicKey
 import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpRing
 import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpVault
 import com.artemchep.keyguard.common.service.crypto.GpgPublicKeyParser
 import com.artemchep.keyguard.common.service.crypto.parsePrimaryKeyInfo
+import com.artemchep.keyguard.common.service.crypto.toGpgRevocationKeyCandidates
+import com.artemchep.keyguard.common.service.gpgagent.GpgOpenPgpKeyCapabilities
+import com.artemchep.keyguard.common.service.gpgagent.GpgPublicKeyCatalog
 import com.artemchep.keyguard.common.service.gpgagent.GpgPublicKeyRepository
 import com.artemchep.keyguard.common.service.gpgagent.GpgPublicKeySnapshot
-import com.artemchep.keyguard.common.service.gpgagent.toGpgAgentSecretOrNull
+import com.artemchep.keyguard.common.service.gpgagent.filterGpgCiphers
+import com.artemchep.keyguard.common.service.gpgagent.normalizeGpgFingerprint
+import com.artemchep.keyguard.common.service.gpgagent.openPgpCapabilities
+import com.artemchep.keyguard.common.service.gpgagent.resolveAuthorizationOrClear
 import com.artemchep.keyguard.common.service.logging.LogRepository
 import com.artemchep.keyguard.common.service.logging.postDebug
 import com.artemchep.keyguard.common.service.session.GpgAgentSessionAccess
-import com.artemchep.keyguard.common.usecase.GetCiphers
 import com.artemchep.keyguard.common.usecase.GetGpgAgentFilter
 import com.artemchep.keyguard.common.usecase.GetVaultSession
 import kotlin.time.Clock
@@ -97,42 +101,37 @@ internal class GpgOpenPgpVaultLoader(
 
     suspend fun withPrivateKeys(
         vault: GpgOpenPgpVault,
+        session: MasterSession.Key,
+        selectedCipherIds: Set<String>,
+        kind: GpgOpenPgpOperationKind,
     ): GpgOpenPgpVault = withContext(Dispatchers.IO) {
-        // Re-read the session: it may have been unlocked while this
-        // request was waiting for approval.
-        val session = getVaultSession.valueOrNull as? MasterSession.Key
-            ?: return@withContext vault
+        fun needsMaterial(ring: GpgOpenPgpRing) = ring.cipherId in selectedCipherIds && ring.needsPrivateKey(kind)
+        if (vault.rings.none(::needsMaterial)) return@withContext vault
         val dependencies = sessionAccess(session) ?: return@withContext vault
-        val getCiphers = dependencies.getCiphers
-        val eligible = getCiphers()
-            .first()
-            .filter { it.isEligibleForAgent() }
-            .mapNotNull { cipher ->
-                val material = cipher.toGpgAgentSecretOrNull()
-                    ?: return@mapNotNull null
-                cipher to material
-            }
-        val filtered = getGpgAgentFilter()
-            .first()
-            .filterCiphers(
-                context = dependencies.filterContext,
-                items = eligible,
-                cipherOf = { it.first },
+        val resolver = dependencies.metadataResolver ?: return@withContext vault
+        val ciphers = dependencies.getCiphers().first()
+        val revocationKeys = ciphers.toGpgRevocationKeyCandidates()
+        val filtered = getGpgAgentFilter().first()
+            .filterGpgCiphers(dependencies.filterContext, ciphers)
+            .groupBy { it.accountId to it.id }
+
+        // The cipher or the filter may have changed since the catalog was
+        // read. Re-evaluate only the selected private operations.
+        val rings = vault.rings.map { ring ->
+            if (!needsMaterial(ring)) return@map ring
+            val cipher = filtered[ring.accountId to ring.cipherId]?.singleOrNull() ?: return@map ring
+            val secret = GpgPublicKeyCatalog.OPEN_PGP.secretOrNull(cipher) ?: return@map ring
+            val armored = secret.privateKeyArmored ?: return@map ring
+            val resolved = secret.resolveAuthorizationOrClear(
+                resolver = resolver,
+                candidateRevocationKeys = revocationKeys,
+                logRepository = logRepository,
+                tag = TAG,
             )
-        val privateMaterials = filtered.associateBy {
-            it.first.accountId to it.first.id
+            ring.withPrivateKey(armored, resolved.openPgpCapabilities(), kind)
         }
-        GpgOpenPgpVault(
-            session = session,
-            rings = vault.rings.map { ring ->
-                val material = privateMaterials[ring.accountId to ring.cipherId]
-                    ?.second
-                ring.copy(
-                    privateKeyArmored = material?.privateKeyArmored,
-                )
-            },
-            certificationAuthorities = vault.certificationAuthorities,
-        )
+        if (getVaultSession.valueOrNull !== session || !session.session.active.value) return@withContext vault
+        vault.copy(session = session, rings = rings)
     }
 
     private fun logLoadedVault(
@@ -159,4 +158,25 @@ internal class GpgOpenPgpVaultLoader(
     private companion object {
         private const val TAG = "OpenPgpRecipientLookup"
     }
+}
+
+private fun GpgOpenPgpRing.needsPrivateKey(kind: GpgOpenPgpOperationKind): Boolean = when (kind) {
+    GpgOpenPgpOperationKind.DECRYPT_VERIFY,
+    GpgOpenPgpOperationKind.DECRYPT_METADATA,
+    -> canDecrypt
+
+    else -> kind.requiresPrivateKeyAuthorization && canSign
+}
+
+internal fun GpgOpenPgpRing.withPrivateKey(
+    armored: String,
+    capabilities: GpgOpenPgpKeyCapabilities?,
+    kind: GpgOpenPgpOperationKind,
+): GpgOpenPgpRing {
+    if (capabilities?.primaryFingerprint != info.fingerprint.normalizeGpgFingerprint()) return this
+    val current = copy(
+        hasSigningPrivateMaterial = hasSigningPrivateMaterial && capabilities.canSign,
+        hasDecryptionPrivateMaterial = hasDecryptionPrivateMaterial && capabilities.canDecrypt,
+    )
+    return if (current.needsPrivateKey(kind)) current.copy(privateKeyArmored = armored) else current
 }

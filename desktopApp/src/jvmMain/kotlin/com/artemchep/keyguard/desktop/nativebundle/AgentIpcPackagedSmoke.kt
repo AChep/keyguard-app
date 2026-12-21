@@ -55,7 +55,7 @@ internal fun verifyPackagedAgentIpc() = withShortSmokeDirectory { directory ->
         AgentIpcListener.bind(location).use { listener ->
             // One attempt: the endpoint is connectable once bind returns.
             SmokeClient.connect(listener.endpoint).use { client ->
-                withTimeout(AGENT_IPC_TIMEOUT_MS) { listener.accept() }.use { connection ->
+                withAcceptedSmokeConnection(listener::accept) { connection ->
                     verifyConnection(connection, client)
                 }
             }
@@ -63,6 +63,20 @@ internal fun verifyPackagedAgentIpc() = withShortSmokeDirectory { directory ->
         }
     }
     check(SmokeClient.isRemoved(endpoint)) { "Closing the listener left its endpoint" }
+}
+
+internal suspend fun <C : AutoCloseable> withAcceptedSmokeConnection(
+    accept: suspend () -> C,
+    verify: suspend (C) -> Unit,
+) {
+    // A timeout can discard the result after accept returns. Own it outside the timed block.
+    var accepted: C? = null
+    AutoCloseable { accepted?.close() }.use {
+        val connection = withTimeout(AGENT_IPC_TIMEOUT_MS) {
+            accept().also { accepted = it }
+        }
+        verify(connection)
+    }
 }
 
 private suspend fun verifyConnection(

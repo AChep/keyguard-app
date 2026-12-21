@@ -29,7 +29,7 @@ import com.artemchep.keyguard.common.service.crypto.gpgOpenPgpApprovalCandidates
 import com.artemchep.keyguard.common.service.crypto.hasOpenPgpKeyIdCollision
 import com.artemchep.keyguard.common.service.crypto.openPgpRecipientLookupLogMessage
 import com.artemchep.keyguard.common.service.crypto.resolveGpgOpenPgpAutomaticSelection
-import com.artemchep.keyguard.common.service.crypto.resolveOpenPgpRecipients
+import com.artemchep.keyguard.common.service.crypto.resolveGpgOpenPgpRecipients
 import com.artemchep.keyguard.common.service.crypto.selectGpgOpenPgpEncryptionRecipients
 import com.artemchep.keyguard.common.service.crypto.selectGpgOpenPgpExportKey
 import com.artemchep.keyguard.common.service.crypto.selectGpgOpenPgpSigner
@@ -437,13 +437,10 @@ class OpenPgpService : Service(), KeyguardKoinOwner {
         if (!kind.usesRecipientLookup) {
             return null
         }
-        return resolveOpenPgpRecipients(
+        return resolveGpgOpenPgpRecipients(
             recipientEmails = normalized.extras.requestedEmails,
             keyIds = normalized.extras.keyIds.toList(),
             candidates = vault.rings,
-            candidateEmails = { it.info.emails },
-            candidateKeyIds = GpgOpenPgpRing::allKeyIds,
-            canEncrypt = GpgOpenPgpRing::canEncrypt,
         ).also { resolution ->
             resolution.details.forEach { detail ->
                 logRepository.postDebug(TAG) {
@@ -580,6 +577,7 @@ class OpenPgpService : Service(), KeyguardKoinOwner {
             GpgOpenPgpOperationKind.GET_KEY_IDS -> getKeyIds(
                 vault = vault,
                 selectedRings = selectedRings,
+                normalized = normalized,
                 caller = caller,
             )
 
@@ -931,13 +929,19 @@ class OpenPgpService : Service(), KeyguardKoinOwner {
     private suspend fun getKeyIds(
         vault: GpgOpenPgpVault,
         selectedRings: List<GpgOpenPgpRing>,
+        normalized: NormalizedOpenPgpRequest,
         caller: AndroidIpcCaller,
     ): Intent {
+        val emails = normalized.extras.requestedEmails
+        // A standalone key chooser can return approved replacements. When
+        // resolving email recipients, explicit IDs are additional recipients.
+        val additionalKeyIds = if (emails.isEmpty()) emptyList() else normalized.extras.keyIds.toList()
         val rings = when (
             val selection = selectGpgOpenPgpEncryptionRecipients(
                 vault = vault,
                 selectedRings = selectedRings,
-                keyIds = emptyList(),
+                recipientEmails = emails,
+                keyIds = additionalKeyIds,
             )
         ) {
             is GpgOpenPgpRecipientSelection.Resolved -> selection.recipients
@@ -1094,6 +1098,7 @@ class OpenPgpService : Service(), KeyguardKoinOwner {
             val selection = selectGpgOpenPgpEncryptionRecipients(
                 vault = vault,
                 selectedRings = selectedRings,
+                recipientEmails = normalized.extras.requestedEmails,
                 keyIds = normalized.extras.keyIds.toList(),
             )
         ) {

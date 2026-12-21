@@ -2,9 +2,98 @@ package com.artemchep.keyguard.common.service.crypto
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.time.Instant
 
 class GpgOpenPgpRingSelectionTest {
+    @Test
+    fun `encryption keeps the email recipient alongside an explicit key ID`() {
+        val alice = ring("alice", FIRST_FINGERPRINT, "alice@example.test", canEncrypt = true)
+        val bob = ring("bob", SECOND_FINGERPRINT, "bob@example.test", canEncrypt = true)
+        val signer = ring("signer", THIRD_FINGERPRINT, "signer@example.test")
+        val vault = vault(alice, bob, signer)
+        val emails = listOf("alice@example.test")
+        val keyIds = listOf(bob.primaryKeyId)
+        val lookup = resolveGpgOpenPgpRecipients(emails, keyIds, vault.rings)
+        val operations = listOf(
+            GpgOpenPgpOperationKind.GET_KEY_IDS,
+            GpgOpenPgpOperationKind.ENCRYPT,
+            GpgOpenPgpOperationKind.SIGN_AND_ENCRYPT,
+        )
+        for (kind in operations) {
+            val selected = resolveGpgOpenPgpAutomaticSelection(
+                kind = kind,
+                vault = vault,
+                signKeyId = signer.primaryKeyId.takeIf { kind == GpgOpenPgpOperationKind.SIGN_AND_ENCRYPT },
+                exportKeyId = null,
+                recipientResolution = lookup,
+            )
+            val selection = selectGpgOpenPgpEncryptionRecipients(
+                vault = vault,
+                selectedRings = requireNotNull(selected),
+                recipientEmails = emails,
+                keyIds = keyIds,
+            )
+            val recipients = assertIs<GpgOpenPgpRecipientSelection.Resolved>(selection).recipients
+            assertEquals(listOf("alice", "bob"), recipients.map { it.cipherId }.sorted(), kind.name)
+        }
+    }
+
+    @Test
+    fun `mixed recipient approval must cover every email and key ID`() {
+        val alice = ring("alice", FIRST_FINGERPRINT, "alice@example.test", canEncrypt = true)
+        val bob = ring("bob", SECOND_FINGERPRINT, "bob@example.test", canEncrypt = true)
+        val other = ring("other", THIRD_FINGERPRINT, "alice@example.test", canEncrypt = true)
+        val vault = vault(alice, bob, other)
+        fun select(vararg approved: GpgOpenPgpRing) = selectGpgOpenPgpEncryptionRecipients(
+            vault = vault,
+            selectedRings = approved.toList(),
+            recipientEmails = listOf("alice@example.test"),
+            keyIds = listOf(bob.primaryKeyId),
+        )
+
+        val selected = assertIs<GpgOpenPgpRecipientSelection.Resolved>(select(alice, bob))
+        assertEquals(setOf(alice, bob), selected.recipients.toSet())
+        assertIs<GpgOpenPgpRecipientSelection.RequestedKeyUnavailable>(select(alice))
+        assertIs<GpgOpenPgpRecipientSelection.RequestedKeyUnavailable>(select(bob))
+        assertIs<GpgOpenPgpRecipientSelection.RequestedKeyUnavailable>(select(alice, bob, other))
+    }
+
+    @Test
+    fun `a recipient addressed by both email and key ID is included once`() {
+        val alice = ring("alice", FIRST_FINGERPRINT, "alice@example.test", canEncrypt = true)
+        val other = ring("other", SECOND_FINGERPRINT, "other@example.test", canEncrypt = true)
+        val selection = selectGpgOpenPgpEncryptionRecipients(
+            vault = vault(alice, other),
+            selectedRings = listOf(alice, other),
+            recipientEmails = listOf("ALICE@EXAMPLE.TEST"),
+            keyIds = listOf(alice.primaryKeyId),
+        )
+        assertEquals(listOf(alice), assertIs<GpgOpenPgpRecipientSelection.Resolved>(selection).recipients)
+    }
+
+    @Test
+    fun `an email alone still allows a manually chosen replacement while a key ID constrains encryption`() {
+        val alice = ring("alice", FIRST_FINGERPRINT, "alice@example.test", canEncrypt = true)
+        val bob = ring("bob", SECOND_FINGERPRINT, "bob@example.test", canEncrypt = true)
+        val vault = vault(alice, bob)
+        val manual = selectGpgOpenPgpEncryptionRecipients(
+            vault = vault,
+            selectedRings = listOf(alice),
+            recipientEmails = listOf("unknown@example.test"),
+            keyIds = emptyList(),
+        )
+        assertEquals(listOf(alice), assertIs<GpgOpenPgpRecipientSelection.Resolved>(manual).recipients)
+
+        val explicit = selectGpgOpenPgpEncryptionRecipients(
+            vault = vault,
+            selectedRings = vault.rings,
+            recipientEmails = emptyList(),
+            keyIds = listOf(bob.primaryKeyId),
+        )
+        assertEquals(listOf(bob), assertIs<GpgOpenPgpRecipientSelection.Resolved>(explicit).recipients)
+    }
+
     @Test
     fun `v6 rings are selected by their parsed high-order key ID`() {
         val fingerprint = "FEDCBA9876543210" + "A".repeat(48)
@@ -139,6 +228,7 @@ class GpgOpenPgpRingSelectionTest {
         fingerprint: String,
         email: String,
         hasSigningPrivateMaterial: Boolean = true,
+        canEncrypt: Boolean = false,
     ) = GpgOpenPgpRing(
         accountId = "account",
         cipherId = cipherId,
@@ -154,7 +244,7 @@ class GpgOpenPgpRingSelectionTest {
             expiresAt = null,
             revoked = false,
             canSign = true,
-            canEncrypt = false,
+            canEncrypt = canEncrypt,
             publicKeyArmored = "public-$cipherId",
             subKeys = emptyList(),
         ),

@@ -59,15 +59,25 @@ fun Source.copyTo(
 }
 
 /**
- * Runs [write] against this store's sink, then seals the store and returns the
- * snapshot. The store is always closed, even if [write] or the seal fails; the
- * caller owns the returned snapshot and must close it.
+ * Runs [write] against this store's sink, then seals the store. The writer is
+ * always closed. If closing it fails after sealing, this helper closes the
+ * snapshot. The caller owns the returned snapshot and must close it.
  */
-inline fun ByteStoreWriter.buildSnapshot(write: (Sink) -> Unit): ByteSnapshot =
-    use { writer ->
-        writer.sink().use(write)
-        writer.seal()
+@Suppress("TooGenericExceptionCaught")
+inline fun ByteStoreWriter.buildSnapshot(write: (Sink) -> Unit): ByteSnapshot {
+    var snapshot: ByteSnapshot? = null
+    try {
+        return use { writer ->
+            writer.sink().use(write)
+            writer.seal().also { snapshot = it }
+        }
+    } catch (error: Throwable) {
+        runCatching { snapshot?.close() }
+            .exceptionOrNull()
+            ?.let(error::addSuppressed)
+        throw error
     }
+}
 
 /**
  * Runs [write] against this store's sink and, once it completes, copies the
@@ -92,8 +102,9 @@ inline fun <T> ByteStoreWriter.stageTo(
 }
 
 /**
- * Runs [write] against this store's sink, seals the store, then runs
- * [verify] against a fresh source of the sealed bytes.
+ * Uses [buildSnapshot] to stage [write], then runs [verify] against a fresh
+ * source of the sealed bytes. If closing the writer fails, [buildSnapshot]
+ * closes the snapshot and verification never starts.
  *
  * The snapshot escapes only when verification succeeds: a failing [verify]
  * closes the snapshot and rethrows, so unverified bytes can never be

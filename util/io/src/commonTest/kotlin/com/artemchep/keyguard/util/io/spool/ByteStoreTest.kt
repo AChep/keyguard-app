@@ -2,12 +2,15 @@ package com.artemchep.keyguard.util.io.spool
 
 import kotlinx.io.buffered
 import kotlinx.io.readByteArray
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import kotlin.test.fail
 
 class ByteStoreTest {
     @Test
@@ -31,6 +34,19 @@ class ByteStoreTest {
         }
         assertTrue(writer.closed)
         assertFalse(writer.sealed)
+    }
+
+    @Test
+    fun buildSnapshotClosesTheSealedSnapshotWhenWriterCloseFails() {
+        val failure = FakeIoFailure()
+        val writer = FakeByteStoreWriter().apply { closeFailure = failure }
+
+        val thrown = assertFailsWith<FakeIoFailure> {
+            writer.buildSnapshot { it.write(byteArrayOf(1)) }
+        }
+
+        assertSame(failure, thrown)
+        assertEquals(1, writer.snapshotCloseCalls)
     }
 
     @Test
@@ -96,6 +112,32 @@ class ByteStoreTest {
         }
         assertTrue(writer.closed)
         assertTrue(writer.snapshotClosed, "unverified bytes must never escape")
+    }
+
+    @Test
+    fun buildVerifiedSnapshotPreservesWriterCancellationWhenSnapshotCleanupAlsoFails() {
+        val cancellation = CancellationException("writer close")
+        val cleanupFailure = FakeIoFailure()
+        val spill = FakeByteStoreWriter().apply {
+            closeFailure = cancellation
+            snapshotCloseFailure = cleanupFailure
+        }
+        val spool = AdaptiveSpool(
+            memoryLimitBytes = 0L,
+            maximumBytes = 1L,
+            spillFactory = { spill },
+        )
+
+        val thrown = assertFailsWith<CancellationException> {
+            spool.buildVerifiedSnapshot(
+                write = { it.write(byteArrayOf(1)) },
+                verify = { fail("Verification must not start after writer close fails") },
+            )
+        }
+
+        assertSame(cancellation, thrown)
+        assertEquals(1, spill.snapshotCloseCalls)
+        assertEquals(listOf(cleanupFailure), thrown.suppressedExceptions)
     }
 
     @Test

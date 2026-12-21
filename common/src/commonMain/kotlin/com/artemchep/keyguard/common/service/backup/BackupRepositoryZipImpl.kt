@@ -816,18 +816,8 @@ private val CURRENT_REPOSITORY_FEATURES = setOf(
 
 private suspend fun BackupObjectStore.listAll(
     prefix: BackupObjectKeyPrefix,
-): List<BackupObjectInfo> {
-    val items = mutableListOf<BackupObjectInfo>()
-    var cursor: BackupListCursor? = null
-    do {
-        val page = list(
-            prefix = prefix,
-            cursor = cursor,
-        )
-        items += page.items
-        cursor = page.nextCursor
-    } while (cursor != null)
-    return items
+): List<BackupObjectInfo> = buildList {
+    forEachPage(prefix) { page -> addAll(page.items) }
 }
 
 private fun Password?.isNullOrEmpty(): Boolean = this?.value.isNullOrEmpty()

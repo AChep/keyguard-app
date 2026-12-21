@@ -1,8 +1,10 @@
 package com.artemchep.keyguard.common.service.googledrive
 
 import com.artemchep.keyguard.util.googledrive.GoogleDriveClient
+import com.artemchep.keyguard.util.googledrive.GoogleDriveException
 import com.artemchep.keyguard.util.googledrive.GoogleDriveFile
 import com.artemchep.keyguard.util.googledrive.GoogleDriveFileQuery
+import com.artemchep.keyguard.util.googledrive.GoogleDriveOperation
 import kotlin.time.Instant
 
 /**
@@ -21,16 +23,25 @@ object GoogleDriveKeyguardFiles {
 
 /**
  * Lists the pages of the [query], up to [maxPages] of them: by default a
- * cap that a screen can show anyway. Null follows every page.
+ * cap that a screen can show anyway. Null follows every page. Fail before
+ * requesting the same page token twice.
  */
 internal suspend fun GoogleDriveClient.listAllFiles(
     query: GoogleDriveFileQuery,
     maxPages: Int? = MAX_PAGES,
 ): List<GoogleDriveFile> {
     val files = mutableListOf<GoogleDriveFile>()
+    val seen = hashSetOf<String>()
     var pageToken: String? = null
     var pages = 0
     do {
+        if (pageToken != null && !seen.add(pageToken)) {
+            throw GoogleDriveException.Protocol(
+                operation = GoogleDriveOperation.List,
+                fileId = null,
+                detail = "repeated page token",
+            )
+        }
         val page = listFiles(
             query = query,
             pageToken = pageToken,

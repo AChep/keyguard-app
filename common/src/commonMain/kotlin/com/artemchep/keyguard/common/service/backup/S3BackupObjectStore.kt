@@ -13,6 +13,7 @@ import com.artemchep.keyguard.util.s3.S3ByteRange
 import com.artemchep.keyguard.util.s3.S3Client
 import com.artemchep.keyguard.util.s3.S3Exception
 import com.artemchep.keyguard.util.s3.S3Object
+import com.artemchep.keyguard.util.s3.S3Operation
 import com.artemchep.keyguard.util.s3.S3WritePrecondition
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
@@ -203,6 +204,10 @@ class S3BackupObjectStore internal constructor(
     }
 }
 
+// A malformed listing has no HTTP rejection status, unlike a denied request.
+private fun S3Exception.isInvalidListing(): Boolean =
+    this is S3Exception.Protocol && operation == S3Operation.List && statusCode == null
+
 // An error that does not fit the request, such as a 416 to a request
 // without a range, falls through to the generic mapping.
 private fun S3Exception.toBackupObjectStoreException(
@@ -243,6 +248,8 @@ private fun S3Exception.toBackupObjectStoreException(
         key = key,
         cause = this,
     )
+
+    isInvalidListing() -> BackupObjectStoreException.InvalidListing(operation, key, cause = this)
 
     else -> BackupObjectStoreException.PermissionDenied(
         operation = operation,

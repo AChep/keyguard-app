@@ -82,22 +82,20 @@ internal suspend fun runHubConnectionController(
                 ),
             )
         } finally {
-            options.logger.log(
-                Logger.Severity.INFO,
-                "[${options.baseUrl}] ${reason.logMessage()}",
-                null,
-            )
-
-            // Cleanup must survive cancellation of event delivery or the controller.
-            withContext(NonCancellable) {
-                runCatching {
-                    previous.cancelAndJoin(
-                        closeTimeout = options.closeTimeout,
-                    )
+            try {
+                options.logSafely(Logger.Severity.INFO) { reason.logMessage() }
+            } finally {
+                // Only this call still owns the previous transport, even if logging is cancelled.
+                withContext(NonCancellable) {
+                    runCatching {
+                        previous.cancelAndJoin(
+                            closeTimeout = options.closeTimeout,
+                        )
+                    }
                 }
+                lifecycle = Lifecycle.Disconnected
             }
 
-            lifecycle = Lifecycle.Disconnected
             emitEvent(
                 HubConnectionEvent.StateChanged(
                     state = HubConnectionState.DISCONNECTED,
@@ -110,10 +108,10 @@ internal suspend fun runHubConnectionController(
     fun launchConnect(): ConnectAttempt {
         val sessionId = nextSessionId++
         val connectJob = scope.launch(start = CoroutineStart.LAZY) {
+            val ownershipAccepted = CompletableDeferred<Boolean>()
             var connection: EstablishedConnection? = null
             try {
                 connection = connectConnection(options)
-                val ownershipAccepted = CompletableDeferred<Boolean>()
                 val delivered = commands.sendCommand(
                     HubConnectionCommand.ConnectSucceeded(
                         sessionId = sessionId,
@@ -121,11 +119,8 @@ internal suspend fun runHubConnectionController(
                         ownershipAccepted = ownershipAccepted,
                     ),
                 )
-                if (!delivered) {
-                    return@launch
-                }
-                if (ownershipAccepted.await()) {
-                    connection = null
+                if (delivered) {
+                    ownershipAccepted.join()
                 }
             } catch (ex: Throwable) {
                 val reason = if (ex is CancellationException) {
@@ -141,7 +136,11 @@ internal suspend fun runHubConnectionController(
                     ),
                 )
             } finally {
+                // Cancellation can win before acceptance or after acceptance but before join resumes.
+                // Reject an undecided handoff, then honor whichever decision won.
+                ownershipAccepted.complete(false)
                 withContext(NonCancellable) {
+                    if (ownershipAccepted.await()) return@withContext
                     runCatching {
                         withTimeoutOrNull(options.closeTimeout) {
                             connection?.transport?.stop()
@@ -191,13 +190,18 @@ internal suspend fun runHubConnectionController(
                 events = commands,
                 start = CoroutineStart.LAZY,
             )
-            lifecycle = Lifecycle.Connected(
+            val connected = Lifecycle.Connected(
                 sessionId = command.sessionId,
                 transport = connection.transport,
                 connectionId = connection.connectionId,
                 sessionJob = sessionJob,
             )
-            command.ownershipAccepted.complete(true)
+            if (!command.ownershipAccepted.complete(true)) {
+                // The connector already took responsibility for closing the transport.
+                sessionJob.cancel()
+                return
+            }
+            lifecycle = connected
             emitEvent(
                 HubConnectionEvent.StateChanged(
                     state = HubConnectionState.CONNECTED,
@@ -286,11 +290,7 @@ internal suspend fun runHubConnectionController(
             } catch (ex: CancellationException) {
                 throw ex
             } catch (ex: Throwable) {
-                options.logger.log(
-                    Logger.Severity.ERROR,
-                    "[${options.baseUrl}] Hub connection controller error",
-                    ex,
-                )
+                options.logSafely(Logger.Severity.ERROR, ex) { "Hub connection controller error" }
                 stopInternal(HubConnectionCloseReason.Failed(ex))
                 CommandLoopResult.Stop
             }
@@ -305,11 +305,29 @@ internal suspend fun runHubConnectionController(
         commandLoop()
     } finally {
         withContext(NonCancellable) {
-            stopInternal(
-                reason = HubConnectionCloseReason.ClientStopped,
-            )
-            commands.close()
+            try {
+                stopInternal(
+                    reason = HubConnectionCloseReason.ClientStopped,
+                )
+            } finally {
+                commands.close()
+            }
         }
+    }
+}
+
+@Suppress("TooGenericExceptionCaught")
+private inline fun HubConnectionOptions.logSafely(
+    severity: Logger.Severity,
+    cause: Throwable? = null,
+    message: () -> String,
+) {
+    try {
+        logger.log(severity, "[$baseUrl] ${message()}", cause)
+    } catch (ex: CancellationException) {
+        throw ex
+    } catch (_: Exception) {
+        // A failed diagnostic must not change the connection's close reason.
     }
 }
 

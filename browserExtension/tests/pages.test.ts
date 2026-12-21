@@ -4390,6 +4390,58 @@ describe("passkeys in the inline menu", () => {
     expect(port.disconnected).toBe(true);
   });
 
+  it.each([{ kind: "locked", unlocking: false }, { kind: "app_unavailable" }] as const)(
+    "forgets passkeys in a manual menu while the app is $kind",
+    async (status) => {
+      const context = passkeySetup();
+      const { port } = await context.openMenu("username", contentSender(), true);
+      expect(port.lastView()).toMatchObject({ kind: "items", passkeys: [{ handle: "pk1" }, { handle: "pk2" }] });
+
+      context.state.status = status;
+      context.pages.statusChanged();
+      port.emit({ kind: "passkey", handle: "pk1" });
+      await settle();
+      expect(port.posted.at(-1)).toEqual({ kind: "error", error: "invalid_request" });
+      expect(context.state.picks).toEqual([]);
+      expect(port.disconnected).toBe(false);
+
+      context.state.status = { kind: "unlocked" };
+      context.pages.statusChanged();
+      expect(port.lastView()).toMatchObject({ kind: "loading" });
+      await settle();
+      port.emit({ kind: "passkey", handle: "pk1" });
+      await settle();
+      expect(context.state.picks).toEqual([{ frame: FRAME, handle: "pk1" }]);
+    },
+  );
+
+  it("drops a passkey selection if the vault locks during the page check", async () => {
+    const context = passkeySetup();
+    const { port } = await context.openMenu("username", contentSender(), true);
+    let answer!: () => void;
+    context.state.contentScript = (message) =>
+      message.kind === "guard" ? new Promise((resolve) => (answer = () => resolve({ ok: true }))) : undefined;
+    port.emit({ kind: "passkey", handle: "pk1" });
+    await settle();
+
+    context.state.status = { kind: "locked", unlocking: false };
+    context.pages.statusChanged();
+    context.state.status = { kind: "unlocked" };
+    context.pages.statusChanged();
+    await settle();
+    // Even the same handle in the refreshed list needs a new selection.
+    answer();
+    await settle();
+    expect(context.state.picks).toEqual([]);
+    expect(port.disconnected).toBe(false);
+
+    context.state.contentScript = () => ({ ok: true });
+    port.emit({ kind: "passkey", handle: "pk1" });
+    await settle();
+    expect(context.state.picks).toEqual([{ frame: FRAME, handle: "pk1" }]);
+    expect(port.disconnected).toBe(true);
+  });
+
   it("picks nothing under an overlay, and shows the app's refusal", async () => {
     const context = passkeySetup();
     const { port } = await context.openMenu("username", contentSender(), true);

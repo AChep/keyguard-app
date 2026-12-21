@@ -1168,6 +1168,7 @@ export class PageController {
       for (const menu of this.menus) {
         menu.items.clear();
         menu.identities = null;
+        menu.passkeys.clear();
         menu.cards = null;
       }
     }
@@ -1793,15 +1794,16 @@ export class PageController {
         );
       }
       case "passkey": {
-        const passkey = menu.passkeys.get(request.handle);
-        if (passkey === undefined) return this.post(menu.port, { kind: "error", error: "invalid_request" });
+        const { handle } = request;
+        if (!menu.passkeys.has(handle)) return this.post(menu.port, { kind: "error", error: "invalid_request" });
+        const current = this.deps.app.vaultGuard();
         return this.act(menu, async (signal) => {
-          // As for a fill: a single-page app that moved to another URL gets its matches anew instead.
-          if (!(await this.guardMenu(menu))) return;
+          // As for a fill, the URL and the unlocked vault must still match after the page check.
+          if (!(await this.guardMenu(menu)) || !current()) return;
           // The credential goes to the page through its passkey port, not this
           // menu: the page's request, not the menu, waits for it. Closing the
           // menu cancels the pick.
-          await this.deps.passkeys.pick(frame, passkey.handle, signal);
+          await this.deps.passkeys.pick(frame, handle, signal);
           this.end(menu, { notify: true });
         });
       }

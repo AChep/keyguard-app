@@ -13,10 +13,13 @@ class ProfileTest(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
-        shutil.copy(Path(__file__).with_name("profile.sh"), self.root)
+        for script in ("profile.sh", "jobs.sh"):
+            shutil.copy(Path(__file__).with_name(script), self.root)
         # Keep the real Docker client off PATH, even if the stub fails to start.
-        for tool in ("bash", "dirname", "mktemp", "rm", "sleep"):
+        for tool in ("bash", "dirname", "mktemp", "rm"):
             (self.root / tool).symlink_to(shutil.which(tool))
+        # Shorten the grace period reserved for run.sh to clean up its containers.
+        self.script("sleep", 'if [[ $1 == 1 ]]; then exit 0; fi\nexec /bin/sleep "$@"')
         self.script("docker", """
 interrupt() {
   echo "$$" > blocked.pid

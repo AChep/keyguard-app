@@ -28,7 +28,7 @@ import kotlin.time.Instant
 @OptIn(ExperimentalCoroutinesApi::class)
 class UrlBlockListStateProducerTest {
     @Test
-    fun replacingRowsStopsTheirSelectionCollectors() = runTest {
+    fun rowsHoldNoSelectionCollectors() = runTest {
         val screen = object : RememberStateFlowScope by AddStateTestScope(backgroundScope) {
             override fun interceptBackPress(interceptorFlow: Flow<(() -> Unit)?>): () -> Unit = {}
         }
@@ -54,31 +54,36 @@ class UrlBlockListStateProducerTest {
             rows = assertNotNull(content.getOrNull()).items
         }.launchIn(backgroundScope)
         runCurrent()
-        val smallListSubscriptions = subscriptions.value
+        val listSubscriptions = subscriptions.value
+        // Only the selection bar follows the selection.
+        assertEquals(screenSubscriptions + 1, listSubscriptions)
         val oldRow = rows.first().selectableState
 
         blocks.value = blocks.value + block(99)
         runCurrent()
         assertEquals(100, rows.size)
+        assertEquals(listSubscriptions, subscriptions.value)
         val largeListRow = rows.first().selectableState
         // Keep the old UI subscribed even after the next list replaces it.
-        largeListRow.launchIn(backgroundScope)
+        val oldUi = largeListRow.launchIn(backgroundScope)
         advanceTimeBy(1_001)
         assertNotNull(largeListRow.value.onLongClick).invoke()
         runCurrent()
         assertTrue(largeListRow.value.selected)
-        assertFalse(oldRow.value.selected)
+        assertTrue(oldRow.value.selected)
 
         blocks.value = blocks.value.dropLast(1)
         runCurrent()
         assertEquals(99, rows.size)
-        assertEquals(smallListSubscriptions, subscriptions.value)
+        assertEquals(listSubscriptions + 1, subscriptions.value)
+        oldUi.cancelAndJoin()
+        assertEquals(listSubscriptions, subscriptions.value)
         val currentRow = rows.first().selectableState
         assertTrue(currentRow.value.selected)
         assertNotNull(currentRow.value.onClick).invoke()
         runCurrent()
         assertFalse(currentRow.value.selected)
-        assertTrue(largeListRow.value.selected)
+        assertFalse(largeListRow.value.selected)
 
         collection.cancelAndJoin()
         assertEquals(screenSubscriptions, subscriptions.value)

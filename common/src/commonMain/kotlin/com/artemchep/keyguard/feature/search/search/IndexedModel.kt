@@ -11,6 +11,16 @@ class IndexedModel<T>(
     val indexedText: IndexedText,
 )
 
+/** Indexes the [text] of each item for the search. */
+fun <T> List<T>.indexed(
+    text: (T) -> String,
+): List<IndexedModel<T>> = map { item ->
+    IndexedModel(
+        model = item,
+        indexedText = IndexedText(text(item)),
+    )
+}
+
 data class FilteredModel<T>(
     val model: T,
     val result: IndexedText.FindResult,

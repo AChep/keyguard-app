@@ -94,10 +94,10 @@ internal class CipherFiltersController(
                     ?: return@flatMapLatest flowOf(
                         ListProjection(CipherFiltersListSnapshot.empty, null, emptyMap()),
                     )
-                // state.filter is a StateFlow<Filter>; map over it so the search field
+                // state.filter is a StateFlow<SearchListFilter>; map over it so the search field
                 // (text + revision) stays live.
                 state.filter.map { filter ->
-                    val content = state.content.getOrNull()?.getOrNull()
+                    val content = state.content.getOrNull()
                     val items = content?.items.orEmpty()
                     val rows = items.map { CipherFilterRowSnapshot(id = it.key, name = it.name.text) }
                     val models = items.associate { it.key to it.data }

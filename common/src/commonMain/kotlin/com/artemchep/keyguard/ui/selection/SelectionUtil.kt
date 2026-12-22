@@ -1,6 +1,10 @@
 package com.artemchep.keyguard.ui.selection
 
+import arrow.core.partially1
 import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
+import com.artemchep.keyguard.ui.ContextItem
+import com.artemchep.keyguard.ui.Selection
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
@@ -135,3 +139,58 @@ internal fun missingSelection(
     existingIds: Set<String>,
 ): Set<String> = selectedIds
     .filterTo(LinkedHashSet()) { it !in existingIds }
+
+/** The part of a [Selection] that depends on the type of its items. */
+class SelectionContent(
+    val actions: ImmutableList<ContextItem>,
+    /** See [Selection.items]. */
+    val items: () -> ImmutableList<SelectionItem>,
+)
+
+/**
+ * Emits the selection of the items in the [itemsFlow], or `null` while
+ * nothing is selected. Pass the raw list of items, otherwise filtering
+ * the list would hide the selected items from the actions.
+ *
+ * Items that leave the list also leave the selection, for as long as
+ * the [scope] is active.
+ */
+fun <T> SelectionHandle.selectionFlow(
+    scope: CoroutineScope,
+    itemsFlow: Flow<List<T>>,
+    getId: (T) -> String?,
+    createContent: suspend (selectedItems: List<T>) -> SelectionContent,
+): Flow<Selection?> {
+    removeMissingSelection(
+        scope = scope,
+        itemsFlow = itemsFlow,
+        getId = getId,
+    )
+    return combine(
+        itemsFlow,
+        idsFlow,
+    ) { items, selectedIds ->
+        val selectedItems = items
+            .filter { getId(it) in selectedIds }
+        if (selectedItems.isEmpty()) {
+            return@combine null
+        }
+
+        val content = createContent(selectedItems)
+        Selection(
+            count = selectedItems.size,
+            actions = content.actions,
+            onSelectAll = if (selectedItems.size < items.size) {
+                val allIds = items
+                    .mapNotNull(getId)
+                    .toSet()
+                ::setSelection.partially1(allIds)
+            } else {
+                null
+            },
+            onClear = ::clearSelection,
+            items = content.items,
+            onDeselect = ::deselect,
+        )
+    }
+}

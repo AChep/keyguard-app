@@ -1,6 +1,5 @@
 package com.artemchep.keyguard.feature.attachments.util
 
-import arrow.core.partially1
 import com.artemchep.keyguard.common.service.attachment.offline.AttachmentOfflineEntity
 import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentStatus
 import com.artemchep.keyguard.common.service.download.DownloadInfoEntity
@@ -14,8 +13,6 @@ import com.artemchep.keyguard.common.usecase.CanPreviewAttachment
 import com.artemchep.keyguard.common.util.flow.persistingStateIn
 import com.artemchep.keyguard.feature.attachments.FooStatus
 import com.artemchep.keyguard.feature.attachments.LaunchViewCipherData
-import com.artemchep.keyguard.feature.attachments.SelectableItemState
-import com.artemchep.keyguard.feature.attachments.SelectableItemStateRaw
 import com.artemchep.keyguard.feature.attachments.foo
 import com.artemchep.keyguard.feature.attachments.model.AttachmentItem
 import com.artemchep.keyguard.feature.attachments.model.AttachmentOffline
@@ -28,13 +25,13 @@ import com.artemchep.keyguard.feature.home.vault.screen.verify
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
 import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
 import com.artemchep.keyguard.ui.selection.SelectionHandle
+import com.artemchep.keyguard.ui.selection.selectableState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
 
 /**
  * Reads the setting that keeps attachments offline once for the
@@ -167,40 +164,6 @@ suspend fun RememberStateFlowScope.createAttachmentItem(
             scope = sharingScope,
             started = SharingStarted.WhileSubscribed(1000L),
         )
-    val selectableState = selectionHandle
-        .idsFlow
-        .map { selectedIds ->
-            SelectableItemStateRaw(
-                selecting = selectedIds.isNotEmpty(),
-                selected = attachment.id in selectedIds,
-            )
-        }
-        .distinctUntilChanged()
-        .map { raw ->
-            val onClick = if (raw.selecting) {
-                // lambda
-                selectionHandle::toggleSelection.partially1(
-                    attachment.id,
-                )
-            } else {
-                null
-            }
-            val onLongClick = if (raw.selecting) {
-                null
-            } else {
-                // lambda
-                selectionHandle::toggleSelection.partially1(
-                    attachment.id,
-                )
-            }
-            SelectableItemState(
-                selecting = raw.selecting,
-                selected = raw.selected,
-                onClick = onClick,
-                onLongClick = onLongClick,
-            )
-        }
-        .stateIn(sharingScope)
     return AttachmentItem(
         key = "attachment.${attachment.id}",
         name = fileName,
@@ -208,7 +171,7 @@ suspend fun RememberStateFlowScope.createAttachmentItem(
         size = fileSize,
         statusState = downloadStatusState,
         actionsState = actionsState,
-        selectableState = selectableState,
+        selectableState = selectionHandle.selectableState(attachment.id),
         preview = preview,
         offlineState = offlineStatusState,
     )

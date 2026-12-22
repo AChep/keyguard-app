@@ -8,9 +8,12 @@ import com.artemchep.keyguard.feature.auth.common.textFieldHandle
 import com.artemchep.keyguard.common.util.flow.EventFlow
 import com.artemchep.keyguard.feature.home.vault.search.IndexedText
 import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
+import com.artemchep.keyguard.feature.search.list.SearchListContent
+import com.artemchep.keyguard.feature.search.list.SearchListFilter
 import com.artemchep.keyguard.ui.theme.toColor
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.flowOf
@@ -77,10 +80,9 @@ fun RememberStateFlowScope.searchQueryHandle(
     )
 }
 
-suspend fun <T> RememberStateFlowScope.searchFilter(
+suspend fun RememberStateFlowScope.searchFilter(
     handle: SearchQueryHandle,
-    transform: (TextFieldModel, Int) -> T,
-) = combine(
+): StateFlow<SearchListFilter> = combine(
     handle.querySink,
     handle.revisionFlow,
 ) { cell, rev ->
@@ -92,9 +94,9 @@ suspend fun <T> RememberStateFlowScope.searchFilter(
         onSetText = handle::setText,
         focusFlow = handle.focusSink,
     )
-    transform(
-        model,
-        revision,
+    SearchListFilter(
+        revision = revision,
+        query = model,
     )
 }
     .stateIn(screenScope)
@@ -107,15 +109,15 @@ fun <T> Flow<T>.debounceSearch(
 fun <T> Flow<List<IndexedModel<T>>>.mapSearch(
     handle: SearchQueryHandle,
     transform: (T, IndexedText.FindResult) -> T,
-) = mapSearch(handle, transform) { items, revision, _ -> items to revision }
+) = mapSearch(handle, transform) { items, _ -> items }
 
 // Pass the query state that produced these rows, which can differ from the
 // current text field while search is debounced.
 internal fun <T, R> Flow<List<IndexedModel<T>>>.mapSearch(
     handle: SearchQueryHandle,
     transform: (T, IndexedText.FindResult) -> T,
-    result: suspend (items: List<T>, revision: Int, ranked: Boolean) -> R,
-) = combine(
+    rows: suspend (items: List<T>, ranked: Boolean) -> List<R>,
+): Flow<SearchListContent<R>> = combine(
     this,
     handle.queryIndexed,
     handle.revisionFlow,
@@ -124,7 +126,10 @@ internal fun <T, R> Flow<List<IndexedModel<T>>>.mapSearch(
 }
     .mapLatest { (items, query, rev) ->
         if (query == null) {
-            return@mapLatest result(items.map { it.model }, rev, false)
+            return@mapLatest SearchListContent(
+                revision = rev,
+                items = rows(items.map { it.model }, false),
+            )
         }
 
         val appearance = handle.scope.appearance.value
@@ -135,7 +140,8 @@ internal fun <T, R> Flow<List<IndexedModel<T>>>.mapSearch(
                 highlightContentColor = appearance.searchHighlightContent.toColor(),
                 transform = transform,
             )
-        val revision = rev xor query.text.hashCode()
-        result(filteredItems, revision, true)
+        SearchListContent(
+            revision = rev xor query.text.hashCode(),
+            items = rows(filteredItems, true),
+        )
     }
-

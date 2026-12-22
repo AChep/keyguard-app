@@ -7,6 +7,7 @@ import com.artemchep.keyguard.feature.loading.LoadingTask
 import com.artemchep.keyguard.feature.localization.TextHolder
 import com.artemchep.keyguard.feature.localization.textResource
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
+import com.artemchep.keyguard.feature.navigation.Route
 import com.artemchep.keyguard.feature.navigation.keyboard.KeyPress
 import com.artemchep.keyguard.platform.LeContext
 import org.jetbrains.compose.resources.StringResource
@@ -158,5 +159,19 @@ fun RememberStateFlowScope.onClick(block: suspend () -> Unit): () -> Unit = {
 
 fun RememberStateFlowScope.navigatePopSelf() {
     val intent = NavigationIntent.PopById(screenId, exclusive = false)
+    navigate(intent)
+}
+
+/** Opens the [route] in place of the detail that the router with the [routerId] shows. */
+fun RememberStateFlowScope.navigateToDetail(
+    routerId: String,
+    route: Route,
+) {
+    val intent = NavigationIntent.Composite(
+        listOf(
+            NavigationIntent.PopById(routerId),
+            NavigationIntent.NavigateToRoute(route),
+        ),
+    )
     navigate(intent)
 }

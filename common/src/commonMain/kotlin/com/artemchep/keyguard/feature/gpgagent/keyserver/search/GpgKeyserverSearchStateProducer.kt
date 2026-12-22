@@ -30,6 +30,7 @@ import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
 import com.artemchep.keyguard.feature.navigation.state.onClick
 import com.artemchep.keyguard.feature.navigation.state.produceScreenState
 import com.artemchep.keyguard.feature.search.keyboard.searchQueryShortcuts
+import com.artemchep.keyguard.feature.search.list.SearchListContent
 import com.artemchep.keyguard.feature.search.search.debounceSearch
 import com.artemchep.keyguard.feature.search.search.mapListShape
 import com.artemchep.keyguard.feature.search.search.searchFilter
@@ -76,12 +77,7 @@ fun produceGpgKeyserverSearchState(
 
     val queryHandle = searchQueryHandle("query")
     searchQueryShortcuts(queryHandle)
-    val queryFlow = searchFilter(queryHandle) { model, revision ->
-        GpgKeyserverSearchState.Filter(
-            revision = revision,
-            query = model,
-        )
-    }
+    val queryFlow = searchFilter(queryHandle)
 
     val contentFlow = queryHandle.querySink
         .debounceSearch { it.text }
@@ -91,20 +87,20 @@ fun produceGpgKeyserverSearchState(
                 .let { it.parseGpgFingerprintUriOrNull() ?: it }
             val revision = query.hashCode()
             if (query.isEmpty()) {
-                val content = GpgKeyserverSearchState.Content(
+                val content = SearchListContent<GpgKeyserverSearchState.Item>(
                     revision = revision,
                     items = emptyList(),
                 )
-                return@mapLatest Loadable.Ok(Either.Right(content))
+                return@mapLatest Either.Right(content)
             }
 
-            val result = searchGpgPublicKey(
+            searchGpgPublicKey(
                 SearchGpgPublicKeyRequest(query = query),
             )
                 .attempt()
                 .bind()
                 .map { results ->
-                    GpgKeyserverSearchState.Content(
+                    SearchListContent(
                         revision = revision,
                         items = results
                             .mapIndexed { index, result ->
@@ -120,7 +116,6 @@ fun produceGpgKeyserverSearchState(
                             .toImmutableList(),
                     )
                 }
-            Loadable.Ok(result)
         }
 
     fun onScanned(text: String) {
@@ -144,9 +139,8 @@ fun produceGpgKeyserverSearchState(
 
     combine(
         configFlow,
-        queryFlow,
         contentFlow,
-    ) { config, filter, content ->
+    ) { config, content ->
         Loadable.Ok(
             GpgKeyserverSearchState(
                 keyserverUrl = config.url,
@@ -164,7 +158,7 @@ private fun RememberStateFlowScope.toItem(
     copyText: CopyText,
     searchGpgPublicKey: SearchGpgPublicKey,
     gpgKeyMetadataResolver: GpgKeyMetadataResolver,
-): GpgKeyserverSearchState.Item.Content {
+): GpgKeyserverSearchState.Item {
     val fingerprint = result.fingerprint.normalizeGpgFingerprint()
     val title = result.displayTitle()
     val details = listOfNotNull(
@@ -174,7 +168,7 @@ private fun RememberStateFlowScope.toItem(
     )
         .distinct()
         .joinToString(separator = " • ")
-    return GpgKeyserverSearchState.Item.Content(
+    return GpgKeyserverSearchState.Item(
         key = "gpg_keyserver.$fingerprint.$index",
         title = title,
         description = details,

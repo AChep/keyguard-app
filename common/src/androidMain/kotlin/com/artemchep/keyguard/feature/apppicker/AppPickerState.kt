@@ -3,30 +3,21 @@ package com.artemchep.keyguard.feature.apppicker
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.text.AnnotatedString
 import arrow.core.Either
-import arrow.optics.optics
 import com.artemchep.keyguard.common.model.GroupableShapeItem
-import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.common.model.ShapeState
 import com.artemchep.keyguard.feature.apppicker.model.AppPickerSortItem
-import com.artemchep.keyguard.feature.auth.common.TextFieldModel
 import com.artemchep.keyguard.feature.favicon.AppIconUrl
-import com.artemchep.keyguard.feature.home.vault.model.SortItem
+import com.artemchep.keyguard.feature.search.list.SearchListContent
+import com.artemchep.keyguard.feature.search.list.SearchListFilter
+import com.artemchep.keyguard.feature.search.list.SearchListState
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.flow.StateFlow
 
 data class AppPickerState(
-    val filter: StateFlow<Filter>,
+    override val filter: StateFlow<SearchListFilter>,
     val sort: StateFlow<Sort>,
-    val content: Loadable<Either<Throwable, Content>>,
-) {
-    @Immutable
-    data class Filter(
-        val revision: Int,
-        val query: TextFieldModel,
-    ) {
-        companion object
-    }
-
+    override val content: Either<Throwable, SearchListContent<Item>>,
+) : SearchListState<AppPickerState.Item> {
     @Immutable
     data class Sort(
         val sort: ImmutableList<AppPickerSortItem>,
@@ -36,16 +27,6 @@ data class AppPickerState(
     }
 
     @Immutable
-    @optics
-    data class Content(
-        val revision: Int,
-        val items: List<Item>,
-    ) {
-        companion object
-    }
-
-    @Immutable
-    @optics
     data class Item(
         val key: String,
         val icon: AppIconUrl,
@@ -55,8 +36,6 @@ data class AppPickerState(
         val system: Boolean,
         val onClick: (() -> Unit)? = null,
     ) : GroupableShapeItem<Item> {
-        companion object;
-
         override fun withShape(shape: Int) = copy(shapeState = shape)
     }
 }

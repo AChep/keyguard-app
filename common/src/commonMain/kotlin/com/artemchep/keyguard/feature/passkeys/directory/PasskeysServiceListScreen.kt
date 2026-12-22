@@ -7,10 +7,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import com.artemchep.keyguard.URL_PASSKEYS
 import com.artemchep.keyguard.common.model.Loadable
+import com.artemchep.keyguard.common.service.passkey.PassKeyServiceInfo
 import com.artemchep.keyguard.feature.EmptySearchView
 import com.artemchep.keyguard.feature.home.vault.component.FlatItemSimpleExpressive
 import com.artemchep.keyguard.feature.navigation.navigationNextEntryOrNull
+import com.artemchep.keyguard.feature.servicedirectory.ServiceDirectoryFaviconIcon
+import com.artemchep.keyguard.feature.servicedirectory.ServiceDirectoryItem
 import com.artemchep.keyguard.feature.servicedirectory.ServiceDirectoryListScaffold
+import com.artemchep.keyguard.feature.servicedirectory.ServiceDirectoryListState
 import com.artemchep.keyguard.feature.twopane.LocalHasDetailPane
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.passkeys_directory_search_placeholder
@@ -29,7 +33,7 @@ fun PasskeysListScreen(
 
 @Composable
 fun PasskeysListScreen(
-    loadableState: Loadable<PasskeysServiceListState>,
+    loadableState: Loadable<ServiceDirectoryListState<PassKeyServiceInfo>>,
 ) {
     ServiceDirectoryListScaffold(
         loadableState = loadableState,
@@ -37,24 +41,8 @@ fun PasskeysListScreen(
         url = URL_PASSKEYS,
         searchPlaceholder = stringResource(Res.string.passkeys_directory_search_placeholder),
         errorText = "Failed to load app list!",
-        filter = PasskeysServiceListState::filter,
-        content = PasskeysServiceListState::content,
-        filterRevision = PasskeysServiceListState.Filter::revision,
-        filterQuery = PasskeysServiceListState.Filter::query,
-        contentRevision = PasskeysServiceListState.Content::revision,
-        contentItems = PasskeysServiceListState.Content::items,
-        itemKey = { it.key },
-        itemContentType = { it.contentType },
-        sectionNameOrNull = { item ->
-            (item as? PasskeysServiceListState.Item.Section)?.name
-        },
-        contentItemOrNull = { item ->
-            item as? PasskeysServiceListState.Item.Content
-        },
-        noItems = { modifier ->
-            NoItemsPlaceholder(
-                modifier = modifier,
-            )
+        noItems = {
+            EmptySearchView()
         },
         contentItem = { modifier, item ->
             AppItem(
@@ -66,18 +54,9 @@ fun PasskeysListScreen(
 }
 
 @Composable
-private fun NoItemsPlaceholder(
-    modifier: Modifier = Modifier,
-) {
-    EmptySearchView(
-        modifier = modifier,
-    )
-}
-
-@Composable
 private fun AppItem(
     modifier: Modifier,
-    item: PasskeysServiceListState.Item.Content,
+    item: ServiceDirectoryItem.Content<PassKeyServiceInfo>,
 ) {
     val backgroundColor = run {
         if (LocalHasDetailPane.current) {
@@ -97,7 +76,7 @@ private fun AppItem(
         backgroundColor = backgroundColor,
         shapeState = item.shapeState,
         leading = {
-            item.icon()
+            ServiceDirectoryFaviconIcon(item.favicon)
         },
         title = {
             Text(item.name)

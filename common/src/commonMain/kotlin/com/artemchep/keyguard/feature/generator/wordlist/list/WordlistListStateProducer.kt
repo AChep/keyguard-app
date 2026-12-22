@@ -14,45 +14,38 @@ import com.artemchep.keyguard.common.usecase.EditWordlist
 import com.artemchep.keyguard.common.usecase.GetWordlists
 import com.artemchep.keyguard.common.usecase.NumberFormatter
 import com.artemchep.keyguard.common.usecase.RemoveWordlistById
-import com.artemchep.keyguard.common.util.flow.persistingStateIn
-import com.artemchep.keyguard.feature.attachments.SelectableItemState
-import com.artemchep.keyguard.feature.attachments.SelectableItemStateRaw
 import com.artemchep.keyguard.feature.confirmation.ConfirmationRouteFactory
 import com.artemchep.keyguard.feature.confirmation.toConfirmationFile
 import com.artemchep.keyguard.feature.crashlytics.crashlyticsAttempt
 import com.artemchep.keyguard.feature.filepicker.FilePickerResult
 import com.artemchep.keyguard.feature.generator.emailrelay.EmailRelayListState
-import com.artemchep.keyguard.feature.generator.history.mapLatestScoped
 import com.artemchep.keyguard.feature.generator.wordlist.WordlistsRoute
 import com.artemchep.keyguard.feature.generator.wordlist.util.WordlistUtil
 import com.artemchep.keyguard.feature.generator.wordlist.view.WordlistViewRoute
 import com.artemchep.keyguard.feature.home.vault.model.VaultItemIcon
 import com.artemchep.keyguard.feature.home.vault.model.short
 import com.artemchep.keyguard.feature.localization.wrap
-import com.artemchep.keyguard.feature.navigation.NavigationIntent
 import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
+import com.artemchep.keyguard.feature.navigation.state.navigateToDetail
 import com.artemchep.keyguard.feature.navigation.state.onClick
 import com.artemchep.keyguard.feature.navigation.state.produceScreenState
 import com.artemchep.keyguard.feature.search.search.mapListShape
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.ui.FlatItemAction
-import com.artemchep.keyguard.ui.Selection
 import com.artemchep.keyguard.ui.buildContextItems
 import com.artemchep.keyguard.ui.icons.KeyguardWebsite
 import com.artemchep.keyguard.ui.icons.icon
+import com.artemchep.keyguard.ui.selection.SelectionContent
 import com.artemchep.keyguard.ui.selection.SelectionItem
-import com.artemchep.keyguard.ui.selection.deselect
-import com.artemchep.keyguard.ui.selection.removeMissingSelection
+import com.artemchep.keyguard.ui.selection.selectableState
+import com.artemchep.keyguard.ui.selection.selectionFlow
 import com.artemchep.keyguard.ui.selection.selectionHandle
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
 import org.koin.compose.currentKoinScope
 import com.artemchep.keyguard.ui.theme.toColor
 
@@ -113,13 +106,10 @@ suspend fun RememberStateFlowScope.wordlistListStateProducer(
                 wordlistId = entity.idRaw,
             ),
         )
-        val intent = NavigationIntent.Composite(
-            listOf(
-                NavigationIntent.PopById(WordlistsRoute.ROUTER_NAME),
-                NavigationIntent.NavigateToRoute(route),
-            ),
+        navigateToDetail(
+            routerId = WordlistsRoute.ROUTER_NAME,
+            route = route,
         )
-        navigate(intent)
     }
 
     fun onFileDrop(file: FilePickerResult) = action {
@@ -131,136 +121,75 @@ suspend fun RememberStateFlowScope.wordlistListStateProducer(
     }
 
     val itemsRawFlow = getWordlists()
-    selectionHandle.removeMissingSelection(
+    val selectionFlow = selectionHandle.selectionFlow(
         scope = screenScope,
         itemsFlow = itemsRawFlow,
-    ) { it.id }
-    val selectionFlow = combine(
-        itemsRawFlow,
-        selectionHandle.idsFlow,
-    ) { items, selectedItemIds ->
-        val selectedItems = items
-            .filter { it.id in selectedItemIds }
-        items to selectedItems
-    }
-        .map { (allItems, selectedItems) ->
-            if (selectedItems.isEmpty()) {
-                return@map null
-            }
-
-            val actions = buildContextItems {
-                if (selectedItems.size == 1) {
-                    section {
-                        val selectedItem = selectedItems.first()
-                        this += FlatItemAction(
-                            id = "wordlist.selection.edit",
-                            icon = Icons.Outlined.Edit,
-                            title = Res.string.edit.wrap(),
-                            onClick = onClick {
-                                WordlistUtil.onRename(
-                                    confirmationRouteFactory = confirmationRouteFactory,
-                                    editWordlist = editWordlist,
-                                    entity = selectedItem,
-                                )
-                            },
-                        )
-                    }
-                }
+        getId = { it.id },
+    ) { selectedItems ->
+        val actions = buildContextItems {
+            if (selectedItems.size == 1) {
                 section {
+                    val selectedItem = selectedItems.first()
                     this += FlatItemAction(
-                        id = "wordlist.selection.delete",
-                        leading = icon(Icons.Outlined.Delete),
-                        title = Res.string.delete.wrap(),
-                        danger = true,
+                        id = "wordlist.selection.edit",
+                        icon = Icons.Outlined.Edit,
+                        title = Res.string.edit.wrap(),
                         onClick = onClick {
-                            WordlistUtil.onDeleteByItems(
+                            WordlistUtil.onRename(
                                 confirmationRouteFactory = confirmationRouteFactory,
-                                removeWordlistById = removeWordlistById,
-                                items = selectedItems,
+                                editWordlist = editWordlist,
+                                entity = selectedItem,
                             )
                         },
                     )
                 }
             }
-            val selectionItems = selectedItems
-                .map {
-                    val quantity = it.wordCount.toInt()
-                    val counter = translate(
-                        Res.plurals.word_count_plural,
-                        quantity,
-                        numberFormatter.formatNumber(quantity),
-                    )
-                    SelectionItem(
-                        key = it.id,
-                        title = it.name,
-                        text = counter,
-                        icon = VaultItemIcon.TextIcon.short(it.name),
-                        accent = it.accentColor,
-                    )
-                }
-                .toPersistentList()
-            Selection(
-                count = selectedItems.size,
-                actions = actions.toPersistentList(),
-                onSelectAll = if (selectedItems.size < allItems.size) {
-                    val allIds = allItems
-                        .asSequence()
-                        .map { it.id }
-                        .toSet()
-                    selectionHandle::setSelection
-                        .partially1(allIds)
-                } else {
-                    null
-                },
-                onClear = selectionHandle::clearSelection,
-                // Word counts need a suspending translation,
-                // and a user has a handful of wordlists.
-                items = { selectionItems },
-                onDeselect = selectionHandle::deselect,
-            )
+            section {
+                this += FlatItemAction(
+                    id = "wordlist.selection.delete",
+                    leading = icon(Icons.Outlined.Delete),
+                    title = Res.string.delete.wrap(),
+                    danger = true,
+                    onClick = onClick {
+                        WordlistUtil.onDeleteByItems(
+                            confirmationRouteFactory = confirmationRouteFactory,
+                            removeWordlistById = removeWordlistById,
+                            items = selectedItems,
+                        )
+                    },
+                )
+            }
         }
+        val selectionItems = selectedItems
+            .map {
+                val quantity = it.wordCount.toInt()
+                val counter = translate(
+                    Res.plurals.word_count_plural,
+                    quantity,
+                    numberFormatter.formatNumber(quantity),
+                )
+                SelectionItem(
+                    key = it.id,
+                    title = it.name,
+                    text = counter,
+                    icon = VaultItemIcon.TextIcon.short(it.name),
+                    accent = it.accentColor,
+                )
+            }
+            .toPersistentList()
+        SelectionContent(
+            actions = actions,
+            // Word counts need a suspending translation,
+            // and a user has a handful of wordlists.
+            items = { selectionItems },
+        )
+    }
     val itemsFlow = itemsRawFlow
-        .mapLatestScoped { list ->
+        .map { list ->
             val items = list
                 .map {
                     val icon = VaultItemIcon.TextIcon.short(it.name)
 
-                    val selectableFlow = selectionHandle
-                        .idsFlow
-                        .map { selectedIds ->
-                            SelectableItemStateRaw(
-                                selecting = selectedIds.isNotEmpty(),
-                                selected = it.id in selectedIds,
-                            )
-                        }
-                        .distinctUntilChanged()
-                        .map { raw ->
-                            val onClick = if (raw.selecting) {
-                                // lambda
-                                selectionHandle::toggleSelection.partially1(it.id)
-                            } else {
-                                null
-                            }
-                            val onLongClick = if (raw.selecting) {
-                                null
-                            } else {
-                                // lambda
-                                selectionHandle::toggleSelection.partially1(it.id)
-                            }
-                            SelectableItemState(
-                                selecting = raw.selecting,
-                                selected = raw.selected,
-                                onClick = onClick,
-                                onLongClick = onLongClick,
-                            )
-                        }
-                    val selectableStateFlow =
-                        if (list.size >= 100) {
-                            val sharing = SharingStarted.WhileSubscribed(1000L)
-                            selectableFlow.persistingStateIn(this, sharing)
-                        } else {
-                            selectableFlow.stateIn(this)
-                        }
                     val quantity = it.wordCount.toInt()
                     val counter = translate(
                         Res.plurals.word_count_plural,
@@ -275,7 +204,7 @@ suspend fun RememberStateFlowScope.wordlistListStateProducer(
                         wordlistId = it.idRaw,
                         accentLight = it.accentColor.light.toColor(),
                         accentDark = it.accentColor.dark.toColor(),
-                        selectableState = selectableStateFlow,
+                        selectableState = selectionHandle.selectableState(it.id),
                         onClick = ::onView
                             .partially1(it),
                     )

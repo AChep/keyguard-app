@@ -1,79 +1,55 @@
 package com.artemchep.keyguard.feature.servicedirectory
 
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.common.io.IO
+import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.common.util.UniqueKeyBuilder
+import com.artemchep.keyguard.feature.crashlytics.crashlyticsAttempt
 import com.artemchep.keyguard.feature.decorator.ItemDecoratorTitle
 import com.artemchep.keyguard.feature.decorator.forEachWithDecorUniqueSectionsOnly
 import com.artemchep.keyguard.feature.favicon.FaviconUrl
-import com.artemchep.keyguard.feature.home.vault.search.IndexedText
 import com.artemchep.keyguard.feature.home.vault.search.sort.AlphabeticalSort
 import com.artemchep.keyguard.feature.home.vault.util.AlphabeticalSortMinItemsSize
 import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
-import com.artemchep.keyguard.feature.search.search.IndexedModel
-import com.artemchep.keyguard.feature.search.search.SearchQueryHandle
+import com.artemchep.keyguard.feature.search.keyboard.searchQueryShortcuts
+import com.artemchep.keyguard.feature.search.search.indexed
 import com.artemchep.keyguard.feature.search.search.mapSearch
 import com.artemchep.keyguard.feature.search.search.mapShape
-import com.artemchep.keyguard.ui.icons.FaviconIcon
+import com.artemchep.keyguard.feature.search.search.searchFilter
+import com.artemchep.keyguard.feature.search.search.searchQueryHandle
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.flow.map
 
-internal fun <Model, Item : Any, ContentItem : Item, SectionItem : Item> RememberStateFlowScope.serviceDirectoryItemsFlow(
+/**
+ * @param tag names the directory in the reports about duplicate sections.
+ * @param wrapError describes a failure to load the [source]. Create the exception
+ * in the lambda, so its stack trace starts in the directory that failed.
+ */
+internal suspend fun <Model> RememberStateFlowScope.serviceDirectoryListStateProducer(
     source: IO<List<Model>>,
-    queryHandle: SearchQueryHandle,
     nameOf: (Model) -> String,
     keyOf: (Model) -> String,
     faviconUrlOf: (Model) -> String?,
+    tag: String,
+    wrapError: (Throwable) -> ServiceDirectoryListException,
     onClick: (Model) -> Unit,
-    createContentItem: (
-        key: String,
-        model: Model,
-        name: AnnotatedString,
-        icon: @Composable () -> Unit,
-        onClick: () -> Unit,
-    ) -> ContentItem,
-    createSectionItem: (key: String, name: String) -> SectionItem,
-    contentName: (ContentItem) -> AnnotatedString,
-    highlightContentItem: (ContentItem, AnnotatedString) -> ContentItem,
-    itemKey: (Item) -> String,
-    duplicateSectionTag: String,
-): Flow<Pair<List<Item>, Int>> {
-    val modelComparator = Comparator { a: Model, b: Model ->
-        AlphabeticalSort.compareStr(nameOf(a), nameOf(b))
-    }
+): Flow<Loadable<ServiceDirectoryListState<Model>>> {
+    val queryHandle = searchQueryHandle("query")
+    searchQueryShortcuts(queryHandle)
+    val filterFlow = searchFilter(queryHandle)
 
-    fun List<Model>.toItems(): List<ContentItem> {
+    fun List<Model>.toItems(): List<ServiceDirectoryItem.Content<Model>> {
         val keyBuilder = UniqueKeyBuilder()
         return this
-            .sortedWith(modelComparator)
+            .sortedWith { a, b -> AlphabeticalSort.compareStr(nameOf(a), nameOf(b)) }
             .map { model ->
-                val keyPrefix = keyOf(model)
-
-                val faviconUrl = faviconUrlOf(model)?.let { url ->
-                    FaviconUrl(
-                        serverId = null,
-                        url = url,
-                    )
-                }
-                createContentItem(
-                    keyBuilder.build(keyPrefix),
-                    model,
-                    AnnotatedString(nameOf(model)),
-                    {
-                        ServiceDirectoryFaviconIcon(
-                            faviconUrl = faviconUrl,
-                        )
-                    },
-                    {
-                        onClick(model)
-                    },
+                ServiceDirectoryItem.Content(
+                    key = keyBuilder.build(keyOf(model)),
+                    name = AnnotatedString(nameOf(model)),
+                    favicon = faviconUrlOf(model)?.let { FaviconUrl(url = it) },
+                    data = model,
+                    onClick = { onClick(model) },
                 )
             }
     }
@@ -83,45 +59,48 @@ internal fun <Model, Item : Any, ContentItem : Item, SectionItem : Item> Remembe
         .map { models ->
             models
                 .toItems()
-                .map { item ->
-                    IndexedModel(
-                        model = item,
-                        indexedText = IndexedText.invoke(contentName(item).text),
-                    )
-                }
+                .indexed { it.name.text }
         }
         .mapSearch(
             handle = queryHandle,
-            transform = { item, result -> highlightContentItem(item, result.highlightedText) },
-        ) { items, rev, ranked ->
-            if (items.size < AlphabeticalSortMinItemsSize) return@mapSearch items to rev
-
-            val decorator = ItemDecoratorTitle<Item, ContentItem>(
-                selector = { contentName(it).text },
-                ranked = ranked,
-                factory = { id, title, _ -> createSectionItem(id, title) },
-            )
-            val out = buildList<Item> {
-                items.forEachWithDecorUniqueSectionsOnly(
-                    decorator = decorator,
-                    tag = duplicateSectionTag,
-                    provideItemId = itemKey,
-                    onItem = { add(it) },
-                )
-            }
-            out to rev
+            transform = { item, result -> item.copy(name = result.highlightedText) },
+        ) { items, ranked ->
+            items.withSections(tag = tag, ranked = ranked)
         }
         .mapShape()
+        .crashlyticsAttempt(wrapError)
+        .map { content ->
+            Loadable.Ok(
+                ServiceDirectoryListState(
+                    filter = filterFlow,
+                    content = content,
+                ),
+            )
+        }
 }
 
-@Composable
-private fun ServiceDirectoryFaviconIcon(
-    faviconUrl: FaviconUrl?,
-) {
-    FaviconIcon(
-        modifier = Modifier
-            .size(24.dp)
-            .clip(CircleShape),
-        imageModel = { faviconUrl },
+private suspend fun <Model> List<ServiceDirectoryItem.Content<Model>>.withSections(
+    tag: String,
+    ranked: Boolean,
+): List<ServiceDirectoryItem<Model>> {
+    if (size < AlphabeticalSortMinItemsSize) return this
+
+    val decorator = ItemDecoratorTitle<ServiceDirectoryItem<Model>, ServiceDirectoryItem.Content<Model>>(
+        selector = { it.name.text },
+        ranked = ranked,
+        factory = { id, title, _ ->
+            ServiceDirectoryItem.Section(
+                key = id,
+                name = title,
+            )
+        },
     )
+    return buildList {
+        forEachWithDecorUniqueSectionsOnly(
+            decorator = decorator,
+            tag = tag,
+            provideItemId = { it.key },
+            onItem = { add(it) },
+        )
+    }
 }

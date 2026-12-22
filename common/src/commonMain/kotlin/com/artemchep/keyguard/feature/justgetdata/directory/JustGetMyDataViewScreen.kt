@@ -23,11 +23,13 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.common.model.getOrNull
+import com.artemchep.keyguard.common.service.justgetmydata.JustGetMyDataServiceInfo
 import com.artemchep.keyguard.feature.dialog.Dialog
 import com.artemchep.keyguard.feature.justgetdata.AhDifficulty
 import com.artemchep.keyguard.feature.navigation.LocalNavigationController
 import com.artemchep.keyguard.feature.navigation.NavigationIcon
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
+import com.artemchep.keyguard.feature.servicedirectory.ServiceDirectoryViewState
 import com.artemchep.keyguard.feature.tfa.directory.FlatLaunchBrowserItem
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
@@ -64,7 +66,7 @@ fun JustGetMyDataViewDialogScreen(
 @Composable
 fun JustGetMyDataViewDialogScreen(
     args: JustGetMyDataViewDialogRoute.Args,
-    loadableState: Loadable<JustGetMyDataViewState>,
+    loadableState: Loadable<ServiceDirectoryViewState<JustGetMyDataServiceInfo>>,
 ) {
     Dialog(
         icon = icon(Icons.Outlined.KeyguardTwoFa),
@@ -78,11 +80,8 @@ fun JustGetMyDataViewDialogScreen(
                 }
 
                 is Loadable.Ok -> {
-                    val title = loadableState.value.content.getOrNull()
-                        ?.model?.name
-                        .orEmpty()
                     Text(
-                        text = title,
+                        text = loadableState.value.model.name,
                     )
                 }
             }
@@ -136,7 +135,7 @@ fun JustGetMyDataViewFullScreen(
 @Composable
 fun JustGetMyDataViewFullScreen(
     args: JustGetMyDataViewDialogRoute.Args,
-    loadableState: Loadable<JustGetMyDataViewState>,
+    loadableState: Loadable<ServiceDirectoryViewState<JustGetMyDataServiceInfo>>,
 ) {
     val scrollBehavior = ToolbarBehavior.behavior()
     ScaffoldColumn(
@@ -155,11 +154,8 @@ fun JustGetMyDataViewFullScreen(
                         }
 
                         is Loadable.Ok -> {
-                            val title = loadableState.value.content.getOrNull()
-                                ?.model?.name
-                                .orEmpty()
                             Text(
-                                text = title,
+                                text = loadableState.value.model.name,
                             )
                         }
                     }

@@ -3,7 +3,6 @@ package com.artemchep.keyguard.feature.generator.history
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.runtime.Composable
-import arrow.core.partially1
 import com.artemchep.keyguard.common.io.launchIn
 import com.artemchep.keyguard.common.model.DGeneratorHistory
 import com.artemchep.keyguard.common.model.GetPasswordResult
@@ -21,9 +20,6 @@ import com.artemchep.keyguard.common.usecase.KeyPrivateExport
 import com.artemchep.keyguard.common.usecase.KeyPublicExport
 import com.artemchep.keyguard.common.usecase.RemoveGeneratorHistory
 import com.artemchep.keyguard.common.usecase.RemoveGeneratorHistoryById
-import com.artemchep.keyguard.common.util.flow.persistingStateIn
-import com.artemchep.keyguard.feature.attachments.SelectableItemState
-import com.artemchep.keyguard.feature.attachments.SelectableItemStateRaw
 import com.artemchep.keyguard.feature.auth.common.util.REGEX_EMAIL
 import com.artemchep.keyguard.feature.confirmation.ConfirmationRouteFactory
 import com.artemchep.keyguard.feature.confirmation.createConfirmationDialogIntent
@@ -43,12 +39,12 @@ import com.artemchep.keyguard.feature.search.search.mapListShape
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.ui.FlatItemAction
-import com.artemchep.keyguard.ui.Selection
 import com.artemchep.keyguard.ui.buildContextItems
 import com.artemchep.keyguard.ui.icons.icon
+import com.artemchep.keyguard.ui.selection.SelectionContent
 import com.artemchep.keyguard.ui.selection.SelectionItem
-import com.artemchep.keyguard.ui.selection.deselect
-import com.artemchep.keyguard.ui.selection.removeMissingSelection
+import com.artemchep.keyguard.ui.selection.selectableState
+import com.artemchep.keyguard.ui.selection.selectionFlow
 import com.artemchep.keyguard.ui.selection.selectionHandle
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -57,14 +53,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
 import org.koin.compose.currentKoinScope
 
 @Composable
@@ -155,10 +149,6 @@ suspend fun RememberStateFlowScope.generatorHistoryStateProducer(
 
     val itemsRawFlow = getGeneratorHistory()
         .shareInScreenScope()
-    selectionHandle.removeMissingSelection(
-        scope = screenScope,
-        itemsFlow = itemsRawFlow,
-    ) { it.id }
 
     suspend fun onDeleteByItems(
         items: List<DGeneratorHistory>,
@@ -198,63 +188,42 @@ suspend fun RememberStateFlowScope.generatorHistoryStateProducer(
         navigate(intent)
     }
 
-    val selectionFlow = combine(
-        itemsRawFlow,
-        selectionHandle.idsFlow,
-    ) { items, selectedItemIds ->
-        val selectedItems = items
-            .filter { it.id in selectedItemIds }
-        items to selectedItems
-    }
-        .map { (allItems, selectedItems) ->
-            if (selectedItems.isEmpty()) {
-                return@map null
+    val selectionFlow = selectionHandle.selectionFlow(
+        scope = screenScope,
+        itemsFlow = itemsRawFlow,
+        getId = { it.id },
+    ) { selectedItems ->
+        val actions = buildContextItems {
+            section {
+                this += FlatItemAction(
+                    id = "passwordHistory.generator.selection.remove",
+                    leading = icon(Icons.Outlined.Delete),
+                    title = Res.string.remove_from_history.wrap(),
+                    danger = true,
+                    onClick = onClick {
+                        onDeleteByItems(selectedItems)
+                    },
+                )
             }
-
-            val actions = buildContextItems {
-                section {
-                    this += FlatItemAction(
-                        id = "passwordHistory.generator.selection.remove",
-                        leading = icon(Icons.Outlined.Delete),
-                        title = Res.string.remove_from_history.wrap(),
-                        danger = true,
-                        onClick = onClick {
-                            onDeleteByItems(selectedItems)
-                        },
-                    )
-                }
-            }
-            Selection(
-                count = selectedItems.size,
-                actions = actions,
-                onSelectAll = if (selectedItems.size < allItems.size) {
-                    val allIds = allItems
-                        .asSequence()
-                        .mapNotNull { it.id }
-                        .toSet()
-                    selectionHandle::setSelection
-                        .partially1(allIds)
-                } else {
-                    null
-                },
-                onClear = selectionHandle::clearSelection,
-                items = {
-                    selectedItems
-                        .map {
-                            SelectionItem(
-                                key = it.id.orEmpty(),
-                                title = it.value.message(),
-                                text = dateFormatter.formatDateTime(it.createdDate),
-                            )
-                        }
-                        .toPersistentList()
-                },
-                onDeselect = selectionHandle::deselect,
-            )
         }
+        SelectionContent(
+            actions = actions,
+            items = {
+                selectedItems
+                    .map {
+                        SelectionItem(
+                            key = it.id.orEmpty(),
+                            title = it.value.message(),
+                            text = dateFormatter.formatDateTime(it.createdDate),
+                        )
+                    }
+                    .toPersistentList()
+            },
+        )
+    }
 
     val itemsValueFlow = itemsRawFlow
-        .mapLatestScoped { items ->
+        .map { items ->
             items.map { item ->
                 val type = when {
                     item.isPassword && item.isUsername -> null
@@ -374,42 +343,6 @@ suspend fun RememberStateFlowScope.generatorHistoryStateProducer(
                         )
                     }
                 }
-                val selectableFlow = selectionHandle
-                    .idsFlow
-                    .map { selectedIds ->
-                        SelectableItemStateRaw(
-                            selecting = selectedIds.isNotEmpty(),
-                            selected = item.id in selectedIds,
-                        )
-                    }
-                    .distinctUntilChanged()
-                    .map { raw ->
-                        val onClick = if (raw.selecting) {
-                            // lambda
-                            selectionHandle::toggleSelection.partially1(item.id.orEmpty())
-                        } else {
-                            null
-                        }
-                        val onLongClick = if (raw.selecting) {
-                            null
-                        } else {
-                            // lambda
-                            selectionHandle::toggleSelection.partially1(item.id.orEmpty())
-                        }
-                        SelectableItemState(
-                            selecting = raw.selecting,
-                            selected = raw.selected,
-                            onClick = onClick,
-                            onLongClick = onLongClick,
-                        )
-                    }
-                val selectableStateFlow =
-                    if (items.size >= 100) {
-                        val sharing = SharingStarted.WhileSubscribed(1000L)
-                        selectableFlow.persistingStateIn(this, sharing)
-                    } else {
-                        selectableFlow.stateIn(this)
-                    }
                 GeneratorHistoryItem.Value(
                     id = item.id.orEmpty(),
                     title = item.value.message(),
@@ -417,7 +350,7 @@ suspend fun RememberStateFlowScope.generatorHistoryStateProducer(
                     type = type,
                     createdDate = item.createdDate,
                     dropdown = actions,
-                    selectableState = selectableStateFlow,
+                    selectableState = selectionHandle.selectableState(item.id),
                 )
             }
         }

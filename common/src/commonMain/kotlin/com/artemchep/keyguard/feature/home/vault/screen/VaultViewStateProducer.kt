@@ -1995,7 +1995,6 @@ private fun RememberStateFlowScope.oh(
                 is DSecret.Attachment.Local -> {
                     val actualItem = createPendingAttachmentItem(
                         selectionHandle = selectionHandle,
-                        sharingScope = content.sharingScope,
                         attachment = attachment,
                     )
                     val wrapperItem = VaultViewItem.Attachment(

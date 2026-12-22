@@ -8,7 +8,6 @@ import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.AnnotatedString
-import arrow.core.partially1
 import com.artemchep.keyguard.common.io.launchIn
 import com.artemchep.keyguard.common.model.DGlobalUrlOverride
 import com.artemchep.keyguard.common.model.Loadable
@@ -17,16 +16,12 @@ import com.artemchep.keyguard.common.service.execute.ExecuteCommand
 import com.artemchep.keyguard.common.usecase.AddUrlOverride
 import com.artemchep.keyguard.common.usecase.GetUrlOverrides
 import com.artemchep.keyguard.common.usecase.RemoveUrlOverrideById
-import com.artemchep.keyguard.common.util.flow.persistingStateIn
-import com.artemchep.keyguard.feature.attachments.SelectableItemState
-import com.artemchep.keyguard.feature.attachments.SelectableItemStateRaw
 import com.artemchep.keyguard.feature.confirmation.ConfirmationResult
 import com.artemchep.keyguard.feature.confirmation.ConfirmationRoute
 import com.artemchep.keyguard.feature.confirmation.ConfirmationRouteFactory
 import com.artemchep.keyguard.feature.confirmation.createConfirmationDialogIntent
 import com.artemchep.keyguard.feature.confirmation.registerRouteResultReceiver
 import com.artemchep.keyguard.feature.crashlytics.crashlyticsAttempt
-import com.artemchep.keyguard.feature.generator.history.mapLatestScoped
 import com.artemchep.keyguard.feature.home.settings.SettingsItem
 import com.artemchep.keyguard.feature.home.vault.model.VaultItemIcon
 import com.artemchep.keyguard.feature.home.vault.model.short
@@ -40,22 +35,19 @@ import com.artemchep.keyguard.feature.search.search.mapListShape
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.ui.FlatItemAction
-import com.artemchep.keyguard.ui.Selection
 import com.artemchep.keyguard.ui.buildContextItems
 import com.artemchep.keyguard.ui.icons.icon
+import com.artemchep.keyguard.ui.selection.SelectionContent
 import com.artemchep.keyguard.ui.selection.SelectionItem
-import com.artemchep.keyguard.ui.selection.deselect
-import com.artemchep.keyguard.ui.selection.removeMissingSelection
+import com.artemchep.keyguard.ui.selection.selectableState
+import com.artemchep.keyguard.ui.selection.selectionFlow
 import com.artemchep.keyguard.ui.selection.selectionHandle
 import kotlin.time.Clock
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
 import org.koin.compose.currentKoinScope
 import com.artemchep.keyguard.ui.theme.toColor
 
@@ -232,72 +224,47 @@ suspend fun RememberStateFlowScope.urlOverrideListStateProducer(
     }
 
     val itemsRawFlow = getUrlOverrides()
-    selectionHandle.removeMissingSelection(
+    val selectionFlow = selectionHandle.selectionFlow(
         scope = screenScope,
         itemsFlow = itemsRawFlow,
-    ) { it.id }
-    val selectionFlow = combine(
-        itemsRawFlow,
-        selectionHandle.idsFlow,
-    ) { items, selectedItemIds ->
-        val selectedItems = items
-            .filter { it.id in selectedItemIds }
-        items to selectedItems
-    }
-        .map { (allItems, selectedItems) ->
-            if (selectedItems.isEmpty()) {
-                return@map null
+        getId = { it.id },
+    ) { selectedItems ->
+        val actions = buildContextItems {
+            section {
+                this += FlatItemAction(
+                    id = "urlOverride.selection.delete",
+                    leading = icon(Icons.Outlined.Delete),
+                    title = Res.string.delete.wrap(),
+                    danger = true,
+                    onClick = onClick {
+                        onDeleteByItems(
+                            items = selectedItems,
+                        )
+                    },
+                )
             }
-
-            val actions = buildContextItems {
-                section {
-                    this += FlatItemAction(
-                        id = "urlOverride.selection.delete",
-                        leading = icon(Icons.Outlined.Delete),
-                        title = Res.string.delete.wrap(),
-                        danger = true,
-                        onClick = onClick {
-                            onDeleteByItems(
-                                items = selectedItems,
-                            )
-                        },
-                    )
-                }
-            }
-            Selection(
-                count = selectedItems.size,
-                actions = actions,
-                onSelectAll = if (selectedItems.size < allItems.size) {
-                    val allIds = allItems
-                        .asSequence()
-                        .mapNotNull { it.id }
-                        .toSet()
-                    selectionHandle::setSelection
-                        .partially1(allIds)
-                } else {
-                    null
-                },
-                onClear = selectionHandle::clearSelection,
-                items = {
-                    selectedItems
-                        .map {
-                            SelectionItem(
-                                key = it.id.orEmpty(),
-                                title = it.name,
-                                // Overrides often share a regex, so the
-                                // command goes first: it survives truncation.
-                                text = "${it.command} ← ${it.regex}",
-                                icon = VaultItemIcon.TextIcon.short(it.name),
-                                accent = it.accentColor,
-                            )
-                        }
-                        .toPersistentList()
-                },
-                onDeselect = selectionHandle::deselect,
-            )
         }
+        SelectionContent(
+            actions = actions,
+            items = {
+                selectedItems
+                    .map {
+                        SelectionItem(
+                            key = it.id.orEmpty(),
+                            title = it.name,
+                            // Overrides often share a regex, so the
+                            // command goes first: it survives truncation.
+                            text = "${it.command} ← ${it.regex}",
+                            icon = VaultItemIcon.TextIcon.short(it.name),
+                            accent = it.accentColor,
+                        )
+                    }
+                    .toPersistentList()
+            },
+        )
+    }
     val itemsFlow = itemsRawFlow
-        .mapLatestScoped { list ->
+        .map { list ->
             val items = list
                 .map {
                     val dropdown = buildContextItems {
@@ -337,42 +304,6 @@ suspend fun RememberStateFlowScope.urlOverrideListStateProducer(
                     }
                     val icon = VaultItemIcon.TextIcon.short(it.name)
 
-                    val selectableFlow = selectionHandle
-                        .idsFlow
-                        .map { selectedIds ->
-                            SelectableItemStateRaw(
-                                selecting = selectedIds.isNotEmpty(),
-                                selected = it.id in selectedIds,
-                            )
-                        }
-                        .distinctUntilChanged()
-                        .map { raw ->
-                            val onClick = if (raw.selecting) {
-                                // lambda
-                                selectionHandle::toggleSelection.partially1(it.id.orEmpty())
-                            } else {
-                                null
-                            }
-                            val onLongClick = if (raw.selecting) {
-                                null
-                            } else {
-                                // lambda
-                                selectionHandle::toggleSelection.partially1(it.id.orEmpty())
-                            }
-                            SelectableItemState(
-                                selecting = raw.selecting,
-                                selected = raw.selected,
-                                onClick = onClick,
-                                onLongClick = onLongClick,
-                            )
-                        }
-                    val selectableStateFlow =
-                        if (list.size >= 100) {
-                            val sharing = SharingStarted.WhileSubscribed(1000L)
-                            selectableFlow.persistingStateIn(this, sharing)
-                        } else {
-                            selectableFlow.stateIn(this)
-                        }
                     val regex = it.regex.toString().let(::AnnotatedString)
                     val command = it.command.let(::AnnotatedString)
                     UrlOverrideListState.Item(
@@ -385,7 +316,7 @@ suspend fun RememberStateFlowScope.urlOverrideListStateProducer(
                         accentDark = it.accentColor.dark.toColor(),
                         active = it.enabled,
                         dropdown = dropdown,
-                        selectableState = selectableStateFlow,
+                        selectableState = selectionHandle.selectableState(it.id),
                     )
                 }
                 items

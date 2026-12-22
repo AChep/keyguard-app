@@ -8,7 +8,6 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.AnnotatedString
-import arrow.core.partially1
 import com.artemchep.keyguard.common.io.launchIn
 import com.artemchep.keyguard.common.model.DGlobalUrlBlock
 import com.artemchep.keyguard.common.model.Loadable
@@ -20,16 +19,12 @@ import com.artemchep.keyguard.common.model.titleH
 import com.artemchep.keyguard.common.usecase.AddUrlBlock
 import com.artemchep.keyguard.common.usecase.GetUrlBlocks
 import com.artemchep.keyguard.common.usecase.RemoveUrlBlockById
-import com.artemchep.keyguard.common.util.flow.persistingStateIn
-import com.artemchep.keyguard.feature.attachments.SelectableItemState
-import com.artemchep.keyguard.feature.attachments.SelectableItemStateRaw
 import com.artemchep.keyguard.feature.confirmation.ConfirmationResult
 import com.artemchep.keyguard.feature.confirmation.ConfirmationRoute
 import com.artemchep.keyguard.feature.confirmation.ConfirmationRouteFactory
 import com.artemchep.keyguard.feature.confirmation.createConfirmationDialogIntent
 import com.artemchep.keyguard.feature.confirmation.registerRouteResultReceiver
 import com.artemchep.keyguard.feature.crashlytics.crashlyticsAttempt
-import com.artemchep.keyguard.feature.generator.history.mapLatestScoped
 import com.artemchep.keyguard.feature.home.vault.model.VaultItemIcon
 import com.artemchep.keyguard.feature.home.vault.model.short
 import com.artemchep.keyguard.feature.localization.wrap
@@ -42,23 +37,20 @@ import com.artemchep.keyguard.feature.search.search.mapListShape
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.ui.FlatItemAction
-import com.artemchep.keyguard.ui.Selection
 import com.artemchep.keyguard.ui.buildContextItems
 import com.artemchep.keyguard.ui.icons.icon
+import com.artemchep.keyguard.ui.selection.SelectionContent
 import com.artemchep.keyguard.ui.selection.SelectionItem
-import com.artemchep.keyguard.ui.selection.deselect
-import com.artemchep.keyguard.ui.selection.removeMissingSelection
+import com.artemchep.keyguard.ui.selection.selectableState
+import com.artemchep.keyguard.ui.selection.selectionFlow
 import com.artemchep.keyguard.ui.selection.selectionHandle
 import kotlin.collections.map
 import kotlin.time.Clock
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
 import org.jetbrains.compose.resources.StringResource
 import org.koin.compose.currentKoinScope
 import com.artemchep.keyguard.ui.theme.toColor
@@ -302,79 +294,54 @@ suspend fun RememberStateFlowScope.urlBlockListStateProducer(
     }
 
     val itemsRawFlow = getUrlBlocks()
-    selectionHandle.removeMissingSelection(
+    val selectionFlow = selectionHandle.selectionFlow(
         scope = screenScope,
         itemsFlow = itemsRawFlow,
-    ) { it.id }
-    val selectionFlow = combine(
-        itemsRawFlow,
-        selectionHandle.idsFlow,
-    ) { items, selectedItemIds ->
-        val selectedItems = items
-            .filter { it.id in selectedItemIds }
-        items to selectedItems
-    }
-        .map { (allItems, selectedItems) ->
-            if (selectedItems.isEmpty()) {
-                return@map null
+        getId = { it.id },
+    ) { selectedItems ->
+        val actions = buildContextItems {
+            section {
+                this += FlatItemAction(
+                    id = "urlBlock.selection.delete",
+                    leading = icon(Icons.Outlined.Delete),
+                    title = Res.string.delete.wrap(),
+                    danger = true,
+                    onClick = onClick {
+                        onDeleteByItems(
+                            items = selectedItems,
+                        )
+                    },
+                )
             }
-
-            val actions = buildContextItems {
-                section {
-                    this += FlatItemAction(
-                        id = "urlBlock.selection.delete",
-                        leading = icon(Icons.Outlined.Delete),
-                        title = Res.string.delete.wrap(),
-                        danger = true,
-                        onClick = onClick {
-                            onDeleteByItems(
-                                items = selectedItems,
-                            )
-                        },
-                    )
-                }
-            }
-            Selection(
-                count = selectedItems.size,
-                actions = actions,
-                onSelectAll = if (selectedItems.size < allItems.size) {
-                    val allIds = allItems
-                        .asSequence()
-                        .mapNotNull { it.id }
-                        .toSet()
-                    selectionHandle::setSelection
-                        .partially1(allIds)
-                } else {
-                    null
-                },
-                onClear = selectionHandle::clearSelection,
-                items = {
-                    selectedItems
-                        .map {
-                            // A name and a description are optional, but
-                            // the URI is not: fall back to it.
-                            val title = it.name.ifBlank { it.uri }
-                            // The URI tells apart rules that share a name.
-                            val text = if (title != it.uri) {
-                                it.uri
-                            } else {
-                                it.description
-                            }
-                            SelectionItem(
-                                key = it.id.orEmpty(),
-                                title = title,
-                                text = text,
-                                icon = VaultItemIcon.TextIcon.short(title),
-                                accent = it.accentColor,
-                            )
-                        }
-                        .toPersistentList()
-                },
-                onDeselect = selectionHandle::deselect,
-            )
         }
+        SelectionContent(
+            actions = actions,
+            items = {
+                selectedItems
+                    .map {
+                        // A name and a description are optional, but
+                        // the URI is not: fall back to it.
+                        val title = it.name.ifBlank { it.uri }
+                        // The URI tells apart rules that share a name.
+                        val text = if (title != it.uri) {
+                            it.uri
+                        } else {
+                            it.description
+                        }
+                        SelectionItem(
+                            key = it.id.orEmpty(),
+                            title = title,
+                            text = text,
+                            icon = VaultItemIcon.TextIcon.short(title),
+                            accent = it.accentColor,
+                        )
+                    }
+                    .toPersistentList()
+            },
+        )
+    }
     val itemsFlow = itemsRawFlow
-        .mapLatestScoped { list ->
+        .map { list ->
             val items = list
                 .map {
                     val dropdown = buildContextItems {
@@ -414,42 +381,6 @@ suspend fun RememberStateFlowScope.urlBlockListStateProducer(
                     }
                     val icon = VaultItemIcon.TextIcon.short(it.name)
 
-                    val selectableFlow = selectionHandle
-                        .idsFlow
-                        .map { selectedIds ->
-                            SelectableItemStateRaw(
-                                selecting = selectedIds.isNotEmpty(),
-                                selected = it.id in selectedIds,
-                            )
-                        }
-                        .distinctUntilChanged()
-                        .map { raw ->
-                            val onClick = if (raw.selecting) {
-                                // lambda
-                                selectionHandle::toggleSelection.partially1(it.id.orEmpty())
-                            } else {
-                                null
-                            }
-                            val onLongClick = if (raw.selecting) {
-                                null
-                            } else {
-                                // lambda
-                                selectionHandle::toggleSelection.partially1(it.id.orEmpty())
-                            }
-                            SelectableItemState(
-                                selecting = raw.selecting,
-                                selected = raw.selected,
-                                onClick = onClick,
-                                onLongClick = onLongClick,
-                            )
-                        }
-                    val selectableStateFlow =
-                        if (list.size >= 100) {
-                            val sharing = SharingStarted.WhileSubscribed(1000L)
-                            selectableFlow.persistingStateIn(this, sharing)
-                        } else {
-                            selectableFlow.stateIn(this)
-                        }
                     val mode = translate(it.mode.matchType.titleH())
                     // A full block is the default, so only a narrower scope is shown.
                     val scope = if (it.scope != UrlBlockScope.ALL) {
@@ -469,7 +400,7 @@ suspend fun RememberStateFlowScope.urlBlockListStateProducer(
                         accentDark = it.accentColor.dark.toColor(),
                         active = it.enabled,
                         dropdown = dropdown,
-                        selectableState = selectableStateFlow,
+                        selectableState = selectionHandle.selectableState(it.id),
                     )
                 }
             items

@@ -149,7 +149,7 @@ class GpgAgentEndToEndTest {
         @AfterClass
         @OptIn(kotlin.io.path.ExperimentalPathApi::class)
         fun teardown() {
-            runCatching { if (::launcher.isInitialized) launcher.stop() }
+            val shutdown = runCatching { if (::launcher.isInitialized) launcher.close() }
             runCatching { if (::serverHome.isInitialized) GpgCli(serverHome).gpgconf("--kill", "gpg-agent") }
             runCatching {
                 if (::splitPassphraseHome.isInitialized) GpgCli(splitPassphraseHome).gpgconf("--kill", "gpg-agent")
@@ -157,6 +157,7 @@ class GpgAgentEndToEndTest {
             runCatching { if (::clientHome.isInitialized) GpgCli(clientHome).gpgconf("--kill", "gpg-agent") }
             runCatching { if (::clientHome.isInitialized) GpgCli(clientHome).gpgconf("--remove-socketdir") }
             runCatching { if (::workRoot.isInitialized) workRoot.deleteRecursively() }
+            shutdown.getOrThrow()
         }
 
         private fun buildAndLocateBinary(repoRoot: Path): Path {
@@ -378,7 +379,7 @@ class GpgAgentEndToEndTest {
                 processor = TestGpgAgentRequestProcessor(listOf(generatedModern)),
                 authToken = ByteArray(32).also { SecureRandom().nextBytes(it) },
             )
-            try {
+            defaultLauncher.use {
                 defaultLauncher.start(
                     ipcLocation = AgentIpcLocation.UnixDirectory(parent = caseRoot.toString(), exactName = "ipc"),
                     environmentOverrides = environment,
@@ -398,8 +399,6 @@ class GpgAgentEndToEndTest {
                 assertEquals("# untouched\n", Files.readString(defaultConfig))
                 assertEquals("# legacy\n", Files.readString(legacyConfig))
                 assertEquals(sharedPermissions, Files.getPosixFilePermissions(userHome))
-            } finally {
-                defaultLauncher.stop()
             }
             val removed = gpg.gpgconf("--remove-socketdir")
             assertTrue(removed.isSuccess, removed.toString())

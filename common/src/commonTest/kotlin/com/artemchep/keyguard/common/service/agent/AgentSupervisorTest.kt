@@ -325,6 +325,57 @@ class AgentSupervisorTest {
     }
 
     @Test
+    fun `a failed stop keeps the original startup diagnostic`() = runTest {
+        val startup = IllegalStateException("readiness failed")
+        val failures = mutableListOf<AgentFailure>()
+        backgroundScope.launch {
+            superviseAgent<Agent>(
+                enabled = MutableStateFlow(true),
+                available = true,
+                status = {},
+                onFailure = { failures += it },
+                policy = AgentRestartPolicy(maxConsecutiveFailures = 1),
+                start = { throw startup },
+                join = { error("not started") },
+                stop = { agent ->
+                    assertNull(agent)
+                    error("stop failed")
+                },
+            )
+        }
+        runCurrent()
+        assertEquals(startup.message, failures.single().error.message)
+        // Coroutine stack-trace recovery may return a copy of the original exception.
+        assertEquals("stop failed", startup.suppressedExceptions.single().message)
+    }
+
+    @Test
+    fun `a failed stop during disable does not report a failed run`() = runTest {
+        val enabled = MutableStateFlow(true)
+        val statuses = mutableListOf<AgentStatus>()
+        val failures = mutableListOf<AgentFailure>()
+        backgroundScope.launch {
+            superviseAgent(
+                enabled = enabled,
+                available = true,
+                status = { statuses += it },
+                onFailure = { failures += it },
+                start = { Agent() },
+                join = { awaitCancellation() },
+                stop = { error("stop failed") },
+            )
+        }
+        runCurrent()
+        enabled.value = false
+        runCurrent()
+        assertEquals<List<AgentStatus>>(
+            listOf(AgentStatus.Starting, AgentStatus.Ready, AgentStatus.Stopped),
+            statuses,
+        )
+        assertTrue(failures.isEmpty())
+    }
+
+    @Test
     fun `a failed stop still cancels and awaits the worker`() = runTest {
         val failure = IllegalStateException("stop failed")
         val failures = mutableListOf<AgentFailure>()
@@ -361,6 +412,7 @@ class AgentSupervisorTest {
         assertTrue(workerFinished)
         assertIs<IllegalStateException>(failures.single().error)
         assertEquals(failure.message, failures.single().error.message)
+        assertEquals("exit code 1", failure.suppressedExceptions.single().message)
     }
 
     @Test
@@ -372,7 +424,10 @@ class AgentSupervisorTest {
                 enabled = MutableStateFlow(true),
                 available = false,
                 status = { statuses += it },
-                start = { starts += 1; Agent() },
+                start = {
+                    starts += 1
+                    Agent()
+                },
                 join = { null },
                 stop = {},
             )

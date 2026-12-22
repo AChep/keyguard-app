@@ -1,6 +1,7 @@
 package com.artemchep.keyguard.common.service.agent
 
 import com.artemchep.keyguard.build.BuildKonfig
+import com.artemchep.keyguard.common.io.runCatchingNonFatal
 import com.artemchep.keyguard.common.service.crypto.CryptoGenerator
 import com.artemchep.keyguard.common.service.crypto.seedHex
 import com.artemchep.keyguard.common.service.gpgagent.currentUnixUid
@@ -13,13 +14,26 @@ import com.artemchep.keyguard.util.agentipc.AgentIpcException
 import com.artemchep.keyguard.util.agentipc.AgentIpcExpectedPeer
 import com.artemchep.keyguard.util.agentipc.AgentIpcLocation
 import com.artemchep.keyguard.util.agentipc.asAgentIpcExpectedPeer
-import kotlinx.coroutines.*
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.IOException
 import java.nio.file.Path
-import java.util.concurrent.TimeUnit
 
 /** Exact stdout record emitted when an agent's public endpoint is ready. */
 const val AGENT_STARTUP_READY_RECORD = "KEYGUARD_AGENT_READY 1"
@@ -167,17 +181,16 @@ abstract class AgentManager(
         extraArguments: List<String> = emptyList(),
     ): Process {
         val existingProcess = agentProcess
-        if (existingProcess?.isAlive == true) {
+        if (existingProcess?.isAlive == true && serverJob?.isActive == true) {
             logRepository.post(config.tag, "${config.displayName} is already running", LogLevel.INFO)
             return existingProcess
         }
-        // The previous agent process is dead or was never started. Fully
-        // tear down any leftover state before allocating new resources.
+        // A process can outlive a failed transport or a failed stop. Retry
+        // shutdown before starting a replacement.
         val hasStaleState = when {
             existingProcess != null -> true
             ipcServerRunner != null -> true
             serverScope != null -> true
-            serverJob != null -> true
             else -> false
         }
         if (hasStaleState) {
@@ -204,53 +217,59 @@ abstract class AgentManager(
         }
         this.serverScope = serverScope
 
-        logRepository.post(config.tag, "Starting ${config.displayName} system", LogLevel.INFO)
-        logRepository.post(config.tag, "Binary: $binaryPath", LogLevel.INFO)
+        return withAgentStartupCleanup(::stopLocked) {
+            logRepository.post(config.tag, "Starting ${config.displayName} system", LogLevel.INFO)
+            logRepository.post(config.tag, "Binary: $binaryPath", LogLevel.INFO)
 
-        val ipcServer = createIpcServer(
-            authToken = authToken,
-            sessionId = agentSessionId,
-            scope = serverScope,
-        )
-        ipcServerRunner = ipcServer
+            val ipcServer = createIpcServer(
+                authToken = authToken,
+                sessionId = agentSessionId,
+                scope = serverScope,
+            )
+            ipcServerRunner = ipcServer
 
-        // The endpoint exists before the helper is spawned, so the helper's
-        // one connection attempt cannot race its creation.
-        val ipcEndpoint = try {
-            ipcServer.bind(agentIpcLocation(config.ipcSocketPrefix))
-        } catch (e: Exception) {
-            stopLocked()
-            throw e.asAgentIpcAppException()
-        }
-        logRepository.post(config.tag, "IPC endpoint: $ipcEndpoint", LogLevel.INFO)
-        effectiveAgentSocketPath?.let {
-            logRepository.post(config.tag, "${config.agentSocketLogLabel}: $it", LogLevel.INFO)
-        }
-
-        // The server accepts nothing until it knows the exact child process.
-        val spawnedProcess = CompletableDeferred<Process>()
-        serverJob = serverScope.launch(Dispatchers.IO) {
-            try {
-                ipcServer.serve { spawnedProcess.await().asAgentIpcExpectedPeer() }
+            // The endpoint exists before the helper is spawned, so the helper's
+            // one connection attempt cannot race its creation.
+            val ipcEndpoint = try {
+                ipcServer.bind(agentIpcLocation(config.ipcSocketPrefix))
             } catch (e: Exception) {
-                if (e !is CancellationException) {
-                    logRepository.post(
-                        config.tag,
-                        "IPC server failed: ${ipcServerFailureName(e)}",
-                        LogLevel.ERROR,
-                    )
-                    // A helper without its transport serves no one. Stopping it
-                    // ends the supervisor's wait for it, which then restarts both.
-                    // The server fails only once it knows the process.
-                    val process = spawnedProcess.await()
-                    process.closeStdinQuietly()
-                    process.destroy()
+                throw e.asAgentIpcAppException()
+            }
+            logRepository.post(config.tag, "IPC endpoint: $ipcEndpoint", LogLevel.INFO)
+            effectiveAgentSocketPath?.let {
+                logRepository.post(config.tag, "${config.agentSocketLogLabel}: $it", LogLevel.INFO)
+            }
+
+            // The server accepts nothing until it knows the exact child process.
+            val spawnedProcess = CompletableDeferred<Process>()
+            // Track serving separately so a failed transport is already inactive
+            // while the failure handler is logging or terminating the helper.
+            val serving = serverScope.async(Dispatchers.IO) {
+                ipcServer.serve { spawnedProcess.await().asAgentIpcExpectedPeer() }
+            }
+            serverJob = serving
+            serverScope.launch(Dispatchers.IO) {
+                try {
+                    serving.await()
+                } catch (e: Exception) {
+                    if (e !is CancellationException) {
+                        logRepository.post(
+                            config.tag,
+                            "IPC server failed: ${ipcServerFailureName(e)}",
+                            LogLevel.ERROR,
+                        )
+                        // A helper without its transport serves no one. Stopping it
+                        // ends the supervisor's wait for it, which then restarts both.
+                        // The server fails only once it knows the process.
+                        ensureActive()
+                        val process = spawnedProcess.await()
+                        process.closeStdinQuietly()
+                        process.destroy()
+                    }
                 }
             }
-        }
 
-        // Spawn the Rust agent binary.
-        try {
+            // Spawn the Rust agent binary.
             val command = mutableListOf(
                 binaryPath.toAbsolutePath().toString(),
                 "--ipc-socket",
@@ -267,7 +286,8 @@ abstract class AgentManager(
             // The child's stdout carries the startup readiness record and both
             // streams are retained as bounded startup diagnostics, so they are
             // drained through pipes rather than inherited.
-            val process = ProcessBuilder(command).start()
+            val process = spawnProcess(command)
+            agentProcess = process
             spawnedProcess.complete(process)
             val startupReady = CompletableDeferred<Unit>()
             val startupDiagnostics = AgentProcessDiagnosticTail()
@@ -298,7 +318,6 @@ abstract class AgentManager(
             )
             val processExit = observeProcessExit(process)
             val processStdin = process.outputStream
-            agentProcess = process
             // Pass the auth token via stdin -- this avoids exposing the
             // token in the process environment, which is readable by
             // other same-user processes on Linux and macOS. Keep stdin
@@ -345,15 +364,15 @@ abstract class AgentManager(
                     }
                 }
             }
-            return process
-        } catch (e: Exception) {
-            stopLocked()
-            throw e
+            process
         }
     }
 
+    internal open fun spawnProcess(command: List<String>): Process = ProcessBuilder(command).start()
+
     /**
-     * Stops the agent and cleans up resources.
+     * Stops the agent and releases its IPC resources. Throws if cleanup fails
+     * or the process survives forced termination. A later stop retries a survivor.
      */
     suspend fun stop() = withContext(Dispatchers.IO) {
         mutex.withLock {
@@ -366,52 +385,30 @@ abstract class AgentManager(
      * the [mutex] is already held.
      */
     private fun stopLocked() {
-        logRepository.post(config.tag, "Stopping ${config.displayName} system", LogLevel.INFO)
-
         val process = agentProcess
-        agentProcess = null
-
-        // Stop the agent process first, so that it sees stdin EOF and removes
-        // its public socket while its IPC connection still works. The order is
-        // not needed for the transport: closing it never blocks.
-        process?.let {
+        val server = ipcServerRunner
+        val scope = serverScope
+        ipcServerRunner = null
+        serverJob = null
+        serverScope = null
+        try {
             try {
-                it.closeStdinQuietly()
-                // Give the agent a moment to observe stdin EOF and remove its socket.
-                if (!it.waitFor(3, TimeUnit.SECONDS)) {
-                    it.destroy()
-                    if (!it.waitFor(3, TimeUnit.SECONDS)) {
-                        it.destroyForcibly()
-                    }
-                }
-            } catch (e: Exception) {
+                logRepository.post(config.tag, "Stopping ${config.displayName} system", LogLevel.INFO)
+            } finally {
+                stopAgentProcess(process, scope) { server?.close() }
+            }
+        } catch (e: Exception) {
+            runCatchingNonFatal {
                 logRepository.post(
                     config.tag,
-                    "Error stopping agent process: ${e.message}",
+                    "Error stopping ${config.displayName}: ${ipcServerFailureName(e)}",
                     LogLevel.ERROR,
                 )
             }
+            throw e
+        } finally {
+            if (process?.isAlive != true) agentProcess = null
         }
-
-        // Closing removes the endpoint, wakes every pending call and releases
-        // a server that still waits for its helper, even before it was served.
-        val ipcServerRunner = ipcServerRunner
-        this.ipcServerRunner = null
-        try {
-            ipcServerRunner?.close()
-        } catch (e: Exception) {
-            logRepository.post(
-                config.tag,
-                "Error stopping IPC server: ${e.message}",
-                LogLevel.ERROR,
-            )
-        }
-
-        // Cancel the IPC server.
-        serverJob?.cancel()
-        serverJob = null
-        serverScope?.cancel()
-        serverScope = null
     }
 
     private fun Process.closeStdinQuietly() {
@@ -489,9 +486,7 @@ fun drainAgentProcessOutput(
     return listOf(stdoutDrain, stderrDrain)
 }
 
-class AgentProcessDiagnosticTail(
-    private val maxChars: Int = 8_192,
-) {
+class AgentProcessDiagnosticTail(private val maxChars: Int = 8_192) {
     private val lines = ArrayDeque<String>()
     private var totalChars = 0
     private var closed = false
@@ -505,7 +500,10 @@ class AgentProcessDiagnosticTail(
         get() = closed
 
     @Synchronized
-    fun append(streamName: String, line: String) {
+    fun append(
+        streamName: String,
+        line: String,
+    ) {
         if (closed) {
             return
         }
@@ -534,9 +532,7 @@ class AgentProcessDiagnosticTail(
     fun snapshot(): String = lines.joinToString("\n")
 }
 
-fun observeProcessExit(
-    process: Process,
-): Deferred<Int> = CompletableDeferred<Int>().also { exited ->
+fun observeProcessExit(process: Process): Deferred<Int> = CompletableDeferred<Int>().also { exited ->
     process.onExit().whenComplete { completedProcess, error ->
         if (error != null) {
             exited.completeExceptionally(error)
@@ -609,9 +605,8 @@ private fun agentStartupFailureMessage(
  * Why an IPC server failed, as fixed text: the kind of a transport failure,
  * else the class of the error. Never its message.
  */
-private fun ipcServerFailureName(e: Exception): String =
-    (e as? AgentIpcException)?.kind?.name?.lowercase()
-        ?: e.javaClass.simpleName
+private fun ipcServerFailureName(e: Exception): String = (e as? AgentIpcException)?.kind?.name?.lowercase()
+    ?: e.javaClass.simpleName
 
 private const val BUILD_TYPE_DEV = "DEV"
 

@@ -394,6 +394,26 @@ fn a_key_pair_is_derived_from_its_private_key() {
 }
 
 #[test]
+fn failed_handle_delivery_closes_only_the_new_transport() {
+    let (initiator, responder) = finished_xx();
+    let request = NativeRequest {
+        protocol_version: PROTOCOL_VERSION,
+        operation: Some(native_request::Operation::NoiseIntoTransport(
+            NoiseIntoTransportRequest { handle: initiator },
+        )),
+    };
+    let transport = crate::call_guarded(&request.encode_to_vec())
+        .deliver(|bytes| Err::<(), _>(handle(decode(bytes)).expect("new transport")))
+        .expect_err("delivery failed");
+
+    assert_ne!(transport, initiator);
+    assert_eq!(status(initiator).err(), Some(InvalidSession));
+    assert_eq!(seal(transport, b"").err(), Some(InvalidSession));
+    assert!(status(responder).unwrap().finished);
+    assert_eq!(close(responder), NativeErrorCode::Ok);
+}
+
+#[test]
 fn transport_messages_must_arrive_in_nonce_order() {
     let (initiator, responder) = xx_transports();
     let first = seal(initiator, b"first").unwrap();

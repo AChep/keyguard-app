@@ -1,4 +1,6 @@
-//! Helpers shared by the tests of the native-account operations.
+//! Helpers shared by native crypto tests.
+
+use std::sync::{Mutex, MutexGuard};
 
 use aws_lc_rs::hkdf;
 use prost::Message;
@@ -9,6 +11,13 @@ use crate::{
 };
 
 pub(crate) use crate::hex::fixture as hex;
+
+/// Even a rejected verifier open can briefly hold a process-wide worker permit.
+pub(crate) fn verifier_worker_test_guard() -> MutexGuard<'static, ()> {
+    static LOCK: Mutex<()> = Mutex::new(());
+    LOCK.lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+}
 
 /// The value of `name=hex` in a fixture of such lines.
 pub(crate) fn fixture(text: &str, name: &str) -> Vec<u8> {

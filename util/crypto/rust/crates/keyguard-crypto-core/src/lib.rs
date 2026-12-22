@@ -294,46 +294,108 @@ pub fn install_redacting_panic_hook() {
     PANIC_HOOK.call_once(|| std::panic::set_hook(Box::new(|_| {})));
 }
 
+/// An encoded reply that owns any newly registered session until delivery.
+/// Dropping an undelivered reply closes that session and wipes the bytes.
+#[must_use]
+pub struct PendingResponse {
+    bytes: Vec<u8>,
+    new_handle: Option<u64>,
+}
+
+impl From<Vec<u8>> for PendingResponse {
+    fn from(bytes: Vec<u8>) -> Self {
+        Self {
+            bytes,
+            new_handle: None,
+        }
+    }
+}
+
+impl PendingResponse {
+    fn with_handle(operation: &'static str, handle: u64) -> Self {
+        // Arm rollback before encoding can unwind.
+        let mut response = Self {
+            bytes: Vec::new(),
+            new_handle: Some(handle),
+        };
+        response.bytes = success_response(operation, native_response::Result::Uint64Value(handle));
+        response
+    }
+
+    /// Copies the reply through a fallible bridge. Only a successful copy
+    /// transfers ownership of the session to the caller.
+    pub fn deliver<T, E>(mut self, copy: impl FnOnce(&[u8]) -> Result<T, E>) -> Result<T, E> {
+        let output = copy(&self.bytes)?;
+        self.new_handle = None;
+        Ok(output)
+    }
+
+    fn into_bytes(mut self) -> Vec<u8> {
+        self.new_handle = None;
+        std::mem::take(&mut self.bytes)
+    }
+}
+
+impl Drop for PendingResponse {
+    fn drop(&mut self) {
+        self.bytes.zeroize();
+        if let Some(handle) = self.new_handle {
+            // Cleanup must not replace a bridge failure or unwind twice.
+            let _ = std::panic::catch_unwind(|| sessions::close(handle));
+        }
+    }
+}
+
 /// Executes a versioned one-shot protobuf request.
 #[must_use]
 pub fn call(request_bytes: &[u8]) -> Vec<u8> {
+    call_guarded(request_bytes).into_bytes()
+}
+
+/// Like [`call`], but retains ownership of a newly created Noise transport
+/// until the bridge delivers its handle.
+pub fn call_guarded(request_bytes: &[u8]) -> PendingResponse {
     if request_bytes.len() > MAX_CONTROL_ENVELOPE_BYTES {
-        return error_response("", NativeErrorCode::ResourceLimit);
+        return error_response("", NativeErrorCode::ResourceLimit).into();
     }
     let request = match NativeRequest::decode(request_bytes) {
         Ok(request) => request,
-        Err(_) => return error_response("", NativeErrorCode::InvalidRequest),
+        Err(_) => return error_response("", NativeErrorCode::InvalidRequest).into(),
     };
     if request.protocol_version != PROTOCOL_VERSION {
-        return error_response("", NativeErrorCode::UnsupportedProtocol);
+        return error_response("", NativeErrorCode::UnsupportedProtocol).into();
     }
     let operation = match request.operation {
         Some(operation) => operation,
-        None => return error_response("", NativeErrorCode::InvalidRequest),
+        None => return error_response("", NativeErrorCode::InvalidRequest).into(),
     };
     let operation_name = one_shot_operation_name(&operation);
-    match execute_one_shot(operation) {
-        Ok(result) => success_response(operation_name, result),
-        Err(code) => error_response(operation_name, code),
-    }
+    execute_one_shot(operation_name, operation)
+        .unwrap_or_else(|code| error_response(operation_name, code).into())
 }
 
 /// Opens a generation-tagged streaming session from a protobuf request.
 #[must_use]
 pub fn stream_open(request_bytes: &[u8]) -> Vec<u8> {
+    stream_open_guarded(request_bytes).into_bytes()
+}
+
+/// Like [`stream_open`], but retains ownership of the session until the
+/// bridge delivers its handle.
+pub fn stream_open_guarded(request_bytes: &[u8]) -> PendingResponse {
     if request_bytes.len() > MAX_CONTROL_ENVELOPE_BYTES {
-        return error_response("stream.open", NativeErrorCode::ResourceLimit);
+        return error_response("stream.open", NativeErrorCode::ResourceLimit).into();
     }
     let request = match NativeStreamOpenRequest::decode(request_bytes) {
         Ok(request) => request,
-        Err(_) => return error_response("stream.open", NativeErrorCode::InvalidRequest),
+        Err(_) => return error_response("stream.open", NativeErrorCode::InvalidRequest).into(),
     };
     if request.protocol_version != PROTOCOL_VERSION {
-        return error_response("stream.open", NativeErrorCode::UnsupportedProtocol);
+        return error_response("stream.open", NativeErrorCode::UnsupportedProtocol).into();
     }
     let operation = match request.operation {
         Some(operation) => operation,
-        None => return error_response("stream.open", NativeErrorCode::InvalidRequest),
+        None => return error_response("stream.open", NativeErrorCode::InvalidRequest).into(),
     };
     let operation_name = stream_open_operation_name(&operation);
     let required_capability = match &operation {
@@ -353,7 +415,7 @@ pub fn stream_open(request_bytes: &[u8]) -> Vec<u8> {
         _ => 0,
     };
     if CAPABILITIES & required_capability != required_capability {
-        return error_response(operation_name, NativeErrorCode::UnsupportedOperation);
+        return error_response(operation_name, NativeErrorCode::UnsupportedOperation).into();
     }
     match operation {
         #[cfg(feature = "full")]
@@ -361,7 +423,7 @@ pub fn stream_open(request_bytes: &[u8]) -> Vec<u8> {
             let algorithm = match parse_hash_algorithm(request.algorithm) {
                 Ok(algorithm) => algorithm,
                 Err(error) => {
-                    return error_response(operation_name, primitive_error_code(error));
+                    return error_response(operation_name, primitive_error_code(error)).into();
                 }
             };
             stream_open_response(operation_name, sessions::open_digest(algorithm))
@@ -371,7 +433,7 @@ pub fn stream_open(request_bytes: &[u8]) -> Vec<u8> {
             let algorithm = match parse_hash_algorithm(request.algorithm) {
                 Ok(algorithm) => algorithm,
                 Err(error) => {
-                    return error_response(operation_name, primitive_error_code(error));
+                    return error_response(operation_name, primitive_error_code(error)).into();
                 }
             };
             let key = std::mem::take(&mut request.key);
@@ -382,7 +444,7 @@ pub fn stream_open(request_bytes: &[u8]) -> Vec<u8> {
             let direction = match parse_cipher_direction(request.direction) {
                 Ok(direction) => direction,
                 Err(error) => {
-                    return error_response(operation_name, primitive_error_code(error));
+                    return error_response(operation_name, primitive_error_code(error)).into();
                 }
             };
             let key = std::mem::take(&mut request.key);
@@ -397,7 +459,7 @@ pub fn stream_open(request_bytes: &[u8]) -> Vec<u8> {
             let direction = match parse_cipher_direction(request.direction) {
                 Ok(direction) => direction,
                 Err(error) => {
-                    return error_response(operation_name, primitive_error_code(error));
+                    return error_response(operation_name, primitive_error_code(error)).into();
                 }
             };
             let key = std::mem::take(&mut request.key);
@@ -484,7 +546,7 @@ pub fn stream_open(request_bytes: &[u8]) -> Vec<u8> {
             stream_open_response(operation_name, sessions::open_noise_handshake(request))
         }
         #[cfg(not(feature = "full"))]
-        _ => error_response(operation_name, NativeErrorCode::UnsupportedOperation),
+        _ => error_response(operation_name, NativeErrorCode::UnsupportedOperation).into(),
     }
 }
 
@@ -545,8 +607,9 @@ pub fn resource_limit_response(operation: &'static str) -> Vec<u8> {
 }
 
 fn execute_one_shot(
+    operation_name: &'static str,
     operation: native_request::Operation,
-) -> Result<native_response::Result, NativeErrorCode> {
+) -> Result<PendingResponse, NativeErrorCode> {
     let result = match operation {
         #[cfg(feature = "full")]
         native_request::Operation::HkdfSha256(mut request) => {
@@ -702,7 +765,9 @@ fn execute_one_shot(
         #[cfg(feature = "full")]
         native_request::Operation::SshPrivateKeyRsaBits(mut request) => {
             let bits = ssh_keys::private_key_rsa_bits(std::mem::take(&mut request.private_key));
-            return Ok(native_response::Result::Int32Value(bits));
+            return Ok(
+                success_response(operation_name, native_response::Result::Int32Value(bits)).into(),
+            );
         }
         #[cfg(feature = "full")]
         native_request::Operation::SshAgentSign(mut request) => ssh_keys::sign(
@@ -943,7 +1008,7 @@ fn execute_one_shot(
         }
         native_request::Operation::NoiseIntoTransport(request) => {
             let transport = sessions::noise_into_transport(request.handle)?;
-            return Ok(native_response::Result::Uint64Value(transport));
+            return Ok(PendingResponse::with_handle(operation_name, transport));
         }
         native_request::Operation::NoiseTransportWrite(request) => {
             sessions::with_noise_transport(request.handle, |transport| {
@@ -986,7 +1051,7 @@ fn execute_one_shot(
         #[cfg(not(feature = "full"))]
         _ => return Err(NativeErrorCode::UnsupportedOperation),
     };
-    Ok(native_response::Result::BytesValue(result))
+    Ok(success_response(operation_name, native_response::Result::BytesValue(result)).into())
 }
 
 fn one_shot_operation_name(operation: &native_request::Operation) -> &'static str {
@@ -1126,10 +1191,13 @@ fn stream_open_operation_name(operation: &native_stream_open_request::Operation)
     }
 }
 
-fn stream_open_response(operation: &'static str, result: Result<u64, SessionError>) -> Vec<u8> {
+fn stream_open_response(
+    operation: &'static str,
+    result: Result<u64, SessionError>,
+) -> PendingResponse {
     match result {
-        Ok(handle) => success_response(operation, native_response::Result::Uint64Value(handle)),
-        Err(error) => error_response(operation, session_error_code(error)),
+        Ok(handle) => PendingResponse::with_handle(operation, handle),
+        Err(error) => error_response(operation, session_error_code(error)).into(),
     }
 }
 
@@ -3177,6 +3245,7 @@ mod tests {
 
     #[test]
     fn openpgp_parser_quotas_map_to_stable_resource_limit_status() {
+        let _guard = test_support::verifier_worker_test_guard();
         let oversized_documents = vec![Vec::new(); 65];
         for response in [
             invoke(native_request::Operation::OpenPgpVerify(

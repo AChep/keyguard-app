@@ -1,5 +1,3 @@
-use std::sync::{Mutex, MutexGuard};
-
 use pgp::{
     composed::{
         ArmorOptions, DsaKeySize, KeyType, SecretKeyParamsBuilder, SignedSecretKey, SubpacketConfig,
@@ -40,6 +38,7 @@ use crate::openpgp::policy::{
     PolicyContext, PolicySelection, authenticated_key_flags, select_newest_policy_signature,
     select_primary_user_id, signature_expired_at,
 };
+use crate::test_support::verifier_worker_test_guard;
 use pgp::composed::{Deserializable, DetachedSignature};
 use std::io::{BufRead, BufReader};
 const PUBLIC_KEY: &[u8] = include_bytes!("../../../../tests/fixtures/openpgp/cv25519-public.asc");
@@ -102,8 +101,6 @@ fn secp256k1_high_s_message_and_certificate_verify_in_one_shot_and_streaming() {
         );
     }
 }
-
-static VERIFIER_WORKER_TEST_LOCK: Mutex<()> = Mutex::new(());
 
 fn parse_public_key_request(
     request: OpenPgpPublicKeyParseRequest,
@@ -274,12 +271,6 @@ fn certificate_validation_cache_is_scoped_to_both_validation_times() {
 
     assert_eq!(attempts, 3);
     assert_eq!(cache.len(), 3);
-}
-
-fn verifier_worker_test_guard() -> MutexGuard<'static, ()> {
-    VERIFIER_WORKER_TEST_LOCK
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
 }
 
 #[test]
@@ -7074,6 +7065,45 @@ fn dropping_unfinished_detached_stream_cancels_and_joins_worker() {
         .expect("partial body must be accepted");
     drop(session);
     assert_eq!(ACTIVE_OPENPGP_VERIFIER_WORKERS.load(Ordering::Acquire), 0);
+}
+
+#[test]
+fn failed_handle_delivery_releases_the_verifier_and_its_session() {
+    use crate::openpgp::adapter::wire::{
+        NativeResponse, NativeStreamOpenRequest, native_response, native_stream_open_request,
+    };
+
+    let _guard = verifier_worker_test_guard();
+    let workers = || ACTIVE_OPENPGP_VERIFIER_WORKERS.load(Ordering::Acquire);
+    assert_eq!(workers(), 0);
+    let request = NativeStreamOpenRequest {
+        protocol_version: crate::PROTOCOL_VERSION,
+        operation: Some(
+            native_stream_open_request::Operation::OpenPgpDetachedVerify(
+                OpenPgpDetachedVerifyStreamOpenRequest {
+                    signature: DETACHED_SIGNATURE.to_vec(),
+                    public_keys: vec![PUBLIC_KEY.to_vec()],
+                    reference_time_epoch_seconds: Some(REFERENCE_TIME),
+                },
+            ),
+        ),
+    };
+    let handle = crate::stream_open_guarded(&request.encode_to_vec())
+        .deliver(|bytes| {
+            let response = NativeResponse::decode(bytes).expect("open response");
+            let Some(native_response::Result::Uint64Value(handle)) = response.result else {
+                panic!("expected verifier handle");
+            };
+            assert_eq!(workers(), 1);
+            Err::<(), _>(handle)
+        })
+        .expect_err("delivery failed");
+
+    assert_eq!(workers(), 0);
+    assert_eq!(
+        crate::sessions::update(handle, DETACHED_BODY),
+        Err(crate::sessions::SessionError::InvalidSession),
+    );
 }
 
 #[test]

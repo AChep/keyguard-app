@@ -33,12 +33,6 @@ class BackupRepositoryZipImpl(
         private const val VAULT_ENTRY = "vault.json"
         private const val BLOB_ENTRY = "attachment.bin"
 
-        private val objectReadRetryPolicy = RetryPolicy(
-            maxAttempts = 2,
-            delayBeforeRetry = { 350.milliseconds },
-            shouldRetry = { it is BackupObjectStoreException.Transient },
-        )
-
         private val INDEX_GENERATION_FILE_REGEX = Regex("""(\d{20})-(.+)\.zip""")
     }
 
@@ -378,20 +372,26 @@ class BackupRepositoryZipImpl(
         store: BackupObjectStore,
         objectPassword: Password?,
         blobPath: String,
+        allowReadReplay: Boolean,
         read: suspend (Source) -> T,
-    ): T? = readZipOrNull(
-        store = store,
-        key = objectKey(blobPath),
-        password = objectPassword,
-        // An import reads blobs by the hundred, so it learns that one is
-        // missing from the read alone, saving a request per blob.
-        stat = false,
-    ) { entries ->
-        val entry = entries
-            .firstOrNull { entry -> entry.name == BLOB_ENTRY }
-            ?: return@readZipOrNull null
-        entry.readToEnd { source ->
-            read(source)
+    ): T? {
+        var readStarted = false
+        return readZipOrNull(
+            store = store,
+            key = objectKey(blobPath),
+            password = objectPassword,
+            // An import reads blobs by the hundred, so it learns that one is
+            // missing from the read alone, saving a request per blob.
+            stat = false,
+            canRetry = { allowReadReplay || !readStarted },
+        ) { entries ->
+            val entry = entries
+                .firstOrNull { entry -> entry.name == BLOB_ENTRY }
+                ?: return@readZipOrNull null
+            entry.readToEnd { source ->
+                readStarted = true
+                read(source)
+            }
         }
     }
 
@@ -468,13 +468,14 @@ class BackupRepositoryZipImpl(
          * The lookup is not retried.
          */
         stat: Boolean = true,
+        canRetry: () -> Boolean = { true },
         block: suspend (Sequence<ZipReaderEntry>) -> T?,
     ): T? {
         if (stat && store.stat(key) == null) {
             return null
         }
 
-        return retryTransientObjectRead {
+        return retryTransientObjectRead(canRetry) {
             val source = try {
                 store.read(key)
             } catch (_: BackupObjectStoreException.NotFound) {
@@ -635,11 +636,18 @@ class BackupRepositoryZipImpl(
         }
     }
 
-    // A streaming source cannot be replayed after exposing bytes. Reopen
-    // the object and restart the complete ZIP operation.
+    // A retry reopens the object and repeats the entire ZIP operation,
+    // including any callback that already consumed the entry.
     private suspend fun <T> retryTransientObjectRead(
+        canRetry: () -> Boolean = { true },
         block: suspend () -> T,
-    ): T = retryWithPolicy(objectReadRetryPolicy) { block() }
+    ): T = retryWithPolicy(
+        policy = RetryPolicy(
+            maxAttempts = 2,
+            delayBeforeRetry = { 350.milliseconds },
+            shouldRetry = { it is BackupObjectStoreException.Transient && canRetry() },
+        ),
+    ) { block() }
 
     private fun snapshotKey(
         snapshotId: String,

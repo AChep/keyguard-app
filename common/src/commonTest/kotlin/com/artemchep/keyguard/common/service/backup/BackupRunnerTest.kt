@@ -1554,6 +1554,7 @@ internal class MemoryBackupRepository : BackupRepository {
         store: BackupObjectStore,
         objectPassword: Password?,
         blobPath: String,
+        allowReadReplay: Boolean,
         read: suspend (Source) -> T,
     ): T? = error("The runner never reads a blob.")
 

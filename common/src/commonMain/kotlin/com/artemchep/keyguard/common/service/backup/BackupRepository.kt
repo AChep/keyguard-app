@@ -116,13 +116,18 @@ interface BackupRepository {
 
     /**
      * Streams the attachment of the blob at [blobPath] to [read]. Returns
-     * `null` when the blob is missing. Retried and read to its end like
-     * [readSnapshot].
+     * `null` when the blob is missing. As with [readSnapshot], [read] must
+     * leave the source open so the rest of the entry can be verified.
+     *
+     * A transient store error may restart the read. Set [allowReadReplay]
+     * to `false` for a callback with side effects. Then only failures before
+     * [read] starts can be retried, even if closing the archive fails.
      */
     suspend fun <T> readBlob(
         store: BackupObjectStore,
         objectPassword: Password?,
         blobPath: String,
+        allowReadReplay: Boolean = true,
         read: suspend (Source) -> T,
     ): T?
 

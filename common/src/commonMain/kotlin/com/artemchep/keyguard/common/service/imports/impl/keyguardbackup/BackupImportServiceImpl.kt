@@ -203,6 +203,8 @@ class BackupImportServiceImpl(
                 store = store,
                 objectPassword = blob.encryption.toPassword(),
                 blobPath = blob.path,
+                // A second write would leave the first staged file without an owner.
+                allowReadReplay = false,
             ) { source ->
                 sink.write(ref, source)
             } ?: error("Backup blob '$blobId' is missing.")

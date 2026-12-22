@@ -375,7 +375,12 @@ async fn a_slot_holds_64_items_and_4_mib() {
     }
     expect_refusal(&relay.put(3, "y").await, 507, "slot_full");
     assert_eq!(relay.list(3).await.len(), 16);
-    let delete = relay.delete(3, &entry_of(&largest(0))).await;
+    let body = largest(0);
+    let entry = entry_of(&body);
+    let fetched = relay.fetch(3, &entry).await;
+    assert_eq!(fetched.status, 200);
+    assert!(fetched.body == body);
+    let delete = relay.delete(3, &entry).await;
     assert_eq!(delete.status, 204);
     relay.add(3, "y").await;
 

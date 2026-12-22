@@ -6,24 +6,24 @@
 //! body. An identical `PUT` keeps the original item while it is live. Requests take the
 //! ticket of an open connection, in a room or not: a device may have no room left.
 
-use std::io::{self, Cursor};
+use std::io;
 use std::net::IpAddr;
 use std::pin::Pin;
 use std::sync::Arc;
 use std::task::{Context, Poll};
 
 use axum::Json;
-use axum::body::Body;
+use axum::body::{Body, Bytes};
 use axum::http::{HeaderMap, HeaderName, HeaderValue, Method, StatusCode, Uri};
 use axum::response::{IntoResponse, Response};
+use hyper::body::Frame;
 use serde::Serialize;
 use tokio::fs::File;
-use tokio::io::{AsyncRead, ReadBuf};
 use tokio::sync::OwnedSemaphorePermit;
 use tokio::time::{Instant, timeout_at};
 
 use super::{
-    EXPIRES, Mailbox, Op, Reply, TAG, admit, blocking, content_headers, content_length, file_body,
+    EXPIRES, Mailbox, Op, READ_CHUNK, Reply, TAG, admit, blocking, content_headers, content_length,
     finish, io_failed, look_up, method_not_allowed, timed_out, ttl_of, upload, upload_failed,
 };
 use crate::protocol::{ErrorCode, decode_hex, encode_hex};
@@ -252,11 +252,18 @@ async fn fetch(mailbox: &Mailbox, slot: &SlotKey, entry: &Tag, deadline: Instant
                 return Reply::refused(Refusal::Unavailable);
             }
         };
-    let body = Held {
-        body: Cursor::new(body),
-        _permit: permit,
+    let body = if body.is_empty() {
+        Body::empty()
+    } else {
+        Body::new(QueueBody {
+            remaining: Bytes::from_owner(Held {
+                body,
+                _permit: permit,
+            }),
+            deadline,
+        })
     };
-    let mut response = file_body(body, header.len, deadline).into_response();
+    let mut response = body.into_response();
     content_headers(&mut response, header.len);
     response
         .headers_mut()
@@ -272,19 +279,44 @@ async fn read_with_permit(
     blocking(move || (read(), permit)).await
 }
 
-/// A body in memory, and its share of [`super::QUEUE_READ_KIB`] until it is dropped.
+/// The allocation and its share of [`super::QUEUE_READ_KIB`] live until the last
+/// slice is dropped, even if the transport outlives the response body.
 struct Held {
-    body: Cursor<Vec<u8>>,
+    body: Vec<u8>,
     _permit: OwnedSemaphorePermit,
 }
 
-impl AsyncRead for Held {
-    fn poll_read(
+impl AsRef<[u8]> for Held {
+    fn as_ref(&self) -> &[u8] {
+        &self.body
+    }
+}
+
+/// Serve slices of the checked item on demand without copying it into file buffers.
+/// The deadline stops new frames. Slices already buffered by Hyper still count
+/// against the budget until sent or dropped, including on a socket write stall.
+struct QueueBody {
+    remaining: Bytes,
+    deadline: Instant,
+}
+
+impl hyper::body::Body for QueueBody {
+    type Data = Bytes;
+    type Error = io::Error;
+
+    fn poll_frame(
         mut self: Pin<&mut Self>,
-        cx: &mut Context<'_>,
-        buf: &mut ReadBuf<'_>,
-    ) -> Poll<io::Result<()>> {
-        Pin::new(&mut self.body).poll_read(cx, buf)
+        _cx: &mut Context<'_>,
+    ) -> Poll<Option<io::Result<Frame<Bytes>>>> {
+        if self.remaining.is_empty() {
+            return Poll::Ready(None);
+        }
+        if Instant::now() >= self.deadline {
+            self.remaining = Bytes::new();
+            return Poll::Ready(Some(Err(io::ErrorKind::TimedOut.into())));
+        }
+        let len = self.remaining.len().min(READ_CHUNK);
+        Poll::Ready(Some(Ok(Frame::data(self.remaining.split_to(len)))))
     }
 }
 
@@ -303,10 +335,119 @@ async fn delete(mailbox: &Mailbox, slot: &SlotKey, entry: &Tag) -> Reply {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::config::MailboxConfig;
+    use crate::mailbox::header_hex;
+    use axum::http::header::{CONTENT_LENGTH, RETRY_AFTER};
+    use futures_util::StreamExt;
+    use std::path::Path;
     use std::sync::mpsc;
     use std::time::Duration;
     use tokio::sync::{Semaphore, oneshot};
     use tokio::time::timeout;
+
+    /// Store one item with just enough read budget for a single download.
+    async fn stored_item(dir: &Path, body: Vec<u8>) -> (Mailbox, SlotKey, Tag) {
+        let config = MailboxConfig {
+            min_free_bytes: 0,
+            ..MailboxConfig::new(dir)
+        };
+        let mut mailbox = Mailbox::new(&config, Instant::now());
+        mailbox.queue_reads = Arc::new(Semaphore::new(body.len().div_ceil(1024).max(1)));
+        mailbox.store.retry();
+        let slot = slot_key(&[1; 32]);
+        let mut headers = HeaderMap::new();
+        headers.insert(CONTENT_LENGTH, HeaderValue::from(body.len()));
+        let key = "203.0.113.1".parse().unwrap();
+        let reply = put(&mailbox, key, slot, &headers, Body::from(body)).await;
+        assert_eq!(reply.response.status(), StatusCode::NO_CONTENT);
+        let entry = header_hex(reply.response.headers(), &ENTRY).unwrap();
+        (mailbox, slot, entry)
+    }
+
+    #[tokio::test]
+    async fn an_unpolled_response_holds_the_read_budget_until_dropped() {
+        let dir = tempfile::tempdir().unwrap();
+        let (mailbox, slot, entry) = stored_item(dir.path(), vec![1]).await;
+        let deadline = Instant::now() + Duration::from_secs(60);
+        let reply = fetch(&mailbox, &slot, &entry, deadline).await;
+        assert_eq!(reply.response.status(), StatusCode::OK);
+
+        tokio::task::yield_now().await;
+        let blocked = fetch(&mailbox, &slot, &entry, deadline).await;
+        assert_eq!(blocked.response.status(), StatusCode::SERVICE_UNAVAILABLE);
+        assert_eq!(blocked.response.headers()[RETRY_AFTER], "1");
+        drop(reply);
+        assert_eq!(mailbox.queue_reads.available_permits(), 1);
+    }
+
+    #[tokio::test]
+    async fn a_stalled_download_holds_the_budget_through_the_last_live_chunk() {
+        let dir = tempfile::tempdir().unwrap();
+        let len = READ_CHUNK * 2 + 1;
+        let (mailbox, slot, entry) = stored_item(dir.path(), vec![7; len]).await;
+        let deadline = Instant::now() + Duration::from_secs(60);
+        let reply = fetch(&mailbox, &slot, &entry, deadline).await;
+        let mut stream = reply.response.into_body().into_data_stream();
+        let first = stream.next().await.unwrap().unwrap();
+        assert_eq!(first.len(), READ_CHUNK);
+        tokio::task::yield_now().await;
+        assert_eq!(mailbox.queue_reads.available_permits(), 0);
+
+        // The transport can keep a frame after it abandons the rest of the response.
+        drop(stream);
+        tokio::task::yield_now().await;
+        assert_eq!(mailbox.queue_reads.available_permits(), 0);
+        drop(first);
+        assert_eq!(mailbox.queue_reads.available_permits(), len.div_ceil(1024));
+    }
+
+    #[tokio::test]
+    async fn a_short_final_chunk_keeps_the_budget_after_the_response_ends() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut body = vec![1; READ_CHUNK];
+        body.push(2);
+        let (mailbox, slot, entry) = stored_item(dir.path(), body).await;
+        let deadline = Instant::now() + Duration::from_secs(60);
+        let reply = fetch(&mailbox, &slot, &entry, deadline).await;
+        let mut stream = reply.response.into_body().into_data_stream();
+        let first = stream.next().await.unwrap().unwrap();
+        assert_eq!(first.len(), READ_CHUNK);
+        assert!(first.iter().all(|&byte| byte == 1));
+        drop(first);
+        let last = stream.next().await.unwrap().unwrap();
+        assert_eq!(last[..], [2]);
+        assert!(stream.next().await.is_none());
+        assert_eq!(mailbox.queue_reads.available_permits(), 0);
+        drop(last);
+        assert_eq!(
+            mailbox.queue_reads.available_permits(),
+            READ_CHUNK / 1024 + 1
+        );
+    }
+
+    #[tokio::test]
+    async fn an_expired_download_releases_unsent_bytes_and_ends_the_stream() {
+        let dir = tempfile::tempdir().unwrap();
+        let (mailbox, slot, entry) = stored_item(dir.path(), vec![1]).await;
+        let reply = fetch(&mailbox, &slot, &entry, Instant::now()).await;
+        let mut stream = reply.response.into_body().into_data_stream();
+        assert!(stream.next().await.unwrap().is_err());
+        assert_eq!(mailbox.queue_reads.available_permits(), 1);
+        assert!(stream.next().await.is_none());
+    }
+
+    #[tokio::test]
+    async fn an_empty_response_holds_no_read_budget() {
+        let dir = tempfile::tempdir().unwrap();
+        let (mailbox, slot, entry) = stored_item(dir.path(), Vec::new()).await;
+        let deadline = Instant::now() + Duration::from_secs(60);
+        let reply = fetch(&mailbox, &slot, &entry, deadline).await;
+        assert_eq!(reply.response.status(), StatusCode::OK);
+        assert_eq!(reply.response.headers()[CONTENT_LENGTH], "0");
+        assert_eq!(mailbox.queue_reads.available_permits(), 1);
+        let mut stream = reply.response.into_body().into_data_stream();
+        assert!(stream.next().await.is_none());
+    }
 
     #[tokio::test]
     async fn a_cancelled_fetch_keeps_its_permit_until_the_read_finishes() {

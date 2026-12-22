@@ -354,7 +354,7 @@ Compose mounts the named volume `mailbox` at `/data`, which the image's non-root
 | An item doesn't fit `RELAY_MAILBOX_MAX_BYTES`, `RELAY_MAILBOX_MAX_ITEMS` or the quotas of its address or of its IPv6 /48 (and IPv4 /24 for a queue item), or a queue item doesn't fit `RELAY_MAILBOX_QUEUE_PERCENT` of the limits or its network's fair part of them | HTTP 507 `storage_full` with `Retry-After: 300`. A replacement needs room only for what it adds. Uploads in flight may go over `RELAY_MAILBOX_MAX_BYTES`, or the lower limit under disk pressure, by half of `RELAY_MAILBOX_MIN_FREE_BYTES`. |
 | A queue item would take its slot past 64 items or 4,194,304 bytes | HTTP 507 `slot_full` with `Retry-After: 300`, before the body is read. |
 | A mailbox upload is incomplete 120 seconds after its headers | HTTP 408 `timeout`. Work the relay started goes on: an upload or deletion that timed out may still store or delete the item. |
-| A mailbox download is incomplete 120 seconds after its headers | The relay closes the connection. |
+| A mailbox download reaches 120 seconds after the request headers | The relay stops adding data to the response. Buffered bytes can still be sent. If the response falls short of its declared length, the connection closes. |
 | 10 wrong tokens from one address, or 80 from one IPv6 /48, in a minute | Further wrong tokens get HTTP 429 with `Retry-After` on `/v1/ws`, `/v1/ice-servers` and `/v1/mailbox`. One more wrong attempt every 6 seconds. Valid tokens remain accepted and do not clear the failed-attempt budget. |
 
 Rate budgets, the frame queue and the idle timeout are per connection, shared by all its rooms.

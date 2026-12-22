@@ -209,11 +209,11 @@ EXTRA_APPS = [
         }
     },
     # LibreCaBLE
-    # Certificate verified from https://github.com/GN998/LibreCaBLE/releases/tag/v1.8.4
+    # Certificate verified from https://github.com/GN998/LibreCaBLE/releases/tag/v1.8.9
     {
         "type": "android",
         "info": {
-            "package_name": "com.dev.fido.bridge",
+            "package_name": "io.github.gn998.librecable",
             "signatures": [
                 {
                     "build": "release",

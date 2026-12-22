@@ -75,6 +75,8 @@ internal object FailingPendingUploadCoordinator : PendingUploadCoordinator {
         pendingUpload: PendingUploadFile,
     ): Unit = unexpectedCall("markUploaded")
 
+    override suspend fun clearUploadMarker(pendingUpload: PendingUploadFile): Unit = unexpectedCall("clearUploadMarker")
+
     override suspend fun isUploaded(
         pendingUpload: PendingUploadFile,
     ): Boolean = unexpectedCall("isUploaded")

@@ -27,7 +27,9 @@ fun BitwardenCipher.pendingRemoteAttachmentDeletionIds(): Set<String> {
     val currentIds = attachments
         .asSequence()
         .map { it.id }
-        .toSet()
+        .toMutableSet()
+    // A completed upload can still be pending locally until the next reconciliation.
+    pendingLocalAttachments().mapNotNullTo(currentIds) { it.pendingUpload?.remoteId }
     return baseRemoteIds - currentIds
 }
 
@@ -72,21 +74,18 @@ internal fun BitwardenCipher.mergePendingAttachmentRemoteIdsFrom(
         attachments = attachments.map { attachment ->
             val localAttachment = attachment as? BitwardenCipher.Attachment.Local
                 ?: return@map attachment
-            val otherPendingUpload =
-                otherLocalAttachmentsById[localAttachment.id]
-                    ?.pendingUpload
-                    ?: return@map attachment
-            val pendingUpload =
-                localAttachment.pendingUpload
-                    ?: return@map attachment
-            if (pendingUpload.remoteId != null || otherPendingUpload.remoteId == null) {
+            val otherAttachment = otherLocalAttachmentsById[localAttachment.id]
+                ?: return@map attachment
+            val remoteId = otherAttachment.pendingUpload?.remoteId
+                ?: return@map attachment
+            val pendingUpload = localAttachment.pendingUpload
+                ?: return@map attachment
+            // Adopt a replacement for a missing slot only for the same staged bytes and key.
+            val updated = pendingUpload.copy(remoteId = remoteId)
+            if (updated != otherAttachment.pendingUpload || localAttachment.keyBase64 != otherAttachment.keyBase64) {
                 return@map attachment
             }
-            localAttachment.copy(
-                pendingUpload = pendingUpload.copy(
-                    remoteId = otherPendingUpload.remoteId,
-                ),
-            )
+            localAttachment.copy(pendingUpload = updated)
         },
     )
 }

@@ -180,6 +180,10 @@ internal class EncryptedFilePendingUploadServiceImpl(
         SystemFileSystem.sink(markerPath).close()
     }
 
+    override suspend fun clearUploadMarker(pendingUpload: PendingUploadFile): Unit = withContext(Dispatchers.IO) {
+        fileSystem.deleteIfExists(uploadedMarkerPath(LocalPath(pendingUpload.path)))
+    }
+
     override suspend fun isUploaded(
         pendingUpload: PendingUploadFile,
     ): Boolean = withContext(Dispatchers.IO) {

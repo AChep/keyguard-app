@@ -144,6 +144,28 @@ class SyncV2UploadReconciliationPolicyTest {
     }
 
     @Test
+    fun `cipher replacement reservation follows only the same staged upload`() {
+        val pending = pendingUploadFile(encryptedSize = 42L).copy(remoteId = "missing")
+        val original = localAttachment(
+            id = "local-upload",
+            fileName = "report.pdf",
+            keyBase64 = "shared-key",
+            pendingUpload = pending,
+        )
+        val replacement = pending.copy(remoteId = "replacement")
+        val reserved = cipher(listOf(original.copy(pendingUpload = replacement)))
+        fun merge(current: BitwardenCipher.Attachment.Local) =
+            cipher(listOf(current)).mergePendingAttachmentRemoteIdsFrom(reserved).attachments.single()
+
+        val renamed = original.copy(fileName = "renamed.pdf")
+        assertEquals(renamed.copy(pendingUpload = replacement), merge(renamed))
+        val restaged = original.copy(pendingUpload = pending.copy(path = "/tmp/new-upload.bin"))
+        assertEquals(restaged, merge(restaged))
+        val rekeyed = original.copy(keyBase64 = "new-key")
+        assertEquals(rekeyed, merge(rekeyed))
+    }
+
+    @Test
     fun `send file fallback requires encrypted size file name and synced file id`() {
         val pendingUpload = pendingUploadFile(encryptedSize = 42L)
         val local = fileSend(

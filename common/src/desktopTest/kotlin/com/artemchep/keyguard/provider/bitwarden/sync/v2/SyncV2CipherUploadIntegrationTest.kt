@@ -3,6 +3,8 @@ package com.artemchep.keyguard.provider.bitwarden.sync.v2
 import com.artemchep.keyguard.provider.bitwarden.transport.BitwardenHttpClientProvider
 import com.artemchep.keyguard.common.exception.HttpException
 import com.artemchep.keyguard.common.service.crypto.GpgPublicKeyParseResult
+import com.artemchep.keyguard.common.service.logging.LogLevel
+import com.artemchep.keyguard.common.service.logging.LogRepository
 import com.artemchep.keyguard.common.service.logging.LogRepositoryBridge
 import com.artemchep.keyguard.copy.Base64ServiceJvm
 import com.artemchep.keyguard.core.store.DatabaseSyncer
@@ -38,6 +40,7 @@ import com.artemchep.keyguard.provider.bitwarden.entity.AttachmentEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.CipherEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.request.CipherAttachmentCreateRequest
 import com.artemchep.keyguard.provider.bitwarden.entity.request.CipherRequest
+import com.artemchep.keyguard.provider.bitwarden.sync.v2.bitwarden.BitwardenSyncDiagnostics
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.bitwarden.SyncByBitwardenTokenV2Impl
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.core.EntityTypeOutcome
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.bitwarden.ops.CipherSyncOps
@@ -54,6 +57,9 @@ import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.jsonArray
@@ -301,50 +307,425 @@ class SyncV2CipherUploadIntegrationTest {
         }
     }
 
+    private fun cancelOnDiagnostic(event: String): BitwardenSyncDiagnostics {
+        var cancelled = false
+        val logger = object : LogRepository {
+            override suspend fun add(
+                tag: String,
+                message: String,
+                level: LogLevel,
+            ) {
+                if (!cancelled && message.startsWith("$event ")) {
+                    cancelled = true
+                    currentCoroutineContext().cancel()
+                    currentCoroutineContext().ensureActive()
+                }
+            }
+        }
+        return BitwardenSyncDiagnostics(logger, enabled = true)
+    }
+
     @Test
-    fun `cipher renew 404 creates replacement reservation before reuploading`() = runTest {
-        withTempUploadFile("replacement cipher bytes") { file, pendingUpload ->
-            val reservedPending = pendingUpload.copy(remoteId = "attachment-missing-1")
+    fun `production sync finalizes a replacement when the snapshot contains the missing slot`() = runTest {
+        withTempUploadFile("old snapshot") { _, pending ->
             val server = UploadTestServer()
-            server.seedCipher(testCipherEntity(id = "cipher-remote-1"))
-            server.renewNotFoundAttachmentIds += "attachment-missing-1"
-            val coordinator = UploadTestPendingUploadCoordinator()
-            val store = CipherUploadStore(
-                testCipher(
-                    localId = "cipher-local-1",
-                    remoteId = "cipher-remote-1",
-                    localRevisionDate = T2,
-                    remoteRevisionDate = T0,
-                    attachments = listOf(
-                        BitwardenCipher.Attachment.Local(
-                            id = "attachment-local-1",
-                            url = "file://${file.absolutePath}",
-                            fileName = "cipher.bin",
-                            size = 24L,
-                            keyBase64 = "attachment-key",
-                            pendingUpload = reservedPending,
-                        ),
-                    ),
-                ),
+            val fixture = createProductionCipherOpsFixture(server)
+            val seeded = fixture.seedReservedAttachment(pending)
+            val local = seeded.copy(remoteEntity = seeded.withListedReservation())
+            fixture.ops.saveLocal(local, previousLocal = null)
+            server.renewNotFoundAttachmentIds += "attachment-reserved-1"
+            val result = fixture.syncCipher(local)
+            assertEquals(0, result.skipped)
+            assertEquals(1, result.succeeded)
+            val saved = assertNotNull(fixture.ops.readLocal(local.cipherId))
+            assertEquals("attachment-created-1", saved.attachments.single().id)
+            assertEquals(listOf(pending.path), fixture.coordinator.deleteCalls.map { it.path })
+        }
+    }
+
+    @Test
+    fun `production CipherSyncOps renew 404 reconciles and marks the replacement reservation`() = runTest {
+        withTempUploadFile("replacement cipher bytes") { _, pending ->
+            val server = UploadTestServer()
+            val fixture = createProductionCipherOpsFixture(server)
+            val local = fixture.seedReservedAttachment(pending)
+            server.renewNotFoundAttachmentIds += "attachment-reserved-1"
+
+            val outcome = assertIs<RemoteWriteOutcome.Upsert<BitwardenCipher>>(
+                fixture.ops.pushToServer(local, server.ciphers.getValue("cipher-remote-1"), force = false),
             )
 
-            val outcome = runCipherUploadSync(server, store, coordinator)
-
-            assertIs<EntityTypeOutcome.Completed>(outcome)
-            val attachment = assertIs<BitwardenCipher.Attachment.Remote>(
-                store.locals.getValue("cipher-local-1").attachments.single(),
-            )
+            val attachment = assertIs<BitwardenCipher.Attachment.Remote>(outcome.local.attachments.single())
             assertEquals("attachment-created-1", attachment.id)
-            assertTrue(server.uploadedCipherAttachmentBodies.getValue("attachment-created-1").contains("replacement cipher bytes"))
+            assertEquals(listOf(pending.copy(remoteId = attachment.id)), fixture.coordinator.markUploadedCalls)
+            val uploadedBody = server.uploadedCipherAttachmentBodies.getValue(attachment.id)
+            assertTrue(uploadedBody.contains("replacement cipher bytes"))
+            assertEquals(emptyList(), server.deletedCipherAttachmentIds)
             assertEquals(
                 listOf(
-                    HttpMethod.Get to "/api/ciphers/cipher-remote-1/attachment/attachment-missing-1/renew",
+                    HttpMethod.Get to "/api/ciphers/cipher-remote-1",
+                    HttpMethod.Get to "/api/ciphers/cipher-remote-1/attachment/attachment-reserved-1/renew",
                     HttpMethod.Post to "/api/ciphers/cipher-remote-1/attachment/v2",
                     HttpMethod.Post to "/api/ciphers/cipher-remote-1/attachment/attachment-created-1/data",
                     HttpMethod.Get to "/api/ciphers/cipher-remote-1",
                 ),
                 server.requests.map { it.method to it.path },
             )
+        }
+    }
+
+    @Test
+    fun `production CipherSyncOps renew 404 cleans up a failed upload and saves the replacement for retry`() = runTest {
+        withTempUploadFile("retry cipher bytes") { _, pending ->
+            val server = UploadTestServer()
+            val fixture = createProductionCipherOpsFixture(server)
+            val local = fixture.seedReservedAttachment(pending)
+            // A server can still list an attachment that no longer accepts uploads.
+            server.seedCipher(
+                local.withListedReservation().toEncryptedCipherEntity(fixture.crypto, fixture.base64Service),
+            )
+            fixture.ops.saveLocal(local, previousLocal = null)
+            server.renewNotFoundAttachmentIds += "attachment-reserved-1"
+            server.nextCipherAttachmentUploadFailure = HttpStatusCode.InternalServerError
+
+            val failure = assertCipherFailure {
+                fixture.ops.pushToServer(local, server.ciphers.getValue("cipher-remote-1"), force = false)
+            }
+            val partial = assertNotNull(failure.partialRemoteLocal)
+            val replacement = pending.copy(remoteId = "attachment-created-1")
+            assertEquals(listOf("attachment-created-1"), server.deletedCipherAttachmentIds)
+            assertEquals(replacement, partial.pendingLocalAttachments().single().pendingUpload)
+            assertEquals(emptyList(), fixture.coordinator.markUploadedCalls)
+            val failed = fixture.ops.markRemoteFailure(local, partial, failure.cause)
+            fixture.ops.saveLocal(failed, previousLocal = local)
+            val saved = assertNotNull(fixture.ops.readLocal(local.cipherId))
+            assertEquals(replacement, saved.pendingLocalAttachments().single().pendingUpload)
+            assertEquals(emptyList(), fixture.coordinator.deleteCalls)
+            assertEquals(emptySet(), saved.pendingRemoteAttachmentDeletionIds())
+            server.renewNotFoundAttachmentIds += "attachment-created-1"
+            assertIs<RemoteWriteOutcome.Upsert<BitwardenCipher>>(
+                fixture.ops.pushToServer(saved, server.ciphers.getValue("cipher-remote-1"), force = false),
+            )
+            assertEquals(listOf("attachment-created-1"), server.deletedCipherAttachmentIds)
+        }
+    }
+
+    @Test
+    fun `production CipherSyncOps renew 404 retries a replacement that could not be deleted`() = runTest {
+        withTempUploadFile("retry retained slot") { _, pending ->
+            val server = UploadTestServer()
+            val coordinator = UploadTestPendingUploadCoordinator(
+                uploaded = setOf(pending.copy(remoteId = "attachment-reserved-1")),
+            )
+            val fixture = createProductionCipherOpsFixture(server, coordinator)
+            val local = fixture.seedReservedAttachment(pending)
+            server.renewNotFoundAttachmentIds += "attachment-reserved-1"
+            server.nextCipherAttachmentUploadFailure = HttpStatusCode.BadRequest
+            server.nextCipherAttachmentUploadFailureMessage = "File received does not match expected file length."
+            server.cipherAttachmentDeleteFailuresById["attachment-created-1"] = HttpStatusCode.InternalServerError
+
+            val failure = assertCipherFailure {
+                fixture.ops.pushToServer(local, server.ciphers.getValue("cipher-remote-1"), force = false)
+            }
+            val failed = fixture.ops.markRemoteFailure(local, failure.partialRemoteLocal, failure.cause)
+            assertEquals(listOf("attachment-created-1"), server.deletedCipherAttachmentIds)
+            assertEquals("attachment-created-1", failed.pendingLocalAttachments().single().pendingUpload?.remoteId)
+            val retry = assertIs<RemoteWriteOutcome.Upsert<BitwardenCipher>>(
+                fixture.ops.pushToServer(failed, server.ciphers.getValue("cipher-remote-1"), force = false),
+            )
+            assertEquals("attachment-created-1", retry.local.attachments.single().id)
+            assertEquals(1, server.requests.count { it.path.endsWith("/attachment/v2") })
+            assertTrue(server.requests.any { it.path.endsWith("/attachment/attachment-created-1/renew") })
+            assertTrue(server.uploadedCipherAttachmentBodies.getValue("attachment-created-1").contains("retained slot"))
+        }
+    }
+
+    @Test
+    fun `production CipherSyncOps renew 404 rejects a replacement without an id`() = runTest {
+        withTempUploadFile("missing replacement id") { _, pending ->
+            val server = UploadTestServer()
+            val fixture = createProductionCipherOpsFixture(server)
+            val local = fixture.seedReservedAttachment(pending)
+            server.renewNotFoundAttachmentIds += "attachment-reserved-1"
+            server.nextCipherAttachmentReservationMissingId = true
+
+            val failure = assertCipherFailure {
+                fixture.ops.pushToServer(local, server.ciphers.getValue("cipher-remote-1"), force = false)
+            }
+            assertIs<IllegalArgumentException>(failure.cause)
+            assertEquals(emptyMap(), server.uploadedCipherAttachmentBodies)
+            assertEquals(emptyList(), fixture.coordinator.markUploadedCalls)
+            assertEquals(emptyList(), server.deletedCipherAttachmentIds)
+        }
+    }
+
+    @Test
+    fun `production CipherSyncOps renew 404 recovers from a failed refresh without reuploading`() = runTest {
+        withTempUploadFile("already uploaded") { _, pending ->
+            val server = UploadTestServer()
+            val fixture = createProductionCipherOpsFixture(server)
+            val local = fixture.seedReservedAttachment(pending)
+            server.renewNotFoundAttachmentIds += "attachment-reserved-1"
+            server.nextCipherAttachmentReservationWithoutCipherResponse = true
+            server.nextCipherGetFailure = HttpStatusCode.InternalServerError
+            server.cipherGetFailureAfterSuccessfulGets = 1
+
+            val failure = assertCipherFailure {
+                fixture.ops.pushToServer(local, server.ciphers.getValue("cipher-remote-1"), force = false)
+            }
+            val failed = fixture.ops.markRemoteFailure(local, failure.partialRemoteLocal, failure.cause)
+            val retry = assertIs<RemoteWriteOutcome.Upsert<BitwardenCipher>>(
+                fixture.ops.pushToServer(failed, server.ciphers.getValue("cipher-remote-1"), force = false),
+            )
+            assertEquals("attachment-created-1", retry.local.attachments.single().id)
+            assertEquals(1, server.requests.count { it.path.endsWith("/data") })
+            assertEquals(1, server.requests.count { it.path.endsWith("/attachment/v2") })
+            assertEquals(emptyList(), server.deletedCipherAttachmentIds)
+        }
+    }
+
+    @Test
+    fun `production CipherSyncOps renew 404 cancels after reservation and removes only the replacement`() = runTest {
+        withTempUploadFile("cancelled upload") { _, pending ->
+            val server = UploadTestServer()
+            val fixture = createProductionCipherOpsFixture(
+                server = server,
+                diagnostics = cancelOnDiagnostic("cipher_attachment_slot_reserved"),
+            )
+            val local = fixture.seedReservedAttachment(pending)
+            server.renewNotFoundAttachmentIds += "attachment-reserved-1"
+
+            assertFailsWith<CancellationException> {
+                coroutineScope {
+                    fixture.ops.pushToServer(local, server.ciphers.getValue("cipher-remote-1"), force = false)
+                }
+            }
+            assertEquals(listOf("attachment-created-1"), server.deletedCipherAttachmentIds)
+            assertTrue(server.ciphers.getValue("cipher-remote-1").attachments.isNullOrEmpty())
+            assertEquals(emptyMap(), server.uploadedCipherAttachmentBodies)
+            assertEquals(emptyList(), fixture.coordinator.markUploadedCalls)
+        }
+    }
+
+    @Test
+    fun `production CipherSyncOps retries the replacement if cancellation cleanup fails`() = runTest {
+        withTempUploadFile("retry after cancellation") { _, pending ->
+            val server = UploadTestServer()
+            val fixture = createProductionCipherOpsFixture(
+                server = server,
+                diagnostics = cancelOnDiagnostic("cipher_attachment_slot_reserved"),
+            )
+            val local = fixture.seedReservedAttachment(pending)
+            fixture.ops.saveLocal(local, previousLocal = null)
+            server.renewNotFoundAttachmentIds += "attachment-reserved-1"
+            server.cipherAttachmentDeleteFailuresById["attachment-created-1"] = HttpStatusCode.InternalServerError
+
+            assertFailsWith<CancellationException> {
+                coroutineScope {
+                    fixture.ops.pushToServer(local, server.ciphers.getValue("cipher-remote-1"), force = false)
+                }
+            }
+            val saved = assertNotNull(fixture.ops.readLocal(local.cipherId))
+            assertEquals("attachment-created-1", saved.pendingLocalAttachments().single().pendingUpload?.remoteId)
+            assertEquals(emptyList(), fixture.coordinator.markUploadedCalls)
+            val retry = assertIs<RemoteWriteOutcome.Upsert<BitwardenCipher>>(
+                fixture.ops.pushToServer(saved, server.ciphers.getValue("cipher-remote-1"), force = false),
+            )
+            assertEquals("attachment-created-1", retry.local.attachments.single().id)
+            assertEquals(1, server.requests.count { it.path.endsWith("/attachment/v2") })
+            assertTrue(server.requests.any { it.path.endsWith("/attachment/attachment-created-1/renew") })
+        }
+    }
+
+    @Test
+    fun `production CipherSyncOps cancellation after a successful renewal leaves the existing slot alone`() = runTest {
+        withTempUploadFile("cancelled renewal") { _, pending ->
+            val server = UploadTestServer()
+            val fixture = createProductionCipherOpsFixture(
+                server = server,
+                diagnostics = cancelOnDiagnostic("cipher_attachment_slot_reserved"),
+            )
+            val local = fixture.seedReservedAttachment(pending)
+            assertFailsWith<CancellationException> {
+                coroutineScope {
+                    fixture.ops.pushToServer(local, server.ciphers.getValue("cipher-remote-1"), force = false)
+                }
+            }
+            assertEquals(emptyList(), server.deletedCipherAttachmentIds)
+            assertTrue(server.requests.none { it.path.endsWith("/attachment/v2") })
+        }
+    }
+
+    @Test
+    fun `production CipherSyncOps renew 404 drops the staged file after a terminal failure and cleanup`() = runTest {
+        withTempUploadFile("terminal failure") { _, pending ->
+            val server = UploadTestServer()
+            val fixture = createProductionCipherOpsFixture(server)
+            val local = fixture.seedReservedAttachment(pending)
+            fixture.ops.saveLocal(local, previousLocal = null)
+            server.renewNotFoundAttachmentIds += "attachment-reserved-1"
+            server.nextCipherAttachmentUploadFailure = HttpStatusCode.BadRequest
+            server.nextCipherAttachmentUploadFailureMessage = "File received does not match expected file length."
+
+            val failure = assertCipherFailure {
+                fixture.ops.pushToServer(local, server.ciphers.getValue("cipher-remote-1"), force = false)
+            }
+            val failed = fixture.ops.markRemoteFailure(local, failure.partialRemoteLocal, failure.cause)
+            fixture.ops.saveLocal(failed, previousLocal = local)
+            assertTrue(assertNotNull(fixture.ops.readLocal(local.cipherId)).pendingLocalAttachments().isEmpty())
+            assertEquals(listOf("attachment-created-1"), server.deletedCipherAttachmentIds)
+            assertEquals(listOf(pending.path), fixture.coordinator.deleteCalls.map { it.path })
+        }
+    }
+
+    @Test
+    fun `production CipherSyncOps renew 404 keeps the uploaded replacement across cancellation`() = runTest {
+        listOf("cipher_attachment_upload_completed", "cipher_attachment_marked_uploaded").forEach { event ->
+            withTempUploadFile("completed before cancellation") { _, pending ->
+                val server = UploadTestServer()
+                val fixture = createProductionCipherOpsFixture(
+                    server = server,
+                    diagnostics = cancelOnDiagnostic(event),
+                )
+                val local = fixture.seedReservedAttachment(pending)
+                fixture.ops.saveLocal(local, previousLocal = null)
+                server.renewNotFoundAttachmentIds += "attachment-reserved-1"
+
+                assertFailsWith<CancellationException> {
+                    coroutineScope {
+                        fixture.ops.pushToServer(local, server.ciphers.getValue("cipher-remote-1"), force = false)
+                    }
+                }
+                val saved = assertNotNull(fixture.ops.readLocal(local.cipherId))
+                assertEquals("attachment-created-1", saved.pendingLocalAttachments().single().pendingUpload?.remoteId)
+                val retry = assertIs<RemoteWriteOutcome.Upsert<BitwardenCipher>>(
+                    fixture.ops.pushToServer(saved, server.ciphers.getValue("cipher-remote-1"), force = false),
+                )
+                assertEquals("attachment-created-1", retry.local.attachments.single().id)
+                assertEquals(1, server.requests.count { it.path.endsWith("/data") })
+                assertEquals(emptyList(), server.deletedCipherAttachmentIds)
+            }
+        }
+    }
+
+    @Test
+    fun `production CipherSyncOps renew 404 preserves a concurrent rename through the next push`() = runTest {
+        withTempUploadFile("edited during upload") { _, pending ->
+            val server = UploadTestServer()
+            val fixture = createProductionCipherOpsFixture(server)
+            val local = fixture.seedReservedAttachment(pending)
+            server.seedCipher(
+                local.withListedReservation().toEncryptedCipherEntity(fixture.crypto, fixture.base64Service),
+            )
+            val renamed = local.pendingLocalAttachments().single().copy(fileName = "renamed.bin")
+            fixture.ops.saveLocal(
+                local.copy(name = "Edited", revisionDate = T2, attachments = listOf(renamed)),
+                previousLocal = null,
+            )
+            server.renewNotFoundAttachmentIds += "attachment-reserved-1"
+
+            val result = assertIs<RemoteWriteOutcome.Upsert<BitwardenCipher>>(
+                fixture.ops.pushToServer(local, server.ciphers.getValue("cipher-remote-1"), force = false),
+            )
+            val edited = assertNotNull(fixture.ops.readLocal(local.cipherId))
+            val merged = fixture.ops.mergeRemoteSuccessIntoChangedLocal(edited, result.local)
+            assertEquals("Edited", merged.name)
+            assertEquals(emptySet(), merged.pendingRemoteAttachmentDeletionIds())
+            fixture.ops.saveLocal(merged, previousLocal = edited)
+            val saved = assertNotNull(fixture.ops.readLocal(local.cipherId))
+            assertEquals(1, fixture.syncCipher(saved).succeeded)
+            fixture.assertRenamedUpload()
+        }
+    }
+
+    @Test
+    fun `production sync preserves a rename after cancellation when the server revision advances`() = runTest {
+        checkRenameAfterCancellation(serverRevision = T4)
+    }
+
+    @Test
+    fun `production sync preserves a rename after cancellation when the server revision stays the same`() = runTest {
+        checkRenameAfterCancellation(serverRevision = T0)
+    }
+
+    private suspend fun checkRenameAfterCancellation(serverRevision: Instant) {
+        withTempUploadFile("renamed during upload") { _, pending ->
+            val server = UploadTestServer()
+            val fixture = createProductionCipherOpsFixture(
+                server = server,
+                diagnostics = cancelOnDiagnostic("cipher_attachment_marked_uploaded"),
+            )
+            val seeded = fixture.seedReservedAttachment(pending)
+            val local = seeded.copy(remoteEntity = seeded.copy(attachments = emptyList()))
+            val renamed = local.pendingLocalAttachments().single().copy(fileName = "renamed.bin")
+            fixture.ops.saveLocal(local.copy(revisionDate = T2, attachments = listOf(renamed)), previousLocal = null)
+            server.renewNotFoundAttachmentIds += "attachment-reserved-1"
+            assertFailsWith<CancellationException> {
+                coroutineScope {
+                    fixture.ops.pushToServer(local, server.ciphers.getValue("cipher-remote-1"), force = false)
+                }
+            }
+
+            server.seedCipher(server.ciphers.getValue("cipher-remote-1").copy(revisionDate = serverRevision))
+            val saved = assertNotNull(fixture.ops.readLocal(local.cipherId))
+            assertEquals(1, fixture.syncCipher(saved).succeeded)
+            fixture.assertRenamedUpload()
+        }
+    }
+
+    @Test
+    fun `production CipherSyncOps renew 404 does not give a restaged file the completed upload id`() = runTest {
+        withTempUploadFile("previous staged bytes") { _, pending ->
+            val server = UploadTestServer()
+            val fixture = createProductionCipherOpsFixture(server)
+            val local = fixture.seedReservedAttachment(pending)
+            val replacement = pending.copy(path = "${pending.path}.new")
+            val changed = local.pendingLocalAttachments().single().copy(pendingUpload = replacement)
+            fixture.ops.saveLocal(local.copy(attachments = listOf(changed), revisionDate = T2), previousLocal = null)
+            server.renewNotFoundAttachmentIds += "attachment-reserved-1"
+
+            assertIs<RemoteWriteOutcome.Upsert<BitwardenCipher>>(
+                fixture.ops.pushToServer(local, server.ciphers.getValue("cipher-remote-1"), force = false),
+            )
+            val edited = assertNotNull(fixture.ops.readLocal(local.cipherId))
+            assertEquals(replacement, edited.pendingLocalAttachments().single().pendingUpload)
+        }
+    }
+
+    @Test
+    fun `production CipherSyncOps renew 404 preserves the replacement if the next upload fails`() = runTest {
+        withTempUploadFile("first upload") { _, first ->
+            withTempUploadFile("second upload") { _, second ->
+                val server = UploadTestServer()
+                val fixture = createProductionCipherOpsFixture(server)
+                val seeded = fixture.seedReservedAttachment(first)
+                val next = seeded.pendingLocalAttachments().single().copy(
+                    id = "local-second",
+                    fileName = "second.bin",
+                    url = "file://${second.path}",
+                    pendingUpload = second,
+                )
+                val local = seeded.copy(attachments = seeded.attachments + next)
+                fixture.ops.saveLocal(local, previousLocal = null)
+                server.renewNotFoundAttachmentIds += "attachment-reserved-1"
+                server.cipherAttachmentUploadFailuresById["attachment-created-2"] = HttpStatusCode.InternalServerError
+
+                val failure = assertCipherFailure {
+                    fixture.ops.pushToServer(local, server.ciphers.getValue("cipher-remote-1"), force = false)
+                }
+                val failed = fixture.ops.markRemoteFailure(local, failure.partialRemoteLocal, failure.cause)
+                assertEquals(emptySet(), failed.pendingRemoteAttachmentDeletionIds())
+                fixture.ops.saveLocal(failed, previousLocal = local)
+                server.renewNotFoundAttachmentIds += "attachment-created-2"
+                val saved = assertNotNull(fixture.ops.readLocal(local.cipherId))
+                val retry = assertIs<RemoteWriteOutcome.Upsert<BitwardenCipher>>(
+                    fixture.ops.pushToServer(saved, server.ciphers.getValue("cipher-remote-1"), force = false),
+                )
+                val ids = retry.local.attachments.map { it.id }
+                assertEquals(listOf("attachment-created-1", "attachment-created-3"), ids)
+                assertEquals(listOf("attachment-created-2"), server.deletedCipherAttachmentIds)
+                assertEquals(1, server.requests.count { it.path.endsWith("/attachment-created-1/data") })
+            }
         }
     }
 
@@ -1960,34 +2341,10 @@ class SyncV2CipherUploadIntegrationTest {
 
     @Test
     fun `production CipherSyncOps upload failure for existing attachment skips cleanup delete`() = runTest {
-        withTempUploadFile("reserved upload failure") { file, pendingUpload ->
+        withTempUploadFile("reserved upload failure") { _, pendingUpload ->
             val server = UploadTestServer()
             val fixture = createProductionCipherOpsFixture(server)
-            val reservedPending = pendingUpload.copy(remoteId = "attachment-reserved-1")
-            val local =
-                testCipher(
-                    localId = "cipher-local-1",
-                    remoteId = "cipher-remote-1",
-                    localRevisionDate = T0,
-                    remoteRevisionDate = T0,
-                    attachments = listOf(
-                        BitwardenCipher.Attachment.Local(
-                            id = "attachment-local-1",
-                            url = "file://${file.absolutePath}",
-                            fileName = "reserved.bin",
-                            size = pendingUpload.encryptedSize,
-                            keyBase64 = fixture.base64Service.encodeToString(ByteArray(64) { index -> (index + 51).toByte() }),
-                            pendingUpload = reservedPending,
-                        ),
-                    ),
-                ).copy(keyBase64 = fixture.cipherKeyBase64())
-            server.seedCipher(
-                local.copy(attachments = emptyList())
-                    .toEncryptedCipherEntity(
-                        crypto = fixture.crypto,
-                        base64Service = fixture.base64Service,
-                    ),
-            )
+            val local = fixture.seedReservedAttachment(pendingUpload)
             server.cipherAttachmentUploadFailuresById["attachment-reserved-1"] = HttpStatusCode.InternalServerError
 
             val error = assertCipherFailure {
@@ -2006,34 +2363,10 @@ class SyncV2CipherUploadIntegrationTest {
 
     @Test
     fun `production CipherSyncOps propagates non not found renew failure`() = runTest {
-        withTempUploadFile("renew failure") { file, pendingUpload ->
+        withTempUploadFile("renew failure") { _, pendingUpload ->
             val server = UploadTestServer()
             val fixture = createProductionCipherOpsFixture(server)
-            val reservedPending = pendingUpload.copy(remoteId = "attachment-reserved-1")
-            val local =
-                testCipher(
-                    localId = "cipher-local-1",
-                    remoteId = "cipher-remote-1",
-                    localRevisionDate = T0,
-                    remoteRevisionDate = T0,
-                    attachments = listOf(
-                        BitwardenCipher.Attachment.Local(
-                            id = "attachment-local-1",
-                            url = "file://${file.absolutePath}",
-                            fileName = "reserved.bin",
-                            size = pendingUpload.encryptedSize,
-                            keyBase64 = fixture.base64Service.encodeToString(ByteArray(64) { index -> (index + 61).toByte() }),
-                            pendingUpload = reservedPending,
-                        ),
-                    ),
-                ).copy(keyBase64 = fixture.cipherKeyBase64())
-            server.seedCipher(
-                local.copy(attachments = emptyList())
-                    .toEncryptedCipherEntity(
-                        crypto = fixture.crypto,
-                        base64Service = fixture.base64Service,
-                    ),
-            )
+            val local = fixture.seedReservedAttachment(pendingUpload)
             server.renewFailuresByAttachmentId["attachment-reserved-1"] = HttpStatusCode.InternalServerError
 
             val error = assertCipherFailure {
@@ -3486,6 +3819,7 @@ private fun BitwardenCipher.toLoginCipher(
 )
 
 private data class ProductionCipherOpsFixture(
+    private val server: UploadTestServer,
     val database: Database,
     val crypto: BitwardenAccountCrypto,
     val cryptoGenerator: CryptoGeneratorJvm,
@@ -3495,12 +3829,70 @@ private data class ProductionCipherOpsFixture(
 ) {
     fun cipherKeyBase64(): String =
         base64Service.encodeToString(ByteArray(64) { index -> (index + 21).toByte() })
+
+    fun assertRenamedUpload() {
+        val put = server.requests.single { it.method == HttpMethod.Put }
+        val body = UploadTestServer.json.decodeFromString<CipherRequest>(put.body)
+        val name = assertNotNull(body.attachments?.get("attachment-created-1"))
+        val key = BitwardenSymmetricKey.of(base64Service.decode(cipherKeyBase64()))
+        assertEquals("renamed.bin", crypto.decryptor(key).transformString(name))
+        assertEquals(1, server.requests.count { it.path.endsWith("/data") })
+    }
+
+    suspend fun syncCipher(local: BitwardenCipher) = assertIs<EntityTypeOutcome.Completed>(
+        SyncCoordinator().safeSyncEntityType(
+            EntitySyncConfig(
+                name = "ciphers",
+                strategy = CipherSyncStrategy(remoteFolderIdToLocalId = { it }),
+                localEntities = listOf(local),
+                serverEntities = server.ciphers.values.toList(),
+                ops = ops,
+            ),
+        ),
+    ).result
+
+    fun seedReservedAttachment(pending: PendingUploadFile): BitwardenCipher {
+        val attachment = BitwardenCipher.Attachment.Local(
+            id = "attachment-local-1",
+            url = "file://${pending.path}",
+            fileName = "reserved.bin",
+            size = pending.encryptedSize,
+            keyBase64 = base64Service.encodeToString(ByteArray(64) { index -> (index + 51).toByte() }),
+            pendingUpload = pending.copy(remoteId = "attachment-reserved-1"),
+        )
+        val local = testCipher(
+            localId = "cipher-local-1",
+            remoteId = "cipher-remote-1",
+            localRevisionDate = T0,
+            remoteRevisionDate = T0,
+            attachments = listOf(attachment),
+        ).copy(keyBase64 = cipherKeyBase64())
+        server.seedCipher(
+            local.copy(attachments = emptyList())
+                .toEncryptedCipherEntity(crypto = crypto, base64Service = base64Service),
+        )
+        return local
+    }
+}
+
+private fun BitwardenCipher.withListedReservation(): BitwardenCipher {
+    val attachment = pendingLocalAttachments().single()
+    val pending = requireNotNull(attachment.pendingUpload)
+    val slot = BitwardenCipher.Attachment.Remote(
+        id = requireNotNull(pending.remoteId),
+        fileName = attachment.fileName,
+        keyBase64 = attachment.keyBase64,
+        size = pending.encryptedSize,
+        url = null,
+    )
+    return copy(attachments = listOf(slot))
 }
 
 private fun createProductionCipherOpsFixture(
     server: UploadTestServer,
     coordinator: UploadTestPendingUploadCoordinator = UploadTestPendingUploadCoordinator(),
     organizationKeys: Map<String, ByteArray> = emptyMap(),
+    diagnostics: BitwardenSyncDiagnostics = BitwardenSyncDiagnostics.NoOp,
 ): ProductionCipherOpsFixture {
     val database = createUploadTestDatabase().apply { insertUploadTestAccount() }
     val cryptoGenerator = CryptoGeneratorJvm()
@@ -3526,10 +3918,12 @@ private fun createProductionCipherOpsFixture(
         localToRemoteFolders = emptyMap(),
         serverFolders = emptyList(),
         pendingUploadCoordinator = coordinator,
+        diagnostics = diagnostics,
         gpgCertificateMaterialReconciler = NativeGpgCertificateMaterialReconciler,
         gpgKeyMetadataResolver = NativeGpgKeyMetadataResolver,
     )
     return ProductionCipherOpsFixture(
+        server = server,
         database = database,
         crypto = crypto,
         cryptoGenerator = cryptoGenerator,

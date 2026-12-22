@@ -31,6 +31,8 @@ internal object FailingEncryptedFilePendingUploadService : EncryptedFilePendingU
 
     override suspend fun markUploaded(pendingUpload: PendingUploadFile): Unit = unexpectedCall("markUploaded")
 
+    override suspend fun clearUploadMarker(pendingUpload: PendingUploadFile): Unit = unexpectedCall("clearUploadMarker")
+
     override suspend fun isUploaded(pendingUpload: PendingUploadFile): Boolean = unexpectedCall("isUploaded")
 
     override suspend fun delete(pendingUpload: PendingUploadFile): Unit = unexpectedCall("delete")

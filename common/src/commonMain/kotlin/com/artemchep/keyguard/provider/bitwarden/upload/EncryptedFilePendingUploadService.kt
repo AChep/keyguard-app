@@ -39,6 +39,9 @@ interface EncryptedFilePendingUploadService {
         pendingUpload: PendingUploadFile,
     )
 
+    /** Invalidates a previous upload without deleting the encrypted staged file. */
+    suspend fun clearUploadMarker(pendingUpload: PendingUploadFile)
+
     suspend fun isUploaded(
         pendingUpload: PendingUploadFile,
     ): Boolean

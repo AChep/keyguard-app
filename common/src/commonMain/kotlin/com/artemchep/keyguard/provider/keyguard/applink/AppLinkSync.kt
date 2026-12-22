@@ -163,6 +163,7 @@ class AppLinkSync internal constructor(
         val deferred: Boolean,
         val dueFutureWrites: Map<String, Long>,
         val objectKey: ObjectKey?,
+        val relayStorage: Boolean,
         val canExchange: Boolean,
     )
 
@@ -223,6 +224,7 @@ class AppLinkSync internal constructor(
                         deferred = pass.deferred,
                         dueFutureWrites = pass.dueFutureWrites,
                         objectKey = pass.objectKey,
+                        relayStorage = current.network.relayStorage,
                         canExchange = pass.canExchange,
                     )
                 }
@@ -234,8 +236,7 @@ class AppLinkSync internal constructor(
             throw e
         } ?: return Materialized(deferred = false, canExchange = false)
         askAgainWhenDue(merged.dueFutureWrites)
-        objectKey = merged.objectKey
-        blobs.onWanted(merged.missing)
+        updateBlobs(merged)
         val rosterChange = merged.rosterChange
         // Away from the database, and the pass: posting may wait for a permission prompt.
         if (rosterChange != null) {
@@ -246,6 +247,14 @@ class AppLinkSync internal constructor(
             }
         }
         return Materialized(deferred = merged.deferred, canExchange = merged.canExchange)
+    }
+
+    /** A pass can retire relay objects even when there is no connection to the relay. */
+    private fun updateBlobs(merged: Merged) {
+        val usableKey = merged.objectKey?.takeIf { merged.relayStorage && merged.canExchange }
+        blobs.objectDownloads.retainKey(GROUP_ID, usableKey?.keyId(crypto::sha256))
+        objectKey = merged.objectKey
+        blobs.onWanted(merged.missing)
     }
 
     /** Logs that a pass refused the roster of the [senders], and the entries that came with it. */

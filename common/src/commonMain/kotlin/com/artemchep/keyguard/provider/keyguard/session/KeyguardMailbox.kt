@@ -295,7 +295,10 @@ internal class KeyguardMailbox(
         }
         combine(gateSink, support, pauseSink, tooLarge, ::statusOf)
             .distinctUntilChanged()
-            .collect(onStatus)
+            .collect { status ->
+                if (status == DKeyguardRelayStorageStatus.Unsupported) objectDownloads.discardPartial(groupId)
+                onStatus(status)
+            }
         awaitCancellation()
     }
 

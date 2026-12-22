@@ -30,6 +30,7 @@ import com.artemchep.keyguard.provider.keyguard.newP2pGroupKey
 import com.artemchep.keyguard.provider.keyguard.observeP2pGroup
 import com.artemchep.keyguard.provider.keyguard.p2pMembershipOrNull
 import com.artemchep.keyguard.provider.keyguard.saveP2pMembership
+import com.artemchep.keyguard.provider.keyguard.session.KeyguardObjectDownloads
 import com.artemchep.keyguard.provider.keyguard.sync.KeyguardSyncStore
 import com.artemchep.keyguard.provider.keyguard.sync.localRosterOrNull
 import com.artemchep.keyguard.provider.keyguard.transport.KeyguardRelayDefaults
@@ -66,6 +67,7 @@ class AppLinkService internal constructor(
     private val categories: AppSyncCategories,
     private val switches: AppSyncSwitches,
     private val deviceSettings: AppLinkDeviceSettings,
+    private val objectDownloads: KeyguardObjectDownloads,
     private val getPurchased: GetPurchased,
     private val now: () -> Instant = { Clock.System.now() },
 ) {
@@ -162,6 +164,7 @@ class AppLinkService internal constructor(
                     newPass(database, membership, enabled = emptySet())
                         .publishUnrecorded()
                 }
+                discardDownload()
             }.bind()
             prepared = true
         } finally {
@@ -239,6 +242,7 @@ class AppLinkService internal constructor(
                 pass.publishUnrecorded()
                 pass.materializeAll()
             }
+            discardDownload()
         }.bind()
     }
 
@@ -251,8 +255,12 @@ class AppLinkService internal constructor(
             ?.let { deviceSettings.keep(it).bind() }
         db.mutate(TAG) { database ->
             database.p2pGroupQueries.deleteByGroupId(groupId = P2pGroupId.APP_LINK_ID)
+            discardDownload()
         }.bind()
     }
+
+    /** The link was replaced or left, or its user turned off relay storage. */
+    internal fun discardDownload() = objectDownloads.discard(P2pGroupId.APP_LINK_ID)
 
     private fun newPass(
         database: Database,

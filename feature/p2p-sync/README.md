@@ -212,7 +212,10 @@ it, so it can't name, open or delete the items written under it. A device uses n
 leaves a device it knows to be removed uncovered. Items under an old key expire.
 
 A device resumes a blob fetch it could not finish from the bytes it got, with `Range` and
-the item's `ETag` in `If-Range`. It keeps those bytes in memory while its vault is unlocked.
+the item's `ETag` in `If-Range`. The bytes survive disconnects. The device drops them when
+the blob arrives or is no longer needed, the object key changes, the device leaves the
+group, or the vault locks. It also drops them if relay storage is turned off, the relay
+doesn't support storage, or the relay is incompatible.
 
 The gate of relay storage opens only while every active device lists `relay-storage` in its
 record, see `roster.GroupCaps`. Until then, a device that allows it posts a state item with

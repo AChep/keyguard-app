@@ -500,6 +500,7 @@ class KeyguardSessionManager internal constructor(
                 .takeIf { errors -> errors.isNotEmpty() && errors.all { it != null } }
                 .orEmpty()
             val error = errors.firstOrNull { it == RelayError.Incompatible } ?: errors.firstNotNullOfOrNull { it }
+            if (error == RelayError.Incompatible) dependencies.objectDownloads.discardPartial(groupId)
             statusSink.update { status ->
                 when {
                     states.isEmpty() -> status.copy(relay = DKeyguardRelayStatus.State.OFFLINE)

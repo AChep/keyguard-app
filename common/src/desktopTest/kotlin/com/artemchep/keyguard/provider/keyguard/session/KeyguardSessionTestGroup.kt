@@ -393,7 +393,10 @@ internal class SessionTestDevice(
      * The session dependencies of this device, with blobs that can be read only while
      * [readable] says so: a session that starts while they can not fails as it starts.
      */
-    fun withBlobs(readable: () -> Boolean): KeyguardSessionDependencies {
+    fun withBlobs(
+        relayStorageUse: KeyguardRelayStorageUse = app.components.sessionDependencies.relayStorageUse,
+        readable: () -> Boolean,
+    ): KeyguardSessionDependencies {
         val dependencies = app.components.sessionDependencies
         val appLink = app.components.hosts.forScope(SyncScope.APP)
         val host = object : P2pGroupHost by appLink {
@@ -414,7 +417,7 @@ internal class SessionTestDevice(
             now = dependencies.now,
             relayMailboxes = dependencies.relayMailboxes,
             mailboxTimings = dependencies.mailboxTimings,
-            relayStorageUse = dependencies.relayStorageUse,
+            relayStorageUse = relayStorageUse,
             objectDownloads = dependencies.objectDownloads,
         )
     }

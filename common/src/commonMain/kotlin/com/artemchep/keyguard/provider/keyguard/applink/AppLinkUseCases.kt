@@ -115,7 +115,7 @@ class PutAppLinkDeviceLabelImpl(
 
 /** Saves the settings for the next link, and changes them in the link if there is one. */
 class PutAppLinkNetworkImpl(
-    private val membershipStore: P2pMembershipStore,
+    private val service: AppLinkService,
     private val settings: AppLinkDeviceSettings,
     private val putKeyguardNetworkSettings: PutKeyguardNetworkSettings,
 ) : PutAppLinkNetwork {
@@ -124,8 +124,9 @@ class PutAppLinkNetworkImpl(
     ): IO<Unit> = ioEffect {
         // Each store normalizes the settings.
         settings.setNetwork(network).bind()
-        if (membershipStore.get(P2pGroupId.AppLink) != null) {
+        if (service.membership() != null) {
             putKeyguardNetworkSettings(P2pGroupId.AppLink, network).bind()
+            if (!network.relayStorage) service.discardDownload()
         }
     }
 }

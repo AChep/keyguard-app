@@ -2,10 +2,12 @@ package com.artemchep.keyguard.provider.keyguard.applink
 
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.bind
+import com.artemchep.keyguard.common.model.P2pGroupId
 import com.artemchep.keyguard.common.service.database.vault.VaultDatabaseManager
 import com.artemchep.keyguard.feature.p2psync.session.BlobExchange
 import com.artemchep.keyguard.feature.p2psync.session.BlobExchangeConfig
 import com.artemchep.keyguard.provider.keyguard.P2pGroupBlobs
+import com.artemchep.keyguard.provider.keyguard.session.KeyguardObjectDownloads
 import com.artemchep.keyguard.provider.keyguard.transport.monotonicMs
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
@@ -82,6 +84,9 @@ internal class AppLinkBlobs(
         maxBlobSize = MAX_BLOB_SIZE,
     )
 
+    /** Sync passes and direct peers can retire a partial download even between relay visits. */
+    val objectDownloads = KeyguardObjectDownloads()
+
     private val lock = SynchronizedObject()
 
     /** The blobs the records need and no record holds. */
@@ -109,6 +114,7 @@ internal class AppLinkBlobs(
             passedOver.keys.retainAll { (_, hash) -> hash in hashes }
         }
         received.retainAll(hashes)
+        objectDownloads.discardIf(P2pGroupId.APP_LINK_ID) { it !in hashes }
         // A pass may have written records: this device may hold other blobs now.
         bump()
     }
@@ -181,7 +187,10 @@ internal class AppLinkBlobs(
         bytes: ByteArray,
     ) {
         val accepted = categories.blobs.any { it.accepts(bytes) }
-        if (accepted) received.put(hash, bytes)
+        if (accepted) {
+            received.put(hash, bytes)
+            forgetDownload(hash)
+        }
         synchronized(lock) {
             if (claims[hash] == peerId) claims.remove(hash)
             if (!accepted) passedOver[peerId to hash] = clock() + retryDelayMs
@@ -195,8 +204,14 @@ internal class AppLinkBlobs(
         synchronized(lock) {
             if (claims[hash] == peerId) claims.remove(hash)
             passedOver[peerId to hash] = clock() + retryDelayMs
+            // A pass may have dropped the blob between the claim and the start of the fetch.
+            if (hash !in needed || received.get(hash) != null) forgetDownload(hash)
         }
         bump()
+    }
+
+    private fun forgetDownload(hash: String) {
+        objectDownloads.discardIf(P2pGroupId.APP_LINK_ID) { it == hash }
     }
 
     override fun onSessionEnded(peerId: String) {

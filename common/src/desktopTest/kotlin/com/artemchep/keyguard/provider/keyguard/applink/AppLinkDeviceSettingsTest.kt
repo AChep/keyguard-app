@@ -110,12 +110,40 @@ class AppLinkDeviceSettingsTest {
             harness.device.service.prepareLink("Laptop", harness.thisDevice().network, TEST_MASTER_PASSWORD)
             assertTrue(harness.device.service.membership()!!.network.relayStorage)
 
+            val downloads = seedDownload(harness.device)
             harness.putNetwork(P2pNetwork(relayStorage = false)).bind()
+            assertNull(downloads.heldItem(P2pGroupId.APP_LINK_ID))
             advanceUntilIdle()
             assertFalse(harness.device.service.membership()!!.network.relayStorage)
             assertFalse(harness.thisDevice().network.relayStorage)
         }
     }
+
+    @Test
+    fun `starting or joining another link forgets the previous download`() = runTest {
+        AppLinkTestDevice("Laptop").use { device ->
+            device.link()
+            val downloads = seedDownload(device)
+            device.link()
+            assertNull(downloads.heldItem(P2pGroupId.APP_LINK_ID))
+
+            AppLinkTestDevice("Phone").use { other ->
+                other.link()
+                seedDownload(device)
+                device.join(other)
+                assertNull(downloads.heldItem(P2pGroupId.APP_LINK_ID))
+            }
+        }
+    }
+
+    private suspend fun seedDownload(device: AppLinkTestDevice) = device.components.sessionDependencies
+        .objectDownloads.also { downloads ->
+            downloads.visit(P2pGroupId.APP_LINK_ID, "key").withDownload("hash", "item") {
+                it.etag = "\"version\""
+                it.append(byteArrayOf(1), 1)
+            }
+            assertEquals("item", downloads.heldItem(P2pGroupId.APP_LINK_ID))
+        }
 
     private companion object {
         const val DEFAULT_LABEL = "Computer"
@@ -156,7 +184,7 @@ private class ThisDeviceHarness(
     )
 
     val putNetwork = PutAppLinkNetworkImpl(
-        membershipStore = membershipStore,
+        service = device.service,
         settings = settings,
         putKeyguardNetworkSettings = PutKeyguardNetworkSettingsImpl(
             membershipStore = membershipStore,

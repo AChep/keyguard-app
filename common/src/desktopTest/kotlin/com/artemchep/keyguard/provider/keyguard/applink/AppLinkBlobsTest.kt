@@ -1,6 +1,7 @@
 package com.artemchep.keyguard.provider.keyguard.applink
 
 import com.artemchep.keyguard.common.io.ioEffect
+import com.artemchep.keyguard.common.model.P2pGroupId
 import com.artemchep.keyguard.feature.p2psync.session.BlobExchange
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -33,6 +34,48 @@ class AppLinkBlobsTest {
             assertEquals(bytes.keys - first, blobs.wanted())
             blobs.onWanted(emptySet())
             assertEquals(emptySet(), blobs.wanted())
+        }
+    }
+
+    @Test
+    fun `only the arrival of the wanted blob retires its partial relay download`() = runTest {
+        AppLinkTestDevice("A").use { device ->
+            val blobs = device.components.blobs
+            val downloads = device.components.sessionDependencies.objectDownloads
+            val groupId = P2pGroupId.APP_LINK_ID
+            val bytes = wordBlobs(device)
+            val (first, second) = bytes.keys.sorted()
+            blobs.onWanted(bytes.keys)
+            downloads.visit(groupId, "key").withDownload(first, "item") {
+                it.etag = "\"version\""
+                it.append(byteArrayOf(1), 1)
+            }
+
+            blobs.onReceived("peer", second, bytes.getValue(second))
+            blobs.onWanted(setOf(first))
+            assertEquals("item", downloads.heldItem(groupId))
+            blobs.onReceived("peer", first, bytes.getValue(first))
+            assertNull(downloads.heldItem(groupId))
+        }
+    }
+
+    @Test
+    fun `a fetch started after its claim went stale cannot keep partial bytes`() = runTest {
+        AppLinkTestDevice("A").use { device ->
+            val blobs = device.components.blobs
+            val downloads = device.components.sessionDependencies.objectDownloads
+            val groupId = P2pGroupId.APP_LINK_ID
+            blobs.onWanted(wordBlobs(device).keys)
+            blobs.onPeerBlobs("relay", blobs.wanted())
+            val hash = assertNotNull(blobs.claimNext("relay"))
+
+            blobs.onWanted(emptySet())
+            downloads.visit(groupId, "key").withDownload(hash, "item") {
+                it.etag = "\"version\""
+                it.append(byteArrayOf(1), 1)
+            }
+            blobs.onFailed("relay", hash)
+            assertNull(downloads.heldItem(groupId))
         }
     }
 

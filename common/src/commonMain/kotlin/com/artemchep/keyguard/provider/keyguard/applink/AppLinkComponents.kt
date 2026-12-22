@@ -122,6 +122,7 @@ internal class AppLinkComponents(
         categories = categories,
         switches = switches,
         deviceSettings = deviceSettings,
+        objectDownloads = blobs.objectDownloads,
         getPurchased = getPurchased,
         now = now,
     )
@@ -163,6 +164,7 @@ internal class AppLinkComponents(
         relayStorageUse = VaultKeyguardRelayStorageUse(
             store = settings,
         ),
+        objectDownloads = blobs.objectDownloads,
     )
 
     private val registryLazy = lazy {

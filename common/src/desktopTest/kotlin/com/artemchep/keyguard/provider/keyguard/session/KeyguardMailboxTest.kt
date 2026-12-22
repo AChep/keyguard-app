@@ -1,6 +1,7 @@
 package com.artemchep.keyguard.provider.keyguard.session
 
 import com.artemchep.keyguard.common.io.bind
+import com.artemchep.keyguard.common.model.DKeyguardRelayStatus
 import com.artemchep.keyguard.common.model.DKeyguardRelayStorageStatus
 import com.artemchep.keyguard.common.model.P2pGroupId
 import com.artemchep.keyguard.common.service.crypto.CipherEncryptor
@@ -23,13 +24,16 @@ import com.artemchep.keyguard.provider.keyguard.applink.AppLinkBlobs
 import com.artemchep.keyguard.provider.keyguard.applink.WordlistBlob
 import com.artemchep.keyguard.provider.keyguard.transport.GroupObjects
 import com.artemchep.keyguard.provider.keyguard.transport.MailboxKeys
+import com.artemchep.keyguard.provider.keyguard.transport.RelayError
 import com.artemchep.keyguard.provider.keyguard.transport.RelayLimits
 import com.artemchep.keyguard.provider.keyguard.transport.RelayMailboxLimits
 import com.artemchep.keyguard.provider.keyguard.transport.RelayMailboxError
 import com.artemchep.keyguard.provider.keyguard.transport.RelayMailboxResult
 import com.artemchep.keyguard.provider.keyguard.transport.TestRelay
 import com.artemchep.keyguard.provider.keyguard.transport.TestRelayMailbox
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.test.Test
@@ -579,6 +583,145 @@ class KeyguardMailboxTest {
 
             // The object the other device wrote is the same.
             visit(b) { eventually { wordsOf(b, "Compass") == words } }
+        }
+    }
+
+    private suspend fun afterInterruptedFetch(
+        size: Int = 2,
+        check: suspend KeyguardSessionTestGroup.(SessionTestDevice) -> Unit,
+    ) {
+        val mailbox = TestRelayMailbox()
+        group(mailbox, size = size).use { group ->
+            val (receiver, sender) = group.devices
+            addOnVisit(mailbox, sender, receiver, "Large", List(500) { "word$it" })
+            mailbox.stallBlobGetsAfter = 100
+            visit(receiver) { eventually { mailbox.stalls > 0 } }
+            assertNotNull(receiver.app.components.sessionDependencies.objectDownloads.heldItem(P2pGroupId.APP_LINK_ID))
+            group.check(receiver)
+        }
+    }
+
+    @Test
+    fun `an interrupted fetch is forgotten when the blob is no longer wanted between visits`() = realTime {
+        afterInterruptedFetch { device ->
+            device.app.components.blobs.onWanted(emptySet())
+            assertNull(device.app.components.sessionDependencies.objectDownloads.heldItem(P2pGroupId.APP_LINK_ID))
+        }
+    }
+
+    @Test
+    fun `an interrupted fetch is forgotten when relay storage is turned off while offline`() = realTime {
+        afterInterruptedFetch { device ->
+            device.online = false
+            allow(device, false)
+            device.sync()
+            assertTrue(device.app.components.blobs.wanted().isNotEmpty())
+            assertNull(device.app.components.sessionDependencies.objectDownloads.heldItem(P2pGroupId.APP_LINK_ID))
+        }
+    }
+
+    @Test
+    fun `a delayed join cannot restore a download retired while loading settled blobs`() = realTime {
+        afterInterruptedFetch { device ->
+            val mailbox = checkNotNull(relay.mailbox)
+            val stalls = mailbox.stalls
+            val loading = CompletableDeferred<Unit>()
+            val resume = CompletableDeferred<Unit>()
+            val original = device.app.components.sessionDependencies.relayStorageUse
+            val paused = object : KeyguardRelayStorageUse by original {
+                override suspend fun settledBlobs(groupId: String): SettledBlobs? {
+                    loading.complete(Unit)
+                    resume.await()
+                    return original.settledBlobs(groupId)
+                }
+            }
+            val job = device.startBareSession(device.withBlobs(paused) { true })
+            try {
+                loading.await()
+                device.app.service.discardDownload()
+                resume.complete(Unit)
+                eventually { mailbox.stalls > stalls }
+            } finally {
+                job.cancelAndJoin()
+            }
+            assertTrue(device.app.components.blobs.wanted().isNotEmpty())
+            assertNull(device.app.components.sessionDependencies.objectDownloads.heldItem(P2pGroupId.APP_LINK_ID))
+        }
+    }
+
+    @Test
+    fun `an offline pass keeps an interrupted fetch until the object key changes`() = realTime {
+        afterInterruptedFetch(size = 3) { device ->
+            val downloads = device.app.components.sessionDependencies.objectDownloads
+            val before = objectsOf(device).keyId
+            val item = assertNotNull(downloads.heldItem(P2pGroupId.APP_LINK_ID))
+            device.online = false
+            device.sync()
+            assertEquals(item, downloads.heldItem(P2pGroupId.APP_LINK_ID))
+
+            // A pass that started before storage was enabled merges with the current settings.
+            val stale = device.membership.copy(network = device.membership.network.copy(relayStorage = false))
+            device.app.components.sync.materialize(stale)
+            assertEquals(item, downloads.heldItem(P2pGroupId.APP_LINK_ID))
+
+            revoke(devices.last())
+            device.sync()
+            assertNotEquals(before, objectsOf(device).keyId)
+            assertTrue(device.app.components.blobs.wanted().isNotEmpty())
+            assertNull(downloads.heldItem(P2pGroupId.APP_LINK_ID))
+        }
+    }
+
+    private suspend fun seedDownload(device: SessionTestDevice): KeyguardObjectDownloads {
+        val downloads = device.app.components.sessionDependencies.objectDownloads
+        val objects = objectsOf(device)
+        val hash = BlobExchange.hashOf(device.crypto, WordlistBlob.encode(listOf("north")))
+        val item = objects.id(hash)
+        device.app.components.blobs.onWanted(setOf(hash))
+        downloads.visit(P2pGroupId.APP_LINK_ID, objects.keyId).withDownload(hash, item) {
+            it.etag = "\"version\""
+            it.append(byteArrayOf(1), 1)
+        }
+        assertEquals(item, downloads.heldItem(P2pGroupId.APP_LINK_ID))
+        return downloads
+    }
+
+    @Test
+    fun `a relay that does not store items retires the previous download`() = realTime {
+        KeyguardSessionTestGroup(size = 2, relayStorage = true).use { group ->
+            val device = group.devices.first()
+            val downloads = seedDownload(device)
+            visit(device) {
+                awaitStatus(device) { it.storage == DKeyguardRelayStorageStatus.Unsupported }
+                assertNull(downloads.heldItem(P2pGroupId.APP_LINK_ID))
+            }
+        }
+    }
+
+    @Test
+    fun `a network failure keeps a download until the relay reports it is incompatible`() = realTime {
+        val relay = TestRelay().apply {
+            reachable = false
+            refusal = RelayError.Network
+        }
+        KeyguardSessionTestGroup(size = 2, relay = relay, relayStorage = true).use { group ->
+            val device = group.devices.first()
+            val downloads = seedDownload(device)
+            visit(device) {
+                awaitStatus(device) { it.relay == DKeyguardRelayStatus.State.FAILED }
+                assertNotNull(downloads.heldItem(P2pGroupId.APP_LINK_ID))
+                relay.refusal = RelayError.Incompatible
+                awaitStatus(device) { it.relay == DKeyguardRelayStatus.State.INCOMPATIBLE }
+                assertNull(downloads.heldItem(P2pGroupId.APP_LINK_ID))
+            }
+        }
+    }
+
+    @Test
+    fun `an interrupted fetch is forgotten when the app leaves the link`() = realTime {
+        afterInterruptedFetch { device ->
+            device.app.service.dissolve()
+            assertNull(device.app.components.sessionDependencies.objectDownloads.heldItem(P2pGroupId.APP_LINK_ID))
         }
     }
 

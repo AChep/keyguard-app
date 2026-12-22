@@ -1,45 +1,85 @@
 package com.artemchep.keyguard.provider.keyguard.session
 
-import com.artemchep.keyguard.provider.keyguard.P2pGroupBlobs
 import com.artemchep.keyguard.provider.keyguard.transport.RelayMailboxDownload
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 
 /**
  * The blob object each sync group could not finish fetching from the relay, see
- * [KeyguardObjectMailbox]: its next fetch resumes from the bytes received. An Android
- * background sync ends its session after a short window, so a large object on a slow link
- * arrives over several windows.
+ * [KeyguardObjectMailbox]. An Android background sync ends its session after a short
+ * window, so a large object on a slow link arrives over several windows.
  *
- * It lives as long as the vault session, in memory only: it outlives the session managers,
- * and is gone once the vault locks. It holds one download per group at most, which is at
- * most as large as the largest blob object.
+ * One partial download per group survives between sessions while the group still wants
+ * the blob under the same object key. The vault owns the cache and releases it on lock.
  */
 class KeyguardObjectDownloads {
     private val lock = SynchronizedObject()
 
-    /** The download held for each group, by group id. */
-    private val held = mutableMapOf<String, RelayMailboxDownload>()
+    private class Fetch(val hash: String) {
+        var partial: RelayMailboxDownload? = null
+    }
 
-    /**
-     * Takes out the download of the object [item] of the group [groupId], or a new one: a
-     * download of another object of the group is dropped.
-     */
-    fun take(groupId: String, item: String): RelayMailboxDownload = synchronized(lock) {
-        held.remove(groupId)?.takeIf { it.item == item }
-    } ?: RelayMailboxDownload(item)
+    private class Group(val visit: Visit, var fetch: Fetch?)
 
-    /**
-     * The item of the download the group [groupId] holds, if any: its fetch goes first, see
-     * [P2pGroupBlobs.claimNext].
-     */
-    fun heldItem(groupId: String): String? = synchronized(lock) { held[groupId]?.item }
+    private val groups = mutableMapOf<String, Group>()
 
-    /**
-     * Keeps the [download] for the next fetch of its object by the group [groupId], in place
-     * of the one the group holds, if it can resume.
-     */
-    fun keep(groupId: String, download: RelayMailboxDownload) {
-        if (download.isResumable) synchronized(lock) { held[groupId] = download }
+    /** The relay item to resume first when this group next claims a blob. */
+    fun heldItem(groupId: String): String? = synchronized(lock) { groups[groupId]?.fetch?.partial?.item }
+
+    /** Hands the new visit only the bytes a previous fetch finished handing back. */
+    internal fun visit(groupId: String, keyId: String): Visit = synchronized(lock) {
+        val previous = groups[groupId]?.takeIf { it.visit.keyId == keyId }
+        val visit = Visit(groupId, keyId)
+        groups[groupId] = Group(visit, previous?.fetch?.takeIf { it.partial != null })
+        visit
+    }
+
+    /** A retired worker may still claim blobs until its session finishes shutting down. */
+    internal fun discard(groupId: String) = retainKey(groupId, null)
+
+    /** A relay without storage cannot resume this fetch. A later join may support storage again. */
+    internal fun discardPartial(groupId: String) = discardIf(groupId) { true }
+
+    /** Keeps the visit only while its key is still usable, even between fetches. */
+    internal fun retainKey(groupId: String, keyId: String?) {
+        synchronized(lock) {
+            if (groups[groupId]?.visit?.keyId != keyId) groups.remove(groupId)
+        }
+    }
+
+    /** Invalidates one fetch without preventing the visit from fetching other blobs. */
+    internal fun discardIf(groupId: String, obsolete: (hash: String) -> Boolean) {
+        synchronized(lock) {
+            val group = groups[groupId] ?: return
+            val fetch = group.fetch ?: return
+            if (obsolete(fetch.hash)) group.fetch = null
+        }
+    }
+
+    /** Only the current visit may take or return a download. Only its fetch touches the bytes. */
+    internal inner class Visit(private val groupId: String, val keyId: String) {
+        internal suspend fun <T> withDownload(
+            hash: String,
+            item: String,
+            block: suspend (RelayMailboxDownload) -> T,
+        ): T {
+            val fetch = Fetch(hash)
+            val download = synchronized(lock) {
+                val group = groups[groupId]?.takeIf { it.visit === this }
+                val previous = group?.fetch?.partial
+                group?.fetch = fetch
+                previous?.takeIf { it.item == item }
+            } ?: RelayMailboxDownload(item)
+            try {
+                return block(download)
+            } finally {
+                synchronized(lock) {
+                    val group = groups[groupId]
+                    if (group?.fetch === fetch) {
+                        if (download.isResumable) fetch.partial = download else group.fetch = null
+                    }
+                }
+            }
+        }
     }
 }

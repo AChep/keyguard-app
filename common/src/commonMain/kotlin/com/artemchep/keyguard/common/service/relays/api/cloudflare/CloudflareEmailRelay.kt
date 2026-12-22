@@ -2,34 +2,38 @@ package com.artemchep.keyguard.common.service.relays.api.cloudflare
 
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.ioEffect
-import com.artemchep.keyguard.common.io.runCatchingNonFatal
 import com.artemchep.keyguard.common.model.GeneratorContext
 import com.artemchep.keyguard.common.service.crypto.CryptoGenerator
 import com.artemchep.keyguard.common.service.relays.api.EmailRelay
 import com.artemchep.keyguard.common.service.relays.api.EmailRelaySchema
-import com.artemchep.keyguard.feature.auth.common.util.REGEX_DOMAIN
-import com.artemchep.keyguard.feature.auth.common.util.REGEX_EMAIL
+import com.artemchep.keyguard.common.service.relays.api.KEY_DESTINATION_EMAIL
+import com.artemchep.keyguard.common.service.relays.api.KEY_DOMAIN
+import com.artemchep.keyguard.common.service.relays.api.destinationEmailSchema
+import com.artemchep.keyguard.common.service.relays.api.domainSchema
+import com.artemchep.keyguard.common.service.relays.api.firstPrimitiveContent
+import com.artemchep.keyguard.common.service.relays.api.generateRelayLocalPart
+import com.artemchep.keyguard.common.service.relays.api.primitiveContentOrNull
+import com.artemchep.keyguard.common.service.relays.api.relayBodyOrNull
+import com.artemchep.keyguard.common.service.relays.api.relayDomainOrNull
+import com.artemchep.keyguard.common.service.relays.api.relayEmailOrNull
+import com.artemchep.keyguard.common.service.relays.api.requireRelaySuccess
+import com.artemchep.keyguard.common.service.relays.api.requireTrimmedRelayValue
+import com.artemchep.keyguard.common.service.relays.api.setRelayJsonBody
+import com.artemchep.keyguard.common.service.relays.api.successOrNull
+import com.artemchep.keyguard.common.service.relays.api.trimmedOrNull
 import com.artemchep.keyguard.feature.confirmation.ConfirmationRoute
 import com.artemchep.keyguard.feature.localization.TextHolder
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.res.Res
 import io.ktor.client.HttpClient
-import io.ktor.client.call.body
-import io.ktor.client.request.header
+import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.post
-import io.ktor.client.request.setBody
-import io.ktor.http.ContentType
-import io.ktor.http.HttpStatusCode
-import io.ktor.http.contentType
-import io.ktor.http.isSuccess
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.booleanOrNull
 import org.jetbrains.compose.resources.DrawableResource
 
 class CloudflareEmailRelay(
@@ -43,14 +47,6 @@ class CloudflareEmailRelay(
         private const val HINT_API_TOKEN = "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
         private const val KEY_ZONE_ID = "zoneId"
         private const val HINT_ZONE_ID = "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
-        private const val KEY_DOMAIN = "domain"
-        private const val HINT_DOMAIN = "example.com"
-        private const val KEY_DESTINATION_EMAIL = "destinationEmail"
-        private const val HINT_DESTINATION_EMAIL = "user@example.com"
-
-        private const val ALIAS_LENGTH = 8
-
-        private val ALIAS_CHARS = ('a'..'z') + ('0'..'9')
     }
 
     override val type = "CloudflareEmailRouting"
@@ -75,61 +71,27 @@ class CloudflareEmailRelay(
             hint = TextHolder.Value(HINT_ZONE_ID),
             canBeEmpty = false,
         ),
-        KEY_DOMAIN to EmailRelaySchema(
-            title = TextHolder.Res(Res.string.domain),
-            hint = TextHolder.Value(HINT_DOMAIN),
-            canBeEmpty = false,
-        ),
-        KEY_DESTINATION_EMAIL to EmailRelaySchema(
-            title = TextHolder.Res(Res.string.destination_email),
-            hint = TextHolder.Value(HINT_DESTINATION_EMAIL),
-            canBeEmpty = false,
-        ),
+        KEY_DOMAIN to domainSchema(),
+        KEY_DESTINATION_EMAIL to destinationEmailSchema(),
     )
 
     override fun generate(
         context: GeneratorContext,
         config: ImmutableMap<String, String>,
     ): IO<String> = ioEffect {
-        val apiToken = config.requireValue(
-            key = KEY_API_TOKEN,
-            label = "API token",
-        )
-        val zoneId = config.requireValue(
-            key = KEY_ZONE_ID,
-            label = "Zone ID",
-        )
-        val domain = config
-            .requireValue(
-                key = KEY_DOMAIN,
-                label = "Domain",
-            )
-            .trim()
-            .lowercase()
-            .removePrefix("@")
-            .also { value ->
-                require(REGEX_DOMAIN.matches(value)) {
-                    "Invalid domain."
-                }
-            }
-        val destinationEmail = config
-            .requireValue(
-                key = KEY_DESTINATION_EMAIL,
-                label = "Destination email",
-            )
-            .also { value ->
-                require(REGEX_EMAIL.matches(value)) {
-                    "Invalid destination email."
-                }
-            }
+        val apiToken = config[KEY_API_TOKEN].requireTrimmedRelayValue("API token")
+        val zoneId = config[KEY_ZONE_ID].requireTrimmedRelayValue("Zone ID")
+        val domain = config[KEY_DOMAIN].requireTrimmedRelayValue("Domain")
+            .relayDomainOrNull() ?: throw IllegalArgumentException("Invalid domain.")
+        val destinationEmail = config[KEY_DESTINATION_EMAIL].requireTrimmedRelayValue("Destination email")
+            .relayEmailOrNull() ?: throw IllegalArgumentException("Invalid destination email.")
 
-        val alias = generateAlias(domain)
+        val alias = "${cryptoGenerator.generateRelayLocalPart()}@$domain"
         val endpoint = "$ENDPOINT_BASE_URL/$zoneId/email/routing/rules"
         val response = httpClient
             .post(endpoint) {
-                header("Authorization", "Bearer $apiToken")
-                contentType(ContentType.Application.Json)
-                setBody(
+                bearerAuth(apiToken)
+                setRelayJsonBody(
                     CloudflareRoutingRuleRequest(
                         name = context.ruleName(),
                         enabled = true,
@@ -150,16 +112,9 @@ class CloudflareEmailRelay(
                 )
             }
 
-        val responseBody = response.jsonObjectOrNull()
-        require(response.status.isSuccess()) {
-            responseBody?.errorMessageOrNull()
-                ?: HttpStatusCode.fromValue(response.status.value).description
-        }
-
-        val success = responseBody
-            ?.get("success")
-            .booleanOrNull()
-        require(success == true) {
+        val responseBody = response.relayBodyOrNull<JsonObject>()
+        response.requireRelaySuccess { responseBody?.errorMessageOrNull() }
+        require(responseBody.successOrNull() == true) {
             responseBody?.errorMessageOrNull()
                 ?: "Cloudflare failed to create an email routing rule."
         }
@@ -167,20 +122,8 @@ class CloudflareEmailRelay(
         alias
     }
 
-    private fun generateAlias(domain: String): String {
-        val localPart = buildString(capacity = ALIAS_LENGTH) {
-            repeat(ALIAS_LENGTH) {
-                val index = cryptoGenerator.random(0..ALIAS_CHARS.lastIndex)
-                append(ALIAS_CHARS[index])
-            }
-        }
-        return "$localPart@$domain"
-    }
-
     private fun GeneratorContext.ruleName(): String {
-        val host = host
-            ?.trim()
-            ?.takeIf { it.isNotEmpty() }
+        val host = host.trimmedOrNull()
         return if (host != null) {
             "Keyguard: $host"
         } else {
@@ -188,39 +131,22 @@ class CloudflareEmailRelay(
         }
     }
 
-    private fun ImmutableMap<String, String>.requireValue(
-        key: String,
-        label: String,
-    ): String = requireNotNull(
-        this[key]
-            ?.trim()
-            ?.takeIf { it.isNotEmpty() },
-    ) {
-        "$label is required for creating an email alias."
-    }
-
-    private suspend fun io.ktor.client.statement.HttpResponse.jsonObjectOrNull() = runCatchingNonFatal {
-        body<JsonObject>()
-    }.getOrNull()
-
     private fun JsonObject.errorMessageOrNull(): String? {
-        val errors = this["errors"]
-            .jsonArrayOrNull()
+        val errors = (this["errors"] as? JsonArray)
             ?.mapNotNull { it.errorEntryOrNull() }
             .orEmpty()
         if (errors.isNotEmpty()) {
             return errors.joinToString(separator = "; ")
         }
 
-        return this["message"].stringOrNull()
-            ?: this["error"].stringOrNull()
+        return firstPrimitiveContent("message", "error")
     }
 
     private fun JsonElement?.errorEntryOrNull(): String? {
-        val obj = jsonObjectOrNull()
-            ?: return stringOrNull()
-        val code = obj["code"].stringOrNull()
-        val message = obj["message"].stringOrNull()
+        val obj = this as? JsonObject
+            ?: return primitiveContentOrNull()
+        val code = obj["code"].primitiveContentOrNull()
+        val message = obj["message"].primitiveContentOrNull()
         return when {
             code != null && message != null -> "$message ($code)"
             message != null -> message
@@ -228,14 +154,6 @@ class CloudflareEmailRelay(
             else -> null
         }
     }
-
-    private fun JsonElement?.jsonObjectOrNull() = this as? JsonObject
-
-    private fun JsonElement?.jsonArrayOrNull() = this as? JsonArray
-
-    private fun JsonElement?.stringOrNull() = (this as? JsonPrimitive)?.content
-
-    private fun JsonElement?.booleanOrNull() = (this as? JsonPrimitive)?.booleanOrNull
 
     @Serializable
     private data class CloudflareRoutingRuleRequest(

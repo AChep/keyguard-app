@@ -109,6 +109,11 @@ class StalwartEmailRelayTest {
     fun `surfaces JMAP method and creation errors on HTTP success`() = runTest {
         for ((call, expected) in listOf(
             """["error",{"type":"unknownMethod"},"0"]""" to "unknownMethod",
+            """["error",{"description":" ","type":"unknownMethod"},"0"]""" to "unknownMethod",
+            """["x:MaskedEmail/set",{
+                "created":{"new":{"email":"$address"}},
+                "notCreated":{"new":{"type":"forbidden"}}
+            },"0"]""" to "forbidden",
             """["x:MaskedEmail/set",{"notCreated":{"new":{"type":"overQuota","description":"Limit reached"}}},"0"]""" to
                     "Limit reached",
             """["x:MaskedEmail/set",{"notCreated":{"new":{"type":"forbidden"}}},"0"]""" to "forbidden",
@@ -130,6 +135,8 @@ class StalwartEmailRelayTest {
             """{"methodResponses":[[]]}""",
             success.replace("x:MaskedEmail/set", "MaskedEmail/set"),
             success.replace("\"0\"", "\"other\""),
+            success.replace("\"0\"", "0"),
+            success.replace("\"0\"]", "\"0\"],[\"error\",{},\"1\"]"),
             success.replace("\"new\"", "\"other\""),
             success.replace("\"$address\"", "null"),
             success.replace(address, "not an address"),

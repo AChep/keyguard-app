@@ -44,22 +44,13 @@ internal fun requireNativeCryptoKeyPairSizes(
     }
 }
 
-internal fun NativeCryptoSession.withExpectedFinalOutputSize(
-    operation: String,
-    expectedSize: Int,
-): NativeCryptoSession = ExpectedFinalOutputSizeSession(
-    delegate = this,
-    operation = operation,
-    expectedSize = expectedSize,
-)
-
 /**
- * Feeds caller-owned input to a native session and stages every output byte until finish succeeds.
+ * Opens the session after staging is ready and holds all output until finish succeeds.
  */
 internal fun collectNativeStream(
-    session: NativeCryptoSession,
     input: ByteArray,
     chunkSize: Int = NATIVE_CRYPTO_STREAM_CHUNK_BYTES,
+    openSession: () -> NativeCryptoSession,
 ): ByteArray {
     require(chunkSize in 1..NATIVE_CRYPTO_STREAM_CHUNK_BYTES) {
         "Native crypto stream chunk size must be in 1..$NATIVE_CRYPTO_STREAM_CHUNK_BYTES"
@@ -68,6 +59,7 @@ internal fun collectNativeStream(
     var totalOutputSize = 0L
     var primaryFailure: Throwable? = null
     var resultData: ByteArray? = null
+    val session = openSession()
     val result = try {
         var offset = 0
         while (offset < input.size) {
@@ -92,7 +84,7 @@ internal fun collectNativeStream(
         primaryFailure = failure
         throw failure
     } finally {
-        stagedOutputs.forEach { output -> output.fill(0) }
+        stagedOutputs.wipeChunks()
         try {
             session.close()
         } catch (closeFailure: Throwable) {
@@ -108,32 +100,36 @@ internal fun collectNativeStream(
     return result
 }
 
-/** Collects authenticated-or-public output directly when its exact final size is known. */
+/**
+ * Fills [destination] with authenticated or public output of exactly its size and returns it.
+ * Wipes partial output on failure.
+ *
+ * Callers pass an allocated buffer, so sizing and allocation failures happen before [openSession].
+ */
 internal fun collectNativeStreamToExpectedSize(
-    session: NativeCryptoSession,
     input: ByteArray,
-    expectedOutputSize: Int,
     operation: String,
+    destination: ByteArray,
     chunkSize: Int = NATIVE_CRYPTO_STREAM_CHUNK_BYTES,
+    openSession: () -> NativeCryptoSession,
 ): ByteArray {
-    require(expectedOutputSize >= 0) { "Expected native stream output size must not be negative" }
     require(chunkSize in 1..NATIVE_CRYPTO_STREAM_CHUNK_BYTES) {
         "Native crypto stream chunk size must be in 1..$NATIVE_CRYPTO_STREAM_CHUNK_BYTES"
     }
-    val result = ByteArray(expectedOutputSize)
     var outputOffset = 0
     var primaryFailure: Throwable? = null
     var deferredCloseFailure: Throwable? = null
+    val session = openSession()
     try {
         fun append(output: ByteArray) {
             try {
-                if (output.size > result.size - outputOffset) {
+                if (output.size > destination.size - outputOffset) {
                     throw NativeCryptoException(
                         operation = operation,
                         code = NativeCryptoErrorCode.MALFORMED_RESPONSE,
                     )
                 }
-                output.copyInto(result, destinationOffset = outputOffset)
+                output.copyInto(destination, destinationOffset = outputOffset)
                 outputOffset += output.size
             } finally {
                 output.fill(0)
@@ -147,7 +143,7 @@ internal fun collectNativeStreamToExpectedSize(
             inputOffset += length
         }
         append(session.finish())
-        if (outputOffset != result.size) {
+        if (outputOffset != destination.size) {
             throw NativeCryptoException(
                 operation = operation,
                 code = NativeCryptoErrorCode.MALFORMED_RESPONSE,
@@ -155,7 +151,7 @@ internal fun collectNativeStreamToExpectedSize(
         }
     } catch (failure: Throwable) {
         primaryFailure = failure
-        result.fill(0)
+        destination.fill(0)
         throw failure
     } finally {
         try {
@@ -164,13 +160,13 @@ internal fun collectNativeStreamToExpectedSize(
             if (primaryFailure != null) {
                 primaryFailure.addSuppressed(closeFailure)
             } else {
-                result.fill(0)
+                destination.fill(0)
                 deferredCloseFailure = closeFailure
             }
         }
     }
     deferredCloseFailure?.let { throw it }
-    return result
+    return destination
 }
 
 /**
@@ -202,10 +198,26 @@ internal fun stageOutput(
             code = NativeCryptoErrorCode.RESOURCE_LIMIT,
         )
     }
-    if (output.isNotEmpty()) {
-        stagedOutputs += output
-    }
+    stagedOutputs.stageChunk(output)
     return total
+}
+
+/** Takes ownership of the chunk even if growing the list fails. */
+internal fun MutableList<ByteArray>.stageChunk(output: ByteArray) {
+    if (output.isEmpty()) return
+    try {
+        add(output)
+    } catch (failure: Throwable) {
+        output.fill(0)
+        throw failure
+    }
+}
+
+internal fun List<ByteArray>.wipeChunks() {
+    // Cleanup can follow an allocation failure. Avoid allocating an iterator before closing the session.
+    for (index in indices) {
+        this[index].fill(0)
+    }
 }
 
 internal fun mergeStagedOutputs(
@@ -221,11 +233,14 @@ internal fun mergeStagedOutputs(
     return result
 }
 
-private class ExpectedFinalOutputSizeSession(
-    private val delegate: NativeCryptoSession,
+internal class ExpectedFinalOutputSizeSession(
     private val operation: String,
     private val expectedSize: Int,
+    openSession: () -> NativeCryptoSession,
 ) : NativeCryptoSession {
+    // Acquire the session only after the wrapper itself has been allocated.
+    private val delegate = openSession()
+
     override fun update(
         data: ByteArray,
         offset: Int,

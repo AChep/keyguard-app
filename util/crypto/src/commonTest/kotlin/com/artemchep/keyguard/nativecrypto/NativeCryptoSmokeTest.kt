@@ -75,6 +75,17 @@ class NativeCryptoSmokeTest {
     }
 
     @Test
+    fun roundTripsAesCbcAboveTheInlineLimit() {
+        val key = ByteArray(32) { it.toByte() }
+        val iv = ByteArray(16) { (it + 32).toByte() }
+        val plaintext = ByteArray(NATIVE_CRYPTO_INLINE_DATA_BYTES + 1) { it.toByte() }
+
+        val ciphertext = NativeCrypto.primitives.aesCbcPkcs7Encrypt(key, iv, plaintext)
+
+        assertContentEquals(plaintext, NativeCrypto.primitives.aesCbcPkcs7Decrypt(key, iv, ciphertext))
+    }
+
+    @Test
     fun fusedBitwardenFastAndProtobufPathsMatchGoldenAndAuthenticateBeforeDecrypt() {
         val encryptionKey: ByteArray = (0 until 32).map(Int::toByte).toByteArray()
         val macKey: ByteArray = (32 until 64).map(Int::toByte).toByteArray()

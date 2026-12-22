@@ -1146,6 +1146,10 @@ public object NativeCryptoOpenPgp {
         referenceTimeEpochSeconds: Long?,
         enableCompression: Boolean,
     ): NativeOpenPgpEncryptResult {
+        val stagedOutputs = mutableListOf<ByteArray>()
+        var totalOutputSize = 0L
+        var primaryFailure: Throwable? = null
+        var resultData: ByteArray? = null
         val session = openEncryption(
             publicKeys = publicKeys,
             candidateRevocationKeys = candidateRevocationKeys,
@@ -1157,10 +1161,6 @@ public object NativeCryptoOpenPgp {
             referenceTimeEpochSeconds = referenceTimeEpochSeconds,
             enableCompression = enableCompression,
         )
-        val stagedOutputs = mutableListOf<ByteArray>()
-        var totalOutputSize = 0L
-        var primaryFailure: Throwable? = null
-        var resultData: ByteArray? = null
         val result = try {
             content.forEachStreamChunk { offset, length ->
                 totalOutputSize = stageOutput(
@@ -1190,7 +1190,7 @@ public object NativeCryptoOpenPgp {
             resultData?.fill(0)
             throw failure
         } finally {
-            stagedOutputs.forEach { output -> output.fill(0) }
+            stagedOutputs.wipeChunks()
             try {
                 session.close()
             } catch (closeFailure: Throwable) {
@@ -1300,12 +1300,6 @@ public object NativeCryptoOpenPgp {
         referenceTimeEpochSeconds: Long?,
         allowSignedOnly: Boolean,
     ): NativeOpenPgpDecryptResult {
-        val session = openDecryption(
-            privateKeys = privateKeys,
-            verificationPublicKeys = verificationPublicKeys,
-            referenceTimeEpochSeconds = referenceTimeEpochSeconds,
-            allowSignedOnly = allowSignedOnly,
-        )
         val stagedPlaintext = BoundedOpenPgpPlaintextAccumulator(
             operation = "open_pgp_decrypt",
             maximumBytes = MAX_IN_MEMORY_PLAINTEXT_BYTES,
@@ -1313,6 +1307,12 @@ public object NativeCryptoOpenPgp {
         var primaryFailure: Throwable? = null
         var resultData: ByteArray? = null
         var deferredCloseFailure: Throwable? = null
+        val session = openDecryption(
+            privateKeys = privateKeys,
+            verificationPublicKeys = verificationPublicKeys,
+            referenceTimeEpochSeconds = referenceTimeEpochSeconds,
+            allowSignedOnly = allowSignedOnly,
+        )
         val result = try {
             content.forEachStreamChunk { offset, length ->
                 stagedPlaintext.stage(session.update(content, offset, length))
@@ -1857,10 +1857,8 @@ internal class BoundedOpenPgpPlaintextAccumulator(
                 code = NativeCryptoErrorCode.RESOURCE_LIMIT,
             )
         }
-        if (output.isNotEmpty()) {
-            chunks += output
-            size += output.size
-        }
+        chunks.stageChunk(output)
+        size += output.size
     }
 
     fun commit(): ByteArray {
@@ -1891,7 +1889,7 @@ internal class BoundedOpenPgpPlaintextAccumulator(
     }
 
     private fun clear() {
-        chunks.forEach { chunk -> chunk.fill(0) }
+        chunks.wipeChunks()
         chunks.clear()
         size = 0
     }

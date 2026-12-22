@@ -332,10 +332,10 @@ public object NativeCryptoPrimitives {
         }
         return try {
             collectNativeStreamToExpectedSize(
-                session = openHmacSession(proto, streamKey),
                 input = data,
-                expectedOutputSize = expectedOutputSize,
                 operation = "hmac",
+                destination = ByteArray(expectedOutputSize),
+                openSession = { openHmacSession(proto, streamKey) },
             )
         } finally {
             if (streamKey !== key) streamKey.fill(0)
@@ -352,11 +352,11 @@ public object NativeCryptoPrimitives {
             key
         }
         return try {
-            openHmacSession(algorithm.toProto(), streamKey)
-                .withExpectedFinalOutputSize(
-                    operation = "hmac.stream_finish",
-                    expectedSize = algorithm.outputSizeBytes(),
-                )
+            ExpectedFinalOutputSizeSession(
+                operation = "hmac.stream_finish",
+                expectedSize = algorithm.outputSizeBytes(),
+                openSession = { openHmacSession(algorithm.toProto(), streamKey) },
+            )
         } finally {
             if (streamKey !== key) streamKey.fill(0)
         }
@@ -373,12 +373,11 @@ public object NativeCryptoPrimitives {
      */
     public fun createDigest(
         algorithm: NativeHashAlgorithm,
-    ): NativeCryptoSession =
-        openDigestSession(algorithm.toProto())
-            .withExpectedFinalOutputSize(
-                operation = "digest.stream_finish",
-                expectedSize = algorithm.outputSizeBytes(),
-            )
+    ): NativeCryptoSession = ExpectedFinalOutputSizeSession(
+        operation = "digest.stream_finish",
+        expectedSize = algorithm.outputSizeBytes(),
+        openSession = { openDigestSession(algorithm.toProto()) },
+    )
 
     public fun createSha256(): NativeCryptoSession =
         createDigest(NativeHashAlgorithm.SHA_256)
@@ -1270,10 +1269,10 @@ public object NativeCryptoPrimitives {
                 .requireNativeCryptoOutputSize("digest", expectedOutputSize)
         } else {
             collectNativeStreamToExpectedSize(
-                session = openDigestSession(proto),
                 input = data,
-                expectedOutputSize = expectedOutputSize,
                 operation = "digest",
+                destination = ByteArray(expectedOutputSize),
+                openSession = { openDigestSession(proto) },
             )
         }
     }
@@ -1415,15 +1414,15 @@ public object NativeCryptoPrimitives {
             ).requireBytes(AES_CBC_OPERATION)
         } else if (direction == CipherDirectionProto.ENCRYPT) {
             collectNativeStreamToExpectedSize(
-                session = openAesCbcPkcs7(direction, key, iv),
                 input = data,
-                expectedOutputSize = aesCbcEncryptedSize(data.size),
                 operation = AES_CBC_OPERATION,
+                destination = ByteArray(aesCbcEncryptedSize(data.size)),
+                openSession = { openAesCbcPkcs7(direction, key, iv) },
             )
         } else {
             collectNativeStream(
-                session = openAesCbcPkcs7(direction, key, iv),
                 input = data,
+                openSession = { openAesCbcPkcs7(direction, key, iv) },
             )
         }
         return output.requireNativeCryptoCbcOutputShape(
@@ -1543,7 +1542,7 @@ public object NativeCryptoPrimitives {
         ) { "$algorithm key must contain 16, 24, or 32 bytes" }
     }
 
-    private fun aesCbcEncryptedSize(inputSize: Int): Int =
+    internal fun aesCbcEncryptedSize(inputSize: Int): Int =
         cbcEncryptedSize(inputSize, AES_CBC_OPERATION)
 
     private fun aesCbcHmacEncryptedSize(inputSize: Int): Int =

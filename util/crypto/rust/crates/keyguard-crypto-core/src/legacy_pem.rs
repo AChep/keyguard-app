@@ -455,6 +455,7 @@ fn remove_pkcs7_padding(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::hex::{encode_lower as encode_hex, fixture as decode_hex};
 
     const PASSWORD: &[u8] = b"legacy-passphrase";
     const PLAINTEXT_HEX: &str = "303132333435363738394142434445466b657967756172642d6c6567616379";
@@ -751,37 +752,4 @@ mod tests {
             "d29313b7169a587c0d530a4b5cb9f541455d9643ed4f9d1032f539d0c9ce5bb0",
         ),
     ];
-
-    fn decode_hex(value: &str) -> Vec<u8> {
-        assert!(value.len().is_multiple_of(2), "test hex must have pairs");
-        value
-            .as_bytes()
-            .as_chunks::<2>()
-            .0
-            .iter()
-            .map(|pair| {
-                let high = hex_nibble(pair[0]);
-                let low = hex_nibble(pair[1]);
-                (high << 4) | low
-            })
-            .collect()
-    }
-
-    fn encode_hex(value: &[u8]) -> String {
-        const HEX: &[u8; 16] = b"0123456789abcdef";
-        let mut output = String::with_capacity(value.len() * 2);
-        for byte in value {
-            output.push(HEX[usize::from(byte >> 4)] as char);
-            output.push(HEX[usize::from(byte & 0x0f)] as char);
-        }
-        output
-    }
-
-    fn hex_nibble(value: u8) -> u8 {
-        match value {
-            b'0'..=b'9' => value - b'0',
-            b'a'..=b'f' => value - b'a' + 10,
-            _ => panic!("invalid test hex"),
-        }
-    }
 }

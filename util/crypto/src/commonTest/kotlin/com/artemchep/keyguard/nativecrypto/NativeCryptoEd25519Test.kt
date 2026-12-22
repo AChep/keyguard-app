@@ -163,9 +163,4 @@ class NativeCryptoEd25519Test {
             assertFalse(NativeCrypto.primitives.isUsablePublicKey(kind, oversized))
         }
     }
-
-    private fun hex(value: String): ByteArray = value
-        .chunked(2)
-        .map { it.toInt(16).toByte() }
-        .toByteArray()
 }

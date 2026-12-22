@@ -4,6 +4,7 @@
 //! certificate-policy meaning, so packet and certificate layers can use them
 //! without depending on policy evaluation.
 
+pub(crate) use crate::hex::encode_upper as hex_upper;
 use pgp::types::KeyDetails;
 
 pub(crate) fn normalize_fingerprint(value: &str) -> String {
@@ -16,16 +17,6 @@ pub(crate) fn normalize_fingerprint(value: &str) -> String {
 
 pub(crate) fn fingerprint_hex(key: &impl KeyDetails) -> String {
     hex_upper(key.fingerprint().as_bytes())
-}
-
-pub(crate) fn hex_upper(bytes: &[u8]) -> String {
-    const HEX: &[u8; 16] = b"0123456789ABCDEF";
-    let mut output = String::with_capacity(bytes.len() * 2);
-    for byte in bytes {
-        output.push(char::from(HEX[usize::from(byte >> 4)]));
-        output.push(char::from(HEX[usize::from(byte & 0x0f)]));
-    }
-    output
 }
 
 /// Writer that refuses to grow beyond a caller-planned allocation.

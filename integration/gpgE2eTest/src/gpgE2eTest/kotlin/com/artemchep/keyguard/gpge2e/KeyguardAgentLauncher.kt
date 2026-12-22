@@ -112,7 +112,7 @@ class KeyguardAgentLauncher(
         )
         val processExit = observeProcessExit(proc)
         val procStdin = proc.outputStream
-        val authTokenHex = authToken.joinToString("") { "%02x".format(it) }
+        val authTokenHex = authToken.toHexString()
         procStdin.write(authTokenHex.encodeToByteArray())
         procStdin.write('\n'.code)
         procStdin.flush()

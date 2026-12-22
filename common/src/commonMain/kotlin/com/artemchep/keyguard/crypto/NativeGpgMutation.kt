@@ -15,7 +15,6 @@ import com.artemchep.keyguard.common.service.gpgagent.GpgCanonicalSExpr
 import com.artemchep.keyguard.common.service.gpgagent.GpgSExpr
 import com.artemchep.keyguard.common.service.gpgagent.normalizeGpgFingerprint
 import com.artemchep.keyguard.common.util.sleepBlocking
-import com.artemchep.keyguard.common.util.toHex
 import com.artemchep.keyguard.nativecrypto.NativeCrypto
 import com.artemchep.keyguard.nativecrypto.NativeOpenPgpAgentDecryptResult
 import com.artemchep.keyguard.nativecrypto.NativeOpenPgpAgentError
@@ -343,4 +342,4 @@ private fun GpgSExpr?.atomText(): String? = (this as? GpgSExpr.Atom)?.bytes?.let
     value.decodeToString(throwOnInvalidSequence = true)
 }
 
-private fun ByteArray.uppercaseHex(): String = toHex().uppercase()
+private fun ByteArray.uppercaseHex(): String = toHexString(HexFormat.UpperCase)

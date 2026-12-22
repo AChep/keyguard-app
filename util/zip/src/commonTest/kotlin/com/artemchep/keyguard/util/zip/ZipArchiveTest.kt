@@ -133,6 +133,21 @@ class ZipArchiveTest {
     }
 
     @Test
+    fun usesUnicodePathOnlyWhenOriginalNameCrcMatches() = runTest {
+        val original = archive(null, listOf(textEntry("123456789", "")))
+        val central = signature(original, 0x02014b50)
+        val end = original.size - 22
+        // Info-ZIP Unicode Path v1, CRC-32("123456789") = 0xcbf43926, UTF-8 "é".
+        val extra = "75700700012639f4cbc3a9".hexToByteArray()
+        val bytes = original.copyOfRange(0, end) + extra + original.copyOfRange(end, original.size)
+        bytes[central + 30] = (bytes[central + 30] + extra.size).toByte()
+        put32(bytes, end + extra.size + 12, (end + extra.size - central).toLong())
+        assertEquals("é", readZipDirectory(bytes, 1).single().path)
+        bytes[end + 5] = 0
+        assertEquals("123456789", readZipDirectory(bytes, 1).single().path)
+    }
+
+    @Test
     fun ignoresZip64LocatorSignatureInsideDirectoryComment() = runTest {
         val original = archive(null, listOf(textEntry("file.txt", "hello")))
         val end = original.size - 22

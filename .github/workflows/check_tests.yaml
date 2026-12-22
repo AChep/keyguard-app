@@ -276,6 +276,8 @@ jobs:
               :util:csv:desktopTest
               :util:dns:checkComposeFree
               :util:dns:desktopTest
+              :util:encoding:checkComposeFree
+              :util:encoding:desktopTest
               :util:ffi:checkComposeFree
               :util:ffi:desktopTest
               :util:io:desktopTest
@@ -322,6 +324,7 @@ jobs:
               :util:crypto:testAndroidHostTest
               :util:csv:testAndroidHostTest
               :util:dns:testAndroidHostTest
+              :util:encoding:testAndroidHostTest
               :util:ffi:testAndroidHostTest
               :util:io:testAndroidHostTest
               :util:yubikey:testAndroidHostTest

@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.provider.bitwarden.transport
 
+import com.artemchep.keyguard.common.util.toColonHex
 import com.artemchep.keyguard.nativecrypto.NativeCryptoPkcs12
 import com.artemchep.keyguard.nativecrypto.NativePkcs12Identity
 import com.artemchep.keyguard.nativecrypto.NativePkcs12Result
@@ -62,11 +63,3 @@ private fun NativePkcs12Identity.toMetadata() = MutualTlsCertificateMetadata(
     sha256Fingerprint = sha256Fingerprint.toColonHex(),
     keyType = keyType,
 )
-
-private val ColonHexFormat = HexFormat {
-    upperCase = true
-    bytes.byteSeparator = ":"
-}
-
-/** Colon-separated uppercase hex, the form [MutualTlsCertificateMetadata] uses. */
-internal fun ByteArray.toColonHex() = toHexString(ColonHexFormat)

@@ -20,6 +20,7 @@ use serde::Serialize;
 use x25519_dalek::{PublicKey, StaticSecret};
 
 use super::{KEY_BYTES, MAX_MESSAGE_BYTES, builder};
+use crate::hex::{encode_lower as to_hex, fixture as hex};
 use crate::primitives;
 
 const PATH: &str = concat!(
@@ -124,17 +125,6 @@ struct Keys<'a> {
     init_ephemeral: &'a [u8],
     resp_static: &'a [u8],
     resp_ephemeral: &'a [u8],
-}
-
-fn hex(value: &str) -> Vec<u8> {
-    (0..value.len())
-        .step_by(2)
-        .map(|index| u8::from_str_radix(&value[index..index + 2], 16).expect("test hex"))
-        .collect()
-}
-
-fn to_hex(bytes: &[u8]) -> String {
-    bytes.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
 /// 32 bytes counting up from `start`.

@@ -271,7 +271,7 @@ class PairingCodeTest {
             assertEquals(plain, P2pEncoding.base32OrNull(encoded.lowercase())?.decodeToString())
         }
         // Stray bits, a length no bytes encode to, padding and other characters.
-        listOf("MZ", "M", "MZX", "MY======", "MZ1", "MZ8").forEach {
+        listOf("MZ", "M", "MZX", "AAAAAA", "MY======", "M=Y", "M-Y", "M Y", "ß", "MZ1", "MZ8").forEach {
             assertNull(P2pEncoding.base32OrNull(it), it)
         }
     }

@@ -393,13 +393,7 @@ impl Hash for Sha256 {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn hex(value: &str) -> Vec<u8> {
-        (0..value.len())
-            .step_by(2)
-            .map(|index| u8::from_str_radix(&value[index..index + 2], 16).expect("test hex"))
-            .collect()
-    }
+    use crate::hex::fixture as hex;
 
     #[test]
     fn x25519_refuses_private_keys_of_the_wrong_size() {

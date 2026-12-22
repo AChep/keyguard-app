@@ -84,7 +84,7 @@ class ImportCorpusTest {
         checksums.forEach { (resource, digest) ->
             val actual = MessageDigest.getInstance("SHA-256")
                 .digest(ImportCorpus.bytes(resource))
-                .joinToString("") { "%02x".format(it) }
+                .toHexString()
             assertEquals(digest, actual, "$resource changed; regenerate it as the corpus README says")
         }
     }

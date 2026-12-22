@@ -115,6 +115,6 @@ abstract class SetupEmscriptenTask : DefaultTask() {
                 digest.update(buffer, 0, length)
             }
         }
-        return digest.digest().joinToString("") { "%02x".format(it) }
+        return digest.digest().toHexString()
     }
 }

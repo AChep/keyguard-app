@@ -37,6 +37,15 @@ class ByteArrayTest {
     }
 
     @Test
+    fun `hex rejects non ASCII digits and signed pairs`() {
+        assertContentEquals(byteArrayOf(), "".hexToByteArray())
+        for (invalid in listOf('０', '-', '+', ' ', 'z')) {
+            val error = assertFailsWith<IllegalArgumentException> { "${invalid}1".hexToByteArray() }
+            assertEquals("Invalid hex character: $invalid", error.message)
+        }
+    }
+
+    @Test
     fun `useAndClear returns the result and clears the buffer`() {
         val bytes = byteArrayOf(1, 2, 3)
 

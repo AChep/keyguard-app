@@ -17,6 +17,8 @@ mod ctap_prf;
 mod ed25519;
 #[cfg_attr(not(feature = "full"), path = "fast_unsupported.rs")]
 pub mod fast;
+#[cfg(any(feature = "full", test))]
+mod hex;
 #[cfg(feature = "full")]
 mod hybrid;
 #[cfg(feature = "full")]
@@ -1277,6 +1279,7 @@ impl Drop for ResponseBytesGuard<'_> {
 #[cfg(all(test, feature = "full"))]
 mod tests {
     use super::*;
+    use crate::test_support::hex as decode_hex;
     use aws_lc_rs::{
         encoding::{AsDer, Pkcs8V1Der, PublicKeyX509Der},
         rsa::{KeySize, PrivateDecryptingKey},
@@ -1707,19 +1710,6 @@ mod tests {
     fn finish_stream(handle: u64) -> NativeResponse {
         NativeResponse::decode(stream_finish(handle).as_slice())
             .expect("stream-finish response must decode")
-    }
-
-    fn decode_hex(value: &str) -> Vec<u8> {
-        value
-            .as_bytes()
-            .as_chunks::<2>()
-            .0
-            .iter()
-            .map(|pair| {
-                let pair = std::str::from_utf8(pair).expect("test hex must be UTF-8");
-                u8::from_str_radix(pair, 16).expect("test hex must decode")
-            })
-            .collect()
     }
 
     fn openssl_rsa_fixture(name: &str) -> Vec<u8> {

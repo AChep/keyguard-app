@@ -1193,6 +1193,7 @@ impl Drop for RsaCrtParts {
 
 #[cfg(test)]
 mod tests {
+    use crate::test_support::hex as decode_hex;
     use aws_lc_rs::signature::{
         ED25519, RSA_PKCS1_1024_8192_SHA1_FOR_LEGACY_USE_ONLY,
         RSA_PKCS1_1024_8192_SHA256_FOR_LEGACY_USE_ONLY,
@@ -2352,18 +2353,5 @@ mod tests {
         );
         info.public_key = public_key;
         info.to_der().expect("Ed25519 PKCS#8 document")
-    }
-
-    fn decode_hex(value: &str) -> Vec<u8> {
-        value
-            .as_bytes()
-            .as_chunks::<2>()
-            .0
-            .iter()
-            .map(|pair| {
-                let pair = std::str::from_utf8(pair).expect("test hex is UTF-8");
-                u8::from_str_radix(pair, 16).expect("test hex decodes")
-            })
-            .collect()
     }
 }

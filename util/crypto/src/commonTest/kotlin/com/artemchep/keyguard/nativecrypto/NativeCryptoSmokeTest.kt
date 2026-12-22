@@ -571,11 +571,6 @@ class NativeCryptoSmokeTest {
         assertEquals(NativeCryptoErrorCode.INVALID_ARGUMENT, error.code)
     }
 
-    private fun hex(value: String): ByteArray = value
-        .chunked(2)
-        .map { byte -> byte.toInt(16).toByte() }
-        .toByteArray()
-
     private companion object {
         // thirdParty/rust/ssh-key-0.6.7-keyguard/tests/examples/id_ed25519.pub
         const val ED25519_PUBLIC_KEY =

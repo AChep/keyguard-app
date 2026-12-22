@@ -71,9 +71,4 @@ class NativeCryptoMlKemTest {
             assertEquals(NativeCryptoErrorCode.INVALID_ARGUMENT, failure.code)
         }
     }
-
-    private fun hex(value: String): ByteArray = value
-        .chunked(2)
-        .map { it.toInt(16).toByte() }
-        .toByteArray()
 }

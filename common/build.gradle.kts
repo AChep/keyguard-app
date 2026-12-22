@@ -204,6 +204,7 @@ kotlin {
                 api(libs.ktor.ktor.client.content.negotiation)
                 api(libs.ktor.ktor.client.websockets)
                 api(libs.ktor.ktor.serialization.kotlinx)
+                implementation(project(":util:encoding"))
                 api(project(":util:foundation"))
                 api(project(":util:io"))
                 api(project(":util:zxcvbn"))

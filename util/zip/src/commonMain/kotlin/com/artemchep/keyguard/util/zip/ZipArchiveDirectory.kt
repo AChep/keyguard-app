@@ -1,6 +1,8 @@
-@file:Suppress("MagicNumber") // ZIP header offsets, signatures, flags, and CRC polynomial.
+@file:Suppress("MagicNumber") // ZIP header offsets, signatures and flags.
 
 package com.artemchep.keyguard.util.zip
+
+import com.artemchep.keyguard.util.encoding.Crc32
 
 /** Parses metadata only; never inflates entries or trusts sizes as allocation hints. */
 internal fun readZipDirectory(bytes: ByteArray, maxEntries: Int): List<ZipArchiveEntry> =
@@ -220,14 +222,7 @@ internal fun decodeCp437(bytes: ByteArray): String = buildString(bytes.size) {
     }
 }
 
-private fun zipNameCrc(bytes: ByteArray): Long {
-    var crc = -1
-    bytes.forEach { byte ->
-        crc = crc xor (byte.toInt() and 0xff)
-        repeat(8) { crc = (crc ushr 1) xor (if (crc and 1 != 0) 0xedb88320.toInt() else 0) }
-    }
-    return crc.inv().toLong() and 0xffffffffL
-}
+private fun zipNameCrc(bytes: ByteArray): Long = Crc32().apply { update(bytes) }.value.toLong()
 
 private fun invalid(): Nothing = throw ZipArchiveException(ZipArchiveError.Invalid)
 private fun unsupported(): Nothing = throw ZipArchiveException(ZipArchiveError.Unsupported)

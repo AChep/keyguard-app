@@ -3,9 +3,9 @@ package com.artemchep.keyguard.common.service.imports.mapping
 import com.artemchep.keyguard.common.io.runCatchingNonFatal
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.util.PROTOCOL_ANDROID_APP
-import com.artemchep.keyguard.common.util.normalizeSha256FingerprintOrNull
+import com.artemchep.keyguard.common.util.SHA256_FINGERPRINT_BYTES
 import com.artemchep.keyguard.common.util.parseHttpUrlHostOrNull
-import com.artemchep.keyguard.common.util.toHex
+import com.artemchep.keyguard.common.util.toColonHex
 import kotlin.io.encoding.Base64
 
 private const val CHROMIUM_ANDROID_PREFIX = "android://"
@@ -70,8 +70,8 @@ internal fun importedCertificateSignatureOrNull(
             .replace('/', '_')
         runCatchingNonFatal { base64UrlSafe.decode(urlSafe) }.getOrNull()
     }
-    ?.toHex()
-    ?.normalizeSha256FingerprintOrNull()
+    ?.takeIf { it.size == SHA256_FINGERPRINT_BYTES }
+    ?.toColonHex()
     ?.let { fingerprint ->
         DSecret.Uri.Signature(
             certFingerprintSha256 = fingerprint,

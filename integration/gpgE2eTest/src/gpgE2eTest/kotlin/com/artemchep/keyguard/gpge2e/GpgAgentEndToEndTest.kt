@@ -236,7 +236,7 @@ class GpgAgentEndToEndTest {
         private fun randomHex(bytes: Int): String {
             val buf = ByteArray(bytes)
             SecureRandom().nextBytes(buf)
-            return buf.joinToString("") { "%02x".format(it) }
+            return buf.toHexString()
         }
 
         private fun gpgAgentSocketForClientHome(home: Path, gpg: GpgCli = GpgCli(home)): String {

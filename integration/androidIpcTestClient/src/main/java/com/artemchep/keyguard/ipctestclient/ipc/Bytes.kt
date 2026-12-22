@@ -1,9 +1,6 @@
 package com.artemchep.keyguard.ipctestclient.ipc
 
-private const val HEX_DIGITS = "0123456789abcdef"
 private const val HEX_RADIX = 16
-private const val HEX_SHIFT = 4
-private const val HEX_MASK = 0x0F
 private const val BYTE_MASK = 0xFF
 private const val KEY_ID_HEX_LENGTH = 16
 private const val DEFAULT_PREVIEW_BYTES = 2048
@@ -21,15 +18,7 @@ private val NO_BYTES = ByteArray(0)
 /** The `ByteArray` counterpart of the stdlib's `orEmpty` overloads. */
 fun ByteArray?.orEmptyBytes(): ByteArray = this ?: NO_BYTES
 
-fun ByteArray.toHex(): String {
-    val out = StringBuilder(size * 2)
-    forEach { byte ->
-        val value = byte.toInt() and BYTE_MASK
-        out.append(HEX_DIGITS[value ushr HEX_SHIFT])
-        out.append(HEX_DIGITS[value and HEX_MASK])
-    }
-    return out.toString()
-}
+fun ByteArray.toHex(): String = toHexString()
 
 /** Renders a key ID the way OpenPGP tooling does: `0x` plus 16 hex digits. */
 fun Long.toKeyIdHex(): String =

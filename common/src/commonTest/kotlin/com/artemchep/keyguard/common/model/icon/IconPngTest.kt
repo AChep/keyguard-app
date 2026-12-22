@@ -25,6 +25,14 @@ class IconPngTest {
     }
 
     @Test
+    fun `writes standard checksums for the RGBA header and empty end chunk`() {
+        val bytes = IconPng.encode(1, 1, okio.Buffer().write(ByteArray(5)), null)
+        // The 13-byte IHDR payload follows the signature, length and chunk type.
+        assertEquals("1f15c489", bytes.toHexString(29, 33))
+        assertEquals("ae426082", bytes.toHexString(bytes.size - 4, bytes.size))
+    }
+
+    @Test
     fun `adaptive palette stays within a single hidden field`() {
         val random = Random(100)
         val pixels = IntArray(32 * 32) { random.nextInt() or 0xff000000.toInt() }

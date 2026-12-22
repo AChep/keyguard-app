@@ -1061,9 +1061,7 @@ mod tests {
 
     impl TestDirectory {
         fn new() -> Self {
-            let mut nonce = [0_u8; 8];
-            getrandom::fill(&mut nonce).expect("test nonce generation must succeed");
-            let name: String = nonce.iter().map(|byte| format!("{byte:02x}")).collect();
+            let name = crate::test_nonce();
             let path = std::env::temp_dir().join(format!("keyguard-sweep-v2-test-{name}"));
             std::fs::create_dir_all(&path).expect("test directory must be created");
             Self(path)

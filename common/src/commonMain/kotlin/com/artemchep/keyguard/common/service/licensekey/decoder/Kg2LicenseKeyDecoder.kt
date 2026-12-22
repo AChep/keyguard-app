@@ -1,6 +1,7 @@
 package com.artemchep.keyguard.common.service.licensekey.decoder
 
 import com.artemchep.keyguard.common.service.licensekey.LicenseSignatureVerifier
+import com.artemchep.keyguard.util.encoding.Base32
 import kotlin.io.encoding.Base64
 
 private const val ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
@@ -140,18 +141,5 @@ private fun yearMonthFromExpiryCode(
 
 private fun encodeLicenseIdBytes(bytes: ByteArray): String {
     require(bytes.size == LICENSE_ID_BYTE_LENGTH)
-
-    val output = StringBuilder(16)
-    var buffer = 0
-    var bitCount = 0
-    bytes.forEach { byte ->
-        buffer = (buffer shl 8) or (byte.toInt() and 0xff)
-        bitCount += 8
-        while (bitCount >= 5) {
-            bitCount -= 5
-            output.append(ALPHABET[(buffer shr bitCount) and 0x1f])
-            buffer = buffer and ((1 shl bitCount) - 1)
-        }
-    }
-    return output.toString()
+    return Base32.encode(bytes, alphabet = ALPHABET)
 }

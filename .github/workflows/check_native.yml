@@ -678,6 +678,7 @@ jobs:
           :util:agent-ipc:macosArm64Test
           :util:crypto:macosArm64Test
           :util:dns:macosArm64Test
+          :util:encoding:macosArm64Test
           :util:ffi:macosArm64Test
           :util:io:macosArm64Test
           :util:instance:macosArm64Test

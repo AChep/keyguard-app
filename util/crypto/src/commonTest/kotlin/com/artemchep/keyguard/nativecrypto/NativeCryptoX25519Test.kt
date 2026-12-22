@@ -57,11 +57,6 @@ class NativeCryptoX25519Test {
             }
         }
     }
-
-    private fun hex(value: String): ByteArray = value
-        .chunked(2)
-        .map { it.toInt(16).toByte() }
-        .toByteArray()
 }
 
 // RFC 7748 section 6.1.

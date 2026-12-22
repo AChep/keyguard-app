@@ -13,6 +13,8 @@
 // The operations under test need `full`.
 #![cfg(feature = "full")]
 
+mod common;
+
 use aws_lc_rs::{
     hmac,
     signature::{Ed25519KeyPair, KeyPair as _},
@@ -343,11 +345,7 @@ fn putty_v3_rsa(key: &RsaPrivateKey<'_>, include_factors: bool) -> String {
             document.push('\n');
         }
     }
-    let mac: String = mac
-        .as_ref()
-        .iter()
-        .map(|byte| format!("{byte:02x}"))
-        .collect();
+    let mac = common::hex(mac.as_ref());
     document.push_str(&format!("Private-MAC: {mac}\n"));
     document
 }

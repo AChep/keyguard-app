@@ -9,8 +9,8 @@ import com.artemchep.keyguard.common.model.AddPrivilegedAppRequest
 import com.artemchep.keyguard.common.model.DPrivilegedApp
 import com.artemchep.keyguard.common.service.crypto.CryptoGenerator
 import com.artemchep.keyguard.common.service.gpmprivapps.PrivilegedAppsService
+import com.artemchep.keyguard.common.util.toColonHex
 import com.artemchep.keyguard.util.webauthn.PasskeyBase64
-import com.artemchep.keyguard.common.util.toHex
 import java.security.cert.CertificateFactory
 import java.security.cert.X509Certificate
 
@@ -103,13 +103,6 @@ internal class AndroidCallingAppOriginResolver(
 
         fun toHexFingerprint(
             cryptoService: CryptoGenerator,
-        ): String {
-            val certHash = cryptoService.hashSha256(data)
-            return certHash
-                .toHex()
-                .uppercase()
-                .chunked(2)
-                .joinToString(separator = ":")
-        }
+        ): String = cryptoService.hashSha256(data).toColonHex()
     }
 }

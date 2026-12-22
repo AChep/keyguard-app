@@ -153,11 +153,7 @@ mod tests {
 
     fn hex(value: &str) -> Vec<u8> {
         let value: String = value.split_whitespace().collect();
-        assert_eq!(value.len() % 2, 0, "test hex must have an even length");
-        (0..value.len())
-            .step_by(2)
-            .map(|index| u8::from_str_radix(&value[index..index + 2], 16).expect("test hex"))
-            .collect()
+        crate::test_support::hex(&value)
     }
 
     // draft-irtf-cfrg-xchacha-03, appendix A.3.1.

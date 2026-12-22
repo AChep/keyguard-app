@@ -388,7 +388,7 @@ class PlaintextSecretScannerTest {
             .apply { init(Cipher.ENCRYPT_MODE, SecretKeySpec(key, "AES"), IvParameterSpec(iv)) }
             .doFinal(pkcs1)
         val body = Base64.getMimeEncoder(64, "\n".toByteArray()).encodeToString(encrypted)
-        val ivHex = iv.joinToString(separator = "") { "%02X".format(it) }
+        val ivHex = iv.toHexString(HexFormat.UpperCase)
         return "-----BEGIN RSA PRIVATE KEY-----\n" +
             "Proc-Type: 4,ENCRYPTED\n" +
             "DEK-Info: AES-128-CBC,$ivHex\n" +

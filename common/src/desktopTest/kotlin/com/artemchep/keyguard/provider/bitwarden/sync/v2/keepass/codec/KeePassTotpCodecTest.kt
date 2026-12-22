@@ -96,6 +96,24 @@ class KeePassTotpCodecTest {
     }
 
     @Test
+    fun `hex secrets preserve legacy pair parsing and write lowercase hex`() {
+        val key = "TimeOtp-Secret-Hex"
+        for (text in listOf("00 fF\t0F\n1A", "00-1+F１a")) {
+            val field = key to EntryValue.Plain(text)
+            assertEncodedAfterDecode(
+                fields = arrayOf(field),
+                expectedWrites = mapOf(key to "00ff0f1a"),
+                expectedDecodedValue = "AD7Q6GQ",
+            )
+        }
+        for (text in listOf("", "  ", "a b c", "00zz", "f-")) {
+            val decoded = decode(key to EntryValue.Plain(text))
+            assertNull(decoded.totp)
+            assertAvailable(decoded, key)
+        }
+    }
+
+    @Test
     fun `decode preserves invalid TimeOtp sidecars as custom fields`() {
         val decoded = decode(
             "TimeOtp-Secret-Base32" to EntryValue.Plain("JBSWY3DPEHPK3PXP"),

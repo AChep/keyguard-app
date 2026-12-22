@@ -204,9 +204,7 @@ class SshImportCompatibilityCorpusTest {
         checksums.forEach { (resource, expected) ->
             val actual = MessageDigest.getInstance("SHA-256")
                 .digest(resourceBytes(resource))
-                .joinToString(separator = "") { byte ->
-                    (byte.toInt() and 0xff).toString(16).padStart(2, '0')
-                }
+                .toHexString()
             assertEquals(expected, actual, resource)
         }
     }
@@ -349,7 +347,7 @@ class SshImportCompatibilityCorpusTest {
 
     private fun ByteArray.sha256Hex(): String = MessageDigest.getInstance("SHA-256")
         .digest(this)
-        .toHex()
+        .toHexString()
 
     private fun assertEd25519OpenSshPrivateKey(
         caseId: String,
@@ -384,7 +382,7 @@ class SshImportCompatibilityCorpusTest {
         assertEquals(32, public.size, "$caseId: public-key length")
         assertEquals(64, seedAndPublic.size, "$caseId: private-key length")
         assertContentEquals(public, seedAndPublic.copyOfRange(32, 64), "$caseId: embedded public key")
-        assertEquals(expectedSeedHex, seedAndPublic.copyOfRange(0, 32).toHex(), "$caseId: seed")
+        assertEquals(expectedSeedHex, seedAndPublic.copyOfRange(0, 32).toHexString(), "$caseId: seed")
         assertEquals(expectedComment, private.readString().decodeToString(), "$caseId: comment")
 
         val publicCursor = SshCursor(outerPublic)
@@ -434,7 +432,7 @@ class SshImportCompatibilityCorpusTest {
         val public = private.readString()
         val seeds = private.readString()
         assertEquals(1344, public.size, "$caseId: public-key length")
-        assertEquals(expectedSeedHex, seeds.toHex(), "$caseId: seeds")
+        assertEquals(expectedSeedHex, seeds.toHexString(), "$caseId: seeds")
         assertEquals("", private.readString().decodeToString(), "$caseId: comment")
 
         val publicCursor = SshCursor(outerPublic)
@@ -549,10 +547,6 @@ class SshImportCompatibilityCorpusTest {
         val signatureAlgorithm: String,
         val fieldBytes: Int,
     )
-
-    private fun ByteArray.toHex(): String = joinToString(separator = "") { byte ->
-        (byte.toInt() and 0xff).toString(16).padStart(2, '0')
-    }
 
     private fun resourceBytes(path: String): ByteArray = checkNotNull(
         javaClass.classLoader.getResourceAsStream("ssh-import-corpus/$path"),

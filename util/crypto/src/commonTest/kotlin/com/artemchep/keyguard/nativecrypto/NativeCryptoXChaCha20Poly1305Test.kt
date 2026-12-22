@@ -93,9 +93,4 @@ class NativeCryptoXChaCha20Poly1305Test {
         )
         assertEquals(false, skipped.contentEquals(okm))
     }
-
-    private fun hex(value: String): ByteArray = value
-        .chunked(2)
-        .map { it.toInt(16).toByte() }
-        .toByteArray()
 }

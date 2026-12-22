@@ -14,6 +14,7 @@ kotlin {
         }
         getByName("commonMain") {
             dependencies {
+                implementation(project(":util:encoding"))
                 api(libs.kotlinx.serialization.json)
                 api(libs.kotlinx.coroutines.core)
             }

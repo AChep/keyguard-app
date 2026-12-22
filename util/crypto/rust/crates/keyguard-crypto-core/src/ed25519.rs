@@ -116,6 +116,7 @@ pub(crate) fn verify_strict(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_support::hex;
     use crate::{
         PROTOCOL_VERSION, call,
         protocol::{
@@ -163,14 +164,6 @@ mod tests {
         0x14, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
         0x00, 0x10,
     ];
-
-    fn hex(value: &str) -> Vec<u8> {
-        assert_eq!(value.len() % 2, 0, "test hex must have an even length");
-        (0..value.len())
-            .step_by(2)
-            .map(|index| u8::from_str_radix(&value[index..index + 2], 16).expect("test hex"))
-            .collect()
-    }
 
     fn signature_of(private_key: Vec<u8>, data: Vec<u8>) -> Vec<u8> {
         let encoded = sign(private_key, data).expect("sign");

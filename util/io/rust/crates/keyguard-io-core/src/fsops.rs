@@ -2586,9 +2586,7 @@ mod posix {
         }
 
         fn test_directory() -> std::path::PathBuf {
-            let mut nonce = [0_u8; 8];
-            getrandom::fill(&mut nonce).expect("test nonce generation must succeed");
-            let nonce: String = nonce.iter().map(|byte| format!("{byte:02x}")).collect();
+            let nonce = crate::test_nonce();
             let directory = std::env::temp_dir().join(format!("keyguard-posix-fsops-{nonce}"));
             std::fs::create_dir(&directory).expect("test directory must be created");
             directory
@@ -4374,9 +4372,7 @@ mod win {
         };
 
         fn test_directory(label: &str) -> (std::path::PathBuf, std::path::PathBuf) {
-            let mut nonce = [0_u8; 8];
-            getrandom::fill(&mut nonce).expect("test nonce generation must succeed");
-            let nonce: String = nonce.iter().map(|byte| format!("{byte:02x}")).collect();
+            let nonce = crate::test_nonce();
             let directory =
                 std::env::temp_dir().join(format!("keyguard-win-fsops-{label}-{nonce}"));
             let moved =

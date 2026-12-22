@@ -1,7 +1,10 @@
 //! Integrity manifest and end-to-end corpus tests for curated real-world PEM
 //! fixtures generated with OpenSSL and OpenSSH (`ssh-keygen`).
 
+mod common;
+
 use aws_lc_rs::digest::{SHA256, digest};
+use common::hex;
 
 const X509_CHAIN: &[u8] = include_bytes!("fixtures/pem/x509-ca-and-leaf-chain.pem");
 const X509_TRUSTED: &[u8] = include_bytes!("fixtures/pem/x509-trusted-cert.pem");
@@ -67,10 +70,6 @@ fn checked_in_pem_fixtures_match_the_reviewed_manifest() {
         let actual = hex(digest(&SHA256, contents).as_ref());
         assert_eq!(actual, *expected, "fixture digest changed: {name}");
     }
-}
-
-fn hex(bytes: &[u8]) -> String {
-    bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
 #[cfg(not(feature = "full"))]

@@ -48,7 +48,7 @@ class ControlAutofillService : AutofillService() {
     // The harness's fixed password for the site, see integration/autofillSites/harness/sites.py.
     private val password = kotlin.run {
         val digest = MessageDigest.getInstance("SHA-256").digest(SITE_ID.toByteArray())
-        val hex = digest.joinToString(separator = "") { "%02x".format(it) }
+        val hex = digest.toHexString()
         "Kg-${hex.take(10)}!"
     }
 

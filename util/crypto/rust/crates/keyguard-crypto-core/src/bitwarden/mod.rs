@@ -83,6 +83,8 @@ fn secret_with_capacity(
 
 #[cfg(test)]
 mod test_support {
+    pub(super) use crate::test_support::hex;
+
     /// Decodes the standard, padded base64 of the test vectors.
     pub(super) fn base64(input: &str) -> Vec<u8> {
         use base64ct::{Base64, Encoding as _};
@@ -96,18 +98,6 @@ mod test_support {
             .lines()
             .find_map(|line| line.strip_prefix(&prefix))
             .expect("Bitwarden fixture field must exist")
-    }
-
-    pub(super) fn hex(input: &str) -> Vec<u8> {
-        let (pairs, remainder) = input.as_bytes().as_chunks::<2>();
-        assert!(remainder.is_empty());
-        pairs
-            .iter()
-            .map(|pair| {
-                let pair = std::str::from_utf8(pair).expect("test vector must be ASCII");
-                u8::from_str_radix(pair, 16).expect("test vector must be hex")
-            })
-            .collect()
     }
 }
 

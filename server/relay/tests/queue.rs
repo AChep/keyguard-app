@@ -170,10 +170,7 @@ impl Fixture {
 
 /// The entry of `body`: the first 16 bytes of its SHA-256, in hex.
 fn entry_of(body: &str) -> String {
-    Sha256::digest(body.as_bytes())[..16]
-        .iter()
-        .map(|byte| format!("{byte:02x}"))
-        .collect()
+    lower_hex(&Sha256::digest(body.as_bytes())[..16])
 }
 
 /// Storage in `dir`, with requests enough for the tests.

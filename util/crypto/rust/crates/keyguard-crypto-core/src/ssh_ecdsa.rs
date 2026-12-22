@@ -1232,11 +1232,7 @@ mod tests {
                 .collect::<Vec<_>>();
             format!("{}\n{}", lines.len(), lines.join("\n"))
         };
-        let mac = mac
-            .as_ref()
-            .iter()
-            .map(|byte| format!("{byte:02x}"))
-            .collect::<String>();
+        let mac = crate::hex::encode_lower(mac.as_ref());
         format!(
             "PuTTY-User-Key-File-3: {algorithm}\nEncryption: none\nComment: {comment}\n\
              Public-Lines: {}\nPrivate-Lines: {}\nPrivate-MAC: {mac}\n",

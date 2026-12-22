@@ -571,9 +571,7 @@ mod tests {
     }
 
     fn unique_test_directory(label: &str) -> std::path::PathBuf {
-        let mut nonce = [0_u8; 8];
-        getrandom::fill(&mut nonce).expect("test nonce generation must succeed");
-        let nonce: String = nonce.iter().map(|byte| format!("{byte:02x}")).collect();
+        let nonce = crate::test_nonce();
         std::env::temp_dir().join(format!("keyguard-io-{label}-{nonce}"))
     }
 

@@ -56,6 +56,4 @@ class NativeCryptoMlDsaTest {
         assertFalse(signature.contentEquals(again))
         assertTrue(NativeCrypto.primitives.mlDsa87Verify(publicKey, message, again))
     }
-
-    private fun hex(value: String): ByteArray = value.hexToByteArray()
 }

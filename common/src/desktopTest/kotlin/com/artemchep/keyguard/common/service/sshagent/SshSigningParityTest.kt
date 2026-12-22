@@ -45,7 +45,7 @@ class SshSigningParityTest {
             flags = 0,
         )
 
-        val publicKey = Ed25519PublicKeyParameters(hex(ED_PUBLIC_KEY_HEX), 0)
+        val publicKey = Ed25519PublicKeyParameters(ED_PUBLIC_KEY_HEX.hexToByteArray(), 0)
         val verifier = Ed25519Signer()
         verifier.init(false, publicKey)
         val data = MESSAGE.encodeToByteArray()
@@ -188,9 +188,5 @@ class SshSigningParityTest {
             "f74c0277536053287060670ad34bf653e4f13ff7e003a827b2d19c4ccdee0f5def79c5eda62b" +
             "4f4dfe39a5e5a722eb6aa097ad04fddb588ff9fb56f5620ed39b9256f5f2febe0b8b34f7ce8a" +
             "15029e19bd876b1044b9ab52bcd32af22b1511973730c7bd142694cf"
-
-        fun hex(value: String): ByteArray = ByteArray(value.length / 2) { i ->
-            ((value[i * 2].digitToInt(16) shl 4) or value[i * 2 + 1].digitToInt(16)).toByte()
-        }
     }
 }

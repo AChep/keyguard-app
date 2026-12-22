@@ -274,7 +274,7 @@ class VaultSearchHighlightGoldenTest {
     private fun sha256(value: String): String = MessageDigest
         .getInstance("SHA-256")
         .digest(value.encodeToByteArray())
-        .joinToString(separator = "") { byte -> "%02x".format(byte) }
+        .toHexString()
 
     companion object {
         private const val GOLDEN_HEAD_SIZE = 10

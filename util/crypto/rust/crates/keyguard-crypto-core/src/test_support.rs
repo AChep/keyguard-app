@@ -8,14 +8,7 @@ use crate::{
     protocol::{self, NativeRequest, NativeResponse, native_request, native_response},
 };
 
-/// The bytes of an even-length hex string.
-pub(crate) fn hex(value: &str) -> Vec<u8> {
-    assert_eq!(value.len() % 2, 0, "test hex must have an even length");
-    (0..value.len())
-        .step_by(2)
-        .map(|index| u8::from_str_radix(&value[index..index + 2], 16).expect("test hex"))
-        .collect()
-}
+pub(crate) use crate::hex::fixture as hex;
 
 /// The value of `name=hex` in a fixture of such lines.
 pub(crate) fn fixture(text: &str, name: &str) -> Vec<u8> {

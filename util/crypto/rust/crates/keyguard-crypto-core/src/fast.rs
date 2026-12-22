@@ -168,6 +168,7 @@ impl Drop for PairOutputGuard<'_> {
 mod tests {
     use super::*;
     use crate::MAX_CONTROL_ENVELOPE_BYTES;
+    use crate::test_support::hex as decode_hex;
 
     #[test]
     fn fast_random_int_preserves_scalar_contract() {
@@ -267,18 +268,5 @@ mod tests {
         let padded_length = primitives::aes_cbc_pkcs7_ciphertext_length(plaintext_length)
             .expect("raw data-plane length must not use the protobuf envelope bound");
         assert_eq!(padded_length, plaintext_length.div_ceil(16) * 16);
-    }
-
-    fn decode_hex(value: &str) -> Vec<u8> {
-        value
-            .as_bytes()
-            .as_chunks::<2>()
-            .0
-            .iter()
-            .map(|pair| {
-                let pair = std::str::from_utf8(pair).expect("test hex must be UTF-8");
-                u8::from_str_radix(pair, 16).expect("test hex must decode")
-            })
-            .collect()
     }
 }

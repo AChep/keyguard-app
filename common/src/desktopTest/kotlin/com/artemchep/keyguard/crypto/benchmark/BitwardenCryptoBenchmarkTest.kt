@@ -820,13 +820,6 @@ private fun deterministicBytes(
         ((seed + index * 31 + (index ushr 3) * 17) and 0xff).toByte()
     }
 
-private fun String.hexToByteArray(): ByteArray {
-    require(length % 2 == 0) { "Hex fixture has an odd length" }
-    return ByteArray(length / 2) { index ->
-        substring(index * 2, index * 2 + 2).toInt(16).toByte()
-    }
-}
-
 private fun sizeLabel(bytes: Int): String =
     when {
         bytes % (1024 * 1024) == 0 -> "${bytes / (1024 * 1024)}mib"

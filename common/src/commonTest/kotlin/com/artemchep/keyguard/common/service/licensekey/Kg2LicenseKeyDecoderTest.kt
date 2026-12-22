@@ -34,6 +34,12 @@ class Kg2LicenseKeyDecoderTest {
     }
 
     @Test
+    fun usesTheLastSymbolOfTheLicenseAlphabet() {
+        val token = tokenWithMutatedPayload { it.fill(-1, fromIndex = 1, toIndex = 11) }
+        assertEquals("9999999999999999", parserOnlyDecoder.decodeOrNull(token)?.licenseId)
+    }
+
+    @Test
     fun acceptsWhitespaceAroundSignedTokens() {
         val metadata = assertNotNull(decoder.decodeOrNull("\n  $subscriptionToken  \t"))
 

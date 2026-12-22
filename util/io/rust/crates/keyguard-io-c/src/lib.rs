@@ -386,12 +386,16 @@ mod tests {
         assert_eq!(packed, abi::pack_bridge_invalid_argument());
     }
 
-    #[test]
-    fn full_transaction_round_trip_through_the_c_abi() {
+    fn test_directory(label: &str) -> std::path::PathBuf {
         let mut nonce = [0_u8; 8];
         getrandom::fill(&mut nonce).expect("test nonce generation must succeed");
-        let name: String = nonce.iter().map(|byte| format!("{byte:02x}")).collect();
-        let directory = std::env::temp_dir().join(format!("keyguard-io-c-test-{name}"));
+        let name = u64::from_be_bytes(nonce);
+        std::env::temp_dir().join(format!("keyguard-io-c-{label}-{name:016x}"))
+    }
+
+    #[test]
+    fn full_transaction_round_trip_through_the_c_abi() {
+        let directory = test_directory("test");
         let destination = directory.join("vault.bin");
         let destination_str = destination.to_str().expect("test path must be UTF-8");
         let options = valid_options();
@@ -419,10 +423,7 @@ mod tests {
 
     #[test]
     fn retained_directory_round_trip_matches_the_scalar_c_abi() {
-        let mut nonce = [0_u8; 8];
-        getrandom::fill(&mut nonce).expect("test nonce generation must succeed");
-        let name: String = nonce.iter().map(|byte| format!("{byte:02x}")).collect();
-        let directory = std::env::temp_dir().join(format!("keyguard-io-c-directory-{name}"));
+        let directory = test_directory("directory");
         std::fs::create_dir_all(&directory).expect("test root must be created");
         let directory_str = directory.to_str().expect("test path must be UTF-8");
 

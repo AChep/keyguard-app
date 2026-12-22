@@ -43,7 +43,7 @@ class NativeGpgPublicKeyExportJvmTest {
         assertEquals(1, rings.size)
         assertEquals(
             generated.fingerprint,
-            rings.single().publicKey.fingerprint.toHexString(),
+            rings.single().publicKey.fingerprint.toHexString(HexFormat.UpperCase),
         )
     }
 
@@ -102,8 +102,4 @@ class NativeGpgPublicKeyExportJvmTest {
 
         assertEquals(0L, output.size)
     }
-
-    private fun ByteArray.toHexString(): String = joinToString(separator = "") { byte ->
-        byte.toUByte().toString(radix = 16).padStart(length = 2, padChar = '0')
-    }.uppercase()
 }

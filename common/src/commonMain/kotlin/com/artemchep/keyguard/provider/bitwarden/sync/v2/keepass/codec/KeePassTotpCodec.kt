@@ -872,16 +872,10 @@ internal class KeePassTotpCodec(
         }
     }
 
-    private fun ByteArray.toHexString(): String =
-        joinToString("") { byte ->
-            (byte.toInt() and 0xff)
-                .toString(16)
-                .padStart(2, '0')
-        }
-
     private fun decodeHex(value: String): ByteArray? {
         val clean = value.filterNot { it.isWhitespace() }
         if (clean.length % 2 != 0) return null
+        // Not hexToByteArray: older imports also accepted signed pairs and non-ASCII radix-16 digits.
         val bytes = ByteArray(clean.length / 2)
         for (i in bytes.indices) {
             val offset = i * 2

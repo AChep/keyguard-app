@@ -118,17 +118,17 @@ class SealedPiecesTest {
 
     @Test
     fun theNonceIsTheNumberAndTheLastFlag() {
-        assertEquals("00".repeat(24), SealedPieces.nonce(0, last = false).toHex())
-        assertEquals("00".repeat(23) + "01", SealedPieces.nonce(0, last = true).toHex())
-        assertEquals("00".repeat(15) + "0000000000000001" + "00", SealedPieces.nonce(1, last = false).toHex())
-        assertEquals("00".repeat(15) + "0000000000000001" + "01", SealedPieces.nonce(1, last = true).toHex())
+        assertEquals("00".repeat(24), SealedPieces.nonce(0, last = false).toHexString())
+        assertEquals("00".repeat(23) + "01", SealedPieces.nonce(0, last = true).toHexString())
+        assertEquals("00".repeat(15) + "0000000000000001" + "00", SealedPieces.nonce(1, last = false).toHexString())
+        assertEquals("00".repeat(15) + "0000000000000001" + "01", SealedPieces.nonce(1, last = true).toHexString())
         assertEquals(
             "00".repeat(15) + "0102030405060708" + "00",
-            SealedPieces.nonce(0x0102030405060708, last = false).toHex(),
+            SealedPieces.nonce(0x0102030405060708, last = false).toHexString(),
         )
         assertEquals(
             "00".repeat(15) + "0102030405060708" + "01",
-            SealedPieces.nonce(0x0102030405060708, last = true).toHex(),
+            SealedPieces.nonce(0x0102030405060708, last = true).toHexString(),
         )
         assertFailsWith<IllegalArgumentException> { SealedPieces.nonce(-1, last = false) }
     }
@@ -143,7 +143,7 @@ class SealedPiecesTest {
                 associatedData: ByteArray,
                 plaintext: ByteArray,
             ): ByteArray {
-                calls += nonce.toHex() to associatedData.toHex()
+                calls += nonce.toHexString() to associatedData.toHexString()
                 return plaintext + ByteArray(TAG_SIZE)
             }
 
@@ -153,7 +153,7 @@ class SealedPiecesTest {
                 associatedData: ByteArray,
                 ciphertext: ByteArray,
             ): ByteArray? {
-                calls += nonce.toHex() to associatedData.toHex()
+                calls += nonce.toHexString() to associatedData.toHexString()
                 return null
             }
         }
@@ -163,8 +163,8 @@ class SealedPiecesTest {
         assertNull(faked.open(key, 6, last = true, ad, ByteArray(TAG_SIZE)))
         assertEquals(
             listOf(
-                SealedPieces.nonce(5, last = false).toHex() to ad.toHex(),
-                SealedPieces.nonce(6, last = true).toHex() to ad.toHex(),
+                SealedPieces.nonce(5, last = false).toHexString() to ad.toHexString(),
+                SealedPieces.nonce(6, last = true).toHexString() to ad.toHexString(),
             ),
             calls,
         )
@@ -245,8 +245,8 @@ class SealedPiecesTest {
         val fileKey = ByteArray(SealedPieces.KEY_SIZE) { it.toByte() }
         val piece = "a piece of a file".encodeToByteArray()
         val sealed = "2454add885d453d21151e73214182cc32c1a3674cb4feb66769fc7f85a810bc2fd"
-        assertEquals(sealed, pieces.seal(fileKey, 0, last = true, nativeAd, piece).toHex())
-        assertContentEquals(piece, pieces.open(fileKey, 0, last = true, nativeAd, sealed.fromHex()))
+        assertEquals(sealed, pieces.seal(fileKey, 0, last = true, nativeAd, piece).toHexString())
+        assertContentEquals(piece, pieces.open(fileKey, 0, last = true, nativeAd, sealed.hexToByteArray()))
     }
 
     /** Seals [file] piece by piece, as a writer of the format does, and joins the pieces. */
@@ -271,8 +271,4 @@ class SealedPiecesTest {
         }
         return if (null in opened) null else opened.filterNotNull().fold(ByteArray(0)) { acc, piece -> acc + piece }
     }
-
-    private fun ByteArray.toHex(): String = joinToString("") { (it.toInt() and 0xff).toString(16).padStart(2, '0') }
-
-    private fun String.fromHex(): ByteArray = chunked(2).map { it.toInt(16).toByte() }.toByteArray()
 }

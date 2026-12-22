@@ -1,5 +1,7 @@
 //! Integrity lock for the externally verified OpenPGP fixture corpus.
 
+mod common;
+
 use aws_lc_rs::digest::{SHA256, digest};
 
 #[test]
@@ -108,11 +110,7 @@ fn checked_in_openpgp_fixtures_match_the_reviewed_manifest() {
     ];
 
     for (name, contents, expected) in fixtures {
-        let actual = digest(&SHA256, contents)
-            .as_ref()
-            .iter()
-            .map(|byte| format!("{byte:02x}"))
-            .collect::<String>();
+        let actual = common::hex(digest(&SHA256, contents).as_ref());
         assert_eq!(actual, *expected, "fixture digest changed: {name}");
     }
 }

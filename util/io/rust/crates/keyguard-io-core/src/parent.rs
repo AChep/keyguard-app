@@ -368,9 +368,7 @@ mod tests {
 
     #[cfg(any(unix, windows))]
     fn test_directory(label: &str) -> PathBuf {
-        let mut nonce = [0_u8; 8];
-        getrandom::fill(&mut nonce).expect("test nonce generation must succeed");
-        let nonce: String = nonce.iter().map(|byte| format!("{byte:02x}")).collect();
+        let nonce = crate::test_nonce();
         let directory = std::env::temp_dir().join(format!("keyguard-parent-{label}-{nonce}"));
         std::fs::create_dir(&directory).expect("test directory must be created");
         directory

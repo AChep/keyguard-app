@@ -813,26 +813,7 @@ fn decode_hex(value: &str) -> Result<Vec<u8>, ImportError> {
     if value.len() > MAX_DECODED_KEY_BYTES * 2 {
         return Err(ImportError::ResourceLimit);
     }
-    value
-        .as_bytes()
-        .as_chunks::<2>()
-        .0
-        .iter()
-        .map(|pair| {
-            let high = hex_digit(pair[0]).ok_or(ImportError::MalformedKey)?;
-            let low = hex_digit(pair[1]).ok_or(ImportError::MalformedKey)?;
-            Ok((high << 4) | low)
-        })
-        .collect()
-}
-
-const fn hex_digit(value: u8) -> Option<u8> {
-    match value {
-        b'0'..=b'9' => Some(value - b'0'),
-        b'a'..=b'f' => Some(value - b'a' + 10),
-        b'A'..=b'F' => Some(value - b'A' + 10),
-        _ => None,
-    }
+    crate::hex::decode(value).ok_or(ImportError::MalformedKey)
 }
 
 // PuTTY parsing follows below. Keeping it separate from PEM/OpenSSH parsing
@@ -1475,6 +1456,18 @@ mod tests {
     use crate::protocol::{SshKeyDescription, SshKeyExportCxfResult};
 
     #[test]
+    fn hex_import_preserves_size_and_syntax_errors() {
+        assert_eq!(decode_hex("00aBFF"), Ok(vec![0, 0xab, 0xff]));
+        for text in ["", "1", "+f", "zz", "é"] {
+            assert_eq!(decode_hex(text), Err(ImportError::MalformedKey));
+        }
+        assert_eq!(
+            decode_hex(&"00".repeat(MAX_DECODED_KEY_BYTES + 1)),
+            Err(ImportError::ResourceLimit)
+        );
+    }
+
+    #[test]
     fn secret_buffer_import_collectors_accept_narrow_lines() {
         let private_key = vec![0x5a; 4096];
         let encoded = Base64::encode_string(&private_key);
@@ -1883,7 +1876,7 @@ mod tests {
             ("Private-Hash", hash.as_slice()),
             ("Private-MAC", tag.as_slice()),
         ] {
-            let document = replace_putty_private_mac(&encrypted, &encode_test_hex(tag))
+            let document = replace_putty_private_mac(&encrypted, &crate::hex::encode_lower(tag))
                 .replace("Private-MAC:", &format!("{header}:"));
             assert_needs_passphrase(&document, "PuTTY");
             assert_eq!(
@@ -2356,7 +2349,7 @@ mod tests {
         let digest = sensitive_digest(DigestAlgorithm::Sha256, &[&material.private_key])
             .expect("SHA-256 golden");
         assert_eq!(
-            encode_test_hex(&digest),
+            crate::hex::encode_lower(&digest),
             "b4fbf2f051b7a32eea7c4b9db3d7ca878ed8de7f20437bcd8ad01aeba778f7d7",
         );
     }
@@ -3287,7 +3280,7 @@ mod tests {
             private_key,
         )
         .expect("PuTTY MAC");
-        replace_putty_private_mac(&document, &encode_test_hex(&mac))
+        replace_putty_private_mac(&document, &crate::hex::encode_lower(&mac))
     }
 
     fn corrupt_putty_private_base64_tail(document: &str) -> String {
@@ -3360,17 +3353,6 @@ mod tests {
         .unwrap();
 
         let with_comment = replace_putty_header(document, "Comment", comment);
-        replace_putty_private_mac(&with_comment, &encode_test_hex(&mac))
-    }
-
-    fn encode_test_hex(value: &[u8]) -> String {
-        const HEX: &[u8; 16] = b"0123456789abcdef";
-
-        let mut output = String::with_capacity(value.len() * 2);
-        for byte in value {
-            output.push(char::from(HEX[usize::from(byte >> 4)]));
-            output.push(char::from(HEX[usize::from(byte & 0x0f)]));
-        }
-        output
+        replace_putty_private_mac(&with_comment, &crate::hex::encode_lower(&mac))
     }
 }

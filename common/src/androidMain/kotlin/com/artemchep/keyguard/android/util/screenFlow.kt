@@ -35,13 +35,11 @@ fun screenFlow(
             addAction(Intent.ACTION_SCREEN_OFF)
             addAction(Intent.ACTION_SCREEN_ON)
         }
-    context.registerReceiver(broadcastReceiver, intentFilter)
-
-    val screen = context.screenState()
-    callback(screen)
-    return@observerFlow {
-        context.unregisterReceiver(broadcastReceiver)
-    }
+    registerScreenReceiver(
+        register = { context.registerReceiver(broadcastReceiver, intentFilter) },
+        unregister = { context.unregisterReceiver(broadcastReceiver) },
+        emitInitial = { callback(context.screenState()) },
+    )
 }
     .flatMapLatest { screen ->
         when (screen) {
@@ -64,6 +62,27 @@ fun screenFlow(
     }
     .flowOn(Dispatchers.Main)
     .distinctUntilChanged()
+
+// observerFlow can only unregister the receiver once this function returns.
+@Suppress("TooGenericExceptionCaught")
+internal fun registerScreenReceiver(
+    register: () -> Unit,
+    unregister: () -> Unit,
+    emitInitial: () -> Unit,
+): () -> Unit {
+    register()
+    try {
+        emitInitial()
+    } catch (failure: Throwable) {
+        try {
+            unregister()
+        } catch (cleanupFailure: Throwable) {
+            failure.addSuppressed(cleanupFailure)
+        }
+        throw failure
+    }
+    return unregister
+}
 
 /**
  * It does not store the screen state, it

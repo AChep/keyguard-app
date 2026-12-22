@@ -23,7 +23,6 @@ internal const val BACKUP_REPO_ENTRY = "repo.json"
 internal const val AGE_SUFFIX = ".age"
 private const val JOURNAL_VERSION = 3
 private const val JOURNAL_ENTRY = "upgrade.json"
-private const val MAX_METADATA_BYTES = 64L * 1024L * 1024L
 
 /** A new random identity for [BackupRepositoryKeys.index]. */
 internal fun newBackupIndexKey() = BackupSecretKey(AgeIdentity.generate().value)
@@ -200,7 +199,7 @@ internal class BackupAgeMigration(
             source = store.read(key),
             password = password,
             temporaryDirProvider = temporaryDirProvider,
-            maxEntryBytes = MAX_METADATA_BYTES,
+            maxEntryBytes = BACKUP_METADATA_MAX_BYTES,
         ).use {
             val member = requireNotNull(it.nextEntry()) { "Backup metadata is missing." }
             require(member.name == entry) { "Unexpected backup metadata entry." }
@@ -218,7 +217,7 @@ internal class BackupAgeMigration(
         text: String,
         mode: BackupWriteMode = BackupWriteMode.CreateOrReplace,
     ) {
-        store.writeBackupArchive(zipService, BackupObjectKey(path), mode, password, listOf(textEntry(entry, text)))
+        store.writeBackupArchive(zipService, BackupObjectKey(path), mode, password, listOf(metadataEntry(entry, text)))
     }
 
     private suspend fun exists(store: BackupObjectStore, path: String) = store.stat(BackupObjectKey(path)) != null

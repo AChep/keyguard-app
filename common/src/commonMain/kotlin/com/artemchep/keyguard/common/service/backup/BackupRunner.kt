@@ -194,6 +194,12 @@ class BackupRunner(
                     updatedAt = now,
                     snapshots = attachmentResult.index.snapshots + (snapshotId to snapshotIndex),
                 )
+                val indexWrite = backupRepository.prepareIndexWrite(
+                    store = store,
+                    metadata = repository,
+                    password = password,
+                    index = updatedIndex,
+                )
                 progress?.report(BackupStep.WritingSnapshot)
                 backupRepository.writeSnapshot(
                     store = store,
@@ -209,12 +215,7 @@ class BackupRunner(
                 )
                 progress?.report(BackupStep.WritingIndex)
                 indexWriteStarted = true
-                backupRepository.writeIndex(
-                    store = store,
-                    metadata = repository,
-                    password = password,
-                    index = updatedIndex,
-                )
+                indexWrite.publish()
                 indexWriteCompleted = true
                 diagnostics.backupIndexWritten(
                     generation = updatedIndex.generation,

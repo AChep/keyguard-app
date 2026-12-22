@@ -5,6 +5,10 @@ import kotlin.time.Instant
 import kotlinx.io.Sink
 import kotlinx.io.Source
 
+/**
+ * Repository metadata, indexes and snapshot manifests are limited to 64 MiB each
+ * after decompression. Larger entries fail the operation before decoding or publication.
+ */
 @Suppress("TooManyFunctions") // One per object operation, for the runner and the import.
 interface BackupRepository {
     /**
@@ -43,6 +47,10 @@ interface BackupRepository {
      * Both ZIP and age indexes are supported; age wins for the same index
      * identity, even if that age copy cannot be read.
      *
+     * An oversized index stops the read, even if a sibling or an older
+     * generation is readable. This includes ZIP entries that exceed the
+     * limit before their integrity can be checked.
+     *
      * With a [password], throws instead of falling back when a ZIP index is
      * unencrypted, or when indexes exist but none of them can be read.
      */
@@ -52,13 +60,24 @@ interface BackupRepository {
         password: Password?,
     ): List<BackupIndex>
 
-    /** Writes [index] in the format [metadata] selects; see [readIndexes]. */
+    /**
+     * Prepares [index] without writing to [store]. This rejects an oversized
+     * catalog before the runner publishes the snapshot it would reference.
+     */
+    fun prepareIndexWrite(
+        store: BackupObjectStore,
+        metadata: BackupRepositoryMetadata,
+        password: Password?,
+        index: BackupIndex,
+    ): BackupIndexWrite
+
+    /** Writes [index] in the format [metadata] selects. */
     suspend fun writeIndex(
         store: BackupObjectStore,
         metadata: BackupRepositoryMetadata,
         password: Password?,
         index: BackupIndex,
-    )
+    ) = prepareIndexWrite(store, metadata, password, index).publish()
 
     suspend fun hasBlob(
         store: BackupObjectStore,
@@ -140,6 +159,10 @@ interface BackupRepository {
         store: BackupObjectStore,
         blobPath: String,
     )
+}
+
+fun interface BackupIndexWrite {
+    suspend fun publish()
 }
 
 sealed interface BackupBlobValidationResult {

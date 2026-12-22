@@ -603,12 +603,12 @@ class BackupRunnerTest {
     fun `cancelled index verification preserves published blobs when listings can lag`() = runTest {
         val stored = MemoryBackupRepository()
         val repository = object : BackupRepository by stored {
-            override suspend fun writeIndex(
+            override fun prepareIndexWrite(
                 store: BackupObjectStore,
                 metadata: BackupRepositoryMetadata,
                 password: Password?,
                 index: BackupIndex,
-            ) {
+            ): BackupIndexWrite = BackupIndexWrite {
                 stored.writeIndex(store, metadata, password, index)
                 throw CancellationException("Cancelled before verification")
             }
@@ -1470,12 +1470,12 @@ internal class MemoryBackupRepository : BackupRepository {
             .sortedByDescending { it.indexId }
     }
 
-    override suspend fun writeIndex(
+    override fun prepareIndexWrite(
         store: BackupObjectStore,
         metadata: BackupRepositoryMetadata,
         password: Password?,
         index: BackupIndex,
-    ) {
+    ): BackupIndexWrite = BackupIndexWrite {
         operations += "writeIndex"
         failWriteIndex?.let { throw it }
         indexes += index

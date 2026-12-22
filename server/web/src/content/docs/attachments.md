@@ -31,14 +31,21 @@ You can also drag a synced attachment from Item details into another app.
 Keyguard sends the file to the receiving app without a decrypted temporary copy.
 The receiving app or the operating system may keep its own copy.
 
-The **Downloads** screen, in the vault's menu, lists your downloads. A
-downloaded file stays until you select **Delete local file**.
+The **Downloads** screen in the vault's menu lists your downloads. Select
+**Delete local file** to remove a downloaded copy.
 
 | Platform | Saves to | Download |
 | --- | --- | --- |
 | Android | Keyguard's app storage | Continues in the background, and retries if it fails |
 | Linux, macOS | `keyguard` in your Downloads folder | Runs while Keyguard is open |
 | Windows | `ArtemChepurnyi\keyguard` in your Downloads folder | Runs while Keyguard is open |
+
+On desktop, Keyguard adds a unique ID to each filename on disk so attachments
+with the same name stay separate. The **Downloads** screen shows the original name.
+
+After you restart Keyguard on desktop, the list clears and the files stay on
+disk. Downloading the same attachment again creates another copy. Use your file
+manager to delete earlier copies.
 
 ## Keep an attachment available offline
 

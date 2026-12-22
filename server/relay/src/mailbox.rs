@@ -38,8 +38,8 @@ use crate::limits::{AuthOutcome, ByteAllowance, RequestAllowance};
 use crate::metrics::Counter;
 use crate::protocol::{ErrorCode, decode_hex, encode_hex};
 use crate::store::{
-    CommitError, Deleted, FileId, HEADER_LEN, Header, Kind, Lookup, QueuePlace, Refusal, Store,
-    TAG_LEN, Tag, TempFile, open_item,
+    CommitError, Deleted, FileId, HEADER_LEN, Header, Kind, Lookup, QueuePlace, Refusal,
+    Reservation, Store, TAG_LEN, Tag, TempFile, open_item,
 };
 use crate::ticket::{TICKET_LEN, Tickets};
 use crate::{AppState, ClientKey, auth, http_error, stopping, with_retry_after};
@@ -408,7 +408,7 @@ async fn put(
             Lookup::Missing | Lookup::Expired => {}
         }
     }
-    let reservation = match store.reserve(key, file, len) {
+    let mut reservation = match store.reserve(key, file, len) {
         Ok(reservation) => reservation,
         Err(refusal) => return Reply::refused(refusal),
     };
@@ -424,15 +424,11 @@ async fn put(
         expires_at: created_at.saturating_add(ttl),
         len,
     };
-    let creating = Arc::clone(store);
-    let (temp, file) = match blocking(move || creating.create_temp()).await {
-        Some(Ok(created)) => created,
-        Some(Err(error)) => return io_failed(store, error).await,
-        None => return Reply::refused(Refusal::Unavailable),
+    let (temp, header) = match stage_upload(store, &mut reservation, header, body).await {
+        Ok(staged) => staged,
+        Err(reply) => return *reply,
     };
-    if let Err(failure) = upload(File::from_std(file), header, None, body).await {
-        return upload_failed(store, temp, failure).await;
-    }
+    let generation = reservation.generation();
     let committing = Arc::clone(store);
     let committed =
         blocking(move || committing.commit(reservation, temp, header, create_only)).await;
@@ -444,7 +440,7 @@ async fn put(
                 .insert(EXPIRES, HeaderValue::from(header.expires_at));
             Reply::ok(response)
         }
-        Some(Err(CommitError::Io(error))) => io_failed(store, error).await,
+        Some(Err(CommitError::Io(error))) => io_failed(store, generation, error).await,
         Some(Err(CommitError::Exists)) => {
             Reply::error(StatusCode::PRECONDITION_FAILED, ErrorCode::ItemExists)
         }
@@ -453,28 +449,47 @@ async fn put(
     }
 }
 
-/// The answer to an upload that failed to arrive or to write: its temp file goes.
-async fn upload_failed(store: &Arc<Store>, temp: TempFile, failure: Upload) -> Reply {
+/// Keep client and slot quotas with the request while the blocking job owns
+/// only the disk space for the file it creates.
+async fn stage_upload(
+    store: &Arc<Store>,
+    reservation: &mut Reservation,
+    header: Header,
+    body: Body,
+) -> Result<(TempFile, Header), Box<Reply>> {
+    let staging = reservation.take_staging();
+    let (temp, file) = blocking(move || staging.create_temp())
+        .await
+        .unwrap_or(Err(Refusal::Unavailable))
+        .map_err(|refusal| Box::new(Reply::refused(refusal)))?;
+    let place = reservation.queue_place();
+    let failure = match upload(File::from_std(file), header, place, body).await {
+        Ok(header) => return Ok((temp, header)),
+        Err(failure) => failure,
+    };
+    let generation = reservation.generation();
     let store = Arc::clone(store);
     let reply = blocking(move || {
-        // Deleted first, so a probe sees its space free.
+        // Try deletion first, so a probe can see any space it releases.
         temp.remove();
         match failure {
             Upload::Io(error) => {
                 tracing::debug!(%error, "a mailbox upload failed to write");
-                Reply::refused(store.on_io_error(&error))
+                Reply::refused(store.on_io_error(generation, &error))
             }
             Upload::Body => Reply::bad_request(),
         }
     })
     .await;
-    reply.unwrap_or_else(|| Reply::refused(Refusal::Unavailable))
+    Err(Box::new(
+        reply.unwrap_or_else(|| Reply::refused(Refusal::Unavailable)),
+    ))
 }
 
-/// The answer to a failed create or rename of an upload.
-async fn io_failed(store: &Arc<Store>, error: io::Error) -> Reply {
+/// The answer to a failed commit of an upload.
+async fn io_failed(store: &Arc<Store>, generation: u64, error: io::Error) -> Reply {
     let store = Arc::clone(store);
-    let refusal = blocking(move || store.on_io_error(&error)).await;
+    let refusal = blocking(move || store.on_io_error(generation, &error)).await;
     Reply::refused(refusal.unwrap_or(Refusal::Unavailable))
 }
 
@@ -787,6 +802,142 @@ impl hyper::body::Body for Chunks {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use futures_util::{StreamExt, stream};
+    use std::fs;
+
+    fn upload_mailbox(dir: &std::path::Path) -> Mailbox {
+        let config = MailboxConfig {
+            max_bytes: 100,
+            min_free_bytes: 0,
+            items_per_ip: 1,
+            ..MailboxConfig::new(dir)
+        };
+        let mailbox = Mailbox::new(&config, Instant::now());
+        mailbox.store.retry();
+        mailbox
+    }
+
+    fn upload_runtime() -> tokio::runtime::Runtime {
+        tokio::runtime::Builder::new_current_thread()
+            .max_blocking_threads(1)
+            .build()
+            .unwrap()
+    }
+
+    fn pause_disk(runtime: &tokio::runtime::Runtime) -> std::sync::mpsc::Sender<()> {
+        let (resume, paused) = std::sync::mpsc::channel();
+        runtime.spawn_blocking(move || _ = paused.recv());
+        resume
+    }
+
+    async fn put_ten_bytes(mailbox: &Mailbox, key: IpAddr, kind: Kind, body: Body) -> Reply {
+        let mut headers = HeaderMap::new();
+        headers.insert(CONTENT_LENGTH, HeaderValue::from_static("10"));
+        if kind == Kind::Queue {
+            queue::put(mailbox, key, [1; 32], &headers, body).await
+        } else {
+            headers.insert(
+                TAG,
+                HeaderValue::from_static("00112233445566778899aabbccddeeff"),
+            );
+            put(mailbox, key, kind, [1; 32], &headers, body).await
+        }
+    }
+
+    #[test]
+    fn cancelling_before_creation_releases_the_pending_item_quota() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let mailbox = upload_mailbox(dir.path());
+        let key = "203.0.113.1".parse().unwrap();
+        let runtime = upload_runtime();
+        let paused = pause_disk(&runtime);
+        let reserve = |len| mailbox.store.reserve(key, [2; 32], len);
+        {
+            let _entered = runtime.enter();
+            let mut request = Box::pin(put_ten_bytes(&mailbox, key, Kind::Queue, Body::empty()));
+            let mut cx = Context::from_waker(std::task::Waker::noop());
+            assert!(request.as_mut().poll(&mut cx).is_pending());
+            assert!(matches!(reserve(1), Err(Refusal::Full)));
+        }
+        // The queued creator owns ten bytes, but no longer the caller's one item.
+        assert!(reserve(90).is_ok());
+        assert!(matches!(reserve(91), Err(Refusal::Full)));
+        drop(paused);
+        // First drain the creation, then the unlink that it queues on cancellation.
+        runtime.block_on(runtime.spawn_blocking(|| ())).unwrap();
+        runtime.block_on(runtime.spawn_blocking(|| ())).unwrap();
+        assert_eq!(fs::read_dir(dir.path().join("tmp")).unwrap().count(), 0);
+        assert!(reserve(100).is_ok());
+    }
+
+    #[test]
+    fn cancelled_uploads_keep_disk_space_until_their_files_are_deleted() {
+        for kind in Kind::ALL {
+            let dir = tempfile::TempDir::new().unwrap();
+            let mailbox = upload_mailbox(dir.path());
+            let store = &mailbox.store;
+            let key = "203.0.113.1".parse().unwrap();
+            let runtime = upload_runtime();
+            let (sent, waiting) = tokio::sync::oneshot::channel();
+            let body = Body::from_stream(stream::iter([Ok::<_, io::Error>("abc")]).chain(
+                stream::once(async move {
+                    sent.send(()).unwrap();
+                    std::future::pending().await
+                }),
+            ));
+            let mut request = Box::pin(put_ten_bytes(&mailbox, key, kind, body));
+            runtime.block_on(async {
+                tokio::select! {
+                    received = waiting => received.unwrap(),
+                    reply = &mut request => panic!("unexpected reply: {}", reply.response.status()),
+                }
+            });
+
+            // Pause the blocking pool before cancelling the request mid-body.
+            let resume = pause_disk(&runtime);
+            {
+                let _entered = runtime.enter();
+                drop(request);
+            }
+            let reserve = |len| store.reserve(key, [2; 32], len);
+            // The pending item quota is free, but ten bytes remain reserved.
+            assert!(reserve(90).is_ok());
+            assert!(matches!(reserve(91), Err(Refusal::Full)));
+            let path = fs::read_dir(dir.path().join("tmp"))
+                .unwrap()
+                .next()
+                .unwrap()
+                .unwrap()
+                .path();
+            let saved = dir.path().join("saved");
+            fs::rename(&path, &saved).unwrap();
+            fs::create_dir(&path).unwrap();
+            drop(resume);
+            // Wait behind the unlink on the single blocking thread. Shutting
+            // down the runtime first could cancel a still-queued job.
+            runtime.block_on(runtime.spawn_blocking(|| ())).unwrap();
+            assert!(matches!(reserve(91), Err(Refusal::Full)));
+            fs::remove_dir(&path).unwrap();
+            fs::rename(saved, &path).unwrap();
+            store.sweep();
+            store.sweep();
+            assert!(!path.exists());
+            assert!(reserve(100).is_ok());
+        }
+    }
+
+    #[tokio::test]
+    async fn short_uploads_return_their_quota_and_disk_space() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let mailbox = upload_mailbox(dir.path());
+        let key = "203.0.113.1".parse().unwrap();
+        for kind in Kind::ALL {
+            let reply = put_ten_bytes(&mailbox, key, kind, Body::from("short")).await;
+            assert_eq!(reply.response.status(), StatusCode::BAD_REQUEST);
+            assert_eq!(fs::read_dir(dir.path().join("tmp")).unwrap().count(), 0);
+            assert!(mailbox.store.reserve(key, [2; 32], 100).is_ok());
+        }
+    }
 
     #[test]
     fn every_mailbox_error_code_has_a_result_label() {

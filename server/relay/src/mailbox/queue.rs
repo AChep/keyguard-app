@@ -18,13 +18,12 @@ use axum::http::{HeaderMap, HeaderName, HeaderValue, Method, StatusCode, Uri};
 use axum::response::{IntoResponse, Response};
 use hyper::body::Frame;
 use serde::Serialize;
-use tokio::fs::File;
 use tokio::sync::OwnedSemaphorePermit;
 use tokio::time::{Instant, timeout_at};
 
 use super::{
     EXPIRES, Mailbox, Op, READ_CHUNK, Reply, TAG, admit, blocking, content_headers, content_length,
-    finish, io_failed, look_up, method_not_allowed, timed_out, ttl_of, upload, upload_failed,
+    finish, io_failed, look_up, method_not_allowed, stage_upload, timed_out, ttl_of,
 };
 use crate::protocol::{ErrorCode, decode_hex, encode_hex};
 use crate::store::{
@@ -117,7 +116,7 @@ pub(super) async fn handle(
 
 /// `PUT`: adds the body to the slot, unless the slot holds it already. Either way, the
 /// answer names the entry and its expiry.
-async fn put(
+pub(super) async fn put(
     mailbox: &Mailbox,
     key: IpAddr,
     slot: SlotKey,
@@ -138,7 +137,7 @@ async fn put(
     };
     let store = &mailbox.store;
     // Before any of the body is read.
-    let reservation = match store.reserve_queue(key, slot, len) {
+    let mut reservation = match store.reserve_queue(key, slot, len) {
         Ok(reservation) => reservation,
         Err(refusal) => return Reply::refused(refusal),
     };
@@ -155,18 +154,11 @@ async fn put(
         expires_at: 0,
         len,
     };
-    let creating = Arc::clone(store);
-    let (mut temp, file) = match blocking(move || creating.create_temp()).await {
-        Some(Ok(created)) => created,
-        Some(Err(error)) => return io_failed(store, error).await,
-        None => return Reply::refused(Refusal::Unavailable),
+    let (temp, header) = match stage_upload(store, &mut reservation, header, body).await {
+        Ok(staged) => staged,
+        Err(reply) => return *reply,
     };
-    temp.count_for(&reservation);
-    let place = reservation.queue_place();
-    let header = match upload(File::from_std(file), header, place, body).await {
-        Ok(header) => header,
-        Err(failure) => return upload_failed(store, temp, failure).await,
-    };
+    let generation = reservation.generation();
     let committing = Arc::clone(store);
     let committed = blocking(move || committing.commit_queue(reservation, temp, header, ttl)).await;
     match committed {
@@ -180,7 +172,7 @@ async fn put(
             headers.insert(EXPIRES, HeaderValue::from(held.expires_at));
             Reply::ok(response)
         }
-        Some(Err(CommitError::Io(error))) => io_failed(store, error).await,
+        Some(Err(CommitError::Io(error))) => io_failed(store, generation, error).await,
         Some(Err(CommitError::Refused(refusal))) => Reply::refused(refusal),
         Some(Err(CommitError::Exists)) => unreachable!("only a write-once upload finds an item"),
         None => Reply::refused(Refusal::Unavailable),

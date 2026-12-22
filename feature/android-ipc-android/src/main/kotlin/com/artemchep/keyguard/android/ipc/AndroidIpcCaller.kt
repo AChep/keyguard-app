@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import android.os.Binder
 import android.os.Build
 import com.artemchep.keyguard.android.util.getAndroidPackageSigningCertificates
+import com.artemchep.keyguard.common.io.runCatchingNonFatal
 import com.artemchep.keyguard.common.util.toHex
 import com.artemchep.keyguard.util.foundation.crypto.sha256
 
@@ -31,23 +32,27 @@ internal data class AndroidIpcPackageIdentity(
 
 internal fun captureAndroidIpcCaller(
     context: Context,
-): AndroidIpcCaller? {
-    val uid = Binder.getCallingUid()
-    val pid = Binder.getCallingPid()
-    val packageManager = context.packageManager
-    val packageNames = packageManager
-        .getPackagesForUid(uid)
+): AndroidIpcCaller? = resolveAndroidIpcCaller(
+    uid = Binder.getCallingUid(),
+    pid = Binder.getCallingPid(),
+    packagesForUid = { context.packageManager.getPackagesForUid(it) },
+    resolvePackage = { resolveAndroidIpcPackageIdentity(context, it) },
+)
+
+// PackageManager can throw during either lookup. Both providers must reject
+// the request just as they would for an unknown caller.
+internal fun resolveAndroidIpcCaller(
+    uid: Int,
+    pid: Int,
+    packagesForUid: (Int) -> Array<out String>?,
+    resolvePackage: (String) -> AndroidIpcPackageIdentity?,
+): AndroidIpcCaller? = runCatchingNonFatal {
+    // A shared UID cannot be attributed to one application safely.
+    packagesForUid(uid)
         .orEmpty()
         .distinct()
-    // A shared UID cannot be attributed to one application safely.
-    val packageName = packageNames.singleOrNull()
-    val identity = packageName?.let {
-        resolveAndroidIpcPackageIdentity(
-            context = context,
-            packageName = it,
-        )
-    }
-    return identity
+        .singleOrNull()
+        ?.let(resolvePackage)
         ?.takeIf { it.uid == uid }
         ?.let {
             AndroidIpcCaller(
@@ -58,44 +63,38 @@ internal fun captureAndroidIpcCaller(
                 certificateDigests = it.certificateDigests,
             )
         }
-}
+}.getOrNull()
 
 internal fun resolveAndroidIpcPackageIdentity(
     context: Context,
     packageName: String,
-): AndroidIpcPackageIdentity? {
+): AndroidIpcPackageIdentity? = runCatchingNonFatal {
     val packageManager = context.packageManager
     val certificateDigests = getSigningCertificateDigests(
         packageManager = packageManager,
         packageName = packageName,
-    )
-    val applicationInfo = runCatching {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            packageManager.getApplicationInfo(
-                packageName,
-                PackageManager.ApplicationInfoFlags.of(0),
-            )
-        } else {
-            @Suppress("DEPRECATION")
-            packageManager.getApplicationInfo(packageName, 0)
-        }
-    }.getOrNull()
-    return if (applicationInfo != null && certificateDigests != null) {
-        val appLabel = packageManager
-            .getApplicationLabel(applicationInfo)
-            .toString()
-            .takeIf { it.isNotBlank() }
-            ?: packageName
-        AndroidIpcPackageIdentity(
-            uid = applicationInfo.uid,
-            packageName = packageName,
-            appLabel = appLabel,
-            certificateDigests = certificateDigests,
+    ) ?: return@runCatchingNonFatal null
+    val applicationInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        packageManager.getApplicationInfo(
+            packageName,
+            PackageManager.ApplicationInfoFlags.of(0),
         )
     } else {
-        null
+        @Suppress("DEPRECATION")
+        packageManager.getApplicationInfo(packageName, 0)
     }
-}
+    val appLabel = packageManager
+        .getApplicationLabel(applicationInfo)
+        .toString()
+        .takeIf { it.isNotBlank() }
+        ?: packageName
+    AndroidIpcPackageIdentity(
+        uid = applicationInfo.uid,
+        packageName = packageName,
+        appLabel = appLabel,
+        certificateDigests = certificateDigests,
+    )
+}.getOrNull()
 
 internal fun isCurrentAndroidIpcCaller(
     context: Context,

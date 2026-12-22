@@ -3,7 +3,6 @@ package com.artemchep.keyguard.android.ipc
 import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
-import android.os.Binder
 import android.os.IBinder
 import android.os.ParcelFileDescriptor
 import com.artemchep.keyguard.common.io.bind
@@ -122,28 +121,13 @@ class OpenPgpService : Service(), KeyguardKoinOwner {
             request: Intent?,
             input: ParcelFileDescriptor?,
             outputPipeId: Int,
-        ): Intent {
-            val callingUid = Binder.getCallingUid()
-            val callingPid = Binder.getCallingPid()
+        ): Intent = outputPipes.withRequestPipes(input, outputPipeId) { output ->
             val caller = captureAndroidIpcCaller(this@OpenPgpService)
-                ?: run {
-                    outputPipes.discard(
-                        uid = callingUid,
-                        pid = callingPid,
-                        pipeId = outputPipeId,
-                    )
-                    input.closeQuietly()
-                    return openPgpError(
-                        OpenPgpError.GENERIC_ERROR,
-                        "The calling application could not be attributed uniquely.",
-                    )
-                }
-            val output = if (outputPipeId > 0) {
-                outputPipes.take(caller, outputPipeId)
-            } else {
-                null
-            }
-            return try {
+                ?: return@withRequestPipes openPgpError(
+                    OpenPgpError.GENERIC_ERROR,
+                    "The calling application could not be attributed uniquely.",
+                )
+            try {
                 runBlocking(Dispatchers.IO) {
                     executeInternal(
                         caller = caller,
@@ -163,9 +147,6 @@ class OpenPgpService : Service(), KeyguardKoinOwner {
                     OpenPgpError.GENERIC_ERROR,
                     e.message ?: "The OpenPGP operation failed.",
                 )
-            } finally {
-                input.closeQuietly()
-                output.closeQuietly()
             }
         }
     }

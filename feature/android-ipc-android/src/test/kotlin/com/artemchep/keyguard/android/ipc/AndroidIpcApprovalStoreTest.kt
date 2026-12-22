@@ -12,6 +12,34 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class AndroidIpcApprovalStoreTest {
+    private val timer = SweepTimer()
+
+    private class SweepTimer {
+        private var task: Runnable? = null
+        var now = 0L
+            private set
+        var scheduledAt: Long? = null
+            private set
+
+        fun schedule(task: Runnable, delayMs: Long?) {
+            this.task = task.takeIf { delayMs != null }
+            scheduledAt = delayMs?.let { now + it }
+        }
+
+        fun advanceTo(timeMs: Long) {
+            now = timeMs
+            val due = scheduledAt ?: return
+            if (now >= due) dequeue().run()
+        }
+
+        fun dequeue(): Runnable {
+            val pending = assertNotNull(task)
+            task = null
+            scheduledAt = null
+            return pending
+        }
+    }
+
     @Test
     fun `authorization is single use and bound to the complete caller identity`() {
         var now = 1_000L
@@ -22,6 +50,7 @@ class AndroidIpcApprovalStoreTest {
             maxPendingRequestsPerCaller = 8,
             elapsedNow = { now },
             randomToken = { "token-${nextToken++}" },
+            scheduleSweep = timer::schedule,
         )
         val caller = caller()
 
@@ -38,6 +67,7 @@ class AndroidIpcApprovalStoreTest {
         }
 
         val replayToken = approve()
+        assertNotNull(timer.scheduledAt)
         assertEquals(
             setOf("key-1"),
             store.consume(
@@ -49,6 +79,7 @@ class AndroidIpcApprovalStoreTest {
                 null,
             )?.approvedKeyIds,
         )
+        assertNull(timer.scheduledAt)
         assertNull(
             store.consume(replayToken, caller, PROTOCOL, ACTION, DIGEST, null),
         )
@@ -117,6 +148,7 @@ class AndroidIpcApprovalStoreTest {
             maxPendingRequestsPerCaller = 8,
             elapsedNow = { now },
             randomToken = { "token" },
+            scheduleSweep = timer::schedule,
         )
         val caller = caller()
         val first = request("first", caller, expiresAt = 20L)
@@ -146,6 +178,7 @@ class AndroidIpcApprovalStoreTest {
             maxPendingRequestsPerCaller = 8,
             elapsedNow = { 10L },
             randomToken = { "token" },
+            scheduleSweep = timer::schedule,
         )
         val caller = caller()
         val first = request("first", caller, expiresAt = 100L)
@@ -168,6 +201,7 @@ class AndroidIpcApprovalStoreTest {
             maxPendingRequestsPerCaller = 8,
             elapsedNow = { 10L },
             randomToken = { "empty-token" },
+            scheduleSweep = timer::schedule,
         )
         val caller = caller()
         val request = request("verification", caller, expiresAt = 100L)
@@ -196,6 +230,7 @@ class AndroidIpcApprovalStoreTest {
             maxPendingRequestsPerCaller = 8,
             elapsedNow = { now },
             randomToken = { "tokenless-grant" },
+            scheduleSweep = timer::schedule,
         )
         val caller = caller()
         val request = request(
@@ -256,6 +291,7 @@ class AndroidIpcApprovalStoreTest {
             maxPendingRequestsPerCaller = 8,
             elapsedNow = { 10L },
             randomToken = { "token-${tokenIndex++}" },
+            scheduleSweep = timer::schedule,
         )
         val caller = caller()
         val privateRequest = request(
@@ -308,6 +344,7 @@ class AndroidIpcApprovalStoreTest {
             maxPendingRequestsPerCaller = 8,
             elapsedNow = { 10L },
             randomToken = { "private-token" },
+            scheduleSweep = timer::schedule,
         )
         val caller = caller()
         val pendingRequest = request(
@@ -352,6 +389,7 @@ class AndroidIpcApprovalStoreTest {
             maxPendingRequestsPerCaller = 2,
             elapsedNow = { now },
             randomToken = { "token" },
+            scheduleSweep = timer::schedule,
         )
         val flooding = caller()
         assertTrue(store.add(request("first", flooding, expiresAt = 20L)))
@@ -384,6 +422,7 @@ class AndroidIpcApprovalStoreTest {
             maxPendingRequestsPerCaller = 1,
             elapsedNow = { 10L },
             randomToken = { "token-${tokenIndex++}" },
+            scheduleSweep = timer::schedule,
         )
         val caller = caller()
         assertTrue(store.add(request("first", caller, expiresAt = 100L)))
@@ -391,6 +430,78 @@ class AndroidIpcApprovalStoreTest {
         assertTrue(store.add(request("second", caller, expiresAt = 100L)))
         assertNotNull(store.approve("second", setOf("key-1")))
         assertTrue(store.add(request("third", caller, expiresAt = 100L)))
+    }
+
+    @Test
+    fun `idle cleanup releases requests and grants at each deadline without a lookup`() {
+        val store = AndroidIpcApprovalStore(
+            lifetimeMs = 60_000L,
+            maxPendingRequests = 4,
+            maxPendingRequestsPerCaller = 4,
+            elapsedNow = { timer.now },
+            randomToken = { "token" },
+            scheduleSweep = timer::schedule,
+        )
+        val caller = caller()
+        assertTrue(store.add(request("later", caller, expiresAt = 60_000L)))
+        assertEquals(60_000L, timer.scheduledAt)
+        assertTrue(store.add(request("earlier", caller, expiresAt = 50_000L)))
+        assertEquals(50_000L, timer.scheduledAt)
+        assertTrue(store.add(request("approved", caller, expiresAt = 60_000L)))
+        timer.advanceTo(5_000L)
+        assertNotNull(store.approve("approved", setOf("key")))
+
+        // An early callback must leave a timer for the original deadline.
+        timer.advanceTo(49_999L)
+        timer.dequeue().run()
+        assertEquals(3, store.size)
+        assertEquals(50_000L, timer.scheduledAt)
+
+        // Reads sweep too. Check the retained count directly after each timer fires.
+        timer.advanceTo(50_000L)
+        assertEquals(2, store.size)
+        assertEquals(60_000L, timer.scheduledAt)
+        timer.advanceTo(60_000L)
+        assertEquals(1, store.size)
+        assertEquals(65_000L, timer.scheduledAt)
+        timer.advanceTo(65_000L)
+        assertEquals(0, store.size)
+        assertNull(timer.scheduledAt)
+    }
+
+    @Test
+    fun `removing the first or last approval updates the pending sweep`() {
+        timer.advanceTo(10L)
+        val store = AndroidIpcApprovalStore(
+            lifetimeMs = 60L,
+            maxPendingRequests = 4,
+            maxPendingRequestsPerCaller = 4,
+            elapsedNow = { timer.now },
+            randomToken = { "token" },
+            scheduleSweep = timer::schedule,
+        )
+        val caller = caller()
+        assertTrue(store.add(request("first", caller, expiresAt = 20L)))
+        assertTrue(store.add(request("second", caller, expiresAt = 30L)))
+        assertEquals(20L, timer.scheduledAt)
+        store.deny("first")
+        assertEquals(30L, timer.scheduledAt)
+        assertNotNull(store.approve("second", setOf("key")))
+        assertEquals(70L, timer.scheduledAt)
+        store.invalidateCaller(caller.packageName)
+        assertNull(timer.scheduledAt)
+
+        // The main thread has taken the callback, but a Binder call wins the lock.
+        assertTrue(store.add(request("third", caller, expiresAt = 40L)))
+        val stale = timer.dequeue()
+        timer.advanceTo(40L)
+        assertNull(store.get("third"))
+        assertTrue(store.add(request("new", caller, expiresAt = 100L)))
+        stale.run()
+        assertEquals(1, store.size)
+        assertEquals(100L, timer.scheduledAt)
+        store.invalidateAll()
+        assertNull(timer.scheduledAt)
     }
 
     private fun caller() = AndroidIpcCaller(

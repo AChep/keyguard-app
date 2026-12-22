@@ -86,7 +86,7 @@ class MarkWatchtowerAlertsAsReadImplTest {
                     data = cipher,
                     updatedAt = REPORTED_AT,
                 )
-                watchtowerThreatQueries.upsert(
+                watchtowerThreatQueries.insertIfMissing(
                     value = null,
                     threat = true,
                     cipherId = cipher.cipherId,
@@ -94,6 +94,7 @@ class MarkWatchtowerAlertsAsReadImplTest {
                     reportedAt = REPORTED_AT,
                     version = "1",
                     cipherDataRevCounter = 0L,
+                    syncToken = null,
                 )
             }
         }

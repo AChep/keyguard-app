@@ -11,6 +11,7 @@ import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.Book
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -256,6 +257,7 @@ private fun DAppLinkSyncCategory.icon() = when (this) {
     DAppLinkSyncCategory.URL_OVERRIDES -> Icons.Outlined.Link
     DAppLinkSyncCategory.URL_BLOCKS -> Icons.Outlined.Block
     DAppLinkSyncCategory.PRIVILEGED_APPS -> Icons.Outlined.Apps
+    DAppLinkSyncCategory.WATCHTOWER_READ -> Icons.Outlined.Security
 }
 
 @Preview

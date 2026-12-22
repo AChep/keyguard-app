@@ -22,7 +22,8 @@ Each check is a card in **Watchtower** that counts the affected items.
 
 To see only alerts you haven't reviewed, select **Review new alerts** at the top
 of **Watchtower**. Opening an item marks its alerts as read, and
-**Mark all as read** marks the rest.
+**Mark all as read** marks the rest. [Linked devices](/docs/linked-devices/) can sync
+which alerts you've read.
 
 ## Ignore an alert for an item
 

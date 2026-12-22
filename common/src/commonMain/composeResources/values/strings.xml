@@ -3958,6 +3958,7 @@
     <string name="app_link_link_device_text">Show a code here, or scan the code of the other device.</string>
     <string name="app_link_link_another_device">Link another device</string>
     <string name="app_link_sync_section_title">Sync on this device</string>
+    <string name="app_link_sync_watchtower_read_title">Watchtower alert read status</string>
     <string name="app_link_other_devices_section_title">Other devices</string>
     <string name="app_link_this_device">This device</string>
     <string name="app_link_device_name_label">Device name</string>

@@ -36,6 +36,157 @@ class CipherDuplicatesCheckImplTest {
     )
 
     @Test
+    fun `login candidates retain the original reverse comparison and group order`() {
+        val first = login("first", "one", "https://example.com/first")
+        val second = login("second", "two", "http://example.com/second")
+        val third = login("third", "one", "https://example.com/third")
+        val unrelated = login("other", "other", "https://unrelated.net")
+        val groups = duplicateChecker(
+            listOf(first, unrelated, second, third),
+            CipherDuplicatesCheck.Sensitivity.NORMAL,
+        )
+
+        assertEquals(listOf("third", "second", "first"), groups.single().ciphers.map { it.id })
+    }
+
+    @Test
+    fun `the most permissive login score without a shared key straddles low and normal`() {
+        val first = login("first", "one")
+        val second = login("second", "two")
+        val pair = listOf(first, second)
+        val expected = (1f + 0.6f + 0.5f - 3f + 0.01f) / 9
+        for (sensitivity in CipherDuplicatesCheck.Sensitivity.entries) {
+            val groups = duplicateChecker(pair, sensitivity)
+            if (expected > sensitivity.threshold) {
+                assertEquals(expected, groups.single().accuracy)
+            } else {
+                assertTrue(groups.isEmpty(), sensitivity.name)
+            }
+        }
+    }
+
+    @Test
+    fun `different usernames can still match at lower thresholds or with extra matching fields`() {
+        val left = login("first", "password", "https://example.com:8443/path")
+        val right = login("second", "password", "https://example.com").copy(
+            login = DSecret.Login(username = "other", password = "password"),
+        )
+        val field = DSecret.Field(name = "region", value = "west", type = DSecret.Field.Type.Text)
+        val expected = (1f + 0.6f + 3f - 6f + 1f + 0.01f) / 9
+        for (pair in listOf(listOf(left, right), listOf(right, left))) {
+            for (sensitivity in CipherDuplicatesCheck.Sensitivity.entries) {
+                val groups = duplicateChecker(pair, sensitivity)
+                assertEquals(expected > sensitivity.threshold, groups.isNotEmpty(), sensitivity.name)
+            }
+            val withFields = pair.map { it.copy(fields = listOf(field)) }
+            val withUris = pair.map { it.copy(uris = it.uris + DSecret.Uri("app://test")) }
+            assertEquals(1, duplicateChecker(withFields, CipherDuplicatesCheck.Sensitivity.NORMAL).size)
+            assertEquals(1, duplicateChecker(withUris, CipherDuplicatesCheck.Sensitivity.NORMAL).size)
+        }
+    }
+
+    @Test
+    fun `different passwords and usernames can match when links and other fields compensate`() {
+        val left = login("first", "one", "https://one.com", "https://two.com")
+        val right = left.copy(id = "second", login = DSecret.Login(username = "other", password = "two"))
+        val pair = listOf(left, right)
+        val normal = CipherDuplicatesCheck.Sensitivity.NORMAL
+        assertTrue(duplicateChecker(pair, normal).isEmpty())
+        val withThirdUri = pair.map { it.copy(uris = it.uris + DSecret.Uri("https://three.com")) }
+        assertEquals(1, duplicateChecker(withThirdUri, normal).size)
+        val withTotp = pair.map { it.copy(login = checkNotNull(it.login).copy(totpUnsupported = "shared")) }
+        assertEquals(1, duplicateChecker(withTotp, normal).size)
+        val blank = right.copy(login = checkNotNull(right.login).copy(password = " "))
+        assertEquals(1, duplicateChecker(listOf(left, blank), normal).size)
+    }
+
+    @Test
+    fun `duplicate hosts preserve greedy scheme removal and regex literals`() {
+        val checker = duplicateChecker
+        fun score(url: String, mode: DSecret.Uri.MatchType? = null): Float? {
+            val first = login("first", "one", "https://example.com")
+            val second = login("second", "two").copy(uris = listOf(DSecret.Uri(url, mode)))
+            return checker(listOf(first, second), CipherDuplicatesCheck.Sensitivity.NORMAL).singleOrNull()?.accuracy
+        }
+        val expected = score("example.com")
+        assertTrue(expected != null)
+        assertEquals(expected, score("https://outer.org/?next=https://example.com/some/path"))
+        assertEquals(expected, score("http://example.com:443/other"))
+        assertEquals(expected, score("custom://example.com"))
+        assertEquals(null, score("https://example.com", DSecret.Uri.MatchType.RegularExpression))
+    }
+
+    @Test
+    fun `blank passwords and matching optional login fields can still make duplicates`() {
+        val first = login("first", "one")
+        val second = login("second", "two")
+        val field = DSecret.Field(name = "region", value = "west", type = DSecret.Field.Type.Text)
+        val attachment = DSecret.Attachment.Local(id = "a", url = "file", fileName = "name", size = 10L)
+        val pairs = listOf(
+            listOf(first, login("second", " ")),
+            listOf(login("first", null), second),
+            listOf(first, second).map { it.copy(fields = listOf(field)) },
+            listOf(first, second).map { it.copy(attachments = listOf(attachment.copy(id = it.id))) },
+            listOf(first, second).map { it.copy(login = checkNotNull(it.login).copy(totpUnsupported = "same")) },
+        )
+
+        for (pair in pairs) {
+            assertEquals(1, duplicateChecker(pair, CipherDuplicatesCheck.Sensitivity.NORMAL).size)
+        }
+    }
+
+    @Test
+    fun `a matching URI contributes only once for both small and large lists`() {
+        for (size in listOf(2, 63, 64, 65)) {
+            val repeated = login("repeated", "p", *Array(size) { "https://example.com" })
+            val distinct = login("distinct", "p", *Array(size) { i ->
+                if (i == 0) "https://example.com" else "https://unrelated-$i.org"
+            })
+            val groups = duplicateChecker(listOf(distinct, repeated), CipherDuplicatesCheck.Sensitivity.NORMAL)
+            if (size == 2) {
+                // One positive and one negative URI cancel out.
+                assertEquals((1f + 0.6f + 0.5f + 1f + 0.01f) / 9, groups.single().accuracy)
+            } else {
+                assertTrue(groups.isEmpty())
+            }
+        }
+    }
+
+    @Test
+    fun `skip fuzzy strings when even a perfect name and notes cannot pass`() {
+        var comparisons = 0
+        val checker = CipherDuplicatesCheckImpl(
+            cryptoGenerator = DuplicateTestCryptoGenerator,
+            base64Service = IdentityBase64Service,
+            similarityService = object : SimilarityService {
+                override fun score(a: String, b: String): Float {
+                    comparisons++
+                    return 1f
+                }
+            },
+            logRepository = LogRepositoryBridge(emptyList()),
+        )
+        val first = login("first", "one", "https://example.com")
+        val second = login("second", "two", "https://example.com").copy(
+            name = "Another name",
+            notes = "Other notes",
+            login = DSecret.Login(username = "another-user", password = "two"),
+        )
+
+        assertTrue(checker(listOf(first, second), CipherDuplicatesCheck.Sensitivity.MIN).isEmpty())
+        assertEquals(0, comparisons)
+    }
+
+    private fun login(id: String, password: String?, vararg urls: String) = createSecret(
+        id = id,
+        name = "Example",
+        notes = "A note",
+        type = DSecret.Type.Login,
+        uris = urls.map { DSecret.Uri(it) },
+        login = DSecret.Login(username = "user", password = password),
+    )
+
+    @Test
     fun `gpg keys with same normalized fingerprint are duplicates despite different names`() {
         val groups = duplicatesCheck(
             ciphers = listOf(

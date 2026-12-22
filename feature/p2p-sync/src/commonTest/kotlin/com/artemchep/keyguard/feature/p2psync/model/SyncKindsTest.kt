@@ -17,6 +17,7 @@ class SyncKindsTest {
                 EntryKind.URL_OVERRIDE to "urlOverride",
                 EntryKind.URL_BLOCK to "urlBlock",
                 EntryKind.PRIVILEGED_APP to "privilegedApp",
+                EntryKind.WATCHTOWER_READ to "watchtowerRead",
                 EntryKind.OBJECT_KEY to "objectKey",
             ),
             EntryKind.entries.associateWith { it.wireName },

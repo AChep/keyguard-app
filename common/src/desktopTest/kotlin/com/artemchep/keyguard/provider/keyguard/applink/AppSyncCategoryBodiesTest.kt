@@ -22,6 +22,8 @@ class AppSyncCategoryBodiesTest {
     private val remainderFields = mapOf(
         // See KeyguardPartSchemas.urlBlock.
         EntryKind.URL_BLOCK to setOf("scope"),
+        // See KeyguardPartSchemas.watchtowerRead: the body changes whole.
+        EntryKind.WATCHTOWER_READ to setOf("d", "t"),
     )
 
     @Test
@@ -33,9 +35,14 @@ class AppSyncCategoryBodiesTest {
             a.addUrlBlock("Bank")
             a.addUrlBlock("Shop", scope = UrlBlockScope.SAVE)
             a.addPrivilegedApp("com.example.browser")
+            // Only a linked device shares the alerts it read.
+            a.link()
+            a.putAlert(cipherId = "item", remoteId = "remote-item")
+            a.readAlertsOf("item")
             val categories = AppSyncCategories.default(
                 hashOf = { bytes -> BlobExchange.hashOf(a.crypto, bytes) },
                 received = AppLinkReceivedBlobs(),
+                sha256 = a.crypto::sha256,
             )
 
             val read = mutableSetOf<Pair<EntryKind, String>>()

@@ -306,6 +306,35 @@ class WatchtowerGpgKeyTest {
     }
 
     @Test
+    fun `publishing version stays compact and tracks every key regardless of repository order`() = runTest {
+        val states = List(120) { index ->
+            publishingState().copy(
+                fingerprint = index.toString(16).padStart(40, '0'),
+                cipherId = "cipher-$index",
+            )
+        }
+        val repository = WatchtowerGpgFakeKeyserverStateRepository(states)
+        val processor = publishingProcessor(keyserverStateRepository = repository)
+        val versions = mutableListOf<String>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            processor.version().collect(versions::add)
+        }
+        runCurrent()
+        val original = versions.single()
+        assertTrue(original.length < 100)
+
+        repository.states.value = states.reversed()
+        runCurrent()
+        assertEquals(listOf(original), versions)
+
+        repository.states.value = states.dropLast(1) + states.last().copy(cipherId = "changed")
+        runCurrent()
+        assertEquals(2, versions.size)
+        assertTrue(versions.last() != original)
+        assertEquals(original.length, versions.last().length)
+    }
+
+    @Test
     fun `daily assessments share evaluations and only change versions when the verdict changes`() = runTest {
         val repository = WatchtowerGpgFakeKeyserverStateRepository(listOf(publishingState()))
         var resolutions = 0

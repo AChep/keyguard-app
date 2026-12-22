@@ -60,6 +60,16 @@ enum class EntryKind(
         schema = KeyguardPartSchemas.privilegedApp,
     ),
 
+    /**
+     * The Watchtower alerts one linked app read: each device writes its own entries, and an
+     * alert read on any device is read on all.
+     */
+    @SerialName("watchtowerRead")
+    WATCHTOWER_READ(
+        scope = SyncScope.APP,
+        schema = KeyguardPartSchemas.watchtowerRead,
+    ),
+
     /** The key of the blobs the group keeps on the relay, see [ObjectKey]. */
     @SerialName("objectKey")
     OBJECT_KEY(

@@ -29,6 +29,8 @@ import com.artemchep.keyguard.common.service.gpgkeyserver.toGpgKeyserverLocalKey
 import com.artemchep.keyguard.common.usecase.GetCiphers
 import com.artemchep.keyguard.common.usecase.WindowCoroutineScope
 import com.artemchep.keyguard.common.util.flowOfTime
+import com.artemchep.keyguard.nativecrypto.NativeCryptoPrimitives
+import kotlin.io.encoding.Base64
 import kotlin.time.Clock
 import kotlin.time.DurationUnit
 import kotlin.time.Instant
@@ -175,11 +177,13 @@ class WatchtowerGpgKeyPublishing internal constructor(
         )
 
     override fun version(): Flow<String> = assessments.map { states ->
-        // Only changed outcomes invalidate persisted alerts, not every daily assessment.
-        states.joinToString(separator = "|", prefix = "3|") { state ->
-            listOf(state.fingerprint, state.cipherId.orEmpty(), state.issue.orEmpty())
-                .joinToString(separator = ":")
+        // Each report and its index store this version. Keep a fixed-size
+        // token instead of copying every key's verdict into every row.
+        if (states.isEmpty()) return@map "4|"
+        val outcomes = states.joinToString("|") { state ->
+            "${state.fingerprint}:${state.cipherId.orEmpty()}:${state.issue.orEmpty()}"
         }
+        "4|" + Base64.encode(NativeCryptoPrimitives.sha256(outcomes.encodeToByteArray()))
     }
 
     override suspend fun process(
@@ -457,12 +461,14 @@ private fun gpgKeyPublishingIssue(
 private fun DSecret.isGpgWatchtowerTarget(type: DWatchtowerAlertType): Boolean =
     isWatchtowerEligible && !ignores(type) && isGpgWatchtowerTarget()
 
-internal fun DSecret.isGpgWatchtowerTarget(): Boolean =
-    type == DSecret.Type.GpgKey ||
-            getGpgAgentPrivateKeyArmored()?.isNotBlank() == true ||
-            getGpgAgentPublicKeyArmored()?.isNotBlank() == true ||
-            getGpgAgentFingerprint()?.isNotBlank() == true ||
-            parseGpgAgentMetadataOrNull()?.certificates?.isNotEmpty() == true
+internal fun DSecret.isGpgWatchtowerTarget(): Boolean = when {
+    type == DSecret.Type.GpgKey -> true
+    gpgKey == null && fields.isEmpty() -> false
+    else -> getGpgAgentPrivateKeyArmored()?.isNotBlank() == true ||
+        getGpgAgentPublicKeyArmored()?.isNotBlank() == true ||
+        getGpgAgentFingerprint()?.isNotBlank() == true ||
+        parseGpgAgentMetadataOrNull()?.certificates?.isNotEmpty() == true
+}
 
 private fun DSecret.gpgWatchtowerFingerprint(): String? =
     getGpgAgentFingerprint()

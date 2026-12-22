@@ -136,6 +136,7 @@ class AppLinkService internal constructor(
         // device was removed from, starts over with the new settings.
         if (state is DAppLinkState.Linked) return null
 
+        val enabled = switches.enabledNow()
         val authority = authorityKeys.create(password).bind()
         var prepared = false
         try {
@@ -156,12 +157,12 @@ class AppLinkService internal constructor(
                 )
                 // One commit for the new link and every record it publishes.
                 database.transaction {
-                    database.p2pGroupQueries.deleteByGroupId(groupId = P2pGroupId.APP_LINK_ID)
+                    database.clearAppLink()
                     database.saveAppLinkMembership(membership)
                     val store = KeyguardSyncStore(database, P2pGroupId.APP_LINK_ID)
                     store.saveClock(addedAt)
                     store.saveRoster(roster)
-                    newPass(database, membership, enabled = emptySet())
+                    newPass(database, membership, enabled)
                         .publishUnrecorded()
                 }
                 discardDownload()
@@ -233,7 +234,7 @@ class AppLinkService internal constructor(
                 // Checked again: a link may have formed since the pairing started.
                 if (stateOf(database) is DAppLinkState.Linked) throw alreadyLinked()
 
-                database.p2pGroupQueries.deleteByGroupId(groupId = P2pGroupId.APP_LINK_ID)
+                database.clearAppLink()
                 database.saveAppLinkMembership(membership)
                 KeyguardSyncStore(database, P2pGroupId.APP_LINK_ID).saveRoster(roster)
                 val pass = newPass(database, membership, enabled)
@@ -254,7 +255,7 @@ class AppLinkService internal constructor(
         membership()
             ?.let { deviceSettings.keep(it).bind() }
         db.mutate(TAG) { database ->
-            database.p2pGroupQueries.deleteByGroupId(groupId = P2pGroupId.APP_LINK_ID)
+            database.transaction { database.clearAppLink() }
             discardDownload()
         }.bind()
     }
@@ -315,3 +316,9 @@ internal fun Database.appLinkMembershipOrNull(): P2pMembership? =
 internal fun Database.saveAppLinkMembership(
     membership: P2pMembership,
 ) = saveP2pMembership(P2pGroupId.AppLink, SyncScope.APP, membership)
+
+// Identifiers are scoped to the old group. Preserve the local read flags.
+private fun Database.clearAppLink() {
+    watchtowerThreatQueries.forgetTokens()
+    p2pGroupQueries.deleteByGroupId(groupId = P2pGroupId.APP_LINK_ID)
+}

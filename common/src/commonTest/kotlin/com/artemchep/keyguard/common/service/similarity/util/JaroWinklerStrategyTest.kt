@@ -2,9 +2,31 @@ package com.artemchep.keyguard.common.service.similarity.util
 
 import kotlin.math.abs
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class JaroWinklerStrategyTest {
+    @Test
+    fun `batch scorer agrees with individual comparisons across word boundaries and character sets`() {
+        val batch = JaroWinklerStrategy.Batch()
+        val thresholdBatch = JaroWinklerStrategy.Batch(0.9f)
+        val texts = listOf(
+            "", "a", "aa", "aaaab", "baaab", "MARTHA", "MARHTA", "a1-b", "éclair", "İ", "ПАРОЛЬ",
+            "a".repeat(63), "a".repeat(63) + "b", "b" + "a".repeat(63), "a".repeat(65),
+            "ab".repeat(32), "ba".repeat(32), "aáaá", "áaáa", "🔑A", "🔒A",
+        )
+        for (first in texts) {
+            for (second in texts) {
+                val expected = JaroWinklerStrategy.score(first, second)
+                assertEquals(expected, batch.score(first, second), "score($first, $second)")
+                val atLimit = JaroWinklerStrategy.Batch(expected.toFloat())
+                assertEquals(expected, atLimit.score(first, second), "at limit ($first, $second)")
+                val bounded = thresholdBatch.score(first, second)
+                assertTrue(bounded == expected || (bounded == 0.0 && expected.toFloat() < 0.9f))
+            }
+        }
+    }
+
     @Test
     fun `scores known compatibility examples`() {
         assertScore(0.9611111111, "MARTHA", "MARHTA")

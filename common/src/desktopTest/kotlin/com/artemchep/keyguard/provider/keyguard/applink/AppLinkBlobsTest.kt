@@ -137,6 +137,7 @@ class AppLinkBlobsTest {
             categories = AppSyncCategories.default(
                 hashOf = { bytes -> BlobExchange.hashOf(device.crypto, bytes) },
                 received = received,
+                sha256 = device.crypto::sha256,
             ),
             switches = device.switches,
             received = received,

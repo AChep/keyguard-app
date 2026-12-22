@@ -46,6 +46,7 @@ import com.artemchep.keyguard.res.app_link_device_name_label
 import com.artemchep.keyguard.res.app_link_device_name_rename_text
 import com.artemchep.keyguard.res.app_link_link_another_device
 import com.artemchep.keyguard.res.app_link_remove_confirm_text
+import com.artemchep.keyguard.res.app_link_sync_watchtower_read_title
 import com.artemchep.keyguard.res.app_link_unlink_confirm_text
 import com.artemchep.keyguard.res.app_link_unlink_text
 import com.artemchep.keyguard.res.app_link_unlink_title
@@ -362,4 +363,5 @@ private fun DAppLinkSyncCategory.title(): TextHolder = when (this) {
     DAppLinkSyncCategory.URL_OVERRIDES -> TextHolder.Res(Res.string.urloverride_list_header_title)
     DAppLinkSyncCategory.URL_BLOCKS -> TextHolder.Res(Res.string.urlblock_list_header_title)
     DAppLinkSyncCategory.PRIVILEGED_APPS -> TextHolder.Res(Res.string.privilegedapps_list_header_title)
+    DAppLinkSyncCategory.WATCHTOWER_READ -> TextHolder.Res(Res.string.app_link_sync_watchtower_read_title)
 }

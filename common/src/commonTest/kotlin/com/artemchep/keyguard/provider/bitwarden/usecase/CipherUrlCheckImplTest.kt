@@ -16,6 +16,15 @@ class CipherUrlCheckImplTest {
     private val cipherUrlCheck = CipherUrlCheckImpl(CipherUrlHostOnlyTldService)
 
     @Test
+    fun `an app link still requires a valid web query on either side`() = runTest {
+        val malformed = "https://com.example/?query=%"
+        for (mode in listOf(DSecret.Uri.MatchType.Domain, DSecret.Uri.MatchType.Host)) {
+            assertCheckFails(savedUri = "androidapp://com.example", targetUrl = malformed, match = mode)
+            assertCheckFails(savedUri = malformed, targetUrl = "iosapp://com.example", match = mode)
+        }
+    }
+
+    @Test
     fun `explicit match type overrides default match detection`() = runTest {
         assertMatches(
             savedUri = "https://login.example.com/path",

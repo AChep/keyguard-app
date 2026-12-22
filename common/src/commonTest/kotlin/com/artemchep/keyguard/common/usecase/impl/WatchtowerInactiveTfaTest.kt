@@ -2,19 +2,74 @@ package com.artemchep.keyguard.common.usecase.impl
 
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.io
+import com.artemchep.keyguard.common.io.ioEffect
+import com.artemchep.keyguard.common.model.DEquivalentDomains
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.EquivalentDomains
 import com.artemchep.keyguard.common.model.EquivalentDomainsBuilder
+import com.artemchep.keyguard.common.model.EquivalentDomainsBuilderFactory
 import com.artemchep.keyguard.common.service.logging.LogRepositoryBridge
 import com.artemchep.keyguard.common.service.tld.TldService
+import com.artemchep.keyguard.common.service.twofa.TwoFaService
 import com.artemchep.keyguard.common.service.twofa.TwoFaServiceInfo
+import com.artemchep.keyguard.common.usecase.GetCheckTwoFA
+import com.artemchep.keyguard.common.usecase.GetEquivalentDomains
+import com.artemchep.keyguard.common.usecase.GetTwoFa
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class WatchtowerInactiveTfaTest {
+    @Test
+    fun `service batches retry a failed catalogue load and reuse success only for one scan`() = runTest {
+        val domains = object : GetEquivalentDomains {
+            override fun invoke() = flowOf(emptyList<DEquivalentDomains>())
+        }
+        var loads = 0
+        val catalog = object : TwoFaService, GetTwoFa {
+            override val version = "1"
+            override fun get() = invoke()
+            override fun invoke() = ioEffect {
+                when (++loads) {
+                    1 -> error("Test catalogue unavailable")
+                    2 -> listOf(service(name = "site", domain = "example.com"))
+                    else -> emptyList()
+                }
+            }
+        }
+        val tld = RecordingTfaTldService("example.com")
+        val processor = WatchtowerInactiveTfa(
+            tldService = tld,
+            tfaService = catalog,
+            getTwoFa = catalog,
+            equivalentDomainsBuilderFactory = EquivalentDomainsBuilderFactory(
+                LogRepositoryBridge(emptyList()),
+                domains,
+            ),
+            getEquivalentDomains = domains,
+            getCheckTwoFA = object : GetCheckTwoFA {
+                override fun invoke() = flowOf(true)
+            },
+        )
+        val ciphers = listOf(domainLoginSecret("https://example.com"))
+        assertFalse(processor.appliesTo(domainLoginSecret("androidapp://example.com", "example.com")))
+        assertTrue(processor.appliesTo(domainLoginSecret("iosapp://example.com", "HTTPS://example.com")))
+
+        val batch = processor.newBatchProcessor()
+        assertNull(batch(ciphers).single().value)
+        assertEquals("example.com", batch(ciphers).single().value)
+        assertEquals("example.com", batch(ciphers).single().value)
+        assertEquals(2, loads)
+        assertNull(processor.newBatchProcessor()(ciphers).single().value)
+        assertEquals(3, loads)
+        assertEquals(0, tld.callCount)
+    }
+
     @Test
     fun `direct catalog match skips equivalent-domain lookup`() = runTest {
         val tldService = RecordingTfaTldService("example.com")

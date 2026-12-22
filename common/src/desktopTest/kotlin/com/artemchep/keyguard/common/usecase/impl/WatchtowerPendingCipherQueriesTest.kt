@@ -1,30 +1,114 @@
 package com.artemchep.keyguard.common.usecase.impl
 
+import com.artemchep.keyguard.common.usecase.CipherSnapshotKey
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.data.Database
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.createUploadTestDatabase
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.insertUploadTestAccount
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.testCipher
+import com.artemchep.keyguard.provider.bitwarden.usecase.observeThreats
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 
 class WatchtowerPendingCipherQueriesTest {
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `alert observation emits immediately and reads the latest state after a burst`() = runTest {
+        val db = createUploadTestDatabase().apply { insertUploadTestAccount() }
+        val item = cipher(id = "cipher-1")
+        db.insertCipher(item, updatedAt = T0)
+        val versions = mutableListOf<String?>()
+        val read = mutableListOf<Boolean?>()
+        val observer = db.watchtowerThreatQueries.observeThreats(StandardTestDispatcher(testScheduler))
+            .onEach {
+                versions += it.singleOrNull()?.version
+                read += it.singleOrNull()?.read
+            }
+            .launchIn(this)
+        try {
+            runCurrent()
+            assertEquals(listOf<String?>(null), versions)
+            repeat(10) { version ->
+                db.report(item, threat = true, reportedAt = T1, version = version.toString())
+                runCurrent()
+            }
+            db.watchtowerThreatQueries.markAsRead(item.cipherId)
+            advanceUntilIdle()
+            assertEquals(listOf(null, "9"), versions)
+            assertEquals(listOf(null, true), read)
+
+            db.report(item, threat = false, reportedAt = T2)
+            runCurrent()
+            assertEquals(listOf(null, "9", null), versions)
+        } finally {
+            observer.cancelAndJoin()
+        }
+    }
+
     @Test
     fun `an unchanged alert keeps its read state and original date across a rescan`() {
         val db = createUploadTestDatabase().apply { insertUploadTestAccount() }
         val original = cipher(id = "cipher-1")
         db.insertCipher(original, updatedAt = T0)
         db.report(cipher = original, threat = true, reportedAt = T1)
-        db.watchtowerThreatQueries.markAsRead(original.cipherId)
+        val queries = db.watchtowerThreatQueries
+        queries.markAsRead(original.cipherId)
+        val current = queries.getReportRevisions(VERSION, TYPE).executeAsOne()
+        val stale = queries.getReportRevisions("2", TYPE).executeAsOne()
+        assertEquals(original.cipherId, stale.cipherId)
+        assertEquals(0L, current.reportRevision)
+        assertEquals(-1L, stale.reportRevision)
 
         db.report(cipher = original, threat = true, reportedAt = T2, version = "2")
 
-        val alert = db.watchtowerThreatQueries.getThreats().executeAsOne()
+        val alert = queries.getThreats().executeAsOne()
         assertTrue(alert.read)
         assertEquals(T1, alert.reportedAt)
         assertEquals("2", alert.version)
+    }
+
+    @Test
+    fun `a missing report is inserted even if the scan previously saw a row`() {
+        val db = createUploadTestDatabase().apply { insertUploadTestAccount() }
+        val item = cipher(id = "cipher-1")
+        db.insertCipher(item, updatedAt = T0)
+        db.report(item, threat = true, reportedAt = T1)
+        db.watchtowerThreatQueries.deleteAll()
+
+        db.report(item, threat = true, reportedAt = T2, previouslyReported = true)
+        val alert = db.watchtowerThreatQueries.getThreats().executeAsOne()
+        assertEquals(T2, alert.reportedAt)
+        db.report(item, threat = false, reportedAt = T3, previouslyReported = true)
+        assertTrue(db.watchtowerThreatQueries.getThreats().executeAsList().isEmpty())
+    }
+
+    @Test
+    fun `batch cleanup leaves the report of a concurrently edited cipher alone`() {
+        val db = createUploadTestDatabase().apply { insertUploadTestAccount() }
+        val first = cipher(id = "cipher-1")
+        val second = cipher(id = "cipher-2")
+        for (item in listOf(first, second)) {
+            db.insertCipher(item, updatedAt = T0)
+            db.report(item, threat = true, reportedAt = T1)
+        }
+        db.insertCipher(second.copy(name = "Updated"), updatedAt = T2)
+        val queries = db.watchtowerThreatQueries
+        val ids = listOf(first.cipherId, second.cipherId)
+        queries.clearInapplicable(TYPE, 0L, ids)
+        assertEquals(second.cipherId, queries.getThreats().executeAsOne().cipherId)
+
+        queries.clearInapplicable(TYPE, 1L, ids)
+        assertTrue(queries.getThreats().executeAsList().isEmpty())
     }
 
     @Test
@@ -161,22 +245,20 @@ class WatchtowerPendingCipherQueriesTest {
         threat: Boolean,
         reportedAt: Instant,
         version: String = VERSION,
+        previouslyReported: Boolean = false,
     ) {
-        watchtowerThreatQueries.upsert(
-            value = null,
-            threat = threat,
-            cipherId = cipher.cipherId,
-            type = TYPE,
-            reportedAt = reportedAt,
-            version = version,
-            cipherDataRevCounter = cipherDataRevCounter,
-        )
+        transaction {
+            watchtowerThreatQueries.saveReport(
+                key = CipherSnapshotKey(cipher.cipherId, cipherDataRevCounter),
+                previouslyReported = previouslyReported,
+                value = null,
+                threat = threat,
+                type = TYPE,
+                reportedAt = reportedAt,
+                version = version,
+            )
+        }
     }
-
-    private fun Database.currentDataRevCounter(cipherId: String): Long = cipherQueries
-        .getByCipherId(cipherId)
-        .executeAsOne()
-        .dataRevCounter
 
     private companion object {
         const val TYPE = 7L
@@ -187,3 +269,8 @@ class WatchtowerPendingCipherQueriesTest {
         val T3 = Instant.fromEpochMilliseconds(4_000L)
     }
 }
+
+private fun Database.currentDataRevCounter(cipherId: String): Long = cipherQueries
+    .getByCipherId(cipherId)
+    .executeAsOne()
+    .dataRevCounter

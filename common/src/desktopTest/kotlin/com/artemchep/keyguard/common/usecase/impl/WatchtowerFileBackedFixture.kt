@@ -35,6 +35,7 @@ import com.artemchep.keyguard.common.usecase.WatchdogImpl
 import com.artemchep.keyguard.common.usecase.WindowCoroutineScope
 import com.artemchep.keyguard.core.store.DatabaseSqlManagerInFileJvm
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
+import com.artemchep.keyguard.crypto.NativeCryptoGenerator
 import com.artemchep.keyguard.data.Database
 import com.artemchep.keyguard.provider.bitwarden.entity.HibpBreachGroup
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.insertUploadTestAccount
@@ -44,6 +45,7 @@ import com.artemchep.keyguard.provider.bitwarden.usecase.ChangeCipherNameByIdImp
 import com.artemchep.keyguard.provider.bitwarden.usecase.GetCipherSnapshotsImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.util.ModifyCipherById
 import com.artemchep.keyguard.provider.bitwarden.usecase.util.ModifyDatabase
+import com.artemchep.keyguard.provider.keyguard.crypto.NativeP2pCrypto
 import com.artemchep.keyguard.provider.nativeaccount.testNativeAccountSave
 import java.io.File
 import java.util.concurrent.ConcurrentLinkedQueue
@@ -113,7 +115,8 @@ internal class WatchtowerFileBackedFixture(
         logRepository = logs,
         databaseManager = manager,
         getPasswordStrength = object : GetPasswordStrength {
-            override fun invoke(password: String) = io(PasswordStrength(crackTimeSeconds = 1_000_000L, version = 1L))
+            // The writer and recovery tests need logins eligible for a strength report.
+            override fun invoke(password: String) = io(PasswordStrength(crackTimeSeconds = 1L, version = 1L))
         },
         windowCoroutineScope = window,
         dbDispatcher = dbDispatcher,
@@ -181,6 +184,7 @@ internal class WatchtowerFileBackedFixture(
             logRepository = logs,
             syncSupervisor = watchdog,
             resetState = resetState,
+            crypto = NativeP2pCrypto(NativeCryptoGenerator()),
             list = processors,
             defaultDispatcher = workerDispatcher,
             dbDispatcher = dbDispatcher,
@@ -329,7 +333,10 @@ private class WatchtowerTestDriver(
         parameters: Int,
         binders: (SqlPreparedStatement.() -> Unit)?,
     ): QueryResult<R> {
-        if (sql.trimStart().startsWith("SELECT cipherId, type, version, cipherDataRevCounter", ignoreCase = true)) {
+        val query = sql.trimStart()
+        if (query.startsWith("SELECT cipherId, type, version, cipherDataRevCounter", ignoreCase = true) ||
+            query.startsWith("SELECT cipherId, CASE WHEN version =", ignoreCase = true)
+        ) {
             pendingSelects.incrementAndGet()
         }
         return delegate.executeQuery(identifier, sql, mapper, parameters, binders).also {

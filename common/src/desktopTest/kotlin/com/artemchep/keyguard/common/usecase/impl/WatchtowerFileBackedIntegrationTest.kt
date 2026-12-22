@@ -9,12 +9,16 @@ import com.artemchep.keyguard.common.model.AccountTask
 import com.artemchep.keyguard.common.model.CheckPasswordSetLeakRequest
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.DWatchtowerAlertType
+import com.artemchep.keyguard.common.model.P2pGroupId
 import com.artemchep.keyguard.common.model.PasswordPwnage
+import com.artemchep.keyguard.common.service.watchtower.WatchtowerSyncToken
 import com.artemchep.keyguard.common.usecase.CheckPasswordSetLeak
 import com.artemchep.keyguard.common.usecase.GetBreachesLatestDate
 import com.artemchep.keyguard.common.usecase.GetCheckPwnedPasswords
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.provider.bitwarden.usecase.CipherExpiringCheckImpl
+import com.artemchep.keyguard.provider.keyguard.applink.AppLinkTestDevice
+import com.artemchep.keyguard.provider.keyguard.applink.saveAppLinkMembership
 import com.artemchep.keyguard.test.TestGetCheckPinPasswords
 import com.artemchep.keyguard.test.withTempDirectory
 import java.util.concurrent.CountDownLatch
@@ -56,6 +60,63 @@ private const val FOREGROUND_LOGINS = 300
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class WatchtowerFileBackedIntegrationTest {
+    @Test
+    fun `both scan modes honor earlier peer reads and ignore later read-only changes`() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        withTempDirectory("linked-watchtower") { path ->
+            AppLinkTestDevice("peer").use { peer ->
+                peer.link()
+                val file = path.resolve("vault.db").toFile()
+                val fixture = WatchtowerFileBackedFixture(file, this, dispatcher, dispatcher)
+                try {
+                    fixture.seed(logins = 2)
+                    val db = fixture.database()
+                    db.saveAppLinkMembership(peer.membership())
+                    val tokens = requireNotNull(WatchtowerSyncToken.forLink(db, peer.crypto))
+                    var evaluations = 0
+                    val processors = WatchtowerClientMode.entries.map { scanMode ->
+                        object : WatchtowerClientTyped {
+                            override val type = scanMode.ordinal.toLong() + 1
+                            override val mode = scanMode
+                            override fun version() = flowOf("1")
+                            override suspend fun process(ciphers: List<DSecret>): List<WatchtowerClientResult> {
+                                evaluations += ciphers.size
+                                return ciphers.map {
+                                    WatchtowerClientResult(value = it.name, threat = true, cipher = it)
+                                }
+                            }
+                        }
+                    }
+                    val first = watchtowerLogin(0)
+                    processors.forEach { processor ->
+                        db.watchtowerThreatReadQueries.insert(
+                            entryId = "entry",
+                            deviceId = "peer",
+                            groupId = P2pGroupId.APP_LINK_ID,
+                            token = tokens.of(first.service.remote?.id, processor.type, first.name),
+                        )
+                    }
+                    fixture.start(processors)
+                    advanceUntilIdle()
+                    val alerts = db.watchtowerThreatQueries.getThreats().executeAsList()
+                    assertEquals(4, alerts.size)
+                    assertEquals(2, alerts.count { it.read && it.cipherId == first.cipherId })
+                    assertEquals(2, alerts.count { !it.read })
+                    val before = evaluations
+                    db.watchtowerThreatQueries.markAllAsRead()
+                    advanceUntilIdle()
+                    assertEquals(before, evaluations)
+                    fixture.rename(first.cipherId, "New value")
+                    advanceUntilIdle()
+                    val unread = db.watchtowerThreatQueries.getThreats().executeAsList().filterNot { it.read }
+                    assertEquals(listOf(first.cipherId, first.cipherId), unread.map { it.cipherId })
+                } finally {
+                    fixture.close()
+                }
+            }
+        }
+    }
+
     @Test
     fun `foreground reads and history writes complete during a multi-batch scan`() =
         exerciseForegroundDuringScan(WatchtowerPasswordStrength(TestGetCheckPinPasswords(true)))
@@ -278,8 +339,11 @@ class WatchtowerFileBackedIntegrationTest {
                     if (scan) {
                         assertTrue(workload.writesDuringSamples > 0, "The edits must overlap the scan")
                         val ids = fixture.snapshots().first().map { it.key.cipherId }
-                        fixture.awaitReports(strength, ids)
-                        fixture.awaitReports(breach, ids)
+                        val loginIds = ids - expiredCard.cipherId
+                        for (processor in listOf(strength, breach)) {
+                            fixture.awaitReports(processor, loginIds)
+                            fixture.assertNoScanRows(processor.type, listOf(expiredCard.cipherId))
+                        }
                         fixture.assertNoScanRows(broad.type, ids)
                         withTimeout(10.seconds) {
                             alertTypes.first { it?.containsAll(listOf(breach.type, expiry.type)) == true }

@@ -88,6 +88,8 @@ internal class AppLinkComponents(
     private val categories = AppSyncCategories.default(
         hashOf = { bytes -> BlobExchange.hashOf(crypto, bytes) },
         received = receivedBlobs,
+        sha256 = crypto::sha256,
+        now = now,
     )
 
     val switches = AppSyncSwitches(

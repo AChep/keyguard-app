@@ -1,0 +1,36 @@
+-- Older alerts keep their dates, revisions and read status. A linked
+-- app fills in their tokens in small batches on its next sync passes.
+ALTER TABLE watchtowerThreat ADD COLUMN syncToken TEXT;
+CREATE INDEX idx_watchtowerThreat_syncToken ON watchtowerThreat(syncToken) WHERE syncToken IS NOT NULL;
+CREATE INDEX idx_watchtowerThreat_missingToken ON watchtowerThreat(cipherId, type) WHERE threat > 0 AND syncToken IS NULL;
+
+CREATE TABLE watchtowerThreatRead (
+  entryId TEXT NOT NULL,
+  deviceId TEXT NOT NULL,
+  token TEXT NOT NULL,
+  groupId TEXT NOT NULL,
+  PRIMARY KEY (entryId, token),
+  FOREIGN KEY (groupId) REFERENCES p2pGroup(groupId) ON DELETE CASCADE
+);
+
+CREATE INDEX idx_watchtowerThreatRead_token ON watchtowerThreatRead(token, deviceId);
+
+CREATE TABLE watchtowerThreatOwnRead (
+  token TEXT NOT NULL PRIMARY KEY,
+  groupId TEXT NOT NULL,
+  cipherId TEXT,
+  readAt INTEGER NOT NULL,
+  lastSeenAt INTEGER NOT NULL,
+  absentSince INTEGER,
+  pending INTEGER NOT NULL DEFAULT 1,
+  FOREIGN KEY (groupId) REFERENCES p2pGroup(groupId) ON DELETE CASCADE
+);
+
+CREATE INDEX idx_watchtowerThreatOwnRead_pending ON watchtowerThreatOwnRead(token) WHERE pending > 0;
+
+-- The signed entry is already durable. Resume applying it on the next pass.
+CREATE TABLE watchtowerReadDeferred (
+  entryId TEXT NOT NULL PRIMARY KEY,
+  groupId TEXT NOT NULL,
+  FOREIGN KEY (groupId) REFERENCES p2pGroup(groupId) ON DELETE CASCADE
+);

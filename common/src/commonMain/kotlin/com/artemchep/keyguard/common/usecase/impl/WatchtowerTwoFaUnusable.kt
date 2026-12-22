@@ -3,6 +3,7 @@ package com.artemchep.keyguard.common.usecase.impl
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.DWatchtowerAlertType
 import com.artemchep.keyguard.common.model.ignores
+import com.artemchep.keyguard.common.model.isWatchtowerEligible
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 
@@ -19,6 +20,10 @@ private const val TWO_FA_UNUSABLE_VERSION = "1"
 class WatchtowerTwoFaUnusable : WatchtowerClientTyped {
     override val type: Long
         get() = DWatchtowerAlertType.TWO_FA_UNUSABLE.value
+
+    override fun appliesTo(cipher: DSecret): Boolean =
+        cipher.isWatchtowerEligible && cipher.login?.totpUnsupported != null &&
+            !cipher.ignores(DWatchtowerAlertType.TWO_FA_UNUSABLE)
 
     override fun version(): Flow<String> = flowOf(TWO_FA_UNUSABLE_VERSION)
 

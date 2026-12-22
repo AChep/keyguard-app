@@ -54,4 +54,7 @@ enum class DAppLinkSyncCategory(
 
     /** The privileged apps the user added; the ones that come with the app never sync. */
     PRIVILEGED_APPS(key = "privilegedApps"),
+
+    /** Which Watchtower alerts were read: an alert read on one device is read on all. */
+    WATCHTOWER_READ(key = "watchtowerRead"),
 }

@@ -1,0 +1,54 @@
+-- The Watchtower alerts other linked apps read, by their sync token, see
+-- watchtowerThreat.syncToken: each row is one token of the entry entryId,
+-- which the device deviceId writes. An alert with one of these tokens counts
+-- as read. The rows belong to the group of linked apps: leaving the group
+-- deletes them.
+CREATE TABLE watchtowerThreatRead (
+  entryId TEXT NOT NULL,
+  deviceId TEXT NOT NULL,
+  token TEXT NOT NULL,
+  groupId TEXT NOT NULL,
+  PRIMARY KEY (entryId, token),
+  FOREIGN KEY (groupId) REFERENCES p2pGroup(groupId) ON DELETE CASCADE
+);
+
+CREATE INDEX idx_watchtowerThreatRead_token ON watchtowerThreatRead(token, deviceId);
+
+insert:
+INSERT OR IGNORE INTO watchtowerThreatRead(entryId, deviceId, token, groupId)
+VALUES (:entryId, :deviceId, :token, :groupId);
+
+getTokensByEntryId:
+SELECT token
+FROM watchtowerThreatRead
+WHERE entryId = :entryId;
+
+getAll:
+SELECT *
+FROM watchtowerThreatRead;
+
+deleteToken:
+DELETE FROM watchtowerThreatRead
+WHERE
+  entryId = :entryId AND
+  token = :token;
+
+deleteByEntryId:
+DELETE FROM watchtowerThreatRead
+WHERE entryId = :entryId;
+
+-- The signed entry is already durable. Resume applying it on the next pass.
+CREATE TABLE watchtowerReadDeferred (
+  entryId TEXT NOT NULL PRIMARY KEY,
+  groupId TEXT NOT NULL,
+  FOREIGN KEY (groupId) REFERENCES p2pGroup(groupId) ON DELETE CASCADE
+);
+
+deferEntry:
+INSERT OR IGNORE INTO watchtowerReadDeferred(entryId, groupId) VALUES (:entryId, :groupId);
+
+finishEntry:
+DELETE FROM watchtowerReadDeferred WHERE entryId = :entryId;
+
+getDeferred:
+SELECT entryId FROM watchtowerReadDeferred;

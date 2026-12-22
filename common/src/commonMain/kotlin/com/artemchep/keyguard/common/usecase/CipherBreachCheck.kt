@@ -3,8 +3,6 @@ package com.artemchep.keyguard.common.usecase
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.io.handleError
-import com.artemchep.keyguard.common.io.ioEffect
-import com.artemchep.keyguard.common.io.measure
 import com.artemchep.keyguard.common.model.EquivalentDomains
 import com.artemchep.keyguard.common.model.EquivalentDomainsBuilderFactory
 import com.artemchep.keyguard.common.model.DSecret
@@ -57,21 +55,17 @@ internal fun CipherBreachCheck.newBreachedCipherFinder(
 ): suspend (List<DSecret>) -> Set<String> {
     var matcher: (suspend (DSecret) -> Boolean)? = null
     return { ciphers ->
-        ioEffect {
-            val candidates = ciphers.filter { it.login != null && it.uris.isNotEmpty() }
-            if (candidates.isEmpty()) return@ioEffect emptySet()
-
-            val matches = matcher ?: prepareBreachMatcher(
-                getBreaches,
-                getAutofillDefaultMatchDetection,
-                equivalentDomainsBuilderFactory,
-            ).also { matcher = it }
-            candidates.filter { matches(it) }.mapTo(mutableSetOf()) { it.id }
-        }
-            .measure { duration, _ ->
-                println("pwned accounts calculated in $duration")
+        buildSet {
+            for (cipher in ciphers) {
+                if (cipher.login == null || cipher.uris.isEmpty()) continue
+                val matches = matcher ?: prepareBreachMatcher(
+                    getBreaches,
+                    getAutofillDefaultMatchDetection,
+                    equivalentDomainsBuilderFactory,
+                ).also { matcher = it }
+                if (matches(cipher)) add(cipher.id)
             }
-            .bind()
+        }
     }
 }
 

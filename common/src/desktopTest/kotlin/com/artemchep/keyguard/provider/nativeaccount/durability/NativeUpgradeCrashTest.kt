@@ -21,9 +21,15 @@ internal object Version35 : SqlSchema<QueryResult.Value<Unit>> by Database.Schem
     }
 }
 
-/** Reconstructs the tables of version 35 by undoing migrations 35 through 38. */
+/** Reconstructs the tables of version 35 by undoing the later migrations. */
 internal fun SqlDriver.undoMigrationsAfter35() {
     fun sql(statement: String) = execute(null, statement, 0).value
+    sql("DROP TABLE watchtowerReadDeferred")
+    sql("DROP TABLE watchtowerThreatOwnRead")
+    sql("DROP TABLE watchtowerThreatRead")
+    sql("DROP INDEX idx_watchtowerThreat_missingToken")
+    sql("DROP INDEX idx_watchtowerThreat_syncToken")
+    sql("ALTER TABLE watchtowerThreat DROP COLUMN syncToken")
     firstColumn("SELECT name FROM sqlite_master WHERE type = 'trigger' AND name LIKE 'invalidateUpgrade_%'")
         .forEach { sql("DROP TRIGGER $it") }
     sql("DROP VIEW nativeEntryEnd")

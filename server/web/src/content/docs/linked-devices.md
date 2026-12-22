@@ -8,7 +8,7 @@ order: 20
 platforms: [android, ios, linux, macos, windows]
 premium: true
 stage: beta
-related: [blocked-uris, email-relays, generator, premium, security, url-overrides]
+related: [blocked-uris, email-relays, generator, premium, security, url-overrides, watchtower]
 ---
 
 Linked devices syncs app settings, such as email forwarders and wordlists,
@@ -45,11 +45,18 @@ device.
 | [URL overrides](/docs/url-overrides/) | All but the built-in **HTTPS-ify** |
 | [Blocked URIs](/docs/blocked-uris/) | Rules and their switches |
 | Privileged apps | **User apps** only |
+| Watchtower alert read status | Which [Watchtower](/docs/watchtower/) alerts you've read for the same vault items |
 
 A new wordlist shows up on the other devices once its words arrive.
 
 What is off stays on this device. When you turn it on again, the newest
-change wins.
+change wins for settings. For Watchtower, an alert read on any device counts
+as read on all of them. A changed alert appears as new. If the same alert
+returns, it stays read for at least 14 days after it cleared and while
+another linked device still shares its read status.
+
+Update every linked device to sync Watchtower read status. Keyguard shares
+identifiers for read alerts. The item must first sync through its own account.
 
 ## Link a device
 

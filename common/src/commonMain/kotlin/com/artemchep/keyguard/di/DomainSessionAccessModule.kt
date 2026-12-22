@@ -137,6 +137,7 @@ class DomainSessionAccessModule {
                         logRepository = get(),
                         syncSupervisor = get(),
                         resetState = get(),
+                        crypto = get(),
                         list = listOf(
                             get<WatchtowerInactivePasskey>(),
                             get<WatchtowerInactiveTfa>(),

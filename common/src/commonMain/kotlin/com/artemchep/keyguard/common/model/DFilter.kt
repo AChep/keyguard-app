@@ -20,6 +20,9 @@ import com.artemchep.keyguard.common.usecase.GetPasskeys
 import com.artemchep.keyguard.common.usecase.GetTwoFa
 import com.artemchep.keyguard.common.usecase.GetWatchtowerAlerts
 import com.artemchep.keyguard.common.usecase.findBreachedCipherIds
+import com.artemchep.keyguard.common.usecase.matchesOrFalse
+import com.artemchep.keyguard.common.usecase.impl.PasskeyServiceDomainIndex
+import com.artemchep.keyguard.common.usecase.impl.TwoFaServiceDomainIndex
 import com.artemchep.keyguard.common.usecase.impl.WatchtowerInactivePasskey
 import com.artemchep.keyguard.common.usecase.impl.WatchtowerInactiveTfa
 import com.artemchep.keyguard.core.store.bitwarden.exists
@@ -1214,13 +1217,14 @@ sealed interface DFilter {
 
             val equivalentDomainsBuilder = equivalentDomainsBuilderFactory
                 .build()
+            val tfaIndex = TwoFaServiceDomainIndex(tfaLibrary)
             ciphers
                 .asFlow()
                 .filter { cipher ->
                     val value = with(tldService) {
                         WatchtowerInactiveTfa.hasAlert(
                             cipher = cipher,
-                            tfaLibrary = tfaLibrary,
+                            tfaIndex = tfaIndex,
                             equivalentDomainsBuilder = equivalentDomainsBuilder,
                         )
                     }
@@ -1314,13 +1318,14 @@ sealed interface DFilter {
                 .bind()
                 .getOrNull()
                 .orEmpty()
+            val passkeyIndex = PasskeyServiceDomainIndex(passkeyLibrary)
             ciphers
                 .asFlow()
                 .filter { cipher ->
                     val value = with(tldService) {
                         WatchtowerInactivePasskey.hasAlert(
                             cipher = cipher,
-                            passkeyLibrary = passkeyLibrary,
+                            passkeyIndex = passkeyIndex,
                             equivalentDomainsBuilder = equivalentDomainsBuilder,
                         )
                     }
@@ -1385,36 +1390,13 @@ sealed interface DFilter {
                         return@filter false
                     }
                     val uris = cipher.uris
-                    if (uris.isEmpty()) {
-                        return@filter false
+                    if (uris.size < 2) return@filter false
+
+                    val equivalentDomains = equivalentDomainsBuilder.getAndCache(cipher.accountId)
+                    val check = cipherUrlDuplicateCheck.prepare(uris, defaultMatchDetection, equivalentDomains)
+                    uris.indices.any { i ->
+                        uris.indices.any { j -> i != j && check.matchesOrFalse(i, j) }
                     }
-
-                    val equivalentDomains = equivalentDomainsBuilder
-                        .getAndCache(cipher.accountId)
-                    for (i in uris.indices) {
-                        for (j in uris.indices) {
-                            if (i == j) {
-                                continue
-                            }
-
-                            val a = uris[i]
-                            val b = uris[j]
-                            val duplicate = cipherUrlDuplicateCheck(
-                                a,
-                                b,
-                                defaultMatchDetection,
-                                equivalentDomains,
-                            )
-                                .attempt()
-                                .bind()
-                                .isRight { it != null }
-                            if (duplicate) {
-                                return@filter true
-                            }
-                        }
-                    }
-
-                    false
                 }
         }
 

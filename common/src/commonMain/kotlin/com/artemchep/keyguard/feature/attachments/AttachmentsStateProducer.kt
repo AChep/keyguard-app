@@ -23,6 +23,7 @@ import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.DownloadAttachmentRequest
 import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.common.model.RemoveAttachmentRequest
+import com.artemchep.keyguard.common.model.filterCiphers
 import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentStatus
 import com.artemchep.keyguard.common.service.download.DownloadInfoEntity
 import com.artemchep.keyguard.common.service.download.DownloadManager
@@ -342,32 +343,10 @@ suspend fun RememberStateFlowScope.attachmentsScreenStateProducer(
     ) { it.attachment.id }
 
     val itemsFilteredFlow = itemsRawFlow
-        .map { attachments ->
+        .combine(filterResult.filterFlow) { attachments, filterConfig ->
             FilteredList(
                 count = attachments.size,
-                list = attachments,
-            )
-        }
-        .combine(
-            flow = filterResult.filterFlow,
-        ) { state, filterConfig ->
-            // Fast path: if the there are no filters, then
-            // just return original list of items.
-            if (filterConfig.state.isEmpty()) {
-                return@combine state.copy(
-                    filterConfig = filterConfig,
-                )
-            }
-
-            val filteredAllItems = state
-                .list
-                .run {
-                    val ciphers = map { it.cipher }
-                    val predicate = filterConfig.filter.prepare(filterContext, ciphers)
-                    filter { predicate(it.cipher) }
-                }
-            state.copy(
-                list = filteredAllItems,
+                list = filterConfig.activeFilter.filterCiphers(filterContext, attachments) { it.cipher },
                 filterConfig = filterConfig,
             )
         }

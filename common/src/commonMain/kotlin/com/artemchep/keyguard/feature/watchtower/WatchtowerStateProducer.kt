@@ -12,6 +12,8 @@ import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.DWatchtowerAlertType
 import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.common.model.PasswordStrength
+import com.artemchep.keyguard.common.model.filterCiphers
+import com.artemchep.keyguard.common.model.filterFolders
 import com.artemchep.keyguard.common.model.formatH2
 import com.artemchep.keyguard.common.model.isSkippedPinCode
 import com.artemchep.keyguard.common.model.isWatchtowerEligible
@@ -236,15 +238,7 @@ suspend fun RememberStateFlowScope.watchtowerStateProducer(
         getCiphers = getCiphers,
         filter = args.filter,
     )
-        .map { ciphers ->
-            if (args.filter != null) {
-                val predicate = args.filter.prepare(filterContext, ciphers)
-                ciphers
-                    .filter { predicate(it) }
-            } else {
-                ciphers
-            }
-        }
+        .map { ciphers -> args.filter.filterCiphers(filterContext, ciphers) }
     val ciphersFlow = ciphersRawFlow
         .map { secrets ->
             secrets
@@ -256,15 +250,7 @@ suspend fun RememberStateFlowScope.watchtowerStateProducer(
         getFolders = getFolders,
         filter = args.filter,
     )
-        .map { folders ->
-            if (args.filter != null) {
-                val predicate = args.filter.prepareFolders(filterContext, folders)
-                folders
-                    .filter { predicate(it) }
-            } else {
-                folders
-            }
-        }
+        .map { folders -> args.filter.filterFolders(filterContext, folders) }
     val foldersFlow = foldersRawFlow
         .map { folders ->
             folders
@@ -275,58 +261,18 @@ suspend fun RememberStateFlowScope.watchtowerStateProducer(
     val filterResult = createFilter(addCipherFilter, confirmationRouteFactory)
 
     fun filteredCiphers(ciphersFlow: Flow<List<DSecret>>) = ciphersFlow
-        .map {
+        .combine(filterResult.filterFlow) { ciphers, filterConfig ->
             FilteredList(
-                list = it,
-            )
-        }
-        .combine(
-            flow = filterResult.filterFlow,
-        ) { state, filterConfig ->
-            // Fast path: if the there are no filters, then
-            // just return original list of items.
-            if (filterConfig.state.isEmpty()) {
-                return@combine state.copy(
-                    filterConfig = filterConfig,
-                )
-            }
-
-            val filteredItems = kotlin.run {
-                val allItems = state.list
-                val predicate = filterConfig.filter.prepare(filterContext, allItems)
-                allItems.filter(predicate)
-            }
-            state.copy(
-                list = filteredItems,
+                list = filterConfig.activeFilter.filterCiphers(filterContext, ciphers),
                 filterConfig = filterConfig,
             )
         }
         .shareIn(screenScope, SharingStarted.WhileSubscribed(), replay = 1)
 
     fun filteredFolders(foldersFlow: Flow<List<DFolder>>) = foldersFlow
-        .map {
+        .combine(filterResult.filterFlow) { folders, filterConfig ->
             FilteredList(
-                list = it,
-            )
-        }
-        .combine(
-            flow = filterResult.filterFlow,
-        ) { state, filterConfig ->
-            // Fast path: if the there are no filters, then
-            // just return original list of items.
-            if (filterConfig.state.isEmpty()) {
-                return@combine state.copy(
-                    filterConfig = filterConfig,
-                )
-            }
-
-            val filteredItems = kotlin.run {
-                val allItems = state.list
-                val predicate = filterConfig.filter.prepareFolders(filterContext, allItems)
-                allItems.filter(predicate)
-            }
-            state.copy(
-                list = filteredItems,
+                list = filterConfig.activeFilter.filterFolders(filterContext, folders),
                 filterConfig = filterConfig,
             )
         }

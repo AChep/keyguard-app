@@ -17,11 +17,18 @@ import com.artemchep.keyguard.common.model.DSendFilter
 import com.artemchep.keyguard.common.model.DSendFilterPresence
 import com.artemchep.keyguard.common.model.displayName
 import com.artemchep.keyguard.common.model.existsIn
+import com.artemchep.keyguard.common.model.toggleFilterGroup
 import com.artemchep.keyguard.ui.icons.iconImageVector
 import com.artemchep.keyguard.common.model.titleH
 import com.artemchep.keyguard.feature.home.vault.component.rememberSecretAccentColor
-import com.artemchep.keyguard.feature.navigation.state.PersistedStorage
 import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
+import com.artemchep.keyguard.feature.search.filter.accountFilterItems
+import com.artemchep.keyguard.feature.search.filter.applyCollapsedSections
+import com.artemchep.keyguard.feature.search.filter.checkedFilterSections
+import com.artemchep.keyguard.feature.search.filter.createFilterSectionCollapseState
+import com.artemchep.keyguard.feature.search.filter.filterSection
+import com.artemchep.keyguard.feature.search.filter.filterValuesOf
+import com.artemchep.keyguard.feature.search.filter.isFilterEnabled
 import com.artemchep.keyguard.feature.send.search.filter.FilterSendHolder
 import com.artemchep.keyguard.feature.send.search.filter.SendFilterItem
 import com.artemchep.keyguard.res.*
@@ -36,18 +43,6 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
-
-private fun <T, R> mapCiphers(
-    flow: Flow<List<T>>,
-    getter: (T) -> R,
-) where R : Any? = flow
-    .map { ciphers ->
-        ciphers
-            .asSequence()
-            .map(getter)
-            .toSet()
-    }
-    .distinctUntilChanged()
 
 data class CreateFilterResult(
     val filterFlow: Flow<FilterSendHolder>,
@@ -74,21 +69,7 @@ suspend fun RememberStateFlowScope.createFilter(): CreateFilterResult {
     }
     val onToggle = { sectionId: String, filters: Set<DSendFilter.Primitive> ->
         filterSink.update { holder ->
-            val activeFilters = holder.state.getOrElse(sectionId) { emptySet() }
-            val pendingFilters = filters
-                .filter { it !in activeFilters }
-
-            val newFilters = if (pendingFilters.isNotEmpty()) {
-                // Add the filters from a clicked item if
-                // not all of them are already active.
-                activeFilters + pendingFilters
-            } else {
-                activeFilters - filters
-            }
-            val newState = holder.state + (sectionId to newFilters)
-            holder.copy(
-                state = newState,
-            )
+            holder.copy(state = holder.state.toggleFilterGroup(sectionId, filters))
         }
     }
     return CreateFilterResult(
@@ -126,24 +107,7 @@ suspend fun <
     input: CreateFilterResult,
     params: FilterParams = FilterParams(),
 ): Flow<OurFilterResult> {
-    val storage = kotlin.run {
-        val disk = loadDiskHandle("ciphers.filter")
-        PersistedStorage.InDisk(disk)
-    }
-
-    val collapsedSectionIdsSink =
-        mutablePersistedFlow<List<String>>("ciphers.sections", storage) { emptyList() }
-
-    fun toggleSection(sectionId: String) {
-        collapsedSectionIdsSink.update {
-            val shouldAdd = sectionId !in it
-            if (shouldAdd) {
-                it + sectionId
-            } else {
-                it - sectionId
-            }
-        }
-    }
+    val sections = createFilterSectionCollapseState()
 
     val outputPresenceFlow = outputFlow
         .map { list ->
@@ -151,16 +115,8 @@ suspend fun <
         }
         .distinctUntilChanged()
 
-    val filterTypesWithCiphers = mapCiphers(cipherFlow) { cipherGetter(it).type }
-    val filterAccountsWithCiphers = mapCiphers(cipherFlow) { cipherGetter(it).accountId }
-
-    fun Flow<List<SendFilterItem>>.filterSection(
-        enabled: Boolean,
-    ) = if (enabled) {
-        this
-    } else {
-        flowOf(emptyList())
-    }
+    val filterTypesWithCiphers = cipherFlow.filterValuesOf { cipherGetter(it).type }
+    val filterAccountsWithCiphers = cipherFlow.filterValuesOf { cipherGetter(it).accountId }
 
     fun Flow<List<SendFilterItem.ChipItem>>.asFilterSection(
         sectionId: String,
@@ -170,13 +126,8 @@ suspend fun <
         .combine(input.filterFlow) { items, filterHolder ->
             items
                 .map { item ->
-                    val shouldBeChecked = kotlin.run {
-                        val activeFilters = filterHolder.state[item.filterSectionId].orEmpty()
-                        item.filters
-                            .all { itemFilter ->
-                                itemFilter in activeFilters
-                            }
-                    }
+                    val shouldBeChecked = filterHolder.state[item.filterSectionId].orEmpty()
+                        .containsAll(item.filters)
                     if (shouldBeChecked == item.checked) {
                         return@map item
                     }
@@ -198,15 +149,11 @@ suspend fun <
                     val sectionItem = SendFilterItem.Section(
                         sectionId = sectionId,
                         text = sectionTitle,
-                        onClick = {
-                            toggleSection(sectionId)
-                        },
+                        onClick = { sections.toggle(sectionId) },
                     )
                     add(0, sectionItem)
                 }
         }
-
-    val setOfNull = setOf(null)
 
     val typeSectionId = "type"
     val accountSectionId = "account"
@@ -298,29 +245,13 @@ suspend fun <
     )
 
     val filterAccountListFlow = profileFlow
-        .map { profiles ->
-            profiles
-                .map { profile ->
-                    createAccountFilterAction(
-                        accountIds = setOf(
-                            profile.accountId,
-                        ),
-                        title = profile.displayName,
-                        text = profile.accountHost,
-                        tint = profile.accentColor,
-                    )
-                }
-        }
-        .combine(filterAccountsWithCiphers) { items, accountIds ->
-            items
-                .filter { filterItem ->
-                    filterItem.filters
-                        .any { filter ->
-                            val filterFixed = filter as DSendFilter.ById
-                            require(filterFixed.what == DSendFilter.ById.What.ACCOUNT)
-                            filterFixed.id in accountIds
-                        }
-                }
+        .accountFilterItems(filterAccountsWithCiphers) { profile ->
+            createAccountFilterAction(
+                accountIds = setOf(profile.accountId),
+                title = profile.displayName,
+                text = profile.accountHost,
+                tint = profile.accentColor,
+            )
         }
         .asFilterSection(
             sectionId = accountSectionId,
@@ -371,65 +302,21 @@ suspend fun <
         filterTypeListFlow,
         filterMiscListFlow,
     ) { a -> a.flatMap { it } }
-        .combine(collapsedSectionIdsSink) { items, collapsedSectionIds ->
-            var skippedSectionId: String? = null
-
-            val out = mutableListOf<SendFilterItem>()
-            items.forEach { item ->
-                if (item is SendFilterItem.Section) {
-                    val collapsed = item.sectionId in collapsedSectionIds
-                    skippedSectionId = item.sectionId.takeIf { collapsed }
-
-                    out += if (collapsed) {
-                        item.copy(expanded = false)
-                    } else {
-                        item
-                    }
-                } else {
-                    if (item.sectionId != skippedSectionId) {
-                        out += item
-                    }
-                }
-            }
-            out
+        .combine(sections.collapsedIds) { items, collapsedIds ->
+            items.applyCollapsedSections(
+                collapsedIds = collapsedIds,
+                sectionId = SendFilterItem::sectionId,
+            ) { section: SendFilterItem.Section -> section.copy(expanded = false) }
         }
         .combine(outputPresenceFlow) { items, presence ->
-            val checkedSectionIds = items
-                .asSequence()
-                .mapNotNull {
-                    when (it) {
-                        is SendFilterItem.Section -> null
-                        is SendFilterItem.ChipItem -> it.takeIf { it.checked }
-                            ?.sectionId
-                    }
+            val checkedSections = items.checkedFilterSections(SendFilterItem::sectionId)
+            items.map { item ->
+                if (item !is SendFilterItem.ChipItem) return@map item
+                val enabled = item.filters.isFilterEnabled(item.sectionId, checkedSections) {
+                    it.existsIn(presence)
                 }
-                .toSet()
-
-            val out = mutableListOf<SendFilterItem>()
-            items.forEach { item ->
-                when (item) {
-                    is SendFilterItem.Section -> out += item
-                    is SendFilterItem.ChipItem -> {
-                        val fastEnabled = item.checked || item.sectionId in checkedSectionIds
-                        // Every primitive this factory creates is indexable, so
-                        // `existsIn` never returns null here; the `?: true` only
-                        // guards against a hypothetical future non-indexable one.
-                        val enabled = fastEnabled || item.filters
-                            .any { filter ->
-                                filter.existsIn(presence)
-                                    ?: true
-                            }
-
-                        if (enabled) {
-                            out += item
-                            return@forEach
-                        }
-
-                        out += item.copy(onClick = null)
-                    }
-                }
+                if (enabled) item else item.copy(onClick = null)
             }
-            out
         }
         .combine(input.filterFlow) { a, b ->
             OurFilterResult(

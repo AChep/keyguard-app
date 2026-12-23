@@ -240,24 +240,16 @@ sealed interface DFilter {
         override suspend fun prepare(
             context: CipherFilterContext,
             ciphers: List<DSecret>,
-        ) = kotlin.run {
-            val list = filters
-                .map { it.prepare(context, ciphers) }
-            return@run { cipher: DSecret ->
-                list.isEmpty() || list.any { predicate -> predicate(cipher) }
-            }
-        }
+        ) = filters
+            .map { it.prepare(context, ciphers) }
+            .orPredicate()
 
         override suspend fun prepareFolders(
             context: CipherFilterContext,
             folders: List<DFolder>,
-        ) = kotlin.run {
-            val list = filters
-                .map { it.prepareFolders(context, folders) }
-            return@run { folder: DFolder ->
-                list.isEmpty() || list.any { predicate -> predicate(folder) }
-            }
-        }
+        ) = filters
+            .map { it.prepareFolders(context, folders) }
+            .orPredicate()
     }
 
     @Serializable
@@ -268,24 +260,16 @@ sealed interface DFilter {
         override suspend fun prepare(
             context: CipherFilterContext,
             ciphers: List<DSecret>,
-        ) = kotlin.run {
-            val list = filters
-                .map { it.prepare(context, ciphers) }
-            return@run { cipher: DSecret ->
-                list.isEmpty() || list.all { predicate -> predicate(cipher) }
-            }
-        }
+        ) = filters
+            .map { it.prepare(context, ciphers) }
+            .andPredicate()
 
         override suspend fun prepareFolders(
             context: CipherFilterContext,
             folders: List<DFolder>,
-        ) = kotlin.run {
-            val list = filters
-                .map { it.prepareFolders(context, folders) }
-            return@run { folder: DFolder ->
-                list.isEmpty() || list.all { predicate -> predicate(folder) }
-            }
-        }
+        ) = filters
+            .map { it.prepareFolders(context, folders) }
+            .andPredicate()
     }
 
     @Serializable

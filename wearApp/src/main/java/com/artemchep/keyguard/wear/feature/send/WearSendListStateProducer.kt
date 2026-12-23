@@ -16,6 +16,7 @@ import com.artemchep.keyguard.common.io.parallelSearch
 import com.artemchep.keyguard.common.model.AccountTask
 import com.artemchep.keyguard.common.model.DSend
 import com.artemchep.keyguard.common.model.LockReason
+import com.artemchep.keyguard.common.model.filterSends
 import com.artemchep.keyguard.ui.icons.iconImageVector
 import com.artemchep.keyguard.common.model.titleH
 import com.artemchep.keyguard.common.service.clipboard.ClipboardService
@@ -228,17 +229,7 @@ fun wearSendListScreenState(
                     )
                     item
                 }
-                .run {
-                    val filter = args.filter
-                    if (filter != null) {
-                        val ciphers = map { it.source }
-                        val predicate = filter.prepare(ciphers)
-                        this
-                            .filter { predicate(it.source) }
-                    } else {
-                        this
-                    }
-                }
+                .run { args.filter.filterSends(this) { it.source } }
             items
         }
         .flowOn(Dispatchers.Default)
@@ -451,23 +442,8 @@ private fun createFilteredSendsFlow(
     .combine(
         flow = filterFlow,
     ) { state, filterConfig ->
-        // Fast path: if the there are no filters, then
-        // just return original list of items.
-        if (filterConfig.state.isEmpty()) {
-            return@combine state.copy(
-                filterConfig = filterConfig,
-            )
-        }
-
-        val filteredAllItems = state
-            .list
-            .run {
-                val ciphers = map { it.source }
-                val predicate = filterConfig.filter.prepare(ciphers)
-                filter { predicate(it.source) }
-            }
         state.copy(
-            list = filteredAllItems,
+            list = filterConfig.activeFilter.filterSends(state.list) { it.source },
             filterConfig = filterConfig,
         )
     }

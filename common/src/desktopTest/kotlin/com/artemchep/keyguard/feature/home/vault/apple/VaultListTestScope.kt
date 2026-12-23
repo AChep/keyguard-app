@@ -17,6 +17,7 @@ import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScopeImp
 import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScopeZygote
 import com.artemchep.keyguard.feature.navigation.state.ScreenAppearance
 import com.artemchep.keyguard.feature.navigation.state.TranslatorScope
+import com.artemchep.keyguard.platform.LeBundle
 import com.artemchep.keyguard.platform.LeContext
 import com.artemchep.keyguard.platform.WindowId
 import com.artemchep.keyguard.platform.leBundleOf
@@ -152,10 +153,11 @@ internal fun newVaultListTestScope(
     clipboardService: ClipboardService,
     json: Json = Json,
     translator: TranslatorScope = JvmTestTranslator,
+    bundle: LeBundle = leBundleOf(),
 ): RememberStateFlowScopeZygote {
     val impl = RememberStateFlowScopeImpl(
         key = screenName,
-        bundle = leBundleOf(),
+        bundle = bundle,
         showMessage = showMessage,
         clipboardService = clipboardService,
         clipboardEventBus = ClipboardEventBus(),

@@ -2,7 +2,7 @@ package com.artemchep.keyguard.apple.core
 
 import com.artemchep.keyguard.apple.model.VaultFilterItemSnapshot
 import com.artemchep.keyguard.apple.model.mapFilterItemsToSnapshots
-import com.artemchep.keyguard.feature.home.vault.model.FilterItem
+import com.artemchep.keyguard.feature.agent.filter.KeyAgentFiltersState
 
 /** The key filter editor of the SSH or GPG agent; items reuse the vault filter projection. */
 data class AgentFiltersSnapshot(
@@ -46,19 +46,17 @@ internal data class AgentFilterActions(
 
 /** Projects one agent filter state, or the empty editor while it loads or the vault is locked. */
 internal fun agentFiltersFrame(
-    filters: List<FilterItem>?,
-    count: Int?,
-    onSave: (() -> Unit)?,
-    onReset: (() -> Unit)?,
+    state: KeyAgentFiltersState?,
+    onSave: (() -> Unit)? = state?.onSave,
 ): Pair<AgentFiltersSnapshot, AgentFilterActions> {
-    filters ?: return AgentFiltersSnapshot.empty to AgentFilterActions()
+    state ?: return AgentFiltersSnapshot.empty to AgentFilterActions()
     val handlers = LinkedHashMap<String, () -> Unit>()
     val snapshot = AgentFiltersSnapshot(
         loaded = true,
-        count = count ?: 0,
-        items = mapFilterItemsToSnapshots(filters, handlers),
+        count = state.count ?: 0,
+        items = mapFilterItemsToSnapshots(state.filters, handlers),
         canSave = onSave != null,
-        canReset = onReset != null,
+        canReset = state.onReset != null,
     )
-    return snapshot to AgentFilterActions(filters = handlers, save = onSave, reset = onReset)
+    return snapshot to AgentFilterActions(filters = handlers, save = onSave, reset = state.onReset)
 }

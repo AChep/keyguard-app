@@ -6,6 +6,7 @@ import com.artemchep.keyguard.common.model.DFilter
 import com.artemchep.keyguard.common.model.DFolder
 import com.artemchep.keyguard.common.model.DOrganization
 import com.artemchep.keyguard.common.model.DSecret
+import com.artemchep.keyguard.common.model.filterCiphers
 import com.artemchep.keyguard.common.service.export.model.JsonExportTarget
 import com.artemchep.keyguard.common.usecase.GetCiphers
 import com.artemchep.keyguard.common.usecase.GetCollections
@@ -44,11 +45,7 @@ class ExportVaultDataServiceImpl(
         filter: DFilter,
     ): ExportVaultData {
         val ciphers = getCiphers()
-            .map { ciphers ->
-                val predicate = filter.prepare(filterContext, ciphers)
-                ciphers
-                    .filter(predicate)
-            }
+            .map { ciphers -> filter.filterCiphers(filterContext, ciphers) }
             .first()
         val folders = kotlin.run {
             val folderIds = ciphers

@@ -50,6 +50,7 @@ import com.artemchep.keyguard.feature.home.vault.screen.createFilter
 import com.artemchep.keyguard.feature.home.vault.screen.createFilterItemsFlow
 import com.artemchep.keyguard.feature.home.vault.screen.decorateVaultItems
 import com.artemchep.keyguard.feature.home.vault.screen.createVaultSortStateFlow
+import com.artemchep.keyguard.feature.home.vault.screen.filterVaultItems
 import com.artemchep.keyguard.feature.home.vault.screen.toVaultListItem
 import com.artemchep.keyguard.feature.home.vault.search.filter.FilterHolder
 import com.artemchep.keyguard.feature.home.vault.search.sort.AlphabeticalSort
@@ -364,17 +365,7 @@ internal fun wearVaultListScreenState(
                     )
                     item
                 }
-                .run {
-                    val filter = args.filter
-                    if (filter != null) {
-                        val ciphers = map { it.source }
-                        val predicate = filter.prepare(filterContext, ciphers)
-                        this
-                            .filter { predicate(it.source) }
-                    } else {
-                        this
-                    }
-                }
+                .run { filterVaultItems(filterContext, this, args.filter) }
             items
         }
         .flowOn(Dispatchers.Default)
@@ -688,23 +679,8 @@ private fun createFilteredCiphersFlow(
     .combine(
         flow = filterFlow,
     ) { state, filterConfig ->
-        // Fast path: if the there are no filters, then
-        // just return original list of items.
-        if (filterConfig.state.isEmpty()) {
-            return@combine state.copy(
-                filterConfig = filterConfig,
-            )
-        }
-
-        val filteredAllItems = state
-            .list
-            .run {
-                val ciphers = map { it.source }
-                val predicate = filterConfig.filter.prepare(filterContext, ciphers)
-                filter { predicate(it.source) }
-            }
         state.copy(
-            list = filteredAllItems,
+            list = filterVaultItems(filterContext, state.list, filterConfig.activeFilter),
             filterConfig = filterConfig,
         )
     }

@@ -1,10 +1,10 @@
-package com.artemchep.keyguard.feature.gpgagent.filter
+package com.artemchep.keyguard.feature.agent.filter
 
 import androidx.compose.runtime.Immutable
 import com.artemchep.keyguard.feature.home.vault.model.FilterItem
 
 @Immutable
-data class GpgAgentFiltersState(
+data class KeyAgentFiltersState(
     val count: Int? = null,
     val filters: List<FilterItem> = emptyList(),
     val onSave: (() -> Unit)? = null,

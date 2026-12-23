@@ -4,25 +4,7 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class GpgAgentFilter(
-    val state: Map<String, Set<DFilter.Primitive>> = emptyMap(),
+    override val state: Map<String, Set<DFilter.Primitive>> = emptyMap(),
 ) : KeyAgentFilter {
-    fun normalize(): GpgAgentFilter = copy(
-        state = state
-            .asSequence()
-            .map { it.key to it.value }
-            .filter { (_, value) -> value.isNotEmpty() }
-            .toMap(),
-    )
-
-    override val isActive: Boolean
-        get() = state.values.any { it.isNotEmpty() }
-
-    override fun toDFilter(): DFilter = kotlin.run {
-        val normalized = normalize().state
-        val list = normalized
-            .map { (_, filters) ->
-                DFilter.Or(filters)
-            }
-        DFilter.And(list)
-    }
+    fun normalize(): GpgAgentFilter = copy(state = state.withoutEmptySections())
 }

@@ -1,7 +1,7 @@
 package com.artemchep.keyguard.provider.bitwarden.usecase
 
-import app.keemobile.kotpass.database.modifiers.modifyMeta
 import com.artemchep.keyguard.common.exception.KeePassDatabaseModifiedExternallyException
+import app.keemobile.kotpass.database.modifiers.modifyMeta
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.io.ioEffect
@@ -75,7 +75,6 @@ class PutAccountColorByIdImpl internal constructor(
 }
 
 internal class PutBitwardenAccountColorByIdImpl(
-    private val profileRepository: BitwardenProfileRepository,
     private val base64Service: Base64Service,
     private val json: Json,
     private val httpClientProvider: BitwardenHttpClientProvider,
@@ -110,9 +109,7 @@ internal class PutBitwardenAccountColorByIdImpl(
 
         // TODO: Instead of using cached profile model, use the one returned
         //  from the avatar update call.
-        val newProfile = BitwardenProfile.avatarColor.set(profile, colorHexString)
-        profileRepository.put(newProfile)
-            .bind()
+        db.updateProfileField(profile) { BitwardenProfile.avatarColor.set(it, colorHexString) }
     }
 }
 
@@ -125,7 +122,7 @@ internal interface PutKeePassAccountColorById {
 }
 
 internal class PutKeePassAccountColorByIdImpl(
-    private val profileRepository: BitwardenProfileRepository,
+    private val db: VaultDatabaseManager,
     private val base64Service: Base64Service,
     private val fileService: FileService,
     private val webDavClientFactory: WebDavClientFactory,
@@ -155,6 +152,9 @@ internal class PutKeePassAccountColorByIdImpl(
             s3ClientFactory = s3ClientFactory,
             googleDriveClientFactory = googleDriveClientFactory,
         )
+        check(db.get().bind().recognizesDatabase(token, curDatabase)) {
+            "Cannot verify KeePass database identity."
+        }
         val newDatabase = curDatabase.modifyMeta {
             copy(
                 color = colorHexString,
@@ -192,8 +192,6 @@ internal class PutKeePassAccountColorByIdImpl(
             stagingSpoolFactory = stagingSpoolFactory,
         )
 
-        val newProfile = BitwardenProfile.avatarColor.set(profile, colorHexString)
-        profileRepository.put(newProfile)
-            .bind()
+        db.updateProfileField(profile) { BitwardenProfile.avatarColor.set(it, colorHexString) }
     }
 }

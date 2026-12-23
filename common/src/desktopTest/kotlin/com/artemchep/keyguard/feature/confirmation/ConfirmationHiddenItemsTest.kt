@@ -20,6 +20,18 @@ import kotlin.test.assertTrue
 
 class ConfirmationHiddenItemsTest {
     @Test
+    fun `a restored dialog discards late file results after the original dialog closed`() {
+        val received = mutableListOf<ConfirmationResult>()
+        val discarded = mutableListOf<ConfirmationResult>()
+        val receive = confirmationReceiver(discarded::add, received::add)
+        val late = ConfirmationResult.Confirm(mapOf("file" to "late"))
+        receive(ConfirmationResult.Deny)
+        receive(late)
+        assertEquals(listOf<ConfirmationResult>(ConfirmationResult.Deny), received)
+        assertEquals(listOf<ConfirmationResult>(late), discarded)
+    }
+
+    @Test
     fun `hidden item is skipped by validation and confirm, and keeps its text`() = runTest {
         val screen = KeyguardProducerTestScope(this)
         var result: ConfirmationResult? = null

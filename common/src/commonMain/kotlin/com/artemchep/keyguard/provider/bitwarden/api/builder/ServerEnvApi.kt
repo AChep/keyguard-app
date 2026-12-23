@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.provider.bitwarden.api.builder
 
+import com.artemchep.keyguard.provider.bitwarden.entity.ProfileEntity
 import kotlin.jvm.JvmInline
 
 import com.artemchep.keyguard.common.exception.HttpException
@@ -58,6 +59,9 @@ import io.ktor.http.contentType
 import io.ktor.util.AttributeKey
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+
+internal const val SYNC_ROUTE = "sync"
+internal const val REFRESH_TOKEN_ROUTE = "refresh-token"
 
 val routeAttribute = AttributeKey<String>("route")
 
@@ -288,6 +292,19 @@ suspend fun ServerEnvApi.Accounts.avatar(
     }
     .bodyOrApiException<ProfileResponseModel>()
 
+internal suspend fun ServerEnvApi.Accounts.getProfile(
+    httpClient: HttpClient,
+    env: ServerEnv,
+    token: String,
+) = httpClient
+    .get(profile) {
+        headers(env)
+        headersNoCache()
+        header("Authorization", "Bearer $token")
+        attributes.put(routeAttribute, "get-profile")
+    }
+    .bodyOrApiException<ProfileEntity>()
+
 suspend fun ServerEnvApi.Accounts.profile(
     httpClient: HttpClient,
     env: ServerEnv,
@@ -420,7 +437,7 @@ suspend fun ServerEnvApi.sync(
         headersNoCache()
         header("Authorization", "Bearer $token")
         parameter("excludeDomains", false)
-        attributes.put(routeAttribute, "sync")
+        attributes.put(routeAttribute, SYNC_ROUTE)
     }
     .bodyOrApiException<SyncEntity>()
 

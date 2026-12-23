@@ -6,6 +6,7 @@ import app.keemobile.kotpass.models.TimeData
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.icon.EntryImage
 import com.artemchep.keyguard.common.model.icon.encodeIcon
+import com.artemchep.keyguard.common.service.file.FileService
 import com.artemchep.keyguard.common.service.file.FileServiceImpl
 import com.artemchep.keyguard.common.service.keepass.createKeePassDatabase
 import com.artemchep.keyguard.common.service.keepass.openKeePassDatabase
@@ -227,7 +228,7 @@ class KeePassLocalSyncTest {
 /** No network transport is available to this coordinator. */
 internal fun createOfflineCoordinator(
     db: Database,
-    fileService: FileServiceImpl,
+    fileService: FileService,
 ) = KeePassSyncCoordinator(
     logRepository = LogRepositoryBridge(emptyList()),
     cryptoGenerator = testCryptoGenerator,

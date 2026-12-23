@@ -1,8 +1,11 @@
 package com.artemchep.keyguard.provider.bitwarden.usecase.internal
 
+import com.artemchep.keyguard.data.Database
+import com.artemchep.keyguard.common.model.SyncFailureCause
+import com.artemchep.keyguard.provider.bitwarden.usecase.commitAccountRepair
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.bind
-import com.artemchep.keyguard.common.io.effectTap
+import com.artemchep.keyguard.common.io.runCatchingNonFatal
 import com.artemchep.keyguard.common.io.ioEffect
 import com.artemchep.keyguard.common.io.launchIn
 import com.artemchep.keyguard.common.io.measure
@@ -16,7 +19,9 @@ import com.artemchep.keyguard.common.usecase.MarkBackupAsDirty
 import com.artemchep.keyguard.common.usecase.QueueSyncById
 import com.artemchep.keyguard.common.usecase.WindowCoroutineScope
 import com.artemchep.keyguard.common.usecase.premium
+import com.artemchep.keyguard.core.store.bitwarden.BitwardenMeta
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenToken
+import com.artemchep.keyguard.provider.bitwarden.mapper.needsSignIn
 import com.artemchep.keyguard.provider.bitwarden.ServerEnv
 import com.artemchep.keyguard.provider.bitwarden.model.Login
 import com.artemchep.keyguard.provider.bitwarden.model.PasswordResult
@@ -37,46 +42,82 @@ class SaveBitwardenAccountImpl(
     private val logRepository: LogRepository,
     private val db: VaultDatabaseManager,
     private val markBackupAsDirty: MarkBackupAsDirty,
+    private val verifyLogin: VerifyBitwardenLogin,
 ) : SaveBitwardenAccount {
     companion object {
         private const val TAG = "AddAccount.bitwarden"
     }
 
     override operator fun invoke(login: IO<BitwardenToken>, existingAccountId: String?): IO<AccountId> = ioEffect {
+        val previous = existingAccountId?.let { id ->
+            db.get().bind().accountQueries.getByAccountId(id).executeAsOneOrNull()?.data_ as? BitwardenToken
+                ?: throw SignInConflictException()
+        }
+        val previousStamp = previous?.let {
+            db.get().bind().profileQueries.getByAccountId(it.id).executeAsOneOrNull()?.data_?.securityStamp
+        }
         val token = login.bind()
-        db.mutate(TAG) { database ->
-            val updated = if (existingAccountId != null) {
-                require(token.id == existingAccountId)
-                val current = database.accountQueries.getByAccountId(existingAccountId)
-                    .executeAsOneOrNull()?.data_ as? BitwardenToken
-                    ?: error("Account no longer exists")
-                token.copy(env = current.env)
-            } else {
-                token
+        val id = AccountId(token.id)
+        if (previous == null) {
+            db.mutate(TAG) { database ->
+                database.accountQueries.insert(accountId = token.id, data = token)
+            }.bind()
+            runCatchingNonFatal { queueSyncById(id).launchIn(windowCoroutineScope) }
+            runCatchingNonFatal { markBackupAsDirty().bind() }
+        } else {
+            val verified = verifyLogin(previous, token)
+            val scheduled = db.commitAccountRepair(TAG, id, queueSyncById, markBackupAsDirty) { database ->
+                database.transaction {
+                    val current = database.accountQueries.getByAccountId(previous.id)
+                        .executeAsOneOrNull()?.data_ as? BitwardenToken
+                        ?: throw SignInConflictException()
+                    val profile = database.profileQueries.getByAccountId(previous.id).executeAsOneOrNull()?.data_
+                    if (!current.hasSameCredentialsAs(previous) || previousStamp != profile?.securityStamp) {
+                        throw SignInConflictException()
+                    }
+                    val trusted = verified.requireMatches(current, profile)
+                    database.profileQueries.insert(
+                        accountId = current.id,
+                        profileId = trusted.profileId,
+                        data = trusted,
+                    )
+                    database.prepareVerification(current.id)
+                    database.accountQueries.insert(
+                        accountId = current.id,
+                        data = token.copy(env = current.env, loginGeneration = current.loginGeneration + 1),
+                    )
+                }
             }
-            database.accountQueries.insert(accountId = updated.id, data = updated)
-        }.bind()
-        AccountId(token.id)
+            if (!scheduled) logRepository.post(TAG, "Could not schedule sync after sign-in.")
+        }
+        id
     }
-        // Require premium for adding more than
-        // one account.
-        .premium(
-            getPurchased = getPurchased,
-            predicate = AddAccountUtils.getPremiumAddAccountPredicateIo(
-                getAccounts = getAccounts,
-            ),
-        )
-        .effectTap { finalAccountId ->
-            queueSyncById(finalAccountId)
-                .launchIn(windowCoroutineScope)
-            markBackupAsDirty()
-                .bind()
+        .let { save ->
+            if (existingAccountId != null) save else save.premium(
+                getPurchased = getPurchased,
+                predicate = AddAccountUtils.getPremiumAddAccountPredicateIo(getAccounts),
+            )
         }
         // Log the time spent adding an account.
         .measure { duration, _ ->
             val message = "Added an account in $duration."
             logRepository.post(TAG, message)
         }
+}
+
+private fun BitwardenToken.hasSameCredentialsAs(expected: BitwardenToken): Boolean =
+    copy(token = expected.token, env = env.copy(mutualTls = expected.env.mutualTls)) == expected
+
+/** Fetch a full snapshot after login and preserve unrelated failures. */
+private fun Database.prepareVerification(accountId: String) {
+    val meta = metaQueries.getByAccountId(accountId).executeAsOneOrNull()?.data_ ?: return
+    val failure = meta.lastSyncResult as? BitwardenMeta.LastSyncResult.Failure
+    val result = when {
+        failure == null -> meta.lastSyncResult
+        !failure.needsSignIn && failure.causeCode != SyncFailureCause.UNTRUSTED_PROFILE.code -> meta.lastSyncResult
+        else -> null
+    }
+    metaQueries.insert(accountId = accountId, data = meta.copy(lastServerRevisionDate = null, lastSyncResult = result))
 }
 
 internal fun Base64Service.bitwardenToken(

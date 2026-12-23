@@ -1,6 +1,8 @@
 package com.artemchep.keyguard.feature.sync
 
 import com.artemchep.keyguard.common.model.DSyncStatus
+import com.artemchep.keyguard.common.model.SyncRecovery
+import com.artemchep.keyguard.common.model.SyncFailureCause
 import com.artemchep.keyguard.common.service.permission.Permission
 import com.artemchep.keyguard.feature.home.settings.accounts.model.AccountType
 import kotlinx.collections.immutable.ImmutableList
@@ -39,15 +41,17 @@ data class SyncStatusState(
         val accountTitle: String? = null,
         val count: Int = 0,
         val reason: String? = null,
+        val recovery: SyncRecovery = SyncRecovery.RETRY,
+        val cause: SyncFailureCause? = null,
         val permission: Permission? = null,
         val version: String? = null,
         val onClick: (() -> Unit)?,
     ) {
         enum class Kind {
-            SIGN_IN,
             SYNC_FAILED,
             FAILED_ITEMS,
             FAILED_FOLDERS,
+            FAILED_SENDS,
             PERMISSION,
             APP_UPDATE,
         }

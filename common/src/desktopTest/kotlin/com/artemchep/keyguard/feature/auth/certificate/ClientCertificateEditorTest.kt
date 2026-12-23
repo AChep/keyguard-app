@@ -9,7 +9,6 @@ import com.artemchep.keyguard.common.service.file.FileService
 import com.artemchep.keyguard.common.usecase.CopyText
 import com.artemchep.keyguard.common.usecase.DateFormatter
 import com.artemchep.keyguard.common.usecase.QueueSyncById
-import com.artemchep.keyguard.common.usecase.WindowCoroutineScope
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenToken
 import com.artemchep.keyguard.feature.confirmation.ConfirmationRoute
 import com.artemchep.keyguard.feature.confirmation.ConfirmationState
@@ -344,7 +343,6 @@ class ClientCertificateEditorTest {
         val save = PutAccountMutualTls(
             manager, UploadTestMarkBackupAsDirty,
             object : QueueSyncById { override fun invoke(accountId: AccountId) = io(Unit) },
-            object : WindowCoroutineScope { override val coroutineContext = scope.coroutineContext },
         )
         val screen: RememberStateFlowScope = fake { method, args ->
             when (method) {

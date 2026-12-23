@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.provider.bitwarden.usecase
 
+import com.artemchep.keyguard.common.service.database.vault.VaultDatabaseManager
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.io.combineIo
@@ -82,4 +83,23 @@ internal class PutAccountSettingById<T>(
             }
             .bind()
     }
+}
+
+/** Apply just the edited field. A concurrent sync or sign-in may have advanced the trust state. */
+internal suspend fun VaultDatabaseManager.updateProfileField(
+    previous: BitwardenProfile,
+    edit: (BitwardenProfile) -> BitwardenProfile,
+) {
+    mutate("UpdateProfileField") { database ->
+        database.transaction {
+            val profiles = database.profileQueries
+            val current = profiles.getByAccountId(previous.accountId).executeAsOne().data_
+            check(current.profileId == previous.profileId)
+            profiles.insert(
+                accountId = current.accountId,
+                profileId = current.profileId,
+                data = edit(current),
+            )
+        }
+    }.bind()
 }

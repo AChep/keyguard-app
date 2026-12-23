@@ -232,6 +232,8 @@ internal class UploadTestServer(
     var profile: ProfileEntity = testProfile
     var syncResponseOverride: String? = null
     var refreshedAccessToken: String = "refreshed-access-token"
+    var refreshError: Pair<HttpStatusCode, String>? = null
+    var beforeResponse: ((RecordedRequest) -> Unit)? = null
     var refreshedRefreshToken: String = "refresh-token-refreshed"
     val syncUnauthorizedTokens = mutableSetOf<String>()
 
@@ -250,6 +252,7 @@ internal class UploadTestServer(
                 body = request.body.asText(),
             )
             requests += recorded
+            beforeResponse?.invoke(recorded)
             handle(recorded)
         },
     ) {
@@ -289,6 +292,8 @@ internal class UploadTestServer(
         )
 
     private fun MockRequestHandleScope.handle(request: RecordedRequest) = when {
+        request.method == HttpMethod.Get && request.path.endsWith("/accounts/profile") -> respondJson(profile)
+
         request.method == HttpMethod.Get && request.path == "/api/accounts/revision-date" -> respondText(revisionDate)
 
         request.method == HttpMethod.Get && request.path == "/api/sync" -> {
@@ -321,14 +326,23 @@ internal class UploadTestServer(
 
         request.method == HttpMethod.Post &&
             request.path == "/identity/connect/token" -> {
-            respondJson(
-                ConnectTokenResponse(
-                    accessToken = refreshedAccessToken,
-                    accessTokenType = "Bearer",
-                    accessTokenExpiresInSeconds = 3600L,
-                    refreshToken = refreshedRefreshToken,
-                ),
-            )
+            val error = refreshError
+            if (error != null) {
+                respondText(
+                    content = json.encodeToString(mapOf("error" to error.second)),
+                    status = error.first,
+                    contentType = ContentType.Application.Json,
+                )
+            } else {
+                respondJson(
+                    ConnectTokenResponse(
+                        accessToken = refreshedAccessToken,
+                        accessTokenType = "Bearer",
+                        accessTokenExpiresInSeconds = 3600L,
+                        refreshToken = refreshedRefreshToken,
+                    ),
+                )
+            }
         }
 
         request.method == HttpMethod.Put &&

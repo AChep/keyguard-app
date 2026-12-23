@@ -229,6 +229,10 @@ final class NavigationModel: SnapshotObserving {
         core.navigation.pushSendDetail(sendId: sendId, accountId: accountId)
     }
 
+    func pushFailedSends(accountId: String) {
+        core.navigation.pushFailedSends(accountId: accountId, title: L10n.sends)
+    }
+
     func pushAccountDetail(accountId: String) {
         core.navigation.pushAccountDetail(accountId: accountId)
     }

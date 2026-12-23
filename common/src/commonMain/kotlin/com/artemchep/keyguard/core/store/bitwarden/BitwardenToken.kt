@@ -33,6 +33,8 @@ data class BitwardenToken(
     /** Information about the Bitwarden server */
     val env: Environment,
     val sso: Sso? = null,
+    /** Incremented on verified sign-in. A routine OAuth token refresh keeps the same login. */
+    val loginGeneration: Long = 0,
 ) : ServiceToken {
     @Serializable
     data class Sso(
@@ -176,6 +178,8 @@ data class KeePassToken(
     data class Database(
         val fileName: String,
         val location: FileLocation,
+        /** Pinned on add, including the interval before the first successful sync. */
+        val rootGroupId: String? = null,
     )
 
     // Legacy

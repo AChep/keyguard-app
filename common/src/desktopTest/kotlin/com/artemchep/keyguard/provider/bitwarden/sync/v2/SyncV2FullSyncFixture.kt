@@ -41,7 +41,7 @@ internal class FullSyncFixture(
     val profile: ProfileEntity,
     val base64Service: Base64ServiceJvm,
     val logRepository: CapturingLogRepository,
-    private val cipherEncryptor: CipherEncryptor,
+    val cipherEncryptor: CipherEncryptor,
     private val cryptoGenerator: CryptoGenerator,
 ) {
     val codec = EncStringCodec(

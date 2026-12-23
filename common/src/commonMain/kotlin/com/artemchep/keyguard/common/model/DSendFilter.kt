@@ -126,6 +126,12 @@ sealed interface DSendFilter {
         private fun predicateCipher(cipher: DSend) = true
     }
 
+    @Serializable
+    @SerialName("failed")
+    data object Failed : DSendFilter {
+        override suspend fun prepare(ciphers: List<DSend>): (DSend) -> Boolean = DSend::hasError
+    }
+
     // Primitives
 
     @Serializable

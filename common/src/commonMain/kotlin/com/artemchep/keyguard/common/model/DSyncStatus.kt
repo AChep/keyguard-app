@@ -26,6 +26,13 @@ data class DSyncStatus(
         FAILED,
     }
 
+    val manualSyncAccountIds: List<AccountId> = if (accounts.any { it.syncing }) {
+        emptyList()
+    } else {
+        accounts.filter { it.canSync }.map { it.id }
+    }
+    val canSyncAll: Boolean get() = manualSyncAccountIds.isNotEmpty()
+
     /** The number of issues that stop the sync, permissions excluded. */
     val problemCount: Int = issues.count { it.problem }
 
@@ -72,6 +79,7 @@ data class DSyncStatus(
         val failedItemCount: Int,
         val failedFolderCount: Int,
         val failure: DMeta.LastSyncResult.Failure?,
+        val failedSendCount: Int = 0,
     ) {
         enum class Status {
             UP_TO_DATE,
@@ -80,16 +88,19 @@ data class DSyncStatus(
             FAILED,
         }
 
+        val canSync: Boolean
+            get() = !syncing && failure?.recovery?.allowsManualSync != false
+
         val failed: Boolean
             get() = failure != null ||
                     failedItemCount > 0 ||
-                    failedFolderCount > 0
+                    failedFolderCount > 0 || failedSendCount > 0
 
         /** One word for the account, the way the sync status lists it. */
         val status: Status
             get() = when {
                 syncing -> Status.SYNCING
-                failure?.requiresAuthentication == true -> Status.SIGNED_OUT
+                failure?.recovery == SyncRecovery.SIGN_IN -> Status.SIGNED_OUT
                 failed -> Status.FAILED
                 pendingCount > 0 -> Status.SYNCING
                 else -> Status.UP_TO_DATE
@@ -115,6 +126,8 @@ data class DSyncStatus(
         data class SyncFailed(
             val accountId: AccountId,
             val reason: String?,
+            val recovery: SyncRecovery = SyncRecovery.RETRY,
+            val cause: SyncFailureCause? = null,
         ) : Issue {
             override val key: String get() = "sync_failed:${accountId.id}"
             override val problem: Boolean get() = true
@@ -135,6 +148,15 @@ data class DSyncStatus(
             val count: Int,
         ) : Issue {
             override val key: String get() = "failed_folders:${accountId.id}"
+            override val problem: Boolean get() = true
+        }
+
+        /** The server rejected changes to some sends of the account. */
+        data class FailedSends(
+            val accountId: AccountId,
+            val count: Int,
+        ) : Issue {
+            override val key: String get() = "failed_sends:${accountId.id}"
             override val problem: Boolean get() = true
         }
 

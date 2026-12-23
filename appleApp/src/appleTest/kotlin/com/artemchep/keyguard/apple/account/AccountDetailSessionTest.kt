@@ -54,7 +54,7 @@ class AccountDetailSessionTest {
     private class Source {
         lateinit var publish: (AccountDetailSnapshot, Map<String, () -> Unit>) -> Unit
         var cancellations = 0
-        val session = AccountDetailSession { publish ->
+        val session = AccountDetailSession { publish, _ ->
             this.publish = publish
             KeyguardCancellable { cancellations++ }
         }

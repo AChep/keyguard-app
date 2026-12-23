@@ -7,7 +7,10 @@ import com.artemchep.keyguard.common.io.parallel
 import com.artemchep.keyguard.common.model.AccountId
 import com.artemchep.keyguard.common.model.AccountTask
 import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentReconciler
+import com.artemchep.keyguard.common.service.backup.BackupConfigRepository
 import com.artemchep.keyguard.common.service.database.vault.VaultDatabaseManager
+import com.artemchep.keyguard.core.store.bitwarden.FileLocation
+import com.artemchep.keyguard.core.store.bitwarden.KeePassToken
 import com.artemchep.keyguard.common.service.file.FileService
 import com.artemchep.keyguard.common.usecase.MarkBackupAsDirty
 import com.artemchep.keyguard.common.usecase.RemoveAccountById
@@ -25,6 +28,7 @@ import kotlinx.coroutines.withContext
 class RemoveAccountByIdImpl(
     private val db: VaultDatabaseManager,
     private val fileService: FileService,
+    private val backups: BackupConfigRepository,
     private val watchdog: Watchdog,
     private val markBackupAsDirty: MarkBackupAsDirty,
     private val pendingUploadGarbageCollector: PendingUploadGarbageCollector,
@@ -67,7 +71,12 @@ class RemoveAccountByIdImpl(
         .effectMap {
             db.mutate(TAG) { database ->
                 val dao = database.accountQueries
+                val token = dao.getByAccountId(accountId.id).executeAsOneOrNull()?.data_ as? KeePassToken
+                val location = token?.database?.location as? FileLocation.Local
                 dao.deleteByAccountId(accountId.id)
+                fileService.documentAccess?.let { access ->
+                    database.releaseUnusedGrants(access, backups, listOfNotNull(location?.uri))
+                }
             }.bind()
             withContext(NonCancellable) {
                 pendingUploadGarbageCollector

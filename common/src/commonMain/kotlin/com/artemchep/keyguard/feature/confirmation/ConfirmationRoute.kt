@@ -10,7 +10,8 @@ import com.artemchep.keyguard.feature.navigation.RouteResultTransmitter
 import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
 import com.artemchep.keyguard.platform.parcelize.LeParcelable
 import com.artemchep.keyguard.platform.parcelize.LeParcelize
-import kotlinx.coroutines.CompletableDeferred
+import kotlinx.atomicfu.atomic
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.serialization.Serializable
 
 class ConfirmationRoute(
@@ -188,15 +189,24 @@ inline fun <reified T> RememberStateFlowScope.createConfirmationDialogIntent(
 suspend fun RememberStateFlowScope.awaitConfirmation(
     confirmationRouteFactory: ConfirmationRouteFactory,
     args: ConfirmationRoute.Args,
-): ConfirmationResult {
-    val deferred = CompletableDeferred<ConfirmationResult>()
-    val route = confirmationRouteFactory.registerRouteResultReceiver(
-        args = args,
-    ) { result ->
-        deferred.complete(result)
+    onUndelivered: ((ConfirmationResult) -> Unit)? = null,
+): ConfirmationResult = suspendCancellableCoroutine { continuation ->
+    val receive = confirmationReceiver(onUndelivered) { result ->
+        continuation.resume(result) { _, undelivered, _ -> onUndelivered?.invoke(undelivered) }
     }
+    val route = confirmationRouteFactory.registerRouteResultReceiver(args = args, block = receive)
     navigate(NavigationIntent.NavigateToRoute(route))
-    return deferred.await()
+}
+
+// A restored dialog gets a new producer but shares the original result receiver.
+internal fun confirmationReceiver(
+    onUndelivered: ((ConfirmationResult) -> Unit)?,
+    deliver: (ConfirmationResult) -> Unit,
+): (ConfirmationResult) -> Unit {
+    val delivered = atomic(false)
+    return { result ->
+        if (delivered.compareAndSet(expect = false, update = true)) deliver(result) else onUndelivered?.invoke(result)
+    }
 }
 
 /**

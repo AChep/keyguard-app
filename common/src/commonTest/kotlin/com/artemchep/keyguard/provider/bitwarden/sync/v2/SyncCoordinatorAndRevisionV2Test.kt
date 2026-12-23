@@ -1,6 +1,8 @@
 package com.artemchep.keyguard.provider.bitwarden.sync.v2
 
 import com.artemchep.keyguard.common.exception.HttpException
+import com.artemchep.keyguard.provider.bitwarden.entity.ErrorEntity
+import com.artemchep.keyguard.provider.bitwarden.entity.toException
 import com.artemchep.keyguard.common.service.text.impl.Base64ServiceImpl
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCollection
@@ -23,7 +25,7 @@ import com.artemchep.keyguard.provider.bitwarden.sync.v2.bitwarden.hasPendingLoc
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.bitwarden.requireTrustedProfileId
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.bitwarden.requireTrustedProfileSecurityStamp
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.bitwarden.requireTrustedProfileSecurityVersion
-import com.artemchep.keyguard.provider.bitwarden.sync.v2.bitwarden.requiresAuthenticationForSyncFailure
+import com.artemchep.keyguard.provider.bitwarden.sync.v2.bitwarden.bitwardenSyncFailureCause
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.bitwarden.shouldSkipFullSyncForRevision
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.core.ActionFailure
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.core.EntityTypeOutcome
@@ -608,56 +610,35 @@ class SyncCoordinatorAndRevisionV2Test {
     }
 
     @Test
-    fun `sync failure authentication classifier only marks auth and permission failures`() {
-        assertTrue(
-            requiresAuthenticationForSyncFailure(
-                HttpException(
-                    statusCode = HttpStatusCode.Unauthorized,
-                    m = "expired",
-                    e = null,
-                ),
-            ),
-        )
-        assertTrue(
-            requiresAuthenticationForSyncFailure(
-                HttpException(
-                    statusCode = HttpStatusCode.Forbidden,
-                    m = "forbidden",
-                    e = null,
-                ),
-            ),
-        )
-        assertTrue(
-            requiresAuthenticationForSyncFailure(
-                IllegalStateException(
-                    "Sync completed with 1 action failure(s).",
-                    HttpException(
-                        statusCode = HttpStatusCode.Forbidden,
-                        m = "forbidden",
-                        e = null,
-                    ),
-                ),
-            ),
-        )
-        assertFalse(
-            requiresAuthenticationForSyncFailure(
-                HttpException(
-                    statusCode = HttpStatusCode.TooManyRequests,
-                    m = "rate limited",
-                    e = null,
-                ),
-            ),
-        )
-        assertFalse(
-            requiresAuthenticationForSyncFailure(
-                UntrustedProfileException("profile trust failed"),
-            ),
-        )
-        assertFalse(
-            requiresAuthenticationForSyncFailure(
-                IllegalStateException("network unavailable"),
-            ),
-        )
+    fun `only a rejected refresh or unauthorized account sync requires sign in`() {
+        fun response(status: HttpStatusCode, route: String?, error: String = "invalid_grant") =
+            ErrorEntity(error = error).toException(Exception(), status, route)
+
+        fun requiresAuthenticationForSyncFailure(error: Throwable) = error.bitwardenSyncFailureCause().needsSignIn
+
+        val rejected = response(HttpStatusCode.BadRequest, "refresh-token")
+        assertTrue(requiresAuthenticationForSyncFailure(IllegalStateException("wrapped", rejected)))
+        for (status in listOf(HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden)) {
+            // A refresh rejection may have no JSON response body.
+            assertTrue(requiresAuthenticationForSyncFailure(HttpException(status, null, null, route = "refresh-token")))
+            assertFalse(requiresAuthenticationForSyncFailure(response(status, "login")))
+        }
+        assertTrue(requiresAuthenticationForSyncFailure(response(HttpStatusCode.Unauthorized, "sync")))
+        for (failure in listOf(
+            response(HttpStatusCode.BadRequest, "login"),
+            response(HttpStatusCode.BadRequest, "refresh-token", "invalid_request"),
+            response(HttpStatusCode.BadRequest, null),
+            response(HttpStatusCode.InternalServerError, "refresh-token"),
+            response(HttpStatusCode.TooManyRequests, "refresh-token"),
+            response(HttpStatusCode.Unauthorized, "put-folder"),
+            response(HttpStatusCode.Unauthorized, null),
+            response(HttpStatusCode.Forbidden, "sync"),
+            IllegalStateException("wrapped", response(HttpStatusCode.Forbidden, "put-cipher")),
+            UntrustedProfileException("profile trust failed"),
+            IllegalStateException("network unavailable"),
+        )) {
+            assertFalse(requiresAuthenticationForSyncFailure(failure), failure.toString())
+        }
     }
 
     @Test

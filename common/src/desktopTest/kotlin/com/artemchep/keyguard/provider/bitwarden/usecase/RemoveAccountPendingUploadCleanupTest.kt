@@ -4,9 +4,11 @@ import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.model.AccountId
 import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentReconciler
+import com.artemchep.keyguard.common.service.backup.BackupConfigRepositoryImpl
 import com.artemchep.keyguard.common.service.database.vault.VaultDatabaseManager
 import com.artemchep.keyguard.common.service.editor.DraftTarget
 import com.artemchep.keyguard.common.service.editor.EditorDraftStore
+import com.artemchep.keyguard.common.service.keyvalue.impl.JsonKeyValueStore
 import com.artemchep.keyguard.data.Database
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.UploadTestMarkBackupAsDirty
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.UploadTestUnusedFileService
@@ -22,6 +24,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -55,6 +58,7 @@ class RemoveAccountPendingUploadCleanupTest {
         val removeAccount = RemoveAccountByIdImpl(
             db = UploadTestVaultDatabaseManager(database),
             fileService = UploadTestUnusedFileService,
+            backups = BackupConfigRepositoryImpl(JsonKeyValueStore(), Json),
             watchdog = UploadTestWatchdog,
             markBackupAsDirty = UploadTestMarkBackupAsDirty,
             pendingUploadGarbageCollector = garbageCollector,
@@ -84,6 +88,7 @@ class RemoveAccountPendingUploadCleanupTest {
         val removeAccounts = RemoveAccountsImpl(
             db = UploadTestVaultDatabaseManager(database),
             fileService = UploadTestUnusedFileService,
+            backups = BackupConfigRepositoryImpl(JsonKeyValueStore(), Json),
             markBackupAsDirty = UploadTestMarkBackupAsDirty,
             pendingUploadGarbageCollector = garbageCollector,
             offlineAttachmentReconciler = offlineAttachments,
@@ -114,6 +119,7 @@ class RemoveAccountPendingUploadCleanupTest {
         val removeAccount = RemoveAccountByIdImpl(
             db = UploadTestVaultDatabaseManager(database),
             fileService = UploadTestUnusedFileService,
+            backups = BackupConfigRepositoryImpl(JsonKeyValueStore(), Json),
             watchdog = UploadTestWatchdog,
             markBackupAsDirty = UploadTestMarkBackupAsDirty,
             pendingUploadGarbageCollector = garbageCollector,
@@ -145,6 +151,7 @@ class RemoveAccountPendingUploadCleanupTest {
         val removeAccounts = RemoveAccountsImpl(
             db = UploadTestVaultDatabaseManager(database),
             fileService = UploadTestUnusedFileService,
+            backups = BackupConfigRepositoryImpl(JsonKeyValueStore(), Json),
             markBackupAsDirty = UploadTestMarkBackupAsDirty,
             pendingUploadGarbageCollector = garbageCollector,
             offlineAttachmentReconciler = offlineAttachments,
@@ -183,6 +190,7 @@ class RemoveAccountPendingUploadCleanupTest {
         val removeAccount = RemoveAccountByIdImpl(
             db = failingDatabaseManager,
             fileService = UploadTestUnusedFileService,
+            backups = BackupConfigRepositoryImpl(JsonKeyValueStore(), Json),
             watchdog = UploadTestWatchdog,
             markBackupAsDirty = UploadTestMarkBackupAsDirty,
             pendingUploadGarbageCollector = garbageCollector,

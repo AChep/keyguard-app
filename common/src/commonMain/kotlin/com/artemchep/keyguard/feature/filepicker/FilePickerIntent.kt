@@ -33,6 +33,7 @@ sealed interface FilePickerIntent<R> {
     ) : FilePickerIntent<FilePickerResult?>
 
     class OpenDocument(
+        val initialUri: String? = null,
         /** The mime types to filter by, e.g. image/\*. */
         val mimeTypes: Array<String> = mimeTypesAll,
         val readUriPermission: Boolean = true,
@@ -42,6 +43,7 @@ sealed interface FilePickerIntent<R> {
     ) : FilePickerIntent<FilePickerResult?>
 
     class OpenDirectory(
+        val initialUri: String? = null,
         val readUriPermission: Boolean = true,
         val writeUriPermission: Boolean = false,
         val persistableUriPermission: Boolean = false,

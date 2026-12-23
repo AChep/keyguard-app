@@ -2,6 +2,7 @@ package com.artemchep.keyguard.provider.bitwarden.sync.v2
 
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenMeta
+import com.artemchep.keyguard.common.model.SyncFailureCause
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenProfile
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenService
 import com.artemchep.keyguard.data.Database
@@ -780,7 +781,7 @@ class SyncV2AccountEncryptionIntegrationTest {
         fixture.sync()
 
         val failure = assertIs<BitwardenMeta.LastSyncResult.Failure>(fixture.lastSyncResult())
-        assertTrue("man-in-the-middle" in failure.reason.orEmpty(), failure.reason)
+        assertEquals(SyncFailureCause.UNTRUSTED_PROFILE.code, failure.causeCode)
         assertNull(fixture.savedProfileOrNull())
         assertTrue(fixture.savedCiphers().isEmpty())
     }
@@ -796,7 +797,8 @@ class SyncV2AccountEncryptionIntegrationTest {
 
         fixture.sync()
 
-        assertIs<BitwardenMeta.LastSyncResult.Failure>(fixture.lastSyncResult())
+        val failure = assertIs<BitwardenMeta.LastSyncResult.Failure>(fixture.lastSyncResult())
+        assertEquals(SyncFailureCause.UNTRUSTED_PROFILE.code, failure.causeCode)
         assertNull(fixture.savedProfileOrNull())
     }
 
@@ -842,7 +844,7 @@ class SyncV2AccountEncryptionIntegrationTest {
         server.revisionDate = "rev-downgraded"
         fixture.sync()
         val failure = assertIs<BitwardenMeta.LastSyncResult.Failure>(fixture.lastSyncResult())
-        assertTrue("weaker" in failure.reason.orEmpty(), failure.reason)
+        assertEquals(SyncFailureCause.UNTRUSTED_PROFILE.code, failure.causeCode)
         assertEquals(2L, fixture.savedProfile().securityVersion)
         assertEquals(BitwardenV2TestVectors.ACCOUNT_USER_KEY, fixture.savedProfile().keyBase64)
     }

@@ -610,6 +610,15 @@
         <item quantity="many"><xliff:g id="number" example="2">%1$d</xliff:g> folders failed to sync</item>
         <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> folders failed to sync</item>
     </plurals>
+    <!-- Send is the name of a Bitwarden sharing feature and a shared item. -->
+    <plurals name="syncstatus_issue_failed_sends_plural">
+        <item quantity="zero"><xliff:g id="number" example="2">%1$d</xliff:g> Sends failed to sync</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> Send failed to sync</item>
+        <item quantity="two"><xliff:g id="number" example="2">%1$d</xliff:g> Sends failed to sync</item>
+        <item quantity="few"><xliff:g id="number" example="2">%1$d</xliff:g> Sends failed to sync</item>
+        <item quantity="many"><xliff:g id="number" example="2">%1$d</xliff:g> Sends failed to sync</item>
+        <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> Sends failed to sync</item>
+    </plurals>
     <plurals name="otp_migration_batch_progress">
         <item quantity="zero"><xliff:g id="scanned" example="0">%1$d</xliff:g> of <xliff:g id="total" example="0">%2$d</xliff:g> QR codes scanned</item>
         <item quantity="one"><xliff:g id="scanned" example="1">%1$d</xliff:g> of <xliff:g id="total" example="1">%2$d</xliff:g> QR code scanned</item>

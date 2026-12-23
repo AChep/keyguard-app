@@ -76,6 +76,8 @@ data class SyncStatusSnapshot(
     val errorCount: Int,
     val pendingCount: Int,
     val pendingTotal: Int,
+    val canSyncAll: Boolean,
+    val manualSyncAccountIds: List<String>,
     val syncingAccountCount: Int,
     val lastSyncTimestampMs: Long?,
     val issues: List<SyncStatusIssueSnapshot>,
@@ -89,6 +91,8 @@ data class SyncStatusSnapshot(
             errorCount = 0,
             pendingCount = 0,
             pendingTotal = 0,
+            canSyncAll = false,
+            manualSyncAccountIds = emptyList(),
             syncingAccountCount = 0,
             lastSyncTimestampMs = null,
             issues = emptyList(),
@@ -100,8 +104,8 @@ data class SyncStatusSnapshot(
 /**
  * A problem of the sync and its fix.
  *
- * @property kind one of [KIND_SIGN_IN], [KIND_SYNC_FAILED], [KIND_FAILED_ITEMS] or [KIND_FAILED_FOLDERS].
- * @property count the number of failed items or folders.
+ * @property kind the problem to show. The action is chosen separately for this platform.
+ * @property count the number of failed items, folders or Sends.
  */
 data class SyncStatusIssueSnapshot(
     val key: String,
@@ -110,8 +114,13 @@ data class SyncStatusIssueSnapshot(
     val accountTitle: String,
     val count: Int,
     val reason: String?,
+    val action: String?,
 ) {
     companion object {
+        const val ACTION_SYNC = "sync"
+        const val ACTION_ACCOUNT = "account"
+        const val ACTION_SENDS = "sends"
+        const val KIND_FAILED_SENDS = "failed_sends"
         const val KIND_SIGN_IN = "sign_in"
         const val KIND_SYNC_FAILED = "sync_failed"
         const val KIND_FAILED_ITEMS = "failed_items"

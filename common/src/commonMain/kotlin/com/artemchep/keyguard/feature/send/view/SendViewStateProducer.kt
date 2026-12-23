@@ -511,7 +511,7 @@ suspend fun RememberStateFlowScope.sendViewScreenStateProducer(
                 SendViewState.Content.Cipher(
                     data = secretOrNull,
                     icon = icon,
-                    synced = true,
+                    synced = secretOrNull.synced,
                     actions = actions,
                     onCopy = if (info != null) {
                         // lambda
@@ -611,6 +611,15 @@ internal fun RememberStateFlowScope.sendViewItems(
     itemContentServices: CipherContentServices,
     linkInfoExtractors: List<LinkInfoExtractor<LinkInfo, LinkInfo>>,
 ) = flow<VaultViewItem> {
+    if (send.hasError) {
+        emit(
+            VaultViewItem.Info(
+                id = "sync_error",
+                name = translate(Res.string.syncstatus_status_failed),
+                message = translate(Res.string.vault_item_sync_failed_text),
+            ),
+        )
+    }
     if (send.disabled) {
         val model = VaultViewItem.Info(
             id = "disabled",

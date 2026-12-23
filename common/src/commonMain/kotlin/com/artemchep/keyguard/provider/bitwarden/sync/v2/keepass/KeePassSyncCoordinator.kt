@@ -1,11 +1,17 @@
 package com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass
 
+import com.artemchep.keyguard.util.s3.S3Operation
 import app.keemobile.kotpass.database.KeePassDatabase
+import app.keemobile.kotpass.errors.CryptoError
+import com.artemchep.keyguard.util.s3.S3Exception
+import com.artemchep.keyguard.util.webdav.WebDavException
 import app.keemobile.kotpass.database.getEntries
 import app.keemobile.kotpass.models.Group
 import com.artemchep.keyguard.common.exception.GoogleDriveAuthorizationRequiredException
 import com.artemchep.keyguard.common.exception.KeePassDatabaseModifiedExternallyException
-import com.artemchep.keyguard.common.exception.Readable
+import com.artemchep.keyguard.common.exception.GoogleDriveFileTrashedException
+import com.artemchep.keyguard.common.exception.GoogleDriveUnavailableException
+import com.artemchep.keyguard.common.model.SyncFailureCause
 import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.io.throwIfCancellation
 import com.artemchep.keyguard.common.io.throwIfFatalOrCancellation
@@ -13,7 +19,11 @@ import com.artemchep.keyguard.common.service.crypto.CryptoGenerator
 import com.artemchep.keyguard.common.service.crypto.GpgCertificateMaterialReconciler
 import com.artemchep.keyguard.common.service.crypto.GpgKeyMetadataResolver
 import com.artemchep.keyguard.common.service.database.vault.VaultDatabaseManager
+import com.artemchep.keyguard.common.service.file.DocumentAccessException
 import com.artemchep.keyguard.common.service.file.FileService
+import com.artemchep.keyguard.core.store.bitwarden.FileLocation
+import com.artemchep.keyguard.provider.bitwarden.usecase.verifiesRoot
+import com.artemchep.keyguard.provider.bitwarden.usecase.recognizesDatabase
 import com.artemchep.keyguard.common.service.googledrive.GoogleDriveClientFactory
 import com.artemchep.keyguard.common.service.keepass.getKeePassDatabaseMetadata
 import com.artemchep.keyguard.common.service.keepass.getPublicCustomDataStringOrNull
@@ -32,7 +42,6 @@ import com.artemchep.keyguard.common.usecase.GetPasswordStrength
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenMeta
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenProfile
 import com.artemchep.keyguard.core.store.bitwarden.KeePassToken
-import com.artemchep.keyguard.feature.localization.TextHolder
 import com.artemchep.keyguard.provider.bitwarden.api.merge
 import com.artemchep.keyguard.common.util.RetryPolicy
 import com.artemchep.keyguard.common.util.retryWithPolicy
@@ -52,10 +61,7 @@ import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.strategy.KeePas
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.strategy.KeePassFolderSyncStrategy
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadCoordinator
 import com.artemchep.keyguard.provider.bitwarden.upload.deleteBestEffort
-import com.artemchep.keyguard.res.Res
-import com.artemchep.keyguard.res.error_google_drive_reauthorize_keepass
 import kotlinx.serialization.json.Json
-import org.jetbrains.compose.resources.getString
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -146,14 +152,20 @@ class KeePassSyncCoordinator internal constructor(
         // between then fails the check before the write-back, or the
         // conditional upload, and the sync starts again.
         val metadataBefore = getDatabaseMetadata(token)
-        val keePassDb = openKeePassDatabase(
-            token = token,
-            fileService = fileService,
-            base64Service = base64Service,
-            webDavClientFactory = webDavClientFactory,
-            s3ClientFactory = s3ClientFactory,
-            googleDriveClientFactory = googleDriveClientFactory,
-        )
+        val keePassDb = try {
+            openKeePassDatabase(
+                token = token,
+                fileService = fileService,
+                base64Service = base64Service,
+                webDavClientFactory = webDavClientFactory,
+                s3ClientFactory = s3ClientFactory,
+                googleDriveClientFactory = googleDriveClientFactory,
+            )
+        } catch (e: CryptoError.InvalidKey) {
+            // A failure during staging or post-write verification must never prompt for new credentials.
+            throw SourceCredentialsException(e)
+        }
+        verifySource(token, keePassDb)
         diagnostics.syncPipelineStarted()
 
         val mutator = KeePassDbMutator(keePassDb)
@@ -186,6 +198,28 @@ class KeePassSyncCoordinator internal constructor(
 
         diagnostics.syncResult(pipeline.syncResult)
         diagnostics.syncPipelineCompleted()
+    }
+
+    private suspend fun verifySource(token: KeePassToken, opened: KeePassDatabase) {
+        val root = opened.rootGroupId
+        val vault = db.get().bind()
+        val profileId = vault.profileQueries.getByAccountId(token.id).executeAsOneOrNull()?.profileId
+        if (token.verifiesRoot(profileId, root)) return
+        if (!token.verifiesRoot(profileId, root, allowUnpinned = true)) throw WrongKeePassFileException()
+
+        // Do not bootstrap legacy identity from the picker's temporary permission.
+        val local = token.database.location as? FileLocation.Local ?: return
+        val access = fileService.documentAccess
+        val document = !local.managedByApp && local.uri.startsWith("content://")
+        if (document && access != null) {
+            if (!access.hasPersistedAccess(local.uri) || !vault.recognizesDatabase(token, opened)) {
+                throw DocumentAccessException(
+                    uri = local.uri,
+                    missing = false,
+                    cause = IllegalStateException("Verification required"),
+                )
+            }
+        }
     }
 
     private class PipelineResult(
@@ -426,6 +460,15 @@ class KeePassSyncCoordinator internal constructor(
                         .executeAsOneOrNull() != null
                     if (rootGroupIdTaken) token.id else rootGroupId
                 }
+            // Legacy profiles must keep their primary key. Remember the verified root
+            // separately so a later password change can still be checked against it.
+            if (profileId == token.id && token.database.rootGroupId == null) {
+                val accounts = localDb.accountQueries
+                if (accounts.getByAccountId(token.id).executeAsOneOrNull()?.data_ == token) {
+                    val pinned = token.copy(database = token.database.copy(rootGroupId = keePassDb.rootGroupId))
+                    accounts.insert(accountId = token.id, data = pinned)
+                }
+            }
             val profile = BitwardenProfile(
                 accountId = token.id,
                 profileId = profileId,
@@ -499,7 +542,14 @@ class KeePassSyncCoordinator internal constructor(
         error: Throwable,
         now: Instant,
     ) {
-        val reason = error.toSyncFailureReason()
+        val location = token.database.location as? FileLocation.Local
+        val accessError = (error as? DocumentAccessException)
+            ?.takeIf { location != null && !location.managedByApp && it.uri == location.uri }
+        val cause = when {
+            accessError?.missing == true -> SyncFailureCause.FILE_MISSING
+            accessError != null -> SyncFailureCause.FILE_DENIED
+            else -> error.keePassCause()
+        }
         db.mutate(TAG) {
             val dao = it.metaQueries
             val existingMeta = dao
@@ -509,10 +559,8 @@ class KeePassSyncCoordinator internal constructor(
             val meta = (existingMeta ?: BitwardenMeta(accountId = token.id)).copy(
                 lastSyncResult = BitwardenMeta.LastSyncResult.Failure(
                     timestamp = now,
-                    reason = reason,
-                    // Not currently consumed for KeePass — AccountViewStateProducer
-                    // surfaces the re-auth action for any Failure regardless.
-                    requiresAuthentication = false,
+                    causeCode = cause.code,
+                    requiresFileAccess = accessError != null,
                 ),
             )
             dao.insert(accountId = token.id, data = meta)
@@ -604,22 +652,33 @@ class KeePassSyncCoordinator internal constructor(
     }
 }
 
-/**
- * The message that the account screen shows for a failed sync, in the
- * user's language when the error has one. Only adding the database again
- * renews the Google Drive grant of a KeePass account, so that error tells
- * the user to do so.
- */
-private suspend fun Throwable.toSyncFailureReason(): String? = when (this) {
-    is GoogleDriveAuthorizationRequiredException ->
-        getString(Res.string.error_google_drive_reauthorize_keepass)
+typealias KeePassFileModifiedExternallyException = KeePassDatabaseModifiedExternallyException
 
-    is Readable -> when (val title = title) {
-        is TextHolder.Value -> title.data
-        is TextHolder.Res -> getString(title.data)
-    }
+private class WrongKeePassFileException : IllegalStateException("KeePass database identity changed.")
 
-    else -> message
+private class SourceCredentialsException(cause: Throwable) : IllegalStateException("Cannot unlock database.", cause)
+
+internal fun Throwable.keePassCause() = when (this) {
+    is SourceCredentialsException -> SyncFailureCause.DATABASE_CREDENTIALS
+    is GoogleDriveAuthorizationRequiredException -> SyncFailureCause.DRIVE_AUTHORIZATION
+    is GoogleDriveUnavailableException -> SyncFailureCause.DRIVE_UNAVAILABLE
+    is GoogleDriveFileTrashedException -> SyncFailureCause.DRIVE_TRASHED
+    is WrongKeePassFileException -> SyncFailureCause.WRONG_FILE
+    is KeePassDatabaseModifiedExternallyException -> SyncFailureCause.FILE_CHANGED
+    else -> storageCause()
 }
 
-typealias KeePassFileModifiedExternallyException = KeePassDatabaseModifiedExternallyException
+private fun Throwable.storageCause() = when (this) {
+    is WebDavException.NotFound, is S3Exception.NotFound, is S3Exception.BucketNotFound ->
+        SyncFailureCause.STORAGE_MISSING
+    is WebDavException.InsufficientStorage, is S3Exception.InsufficientStorage -> SyncFailureCause.STORAGE_FULL
+    is WebDavException.PermissionDenied -> SyncFailureCause.STORAGE_DENIED
+    is S3Exception.ClockSkew -> SyncFailureCause.CLOCK_SKEW
+    is WebDavException.AuthenticationFailed -> SyncFailureCause.WEBDAV_AUTHORIZATION
+    is S3Exception.AuthenticationFailed -> SyncFailureCause.S3_AUTHORIZATION
+    is S3Exception.PermissionDenied -> if (operation == S3Operation.Head) {
+        SyncFailureCause.S3_ACCESS_DENIED
+    } else SyncFailureCause.STORAGE_DENIED
+    is S3Exception.WrongRegion -> SyncFailureCause.S3_REGION
+    else -> SyncFailureCause.SYNC
+}

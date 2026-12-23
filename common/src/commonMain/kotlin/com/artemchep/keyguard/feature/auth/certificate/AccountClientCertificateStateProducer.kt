@@ -34,10 +34,12 @@ import com.artemchep.keyguard.provider.bitwarden.transport.describeFlow
 import com.artemchep.keyguard.provider.bitwarden.usecase.AccountCertificateConflictException
 import com.artemchep.keyguard.provider.bitwarden.usecase.PutAccountMutualTls
 import com.artemchep.keyguard.res.Res
+import com.artemchep.keyguard.res.account_updated_without_sync
 import com.artemchep.keyguard.res.addaccount_mutual_tls_issuer_label
 import com.artemchep.keyguard.res.addaccount_mutual_tls_status_failed
 import com.artemchep.keyguard.res.client_certificate
 import com.artemchep.keyguard.res.client_certificate_conflict
+import com.artemchep.keyguard.res.client_certificate_fingerprint_sha256
 import com.artemchep.keyguard.res.client_certificate_removed
 import com.artemchep.keyguard.res.client_certificate_saved
 import com.artemchep.keyguard.res.client_certificate_serial_number
@@ -46,7 +48,6 @@ import com.artemchep.keyguard.res.client_certificate_system_missing_note
 import com.artemchep.keyguard.res.client_certificate_unavailable
 import com.artemchep.keyguard.res.copy
 import com.artemchep.keyguard.res.error_failed_unknown
-import com.artemchep.keyguard.res.client_certificate_fingerprint_sha256
 import com.artemchep.keyguard.res.key_type
 import com.artemchep.keyguard.ui.FlatItemAction
 import com.artemchep.keyguard.ui.SimpleNote
@@ -103,10 +104,10 @@ suspend fun RememberStateFlowScope.accountClientCertificateStateProducer(
     val accounts = db.get().bind().accountQueries.getByAccountId(accountId).asFlow()
         .mapToOneOrNull(Dispatchers.IO)
         .map { it?.data_ as? BitwardenToken }
-    val account = accounts.first()
-    var expected = account?.env?.mutualTls
+    var environment = accounts.first()?.env
+    var expected = environment?.mutualTls
     val draft = MutableStateFlow(expected)
-    val status = MutableStateFlow(EditorStatus(available = account?.env?.back()?.isCustom() == true))
+    val status = MutableStateFlow(EditorStatus(available = environment?.back()?.isCustom() == true))
     val filePicker = EventFlow<FilePickerIntent<*>>()
     val copy = copier()
     var closed = false
@@ -117,6 +118,7 @@ suspend fun RememberStateFlowScope.accountClientCertificateStateProducer(
         closed = true
         draft.value = null
         expected = null
+        environment = null
     }
     fun close() {
         clear()
@@ -128,19 +130,22 @@ suspend fun RememberStateFlowScope.accountClientCertificateStateProducer(
     accounts.map { it?.env }.distinctUntilChanged().onEach { env ->
         status.update { it.copy(available = env?.back()?.isCustom() == true) }
         if (env == null) close()
-        else status.update { it.copy(conflict = env.mutualTls != expected) }
+        else status.update { it.copy(conflict = env != environment) }
     }.launchIn(screenScope)
 
     fun commit(replacement: ServerEnv.MutualTls?) {
         status.update { it.copy(busy = true) }
         screenScope.launch {
             try {
-                putAccountMutualTls(AccountId(accountId), expected, replacement).bind()
+                val queued = putAccountMutualTls(AccountId(accountId), requireNotNull(environment), replacement).bind()
                 message(ToastMessage(
-                    type = ToastMessage.Type.SUCCESS,
+                    type = if (queued) ToastMessage.Type.SUCCESS else ToastMessage.Type.INFO,
                     title = translate(
-                        if (replacement == null) Res.string.client_certificate_removed
-                        else Res.string.client_certificate_saved,
+                        when {
+                            !queued -> Res.string.account_updated_without_sync
+                            replacement == null -> Res.string.client_certificate_removed
+                            else -> Res.string.client_certificate_saved
+                        },
                     ),
                 ))
                 close()

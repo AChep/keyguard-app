@@ -1,5 +1,7 @@
 package com.artemchep.keyguard.feature.auth
 
+import com.artemchep.keyguard.common.model.SyncFailureCause
+import com.artemchep.keyguard.common.model.AccountTask
 import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToOneOrNull
 import kotlinx.coroutines.IO
@@ -10,6 +12,9 @@ import com.artemchep.keyguard.provider.bitwarden.transport.describeFlow
 import com.artemchep.keyguard.provider.bitwarden.ServerEnv
 import com.artemchep.keyguard.provider.bitwarden.isCustom
 import com.artemchep.keyguard.feature.auth.certificate.AccountClientCertificateRoute
+import com.artemchep.keyguard.core.store.bitwarden.KeePassToken
+import com.artemchep.keyguard.feature.auth.keepass.repairKeePassAction
+import com.artemchep.keyguard.provider.bitwarden.usecase.RepairKeePassAccount
 import com.artemchep.keyguard.feature.auth.certificate.ClientCertificateStatus
 import com.artemchep.keyguard.feature.auth.certificate.status
 import com.artemchep.keyguard.res.client_certificate
@@ -45,7 +50,6 @@ import androidx.compose.ui.unit.dp
 import arrow.core.partially1
 import com.artemchep.keyguard.common.io.attempt
 import com.artemchep.keyguard.common.io.bind
-import com.artemchep.keyguard.common.io.effectMap
 import com.artemchep.keyguard.common.io.effectTap
 import com.artemchep.keyguard.common.io.launchIn
 import com.artemchep.keyguard.common.io.toIO
@@ -53,6 +57,7 @@ import com.artemchep.keyguard.common.model.AccountId
 import com.artemchep.keyguard.common.model.DAccount
 import com.artemchep.keyguard.common.model.DFilter
 import com.artemchep.keyguard.common.model.DMeta
+import com.artemchep.keyguard.common.model.SyncRecovery
 import com.artemchep.keyguard.common.model.DProfile
 import com.artemchep.keyguard.common.model.PutProfileHiddenRequest
 import com.artemchep.keyguard.common.model.ToastMessage
@@ -98,7 +103,6 @@ import com.artemchep.keyguard.feature.emailleak.EmailLeakRoute
 import com.artemchep.keyguard.feature.equivalentdomains.EquivalentDomainsRoute
 import com.artemchep.keyguard.feature.export.ExportRoute
 import com.artemchep.keyguard.feature.home.settings.accounts.model.AccountType
-import com.artemchep.keyguard.feature.home.vault.VaultRoute
 import com.artemchep.keyguard.feature.home.vault.VaultRouteFactory
 import com.artemchep.keyguard.feature.home.vault.by
 import com.artemchep.keyguard.feature.home.vault.collections.CollectionsRoute
@@ -119,10 +123,13 @@ import com.artemchep.keyguard.feature.navigation.registerRouteResultReceiver
 import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
 import com.artemchep.keyguard.feature.navigation.state.onClick
 import com.artemchep.keyguard.feature.navigation.state.produceScreenState
-import com.artemchep.keyguard.feature.send.SendRoute
+import com.artemchep.keyguard.feature.auth.keepass.access.KeePassAccessRoute
 import com.artemchep.keyguard.feature.send.SendRouteFactory
 import com.artemchep.keyguard.feature.send.by
 import com.artemchep.keyguard.feature.watchtower.WatchtowerRoute
+import com.artemchep.keyguard.feature.sync.actionTitle
+import com.artemchep.keyguard.feature.sync.messageResource
+import com.artemchep.keyguard.feature.sync.isAvailable
 import com.artemchep.keyguard.platform.CurrentPlatform
 import com.artemchep.keyguard.platform.util.hasBrowser
 import com.artemchep.keyguard.platform.util.hasWatch
@@ -194,6 +201,7 @@ fun accountState(
         mutualTlsService = get(),
         db = get(),
         getAuthRequests = get(),
+        repairKeePass = get(),
         accountId = accountId,
     )
 }
@@ -241,6 +249,7 @@ fun accountState(
     mutualTlsService: MutualTlsService,
     db: VaultDatabaseManager,
     getAuthRequests: GetAuthRequests,
+    repairKeePass: RepairKeePassAccount,
     accountId: AccountId,
 ): AccountViewState = produceScreenState(
     initial = AccountViewState(),
@@ -280,6 +289,7 @@ fun accountState(
         mutualTlsService = mutualTlsService,
         db = db,
         getAuthRequests = getAuthRequests,
+        repairKeePass = repairKeePass,
         accountId = accountId,
     )
 }
@@ -315,6 +325,7 @@ suspend fun RememberStateFlowScope.accountStateProducer(
     mutualTlsService: MutualTlsService,
     db: VaultDatabaseManager,
     getAuthRequests: GetAuthRequests,
+    repairKeePass: RepairKeePassAccount,
     accountId: AccountId,
 ): Flow<AccountViewState> {
     fun doReLogin(
@@ -405,8 +416,9 @@ suspend fun RememberStateFlowScope.accountStateProducer(
     val accountFlow = getAccounts()
         .map { it.firstOrNull(accountId) }
     launchAutoPopSelfHandler(accountFlow)
-    val metaFlow = getMetas()
-        .map { it.firstOrNull(accountId) }
+    val metaFlow = combine(getMetas(), accountFlow) { metas, account ->
+        account?.let { metas.firstOrNull(accountId)?.forProvider(it.type) }
+    }
     val profileFlow = getProfiles()
         .map { it.firstOrNull(accountId) }
 
@@ -501,24 +513,51 @@ suspend fun RememberStateFlowScope.accountStateProducer(
 
     val tokenFlow = db.get().bind().accountQueries.getByAccountId(accountId.id).asFlow()
         .mapToOneOrNull(Dispatchers.IO)
-        .map { it?.data_ as? BitwardenToken }
+        .map { it?.data_ }
+    fun restoreAccess() {
+        navigate(NavigationIntent.NavigateToRoute(KeePassAccessRoute(accountId)))
+    }
+
     val primaryActionFlow = combine(metaFlow.prepare(), tokenFlow) { meta, token ->
-        val requiresAuthentication = meta?.lastSyncResult is DMeta.LastSyncResult.Failure
-        if (requiresAuthentication && token != null) {
-            AccountViewState.Content.Data.PrimaryAction(
-                text = translate(Res.string.account_action_sign_in_title),
-                icon = Icons.AutoMirrored.Outlined.Login,
-                onClick = ::doReLogin
-                    .partially1(accountId)
-                    .partially1(token.user.email)
-                    .partially1(token.env.back())
-                    .partially1(token.sso),
+        val failure = meta?.lastSyncResult as? DMeta.LastSyncResult.Failure
+            ?: return@combine null
+        val recovery = if (failure.cause == SyncFailureCause.UNTRUSTED_PROFILE &&
+            failure.recovery == SyncRecovery.REVIEW
+        ) SyncRecovery.SIGN_IN else failure.recovery
+        if (!recovery.isAvailable()) return@combine null
+        when (recovery) {
+            // Generic failures already have an inline retry button.
+            SyncRecovery.REVIEW, SyncRecovery.RETRY -> null
+            SyncRecovery.REPLACE_CERTIFICATE -> (token as? BitwardenToken)
+                ?.takeIf { it.env.back().isCustom() }
+                ?.let {
+                    AccountViewState.Content.Data.PrimaryAction(
+                        text = translate(recovery.actionTitle),
+                        icon = Icons.Outlined.VerifiedUser,
+                        onClick = { navigate(NavigationIntent.NavigateToRoute(AccountClientCertificateRoute(it.id))) },
+                    )
+                }
+            SyncRecovery.EDIT_WEBDAV, SyncRecovery.EDIT_S3,
+            SyncRecovery.RECONNECT_DRIVE, SyncRecovery.UPDATE_DATABASE_CREDENTIALS -> (token as? KeePassToken)?.let {
+                repairKeePassAction(recovery, it, repairKeePass, confirmationRouteFactory)
+            }
+            SyncRecovery.SIGN_IN -> (token as? BitwardenToken)?.let {
+                AccountViewState.Content.Data.PrimaryAction(
+                    text = translate(recovery.actionTitle),
+                    icon = Icons.AutoMirrored.Outlined.Login,
+                    onClick = { doReLogin(accountId, it.user.email, it.env.back(), it.sso) },
+                )
+            }
+            SyncRecovery.RESTORE_DATABASE_ACCESS -> AccountViewState.Content.Data.PrimaryAction(
+                text = translate(recovery.actionTitle),
+                icon = Icons.Outlined.Folder,
+                onClick = ::restoreAccess,
             )
-        } else null
+        }
     }
     @OptIn(ExperimentalCoroutinesApi::class)
     val certificateFlow = tokenFlow
-        .map { it?.env }
+        .map { (it as? BitwardenToken)?.env }
         .distinctUntilChanged()
         .flatMapLatest { env ->
             val shown = env?.takeIf { it.back().isCustom() && !CurrentPlatform.hasWatch() }
@@ -569,13 +608,16 @@ suspend fun RememberStateFlowScope.accountStateProducer(
                 sendRouteFactory,
             ).onStart { emit(emptyList()) }
         }
+    val syncingFlow = syncSupervisor.get(AccountTask.SYNC)
+        .map { accountId in it }
+        .distinctUntilChanged()
     val itemsFlow = combine(
-        metaFlow.prepare(),
+        combine(metaFlow.prepare(), syncingFlow) { meta, syncing -> meta to syncing },
         accountFlow.prepare(),
         profileFlow.prepare(),
         countersFlow.prepare(),
         combine(certificateFlow, storageFlow) { certificate, storage -> certificate to storage },
-    ) { meta, account, profile, counters, (certificate, storage) ->
+    ) { (meta, syncing), account, profile, counters, (certificate, storage) ->
         val items = buildItemsFlow(
             accountId = accountId,
             certificate = certificate,
@@ -590,6 +632,7 @@ suspend fun RememberStateFlowScope.accountStateProducer(
             account = account,
             profile = profile,
             meta = meta,
+            syncing = syncing,
             counters = counters,
             copyText = copyText,
             putAccountNameById = putAccountNameById,
@@ -606,27 +649,34 @@ suspend fun RememberStateFlowScope.accountStateProducer(
     val actionsFlow = combine(
         accountFlow,
         profileFlow,
-    ) { accountOrNull, profileOrNull ->
-        val syncing = false
-        val busy = false
+        metaFlow,
+        syncingFlow,
+    ) { accountOrNull, profileOrNull, meta, syncing ->
+        val failure = meta?.lastSyncResult as? DMeta.LastSyncResult.Failure
+        val canSync = !syncing && failure?.recovery?.allowsManualSync != false
         buildContextItems {
             section {
                 if (accountOrNull == null) {
                     return@section
                 }
 
+                val localKeePass = accountOrNull.type == AccountType.KEEPASS &&
+                        accountOrNull.localVaultUrl?.startsWith("content://") == true
+                if (localKeePass && SyncRecovery.RESTORE_DATABASE_ACCESS.isAvailable()) {
+                    this += FlatItemAction(
+                        id = "account.databaseAccess",
+                        icon = Icons.Outlined.Folder,
+                        title = Res.string.keepass_database_access.wrap(),
+                        onClick = ::restoreAccess,
+                    )
+                }
                 this += FlatItemAction(
                     id = "account.sync",
                     leading = {
                         SyncIcon(rotating = syncing)
                     },
                     title = Res.string.sync.wrap(),
-                    onClick = if (busy) {
-                        null
-                    } else {
-                        // on click listener
-                        ::doSyncAccountById.partially1(accountOrNull.id)
-                    },
+                    onClick = if (canSync) ::doSyncAccountById.partially1(accountOrNull.id) else null,
                 )
             }
             section {
@@ -684,7 +734,7 @@ suspend fun RememberStateFlowScope.accountStateProducer(
                     icon = Icons.AutoMirrored.Outlined.Logout,
                     title = Res.string.account_action_sign_out_title.wrap(),
                     danger = true,
-                    onClick = if (busy) {
+                    onClick = if (syncing) {
                         null
                     } else {
                         // on click listener
@@ -753,6 +803,7 @@ private fun buildItemsFlow(
     account: DAccount?,
     profile: DProfile?,
     meta: DMeta?,
+    syncing: Boolean,
     counters: AccountCounters,
     getGravatarUrl: GetGravatarUrl,
     copyText: CopyText,
@@ -773,11 +824,11 @@ private fun buildItemsFlow(
                 val time = dateFormatter.formatDateTime(syncResult.timestamp)
                 val model = VaultViewItem.Error(
                     id = "error",
-                    name = "Couldn't sync the account",
-                    message = syncResult.reason ?: "Something went wrong",
+                    name = scope.translate(Res.string.syncstatus_status_failed),
+                    message = syncResult.recovery.messageResource(syncResult.cause)?.let { scope.translate(it) }
+                        ?: syncResult.reason ?: scope.translate(Res.string.syncstatus_issue_retry_text),
                     timestamp = time,
-                    onRetry = if (true) {
-                        // lambda
+                    onRetry = if (!syncing && syncResult.recovery == SyncRecovery.RETRY) {
                         {
                             queueSyncById(accountId)
                                 .launchIn(scope.appScope)

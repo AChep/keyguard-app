@@ -195,7 +195,7 @@ suspend fun RememberStateFlowScope.confirmationStateProducer(
                     }
 
                     sink.map { value ->
-                        val error = if (value != null) null else "Must pick a file"
+                        val error = if (value != null) null else translate(Res.string.select_file)
                         ConfirmationState.Item.FileItem(
                             key = item.key,
                             title = item.title,

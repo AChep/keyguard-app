@@ -223,6 +223,9 @@ import com.artemchep.keyguard.provider.bitwarden.usecase.PutProfileHiddenImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.RePromptCipherByIdImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.RefreshAuthRequestsImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.RefreshGpgPublicKeysImpl
+import com.artemchep.keyguard.provider.bitwarden.usecase.ReconnectKeePassDatabase
+import com.artemchep.keyguard.provider.bitwarden.usecase.RepairKeePassAccount
+import com.artemchep.keyguard.common.service.googledrive.GoogleDriveAuthService
 import com.artemchep.keyguard.provider.bitwarden.usecase.RemoveAccountByIdImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.RemoveAccountsImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.RemoveCipherByIdImpl
@@ -280,6 +283,7 @@ import com.artemchep.keyguard.provider.keyguard.session.KeyguardSessionLauncher
 import com.artemchep.keyguard.provider.keyguard.session.KeyguardSessionRegistry
 import com.artemchep.keyguard.provider.bitwarden.usecase.internal.SaveBitwardenAccount
 import com.artemchep.keyguard.provider.bitwarden.usecase.internal.SaveBitwardenAccountImpl
+import com.artemchep.keyguard.provider.bitwarden.usecase.internal.VerifyBitwardenLogin
 import com.artemchep.keyguard.provider.bitwarden.usecase.util.ModifyCipherById
 import com.artemchep.keyguard.provider.bitwarden.usecase.util.ModifyFolderById
 import com.artemchep.keyguard.provider.bitwarden.usecase.util.ModifyProfileById
@@ -567,10 +571,12 @@ internal class VaultOperationsModule {
             scoped<GetMetasImpl> {
                 GetMetasImpl(
                     metaRepository = get(),
+                    driveAvailable = get<GoogleDriveAuthService>().isAvailable,
                     windowCoroutineScope = get(),
                 )
             } bind GetMetas::class
 
+            scoped<VerifyBitwardenLogin>()
             scoped<SaveBitwardenAccountImpl>() bind SaveBitwardenAccount::class
             scoped<BitwardenSsoService>()
             scoped<AddAccountImpl>() bind AddAccount::class
@@ -580,6 +586,7 @@ internal class VaultOperationsModule {
                     getPurchased = get(),
                     getAccounts = get(),
                     queueSyncById = get(),
+                    supervisor = get(),
                     syncById = get(),
                     windowCoroutineScope = get(),
                     logRepository = get(),
@@ -669,6 +676,8 @@ internal class VaultOperationsModule {
 
             scoped<RotateDeviceIdUseCase>()
 
+            scoped<ReconnectKeePassDatabase>()
+            scoped<RepairKeePassAccount>()
             scoped<RemoveAccountsImpl>() bind RemoveAccounts::class
 
             scoped<RemoveAccountByIdImpl>() bind RemoveAccountById::class

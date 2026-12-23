@@ -272,7 +272,7 @@ private class BitwardenFolderToStringAdapter(
     private val json: Json,
 ) : ColumnAdapter<BitwardenFolder, String> by ObjectToStringAdapter(json)
 
-private class BitwardenMetaToStringAdapter(
+internal class BitwardenMetaToStringAdapter(
     private val json: Json,
 ) : ColumnAdapter<BitwardenMeta, String> by ObjectToStringAdapter(json)
 

@@ -35,6 +35,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.artemchep.keyguard.feature.home.vault.model.VaultViewItem
+import com.artemchep.keyguard.res.Res
+import com.artemchep.keyguard.res.retry
 import com.artemchep.keyguard.ui.DisabledEmphasisAlpha
 import com.artemchep.keyguard.ui.ExpandedIfNotEmpty
 import com.artemchep.keyguard.ui.ExpandedIfNotEmptyForRow
@@ -43,6 +45,7 @@ import com.artemchep.keyguard.ui.MediumEmphasisAlpha
 import com.artemchep.keyguard.ui.theme.Dimens
 import com.artemchep.keyguard.ui.theme.combineAlpha
 import com.artemchep.keyguard.ui.util.HorizontalDivider
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun VaultViewErrorItem(
@@ -122,7 +125,7 @@ fun VaultViewErrorItem(
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.Sync,
-                                contentDescription = null,
+                                contentDescription = stringResource(Res.string.retry),
                             )
                         }
                     }

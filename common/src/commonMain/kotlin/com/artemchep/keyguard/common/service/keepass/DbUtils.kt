@@ -55,10 +55,12 @@ import kotlinx.io.Source
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
 
-data class PreparedKeePassDatabase(
+internal class PreparedKeePassDatabase(
     val keyData: ByteArray?,
-    val rootGroupId: String,
-)
+    val opened: KeePassDatabase,
+) {
+    val rootGroupId: String get() = opened.rootGroupId
+}
 
 /**
  * KDBX has no database id. The root group UUID is created with the
@@ -172,7 +174,7 @@ internal suspend fun prepareKeePassDatabase(
 
     PreparedKeePassDatabase(
         keyData = keyData,
-        rootGroupId = database.rootGroupId,
+        opened = database,
     )
 }
 

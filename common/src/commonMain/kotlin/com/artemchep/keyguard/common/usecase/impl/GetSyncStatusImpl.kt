@@ -3,6 +3,7 @@ package com.artemchep.keyguard.common.usecase.impl
 import com.artemchep.keyguard.common.model.AccountTask
 import com.artemchep.keyguard.common.model.DAccount
 import com.artemchep.keyguard.common.model.DMeta
+import com.artemchep.keyguard.common.model.SyncRecovery
 import com.artemchep.keyguard.common.model.DProfile
 import com.artemchep.keyguard.common.model.DSyncStatus
 import com.artemchep.keyguard.common.model.displayName
@@ -45,6 +46,7 @@ class GetSyncStatusImpl(
         val pending: Map<String, Int> = emptyMap(),
         val failedItems: Map<String, Int> = emptyMap(),
         val failedFolders: Map<String, Int> = emptyMap(),
+        val failedSends: Map<String, Int> = emptyMap(),
     )
 
     override fun invoke(): Flow<DSyncStatus> {
@@ -139,6 +141,7 @@ class GetSyncStatusImpl(
                 .filter { it.hasError }
                 .groupingBy { it.accountId }
                 .eachCount(),
+            failedSends = sends.filter { it.hasError }.groupingBy { it.accountId }.eachCount(),
             failedFolders = folders
                 .filter { it.hasError }
                 .groupingBy { it.accountId }
@@ -168,7 +171,8 @@ class GetSyncStatusImpl(
             pendingCount = counts.pending[id] ?: 0,
             failedItemCount = counts.failedItems[id] ?: 0,
             failedFolderCount = counts.failedFolders[id] ?: 0,
-            failure = meta?.lastSyncResult as? DMeta.LastSyncResult.Failure,
+            failedSendCount = counts.failedSends[id] ?: 0,
+            failure = meta?.forProvider(account.type)?.lastSyncResult as? DMeta.LastSyncResult.Failure,
         )
     }
 
@@ -177,16 +181,26 @@ class GetSyncStatusImpl(
     ): List<DSyncStatus.Issue> = buildList {
         val failure = account.failure
         if (failure != null) {
-            if (failure.requiresAuthentication) {
+            if (failure.recovery == SyncRecovery.SIGN_IN) {
                 add(DSyncStatus.Issue.SignIn(account.id))
             } else if (!account.syncing) {
                 // A running sync is the retry, so the old
                 // failure is not a problem anymore.
-                add(DSyncStatus.Issue.SyncFailed(account.id, failure.reason))
+                add(
+                    DSyncStatus.Issue.SyncFailed(
+                        accountId = account.id,
+                        reason = failure.reason,
+                        recovery = failure.recovery,
+                        cause = failure.cause,
+                    ),
+                )
             }
         }
         if (account.failedItemCount > 0) {
             add(DSyncStatus.Issue.FailedItems(account.id, account.failedItemCount))
+        }
+        if (account.failedSendCount > 0) {
+            add(DSyncStatus.Issue.FailedSends(account.id, account.failedSendCount))
         }
         if (account.failedFolderCount > 0) {
             add(DSyncStatus.Issue.FailedFolders(account.id, account.failedFolderCount))

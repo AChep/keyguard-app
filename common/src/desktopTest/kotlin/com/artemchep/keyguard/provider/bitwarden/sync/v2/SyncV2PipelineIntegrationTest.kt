@@ -19,7 +19,7 @@ import com.artemchep.keyguard.provider.bitwarden.sync.v2.BitwardenSyncV2TestServ
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.BitwardenSyncV2TestServer.Companion.INSTANT_4
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.BitwardenSyncV2TestServer.TestHttpFailure
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.bitwarden.fetchServerRevisionDateOrNull
-import com.artemchep.keyguard.provider.bitwarden.sync.v2.bitwarden.requiresAuthenticationForSyncFailure
+import com.artemchep.keyguard.provider.bitwarden.sync.v2.bitwarden.bitwardenSyncFailureCause
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.bitwarden.shouldSkipFullSyncForRevision
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.core.EntityTypeOutcome
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.core.SyncExecutionResult
@@ -359,7 +359,7 @@ class SyncV2PipelineIntegrationTest {
     }
 
     @Test
-    fun `folder upload auth failure records account reauthentication after action failure wrapping`() = runTest {
+    fun `folder permission failure does not sign out the account after action failure wrapping`() = runTest {
         val server = BitwardenSyncV2TestServer()
         server.seedFolder("folder-remote-1", "Remote folder", INSTANT_0)
         server.revisionDate = "rev-stable"
@@ -384,7 +384,7 @@ class SyncV2PipelineIntegrationTest {
         assertEquals(1, result.executionResult?.failures?.size)
         assertEquals("rev-stable", runner.meta?.lastServerRevisionDate)
         val lastSyncResult = assertIs<BitwardenMeta.LastSyncResult.Failure>(runner.meta?.lastSyncResult)
-        assertEquals(true, lastSyncResult.requiresAuthentication)
+        assertEquals(false, lastSyncResult.requiresAuthentication)
         val local = store.locals.getValue("local-folder-1")
         assertEquals(403, local.service.error?.code)
         assertEquals("Remote folder", server.folders.getValue("folder-remote-1").name)
@@ -493,7 +493,7 @@ class SyncV2PipelineIntegrationTest {
     }
 
     @Test
-    fun `sync forbidden failure records authentication-required metadata and preserves previous sync fields`() = runTest {
+    fun `an ambiguous forbidden sync preserves previous sync fields without signing out`() = runTest {
         val server = BitwardenSyncV2TestServer()
         server.syncFailure = TestHttpFailure(
             status = HttpStatusCode.Forbidden,
@@ -509,7 +509,7 @@ class SyncV2PipelineIntegrationTest {
         assertEquals(INSTANT_1, runner.meta?.lastSyncTimestamp)
         assertEquals("rev-old", runner.meta?.lastServerRevisionDate)
         val lastSyncResult = assertIs<BitwardenMeta.LastSyncResult.Failure>(runner.meta?.lastSyncResult)
-        assertEquals(true, lastSyncResult.requiresAuthentication)
+        assertEquals(false, lastSyncResult.requiresAuthentication)
         assertEquals(INSTANT_4, lastSyncResult.timestamp)
     }
 
@@ -633,13 +633,14 @@ private class FolderSyncV2IntegrationRunner(
                 executionResult = executionResult,
             )
         } catch (e: Throwable) {
+            val cause = e.bitwardenSyncFailureCause()
             meta =
                 (meta ?: BitwardenMeta(accountId = ACCOUNT_ID)).copy(
                     lastSyncResult =
                         BitwardenMeta.LastSyncResult.Failure(
                             timestamp = INSTANT_4,
-                            reason = e.message,
-                            requiresAuthentication = requiresAuthenticationForSyncFailure(e),
+                            causeCode = cause.code,
+                            requiresAuthentication = cause.needsSignIn,
                         ),
                 )
             FolderSyncV2IntegrationResult(

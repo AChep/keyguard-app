@@ -3,7 +3,6 @@ package com.artemchep.keyguard.provider.bitwarden.usecase
 import com.artemchep.keyguard.common.model.DMeta
 import com.artemchep.keyguard.common.usecase.GetMetas
 import com.artemchep.keyguard.common.usecase.WindowCoroutineScope
-import com.artemchep.keyguard.core.store.bitwarden.BitwardenMeta
 import com.artemchep.keyguard.provider.bitwarden.mapper.toDomain
 import com.artemchep.keyguard.provider.bitwarden.repository.BitwardenMetaRepository
 import kotlin.coroutines.CoroutineContext
@@ -20,6 +19,7 @@ import kotlinx.coroutines.flow.shareIn
 class GetMetasImpl(
     private val metaRepository: BitwardenMetaRepository,
     private val windowCoroutineScope: WindowCoroutineScope,
+    driveAvailable: Boolean,
     private val dispatcher: CoroutineContext = Dispatchers.Default,
 ) : GetMetas {
     companion object {
@@ -29,8 +29,7 @@ class GetMetasImpl(
     private val sharedFlow = metaRepository
         .get()
         .map { list ->
-            list
-                .map(BitwardenMeta::toDomain)
+            list.map { it.toDomain(driveAvailable) }
         }
         .flowOn(dispatcher)
         .shareIn(windowCoroutineScope, SharingStarted.WhileSubscribed(5000L), replay = 1)

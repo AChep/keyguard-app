@@ -1,5 +1,7 @@
 package com.artemchep.keyguard.common.usecase.impl
 
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import com.artemchep.keyguard.common.model.AccountId
 import com.artemchep.keyguard.common.model.AccountTask
 import com.artemchep.keyguard.common.model.DAccount
@@ -10,6 +12,7 @@ import com.artemchep.keyguard.common.model.DProfile
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.DSend
 import com.artemchep.keyguard.common.model.DSyncStatus
+import com.artemchep.keyguard.common.model.SyncRecovery
 import com.artemchep.keyguard.common.service.permission.Permission
 import com.artemchep.keyguard.common.service.permission.PermissionService
 import com.artemchep.keyguard.common.service.permission.PermissionState
@@ -27,6 +30,9 @@ import com.artemchep.keyguard.feature.home.settings.accounts.model.AccountType
 import com.artemchep.keyguard.test.TEST_INSTANT
 import com.artemchep.keyguard.test.createAccount
 import com.artemchep.keyguard.test.createProfile
+import com.artemchep.keyguard.feature.send.failedSendsRoute
+import com.artemchep.keyguard.test.createSend
+import kotlin.time.Duration.Companion.seconds
 import com.artemchep.keyguard.test.createSecret
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -51,6 +57,58 @@ class GetSyncStatusImplTest {
             revisionDate = TEST_INSTANT,
         ),
     )
+
+    @Test
+    fun `sync all is available only if at least one account can be retried`() = runTest {
+        val env = Env()
+        env.accounts.value = listOf(createAccount(ACCOUNT_A, AccountType.BITWARDEN))
+        val signedOut = DMeta.LastSyncResult.Failure(TEST_INSTANT, recovery = SyncRecovery.SIGN_IN)
+        env.metas.value = listOf(DMeta(AccountId(ACCOUNT_A), lastSyncResult = signedOut))
+        val status = env.collect(this)
+        assertFalse(status().canSyncAll)
+        env.accounts.value += createAccount(ACCOUNT_B, AccountType.BITWARDEN)
+        assertTrue(status().canSyncAll)
+        assertEquals(listOf(AccountId(ACCOUNT_B)), status().manualSyncAccountIds)
+    }
+
+    @Test
+    fun `incompatible provider actions fall back to review`() = runTest {
+        val env = Env()
+        val id = AccountId(ACCOUNT_A)
+        env.accounts.value = listOf(createAccount(ACCOUNT_A, AccountType.KEEPASS))
+        env.metas.value = listOf(
+            DMeta(id, lastSyncResult = DMeta.LastSyncResult.Failure(TEST_INSTANT, recovery = SyncRecovery.SIGN_IN)),
+        )
+        val status = env.collect(this)
+        assertEquals(
+            listOf(DSyncStatus.Issue.SyncFailed(id, reason = null, recovery = SyncRecovery.REVIEW)),
+            status().issues,
+        )
+    }
+
+    @Test
+    fun `Send review matches the badge and excludes other accounts and edited Sends`() = runTest {
+        val env = Env()
+        val failed = createSend(accountId = ACCOUNT_A).copy(service = failedService, synced = false)
+        val sends = listOf(
+            failed,
+            failed.copy(id = "edited", revisionDate = TEST_INSTANT + 1.seconds),
+            failed.copy(id = "other", accountId = ACCOUNT_B),
+            createSend(id = "clean", accountId = ACCOUNT_A),
+        )
+        env.sends.value = sends
+        val status = env.collect(this)
+        assertEquals(
+            listOf(
+                DSyncStatus.Issue.FailedSends(AccountId(ACCOUNT_A), 1),
+                DSyncStatus.Issue.FailedSends(AccountId(ACCOUNT_B), 1),
+            ),
+            status().issues,
+        )
+        val route = failedSendsRoute(ACCOUNT_A, "Sends")
+        val predicate = requireNotNull(route.args.filter).prepare(sends)
+        assertEquals(listOf(failed), sends.filter(predicate))
+    }
 
     @Test
     fun `an account without problems is up to date`() = runTest {
@@ -81,7 +139,7 @@ class GetSyncStatusImplTest {
                 accountId = AccountId(ACCOUNT_B),
                 lastSyncResult = DMeta.LastSyncResult.Failure(
                     timestamp = TEST_INSTANT,
-                    requiresAuthentication = true,
+                    recovery = SyncRecovery.SIGN_IN,
                 ),
             ),
         )
@@ -104,6 +162,27 @@ class GetSyncStatusImplTest {
     }
 
     @Test
+    fun `file access failures preserve the recovery action without requiring sign in`() = runTest {
+        val env = Env()
+        val id = AccountId(ACCOUNT_A)
+        env.accounts.value = listOf(createAccount(ACCOUNT_A, AccountType.KEEPASS))
+        env.metas.value = listOf(
+            DMeta(
+                accountId = id,
+                lastSyncResult = DMeta.LastSyncResult.Failure(
+                    timestamp = TEST_INSTANT,
+                    recovery = SyncRecovery.RESTORE_DATABASE_ACCESS,
+                ),
+            ),
+        )
+        val status = env.collect(this)
+        assertEquals(
+            listOf(DSyncStatus.Issue.SyncFailed(id, reason = null, recovery = SyncRecovery.RESTORE_DATABASE_ACCESS)),
+            status().issues,
+        )
+    }
+
+    @Test
     fun `a running sync hides the old failure but not the sign in`() = runTest {
         val env = Env()
         env.metas.value = listOf(
@@ -113,7 +192,10 @@ class GetSyncStatusImplTest {
             ),
             DMeta(
                 accountId = AccountId(ACCOUNT_B),
-                lastSyncResult = DMeta.LastSyncResult.Failure(timestamp = TEST_INSTANT, requiresAuthentication = true),
+                lastSyncResult = DMeta.LastSyncResult.Failure(
+                    timestamp = TEST_INSTANT,
+                    recovery = SyncRecovery.SIGN_IN,
+                ),
             ),
         )
 

@@ -1,7 +1,9 @@
 package com.artemchep.keyguard.feature.sync
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Folder
@@ -10,6 +12,7 @@ import androidx.compose.material.icons.outlined.Lan
 import androidx.compose.material.icons.outlined.NewReleases
 import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material.icons.outlined.Storage
+import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -19,9 +22,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.common.model.DSyncStatus
+import com.artemchep.keyguard.common.model.SyncRecovery
 import com.artemchep.keyguard.common.service.permission.Permission
 import com.artemchep.keyguard.feature.home.vault.component.FlatItemLayoutExpressive
 import com.artemchep.keyguard.res.Res
@@ -50,20 +57,22 @@ private fun syncStatusIssueText(
 ): SyncStatusIssueText {
     val accountTitle = issue.accountTitle.orEmpty()
     return when (issue.kind) {
-        SyncStatusState.Issue.Kind.SIGN_IN -> SyncStatusIssueText(
-            icon = Icons.Outlined.Key,
-            title = stringResource(Res.string.syncstatus_issue_sign_in_title, accountTitle),
-            text = stringResource(Res.string.syncstatus_issue_sign_in_text),
-            action = stringResource(Res.string.account_action_sign_in_title),
-        )
-
-        SyncStatusState.Issue.Kind.SYNC_FAILED -> SyncStatusIssueText(
-            icon = Icons.Outlined.ErrorOutline,
-            title = stringResource(Res.string.syncstatus_issue_sync_failed_title, accountTitle),
-            text = issue.reason
-                ?: stringResource(Res.string.syncstatus_issue_sync_failed_text),
-            action = stringResource(Res.string.retry),
-        )
+        SyncStatusState.Issue.Kind.SYNC_FAILED -> if (issue.recovery == SyncRecovery.SIGN_IN) {
+            SyncStatusIssueText(
+                icon = Icons.Outlined.Key,
+                title = stringResource(Res.string.syncstatus_issue_sign_in_title, accountTitle),
+                text = stringResource(Res.string.syncstatus_issue_sign_in_required_text),
+                action = stringResource(issue.recovery.statusActionTitle),
+            )
+        } else {
+            SyncStatusIssueText(
+                icon = Icons.Outlined.ErrorOutline,
+                title = stringResource(Res.string.syncstatus_issue_sync_failed_title, accountTitle),
+                text = issue.recovery.messageResource(issue.cause)?.let { stringResource(it) }
+                    ?: issue.reason ?: stringResource(Res.string.syncstatus_issue_retry_text),
+                action = stringResource(issue.recovery.statusActionTitle),
+            )
+        }
 
         SyncStatusState.Issue.Kind.FAILED_ITEMS -> SyncStatusIssueText(
             icon = Icons.Outlined.KeyguardCipher,
@@ -80,6 +89,17 @@ private fun syncStatusIssueText(
             icon = Icons.Outlined.Folder,
             title = pluralStringResource(
                 Res.plurals.syncstatus_issue_failed_folders_plural,
+                issue.count,
+                issue.count,
+            ),
+            text = accountTitle,
+            action = stringResource(Res.string.syncstatus_action_review),
+        )
+
+        SyncStatusState.Issue.Kind.FAILED_SENDS -> SyncStatusIssueText(
+            icon = Icons.AutoMirrored.Outlined.Send,
+            title = pluralStringResource(
+                Res.plurals.syncstatus_issue_failed_sends_plural,
                 issue.count,
                 issue.count,
             ),
@@ -134,15 +154,14 @@ internal fun SyncStatusIssueItem(
     modifier: Modifier = Modifier,
 ) {
     val text = syncStatusIssueText(issue)
-    val onClick = issue.onClick
     FlatItemLayoutExpressive(
         modifier = modifier,
         shapeState = shapeState,
-        // The fix is the trailing button, so the row has no click of its
-        // own; without this it would be drawn as disabled.
+        // Only the action is clickable. Keep the message at full emphasis.
         enabled = true,
         leading = {
             Icon(
+                modifier = Modifier.align(Alignment.Top),
                 imageVector = text.icon,
                 contentDescription = null,
                 // Only the problems are colored, the suggestions
@@ -156,37 +175,58 @@ internal fun SyncStatusIssueItem(
             )
         },
         content = {
-            FlatItemTextContent(
-                title = {
-                    Text(
-                        text = text.title,
-                    )
-                },
-                text = text.text?.let {
-                    // composable
-                    {
-                        Text(
-                            text = it,
-                        )
-                    }
-                },
-            )
-        },
-        trailing = if (onClick != null) {
-            // composable
-            {
-                TextButton(
-                    onClick = onClick,
-                ) {
-                    Text(
-                        text = text.action,
-                    )
-                }
-            }
-        } else {
-            null
+            SyncStatusIssueContent(text, issue.onClick)
         },
     )
+}
+
+@Composable
+private fun SyncStatusIssueContent(
+    text: SyncStatusIssueText,
+    onClick: (() -> Unit)?,
+) {
+    Layout(
+        modifier = Modifier.fillMaxWidth(),
+        content = {
+            Column {
+                FlatItemTextContent(
+                    title = { Text(text.title) },
+                    text = text.text?.let { message -> { Text(message) } },
+                )
+            }
+            if (onClick != null) {
+                TextButton(onClick = onClick) {
+                    Text(text.action)
+                }
+            }
+        },
+    ) { measurables, constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val message = measurables.first()
+        val action = measurables.getOrNull(1)?.measure(loose)
+        val gap = 16.dp.roundToPx()
+        val inlineWidth = constraints.maxWidth - (action?.width ?: 0) - gap
+        // Keep the action beside the message only if the text gets at least
+        // half the space and wrapping costs less height than a separate button.
+        val inline = action != null && inlineWidth >= constraints.maxWidth / 2 &&
+            message.minIntrinsicHeight(inlineWidth) < message.minIntrinsicHeight(constraints.maxWidth) + action.height
+        val body = message.measure(if (inline) loose.copy(maxWidth = inlineWidth) else loose)
+        if (inline) {
+            val width = constraints.constrainWidth(body.width + gap + action.width)
+            val height = constraints.constrainHeight(maxOf(body.height, action.height))
+            layout(width, height) {
+                body.placeRelative(0, (height - body.height) / 2)
+                action.placeRelative(width - action.width, (height - action.height) / 2)
+            }
+        } else {
+            val width = constraints.constrainWidth(maxOf(body.width, action?.width ?: 0))
+            val height = constraints.constrainHeight(body.height + (action?.height ?: 0))
+            layout(width, height) {
+                body.placeRelative(0, 0)
+                action?.placeRelative(0, body.height)
+            }
+        }
+    }
 }
 
 @Composable

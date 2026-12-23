@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.provider.bitwarden.api
 
+import com.artemchep.keyguard.provider.bitwarden.api.builder.REFRESH_TOKEN_ROUTE
 import com.artemchep.keyguard.common.exception.HttpException
 import com.artemchep.keyguard.common.exception.OutOfMemoryKdfException
 import com.artemchep.keyguard.common.exception.isOutOfMemoryError
@@ -219,7 +220,7 @@ suspend fun refresh(
             },
         )
 
-        attributes.put(routeAttribute, "refresh-token")
+        attributes.put(routeAttribute, REFRESH_TOKEN_ROUTE)
     }
     .bodyOrApiException<ConnectTokenResponse>()
     .toDomain()

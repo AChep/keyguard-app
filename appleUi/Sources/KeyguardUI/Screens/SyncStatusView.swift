@@ -16,6 +16,7 @@ struct SyncStatusView: View {
     let onSyncAll: () -> Void
     let onSyncAccount: (String) -> Void
     let onOpenAccount: (String) -> Void
+    let onOpenFailedSends: (String) -> Void
 
     var body: some View {
         List {
@@ -28,7 +29,8 @@ struct SyncStatusView: View {
                         SyncStatusIssueRow(
                             issue: issue,
                             onSyncAccount: onSyncAccount,
-                            onOpenAccount: onOpenAccount
+                            onOpenAccount: onOpenAccount,
+                            onOpenFailedSends: onOpenFailedSends
                         )
                     }
                     // A suggestion, so it comes after the problems.
@@ -101,7 +103,7 @@ private struct SyncStatusHeader: View {
             }
             Spacer(minLength: 8)
             // The sync runs on its own; this is only a shortcut.
-            if !status.syncing {
+            if status.canSyncAll {
                 Button(status.failed ? L10n.retry : L10n.syncstatusSyncNow, action: onSyncAll)
                     .buttonStyle(.bordered)
                     .controlSize(compactControlSize)
@@ -137,10 +139,13 @@ private struct SyncStatusIssueRow: View {
     let issue: SyncStatusIssueSnapshot
     let onSyncAccount: (String) -> Void
     let onOpenAccount: (String) -> Void
+    let onOpenFailedSends: (String) -> Void
 
     var body: some View {
         SyncStatusRowLayout(symbol: symbol, tint: .red, title: title, text: text) {
-            Button(actionTitle, action: action)
+            if issue.action != nil {
+                Button(actionTitle, action: action)
+            }
         }
     }
 
@@ -148,6 +153,7 @@ private struct SyncStatusIssueRow: View {
         switch issue.kind {
         case SyncStatusIssueSnapshot.companion.KIND_SIGN_IN: return "person.badge.key"
         case SyncStatusIssueSnapshot.companion.KIND_FAILED_ITEMS: return "key"
+        case SyncStatusIssueSnapshot.companion.KIND_FAILED_SENDS: return "paperplane"
         case SyncStatusIssueSnapshot.companion.KIND_FAILED_FOLDERS: return "folder"
         default: return "exclamationmark.triangle"
         }
@@ -159,6 +165,8 @@ private struct SyncStatusIssueRow: View {
             return L10n.syncstatusIssueSignInTitle(issue.accountTitle)
         case SyncStatusIssueSnapshot.companion.KIND_FAILED_ITEMS:
             return L10n.syncstatusIssueFailedItemsPlural(Int(issue.count))
+        case SyncStatusIssueSnapshot.companion.KIND_FAILED_SENDS:
+            return L10n.syncstatusIssueFailedSendsPlural(Int(issue.count))
         case SyncStatusIssueSnapshot.companion.KIND_FAILED_FOLDERS:
             return L10n.syncstatusIssueFailedFoldersPlural(Int(issue.count))
         default:
@@ -169,9 +177,9 @@ private struct SyncStatusIssueRow: View {
     private var text: String {
         switch issue.kind {
         case SyncStatusIssueSnapshot.companion.KIND_SIGN_IN:
-            return L10n.syncstatusIssueSignInText
+            return L10n.syncstatusIssueSignInRequiredText
         case SyncStatusIssueSnapshot.companion.KIND_SYNC_FAILED:
-            return issue.reason ?? L10n.syncstatusIssueSyncFailedText
+            return issue.reason ?? L10n.syncstatusIssueRetryText
         default:
             return issue.accountTitle
         }
@@ -187,18 +195,23 @@ private struct SyncStatusIssueRow: View {
             return L10n.accountActionSignInTitle
             #endif
         case SyncStatusIssueSnapshot.companion.KIND_SYNC_FAILED:
-            return L10n.retry
+            if issue.action == SyncStatusIssueSnapshot.companion.ACTION_SYNC { return L10n.retry }
+            return L10n.syncstatusActionReview
         default:
             return L10n.syncstatusActionReview
         }
     }
 
     private func action() {
-        if issue.kind == SyncStatusIssueSnapshot.companion.KIND_SYNC_FAILED {
+        switch issue.action {
+        case SyncStatusIssueSnapshot.companion.ACTION_SYNC:
             onSyncAccount(issue.accountId)
-        } else {
-            // Sign in, and the failed items of the account, live on its page.
+        case SyncStatusIssueSnapshot.companion.ACTION_ACCOUNT:
             onOpenAccount(issue.accountId)
+        case SyncStatusIssueSnapshot.companion.ACTION_SENDS:
+            onOpenFailedSends(issue.accountId)
+        default:
+            break
         }
     }
 }

@@ -19,6 +19,8 @@ sealed interface AtomicFileWriteOutcome {
 
 @Suppress("TooManyFunctions") // URI, bookmark, and callback overloads share the same file operations.
 interface FileService {
+    val documentAccess: DocumentAccess? get() = null
+
     fun exists(uri: String): Boolean
 
     fun exists(

@@ -1,11 +1,15 @@
 package com.artemchep.keyguard.provider.bitwarden.sync.v2
 
+import com.artemchep.keyguard.common.exception.ApiException
+import com.artemchep.keyguard.common.model.DMeta
+import com.artemchep.keyguard.common.model.SyncRecovery
 import com.artemchep.keyguard.common.service.editor.DraftTarget
 import com.artemchep.keyguard.common.service.editor.EditorDraftStore
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenMeta
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenSend
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenService
+import com.artemchep.keyguard.provider.bitwarden.ServerEnv
 import com.artemchep.keyguard.provider.bitwarden.codec.transform
 import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenSymmetricKey
 import com.artemchep.keyguard.provider.bitwarden.crypto.FieldCrypto
@@ -15,7 +19,9 @@ import com.artemchep.keyguard.provider.bitwarden.entity.CipherTypeEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.CollectionEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.FolderEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.request.CipherRequest
+import com.artemchep.keyguard.provider.bitwarden.mapper.toDomain
 import io.ktor.http.HttpMethod
+import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
@@ -913,6 +919,145 @@ class SyncByBitwardenTokenV2IntegrationTest {
         assertEquals(synced.item, saved.item)
         // The sync tried to push the send, and the guard refused it.
         assertTrue(saved.service.error != null)
+    }
+
+    @Test
+    fun `sync preserves the account and asks for sign in only when the refresh grant is rejected`() = runTest {
+        for ((error, recovery) in listOf(
+            (HttpStatusCode.BadRequest to "invalid_grant") to SyncRecovery.SIGN_IN,
+            (HttpStatusCode.Unauthorized to "unauthorized") to SyncRecovery.SIGN_IN,
+            (HttpStatusCode.Forbidden to "forbidden") to SyncRecovery.SIGN_IN,
+            (HttpStatusCode.BadRequest to "invalid_request") to SyncRecovery.RETRY,
+        )) {
+            val server = UploadTestServer()
+            server.refreshError = error
+            val fixture = createFullSyncFixture(server) { user ->
+                user.copy(token = requireNotNull(user.token).copy(expirationDate = T1))
+            }
+            assertFailsWith<ApiException> { fixture.sync(fixture.user).invoke() }
+            assertEquals(listOf("/identity/connect/token"), server.requests.map { it.path })
+            assertEquals(fixture.user, fixture.savedUser())
+            val meta = fixture.database.metaQueries.getByAccountId(ACCOUNT_ID)
+                .executeAsOne().data_.toDomain()
+            assertEquals(recovery, assertIs<DMeta.LastSyncResult.Failure>(meta.lastSyncResult).recovery)
+        }
+    }
+
+    @Test
+    fun `a delayed unauthorized response cannot sign out a freshly refreshed account`() = runTest {
+        val server = UploadTestServer()
+        val fixture = createFullSyncFixture(server)
+        server.profile = fixture.profile
+        server.syncUnauthorizedTokens += requireNotNull(fixture.user.token).accessToken
+        server.syncUnauthorizedTokens += server.refreshedAccessToken
+        var requests = 0
+        server.beforeResponse = { request ->
+            if (request.path == "/api/sync" && ++requests == 2) {
+                val current = fixture.savedUser()
+                val newer = current.copy(token = requireNotNull(current.token).copy(accessToken = "newer"))
+                fixture.database.accountQueries.insert(accountId = current.id, data = newer)
+            }
+        }
+        assertFailsWith<ApiException> { fixture.sync(fixture.user).invoke() }
+        assertEquals("newer", fixture.savedUser().token?.accessToken)
+        assertNull(fixture.database.metaQueries.getByAccountId(ACCOUNT_ID).executeAsOneOrNull())
+    }
+
+    @Test
+    fun `repeated unauthorized sync prompts sign in and the next successful sync clears the failure`() = runTest {
+        val server = UploadTestServer()
+        val fixture = createFullSyncFixture(server)
+        server.profile = fixture.profile
+        server.syncUnauthorizedTokens += requireNotNull(fixture.user.token).accessToken
+        server.syncUnauthorizedTokens += server.refreshedAccessToken
+
+        assertFailsWith<ApiException> { fixture.sync(fixture.user).invoke() }
+
+        fun lastResult() = fixture.database.metaQueries.getByAccountId(ACCOUNT_ID)
+            .executeAsOne().data_.toDomain().lastSyncResult
+        assertEquals(1, server.requests.count { it.path == "/identity/connect/token" })
+        assertEquals(2, server.requests.count { it.path == "/api/sync" })
+        assertEquals(SyncRecovery.SIGN_IN, assertIs<DMeta.LastSyncResult.Failure>(lastResult()).recovery)
+
+        server.syncUnauthorizedTokens.clear()
+        fixture.sync(fixture.savedUser()).invoke()
+        assertIs<DMeta.LastSyncResult.Success>(lastResult())
+    }
+
+    @Test
+    fun `queued sync reloads the account and keeps a routine refresh during download`() = runTest {
+        val server = UploadTestServer()
+        val fixture = createFullSyncFixture(server)
+        server.profile = fixture.profile
+        val queued = fixture.user
+        val login = queued.copy(loginGeneration = 1, token = requireNotNull(queued.token).copy(accessToken = "fresh"))
+        val refreshed = login.copy(token = requireNotNull(login.token).copy(accessToken = "refreshed"))
+        val database = fixture.database
+        database.accountQueries.insert(accountId = login.id, data = login)
+        server.beforeResponse = { request ->
+            if (request.path == "/api/sync") {
+                database.accountQueries.insert(accountId = login.id, data = refreshed)
+            }
+        }
+        fixture.sync(queued).invoke()
+        assertEquals("fresh", server.requests.single { it.path == "/api/sync" }.bearerToken())
+        assertEquals(refreshed, fixture.savedUser())
+        val meta = database.metaQueries.getByAccountId(login.id).executeAsOne().data_
+        assertEquals(BitwardenMeta.LastSyncResult.Success, meta.lastSyncResult)
+        assertEquals(server.revisionDate, meta.lastServerRevisionDate)
+        database.accountQueries.deleteByAccountId(login.id)
+        server.requests.clear()
+        fixture.sync(queued).invoke()
+        assertTrue(server.requests.isEmpty())
+    }
+
+    @Test
+    fun `superseded sync cannot publish profile revision or completion after a new login`() = runTest {
+        val server = UploadTestServer()
+        val fixture = createFullSyncFixture(server)
+        server.profile = fixture.profile
+        val active = fixture.user
+        val newer = active.copy(
+            loginGeneration = 1,
+            token = requireNotNull(active.token).copy(accessToken = "new-login"),
+        )
+        server.beforeResponse = { request ->
+            if (request.path == "/api/sync") {
+                fixture.database.accountQueries.insert(accountId = active.id, data = newer)
+            }
+        }
+
+        assertFailsWith<IllegalStateException> { fixture.sync.invoke(active).invoke() }
+        assertEquals(newer, fixture.savedUser())
+        assertEquals(null, fixture.database.profileQueries.getByAccountId(active.id).executeAsOneOrNull())
+        assertEquals(null, fixture.database.metaQueries.getByAccountId(active.id).executeAsOneOrNull())
+    }
+
+    @Test
+    fun `a certificate replacement during upload keeps the revision invalidated for verification`() = runTest {
+        val server = UploadTestServer()
+        val fixture = createFullSyncFixture(server)
+        server.profile = fixture.profile
+        server.seedCipher(fixture.bankAccountEntity(remoteId = "cipher-bank"))
+        fixture.sync(fixture.user).invoke()
+        val edited = fixture.savedCipher("cipher-bank").copy(revisionDate = T3, favorite = true)
+        fixture.insertLocal(edited)
+        val previous = fixture.user
+        val certificate = ServerEnv.MutualTls.ImportedPkcs12("replacement")
+        val replacement = previous.copy(env = previous.env.copy(mutualTls = certificate))
+        val database = fixture.database
+        fun meta() = database.metaQueries.getByAccountId(previous.id).executeAsOne().data_
+        val invalidated = meta().copy(lastServerRevisionDate = null, lastSyncResult = null)
+        server.beforeResponse = { request ->
+            if (request.method == HttpMethod.Put) {
+                database.accountQueries.insert(accountId = previous.id, data = replacement)
+                database.metaQueries.insert(accountId = previous.id, data = invalidated)
+            }
+        }
+        server.revisionDate = "new-revision"
+        fixture.sync(previous).invoke()
+        assertEquals(replacement, fixture.savedUser())
+        assertEquals(invalidated, meta())
     }
 
     @Test

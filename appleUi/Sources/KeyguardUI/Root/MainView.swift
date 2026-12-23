@@ -114,11 +114,25 @@ struct SyncStatusFooterButton: View {
         SyncStatusView(
             status: accountsModel.syncStatus,
             update: appInformationModel.appUpdate,
-            onSyncAll: { accountsModel.syncVault() },
+            onSyncAll: {
+                let status = accountsModel.syncStatus
+                guard status.canSyncAll else { return }
+                if status.manualSyncAccountIds.count == status.accounts.count {
+                    accountsModel.syncVault()
+                } else {
+                    for id in status.manualSyncAccountIds {
+                        accountsModel.syncAccount(id: id)
+                    }
+                }
+            },
             onSyncAccount: { accountsModel.syncAccount(id: $0) },
             onOpenAccount: { accountId in
                 presented = false
                 navigationModel.pushAccountDetail(accountId: accountId)
+            },
+            onOpenFailedSends: { accountId in
+                presented = false
+                navigationModel.pushFailedSends(accountId: accountId)
             }
         )
     }

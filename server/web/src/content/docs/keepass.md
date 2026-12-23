@@ -32,6 +32,22 @@ server, S3-compatible storage or Google Drive.
    your database requires.
 5. Select **Sign in**. The database's items appear in the vault.
 
+On Android, a sync app such as Syncthing can replace the file and revoke
+Keyguard's access. In the sync status, select **Restore access** and then
+**Choose file** to select the same database at its original location.
+Keyguard can restore access only if the file provider still identifies it
+as the same document. If the password or key file changed too, enter the
+new credentials when prompted.
+
+If Keyguard cannot match the database to your saved items, it asks you to
+confirm before syncing. Continue only if you recognize the original database.
+Sync may write your pending changes to it.
+
+For a database in local storage, you can also open **Database access** in
+the account menu and select **Choose folder** when available. Choose the
+folder that contains the database. Access survives file replacement, but
+extends to every file and subfolder there. Use a dedicated folder.
+
 ## Create a database
 
 1. In **Settings**, select **Add account**, then **KeePass**.

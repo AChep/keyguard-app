@@ -162,7 +162,9 @@ suspend fun getAndUpdateUserToken(
             ?: error("Account no longer exists")
         // A concurrent re-login owns its newer credentials. Certificate changes
         // are independent and must survive this refresh.
-        if (current.token != user.token || current.key != user.key || current.sso != user.sso) {
+        val sameLogin = current.loginGeneration == user.loginGeneration &&
+                current.key == user.key && current.sso == user.sso
+        if (!sameLogin || current.token != user.token) {
             current
         } else {
             current.copy(token = token).also { updated ->

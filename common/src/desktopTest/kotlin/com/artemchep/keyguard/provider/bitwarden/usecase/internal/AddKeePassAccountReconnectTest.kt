@@ -9,6 +9,7 @@ import app.keemobile.kotpass.database.modifiers.modifyCredentials
 import com.artemchep.keyguard.common.exception.AccountAlreadyExistsException
 import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.model.AccountId
+import com.artemchep.keyguard.common.model.AccountTask
 import com.artemchep.keyguard.common.model.GoogleDriveLocation
 import com.artemchep.keyguard.common.model.Password
 import com.artemchep.keyguard.common.model.toFileLocation
@@ -17,6 +18,8 @@ import com.artemchep.keyguard.common.service.googledrive.GoogleDriveClientFactor
 import com.artemchep.keyguard.common.service.googledrive.InMemoryGoogleDriveClient
 import com.artemchep.keyguard.common.service.keepass.keePassCipherProviders
 import com.artemchep.keyguard.common.service.keepass.prepareKeePassDatabase
+import com.artemchep.keyguard.common.service.logging.LogRepositoryBridge
+import com.artemchep.keyguard.common.usecase.WatchdogImpl
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenProfile
 import com.artemchep.keyguard.core.store.bitwarden.FileLocation
 import com.artemchep.keyguard.core.store.bitwarden.KeePassToken
@@ -33,6 +36,10 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
+import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.insertAccount
+import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.insertLocalCipher
+import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.testBitwardenCipher
+import kotlin.test.assertTrue
 import kotlin.test.assertNotNull
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -68,6 +75,16 @@ class AddKeePassAccountReconnectTest {
         ).bind()
         markSynced(db, accountId, rootGroupId = rootGroupId(location, factory))
 
+        // Older builds allowed a local copy of this database to coexist with Drive.
+        val saved = keePassToken(db, accountId)
+        val local = saved.copy(
+            id = "legacy-local",
+            database = saved.database.copy(
+                location = FileLocation.Local(uri = "file:///copy.kdbx", displayName = "copy.kdbx"),
+            ),
+        )
+        db.accountQueries.insert(accountId = local.id, data = local)
+
         // A free user with two accounts can not add another
         // one, but can reconnect an account they have.
         val fixture = createAddKeePassAccountFixture(
@@ -89,7 +106,8 @@ class AddKeePassAccountReconnectTest {
         advanceUntilIdle()
 
         assertEquals(accountId, reconnectedId)
-        assertEquals(accountId.id, db.accountQueries.get().executeAsList().single().accountId)
+        val storedIds = db.accountQueries.get().executeAsList().map { it.accountId }.toSet()
+        assertEquals(setOf(local.id, accountId.id), storedIds)
         assertEquals(
             newLocation.toFileLocation(displayName = "vault.kdbx"),
             keePassToken(db, accountId).database.location,
@@ -101,9 +119,11 @@ class AddKeePassAccountReconnectTest {
     fun `adding a google drive database again before its first sync reconnects its account`() = runTest {
         val drive = InMemoryGoogleDriveClient()
         val db = createTestDatabase()
+        val watchdog = WatchdogImpl(LogRepositoryBridge(emptyList()))
         val fixture = createAddKeePassAccountFixture(
             db = db,
             scope = this,
+            watchdog = watchdog,
             googleDriveClientFactory = GoogleDriveClientFactory { drive },
         )
         val folder = drive.putFolder("Keyguard")
@@ -122,7 +142,21 @@ class AddKeePassAccountReconnectTest {
         ).bind()
 
         val accountId = add(AddKeePassAccountParams.Mode.New(allowOverwrite = false), refreshToken = "expired")
+        val original = keePassToken(db, accountId)
+        watchdog.track(accountId, AccountTask.SYNC) {
+            assertFailsWith<AccountAlreadyExistsException> {
+                add(AddKeePassAccountParams.Mode.Open, refreshToken = "during-sync")
+            }
+        }.bind()
+        assertFailsWith<AccountAlreadyExistsException> {
+            add(AddKeePassAccountParams.Mode.New(allowOverwrite = true), refreshToken = "overwrite")
+        }
+        assertEquals(original, keePassToken(db, accountId))
+        // Older builds did not pin the root until the first successful sync.
+        val legacy = original.copy(database = original.database.copy(rootGroupId = null))
+        db.accountQueries.insert(accountId = legacy.id, data = legacy)
         val reconnectedId = add(AddKeePassAccountParams.Mode.Open, refreshToken = "renewed")
+        assertEquals(original.database.rootGroupId, keePassToken(db, accountId).database.rootGroupId)
         advanceUntilIdle()
 
         assertEquals(accountId, reconnectedId)
@@ -201,7 +235,7 @@ class AddKeePassAccountReconnectTest {
                 googleDrive = location,
             ),
         ).bind()
-        markSynced(db, accountId, rootGroupId = rootGroupId(location, factory))
+        // First sync has not created a profile yet. The pinned root still belongs to this account.
         val copy = drive.putFile(
             name = "vault.kdbx",
             parentId = folder.id,
@@ -335,4 +369,51 @@ class AddKeePassAccountReconnectTest {
             .executeAsOne()
             .data_,
     )
+}
+
+class AddKeePassAccountRecoveryTest {
+    @Test
+    fun `a failed initial sync does not abandon a managed companion database`() = runTest {
+        val testScope = this
+        withTempDirectory("keyguard-managed") { dir ->
+            val db = createTestDatabase()
+            val fixture = createAddKeePassAccountFixture(db, testScope, syncFailure = IllegalStateException("offline"))
+            val path = dir.resolve("vault.kdbx")
+            val params = addKeePassAccountParams(
+                mode = AddKeePassAccountParams.Mode.New(allowOverwrite = false),
+                dbUri = path.toUri().toString(),
+                password = "secret",
+                managedByApp = true,
+                syncMode = AddKeePassAccountParams.SyncMode.Direct,
+            )
+            prepareKeePassDatabase(fileService = FileServiceImpl(), params = params)
+            val id = fixture.useCase(params.copy(mode = AddKeePassAccountParams.Mode.Open)).bind()
+            assertEquals(id.id, db.accountQueries.get().executeAsOne().accountId)
+            assertTrue(Files.exists(path))
+            assertEquals(listOf(id), fixture.directSyncs)
+        }
+    }
+
+    @Test
+    fun `an unpinned account already using the file retains its pending edits`() = runTest {
+        val testScope = this
+        withTempDirectory("keyguard-legacy") { dir ->
+            val db = createTestDatabase()
+            val fixture = createAddKeePassAccountFixture(db, testScope)
+            val params = addKeePassAccountParams(
+                mode = AddKeePassAccountParams.Mode.New(allowOverwrite = false),
+                dbUri = dir.resolve("vault.kdbx").toUri().toString(),
+                password = "password",
+            )
+            prepareKeePassDatabase(fileService = FileServiceImpl(), params = params)
+            val legacy = insertAccount(db, uri = params.dbUri)
+            val edit = testBitwardenCipher("pending")
+            insertLocalCipher(db, edit)
+            assertFailsWith<AccountAlreadyExistsException> {
+                fixture.useCase(params.copy(mode = AddKeePassAccountParams.Mode.Open)).bind()
+            }
+            assertEquals(legacy, db.accountQueries.get().executeAsOne().data_)
+            assertEquals(edit, db.cipherQueries.getByAccountId(legacy.id).executeAsOne().data_)
+        }
+    }
 }

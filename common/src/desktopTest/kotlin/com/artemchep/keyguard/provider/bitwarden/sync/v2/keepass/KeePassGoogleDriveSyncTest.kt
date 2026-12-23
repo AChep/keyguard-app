@@ -10,6 +10,7 @@ import com.artemchep.keyguard.common.model.toFileLocation
 import com.artemchep.keyguard.common.service.file.FileServiceImpl
 import com.artemchep.keyguard.common.service.googledrive.GoogleDriveClientFactory
 import com.artemchep.keyguard.common.service.googledrive.InMemoryGoogleDriveClient
+import com.artemchep.keyguard.common.service.keepass.getKeePassDatabaseMetadata
 import com.artemchep.keyguard.common.service.keepass.openKeePassDatabase
 import com.artemchep.keyguard.common.service.keepass.prepareKeePassDatabase
 import com.artemchep.keyguard.common.service.keepass.saveKeePassDatabase
@@ -25,14 +26,11 @@ import com.artemchep.keyguard.data.Database
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.UploadTestPasswordStrength
 import com.artemchep.keyguard.provider.bitwarden.upload.FailingPendingUploadCoordinator
 import com.artemchep.keyguard.provider.bitwarden.usecase.internal.AddKeePassAccountParams
-import com.artemchep.keyguard.res.Res
-import com.artemchep.keyguard.res.error_google_drive_file_trashed
-import com.artemchep.keyguard.res.error_google_drive_reauthorize_keepass
+import com.artemchep.keyguard.common.model.SyncFailureCause
 import com.artemchep.keyguard.util.googledrive.GoogleDriveByteRange
 import com.artemchep.keyguard.util.googledrive.GoogleDriveClient
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.Source
-import org.jetbrains.compose.resources.getString
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -63,6 +61,9 @@ class KeePassGoogleDriveSyncTest {
                         fileService = fileService,
                         token = token,
                         database = database,
+                        expectedMetadata = getKeePassDatabaseMetadata(
+                            fileService, token, googleDriveClientFactory = driveFactory,
+                        ),
                         base64Service = testBase64Service,
                         googleDriveClientFactory = driveFactory,
                     )
@@ -109,7 +110,7 @@ class KeePassGoogleDriveSyncTest {
 
         val result = db.metaQueries.getByAccountId(token.id).executeAsOne().data_.lastSyncResult
         val failure = assertIs<BitwardenMeta.LastSyncResult.Failure>(result)
-        assertEquals(getString(Res.string.error_google_drive_reauthorize_keepass), failure.reason)
+        assertEquals(SyncFailureCause.DRIVE_AUTHORIZATION.code, failure.causeCode)
     }
 
     @Test
@@ -123,7 +124,7 @@ class KeePassGoogleDriveSyncTest {
 
         val result = db.metaQueries.getByAccountId(token.id).executeAsOne().data_.lastSyncResult
         val failure = assertIs<BitwardenMeta.LastSyncResult.Failure>(result)
-        assertEquals(getString(Res.string.error_google_drive_file_trashed), failure.reason)
+        assertEquals(SyncFailureCause.DRIVE_TRASHED.code, failure.causeCode)
     }
 
     /** Creates a database in Google Drive, and the account that uses it. */

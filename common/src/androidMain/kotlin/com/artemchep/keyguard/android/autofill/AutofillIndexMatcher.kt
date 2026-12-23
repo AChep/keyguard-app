@@ -28,9 +28,7 @@ import okio.ByteString.Companion.toByteString
  * A deliberately narrow subset of unlocked matching. Hashes keep raw URLs out
  * of the mirror, but a known app or site can still be looked up while locked.
  */
-internal class AutofillIndexMatcher(
-    private val tldService: TldService,
-) {
+internal class AutofillIndexMatcher(private val tldService: TldService) {
     suspend fun items(
         ciphers: List<DSecret>,
         defaultMode: MatchType,
@@ -59,7 +57,7 @@ internal class AutofillIndexMatcher(
 
     private fun DSecret.indexableLogin() = login?.takeIf {
         type == DSecret.Type.Login && !deleted && !archived &&
-                (!it.username.isNullOrBlank() || !it.password.isNullOrEmpty() || it.totp != null)
+            (!it.username.isNullOrBlank() || !it.password.isNullOrEmpty() || it.totp != null)
     }
 
     private fun DSecret.Uri.indexedSignatures(): String? {
@@ -69,7 +67,10 @@ internal class AutofillIndexMatcher(
         return pins.joinToString(",").takeIf { signatures.isEmpty() || pins.isNotEmpty() }
     }
 
-    private suspend fun targetHash(uri: DSecret.Uri, defaultMode: MatchType): ByteString? {
+    private suspend fun targetHash(
+        uri: DSecret.Uri,
+        defaultMode: MatchType,
+    ): ByteString? {
         val mode = uri.match ?: defaultMode
         if (mode == MatchType.Never || mode == MatchType.RegularExpression) return null
         val saved = uri.uri.trim()
@@ -77,12 +78,17 @@ internal class AutofillIndexMatcher(
         return if (app != null) hash("app", app) else websiteHash(saved, mode)
     }
 
-    private suspend fun websiteHash(saved: String, mode: MatchType): ByteString? {
+    private suspend fun websiteHash(
+        saved: String,
+        mode: MatchType,
+    ): ByteString? {
         val host = parseHttpUrlHostOrNull(ensureUrlScheme(saved))?.lowercase()
         if (host.isNullOrBlank()) return null
         return when (mode) {
             MatchType.Domain -> hash("domain", tldService.getDomainName(host).bind())
+
             MatchType.Host -> hash("host", host)
+
             // Android supplies only the origin. Never broaden a path, prefix
             // or regular expression into a match on the whole host.
             MatchType.Exact, MatchType.StartsWith -> {
@@ -90,6 +96,7 @@ internal class AutofillIndexMatcher(
                 val authority = origin.substringAfter("://", "")
                 if (authority.isEmpty() || authority.any { it in "/?#@" }) null else hash("origin", origin)
             }
+
             MatchType.RegularExpression, MatchType.Never -> null
         }
     }
@@ -125,8 +132,10 @@ internal class AutofillIndexMatcher(
         )
     }
 
-    private fun hash(kind: String, value: String): ByteString =
-        sha256("$kind:$value".encodeToByteArray()).toByteString()
+    private fun hash(
+        kind: String,
+        value: String,
+    ): ByteString = sha256("$kind:$value".encodeToByteArray()).toByteString()
 }
 
 internal class AutofillIndexQuery(
@@ -135,12 +144,15 @@ internal class AutofillIndexQuery(
 ) {
     private fun matchesSignatures(target: AutofillIndexItem.Target): Boolean =
         application == null || target.signatures.isEmpty() ||
-                application.matchesSignatures(target.signatures.split(',').map { DSecret.Uri.Signature(it) })
+            application.matchesSignatures(target.signatures.split(',').map { DSecret.Uri.Signature(it) })
 
     // The target list is ordered from most specific to least specific. Within
     // each group, prefer fuller forms and then favorites. Equal scores retain
     // the database's deterministic name, account and cipher order.
-    fun suggestions(items: List<AutofillIndexItem>, hints: List<AutofillHint>): List<AutofillIndexItem> {
+    fun suggestions(
+        items: List<AutofillIndexItem>,
+        hints: List<AutofillHint>,
+    ): List<AutofillIndexItem> {
         val fields = hints.distinct()
         return items.asSequence()
             .mapNotNull { item ->

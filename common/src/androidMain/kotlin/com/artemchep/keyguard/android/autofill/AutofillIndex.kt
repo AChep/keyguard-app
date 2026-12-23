@@ -58,17 +58,16 @@ class AutofillIndex(
         )
     }
 
-    internal suspend fun suggestions(target: AutofillTarget): List<AutofillIndexItem> =
-        runCatchingNonFatal {
-            if (!repository.enabled.first()) return emptyList()
-            val query = query(target) ?: return emptyList()
-            val stamp = autofillIndexStamp(tldService.version, getDefaultMode().first())
-            val items = repository.matching(query.targets, stamp).bind()
-            query.suggestions(items, target.hints)
-        }.getOrElse {
-            log.postFailure(TAG, "Could not read autofill suggestions", it)
-            emptyList()
-        }
+    internal suspend fun suggestions(target: AutofillTarget): List<AutofillIndexItem> = runCatchingNonFatal {
+        if (!repository.enabled.first()) return emptyList()
+        val query = query(target) ?: return emptyList()
+        val stamp = autofillIndexStamp(tldService.version, getDefaultMode().first())
+        val items = repository.matching(query.targets, stamp).bind()
+        query.suggestions(items, target.hints)
+    }.getOrElse {
+        log.postFailure(TAG, "Could not read autofill suggestions", it)
+        emptyList()
+    }
 
     /**
      * A cached label is never authority to fill. Check the direct link again
@@ -85,10 +84,10 @@ class AutofillIndex(
             val current = source.visibleCiphers(source.snapshots.first()) ?: return@let null
             selection.findIn(current)?.takeIf { cipher ->
                 blockCheck.matching(target, vault.urlBlocks).none { it.blocksFill } &&
-                        stillMatches(selection, target, cipher) &&
-                        // Check only this login so other items cannot push it out of the top ten.
-                        vault.suggestions(target, listOf(cipher)).isNotEmpty() &&
-                        session.session.active.value && repository.enabled.first()
+                    stillMatches(selection, target, cipher) &&
+                    // Check only this login so other items cannot push it out of the top ten.
+                    vault.suggestions(target, listOf(cipher)).isNotEmpty() &&
+                    session.session.active.value && repository.enabled.first()
             }
         }
     }

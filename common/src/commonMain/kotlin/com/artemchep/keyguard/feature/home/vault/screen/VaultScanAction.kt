@@ -17,9 +17,7 @@ import com.artemchep.keyguard.res.scanqr_title
 import com.artemchep.keyguard.res.scanqr_unsupported_error
 import org.koin.compose.currentKoinScope
 
-internal data class VaultScanAction(
-    val onClick: () -> Unit,
-)
+internal data class VaultScanAction(val onClick: () -> Unit)
 
 /** Returns `null` on platforms without a camera scanner, such as desktop. */
 @Composable

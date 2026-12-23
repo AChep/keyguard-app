@@ -8,10 +8,6 @@ import com.artemchep.keyguard.common.service.session.testMasterSessionKey
 import com.artemchep.keyguard.common.usecase.CipherSnapshot
 import com.artemchep.keyguard.common.usecase.CipherSnapshotKey
 import com.artemchep.keyguard.test.createSecret
-import kotlin.test.AfterTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,6 +15,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class AutofillIndexSyncTest : AutofillIndexTestFixture() {
@@ -30,8 +30,7 @@ internal class AutofillIndexSyncTest : AutofillIndexTestFixture() {
     private val source = object : AutofillIndexSource {
         override val snapshots = MutableStateFlow(listOf(snapshot))
 
-        override suspend fun visibleCiphers(snapshots: List<CipherSnapshot>) =
-            snapshots.map { it.cipher }
+        override suspend fun visibleCiphers(snapshots: List<CipherSnapshot>) = snapshots.map { it.cipher }
     }
 
     @AfterTest

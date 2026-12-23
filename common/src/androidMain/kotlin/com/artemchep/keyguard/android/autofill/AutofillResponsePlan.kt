@@ -30,6 +30,5 @@ internal class AutofillResponsePlan(
         else -> (inlineMax - 1).coerceAtLeast(0)
     }
 
-    fun pickerInlineIndex(inlineCount: Int): Int? =
-        inlineCount.takeIf { picker != null && it < inlineMax }
+    fun pickerInlineIndex(inlineCount: Int): Int? = inlineCount.takeIf { picker != null && it < inlineMax }
 }

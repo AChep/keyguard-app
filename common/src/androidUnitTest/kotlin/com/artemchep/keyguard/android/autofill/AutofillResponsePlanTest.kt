@@ -57,7 +57,10 @@ class AutofillResponsePlanTest {
 
     @Test
     fun `open vault honors manual selection and never offers a picker in Keyguard itself`() {
-        fun plan(manual: Boolean, ownApp: Boolean = false) = AutofillResponsePlan(
+        fun plan(
+            manual: Boolean,
+            ownApp: Boolean = false,
+        ) = AutofillResponsePlan(
             locked = false,
             ownApp = ownApp,
             hasSuggestions = true,

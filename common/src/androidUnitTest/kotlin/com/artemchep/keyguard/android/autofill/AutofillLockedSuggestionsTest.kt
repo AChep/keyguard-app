@@ -6,12 +6,12 @@ import com.artemchep.keyguard.common.service.settings.impl.SettingsRepositoryImp
 import com.artemchep.keyguard.common.service.text.impl.Base64ServiceImpl
 import com.artemchep.keyguard.platform.Platform
 import com.artemchep.keyguard.platform.util.defaultAutofillLockedSuggestions
-import kotlin.test.Test
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
+import kotlin.test.Test
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class AutofillLockedSuggestionsTest {
     @Test

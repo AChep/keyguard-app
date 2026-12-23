@@ -14,9 +14,6 @@ import com.artemchep.keyguard.feature.home.vault.model.typeFilters
 import com.artemchep.keyguard.feature.navigation.NavigationComposeHarness
 import com.artemchep.keyguard.feature.navigation.click
 import com.artemchep.keyguard.feature.navigation.press
-import com.artemchep.keyguard.res.Res
-import com.artemchep.keyguard.res.scanqr_load_from_image
-import com.artemchep.keyguard.res.scanqr_title
 import com.artemchep.keyguard.ui.assertFocusedFullyInView
 import com.artemchep.keyguard.ui.focusedNode
 import com.artemchep.keyguard.ui.focusedTexts
@@ -33,7 +30,7 @@ class VaultListFabKeyboardSceneTest {
         var scans = 0
         forEachVaultListSize(
             fabs = true,
-            scanAction = VaultScanAction(Res.string.scanqr_title) { scans++ },
+            scanAction = VaultScanAction { scans++ },
         ) { size ->
             val (history, newItem) = vaultFabs()
             val scan = scene.mergedNodes().single {
@@ -61,15 +58,15 @@ class VaultListFabKeyboardSceneTest {
     }
 
     @Test
-    fun scanFromFileRemainsAvailableWithoutItemActions() {
+    fun scanRemainsAvailableWithoutItemActions() {
         var opened = false
         withVaultList(
             width = NavigationComposeHarness.NARROW_WIDTH,
             height = NavigationComposeHarness.NARROW_HEIGHT,
-            scanAction = VaultScanAction(Res.string.scanqr_load_from_image) { opened = true },
+            scanAction = VaultScanAction { opened = true },
         ) {
             val scan = scene.mergedNodes().single {
-                it.config.getOrNull(SemanticsProperties.ContentDescription) == listOf("Load from a file")
+                it.config.getOrNull(SemanticsProperties.ContentDescription) == listOf("Scan QR code")
             }
             click(scan.boundsInRoot.center)
             assertTrue(opened)

@@ -27,8 +27,7 @@ Review the destination before saving. Replacing an authenticator key
 changes which codes Keyguard generates for that login.
 
 If you have an image of the setup code, choose **Load from a file** in the
-scanner. On Linux and Windows, select **Load from a file** above **Recents**
-in the vault.
+scanner.
 
 To enter the key manually, follow these steps.
 

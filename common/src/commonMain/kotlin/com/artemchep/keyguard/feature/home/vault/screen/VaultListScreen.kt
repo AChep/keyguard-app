@@ -578,7 +578,7 @@ private fun VaultHomeScreenListPane(
                         modifier = modifiers.first(),
                         onClick = scanAction.onClick,
                         icon = {
-                            Icon(Icons.Outlined.QrCodeScanner, stringResource(scanAction.title))
+                            Icon(Icons.Outlined.QrCodeScanner, stringResource(Res.string.scanqr_title))
                         },
                     )
                 }

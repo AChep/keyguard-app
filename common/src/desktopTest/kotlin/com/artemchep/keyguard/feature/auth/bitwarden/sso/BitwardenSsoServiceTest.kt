@@ -328,7 +328,7 @@ class BitwardenSsoServiceTest {
             assertEquals("https://kc.test", service(it).authenticate(authorization, null).bind().keyConnectorUrl)
         }
         // An account without keys needs setup in the web vault first.
-        keyConnectorClient(keyConnectorToken(null), profile.replace("\"key\":\"wrapped\",", "")).use {
+        keyConnectorClient(keyConnectorToken(null), profile.replace(""""key":"wrapped",""", "")).use {
             val failure = assertFailsWith<SsoException> { service(it).authenticate(authorization, null).bind() }
             assertEquals(SsoFailure.UNSUPPORTED, failure.failure)
         }

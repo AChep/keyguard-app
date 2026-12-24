@@ -294,7 +294,11 @@ private suspend fun RememberStateFlowScope.awaitRemoval(
     val message = if (added.isEmpty()) {
         "$text\n\n$note"
     } else {
-        "$text\n\n$note\n\n" + translate(Res.string.app_link_remove_confirm_added_text, device.label)
+        listOf(
+            text,
+            note,
+            translate(Res.string.app_link_remove_confirm_added_text, device.label),
+        ).joinToString("\n\n")
     }
     val items = added.map { child ->
         ConfirmationRoute.Args.Item.BooleanItem(

@@ -388,8 +388,8 @@ fun Path.isKnownIncompatibleWindowsGnuPgPath(): Boolean {
         .replace('/', '\\')
         .lowercase()
     return listOf(
-        "\\git\\usr\\bin",
-        "\\msys64\\usr\\bin",
+        """\git\usr\bin""",
+        """\msys64\usr\bin""",
         "\\cygwin\\bin",
         "\\cygwin64\\bin",
     ).any { value.endsWith(it) || "$it\\" in value }
@@ -400,4 +400,4 @@ fun Path.isKnownIncompatibleWindowsGnuPgPath(): Boolean {
  */
 fun isWindowsNamedPipePath(value: String): Boolean = value
     .replace('/', '\\')
-    .startsWith("\\\\.\\pipe\\", ignoreCase = true)
+    .startsWith("""\\.\pipe\""", ignoreCase = true)

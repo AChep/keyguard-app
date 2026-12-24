@@ -101,6 +101,10 @@ private object KeeperSshFormat : SshImportFormat {
     override val carriesPublicKey = false
     override val carriesFingerprint = false
     override val privateKeyLabel = "Deploy: primary"
+    private val note = """
+        Keep, "quoted" notes
+        second line
+    """.trimIndent()
 
     override fun export(key: SshExport): ByteArray {
         val custom = listOf("\$record_uid" to "source-id", "\$type" to "sshKeys") +
@@ -108,16 +112,16 @@ private object KeeperSshFormat : SshImportFormat {
             listOf("\$host:Host" to "server.example.org:22", "Environment" to "prod")
         val values = listOf(
             "Infrastructure\\Production", "Deploy key", "deploy", key.passphrase.orEmpty(),
-            "ssh://server.example.org", "Keep, \"quoted\" notes\nsecond line", "Team#edit#reshare",
+            "ssh://server.example.org", note, "Team#edit#reshare",
         ) + custom.flatMap { (name, value) -> listOf(name, value) }
         // Keeper Commander uses csv.writer, including quoted multiline private keys.
-        return (values.joinToString(",") { "\"${it.replace("\"", "\"\"")}\"" } + "\r\n")
+        return (values.joinToString(",") { """"${it.replace("\"", "\"\"")}"""" } + "\r\n")
             .encodeToByteArray()
     }
 
     override fun assertMetadata(plan: ImportPlan, item: ImportPlan.Item, key: SshExport) {
         val request = item.request
-        assertEquals("Keep, \"quoted\" notes\nsecond line", request.note)
+        assertEquals(note, request.note)
         assertEquals(CreateRequest.Login(), request.login)
         assertEquals(listOf("Team", "Infrastructure", "Production"), plan.folders.map { it.title })
         assertEquals(plan.folders.last().key, item.folderKey)

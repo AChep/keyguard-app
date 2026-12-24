@@ -282,4 +282,4 @@ private const val CHROME_MANIFEST =
     "/home/user/.config/google-chrome/NativeMessagingHosts/com.artemchep.keyguard.json"
 
 private const val CHROME_REGISTRY_KEY =
-    "HKCU\\Software\\Google\\Chrome\\NativeMessagingHosts\\com.artemchep.keyguard"
+    """HKCU\Software\Google\Chrome\NativeMessagingHosts\com.artemchep.keyguard"""

@@ -49,9 +49,13 @@ class PasswordManagerImportersTest {
         val privateKey = ssh.fields.single { it.name == "Private Key" }
         assertEquals(DSecret.Field.Type.Hidden, privateKey.type)
         assertEquals(
-            "-----BEGIN RSA PRIVATE KEY-----\nProc-Type: 4,ENCRYPTED\n" +
-                "DEK-Info: AES-128-CBC,00112233445566778899AABBCCDDEEFF\n" +
-                "AAAAfakebase64bodyAAAA\n-----END RSA PRIVATE KEY-----",
+            """
+                -----BEGIN RSA PRIVATE KEY-----
+                Proc-Type: 4,ENCRYPTED
+                DEK-Info: AES-128-CBC,00112233445566778899AABBCCDDEEFF
+                AAAAfakebase64bodyAAAA
+                -----END RSA PRIVATE KEY-----
+            """.trimIndent(),
             privateKey.value,
         )
         assertEquals("ssh-rsa AAAAfakeAAAA ana@laptop", ssh.fields.single { it.name == "Public Key" }.value)
@@ -369,7 +373,14 @@ class PasswordManagerImportersTest {
     fun `an armored proton pass export is refused`() = runTest {
         assertEquals(
             ImportResult.Failure(ImportError.UnsupportedEncryption),
-            parseImport(ImportFormatId.ProtonPass, "-----BEGIN PGP MESSAGE-----\n\nwcFMA\n"),
+            parseImport(
+                ImportFormatId.ProtonPass,
+                """
+                    -----BEGIN PGP MESSAGE-----
+
+                    wcFMA
+                """.trimIndent() + "\n",
+            ),
         )
     }
 
@@ -389,7 +400,7 @@ class PasswordManagerImportersTest {
         assertEquals("alice", login.login.username)
         assertEquals(listOf("Email" to "alice@site.test"), login.fields.map { it.name to it.value })
         assertEquals(DSecret.Type.SecureNote, card.type)
-        assertEquals("{\"number\":\"4111\"} card note", card.note)
+        assertEquals("""{"number":"4111"} card note""", card.note)
         assertEquals(listOf("Personal"), plan.folders.map { it.title })
     }
 

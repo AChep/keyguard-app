@@ -638,7 +638,7 @@ class HubConnectionLifecycleTest {
 
         try {
             runCurrent()
-            session.awaitTextMessage("{\"protocol\":\"json\",\"version\":1}$RECORD_SEPARATOR")
+            session.awaitTextMessage("""{"protocol":"json","version":1}$RECORD_SEPARATOR""")
             job.cancel()
             runCurrent()
             assertTrue(flushStarted.isCompleted, "Cancellation must reach transport cleanup")
@@ -741,7 +741,7 @@ class HubConnectionLifecycleTest {
     @Test
     fun `handshake preserves coalesced hub payload`() = runTest {
         val session = FakeWebSocketSession(
-            handshakePayload = "{}$RECORD_SEPARATOR{\"type\":1,\"target\":\"Ready\",\"arguments\":[]}$RECORD_SEPARATOR"
+            handshakePayload = """{}$RECORD_SEPARATOR{"type":1,"target":"Ready","arguments":[]}$RECORD_SEPARATOR"""
                 .encodeToByteArray(),
         )
         val client = testHttpClient()

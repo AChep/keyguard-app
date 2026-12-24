@@ -259,7 +259,7 @@ class SshAgentMessagesTest {
             ),
         )
 
-        assertContentEquals(byteArrayOf(0x0a, 0x00, 0x10, 0x01), requestBytes)
+        assertContentEquals(byteArrayOf(0x10, 0x01), requestBytes)
         assertContentEquals(byteArrayOf(0x10, 0x01), responseBytes)
     }
 

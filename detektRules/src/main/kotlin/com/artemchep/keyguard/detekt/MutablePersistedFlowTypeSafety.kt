@@ -6,15 +6,13 @@ import dev.detekt.api.Finding
 import dev.detekt.api.RequiresAnalysisApi
 import dev.detekt.api.Rule
 import org.jetbrains.kotlin.analysis.api.KaSession
-import org.jetbrains.kotlin.analysis.api.analyze
-import org.jetbrains.kotlin.analysis.api.components.expressionType
-import org.jetbrains.kotlin.analysis.api.components.isSubtypeOf
 import org.jetbrains.kotlin.analysis.api.components.resolveToCall
-import org.jetbrains.kotlin.analysis.api.components.withNullability
+import org.jetbrains.kotlin.analysis.api.expressions.expressionType
 import org.jetbrains.kotlin.analysis.api.resolution.KaFunctionCall
 import org.jetbrains.kotlin.analysis.api.resolution.KaVariableAccessCall
 import org.jetbrains.kotlin.analysis.api.resolution.successfulCallOrNull
 import org.jetbrains.kotlin.analysis.api.resolution.successfulFunctionCallOrNull
+import org.jetbrains.kotlin.analysis.api.session.analyze
 import org.jetbrains.kotlin.analysis.api.symbols.KaClassKind
 import org.jetbrains.kotlin.analysis.api.symbols.KaClassSymbol
 import org.jetbrains.kotlin.analysis.api.types.KaClassType
@@ -23,6 +21,8 @@ import org.jetbrains.kotlin.analysis.api.types.KaStarTypeProjection
 import org.jetbrains.kotlin.analysis.api.types.KaType
 import org.jetbrains.kotlin.analysis.api.types.KaTypeParameterType
 import org.jetbrains.kotlin.analysis.api.types.KaTypeProjection
+import org.jetbrains.kotlin.analysis.api.types.isSubtypeOf
+import org.jetbrains.kotlin.analysis.api.types.withNullability
 import org.jetbrains.kotlin.name.ClassId
 import org.jetbrains.kotlin.name.FqName
 import org.jetbrains.kotlin.psi.KtCallExpression
@@ -127,7 +127,8 @@ class MutablePersistedFlowTypeSafety(
      * not `Serializable`, so putting one in a bundle throws even though the static type looks
      * fine. Only the initial value is checked: later assignments are out of reach here.
      */
-    private fun KaSession.reportMapViewInitialValue(call: KaFunctionCall<*>) {
+    context(_: KaSession)
+    private fun reportMapViewInitialValue(call: KaFunctionCall<*>) {
         val body = (call.argumentFor(MutablePersistedFlow.INITIAL_VALUE_PARAMETER)
             as? KtLambdaExpression)
             ?.functionLiteral
@@ -173,7 +174,8 @@ class MutablePersistedFlowTypeSafety(
      * argument uses the in-memory default; anything we can not pin down is assumed to reach
      * disk, so that an unclear call errs towards the stricter requirement.
      */
-    private fun KaSession.mayUseDisk(call: KaFunctionCall<*>): Boolean {
+    context(_: KaSession)
+    private fun mayUseDisk(call: KaFunctionCall<*>): Boolean {
         val storageExpression = call.argumentFor(MutablePersistedFlow.STORAGE_PARAMETER)
             ?: return false
         val storageClassId = storageExpression.expressionType
@@ -189,7 +191,8 @@ class MutablePersistedFlowTypeSafety(
      * Mirrors what `androidx.core.os.bundleOf` accepts, plus the multiplatform marker
      * interfaces this repository uses to stand in for `Parcelable`/`Serializable`.
      */
-    private fun KaSession.isBundleSafe(type: KaType): Boolean {
+    context(_: KaSession)
+    private fun isBundleSafe(type: KaType): Boolean {
         val bare = type.withNullability(false)
 
         (bare as? KaTypeParameterType)?.let { typeParameter ->
@@ -236,7 +239,8 @@ class MutablePersistedFlowTypeSafety(
      * everything not named here (Set, enums, Parcelables, Char, Array) either makes
      * `toJson()` throw or does not survive the round trip.
      */
-    private fun KaSession.isJsonSafe(type: KaType): Boolean {
+    context(_: KaSession)
+    private fun isJsonSafe(type: KaType): Boolean {
         val bare = type.withNullability(false)
 
         (bare as? KaTypeParameterType)?.let { typeParameter ->

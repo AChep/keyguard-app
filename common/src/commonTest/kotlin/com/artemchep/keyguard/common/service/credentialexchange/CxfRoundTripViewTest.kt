@@ -261,8 +261,11 @@ class CxfRoundTripViewTest {
             cxfSecret(
                 type = DSecret.Type.SshKey,
                 sshKey = DSecret.SshKey(
-                    privateKey = "-----BEGIN OPENSSH PRIVATE KEY-----\nreal\n" +
-                        "-----END OPENSSH PRIVATE KEY-----\n",
+                    privateKey = """
+                        -----BEGIN OPENSSH PRIVATE KEY-----
+                        real
+                        -----END OPENSSH PRIVATE KEY-----
+                    """.trimIndent() + "\n",
                     publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIReal work@example.com",
                     fingerprint = "SHA256:realfingerprint",
                 ),

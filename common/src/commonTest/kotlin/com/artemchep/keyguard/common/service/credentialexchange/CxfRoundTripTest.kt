@@ -68,8 +68,11 @@ class CxfRoundTripTest {
         val original = cxfSecret(
             type = DSecret.Type.SshKey,
             sshKey = DSecret.SshKey(
-                privateKey = "-----BEGIN OPENSSH PRIVATE KEY-----\nfake\n" +
-                    "-----END OPENSSH PRIVATE KEY-----\n",
+                privateKey = """
+                    -----BEGIN OPENSSH PRIVATE KEY-----
+                    fake
+                    -----END OPENSSH PRIVATE KEY-----
+                """.trimIndent() + "\n",
                 publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFake test@example.com",
                 fingerprint = "SHA256:fakefingerprint",
             ),

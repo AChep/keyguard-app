@@ -11,7 +11,7 @@ class XmlEntitiesTest {
             "<root>&amp;&lt;&gt;&quot;&apos;&#233;&#xE9;&#128512;&#x1F600;&#9;&#10;&#13;&amp;lt;</root>",
         )
 
-        assertEquals("&<>\"'éé😀😀\t\n\r&lt;", root.directTextContent)
+        assertEquals("""&<>"'éé😀😀""" + "\t\n\r&lt;", root.directTextContent)
     }
 
     @Test

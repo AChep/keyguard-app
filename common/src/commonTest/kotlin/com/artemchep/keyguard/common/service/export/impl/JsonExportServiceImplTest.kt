@@ -435,8 +435,8 @@ class JsonExportServiceImplTest {
                 ExportedField(
                     type = 1,
                     name = "keyguard.passkeys",
-                    value = "{\"version\":1,\"credentials\":[{\"credentialId\":\"cred-1\",\"prfSecret\":\"b2xk\"}," +
-                        "{\"credentialId\":\"cred-2\",\"prfSecret\":\"bmV3\"}]}",
+                    value = """{"version":1,"credentials":[{"credentialId":"cred-1","prfSecret":"b2xk"},""" +
+                        """{"credentialId":"cred-2","prfSecret":"bmV3"}]}""",
                 ),
             ),
             exportedFields(cipher)

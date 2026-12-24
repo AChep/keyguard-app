@@ -883,7 +883,7 @@ private fun passkey(
     hmacCredentials: String? = null,
 ): String {
     val extensions = hmacCredentials
-        ?.let { ", \"fido2Extensions\": {\"hmacCredentials\": $it}" }
+        ?.let { """, "fido2Extensions": {"hmacCredentials": $it}""" }
         .orEmpty()
     return """
         {

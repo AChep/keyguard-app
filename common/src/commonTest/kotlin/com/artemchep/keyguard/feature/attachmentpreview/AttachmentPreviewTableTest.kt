@@ -24,7 +24,12 @@ class AttachmentPreviewTableTest {
     fun `quoted multi-line cell stays one cell`() {
         val table = assertNotNull(
             parseAttachmentPreviewTable(
-                text = "name,notes\nGitHub,\"line 1\nline 2\"\nGitLab,x",
+                text = """
+                    name,notes
+                    GitHub,"line 1
+                    line 2"
+                    GitLab,x
+                """.trimIndent(),
                 delimiter = ',',
             ),
         )

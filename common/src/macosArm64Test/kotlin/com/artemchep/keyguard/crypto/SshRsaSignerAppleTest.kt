@@ -97,10 +97,18 @@ class SshRsaSignerAppleTest {
             "+UaE7vk5Jq1q/2w4Jsf7ZL/aKw8S2s0EkdeQNdS3EF4ri0BYS4PQYWxT0nNfmEuS"
 
         val RSA_PKCS1_PRIVATE_KEY_PEM =
-            "-----BEGIN RSA PRIVATE KEY-----\n$RSA_PKCS1_PRIV_B64\n-----END RSA PRIVATE KEY-----\n"
+            listOf(
+                "-----BEGIN RSA PRIVATE KEY-----",
+                RSA_PKCS1_PRIV_B64,
+                "-----END RSA PRIVATE KEY-----",
+            ).joinToString("\n", postfix = "\n")
 
         val RSA_OPENSSH_PRIVATE_KEY_PEM =
-            "-----BEGIN OPENSSH PRIVATE KEY-----\n$RSA_OPENSSH_PRIV_B64\n-----END OPENSSH PRIVATE KEY-----\n"
+            listOf(
+                "-----BEGIN OPENSSH PRIVATE KEY-----",
+                RSA_OPENSSH_PRIV_B64,
+                "-----END OPENSSH PRIVATE KEY-----",
+            ).joinToString("\n", postfix = "\n")
 
         const val RSA_SIG_SHA1_HEX =
             "cebe94529f9fe33c2a20d72a91abb1bf0366ff647233b1954b650a1d880c47446597c2674ca1" +

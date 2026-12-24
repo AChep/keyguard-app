@@ -64,9 +64,9 @@ val creditCardVisa = CreditCardType(
     name = "Visa",
     icon = Res.drawable.ic_card_visa,
     digits = 13..19,
-    pattern = "^4\\d{12}(\\d{3}|\\d{6})?\$".toRegex(),
+    pattern = """^4\d{12}(\d{3}|\d{6})?$""".toRegex(),
     eagerPattern = "^4".toRegex(),
-    groupPattern = "(\\d{1,4})(\\d{1,4})?(\\d{1,4})?(\\d{1,4})?(\\d{1,3})?".toRegex(),
+    groupPattern = """(\d{1,4})(\d{1,4})?(\d{1,4})?(\d{1,4})?(\d{1,3})?""".toRegex(),
 )
 
 val creditCardAmericanExpress = CreditCardType(
@@ -76,7 +76,7 @@ val creditCardAmericanExpress = CreditCardType(
     csc = 4..4,
     pattern = "^3[47]\\d{13}\$".toRegex(),
     eagerPattern = "^3[47]".toRegex(),
-    groupPattern = "(\\d{1,4})(\\d{1,6})?(\\d{1,5})?".toRegex(),
+    groupPattern = """(\d{1,4})(\d{1,6})?(\d{1,5})?""".toRegex(),
 )
 
 val creditCardDankort = CreditCardType(
@@ -91,13 +91,13 @@ val creditCardDinersClub = CreditCardType(
     digits = 14..19,
     pattern = "^3(0[0-5]|[68]\\d)\\d{11,16}\$".toRegex(),
     eagerPattern = "^3(0|[68])".toRegex(),
-    groupPattern = "(\\d{1,4})?(\\d{1,6})?(\\d{1,9})?".toRegex(),
+    groupPattern = """(\d{1,4})?(\d{1,6})?(\d{1,9})?""".toRegex(),
 )
 
 val creditCardDiscover = CreditCardType(
     name = "Discover",
     icon = Res.drawable.ic_card_discover,
-    pattern = "^6(011(0[0-9]|[2-4]\\d|74|7[7-9]|8[6-9]|9[0-9])|4[4-9]\\d{3}|5\\d{4})\\d{10}\$".toRegex(),
+    pattern = """^6(011(0[0-9]|[2-4]\d|74|7[7-9]|8[6-9]|9[0-9])|4[4-9]\d{3}|5\d{4})\d{10}$""".toRegex(),
     eagerPattern = "^6(011(0[0-9]|[2-4]|74|7[7-9]|8[6-9]|9[0-9])|4[4-9]|5)".toRegex(),
 )
 
@@ -106,7 +106,7 @@ val creditCardElo = CreditCardType(
     icon = Res.drawable.ic_card_elo,
     pattern = "^(4[035]|5[0]|6[235])(6[7263]|9[90]|1[2416]|7[736]|8[9]|0[04579]|5[0])([0-9])([0-9])\\d{10}\$".toRegex(),
     eagerPattern = "^(4[035]|5[0]|6[235])(6[7263]|9[90]|1[2416]|7[736]|8[9]|0[04579]|5[0])([0-9])([0-9])".toRegex(),
-    groupPattern = "(\\d{1,4})(\\d{1,4})?(\\d{1,4})?(\\d{1,4})?(\\d{1,3})?".toRegex(),
+    groupPattern = """(\d{1,4})(\d{1,4})?(\d{1,4})?(\d{1,4})?(\d{1,3})?""".toRegex(),
 )
 
 val creditCardForbrugsforeningen = CreditCardType(
@@ -135,7 +135,7 @@ val creditCardMaestro = CreditCardType(
     digits = 12..19,
     pattern = "^(5018|5020|5038|5893|6304|6759|6761|6762|6763)\\d{8,15}\$".toRegex(),
     eagerPattern = "^(5(018|0[23]|[68])|6[37]|60111|60115|60117([56]|7[56])|60118[0-5]|64[0-3]|66)".toRegex(),
-    groupPattern = "(\\d{1,4})(\\d{1,4})?(\\d{1,4})?(\\d{1,4})?(\\d{1,3})?".toRegex(),
+    groupPattern = """(\d{1,4})(\d{1,4})?(\d{1,4})?(\d{1,4})?(\d{1,3})?""".toRegex(),
 )
 
 val creditCardMastercard = CreditCardType(
@@ -157,7 +157,7 @@ val creditCardMir = CreditCardType(
     icon = Res.drawable.ic_card_mir,
     pattern = "^220[0-4]\\d{12}\$".toRegex(),
     eagerPattern = "^220[0-4]".toRegex(),
-    groupPattern = "(\\d{1,4})(\\d{1,4})?(\\d{1,4})?(\\d{1,4})?(\\d{1,3})?".toRegex(),
+    groupPattern = """(\d{1,4})(\d{1,4})?(\d{1,4})?(\d{1,4})?(\d{1,3})?""".toRegex(),
 )
 
 val creditCardTroy = CreditCardType(
@@ -171,7 +171,7 @@ val creditCardUATP = CreditCardType(
     digits = 15..15,
     pattern = "^1\\d{14}\$".toRegex(),
     eagerPattern = "^1".toRegex(),
-    groupPattern = "(\\d{1,4})(\\d{1,5})?(\\d{1,6})?".toRegex(),
+    groupPattern = """(\d{1,4})(\d{1,5})?(\d{1,6})?""".toRegex(),
 )
 
 val creditCardUnionPay = CreditCardType(
@@ -180,15 +180,15 @@ val creditCardUnionPay = CreditCardType(
     luhn = false,
     pattern = "^62[0-5]\\d{13,16}\$".toRegex(),
     eagerPattern = "^62".toRegex(),
-    groupPattern = "(\\d{1,4})(\\d{1,4})?(\\d{1,4})?(\\d{1,4})?(\\d{1,3})?".toRegex(),
+    groupPattern = """(\d{1,4})(\d{1,4})?(\d{1,4})?(\d{1,4})?(\d{1,3})?""".toRegex(),
 )
 
 val creditCardRupay = CreditCardType(
     name = "RuPay",
     icon = Res.drawable.ic_card_rupay,
-    pattern = "^(60\\d|65\\d|81\\d|82\\d|508|353|356)\\d{13}\$".toRegex(),
+    pattern = """^(60\d|65\d|81\d|82\d|508|353|356)\d{13}$""".toRegex(),
     eagerPattern = "^(60|65|81|82|508|353|356)".toRegex(),
-    groupPattern = "(\\d{1,4})(\\d{1,4})?(\\d{1,4})?(\\d{1,4})?".toRegex(),
+    groupPattern = """(\d{1,4})(\d{1,4})?(\d{1,4})?(\d{1,4})?""".toRegex(),
 )
 
 // Sorted by popularity

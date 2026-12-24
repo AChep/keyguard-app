@@ -33,7 +33,7 @@ class VaultSearchLexerTest {
 
     @Test
     fun `parses escaped quote in quoted token`() {
-        val out = lexer.lex("note:\"foo \\\"bar\\\" baz\"")
+        val out = lexer.lex("""note:"foo \"bar\" baz"""")
         val value = out.tokens.filterIsInstance<SearchToken.Text>().last()
         assertEquals("""foo "bar" baz""", value.value)
         assertTrue(value.quoted)

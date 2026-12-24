@@ -80,7 +80,7 @@ fun IpcExchange.assertOpenPgpError(errorId: Int, messageContains: String? = null
     )
     messageContains?.let {
         assertTrue(
-            "Expected the message to contain \"$it\" but it was \"${error.message}\"",
+            """Expected the message to contain "$it" but it was "${error.message}"""",
             error.message.orEmpty().contains(it),
         )
     }
@@ -107,7 +107,7 @@ fun IpcExchange.assertSshError(errorCode: Int, messageContains: String? = null) 
     )
     messageContains?.let {
         assertTrue(
-            "Expected the message to contain \"$it\" but it was \"${error.message}\"",
+            """Expected the message to contain "$it" but it was "${error.message}"""",
             error.message.orEmpty().contains(it),
         )
     }

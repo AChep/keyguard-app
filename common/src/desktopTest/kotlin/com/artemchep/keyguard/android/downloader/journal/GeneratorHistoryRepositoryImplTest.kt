@@ -70,7 +70,7 @@ class GeneratorHistoryRepositoryImplTest {
                 publicKey = KeyPairRaw.KeyParameter(byteArrayOf(4, 5)),
             )
             val text = Json.encodeToString(with(base64) { KeyPairEntity.of(raw) })
-            assertTrue(text.contains("\"type\":\"$serialName\""), text)
+            assertTrue(text.contains(""""type":"$serialName""""), text)
 
             val decoded = with(base64) {
                 Json.decodeFromString<KeyPairEntity>(text).toDomain()

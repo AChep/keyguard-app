@@ -16,7 +16,7 @@ class EnvironmentDotenvCompatibilityTest {
             "UNICODE" to "🔑 Київ",
             "MULTILINE" to "line one\nline two",
             "CRLF" to "line one\r\nline two",
-            "TABS" to "\tinside\tvalue\t",
+            "TABS" to listOf("", "inside", "value", "").joinToString("\t"),
             "LITERAL" to "\${HOME} $(echo literal) # data",
             "PATH" to "C:\\path\\folder",
             "BACKSLASH_N" to "literal\\n",

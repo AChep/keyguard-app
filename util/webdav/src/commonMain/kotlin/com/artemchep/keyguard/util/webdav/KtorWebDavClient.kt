@@ -1708,7 +1708,7 @@ class KtorWebDavClient(
         private const val DIRECT_PUT_ATTEMPTS = 2
 
         private val CONTENT_RANGE_REGEX = Regex(
-            pattern = "bytes\\s+(\\d+)-(\\d+)/(\\d+|\\*)",
+            pattern = """bytes\s+(\d+)-(\d+)/(\d+|\*)""",
             option = RegexOption.IGNORE_CASE,
         )
     }

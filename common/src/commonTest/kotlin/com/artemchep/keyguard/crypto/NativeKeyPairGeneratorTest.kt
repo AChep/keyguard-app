@@ -29,9 +29,11 @@ class NativeKeyPairGeneratorTest {
         assertEquals("ssh-ed25519 $ED_PUB_TOKEN", populated.publicKey.ssh)
         assertEquals(ED_FINGERPRINT, populated.publicKey.fingerprint)
         assertEquals(
-            "-----BEGIN OPENSSH PRIVATE KEY-----\n" +
-                ED_PRIV_BLOB_B64.chunked(70).joinToString("\n") +
-                "\n-----END OPENSSH PRIVATE KEY-----\n",
+            ED_PRIV_BLOB_B64.chunked(70).joinToString(
+                separator = "\n",
+                prefix = "-----BEGIN OPENSSH PRIVATE KEY-----\n",
+                postfix = "\n-----END OPENSSH PRIVATE KEY-----\n",
+            ),
             populated.privateKey.ssh,
         )
     }
@@ -143,11 +145,12 @@ class NativeKeyPairGeneratorTest {
         // util/crypto/rust/crates/keyguard-crypto-core/tests/fixtures/ssh-ecdsa/:
         // sec1-p256-none.pem, id_ecdsa_p256.pub and its `ssh-keygen -l -E sha256`.
         const val EC_P256_SEC1_PEM =
-            "-----BEGIN EC PRIVATE KEY-----\n" +
-                "MHcCAQEEIE8ZazlVn+nibUoP7k5zhkbUYtso190IDVpeWH8aGUQroAoGCCqGSM49\n" +
-                "AwEHoUQDQgAEDL6Vl8REYGgiJ8B9O+EVgiipXpnKaOHNme5kj9q+KqFf0rb2sL7K\n" +
-                "sKhwbV6TpQyA/8l+P8HdvRBfYYjr9zeW9Q==\n" +
-                "-----END EC PRIVATE KEY-----\n"
+            """-----BEGIN EC PRIVATE KEY-----
+MHcCAQEEIE8ZazlVn+nibUoP7k5zhkbUYtso190IDVpeWH8aGUQroAoGCCqGSM49
+AwEHoUQDQgAEDL6Vl8REYGgiJ8B9O+EVgiipXpnKaOHNme5kj9q+KqFf0rb2sL7K
+sKhwbV6TpQyA/8l+P8HdvRBfYYjr9zeW9Q==
+-----END EC PRIVATE KEY-----
+"""
         const val EC_P256_PUBLIC_KEY =
             "ecdsa-sha2-nistp256 " +
                 "AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBAy+lZfERGBoIifAfTvhFYIoqV6Z" +

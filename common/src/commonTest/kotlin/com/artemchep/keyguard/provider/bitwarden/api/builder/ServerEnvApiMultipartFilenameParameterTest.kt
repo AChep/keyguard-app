@@ -34,7 +34,7 @@ class ServerEnvApiMultipartFilenameParameterTest {
     @Test
     fun `filename with quote is escaped`() {
         assertEquals(
-            "filename=\"a\\\"b.txt\"",
+            """filename="a\"b.txt"""",
             multipartFilenameParameter("a\"b.txt"),
         )
     }
@@ -42,7 +42,7 @@ class ServerEnvApiMultipartFilenameParameterTest {
     @Test
     fun `filename with backslash is escaped`() {
         assertEquals(
-            "filename=\"a\\\\b.txt\"",
+            """filename="a\\b.txt"""",
             multipartFilenameParameter("a\\b.txt"),
         )
     }
@@ -50,7 +50,7 @@ class ServerEnvApiMultipartFilenameParameterTest {
     @Test
     fun `filename with control characters is escaped`() {
         assertEquals(
-            "filename=\"a\\tb\\nc\\rd.txt\"",
+            """filename="a\tb\nc\rd.txt"""",
             multipartFilenameParameter("a\tb\nc\rd.txt"),
         )
     }
@@ -80,7 +80,7 @@ class ServerEnvApiMultipartFilenameParameterTest {
         val disposition = dispositionLine?.let(ContentDisposition.Companion::parse)
 
         assertEquals(
-            "Content-Disposition: form-data; name=\"data\"; filename=\"my file.txt\"",
+            """Content-Disposition: form-data; name="data"; filename="my file.txt"""",
             payload.lineSequence().first { it.startsWith("Content-Disposition: ") },
         )
         assertNotNull(disposition)

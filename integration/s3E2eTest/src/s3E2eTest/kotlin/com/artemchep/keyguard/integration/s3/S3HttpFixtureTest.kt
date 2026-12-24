@@ -84,7 +84,9 @@ class S3HttpFixtureTest {
                 try {
                     val endpoint = URI(server.endpoint)
                     Socket(endpoint.host, endpoint.port).use { socket ->
-                        socket.getOutputStream().write("GET / HTTP/1.1\r\nHost: localhost\r\n\r\n".encodeToByteArray())
+                        val request = listOf("GET / HTTP/1.1", "Host: localhost")
+                            .joinToString("\r\n", postfix = "\r\n\r\n")
+                        socket.getOutputStream().write(request.encodeToByteArray())
                         socket.getOutputStream().flush()
 
                         val error = assertFailsWith<AssertionError> {

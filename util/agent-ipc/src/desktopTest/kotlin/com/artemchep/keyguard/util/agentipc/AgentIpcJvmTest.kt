@@ -35,7 +35,7 @@ class AgentIpcJvmTest {
         val name = agentIpcTestName()
         val listener = AgentIpcListener.bind(agentIpcTestLocation(name))
         if (isWindows) {
-            assertEquals("\\\\.\\pipe\\$name", listener.endpoint)
+            assertEquals("""\\.\pipe\$name""", listener.endpoint)
         } else {
             val socket = Paths.get(listener.endpoint)
             assertEquals(Paths.get("/tmp", name, "i"), socket)

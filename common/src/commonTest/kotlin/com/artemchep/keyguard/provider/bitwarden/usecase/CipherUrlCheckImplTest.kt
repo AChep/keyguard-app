@@ -511,7 +511,7 @@ class CipherUrlCheckImplTest {
     fun `regular expression falls back to raw target when tld lookup fails`() = runTest {
         assertMatches(
             cipherUrlCheck = CipherUrlCheckImpl(ThrowingCipherUrlTldService),
-            savedUri = "https://broken\\.example\\.com/path\\?q=1",
+            savedUri = """https://broken\.example\.com/path\?q=1""",
             targetUrl = "https://broken.example.com/path?q=1",
             match = DSecret.Uri.MatchType.RegularExpression,
             equivalentDomains = emptyEquivalentDomains,
@@ -522,7 +522,7 @@ class CipherUrlCheckImplTest {
     fun `regular expression fallback does not apply equivalent domains`() = runTest {
         assertDoesNotMatch(
             cipherUrlCheck = CipherUrlCheckImpl(ThrowingCipherUrlTldService),
-            savedUri = "https://broken\\.example\\.net/path\\?q=1",
+            savedUri = """https://broken\.example\.net/path\?q=1""",
             targetUrl = "https://broken.example.com/path?q=1",
             match = DSecret.Uri.MatchType.RegularExpression,
             equivalentDomains = defaultEquivalentDomains,
@@ -532,7 +532,7 @@ class CipherUrlCheckImplTest {
     @Test
     fun `regular expression match applies equivalent domains when target url has path`() = runTest {
         assertMatches(
-            savedUri = "https://login\\.example\\.net/path\\?q=1",
+            savedUri = """https://login\.example\.net/path\?q=1""",
             targetUrl = "https://login.example.com/path?q=1",
             match = DSecret.Uri.MatchType.RegularExpression,
         )

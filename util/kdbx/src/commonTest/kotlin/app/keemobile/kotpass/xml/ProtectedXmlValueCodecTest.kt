@@ -100,7 +100,7 @@ class ProtectedXmlValueCodecTest {
 
         assertEquals(
             expected.size,
-            Regex(" ${FormatXml.Attributes.Protected}=\\\"${FormatXml.Values.True}\\\"")
+            Regex(""" ${FormatXml.Attributes.Protected}=\"${FormatXml.Values.True}\"""")
                 .findAll(xml)
                 .count(),
         )

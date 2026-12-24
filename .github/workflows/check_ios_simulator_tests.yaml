@@ -132,7 +132,8 @@ concurrency:
 jobs:
   check-ios-simulator-tests:
     name: Check iOS Simulator Tests
-    runs-on: macos-latest
+    # Kotlin/Native platform libraries need the Xcode 27 SDK; macos-26 tops out at Xcode 26.6.
+    runs-on: xcode-27
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1

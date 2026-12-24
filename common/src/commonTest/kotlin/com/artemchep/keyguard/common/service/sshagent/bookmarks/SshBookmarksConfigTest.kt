@@ -156,8 +156,8 @@ class SshBookmarksConfigTest {
         val config = renderSshBookmarksConfig(
             entries = listOf(entry("ssh://example.com", personal, sortKey = "A")),
             skipped = 0,
-            directory = "C:\\Users\\100%\\.ssh\\keyguard\\",
-            identityAgent = "\\\\.\\pipe\\keyguard-ssh-agent",
+            directory = """C:\Users\100%\.ssh\keyguard\""",
+            identityAgent = """\\.\pipe\keyguard-ssh-agent""",
         )
 
         val text = config.files.getValue(SSH_BOOKMARKS_CONFIG_FILE_NAME)

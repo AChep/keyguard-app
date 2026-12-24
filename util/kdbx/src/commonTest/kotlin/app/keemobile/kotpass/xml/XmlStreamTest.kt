@@ -111,10 +111,10 @@ class XmlStreamTest {
         assertEquals(
             "<?xml version='1.0' encoding='utf-8'?>" +
                 "<KeePassFile><Meta>" +
-                "<Generator>Test &amp; &lt;Co&gt; \"quotes\"</Generator>" +
+                """<Generator>Test &amp; &lt;Co&gt; "quotes"</Generator>""" +
                 "<Empty/>" +
                 "</Meta><Root>" +
-                "<Entry Protected=\"True\">emoji 🔑</Entry>" +
+                """<Entry Protected="True">emoji 🔑</Entry>""" +
                 "</Root></KeePassFile>",
             xml,
         )

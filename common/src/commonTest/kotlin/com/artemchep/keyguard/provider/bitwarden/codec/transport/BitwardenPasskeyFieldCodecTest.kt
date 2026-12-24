@@ -36,8 +36,8 @@ class BitwardenPasskeyFieldCodecTest {
 
     @Test
     fun `a secret without user verification round-trips`() {
-        val document = "{\"version\":1,\"credentials\":[{\"credentialId\":\"cred-1\"," +
-            "\"prfSecret\":\"c2VjcmV0\",\"prfSecretWithoutUv\":\"b3RoZXI\"}]}"
+        val document = """{"version":1,"credentials":[{"credentialId":"cred-1",""" +
+            """"prfSecret":"c2VjcmV0","prfSecretWithoutUv":"b3RoZXI"}]}"""
         val decoded = assertNotNull(
             BitwardenPasskeyFieldCodec.decode(
                 fields = listOf(hidden(FIELD_NAME, document)),
@@ -77,15 +77,15 @@ class BitwardenPasskeyFieldCodecTest {
 
     @Test
     fun `passkeys without secrets keep those of the existing document`() {
-        val existing = "{\"version\":1,\"credentials\":[{\"credentialId\":\"cred-1\",\"prfSecret\":\"b2xk\"}," +
-            "{\"credentialId\":\"cred-2\",\"prfSecret\":\"b2xk\"},{\"credentialId\":\"cred-3\",\"prfSecret\":\"b2xk\"}]}"
+        val existing = """{"version":1,"credentials":[{"credentialId":"cred-1","prfSecret":"b2xk"},""" +
+            """{"credentialId":"cred-2","prfSecret":"b2xk"},{"credentialId":"cred-3","prfSecret":"b2xk"}]}"""
         val fields = BitwardenPasskeyFieldCodec.encode(
             passkeys = listOf(secrets("cred-1", null), secrets("cred-2", "bmV3")),
             fields = listOf(hidden(FIELD_NAME, existing)),
         )
         // The local secret wins, and the entry of a passkey that is gone is dropped.
-        val document = "{\"version\":1,\"credentials\":[{\"credentialId\":\"cred-1\",\"prfSecret\":\"b2xk\"}," +
-            "{\"credentialId\":\"cred-2\",\"prfSecret\":\"bmV3\"}]}"
+        val document = """{"version":1,"credentials":[{"credentialId":"cred-1","prfSecret":"b2xk"},""" +
+            """{"credentialId":"cred-2","prfSecret":"bmV3"}]}"""
         assertEquals(listOf(hidden(FIELD_NAME, document)), fields)
     }
 

@@ -11,7 +11,7 @@ import org.jetbrains.kotlin.psi.KtNamedDeclaration
  * characters", such as a test name with a comma. The JVM accepts them, so the error only
  * shows up once a native target compiles the file.
  *
- * The characters mirror `FirNativeIdentifierChecker` of Kotlin 2.4.21. The rule needs no type
+ * The characters mirror `FirNativeIdentifierChecker` of Kotlin 2.5.0. The rule needs no type
  * resolution; the config's `includes` limit it to the source sets that compile for native.
  */
 class NativeIdentifierName(

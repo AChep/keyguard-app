@@ -46,7 +46,7 @@ object EnvironmentDotenv {
     private fun quote(value: String): String = when {
         canUseSingleQuotes(value) -> "'$value'"
         canUseUnquoted(value) -> value
-        canUseDoubleQuotes(value) -> "\"${value.replace("\r", "\\r")}\""
+        canUseDoubleQuotes(value) -> """"${value.replace("\r", "\\r")}""""
         else -> throw EnvironmentDotenvException()
     }
 

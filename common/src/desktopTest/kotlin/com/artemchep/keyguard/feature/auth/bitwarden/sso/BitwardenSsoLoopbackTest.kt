@@ -159,7 +159,10 @@ class BitwardenSsoLoopbackTest {
             socket.soTimeout = 3000
             val result = if (denied) "error=access_denied" else "code=code"
             socket.getOutputStream().write(
-                "GET /?$result&state=$state HTTP/1.1\r\nHost: localhost:${url.port}\r\n\r\n".toByteArray(),
+                listOf(
+                    "GET /?$result&state=$state HTTP/1.1",
+                    "Host: localhost:${url.port}",
+                ).joinToString("\r\n", postfix = "\r\n\r\n").toByteArray(),
             )
             socket.getInputStream().bufferedReader().readText()
         }

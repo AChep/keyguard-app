@@ -80,11 +80,11 @@ class BrowserConnectorClientTest {
                         state = BrowserConnectorStatus.State.STALE,
                         detected = false,
                         installable = true,
-                        manifest = "C:\\Users\\user\\AppData\\Local\\Keyguard\\NativeMessagingHosts\\edge\\" +
+                        manifest = """C:\Users\user\AppData\Local\Keyguard\NativeMessagingHosts\edge\""" +
                             "com.artemchep.keyguard.json",
-                        registryKey = "HKEY_CURRENT_USER\\Software\\Microsoft\\Edge\\NativeMessagingHosts\\" +
+                        registryKey = """HKEY_CURRENT_USER\Software\Microsoft\Edge\NativeMessagingHosts\""" +
                             "com.artemchep.keyguard",
-                        host = "C:\\Program Files\\Keyguard\\keyguard-browser-host.exe",
+                        host = """C:\Program Files\Keyguard\keyguard-browser-host.exe""",
                     ),
                     BrowserConnectorStatus(
                         browser = BrowserConnectorBrowser.FIREFOX,
@@ -109,7 +109,7 @@ class BrowserConnectorClientTest {
             "appimage" to BrowserConnectorPackaging.APPIMAGE,
             "msix" to BrowserConnectorPackaging.MSIX,
         ).forEach { (id, packaging) ->
-            val raw = report.replace("\"packaging\": \"flatpak\"", "\"packaging\": \"$id\"")
+            val raw = report.replace(""""packaging": "flatpak"""", """"packaging": "$id"""")
             assertEquals(packaging, parseBrowserConnectorReport(raw).packaging)
         }
     }
@@ -125,7 +125,7 @@ class BrowserConnectorClientTest {
         )
         assertEquals(ids, BrowserConnectorBrowser.entries.map { it.id })
         BrowserConnectorBrowser.entries.forEach { browser ->
-            val raw = report.replace("\"browser\": \"chrome\"", "\"browser\": \"${browser.id}\"")
+            val raw = report.replace(""""browser": "chrome"""", """"browser": "${browser.id}"""")
             assertEquals(browser, parseBrowserConnectorReport(raw).browsers.first().browser)
             assertEquals(browser.id.endsWith("-flatpak"), browser.flatpak)
         }
@@ -136,7 +136,10 @@ class BrowserConnectorClientTest {
         // The output has the standard error too, before and after the report.
         assertEquals(
             parseBrowserConnectorReport(report),
-            parseBrowserConnectorReport("$PRELOAD_WARNING\n$report\n$PRELOAD_WARNING\n"),
+            parseBrowserConnectorReport(
+                listOf(PRELOAD_WARNING, report, PRELOAD_WARNING)
+                    .joinToString("\n", postfix = "\n"),
+            ),
         )
     }
 
@@ -149,7 +152,10 @@ class BrowserConnectorClientTest {
                 path = "/app/keyguard-browser-host",
                 detail = "missing",
             ),
-            parseBrowserConnectorError("$PRELOAD_WARNING\n$error\n$PRELOAD_WARNING\n"),
+            parseBrowserConnectorError(
+                listOf(PRELOAD_WARNING, error, PRELOAD_WARNING)
+                    .joinToString("\n", postfix = "\n"),
+            ),
         )
     }
 

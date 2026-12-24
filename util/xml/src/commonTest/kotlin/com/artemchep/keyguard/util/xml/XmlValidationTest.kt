@@ -66,7 +66,7 @@ class XmlValidationTest {
     fun `adjacent attributes require a whitespace separator in either mode`() {
         for (xml in listOf(
             "<root a='1'b='2'/>",
-            "<root a=\"1\"b=\"2\"></root>",
+            """<root a="1"b="2"></root>""",
             "<p:root xmlns:p='urn:p'xmlns:q='urn:q'/>",
         )) {
             for (requireComplete in listOf(true, false)) {

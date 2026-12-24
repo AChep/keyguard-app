@@ -67,6 +67,9 @@ class ImportSshKeysTest {
     }
 
     private companion object {
-        const val KEY = "-----BEGIN OPENSSH PRIVATE KEY-----\nkey\n-----END OPENSSH PRIVATE KEY-----\n"
+        const val KEY = """-----BEGIN OPENSSH PRIVATE KEY-----
+key
+-----END OPENSSH PRIVATE KEY-----
+"""
     }
 }

@@ -81,8 +81,8 @@ class AttachmentPreviewJsonScreenTest {
 
     @Test
     fun `view changes preserve expansion and each scroll position until the parsed tree changes`() {
-        val source = "{\n\"account\": {\"enabled\":true},\n" +
-            (1..60).joinToString(",\n") { "\"field$it\":\"${"long value ".repeat(12)}\"" } + "\n}"
+        val fields = (1..60).joinToString(",\n") { """"field$it":"${"long value ".repeat(12)}"""" }
+        val source = listOf("{", """"account": {"enabled":true},""", fields, "}").joinToString("\n")
         val current = mutableStateOf(content(source))
         val dark = mutableStateOf(false)
         lateinit var state: AttachmentPreviewJsonViewState

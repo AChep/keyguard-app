@@ -123,7 +123,7 @@ class AttachmentPreviewStateProducerTest {
     fun `tsv files split on tabs`() {
         val content = decodeTextPreview(
             fileName = "data.tsv",
-            bytes = "a,b\tc\n1\t2".encodeToByteArray(),
+            bytes = listOf("a,b\tc", "1\t2").joinToString("\n").encodeToByteArray(),
             copyText = testCopyText(),
         )
 
@@ -260,7 +260,7 @@ class AttachmentPreviewStateProducerTest {
     fun `gzip tsv files split on tabs`() = runTest {
         val state = createGzipPreviewState(
             fileName = "data.tsv.gz",
-            bytes = "a,b\tc\n1\t2".encodeToByteArray().gzip(),
+            bytes = listOf("a,b\tc", "1\t2").joinToString("\n").encodeToByteArray().gzip(),
         )
 
         val table = assertIs<AttachmentPreviewContent.Table>(state.content)
@@ -341,7 +341,11 @@ class AttachmentPreviewStateProducerTest {
 
     @Test
     fun `gzip PEM files inflate and decode as pem content`() = runTest {
-        val source = "-----BEGIN CERTIFICATE-----\nAQID\n-----END CERTIFICATE-----\n"
+        val source = """
+            -----BEGIN CERTIFICATE-----
+            AQID
+            -----END CERTIFICATE-----
+        """.trimIndent() + "\n"
         val decoder = testPemDecoder(
             parser = testPemParser(
                 PemParseResult.Success(

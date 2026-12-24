@@ -79,7 +79,9 @@ class LoopbackServerTest {
         host: String = "127.0.0.1:${url.port}",
     ): String = withContext(Dispatchers.IO) {
         Socket("127.0.0.1", url.port).use { socket ->
-            socket.getOutputStream().write("GET $path HTTP/1.1\r\nHost: $host\r\n\r\n".toByteArray())
+            val request = listOf("GET $path HTTP/1.1", "Host: $host")
+                .joinToString("\r\n", postfix = "\r\n\r\n")
+            socket.getOutputStream().write(request.toByteArray())
             socket.getInputStream().readBytes().decodeToString()
         }
     }

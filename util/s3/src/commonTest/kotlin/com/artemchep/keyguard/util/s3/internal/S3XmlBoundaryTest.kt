@@ -102,7 +102,7 @@ class S3XmlBoundaryTest {
     fun `literal XML line endings normalize before character references are decoded`() {
         val key = "a\r\nb\rc<![CDATA[d\r\ne\rf]]>&#13;g"
         val result = S3Xml.parseListBucketResult(listWithKey(key))
-        assertEquals("a\nb\ncd\ne\nf\rg", result.objects.single().key)
+        assertEquals(listOf("a", "b", "cd", "e", "f\rg").joinToString("\n"), result.objects.single().key)
     }
 
     @Test

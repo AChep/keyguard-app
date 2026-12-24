@@ -168,7 +168,10 @@ abstract class SshImportContractTest internal constructor(
             "pem/sec1-ecdsa-p256-explicit-tampered.pem",
         ).map { SshExport(privateKey = sshCorpusText(it)) } + listOf(
             "  -----BEGIN PRIVATE KEY-----\nmalformed\n-----END PRIVATE KEY-----",
-            "not a key, \"quoted\"\nsecond line",
+            """
+                not a key, "quoted"
+                second line
+            """.trimIndent(),
             "x".repeat(65 * 1024),
         ).map { SshExport(privateKey = it) }
         for (key in keys) {

@@ -690,7 +690,10 @@ class GpgOpenPgpServiceJvmTest {
             .decodeToString()
             .replace(
                 "-----BEGIN PGP MESSAGE-----\n\n",
-                "-----BEGIN PGP MESSAGE-----\nCharset: ISO-8859-1\n\n",
+                """
+                    -----BEGIN PGP MESSAGE-----
+                    Charset: ISO-8859-1
+                """.trimIndent() + "\n\n",
             )
         val plaintext = Buffer()
 
@@ -1203,7 +1206,10 @@ class GpgOpenPgpServiceJvmTest {
             .decodeToString()
             .replace(
                 "-----BEGIN PGP MESSAGE-----\n\n",
-                "-----BEGIN PGP MESSAGE-----\nCharset: UTF-8\n\n",
+                """
+                    -----BEGIN PGP MESSAGE-----
+                    Charset: UTF-8
+                """.trimIndent() + "\n\n",
             )
         val body = Buffer()
 

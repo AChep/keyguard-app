@@ -8,7 +8,7 @@ class CliCommandLineTest {
     fun `arguments are quoted only when needed`() {
         assertEquals("npm run dev", cliCommandLine(listOf("npm", "run", "dev")))
         assertEquals(
-            "sh -c 'echo \"\$TOKEN\"' '' 'it'\\''s'",
+            $$"""sh -c 'echo "$TOKEN"' '' 'it'\''s'""",
             cliCommandLine(listOf("sh", "-c", "echo \"\$TOKEN\"", "", "it's")),
         )
     }
@@ -30,7 +30,7 @@ class CliCommandLineTest {
     @Test
     fun `an escape can not pass for literal text`() {
         assertEquals("'a\\u000ab'", cliCommandLine(listOf("a\\u000ab")))
-        assertEquals("$'it\\'s\\u000a\\\\'", cliCommandLine(listOf("it's\n\\")))
+        assertEquals("""$'it\'s\u000a\\'""", cliCommandLine(listOf("it's\n\\")))
     }
 
     @Test

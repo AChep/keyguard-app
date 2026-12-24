@@ -95,7 +95,7 @@ class AttachmentsOfflineAllPreferenceTest {
         createRepository(JsonKeyValueStore(backing))
             .setAttachmentsOfflineNetwork(AttachmentsOfflineNetwork.ANY)
             .bind()
-        assertTrue(backing.text.orEmpty().contains("\"attachments_offline_all.network\":\"any\""))
+        assertTrue(backing.text.orEmpty().contains(""""attachments_offline_all.network":"any""""))
 
         // A new store reads the text back, as after a restart.
         val reloaded = createRepository(JsonKeyValueStore(backing))

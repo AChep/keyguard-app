@@ -57,8 +57,8 @@ class CipherCryptoPasskeyTest {
         assertEquals(listOf(null), encrypted.login?.fido2Credentials?.map { it.prfSecretWithoutUv })
         assertEquals(
             listOf(
-                "{\"version\":1,\"credentials\":[{\"credentialId\":\"cred-1\",\"prfSecret\":\"$SECRET\"," +
-                    "\"prfSecretWithoutUv\":\"$SECRET_WITHOUT_UV\"}]}",
+                """{"version":1,"credentials":[{"credentialId":"cred-1","prfSecret":"$SECRET",""" +
+                    """"prfSecretWithoutUv":"$SECRET_WITHOUT_UV"}]}""",
             ),
             encrypted.fields.map { it.value },
         )
@@ -97,8 +97,8 @@ class CipherCryptoPasskeyTest {
             listOf(
                 userField,
                 hidden(
-                    "{\"version\":1,\"credentials\":[{\"credentialId\":\"cred-1\",\"prfSecret\":\"$SECRET\"}," +
-                        "{\"credentialId\":\"cred-2\",\"prfSecret\":\"$OTHER_SECRET\"}]}",
+                    """{"version":1,"credentials":[{"credentialId":"cred-1","prfSecret":"$SECRET"},""" +
+                        """{"credentialId":"cred-2","prfSecret":"$OTHER_SECRET"}]}""",
                 ),
             ),
             encrypted.fields,

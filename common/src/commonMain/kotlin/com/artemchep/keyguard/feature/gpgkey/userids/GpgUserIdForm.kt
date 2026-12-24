@@ -17,7 +17,7 @@ internal data class GpgUserIdForm(
         }
 
     companion object {
-        private val structured = Regex("^([^<>\\r\\n]+) <([^<>\\s]+)>$")
+        private val structured = Regex("""^([^<>\r\n]+) <([^<>\s]+)>$""")
 
         fun parse(value: String): GpgUserIdForm {
             val match = structured.matchEntire(value)

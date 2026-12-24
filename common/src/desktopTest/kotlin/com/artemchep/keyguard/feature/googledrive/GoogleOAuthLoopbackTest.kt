@@ -127,7 +127,10 @@ class GoogleOAuthLoopbackTest {
         Socket("127.0.0.1", url.port).use { socket ->
             socket.soTimeout = 3000
             socket.getOutputStream().write(
-                "GET /?$query HTTP/1.1\r\nHost: $host:${url.port}\r\n\r\n".toByteArray(),
+                listOf(
+                    "GET /?$query HTTP/1.1",
+                    "Host: $host:${url.port}",
+                ).joinToString("\r\n", postfix = "\r\n\r\n").toByteArray(),
             )
             socket.getInputStream().bufferedReader().readText()
         }

@@ -19,7 +19,8 @@ import kotlin.test.assertTrue
 class TldServiceImplTest {
     @Test
     fun domainMatchingRespectsPrivateSuffixesAndLocalHosts() = runTest {
-        val check = CipherUrlCheckImpl(createService("com\nio\ngithub.io\ns3.amazonaws.com"))
+        val suffixes = listOf("com", "io", "github.io", "s3.amazonaws.com").joinToString("\n")
+        val check = CipherUrlCheckImpl(createService(suffixes))
         suspend fun matches(saved: String, target: String) = check(
             DSecret.Uri("https://$saved"),
             "https://$target",

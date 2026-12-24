@@ -29,7 +29,12 @@ import kotlin.time.Instant
 class AttachmentPreviewGpgKeyDecoderTest {
     @Test
     fun `armored public key shows details and source`() = runTest {
-        val armored = "$PUBLIC_ARMOR_HEADER\n\nabc\n-----END PGP PUBLIC KEY BLOCK-----\n"
+        val armored = """
+            $PUBLIC_ARMOR_HEADER
+
+            abc
+            -----END PGP PUBLIC KEY BLOCK-----
+        """.trimIndent() + "\n"
         val decoder = testGpgKeyDecoder(parser = successParser(key()))
 
         val content = decoder.decode("key.asc", armored.encodeToByteArray(), testCopyText())
@@ -45,7 +50,11 @@ class AttachmentPreviewGpgKeyDecoderTest {
 
     @Test
     fun `armored private key is reported as secret`() = runTest {
-        val armored = "-----BEGIN PGP PRIVATE KEY BLOCK-----\n\nabc\n"
+        val armored = """
+            -----BEGIN PGP PRIVATE KEY BLOCK-----
+
+            abc
+        """.trimIndent() + "\n"
         val decoder = testGpgKeyDecoder(parser = successParser(key()))
 
         val content = decoder.decode("key.asc", armored.encodeToByteArray(), testCopyText())
@@ -104,7 +113,7 @@ class AttachmentPreviewGpgKeyDecoderTest {
 
         val sections = assertIs<AttachmentPreviewContent.GpgKey>(content).items
             .filterIsInstance<VaultViewItem.Section>()
-            .filter { it.id.matches(Regex("gpg\\.\\d+\\.section")) }
+            .filter { it.id.matches(Regex("""gpg\.\d+\.section""")) }
         assertEquals(listOf("gpg.0.section", "gpg.1.section"), sections.map { it.id })
         assertEquals(listOf("Alice", "Bob"), sections.map { it.text })
     }
@@ -166,7 +175,12 @@ class AttachmentPreviewGpgKeyDecoderTest {
 
     @Test
     fun `armored file that is not a key opens as text`() = runTest {
-        val signature = "-----BEGIN PGP SIGNATURE-----\n\nabc\n-----END PGP SIGNATURE-----\n"
+        val signature = """
+            -----BEGIN PGP SIGNATURE-----
+
+            abc
+            -----END PGP SIGNATURE-----
+        """.trimIndent() + "\n"
         val decoder = testGpgKeyDecoder(
             parser = parser(GpgPublicKeyParseResult.Error(GpgPublicKeyParseError.Malformed)),
         )

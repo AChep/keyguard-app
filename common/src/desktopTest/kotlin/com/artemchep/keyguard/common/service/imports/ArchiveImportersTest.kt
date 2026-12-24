@@ -29,8 +29,8 @@ class ArchiveImportersTest {
         )
         val original = parse(ImportFormatId.OnePassword, archive)
         val trashedExport = ONE_PUX_EXPORT
-            .replace("\"state\": \"active\"", "\"state\": \"trashed\"")
-            .replace("\"state\": \"archived\"", "\"state\": \"trashed\"")
+            .replace(""""state": "active"""", """"state": "trashed"""")
+            .replace(""""state": "archived"""", """"state": "trashed"""")
         val trashedArchive = zip(
             "export.data" to trashedExport,
             "files/u2ofk6wq3hzr7mcx4tbj5pldna__codes.txt" to "backup codes",
@@ -229,11 +229,12 @@ class ArchiveImportersTest {
             "credentials.csv" to "username,username2,username3,title,password,note,url,category,otpUrl\r\n" +
                 "alice@site.test,,,Site,secret,,https://site.test,,\r\n",
             "securenotes.csv" to "title,note,category\r\nDiary,dear diary,Personal\r\n",
-            "payments.csv" to
+            "payments.csv" to listOf(
                 "type,account_name,account_holder,cc_number,code,expiration_month,expiration_year," +
-                "routing_number,account_number,country,issuing_bank,note,name\r\n" +
-                "bank,Savings,Alice Example,,,,,DEUTDEFF,DE89370400440532013000,DE,DE-DEUTSCHE,,\r\n" +
-                "payment_card,Alice Example,,4111111111111111,123,03,2030,,,US,,card note,Visa\r\n",
+                    "routing_number,account_number,country,issuing_bank,note,name",
+                "bank,Savings,Alice Example,,,,,DEUTDEFF,DE89370400440532013000,DE,DE-DEUTSCHE,,",
+                "payment_card,Alice Example,,4111111111111111,123,03,2030,,,US,,card note,Visa",
+            ).joinToString("\r\n", postfix = "\r\n"),
             "ids.csv" to "type,number,name,issue_date,expiration_date,place_of_issue,state\r\n" +
                 "passport,X1234567,Alice Example,2020-1-5,2030-1-4,Berlin,\r\n",
             "personalInfo.csv" to

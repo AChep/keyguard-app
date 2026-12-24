@@ -13,15 +13,8 @@ enum class ValidationEmail {
     ERROR_INVALID,
 }
 
-val REGEX_EMAIL = (
-        "[a-zA-Z0-9\\+\\.\\_\\%\\-\\+]{1,256}" +
-                "\\@" +
-                "[a-zA-Z0-9][a-zA-Z0-9\\-]{0,64}" +
-                "(" +
-                "\\." +
-                "[a-zA-Z0-9][a-zA-Z0-9\\-]{0,25}" +
-                ")+"
-        ).toRegex()
+val REGEX_EMAIL =
+    """[a-zA-Z0-9\+\.\_\%\-\+]{1,256}\@[a-zA-Z0-9][a-zA-Z0-9\-]{0,64}(\.[a-zA-Z0-9][a-zA-Z0-9\-]{0,25})+""".toRegex()
 
 fun validateEmail(email: String?): ValidationEmail {
     return if (email.isNullOrBlank()) {

@@ -26,7 +26,7 @@ class AgentIpcDesktopTest {
         val endpoint = AgentIpcListener.bind(agentIpcLocation("keyguard-gpg-ipc")).use { listener ->
             val endpoint = listener.endpoint
             if (isWindowsHost) {
-                assertTrue(endpoint.startsWith("\\\\.\\pipe\\keyguard-gpg-ipc-"), endpoint)
+                assertTrue(endpoint.startsWith("""\\.\pipe\keyguard-gpg-ipc-"""), endpoint)
             } else {
                 val directory = Path.of(endpoint).parent
                 // Short, for the socket path limits of Linux and macOS.

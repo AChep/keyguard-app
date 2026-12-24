@@ -28,7 +28,7 @@ class XmlLineEndingTest {
     @Test
     fun normalizesLiteralAttributeWhitespaceButPreservesCharacterReferences() {
         for (version in listOf(null, "1.0", "1.1")) {
-            val xml = document(version, "<Root literal=\"$literal\" refs=\"$references\"/>")
+            val xml = document(version, """<Root literal="$literal" refs="$references"/>""")
             forEachReader(xml) { reader ->
                 reader.enterDocumentRoot()
                 assertEquals(normalized(version).replace('\n', ' '), reader.attributeOrNull("literal"))
@@ -119,7 +119,7 @@ class XmlLineEndingTest {
             for (separator in listOf("\u0085", "\u2028")) {
                 for (xml in listOf(
                     "<?xml${separator}version=\"$version\"?><Root/>",
-                    "<?xml version=\"$version\"${separator}encoding=\"utf-8\"?><Root/>",
+                    """<?xml version="$version"${separator}encoding="utf-8"?><Root/>""",
                 )) {
                     forEachReader(xml) { reader ->
                         assertFails("version=$version separator=U+${separator.single().code.toString(16)} xml=$xml") {
@@ -165,7 +165,11 @@ class XmlLineEndingTest {
         if (version == null) content else "<?xml version=\"$version\"?>$content"
 
     private fun normalized(version: String?): String =
-        if (version == "1.1") "a\nb\nc\nd\ne\nf" else "a\u0085b\u2028c\n\u0085d\ne\nf"
+        if (version == "1.1") {
+            listOf("a", "b", "c", "d", "e", "f").joinToString("\n")
+        } else {
+            listOf("a\u0085b\u2028c", "\u0085d", "e", "f").joinToString("\n")
+        }
 
     private class OneByteSource(bytes: ByteArray) : Source {
         private val source = Buffer().write(bytes)

@@ -1,6 +1,8 @@
 self-hosted-runner:
   labels:
     - native-crypto-benchmark
+    # actionlint 1.7.12 predates GitHub's hosted Xcode 27 runner.
+    - xcode-27
 paths:
   .github/workflows/**/*.{yml,yaml}:
     ignore:

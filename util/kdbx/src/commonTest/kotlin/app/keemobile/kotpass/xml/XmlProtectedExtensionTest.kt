@@ -149,7 +149,7 @@ class XmlProtectedExtensionTest {
         val encoded = DefaultXmlContentParser.marshalContent(encryptedContext(key), logical)
 
         assertFalse(" Protected=\"False\"" in encoded)
-        assertEquals(1, Regex(" Protected=\\\"True\\\"").findAll(encoded).count())
+        assertEquals(1, Regex(""" Protected=\"True\"""").findAll(encoded).count())
         val decoded = parse(encoded, key).group.extensions.single()
         assertEquals("secret", decoded.text())
         assertEquals("urn:vendor", decoded.attributes.single().name.namespaceUri)

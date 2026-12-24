@@ -241,7 +241,7 @@ object FieldFeatureExtractor {
 
     /** Matches OTP-style digit patterns in name/id, e.g. "otp1", "code_2", "digit-3", "pin4". */
     private val DIGIT_PATTERN_REGEX =
-        Regex("(otp|code|digit|pin|token|verify)[_\\-\\s]?\\d", RegexOption.IGNORE_CASE)
+        Regex("""(otp|code|digit|pin|token|verify)[_\-\s]?\d""", RegexOption.IGNORE_CASE)
 
     private fun clusterHasPasswordField(fields: List<FieldNode>): Boolean = fields.any { isPasswordField(it) }
 

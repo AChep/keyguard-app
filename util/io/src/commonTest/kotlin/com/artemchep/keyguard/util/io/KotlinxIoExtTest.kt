@@ -120,7 +120,7 @@ class KotlinxIoErasedBufferTest {
     fun useLinesPreservesEmptyLines() {
         val lines = Buffer()
             .apply {
-                writeString("alpha\n\nbeta\n")
+                writeString(listOf("alpha", "", "beta").joinToString("\n", postfix = "\n"))
             }
             .useLines { it.toList() }
 

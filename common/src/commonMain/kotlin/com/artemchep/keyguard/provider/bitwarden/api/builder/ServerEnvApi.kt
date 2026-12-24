@@ -937,7 +937,7 @@ private fun String.getXmlTagValue(
     tagName: String,
 ): String? {
     val regex = Regex(
-        pattern = "<\\s*$tagName\\s*>([\\s\\S]*?)<\\s*/\\s*$tagName\\s*>",
+        pattern = """<\s*$tagName\s*>([\s\S]*?)<\s*/\s*$tagName\s*>""",
         options = setOf(RegexOption.IGNORE_CASE),
     )
     return regex

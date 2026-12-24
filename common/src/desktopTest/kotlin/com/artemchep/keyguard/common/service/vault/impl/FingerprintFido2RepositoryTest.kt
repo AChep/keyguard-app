@@ -29,7 +29,7 @@ class FingerprintFido2RepositoryTest {
                 ",\"fido2\":null",
                 ",\"fido2\":42",
                 ",\"fido2\":{}",
-                ",\"fido2\":{\"version\":999}",
+                ""","fido2":{"version":999}""",
             )) {
             store
                 .getString("data", "")

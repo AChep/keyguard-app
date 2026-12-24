@@ -40,8 +40,11 @@ class FakeSshKeyImportService(
 
 @Suppress("LongParameterList")
 fun fakeSshKeyPair(
-    privateKeyPem: String = "-----BEGIN OPENSSH PRIVATE KEY-----\nfake\n" +
-        "-----END OPENSSH PRIVATE KEY-----\n",
+    privateKeyPem: String = """
+        -----BEGIN OPENSSH PRIVATE KEY-----
+        fake
+        -----END OPENSSH PRIVATE KEY-----
+    """.trimIndent() + "\n",
     publicKeyOpenSsh: String = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFake test@example.com",
     fingerprint: String = "SHA256:fakefingerprint",
     privateFingerprint: String = "SHA256:fakeprivatefingerprint",

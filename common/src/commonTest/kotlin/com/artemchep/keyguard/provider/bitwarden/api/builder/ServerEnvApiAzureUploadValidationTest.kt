@@ -183,7 +183,7 @@ class ServerEnvApiAzureUploadValidationTest {
 
         val body = bodies.single().bytes.decodeToString()
         assertTrue(
-            "Content-Disposition: form-data; name=\"data\"; filename=\"my attachment.bin\"" in body,
+            """Content-Disposition: form-data; name="data"; filename="my attachment.bin"""" in body,
             body,
         )
         assertTrue(payload.decodeToString() in body, body)

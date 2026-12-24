@@ -85,7 +85,7 @@ class AgentApprovalCallerInfoTest {
         assertEquals(256, info.primaryLabel?.length)
         assertEquals("A".repeat(255) + "…", info.primaryLabel)
         assertEquals(
-            "Friendly\\u000dName • ssh\\u000aspoof\\u202etxt • /tmp/ssh\\u0000suffix",
+            """Friendly\u000dName • ssh\u000aspoof\u202etxt • /tmp/ssh\u0000suffix""",
             info.secondaryLabel,
         )
     }

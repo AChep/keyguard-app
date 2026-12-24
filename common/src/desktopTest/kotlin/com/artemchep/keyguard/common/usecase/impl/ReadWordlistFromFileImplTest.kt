@@ -67,7 +67,7 @@ class ReadWordlistFromFileImplTest {
     fun `invoke strips dice numbers from a diceware file`() = runTest {
         val file = createTempDirectory("read-wordlist-file-diceware")
             .resolve("wordlist.txt")
-        file.writeText("11111\talpha\r\n11112\tbeta\r\n")
+        file.writeText(listOf("11111\talpha", "11112\tbeta").joinToString("\r\n", postfix = "\r\n"))
 
         val actual = useCase(file.toUri().toString()).bind()
 

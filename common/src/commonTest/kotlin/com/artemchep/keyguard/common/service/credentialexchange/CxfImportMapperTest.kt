@@ -453,9 +453,11 @@ class CxfImportMapperTest {
             sshKeyImportService = service,
         )
         assertNotNull(imported)
-        val expectedPem = "-----BEGIN PRIVATE KEY-----\n" +
-            "AAECAwQFBg==\n" +
-            "-----END PRIVATE KEY-----\n"
+        val expectedPem = """
+            -----BEGIN PRIVATE KEY-----
+            AAECAwQFBg==
+            -----END PRIVATE KEY-----
+        """.trimIndent() + "\n"
         assertEquals(expectedPem, service.lastRequest?.content?.decodeToString())
         val commentField = imported.fields.single()
         assertEquals("Key comment", commentField.name)

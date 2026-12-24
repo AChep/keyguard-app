@@ -122,7 +122,7 @@ private fun Map<String, String>.toPickerOutcome(): GoogleDrivePickerOutcome? {
     }
 }
 
-private val APP_SCHEME_URI = Regex("^[a-z][a-z0-9+.-]*:/[^\\s\"'<>\\\\]*$")
+private val APP_SCHEME_URI = Regex("""^[a-z][a-z0-9+.-]*:/[^\s"'<>\\]*$""")
 
 private val WEB_SCHEMES = setOf("http", "https", "javascript", "data", "file", "blob", "about", "vbscript")
 

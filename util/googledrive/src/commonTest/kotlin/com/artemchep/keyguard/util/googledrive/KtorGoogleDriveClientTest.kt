@@ -82,7 +82,7 @@ class KtorGoogleDriveClientTest {
         headRevisionId: String = "rev1",
     ) = """
         {"id":"$id","name":"$name","mimeType":"application/x-keepass2",
-         ${size?.let { "\"size\":\"$it\"," }.orEmpty()}
+         ${size?.let { """"size":"$it",""" }.orEmpty()}
          "createdTime":"2026-11-26T10:00:00.000Z","modifiedTime":"2026-11-26T11:00:00.000Z",
          "headRevisionId":"$headRevisionId","md5Checksum":"abc","parents":["folder1"],
          "trashed":false,"appProperties":{"keyguard":"kdbx"}}
@@ -223,7 +223,7 @@ class KtorGoogleDriveClientTest {
         val client = client { request ->
             assertEquals("/drive/v3/files", request.url.encodedPath)
             assertEquals(
-                "trashed = false and 'folder1' in parents and name = 'it\\'s \\\\ here'",
+                """trashed = false and 'folder1' in parents and name = 'it\'s \\ here'""",
                 request.url.parameters["q"],
             )
             assertEquals("drive", request.url.parameters["spaces"])

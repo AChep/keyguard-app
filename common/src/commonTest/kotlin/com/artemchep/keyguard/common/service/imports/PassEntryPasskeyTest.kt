@@ -126,7 +126,7 @@ class PassEntryPasskeyTest {
             "Too long" to listOf("padding" to JsonPrimitive("x".repeat(16_384))),
         )
         val lines = cases.mapValues { (_, members) -> gopassPasskeyLine(*members.toTypedArray()) } +
-            ("Not JSON" to "passkey: {\"v\":1,\"key\":\"${p256Pkcs8().toBase64Url()}\"")
+            ("Not JSON" to """passkey: {"v":1,"key":"${p256Pkcs8().toBase64Url()}"""")
 
         lines.forEach { (case, line) ->
             val entry = parse("\n$line\n")
@@ -145,7 +145,7 @@ class PassEntryPasskeyTest {
             gopassPasskeyLine(),
             "note",
             gopassPasskeyLine("v" to JsonPrimitive(2)),
-            "Passkey: {\"key\":\"$key\"",
+            """Passkey: {"key":"$key"""",
         ).joinToString("\n")
 
         val entry = parse(text)

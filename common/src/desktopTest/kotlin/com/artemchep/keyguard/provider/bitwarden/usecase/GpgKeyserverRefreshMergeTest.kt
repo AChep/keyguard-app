@@ -160,7 +160,8 @@ class GpgKeyserverRefreshMergeTest {
             publicKey = certificates.compromised,
             fingerprint = certificates.fingerprint,
         )
-        for ((blankPublic, blankFingerprint) in listOf("" to "", " \n\t" to " \n\t", " \n\t" to "::")) {
+        val whitespace = " \n\t"
+        for ((blankPublic, blankFingerprint) in listOf("" to "", whitespace to whitespace, whitespace to "::")) {
             val legacy = duplicate.copy(
                 gpgKey = duplicate.gpgKey?.copy(publicKeyArmored = blankPublic, fingerprint = blankFingerprint),
                 fields = listOf(

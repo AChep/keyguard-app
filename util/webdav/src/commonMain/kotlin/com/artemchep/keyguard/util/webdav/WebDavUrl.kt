@@ -66,4 +66,4 @@ fun isValidWebDavCollectionUrl(
 
 private val invalidPercentEscapeRegex = Regex("%(?![0-9a-fA-F]{2})")
 
-private val authorityRegex = Regex("(?:\\[[^\\[\\]]+\\]|[^:\\[\\]]+)(?::[0-9]+)?")
+private val authorityRegex = Regex("""(?:\[[^\[\]]+\]|[^:\[\]]+)(?::[0-9]+)?""")

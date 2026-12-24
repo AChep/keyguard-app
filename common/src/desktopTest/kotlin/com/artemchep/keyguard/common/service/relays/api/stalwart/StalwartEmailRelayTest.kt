@@ -136,7 +136,7 @@ class StalwartEmailRelayTest {
             success.replace("x:MaskedEmail/set", "MaskedEmail/set"),
             success.replace("\"0\"", "\"other\""),
             success.replace("\"0\"", "0"),
-            success.replace("\"0\"]", "\"0\"],[\"error\",{},\"1\"]"),
+            success.replace("\"0\"]", """"0"],["error",{},"1"]"""),
             success.replace("\"new\"", "\"other\""),
             success.replace("\"$address\"", "null"),
             success.replace(address, "not an address"),

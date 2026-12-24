@@ -88,7 +88,7 @@ internal fun s3Utf8SizeOrNull(
 private fun Char.isAsciiLetterOrDigit(): Boolean =
     this in 'a'..'z' || this in 'A'..'Z' || this in '0'..'9'
 
-private val IPV4_REGEX = Regex("^\\d{1,3}(\\.\\d{1,3}){3}$")
+private val IPV4_REGEX = Regex("""^\d{1,3}(\.\d{1,3}){3}$""")
 
 private val INVALID_BUCKET_SEQUENCES = listOf("..", ".-", "-.")
 

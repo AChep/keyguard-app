@@ -102,7 +102,7 @@ class AtomicRelativePathTest {
         listOf(
             "",
             "/object",
-            "\\\\server\\share\\object",
+            """\\server\share\object""",
             "C:/object",
             "dir/",
             "dir\\object",

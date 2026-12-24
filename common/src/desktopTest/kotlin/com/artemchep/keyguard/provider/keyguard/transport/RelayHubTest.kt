@@ -947,7 +947,7 @@ class RelayHubTest {
         fun welcome(
             peer: String,
             version: Int = 1,
-            features: String = "[\"room-forward\",\"future\"]",
+            features: String = """["room-forward","future"]""",
             limits: String = "{}",
         ): String = """{"t":"welcome","v":$version,"peer":"$peer","features":$features,"limits":$limits}"""
 

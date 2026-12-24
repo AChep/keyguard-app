@@ -27,9 +27,9 @@ class DesktopLoginTargetTest {
     @Test
     fun windowsCarriesBothTheShortcutAndTheManifestTask() {
         val target = assertIs<LaunchAtLoginTarget.WindowsStartup>(
-            target(os = "Windows 11", launcher = "C:\\Program Files\\Keyguard\\Keyguard.exe"),
+            target(os = "Windows 11", launcher = """C:\Program Files\Keyguard\Keyguard.exe"""),
         )
-        assertEquals("C:\\Program Files\\Keyguard\\Keyguard.exe", target.executable)
+        assertEquals("""C:\Program Files\Keyguard\Keyguard.exe""", target.executable)
         assertEquals("KeyguardStartup", target.taskId)
         assertEquals(listOf("--launch-at-login"), target.arguments)
     }

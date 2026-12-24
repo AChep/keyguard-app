@@ -70,7 +70,9 @@ internal fun importTestTemporaryDirProvider(): PrivateTemporaryDirProvider {
  * they do not depend on the bundled one.
  */
 internal fun importTestTldService(
-    publicSuffixList: suspend () -> Source = { "com\nnet\norg\n".toSource() },
+    publicSuffixList: suspend () -> Source = {
+        listOf("com", "net", "org").joinToString("\n", postfix = "\n").toSource()
+    },
 ): TldService = TldServiceImpl(
     textService = object : TextService {
         override suspend fun readFromResources(

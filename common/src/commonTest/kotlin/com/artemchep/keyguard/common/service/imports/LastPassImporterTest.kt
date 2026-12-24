@@ -18,7 +18,15 @@ class LastPassImporterTest {
         for (secret in listOf(",,,", "   ", "\t", " , , ", "  secret  ", "")) {
             val plan = parseImportPlan(
                 ImportFormatId.LastPass,
-                lastPassNoteCsv("NoteType:Server\nPassword:$secret\nPIN:$secret\nCustom:,,,\nNotes:Keep"),
+                lastPassNoteCsv(
+                    """
+                        NoteType:Server
+                        Password:$secret
+                        PIN:$secret
+                        Custom:,,,
+                        Notes:Keep
+                    """.trimIndent(),
+                ),
             )
             plan.assertVaultStorable()
             assertEquals(importSkips(), plan.skips)
@@ -149,7 +157,14 @@ class LastPassImporterTest {
         for ((raw, month, year) in cases) {
             val plan = parseImportPlan(
                 ImportFormatId.LastPass,
-                lastPassNoteCsv("NoteType:Credit Card\nExpiration Date:$raw\nStart Date:,\nNotes:"),
+                lastPassNoteCsv(
+                    """
+                        NoteType:Credit Card
+                        Expiration Date:$raw
+                        Start Date:,
+                        Notes:
+                    """.trimIndent(),
+                ),
             )
             plan.assertVaultStorable()
             with(plan.items.single().request) {
@@ -166,7 +181,14 @@ class LastPassImporterTest {
         for (raw in listOf("Unknown,2029", "January,invalid", "January,0000", "January,-1", "January,2029,extra")) {
             val plan = parseImportPlan(
                 ImportFormatId.LastPass,
-                lastPassNoteCsv("NoteType:Credit Card\nExpiration Date:$raw\nStart Date:January,\nNotes:"),
+                lastPassNoteCsv(
+                    """
+                        NoteType:Credit Card
+                        Expiration Date:$raw
+                        Start Date:January,
+                        Notes:
+                    """.trimIndent(),
+                ),
             )
             with(plan.items.single().request) {
                 assertNull(card.expMonth)
@@ -180,7 +202,7 @@ class LastPassImporterTest {
 
 internal fun lastPassNoteCsv(extra: String): String =
     "url,username,password,totp,extra,name,grouping,fav\n" +
-        "http://sn,,,,\"${extra.replace("\"", "\"\"")}\",Imported item,Work\\Servers,1\n"
+        """http://sn,,,,"${extra.replace("\"", "\"\"")}",Imported item,Work\Servers,1""" + "\n"
 
 /** A key that converts only on the retry with its passphrase. */
 private fun encryptedKeyService() = FakeSshKeyImportService(
@@ -206,6 +228,8 @@ internal fun lastPassSshNote(
     "Notes:still notes",
 ).joinToString("\n")
 
-private const val SSH_PRIVATE_KEY = "-----BEGIN RSA PRIVATE KEY-----\n" +
-    "Proc-Type: 4,ENCRYPTED\nDEK-Info: AES-128-CBC,00112233\n" +
-    "AAAAfakebase64bodyAAAA\n-----END RSA PRIVATE KEY-----"
+private const val SSH_PRIVATE_KEY = """-----BEGIN RSA PRIVATE KEY-----
+Proc-Type: 4,ENCRYPTED
+DEK-Info: AES-128-CBC,00112233
+AAAAfakebase64bodyAAAA
+-----END RSA PRIVATE KEY-----"""

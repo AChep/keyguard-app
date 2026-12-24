@@ -180,7 +180,11 @@ class GpgKeyserverClientImplSearchTest {
         for (fingerprint in listOf("B".repeat(24) + "0123456789ABCDEF", "FEDCBA9876543210" + "A".repeat(48))) {
             val client = recordingClient(
                 requests = mutableListOf(),
-                response = "info:1:1\npub:$fingerprint:27:255:1700000000::\nuid:Alice:::::::::\n",
+                response = """
+                    info:1:1
+                    pub:$fingerprint:27:255:1700000000::
+                    uid:Alice:::::::::
+                """.trimIndent() + "\n",
                 contentType = ContentType.Text.Plain,
             )
             val result = GpgKeyserverClientImpl(client, FakeParser()).search(

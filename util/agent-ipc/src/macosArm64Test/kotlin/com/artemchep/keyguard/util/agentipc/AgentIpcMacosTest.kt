@@ -108,7 +108,7 @@ class AgentIpcMacosTest {
             task.setArguments(
                 listOf(
                     "-c",
-                    "exec /usr/bin/nc -U \"\$1\" < \"\$2\" > \"\$3\"",
+                    """exec /usr/bin/nc -U "$1" < "$2" > "$3"""",
                     "sh",
                     host.endpoint,
                     "$root/request",

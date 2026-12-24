@@ -271,7 +271,11 @@ class CsvImportersTest {
     fun `a record with an unterminated quote is counted earlier ones survive`() = runTest {
         val plan = parseImportPlan(
             format = ImportFormatId.Chromium,
-            text = "name,url,username,password,note\nok,https://ok.test,u,p,\nbad,https://bad.test,u,\"p,\n",
+            text = """
+                name,url,username,password,note
+                ok,https://ok.test,u,p,
+                bad,https://bad.test,u,"p,
+            """.trimIndent() + "\n",
         )
         assertEquals(listOf("ok"), plan.items.map { it.request.title })
         assertEquals(1, plan.skips[ImportSkipReason.MalformedRecord])
@@ -282,7 +286,12 @@ class CsvImportersTest {
     fun `rows of empty cells are ignored without a count`() = runTest {
         val plan = parseImportPlan(
             format = ImportFormatId.Chromium,
-            text = "name,url,username,password,note\nsite,https://site.test,u,p,\n,,,,\n,,,,\n",
+            text = """
+                name,url,username,password,note
+                site,https://site.test,u,p,
+                ,,,,
+                ,,,,
+            """.trimIndent() + "\n",
         )
         assertEquals(1, plan.items.size)
         assertTrue(plan.skips.isEmpty)
@@ -292,7 +301,10 @@ class CsvImportersTest {
     fun `passwords keep their surrounding whitespace`() = runTest {
         val plan = parseImportPlan(
             format = ImportFormatId.Chromium,
-            text = "name,url,username,password,note\nsite,https://site.test,u,\" spaced \",\n",
+            text = """
+                name,url,username,password,note
+                site,https://site.test,u," spaced ",
+            """.trimIndent() + "\n",
         )
         assertEquals(" spaced ", plan.items.single().request.login.password)
     }

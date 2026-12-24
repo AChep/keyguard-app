@@ -73,7 +73,7 @@ class PassImporterTest {
         val plan = parsePlan(
             "Files/blob.gpg" to encrypt(byteArrayOf(0x50, 0x4B, 0x00, 0x01)),
             "Foreign/other.gpg" to encrypt("Other-1", publicB),
-            "Passkeys/example.com/alice.gpg" to encrypt("\npasskey: {\"id\":\"x\"}\n"),
+            "Passkeys/example.com/alice.gpg" to encrypt("\n" + """passkey: {"id":"x"}""" + "\n"),
             "Sites/a.example.com.gpg" to encrypt("Site-1"),
         )
 
@@ -127,13 +127,23 @@ class PassImporterTest {
     fun `binary files passkeys and unusable one-time passwords are counted`() = runTest {
         val plan = parsePlan(
             "files/recovery.bin.gpg" to encrypt(
-                "\nContent-Disposition: attachment; filename=\"recovery.bin\"\n" +
-                    "Content-Transfer-Encoding: Base64\n\nAAEC\n",
+                """
+
+                    Content-Disposition: attachment; filename="recovery.bin"
+                    Content-Transfer-Encoding: Base64
+
+                    AAEC
+                """.trimIndent() + "\n",
             ),
             "files/raw.gpg" to encrypt(byteArrayOf(0x00, 0x01, 0x02)),
-            "passkeys/example.com/alice.gpg" to encrypt("\npasskey: {\"id\":\"x\"}\n"),
+            "passkeys/example.com/alice.gpg" to encrypt("\n" + """passkey: {"id":"x"}""" + "\n"),
             "sites/login.example.com.gpg" to encrypt(
-                "Login-1\nuser: bob\npasskey: {\"id\":\"y\"}\ntotp: 1890-not-base32\n",
+                """
+                    Login-1
+                    user: bob
+                    passkey: {"id":"y"}
+                    totp: 1890-not-base32
+                """.trimIndent() + "\n",
             ),
         )
 
@@ -156,10 +166,17 @@ class PassImporterTest {
     fun `logins and notes keep their values`() = runTest {
         val plan = parsePlan(
             "Email/mail.example.com.gpg" to encrypt(
-                "Mail-1\nlogin: alice\nurl: https://mail.example.com/login\n" +
-                    "otpauth://totp/Mail:alice?secret=$SECRET&issuer=Mail\nRecovery codes below.\n",
+                """
+                    Mail-1
+                    login: alice
+                    url: https://mail.example.com/login
+                    otpauth://totp/Mail:alice?secret=$SECRET&issuer=Mail
+                    Recovery codes below.
+                """.trimIndent() + "\n",
             ),
-            "Notes/wifi.gpg" to encrypt("\nSSID: home-net\nKey: correct-horse\n"),
+            "Notes/wifi.gpg" to encrypt(
+                listOf("", "SSID: home-net", "Key: correct-horse").joinToString("\n", postfix = "\n"),
+            ),
             "example.net/heidi.gpg" to encrypt("Heidi-1\n"),
             "Misc/empty.gpg" to encrypt(""),
         )
@@ -197,7 +214,12 @@ class PassImporterTest {
     @Test
     fun `a store without keys requires one and lists its recipients`() = runTest {
         val archive = zipPassStore(
-            ".gpg-id" to "# The store's own key\nKEY-A\n\nalice@example.com # her laptop\n".encodeToByteArray(),
+            ".gpg-id" to ("""
+                # The store's own key
+                KEY-A
+
+                alice@example.com # her laptop
+            """.trimIndent() + "\n").encodeToByteArray(),
             "work/.gpg-id" to "KEY-A\nKEY-B\n".encodeToByteArray(),
             "work/vpn.gpg" to encrypt("Vpn-1"),
         )
@@ -213,7 +235,14 @@ class PassImporterTest {
     @Test
     fun `a store none of the keys decrypts requires one`() = runTest {
         val archive = zipPassStore(
-            ".gpg-id" to "KEY-1\nKEY-2\nKEY-3\nKEY-4\nKEY-5\nKEY-6\n".encodeToByteArray(),
+            ".gpg-id" to ("""
+                KEY-1
+                KEY-2
+                KEY-3
+                KEY-4
+                KEY-5
+                KEY-6
+            """.trimIndent() + "\n").encodeToByteArray(),
             "a.gpg" to encrypt("A-1", publicB),
             "b.gpg" to encrypt("B-1", publicB),
             "c.age" to "age-encryption.org/v1\n".encodeToByteArray(),

@@ -11,7 +11,11 @@ class LoopbackHttpTest {
     @Test
     fun `a complete request has its method and target and host and decoded query`() {
         val request = parseLoopbackRequest(
-            "GET /s1/done?id=f1&name=My%20vault.kdbx HTTP/1.1\r\nhost: 127.0.0.1:5000\r\nAccept: */*\r\n\r\n",
+            listOf(
+                "GET /s1/done?id=f1&name=My%20vault.kdbx HTTP/1.1",
+                "host: 127.0.0.1:5000",
+                "Accept: */*",
+            ).joinToString("\r\n", postfix = "\r\n\r\n"),
         )
 
         assertNotNull(request)
@@ -42,8 +46,16 @@ class LoopbackHttpTest {
         val response = LoopbackHttpResponse(status = 302, location = "app:/done", body = "ok".encodeToByteArray())
 
         assertEquals(
-            "HTTP/1.1 302 Found\r\nContent-Type: text/plain; charset=utf-8\r\nCache-Control: no-store\r\n" +
-                "Location: app:/done\r\nConnection: close\r\nContent-Length: 2\r\n\r\nok",
+            listOf(
+                "HTTP/1.1 302 Found",
+                "Content-Type: text/plain; charset=utf-8",
+                "Cache-Control: no-store",
+                "Location: app:/done",
+                "Connection: close",
+                "Content-Length: 2",
+                "",
+                "ok",
+            ).joinToString("\r\n"),
             response.encode().decodeToString(),
         )
     }

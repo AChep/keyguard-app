@@ -356,7 +356,14 @@ class GpgAgentManagerLinuxConfigTest {
                 prepareLinuxManagedGpgHome(home, defaultHome, uid, layout.ownedDirectories(home))
                 prepareLinuxManagedGpgHome(home, defaultHome, uid, layout.ownedDirectories(home))
 
-                assertEquals("# existing\nallow-loopback-pinentry\nno-autostart\n", Files.readString(commonConf))
+                assertEquals(
+                    """
+                        # existing
+                        allow-loopback-pinentry
+                        no-autostart
+                    """.trimIndent() + "\n",
+                    Files.readString(commonConf),
+                )
                 assertOwnerOnlyDirectory(home)
                 assertOwnerOnlyFile(commonConf)
                 assertEquals(rootPermissions, Files.getPosixFilePermissions(sharedRoot))
@@ -537,7 +544,11 @@ class GpgAgentManagerMacosConfigTest {
             ensureUnixNoAutostart(home, uid)
 
             assertEquals(
-                "# existing\nallow-loopback-pinentry\nno-autostart\n",
+                """
+                    # existing
+                    allow-loopback-pinentry
+                    no-autostart
+                """.trimIndent() + "\n",
                 Files.readString(commonConf),
             )
             assertOwnerOnlyFile(commonConf)

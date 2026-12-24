@@ -55,8 +55,8 @@ class CanonicalJsonTest {
     @Test
     fun `strings use minimal escaping and keep unicode as is`() {
         assertEquals(
-            "\"quote\\\" backslash\\\\ tab\\t newline\\n bell\\u0007 é 😀 /\"",
-            canonical("\"quote\\\" backslash\\\\ tab\\t newline\\n bell\\u0007 \\u00e9 😀 \\/\""),
+            """"quote\" backslash\\ tab\t newline\n bell\u0007 é 😀 /"""",
+            canonical(""""quote\" backslash\\ tab\t newline\n bell\u0007 \u00e9 😀 \/""""),
         )
         assertEquals("\"\"", canonical("\"\""))
     }
@@ -77,9 +77,9 @@ class CanonicalJsonTest {
 
     @Test
     fun `unpaired surrogates are escaped and pairs are kept`() {
-        assertEquals("\"a\\ud800b\"", CanonicalJson.encode(JsonPrimitive("a\uD800b")))
-        assertEquals("\"\\udc00\\ud800\"", CanonicalJson.encode(JsonPrimitive("\uDC00\uD800")))
-        assertEquals("\"\\ud800😀\"", CanonicalJson.encode(JsonPrimitive("\uD800😀")))
+        assertEquals(""""a\ud800b"""", CanonicalJson.encode(JsonPrimitive("a\uD800b")))
+        assertEquals(""""\udc00\ud800"""", CanonicalJson.encode(JsonPrimitive("\uDC00\uD800")))
+        assertEquals(""""\ud800😀"""", CanonicalJson.encode(JsonPrimitive("\uD800😀")))
         assertEquals("\"😀\"", CanonicalJson.encode(JsonPrimitive("😀")))
     }
 

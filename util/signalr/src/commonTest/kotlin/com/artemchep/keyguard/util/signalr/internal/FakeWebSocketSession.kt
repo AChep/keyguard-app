@@ -106,7 +106,7 @@ internal class FakeWebSocketSession(
     ) {
         incomingFrames.trySend(
             Frame.Text(
-                "{\"type\":1,\"target\":\"$target\",\"arguments\":[]}$RECORD_SEPARATOR",
+                """{"type":1,"target":"$target","arguments":[]}$RECORD_SEPARATOR""",
             ),
         )
     }

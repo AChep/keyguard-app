@@ -605,8 +605,12 @@ class KtorS3ClientTest {
         ).joinToString(separator = "\n")
         val amzDate = assertNotNull(request.headers["x-amz-date"])
         val scope = "$date/$region/s3/aws4_request"
-        val stringToSign = "AWS4-HMAC-SHA256\n$amzDate\n$scope\n" +
-            sha256(canonicalRequest.encodeToByteArray()).toHexString()
+        val stringToSign = listOf(
+            "AWS4-HMAC-SHA256",
+            amzDate,
+            scope,
+            sha256(canonicalRequest.encodeToByteArray()).toHexString(),
+        ).joinToString("\n")
         var key = "AWS4${credentials.secretAccessKey}".encodeToByteArray()
         listOf(date, region, "s3", "aws4_request").forEach { part ->
             key = hmac(key, part.encodeToByteArray())

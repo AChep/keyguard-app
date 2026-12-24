@@ -31,8 +31,11 @@ class GoogleDrivePickerPageTest {
         ),
     )
 
-    private fun get(target: String, host: String = "127.0.0.1:5000"): LoopbackExchange<GoogleDrivePickerOutcome> =
-        handler.handle(parseLoopbackRequest("GET $target HTTP/1.1\r\nHost: $host\r\n\r\n"), origin)
+    private fun get(target: String, host: String = "127.0.0.1:5000"): LoopbackExchange<GoogleDrivePickerOutcome> {
+        val request = listOf("GET $target HTTP/1.1", "Host: $host")
+            .joinToString("\r\n", postfix = "\r\n\r\n")
+        return handler.handle(parseLoopbackRequest(request), origin)
+    }
 
     private val LoopbackExchange<*>.text get() = response.body.decodeToString()
 
@@ -42,8 +45,8 @@ class GoogleDrivePickerPageTest {
 
         assertEquals(200, page.response.status)
         assertNull(page.result)
-        assertTrue("\"appId\":\"123\"" in page.text)
-        assertTrue("\"done\":\"/s3cret/done\"" in page.text)
+        assertTrue(""""appId":"123"""" in page.text)
+        assertTrue(""""done":"/s3cret/done"""" in page.text)
         assertEquals(404, get("/other").response.status)
         assertEquals(404, get("/").response.status)
     }
@@ -53,7 +56,7 @@ class GoogleDrivePickerPageTest {
         val page = get("/s3cret")
 
         assertFalse("Choose <a> database" in page.text)
-        assertTrue("\"title\":\"Choose \\u003ca> database\"" in page.text)
+        assertTrue(""""title":"Choose \u003ca> database"""" in page.text)
         assertTrue("<title>Choose &lt;a&gt; database</title>" in page.text)
     }
 
@@ -66,7 +69,7 @@ class GoogleDrivePickerPageTest {
             assertEquals(200, page.response.status)
             assertFalse("token</script>1" in page.text)
             assertFalse("token\\u003c/script>1" in page.text)
-            assertTrue("\"tokenPath\":\"/s3cret/token\"" in page.text)
+            assertTrue(""""tokenPath":"/s3cret/token"""" in page.text)
         }
         assertEquals(200, get("/s3cret/token").response.status)
     }
@@ -90,7 +93,10 @@ class GoogleDrivePickerPageTest {
 
     @Test
     fun `a wrong secret or host neither gets nor uses up the token`() {
-        val post = parseLoopbackRequest("POST /s3cret/token HTTP/1.1\r\nHost: 127.0.0.1:5000\r\n\r\n")
+        val post = parseLoopbackRequest(
+            listOf("POST /s3cret/token HTTP/1.1", "Host: 127.0.0.1:5000")
+                .joinToString("\r\n", postfix = "\r\n\r\n"),
+        )
         listOf(
             get("/other/token"),
             get("/s3cret/token/"),

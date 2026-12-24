@@ -39,7 +39,13 @@ class FlatpakDeviceAccessTest {
 
     @Test
     fun `devices outside the context group are ignored`() {
-        val info = "[Application]\ndevices=all;\n\n[Context]\nshared=network;\n"
+        val info = """
+            [Application]
+            devices=all;
+
+            [Context]
+            shared=network;
+        """.trimIndent() + "\n"
         assertFalse(flatpakInfoGrantsAllDevices(info))
     }
 

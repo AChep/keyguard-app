@@ -168,7 +168,7 @@ class SettingsRepositoryGlobalShortcutsTest {
     @Test fun `key serialization uses the key name and rejects unknown values`() {
         val original = GlobalShortcutBinding(GlobalShortcutKey.Y, ctrl = true)
         val encoded = Json.encodeToString(original)
-        assertTrue(encoded.contains("\"key\":\"Y\""))
+        assertTrue(encoded.contains(""""key":"Y""""))
         assertEquals(original, Json.decodeFromString<GlobalShortcutBinding>(encoded))
         assertFailsWith<kotlinx.serialization.SerializationException> {
             Json.decodeFromString<GlobalShortcutBinding>("""{"key":"KeyY","ctrl":true}""")

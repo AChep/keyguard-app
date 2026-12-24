@@ -67,10 +67,12 @@ class CsvImportValidationTest {
     fun `width includes optional unknown and duplicate header columns`() = runTest {
         val plan = parseImportPlan(
             ImportFormatId.Chromium,
-            "name,url,username,password,note,future,NAME\n" +
-                "Good,https://site.test,u,p,,,Alias\n" +
-                "Short,https://site.test,u,p,,\n" +
-                "Required only,https://site.test,u,p\n",
+            """
+                name,url,username,password,note,future,NAME
+                Good,https://site.test,u,p,,,Alias
+                Short,https://site.test,u,p,,
+                Required only,https://site.test,u,p
+            """.trimIndent() + "\n",
         )
         assertEquals("Good", plan.items.single().request.title)
         assertEquals(importSkips(ImportSkipReason.MalformedRecord to 2), plan.skips)
@@ -83,7 +85,7 @@ class CsvImportValidationTest {
                 val header = listOf("name", "url", "username", "password", "note", "extra")
                     .joinToString(delimiter.toString())
                 val fields = listOf(
-                    "Good", "https://site.test", "u", "\" p\"\"${delimiter}w \"", "\"a${newline}b\"", "",
+                    "Good", "https://site.test", "u", """" p""${delimiter}w """", "\"a${newline}b\"", "",
                 ).joinToString(delimiter.toString())
                 val plan = parseImportPlan(ImportFormatId.Chromium, "\uFEFF$header$newline$fields")
                 val item = plan.items.single().request
@@ -116,9 +118,11 @@ class CsvImportValidationTest {
     fun `keeper retains variable width records and counts broken quotes without titles`() = runTest {
         val plan = parseImportPlan(
             ImportFormatId.Keeper,
-            "Personal,Plain,u,p,https://site.test,\n" +
-                "Personal,Custom,u,p,https://site.test,,,label,value\n" +
-                "Personal,secret fragment,u,\"",
+            """
+                Personal,Plain,u,p,https://site.test,
+                Personal,Custom,u,p,https://site.test,,,label,value
+                Personal,secret fragment,u,"
+            """.trimIndent(),
         )
         assertEquals(listOf("Plain", "Custom"), plan.items.map { it.request.title })
         assertEquals("value", plan.items.last().request.fields.single().value)

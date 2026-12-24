@@ -116,11 +116,14 @@ class KtorS3ClientProtocolE2eTest {
     @Test
     fun `XML line ending normalization preserves referenced carriage returns`() = runBlocking(Dispatchers.IO) {
         withTimeout(20.seconds) {
-            val xml = "<ListBucketResult><IsTruncated>true</IsTruncated>" +
-                "<Contents><Key>a\r\nb\rc\n&#13;d<![CDATA[\r\ne\r]]></Key></Contents>" +
-                "<Contents><Key>é😀\uFFFD</Key></Contents>" +
-                "<CommonPrefixes><Prefix>folder\r\nnext\r</Prefix></CommonPrefixes>" +
-                "<NextContinuationToken>cursor\r\nnext&#13;</NextContinuationToken></ListBucketResult>"
+            val xml = buildString {
+                append("<ListBucketResult><IsTruncated>true</IsTruncated>")
+                append("<Contents><Key>a\r\nb\rc\n&#13;d")
+                append("<![CDATA[\r\ne\r]]></Key></Contents>")
+                append("<Contents><Key>é😀\uFFFD</Key></Contents>")
+                append("<CommonPrefixes><Prefix>folder\r\nnext\r</Prefix></CommonPrefixes>")
+                append("<NextContinuationToken>cursor\r\nnext&#13;</NextContinuationToken></ListBucketResult>")
+            }
             for ((engine, createHttp) in s3HttpEngines) {
                 S3HttpFixture { request, socket ->
                     request.verifySignature()
@@ -128,7 +131,8 @@ class KtorS3ClientProtocolE2eTest {
                 }.use { server ->
                     server.client(createHttp()).useS3Client { client ->
                         val page = client.listObjects()
-                        assertEquals(listOf("a\nb\nc\n\rd\ne\n", "é😀\uFFFD"), page.objects.map { it.key }, engine)
+                        val normalizedKey = listOf("a", "b", "c", "\rd", "e").joinToString("\n", postfix = "\n")
+                        assertEquals(listOf(normalizedKey, "é😀\uFFFD"), page.objects.map { it.key }, engine)
                         assertEquals(listOf("folder\nnext\n"), page.commonPrefixes, engine)
                         assertEquals("cursor\nnext\r", page.nextContinuationToken, engine)
                     }

@@ -275,7 +275,12 @@ private val PASS_CLI_ENTRIES = mapOf(
     "Servers/backup-box" to PassCorpusEntry(
         password = "Backup-corpus-15",
         username = "root",
-        notes = "Rotate every 90 days.\n  Indented line kept as is.\n\nSecond paragraph: after a blank line.",
+        notes = """
+            Rotate every 90 days.
+              Indented line kept as is.
+
+            Second paragraph: after a blank line.
+        """.trimIndent(),
     ),
     "Servers/intranet.example.com" to PassCorpusEntry(
         password = "Intranet-corpus-16",
@@ -340,7 +345,12 @@ private val GOPASS_ENTRIES = mapOf(
         password = "Gp-db-2",
         username = "dbadmin",
         uris = listOf("https://db.example.org"),
-        notes = "port: 5432\ntags:\n  - prod\n  - eu",
+        notes = """
+            port: 5432
+            tags:
+              - prod
+              - eu
+        """.trimIndent(),
     ),
     "social/forum.example.net" to PassCorpusEntry(
         password = "Gp-forum-3",

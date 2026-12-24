@@ -214,7 +214,11 @@ class KeePassDatabaseRoundTripTest {
                 BasicField.Password() to secret("p@ss <&> 🗝 word"),
                 BasicField.Url() to EntryValue.Plain("https://example.com/?a=1&b=2"),
                 BasicField.Notes() to EntryValue.Plain(
-                    "line1\nline2 with  double  spaces\n\ttabbed line",
+                    listOf(
+                        "line1",
+                        "line2 with  double  spaces",
+                        "\ttabbed line",
+                    ).joinToString("\n"),
                 ),
                 "Custom <Field> & Name" to EntryValue.Plain("custom & value"),
                 "Empty Field" to EntryValue.Plain(""),

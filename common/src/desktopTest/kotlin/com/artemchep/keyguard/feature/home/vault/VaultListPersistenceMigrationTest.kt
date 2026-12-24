@@ -137,11 +137,11 @@ class VaultListPersistenceMigrationTest {
                 ),
             ),
         )
-        val blob = "{\"state\":{" +
-                "\"account\":[{\"type\":\"by_id\",\"id\":\"a1b2c3\",\"what\":\"account\"}]," +
-                "\"folder\":[{\"type\":\"by_id\",\"id\":null,\"what\":\"folder\"}]," +
-                "\"type\":[{\"type\":\"by_type\",\"cipherType\":\"Login\"}]," +
-                "\"misc\":[{\"type\":\"by_favorite\"}]" +
+        val blob = """{"state":{""" +
+                """"account":[{"type":"by_id","id":"a1b2c3","what":"account"}],""" +
+                """"folder":[{"type":"by_id","id":null,"what":"folder"}],""" +
+                """"type":[{"type":"by_type","cipherType":"Login"}],""" +
+                """"misc":[{"type":"by_favorite"}]""" +
                 "}}"
         assertEquals(blob, json.encodeToString(FilterHolder.serializer(), holder))
         assertEquals(holder, json.decodeFromString(FilterHolder.serializer(), blob))

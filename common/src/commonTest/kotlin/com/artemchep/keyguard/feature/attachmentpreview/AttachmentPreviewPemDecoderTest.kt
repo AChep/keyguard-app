@@ -30,7 +30,11 @@ import kotlin.time.Instant
 class AttachmentPreviewPemDecoderTest {
     @Test
     fun `certificate block shows details and source`() = runTest {
-        val source = "-----BEGIN CERTIFICATE-----\nAQID\n-----END CERTIFICATE-----\n"
+        val source = """
+            -----BEGIN CERTIFICATE-----
+            AQID
+            -----END CERTIFICATE-----
+        """.trimIndent() + "\n"
         val decoder = testPemDecoder(
             parser = successParser(certificate()),
             translator = FormattingTestTranslator,
@@ -58,7 +62,11 @@ class AttachmentPreviewPemDecoderTest {
 
     @Test
     fun `expired and not-yet-valid certificates show status banners`() = runTest {
-        val pemText = "-----BEGIN CERTIFICATE-----\nAQID\n-----END CERTIFICATE-----\n"
+        val pemText = """
+            -----BEGIN CERTIFICATE-----
+            AQID
+            -----END CERTIFICATE-----
+        """.trimIndent() + "\n"
         val expiredDecoder = testPemDecoder(
             parser = successParser(certificate(notAfter = NOW - 1.days)),
         )
@@ -78,7 +86,11 @@ class AttachmentPreviewPemDecoderTest {
 
     @Test
     fun `unencrypted private key shows warning banner and encrypted omits it`() = runTest {
-        val pemText = "-----BEGIN PRIVATE KEY-----\nAQID\n-----END PRIVATE KEY-----\n"
+        val pemText = """
+            -----BEGIN PRIVATE KEY-----
+            AQID
+            -----END PRIVATE KEY-----
+        """.trimIndent() + "\n"
         val unencrypted = assertIs<AttachmentPreviewContent.Pem>(
             testPemDecoder(
                 parser = successParser(
@@ -122,7 +134,11 @@ class AttachmentPreviewPemDecoderTest {
 
     @Test
     fun `public key and openssh fingerprints use their canonical formats`() = runTest {
-        val pemText = "-----BEGIN PUBLIC KEY-----\nAQID\n-----END PUBLIC KEY-----\n"
+        val pemText = """
+            -----BEGIN PUBLIC KEY-----
+            AQID
+            -----END PUBLIC KEY-----
+        """.trimIndent() + "\n"
         val decoder = testPemDecoder(
             parser = successParser(
                 PemBlock.PublicKey(
@@ -162,7 +178,11 @@ class AttachmentPreviewPemDecoderTest {
 
     @Test
     fun `opaque malformed and skipped blocks are reported`() = runTest {
-        val pemText = "-----BEGIN DH PARAMETERS-----\nAQID\n-----END DH PARAMETERS-----\n"
+        val pemText = """
+            -----BEGIN DH PARAMETERS-----
+            AQID
+            -----END DH PARAMETERS-----
+        """.trimIndent() + "\n"
         val decoder = testPemDecoder(
             parser = testPemParser(
                 PemParseResult.Success(

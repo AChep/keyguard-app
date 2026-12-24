@@ -128,7 +128,7 @@ class PlaintextSecretScannerTest {
 
     @Test
     fun `skips env files without literal values`() = runTest {
-        write("proj/.env", "# A comment\nEMPTY=\nUNSET\n")
+        write("proj/.env", listOf("# A comment", "EMPTY=", "UNSET").joinToString("\n", postfix = "\n"))
 
         assertEquals(emptyList(), scanner().findAll(SecretScanKind.DotEnv))
     }
@@ -389,12 +389,14 @@ class PlaintextSecretScannerTest {
             .doFinal(pkcs1)
         val body = Base64.getMimeEncoder(64, "\n".toByteArray()).encodeToString(encrypted)
         val ivHex = iv.toHexString(HexFormat.UpperCase)
-        return "-----BEGIN RSA PRIVATE KEY-----\n" +
-            "Proc-Type: 4,ENCRYPTED\n" +
-            "DEK-Info: AES-128-CBC,$ivHex\n" +
-            "\n" +
-            "$body\n" +
-            "-----END RSA PRIVATE KEY-----\n"
+        return buildString {
+            appendLine("-----BEGIN RSA PRIVATE KEY-----")
+            appendLine("Proc-Type: 4,ENCRYPTED")
+            appendLine("DEK-Info: AES-128-CBC,$ivHex")
+            appendLine()
+            appendLine(body)
+            appendLine("-----END RSA PRIVATE KEY-----")
+        }
     }
 
     private class FakeEnvironmentMounts : EnvironmentMounts {

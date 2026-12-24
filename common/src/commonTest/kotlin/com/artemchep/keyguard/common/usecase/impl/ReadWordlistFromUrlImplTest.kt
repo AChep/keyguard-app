@@ -19,7 +19,16 @@ class ReadWordlistFromUrlImplTest {
     @Test
     fun `imports words from a successful response`() = runTest {
         val client = HttpClient(MockEngine {
-            respond("# comment\nalpha\n\nbravo\ncharlie\n", HttpStatusCode.OK)
+            respond(
+                """
+                    # comment
+                    alpha
+
+                    bravo
+                    charlie
+                """.trimIndent() + "\n",
+                HttpStatusCode.OK,
+            )
         })
         try {
             val words = ReadWordlistFromUrlImpl(client)("https://example.com/words.txt").bind()
@@ -52,7 +61,12 @@ class ReadWordlistFromUrlImplTest {
     fun `rejects a web page served with a success status`() = runTest {
         val client = HttpClient(MockEngine {
             respond(
-                "<!DOCTYPE html>\n<html>\n<body>alpha</body>\n</html>",
+                """
+                    <!DOCTYPE html>
+                    <html>
+                    <body>alpha</body>
+                    </html>
+                """.trimIndent(),
                 HttpStatusCode.OK,
                 headersOf(HttpHeaders.ContentType, "text/html; charset=utf-8"),
             )

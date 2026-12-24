@@ -201,6 +201,6 @@ private const val READ_VALIDATION_CHUNK_SIZE = 8_192L
 private val DECODED_CONTENT_ENCODINGS = AttributeKey<MutableList<String>>("DecompressionListAttribute")
 
 private val CONTENT_RANGE_REGEX = Regex(
-    pattern = "bytes\\s+(\\d+)-(\\d+)/(\\d+|\\*)",
+    pattern = """bytes\s+(\d+)-(\d+)/(\d+|\*)""",
     option = RegexOption.IGNORE_CASE,
 )

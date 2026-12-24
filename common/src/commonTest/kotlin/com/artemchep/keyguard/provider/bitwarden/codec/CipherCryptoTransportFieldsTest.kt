@@ -182,8 +182,8 @@ private val EXPECTED_ENCRYPTED = listOf(
     "env: Environment",
     "  Text|keyguard.icon|Warning|null",
     "  Hidden|keyguard.environment.v1.part.1|" +
-        "{\"version\":1,\"variables\":[{\"name\":\"TOKEN\"," +
-        "\"source\":{\"kind\":\"literal\",\"value\":\"value\"}}]}|null",
+        """{"version":1,"variables":[{"name":"TOKEN",""" +
+        """"source":{"kind":"literal","value":"value"}}]}|null""",
     "  Hidden|keyguard.environment.v1.sha256|4e2303b468c5799e26059987142cff8c8cd463c92690905dbd244adfdb130bd8|null",
     "  Text|Note|hello|null",
     "  Text|keyguard.link.1|keyguard://cipher/c0eebc99-9c0b-4ef8-bb6d-6bb9bd380a13|null",
@@ -203,7 +203,7 @@ private val EXPECTED_ENCRYPTED = listOf(
     "login: Login",
     "  Text|Note|hello|null",
     "  Hidden|keyguard.passkeys|" +
-        "{\"version\":1,\"credentials\":[{\"credentialId\":\"cred-2\",\"prfSecret\":\"bmV3\"}]}|null",
+        """{"version":1,"credentials":[{"credentialId":"cred-2","prfSecret":"bmV3"}]}|null""",
     "  Text|keyguard.link.1|keyguard://cipher/b0eebc99-9c0b-4ef8-bb6d-6bb9bd380a12|null",
     "  sshKey=null",
     "  login=[(null, null), (null, null)]",

@@ -43,7 +43,7 @@ class GpgAgentMessagesTest {
         assertEquals(AgentIpcMessages.PROTOCOL_REVISION, decodedRequest.protocolRevision)
         assertEquals(true, decodedResponse.success)
         assertEquals(AgentIpcMessages.PROTOCOL_REVISION, decodedResponse.protocolRevision)
-        assertContentEquals(byteArrayOf(0x0a, 0x00, 0x10, 0x01), revisionOnlyRequest)
+        assertContentEquals(byteArrayOf(0x10, 0x01), revisionOnlyRequest)
     }
 
     @Test

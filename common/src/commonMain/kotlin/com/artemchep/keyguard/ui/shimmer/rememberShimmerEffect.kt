@@ -71,7 +71,7 @@ internal class ShimmerEffect(
 
     private val emptyPaint = Paint()
 
-    fun ContentDrawScope.draw(shimmerArea: ShimmerArea) = with(shimmerArea) {
+    fun ContentDrawScope.draw(shimmerArea: ShimmerArea): Unit = with(shimmerArea) {
         if (shimmerBounds.isEmpty || viewBounds.isEmpty) return
 
         val progress = animatedState.value

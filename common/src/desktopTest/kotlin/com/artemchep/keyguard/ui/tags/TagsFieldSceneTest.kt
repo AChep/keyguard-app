@@ -38,9 +38,8 @@ import com.artemchep.keyguard.feature.tags.TagsFieldModel
 import com.artemchep.keyguard.feature.tags.addTags
 import com.artemchep.keyguard.feature.tags.rankTagSuggestions
 import com.artemchep.keyguard.feature.tags.splitTags
+import com.artemchep.keyguard.ui.writePng
 import kotlinx.collections.immutable.toImmutableList
-import org.jetbrains.skia.EncodedImageFormat
-import java.io.File
 import javax.swing.SwingUtilities
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -142,10 +141,7 @@ class TagsFieldSceneTest {
         fun snapshot(step: String) {
             settle()
             scene.render(time).use { image ->
-                val dir = File("build/tags-field").apply { mkdirs() }
-                image.encodeToData(EncodedImageFormat.PNG)!!.use { data ->
-                    File(dir, "$name-$step.png").writeBytes(data.bytes)
-                }
+                image.writePng("build/tags-field/$name-$step.png")
             }
         }
 

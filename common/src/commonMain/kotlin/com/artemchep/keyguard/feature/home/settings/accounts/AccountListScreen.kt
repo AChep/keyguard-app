@@ -61,6 +61,8 @@ fun AccountListScreenContent(
     ScaffoldLazyColumn(
         modifier = Modifier
             .nestedScroll(scrollBehavior.nestedScrollConnection),
+        // The rows are not cards, see FlatItemLayout.
+        expressive = false,
         topAppBarScrollBehavior = scrollBehavior,
         topBar = {
             LargeToolbar(

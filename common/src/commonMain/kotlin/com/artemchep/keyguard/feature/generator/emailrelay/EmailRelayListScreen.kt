@@ -43,7 +43,6 @@ import com.artemchep.keyguard.ui.DropdownMinWidth
 import com.artemchep.keyguard.ui.DropdownScopeImpl
 import com.artemchep.keyguard.ui.ExpandedIfNotEmptyForRow
 import com.artemchep.keyguard.ui.FabState
-import com.artemchep.keyguard.ui.FlatItemTextContent
 import com.artemchep.keyguard.ui.KeyguardDropdownMenu
 import com.artemchep.keyguard.ui.RequestLazyListScrollOnRevision
 import com.artemchep.keyguard.ui.ScaffoldLazyColumn
@@ -198,7 +197,7 @@ fun EmailRelayListScreen(
                             items = items,
                             key = { it.key },
                         ) { item ->
-                            AppItem(
+                            EmailRelayItem(
                                 modifier = Modifier
                                     .animateItem(),
                                 item = item,
@@ -226,7 +225,7 @@ private fun NoItemsPlaceholder(
 }
 
 @Composable
-private fun AppItem(
+private fun EmailRelayItem(
     modifier: Modifier,
     item: EmailRelayListState.Item,
 ) {
@@ -253,12 +252,8 @@ private fun AppItem(
                 },
             )
         },
-        content = {
-            FlatItemTextContent(
-                title = {
-                    Text(item.title)
-                },
-            )
+        title = {
+            Text(item.title)
         },
         trailing = {
             Text(

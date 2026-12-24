@@ -27,12 +27,12 @@ import arrow.core.Either
 import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.common.model.ShapeState
 import com.artemchep.keyguard.common.model.fold
-import com.artemchep.keyguard.common.model.getShapeState
 import com.artemchep.keyguard.feature.EmptyView
 import com.artemchep.keyguard.feature.ErrorView
 import com.artemchep.keyguard.feature.auth.common.TextFieldModel
 import com.artemchep.keyguard.feature.filepicker.humanReadableByteCountSI
 import com.artemchep.keyguard.feature.home.vault.component.FlatItemSimpleExpressive
+import com.artemchep.keyguard.feature.home.vault.component.itemGroup
 import com.artemchep.keyguard.feature.navigation.NavigationIcon
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.create_database
@@ -239,14 +239,12 @@ private fun LazyListScope.remotePickerDirectoryItems(
             )
         }
     }
-    items(
-        count = items.size,
-        key = { index -> items[index].key },
-    ) { index ->
-        val item = items[index]
+    itemGroup(
+        items = items,
+        key = { it.key },
+    ) { item ->
         RemotePickerItem(
             item = item,
-            shapeState = getShapeState(items, index) { _, _ -> true },
         )
     }
 }
@@ -254,11 +252,9 @@ private fun LazyListScope.remotePickerDirectoryItems(
 @Composable
 private fun RemotePickerItem(
     item: RemotePickerState.Item,
-    shapeState: Int,
 ) {
     val enabled = item.onClick != null
     FlatItemSimpleExpressive(
-        shapeState = shapeState,
         title = {
             Text(
                 text = item.name,

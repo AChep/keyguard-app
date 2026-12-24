@@ -684,7 +684,7 @@ configureComposeIosSwiftRuntime()
 
 // This opt-in UI host exercises the production modifier without bootstrapping a vault.
 val attachmentDragProbeResources = bundledAppResourcesFrom(":desktopLibNative")
-val attachmentDragProbeCompilation = kotlin.targets.getByName("desktop").compilations.getByName("test")
+val desktopTestCompilation = kotlin.targets.getByName("desktop").compilations.getByName("test")
 class AttachmentDragProbeArguments(
     @get:InputFiles
     @get:PathSensitive(PathSensitivity.RELATIVE)
@@ -698,9 +698,20 @@ class AttachmentDragProbeArguments(
 tasks.register<JavaExec>("attachmentDragMacProbe") {
     group = "verification"
     description = "Shows the synthetic Compose macOS file-promise drag probe."
-    dependsOn(attachmentDragProbeCompilation.compileTaskProvider)
-    classpath = files(attachmentDragProbeCompilation.output.allOutputs, attachmentDragProbeCompilation.runtimeDependencyFiles)
+    dependsOn(desktopTestCompilation.compileTaskProvider)
+    classpath = files(desktopTestCompilation.output.allOutputs, desktopTestCompilation.runtimeDependencyFiles)
     mainClass.set("com.artemchep.keyguard.feature.dragout.DragOutMacProbeKt")
     jvmArgs("-Xcheck:jni")
     jvmArgumentProviders.add(AttachmentDragProbeArguments(attachmentDragProbeResources))
+}
+
+// Draws Compose previews, drafts and the design catalog to build/reports/design,
+// see .agents/skills/design-screen/SKILL.md.
+tasks.register<JavaExec>("renderDesign") {
+    group = "verification"
+    description = "Draws composables at several window sizes. Pass their names with --args."
+    dependsOn(desktopTestCompilation.compileTaskProvider)
+    classpath = files(desktopTestCompilation.output.allOutputs, desktopTestCompilation.runtimeDependencyFiles)
+    mainClass.set("com.artemchep.keyguard.design.RenderDesignKt")
+    systemProperty("java.awt.headless", "true")
 }

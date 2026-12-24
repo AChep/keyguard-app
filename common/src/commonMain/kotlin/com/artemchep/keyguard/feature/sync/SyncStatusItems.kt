@@ -31,6 +31,7 @@ import com.artemchep.keyguard.common.model.DSyncStatus
 import com.artemchep.keyguard.common.model.SyncRecovery
 import com.artemchep.keyguard.common.service.permission.Permission
 import com.artemchep.keyguard.feature.home.vault.component.FlatItemLayoutExpressive
+import com.artemchep.keyguard.feature.home.vault.component.FlatItemSimpleExpressive
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.ui.FlatItemTextContent
@@ -150,13 +151,11 @@ private fun syncStatusPermissionText(
 @Composable
 internal fun SyncStatusIssueItem(
     issue: SyncStatusState.Issue,
-    shapeState: Int,
     modifier: Modifier = Modifier,
 ) {
     val text = syncStatusIssueText(issue)
     FlatItemLayoutExpressive(
         modifier = modifier,
-        shapeState = shapeState,
         // Only the action is clickable. Keep the message at full emphasis.
         enabled = true,
         leading = {
@@ -232,12 +231,10 @@ private fun SyncStatusIssueContent(
 @Composable
 internal fun SyncStatusAccountItem(
     account: SyncStatusState.Account,
-    shapeState: Int,
     modifier: Modifier = Modifier,
 ) {
-    FlatItemLayoutExpressive(
+    FlatItemSimpleExpressive(
         modifier = modifier,
-        shapeState = shapeState,
         leading = {
             Icon(
                 imageVector = account.type.iconImageVector,
@@ -246,22 +243,18 @@ internal fun SyncStatusAccountItem(
                     .combineAlpha(MediumEmphasisAlpha),
             )
         },
-        content = {
-            FlatItemTextContent(
-                title = {
-                    Text(
-                        text = account.title,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
-                text = {
-                    Text(
-                        text = account.host,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
+        title = {
+            Text(
+                text = account.title,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        text = {
+            Text(
+                text = account.host,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         },
         trailing = {

@@ -4,6 +4,7 @@ import androidx.compose.material.darkColors
 import androidx.compose.material.lightColors
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialExpressiveTheme
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -11,6 +12,7 @@ import androidx.compose.ui.platform.LocalInspectionMode
 import com.artemchep.keyguard.ui.surface.LocalSurfaceColor
 import com.artemchep.keyguard.ui.theme.GlobalExpressive
 import com.artemchep.keyguard.ui.theme.LocalExpressive
+import com.artemchep.keyguard.ui.theme.isDark
 import com.artemchep.keyguard.ui.theme.plainDarkColorScheme
 import com.artemchep.keyguard.ui.theme.plainLightColorScheme
 
@@ -18,7 +20,8 @@ import com.artemchep.keyguard.ui.theme.plainLightColorScheme
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun WizardPreview(
-    dark: Boolean = false,
+    // A preview inside another host takes its theme.
+    dark: Boolean = MaterialTheme.colorScheme.isDark,
     expressive: Boolean = true,
     content: @Composable () -> Unit,
 ) {

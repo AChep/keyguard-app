@@ -40,7 +40,6 @@ import com.artemchep.keyguard.ui.DefaultFab
 import com.artemchep.keyguard.ui.DefaultSelection
 import com.artemchep.keyguard.ui.ExpandedIfNotEmptyForRow
 import com.artemchep.keyguard.ui.FabState
-import com.artemchep.keyguard.ui.FlatItemTextContent
 import com.artemchep.keyguard.ui.RequestLazyListScrollOnRevision
 import com.artemchep.keyguard.ui.ScaffoldLazyColumn
 import com.artemchep.keyguard.ui.icons.IconBox
@@ -216,45 +215,41 @@ private fun UrlBlockItem(
                 },
             )
         },
-        content = {
-            FlatItemTextContent(
-                title = {
-                    Text(item.title)
-                },
-                text = {
-                    Column {
-                        if (item.text.isNotEmpty()) {
-                            Text(
-                                text = item.text,
-                            )
-                        }
-                        if (item.uri.isNotEmpty()) {
-                            MiniRow(
-                                modifier = Modifier
-                                    .padding(top = 4.dp),
-                                icon = Icons.Outlined.KeyguardWebsite,
-                                text = item.uri,
-                            )
-                        }
-                        if (item.mode.isNotEmpty()) {
-                            MiniRow(
-                                modifier = Modifier
-                                    .padding(top = 4.dp),
-                                icon = Icons.Outlined.TypeSpecimen,
-                                text = item.mode,
-                            )
-                        }
-                        if (item.scope != null) {
-                            MiniRow(
-                                modifier = Modifier
-                                    .padding(top = 4.dp),
-                                icon = Icons.Outlined.Block,
-                                text = item.scope,
-                            )
-                        }
-                    }
-                },
-            )
+        title = {
+            Text(item.title)
+        },
+        text = {
+            Column {
+                if (item.text.isNotEmpty()) {
+                    Text(
+                        text = item.text,
+                    )
+                }
+                if (item.uri.isNotEmpty()) {
+                    MiniRow(
+                        modifier = Modifier
+                            .padding(top = 4.dp),
+                        icon = Icons.Outlined.KeyguardWebsite,
+                        text = item.uri,
+                    )
+                }
+                if (item.mode.isNotEmpty()) {
+                    MiniRow(
+                        modifier = Modifier
+                            .padding(top = 4.dp),
+                        icon = Icons.Outlined.TypeSpecimen,
+                        text = item.mode,
+                    )
+                }
+                if (item.scope != null) {
+                    MiniRow(
+                        modifier = Modifier
+                            .padding(top = 4.dp),
+                        icon = Icons.Outlined.Block,
+                        text = item.scope,
+                    )
+                }
+            }
         },
         trailing = {
             ExpandedIfNotEmptyForRow(

@@ -1,23 +1,19 @@
 package com.artemchep.keyguard.feature.home.settings.component
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.material.icons.Icons
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.artemchep.keyguard.URL_BROWSER_EXTENSION_CHROME
 import com.artemchep.keyguard.URL_BROWSER_EXTENSION_EDGE
 import com.artemchep.keyguard.URL_BROWSER_EXTENSION_FIREFOX
-import com.artemchep.keyguard.common.model.ShapeState
 import com.artemchep.keyguard.common.service.browser.BrowserExtensionService
 import com.artemchep.keyguard.feature.browserextension.ui.BrowserExtensionStore
 import com.artemchep.keyguard.feature.home.settings.KgAction
-import com.artemchep.keyguard.feature.home.settings.LocalSettingItemShape
 import com.artemchep.keyguard.feature.home.settings.LocalSettingPaneComponents
 import com.artemchep.keyguard.feature.home.settings.browser.LocalBrowserExtensionSettingsState
+import com.artemchep.keyguard.feature.home.vault.component.ItemGroup
 import com.artemchep.keyguard.feature.navigation.LocalNavigationController
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
 import com.artemchep.keyguard.platform.CurrentPlatform
@@ -77,31 +73,24 @@ fun settingBrowserExtensionStoresProvider(
 private fun SettingBrowserExtensionStores() {
     val stores = LocalBrowserExtensionSettingsState.current?.stores
         ?: BrowserExtensionStore.entries
-    val parentShape = LocalSettingItemShape.current
     val navigationController by rememberUpdatedState(LocalNavigationController.current)
-    Column {
-        stores.forEachIndexed { index, store ->
-            key(store) {
-                val top = if (index == 0) parentShape and ShapeState.START else 0
-                val bottom = if (index == stores.lastIndex) parentShape and ShapeState.END else 0
-                CompositionLocalProvider(
-                    LocalSettingItemShape provides (top or bottom),
-                ) {
-                    LocalSettingPaneComponents.current.KgAction(
-                        icon = store.icon(),
-                        subIcon = Icons.Outlined.KeyguardWebsite,
-                        title = stringResource(store.titleRes()),
-                        trailing = {
-                            ChevronIcon()
-                        },
-                        onClick = {
-                            val intent = NavigationIntent.NavigateToBrowser(
-                                url = store.url,
-                            )
-                            navigationController.queue(intent)
-                        },
-                    )
-                }
+    ItemGroup {
+        stores.forEach { store ->
+            item(store) {
+                LocalSettingPaneComponents.current.KgAction(
+                    icon = store.icon(),
+                    subIcon = Icons.Outlined.KeyguardWebsite,
+                    title = stringResource(store.titleRes()),
+                    trailing = {
+                        ChevronIcon()
+                    },
+                    onClick = {
+                        val intent = NavigationIntent.NavigateToBrowser(
+                            url = store.url,
+                        )
+                        navigationController.queue(intent)
+                    },
+                )
             }
         }
     }

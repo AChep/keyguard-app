@@ -22,13 +22,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.feature.home.vault.component.FlatItemLayoutExpressive
+import com.artemchep.keyguard.feature.home.vault.component.FlatItemSimpleExpressive
 import com.artemchep.keyguard.feature.home.vault.component.FlatItemTextContent2
 import com.artemchep.keyguard.feature.home.vault.component.Section
 import com.artemchep.keyguard.feature.home.vault.component.VaultViewLabelItem
 import com.artemchep.keyguard.feature.home.vault.component.VaultViewTableItem
 import com.artemchep.keyguard.feature.home.vault.component.VaultViewValueItem
 import com.artemchep.keyguard.feature.home.vault.model.VaultViewItem
-import com.artemchep.keyguard.ui.FlatItemTextContent
 import com.artemchep.keyguard.ui.FlatSimpleNote
 import com.artemchep.keyguard.ui.KeyguardLoadingIndicator
 import com.artemchep.keyguard.ui.MediumEmphasisAlpha
@@ -48,7 +48,7 @@ fun AuthRequestItemContent(
     is AuthRequestItem.Field -> AuthRequestFieldItem(modifier, item)
     is AuthRequestItem.Table -> VaultViewTableItem(modifier, item.table)
     is AuthRequestItem.Fingerprint -> VaultViewValueItem(modifier, item.value)
-    is AuthRequestItem.Section -> Section(modifier, expressive = true)
+    is AuthRequestItem.Section -> Section(modifier, divider = false)
     is AuthRequestItem.Note -> AuthRequestNoteItem(modifier, item)
     is AuthRequestItem.Hint -> AuthRequestHintItem(modifier, item)
     is AuthRequestItem.Actions -> AuthRequestActionsItem(modifier, item)
@@ -63,39 +63,35 @@ private fun AuthRequestRequestItem(
     modifier: Modifier,
     item: AuthRequestItem.Request,
 ) {
-    FlatItemLayoutExpressive(
+    FlatItemSimpleExpressive(
         modifier = modifier,
         shapeState = item.shapeState,
         leading = {
             Icon(item.deviceKind.icon(), null)
         },
-        content = {
-            FlatItemTextContent(
-                title = {
-                    Text(item.device)
-                },
-                text = {
-                    Column {
-                        // Colored as the phrase of the account screen.
-                        val contentColor = LocalContentColor.current
-                        val fingerprint = remember(item.fingerprint, contentColor) {
-                            colorizePassword(
-                                password = item.fingerprint,
-                                contentColor = contentColor,
-                            )
-                        }
-                        Text(
-                            text = fingerprint,
-                            fontFamily = monoFontFamily,
-                        )
-                        val time = rememberLocalizedRelativeTime(item.creationDate)
-                        Text(
-                            text = listOfNotNull(item.ipAddress, time)
-                                .joinToString(separator = " · "),
-                        )
-                    }
-                },
-            )
+        title = {
+            Text(item.device)
+        },
+        text = {
+            Column {
+                // Colored as the phrase of the account screen.
+                val contentColor = LocalContentColor.current
+                val fingerprint = remember(item.fingerprint, contentColor) {
+                    colorizePassword(
+                        password = item.fingerprint,
+                        contentColor = contentColor,
+                    )
+                }
+                Text(
+                    text = fingerprint,
+                    fontFamily = monoFontFamily,
+                )
+                val time = rememberLocalizedRelativeTime(item.creationDate)
+                Text(
+                    text = listOfNotNull(item.ipAddress, time)
+                        .joinToString(separator = " · "),
+                )
+            }
         },
         onClick = item.onClick,
     )

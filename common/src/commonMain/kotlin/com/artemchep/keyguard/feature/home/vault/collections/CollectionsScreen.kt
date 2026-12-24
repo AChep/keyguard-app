@@ -35,7 +35,6 @@ import com.artemchep.keyguard.ui.DefaultSelection
 import com.artemchep.keyguard.ui.ExpandedIfNotEmptyForRow
 import com.artemchep.keyguard.ui.FabState
 import com.artemchep.keyguard.ui.FlatDropdown
-import com.artemchep.keyguard.ui.FlatItemTextContent
 import com.artemchep.keyguard.ui.MediumEmphasisAlpha
 import com.artemchep.keyguard.ui.ScaffoldLazyColumn
 import com.artemchep.keyguard.ui.animatedNumberText
@@ -151,7 +150,7 @@ fun CollectionsScreenContent(
                     items = items,
                     key = { it.key },
                 ) {
-                    OrganizationsScreenItem(
+                    CollectionsScreenItem(
                         modifier = Modifier
                             .animateItem(),
                         item = it,
@@ -163,25 +162,25 @@ fun CollectionsScreenContent(
 }
 
 @Composable
-private fun OrganizationsScreenItem(
+private fun CollectionsScreenItem(
     modifier: Modifier = Modifier,
     item: CollectionsState.Content.Item,
 ) = when (item) {
     is CollectionsState.Content.Item.Section ->
-        OrganizationsScreenSectionItem(
+        CollectionsScreenSectionItem(
             modifier = modifier,
             item = item,
         )
 
     is CollectionsState.Content.Item.Collection ->
-        OrganizationsScreenCollectionItem(
+        CollectionsScreenCollectionItem(
             modifier = modifier,
             item = item,
         )
 }
 
 @Composable
-private fun OrganizationsScreenSectionItem(
+private fun CollectionsScreenSectionItem(
     modifier: Modifier = Modifier,
     item: CollectionsState.Content.Item.Section,
 ) {
@@ -192,7 +191,7 @@ private fun OrganizationsScreenSectionItem(
 }
 
 @Composable
-private fun OrganizationsScreenCollectionItem(
+private fun CollectionsScreenCollectionItem(
     modifier: Modifier = Modifier,
     item: CollectionsState.Content.Item.Collection,
 ) {
@@ -214,12 +213,8 @@ private fun OrganizationsScreenCollectionItem(
                 Text(text)
             }
         },
-        content = {
-            FlatItemTextContent(
-                title = {
-                    Text(item.title)
-                },
-            )
+        title = {
+            Text(item.title)
         },
         trailing = {
             ExpandedIfNotEmptyForRow(

@@ -43,7 +43,7 @@ fun settingConcealFieldsProvider(
             ),
         ),
     ) {
-        SettingScreenshotsFields(
+        SettingConcealedFields(
             checked = concealFields,
             onCheckedChange = onCheckedChange,
         )
@@ -51,7 +51,7 @@ fun settingConcealFieldsProvider(
 }
 
 @Composable
-private fun SettingScreenshotsFields(
+private fun SettingConcealedFields(
     checked: Boolean,
     onCheckedChange: ((Boolean) -> Unit)?,
 ) {

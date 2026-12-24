@@ -15,9 +15,8 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.use
 import com.artemchep.keyguard.ui.wizard.WizardPreview
+import com.artemchep.keyguard.ui.writePng
 import kotlinx.coroutines.runBlocking
-import org.jetbrains.skia.EncodedImageFormat
-import java.io.File
 import javax.swing.SwingUtilities
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -174,10 +173,7 @@ class TextDiffScreenTest {
 
     private fun save(scene: ImageComposeScene, name: String) {
         scene.render(1_000_000_000).use { image ->
-            val folder = File("build/reports/text-diff").apply { mkdirs() }
-            image.encodeToData(EncodedImageFormat.PNG)!!.use { data ->
-                File(folder, "$name.png").writeBytes(data.bytes)
-            }
+            image.writePng("build/reports/text-diff/$name.png")
         }
     }
 

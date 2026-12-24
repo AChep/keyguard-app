@@ -81,10 +81,10 @@ private data class ConfigMapper(
 )
 
 @Composable
-fun produceGeneratorHistoryState(
+fun produceWatchtowerNewAlertsState(
     args: WatchtowerAlertsRoute.Args,
 ) = with(currentKoinScope()) {
-    produceGeneratorHistoryState(
+    produceWatchtowerNewAlertsState(
         filterContext = get(),
         args = args,
         markAllWatchtowerAlertAsRead = get(),
@@ -104,7 +104,7 @@ fun produceGeneratorHistoryState(
 }
 
 @Composable
-fun produceGeneratorHistoryState(
+fun produceWatchtowerNewAlertsState(
     filterContext: CipherFilterContext,
     args: WatchtowerAlertsRoute.Args,
     markAllWatchtowerAlertAsRead: MarkAllWatchtowerAlertAsRead,

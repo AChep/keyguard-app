@@ -47,6 +47,6 @@ object JustDeleteMeServicesRoute : Route {
 
     @Composable
     override fun Content() {
-        TwoFaServicesScreen()
+        JustDeleteMeServicesScreen()
     }
 }

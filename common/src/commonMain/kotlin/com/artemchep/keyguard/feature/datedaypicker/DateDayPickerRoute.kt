@@ -20,7 +20,7 @@ data class DateDayPickerRoute(
     override fun Content(
         transmitter: RouteResultTransmitter<DateDayPickerResult>,
     ) {
-        DatePickerScreen(
+        DateDayPickerScreen(
             args = args,
             transmitter = transmitter,
         )

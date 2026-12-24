@@ -7,8 +7,7 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.use
-import org.jetbrains.skia.EncodedImageFormat
-import java.io.File
+import com.artemchep.keyguard.ui.writePng
 
 /**
  * Renders a settled frame to [folder] and runs [check] while the semantics tree is attached.
@@ -38,10 +37,7 @@ internal fun renderScene(
         scene.render(0).close()
         beforeSettle()
         scene.render(1_000_000_000).use { image ->
-            val dir = File(folder).apply { mkdirs() }
-            image.encodeToData(EncodedImageFormat.PNG)!!.use { data ->
-                File(dir, "$name.png").writeBytes(data.bytes)
-            }
+            image.writePng("$folder/$name.png")
         }
         check(scene.semanticsOwners.flatMap { descendants(it.rootSemanticsNode) })
     }

@@ -58,7 +58,7 @@ import com.artemchep.keyguard.common.model.fold
 import com.artemchep.keyguard.feature.filepicker.FilePickerEffect
 import com.artemchep.keyguard.feature.filepicker.humanReadableByteCountSI
 import com.artemchep.keyguard.feature.home.vault.component.FlatSurfaceExpressive
-import com.artemchep.keyguard.feature.home.vault.component.Section
+import com.artemchep.keyguard.feature.home.vault.component.SectionDivider
 import com.artemchep.keyguard.feature.localization.textResource
 import com.artemchep.keyguard.feature.navigation.LocalNavigationController
 import com.artemchep.keyguard.feature.navigation.NavigationIcon
@@ -172,13 +172,13 @@ fun LoginContentSkeleton() {
         SkeletonTextField(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = Dimens.textHorizontalPadding),
+                .padding(horizontal = Dimens.fieldHorizontalPadding),
         )
         Spacer(Modifier.height(8.dp))
         SkeletonTextField(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = Dimens.textHorizontalPadding),
+                .padding(horizontal = Dimens.fieldHorizontalPadding),
         )
     }
 }
@@ -371,7 +371,7 @@ fun LoginContent(
             return@ScaffoldColumn
         }
 
-        Section()
+        SectionDivider()
 
         Spacer(
             modifier = Modifier

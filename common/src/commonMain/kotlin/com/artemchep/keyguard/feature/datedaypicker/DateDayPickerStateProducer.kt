@@ -19,7 +19,7 @@ import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 
 @Composable
-fun produceDatePickerState(
+fun produceDateDayPickerState(
     args: DateDayPickerRoute.Args,
     transmitter: RouteResultTransmitter<DateDayPickerResult>,
 ): Loadable<DateDayPickerState> = produceScreenState(

@@ -19,7 +19,6 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -34,8 +33,8 @@ import com.artemchep.keyguard.common.model.ShapeState
 import com.artemchep.keyguard.common.service.backup.BackupStoreConfig
 import com.artemchep.keyguard.common.service.backup.BackupStoreKind
 import com.artemchep.keyguard.feature.home.settings.KgSwitch
-import com.artemchep.keyguard.feature.home.settings.LocalSettingItemShape
 import com.artemchep.keyguard.feature.home.settings.LocalSettingPaneComponents
+import com.artemchep.keyguard.feature.home.vault.component.ItemGroup
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.ui.FlatSimpleNote
@@ -110,41 +109,44 @@ private fun BackupDestinationChoices(
     isGoogleDriveAvailable: Boolean,
     onStoreKindChange: (BackupStoreKind) -> Unit,
 ) {
-    Column(
+    ItemGroup(
         modifier = Modifier
             .selectableGroup(),
     ) {
-        WizardChoice(
-            title = stringResource(Res.string.pref_item_automatic_backups_local_folder_title),
-            icon = Icons.Outlined.Folder,
-            selected = store is BackupStoreConfig.Local,
-            shapeState = ShapeState.START,
-            onClick = { onStoreKindChange(BackupStoreKind.Local) },
-        )
-        WizardChoice(
-            title = stringResource(Res.string.pref_item_automatic_backups_webdav_server_title),
-            icon = Icons.Outlined.Cloud,
-            selected = store is BackupStoreConfig.WebDav,
-            shapeState = ShapeState.CENTER,
-            onClick = { onStoreKindChange(BackupStoreKind.WebDav) },
-        )
-        // A saved Google Drive location stays visible in a build without it.
-        val showGoogleDrive = isGoogleDriveAvailable || store is BackupStoreConfig.GoogleDrive
-        WizardChoice(
-            title = stringResource(Res.string.pref_item_automatic_backups_s3_title),
-            icon = Icons.Outlined.Inventory2,
-            selected = store is BackupStoreConfig.S3,
-            shapeState = if (showGoogleDrive) ShapeState.CENTER else ShapeState.END,
-            onClick = { onStoreKindChange(BackupStoreKind.S3) },
-        )
-        if (showGoogleDrive) {
+        item {
             WizardChoice(
-                title = stringResource(Res.string.pref_item_automatic_backups_google_drive_title),
-                icon = Icons.Outlined.AddToDrive,
-                selected = store is BackupStoreConfig.GoogleDrive,
-                shapeState = ShapeState.END,
-                onClick = { onStoreKindChange(BackupStoreKind.GoogleDrive) },
+                title = stringResource(Res.string.pref_item_automatic_backups_local_folder_title),
+                icon = Icons.Outlined.Folder,
+                selected = store is BackupStoreConfig.Local,
+                onClick = { onStoreKindChange(BackupStoreKind.Local) },
             )
+        }
+        item {
+            WizardChoice(
+                title = stringResource(Res.string.pref_item_automatic_backups_webdav_server_title),
+                icon = Icons.Outlined.Cloud,
+                selected = store is BackupStoreConfig.WebDav,
+                onClick = { onStoreKindChange(BackupStoreKind.WebDav) },
+            )
+        }
+        item {
+            WizardChoice(
+                title = stringResource(Res.string.pref_item_automatic_backups_s3_title),
+                icon = Icons.Outlined.Inventory2,
+                selected = store is BackupStoreConfig.S3,
+                onClick = { onStoreKindChange(BackupStoreKind.S3) },
+            )
+        }
+        // A saved Google Drive location stays visible in a build without it.
+        if (isGoogleDriveAvailable || store is BackupStoreConfig.GoogleDrive) {
+            item {
+                WizardChoice(
+                    title = stringResource(Res.string.pref_item_automatic_backups_google_drive_title),
+                    icon = Icons.Outlined.AddToDrive,
+                    selected = store is BackupStoreConfig.GoogleDrive,
+                    onClick = { onStoreKindChange(BackupStoreKind.GoogleDrive) },
+                )
+            }
         }
     }
 }
@@ -207,8 +209,8 @@ internal fun BackupSetupProtection(state: AutomaticBackupsSetupState) {
 @Composable
 internal fun BackupSetupContents(state: AutomaticBackupsSetupState) {
     val components = LocalSettingPaneComponents.current
-    Column {
-        CompositionLocalProvider(LocalSettingItemShape provides ShapeState.START) {
+    ItemGroup {
+        item {
             components.KgSwitch(
                 icon = Icons.Outlined.Attachment,
                 title = stringResource(Res.string.pref_item_automatic_backups_include_attachments_title),
@@ -216,7 +218,7 @@ internal fun BackupSetupContents(state: AutomaticBackupsSetupState) {
                 onCheckedChange = state.onIncludeAttachmentsChange,
             )
         }
-        CompositionLocalProvider(LocalSettingItemShape provides ShapeState.END) {
+        item {
             AutomaticBackupsRetentionRow(
                 maxSnapshots = state.data.config.retention.maxSnapshots,
                 onRetentionChange = state.onRetentionChange,

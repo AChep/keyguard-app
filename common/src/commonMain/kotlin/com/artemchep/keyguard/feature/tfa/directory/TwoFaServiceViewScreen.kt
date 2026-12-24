@@ -32,6 +32,8 @@ import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.common.model.getOrNull
 import com.artemchep.keyguard.common.service.twofa.TwoFaServiceInfo
 import com.artemchep.keyguard.feature.dialog.Dialog
+import com.artemchep.keyguard.feature.home.vault.component.FlatItemSimpleExpressive
+import com.artemchep.keyguard.feature.home.vault.component.ItemGroup
 import com.artemchep.keyguard.feature.navigation.LocalNavigationController
 import com.artemchep.keyguard.feature.navigation.NavigationIcon
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
@@ -39,8 +41,8 @@ import com.artemchep.keyguard.feature.servicedirectory.ServiceDirectoryViewState
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.ui.DisabledEmphasisAlpha
-import com.artemchep.keyguard.ui.FlatItem
 import com.artemchep.keyguard.ui.MediumEmphasisAlpha
+import com.artemchep.keyguard.ui.ProvideScaffoldLocalValues
 import com.artemchep.keyguard.ui.ScaffoldColumn
 import com.artemchep.keyguard.ui.icons.ChevronIcon
 import com.artemchep.keyguard.ui.icons.KeyguardTwoFa
@@ -104,10 +106,13 @@ fun TwoFaServiceViewDialogScreen(
             )
         },
         content = {
-            Column {
-                Content(
-                    loadableState = loadableState,
-                )
+            // The rows of a dialog are not cards.
+            ProvideScaffoldLocalValues(expressive = false) {
+                Column {
+                    Content(
+                        loadableState = loadableState,
+                    )
+                }
             }
         },
         contentScrollable = true,
@@ -174,7 +179,7 @@ fun TwoFaServiceViewFullScreen(
         HeaderChips(
             modifier = Modifier
                 .padding(
-                    horizontal = Dimens.horizontalPadding,
+                    horizontal = Dimens.textHorizontalPadding,
                 ),
             loadableState = loadableState,
         )
@@ -197,7 +202,7 @@ fun ColumnScope.Content(
     if (notes != null) {
         MarkdownText(
             modifier = Modifier
-                .padding(horizontal = Dimens.horizontalPadding),
+                .padding(horizontal = Dimens.textHorizontalPadding),
             markdown = notes,
         )
         Spacer(
@@ -207,19 +212,24 @@ fun ColumnScope.Content(
     }
 
     val websiteUrl = model?.url
-    if (websiteUrl != null) {
-        FlatLaunchBrowserItem(
-            title = stringResource(Res.string.uri_action_launch_website_title),
-            url = websiteUrl,
-        )
-    }
-
     val documentationUrl = model?.documentation
-    if (documentationUrl != null) {
-        FlatLaunchBrowserItem(
-            title = stringResource(Res.string.uri_action_launch_docs_title),
-            url = documentationUrl,
-        )
+    ItemGroup {
+        if (websiteUrl != null) {
+            item("website") {
+                FlatLaunchBrowserItem(
+                    title = stringResource(Res.string.uri_action_launch_website_title),
+                    url = websiteUrl,
+                )
+            }
+        }
+        if (documentationUrl != null) {
+            item("docs") {
+                FlatLaunchBrowserItem(
+                    title = stringResource(Res.string.uri_action_launch_docs_title),
+                    url = documentationUrl,
+                )
+            }
+        }
     }
 
     Spacer(
@@ -229,7 +239,7 @@ fun ColumnScope.Content(
 
     PoweredBy2factorauth(
         modifier = Modifier
-            .padding(horizontal = Dimens.horizontalPadding)
+            .padding(horizontal = Dimens.textHorizontalPadding)
             .fillMaxWidth(),
     )
 }
@@ -307,7 +317,7 @@ fun FlatLaunchBrowserItem(
 ) {
     val updatedUrl by rememberUpdatedState(url)
     val updatedNavigationController by rememberUpdatedState(LocalNavigationController.current)
-    FlatItem(
+    FlatItemSimpleExpressive(
         modifier = modifier,
         leading = icon<RowScope>(Icons.AutoMirrored.Outlined.OpenInNew),
         title = {

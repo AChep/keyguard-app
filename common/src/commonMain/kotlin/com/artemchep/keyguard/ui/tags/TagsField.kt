@@ -52,7 +52,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
-import com.artemchep.keyguard.common.model.ShapeState
+import com.artemchep.keyguard.feature.home.vault.component.LocalItemShapeState
 import com.artemchep.keyguard.feature.tags.TagsFieldModel
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.tags_field_placeholder
@@ -93,7 +93,7 @@ private val TagsKeyboardOptions = KeyboardOptions(
 fun TagsField(
     modifier: Modifier = Modifier,
     value: TagsFieldModel,
-    shapeState: Int = ShapeState.ALL,
+    shapeState: Int = LocalItemShapeState.current,
     expressive: Boolean = LocalExpressive.current,
     autoFocus: Boolean = false,
 ) {

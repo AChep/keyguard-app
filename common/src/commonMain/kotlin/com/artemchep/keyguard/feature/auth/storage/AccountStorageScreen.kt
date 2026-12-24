@@ -2,11 +2,10 @@ package com.artemchep.keyguard.feature.auth.storage
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -56,7 +55,7 @@ import com.artemchep.keyguard.ui.KeyguardSegment
 import com.artemchep.keyguard.ui.KeyguardSegmentedBarCompact
 import com.artemchep.keyguard.ui.ScaffoldLazyColumn
 import com.artemchep.keyguard.ui.grid.GridCard
-import com.artemchep.keyguard.ui.grid.GridCardSpacing
+import com.artemchep.keyguard.ui.grid.ItemGrid
 import com.artemchep.keyguard.ui.theme.Dimens
 import com.artemchep.keyguard.ui.theme.warning
 import com.artemchep.keyguard.ui.toolbar.LargeToolbar
@@ -100,7 +99,7 @@ internal fun AccountStorageContent(
                 val stacked = available < 320.dp * LocalDensity.current.fontScale
                 Column {
                     FileSummary(state, stacked)
-                    SecondaryGrid(state, stacked)
+                    SecondaryGrid(state)
                     if (state.largest.isNotEmpty()) {
                         LargestFiles(state, expanded, onToggle, stacked)
                     }
@@ -140,7 +139,7 @@ private fun FileSummary(state: AccountStorageState, stacked: Boolean) {
 }
 
 @Composable
-private fun SecondaryGrid(state: AccountStorageState, stacked: Boolean) {
+private fun SecondaryGrid(state: AccountStorageState) {
     val cells = state.organizations.map { org ->
         org.copy(
             title = stringResource(Res.string.account_storage_organization),
@@ -148,24 +147,16 @@ private fun SecondaryGrid(state: AccountStorageState, stacked: Boolean) {
         )
     } + listOfNotNull(state.database, state.offline)
     if (cells.isEmpty()) return
-    val columns = if (stacked) 1 else 2
-    Column(
-        modifier = Modifier.padding(horizontal = Dimens.contentPadding, vertical = 6.dp),
-        verticalArrangement = Arrangement.spacedBy(GridCardSpacing),
+    ItemGrid(
+        // The same space to the surface above as between the cells.
+        padding = PaddingValues(horizontal = Dimens.contentPadding, vertical = 6.dp),
+        minCellWidth = StorageCellMinWidth,
+        // A single cell takes the whole width.
+        maxColumns = cells.size.coerceAtMost(2),
     ) {
-        cells.chunked(columns).forEach { row ->
-            Row(
-                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-                horizontalArrangement = Arrangement.spacedBy(GridCardSpacing),
-            ) {
-                row.forEach { cell ->
-                    GridCard(
-                        modifier = Modifier.weight(1f).fillMaxHeight(),
-                        onClick = cell.onClick,
-                    ) {
-                        StorageCell(cell)
-                    }
-                }
+        cells.forEach { cell ->
+            GridCard(onClick = cell.onClick) {
+                StorageCell(cell)
             }
         }
     }
@@ -187,6 +178,9 @@ private fun StorageCell(cell: AccountStorageState.Row) {
 
 private const val SIZE_COLUMN_FRACTION = 0.4f
 private val storageLeadingWidth = 20.dp
+
+/** Two cells next to each other from a 352 dp window. */
+private val StorageCellMinWidth = 156.dp
 
 @Composable
 private fun StorageRow(

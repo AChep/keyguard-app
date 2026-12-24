@@ -69,8 +69,8 @@ import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.common.model.NavItemRef
 import com.artemchep.keyguard.common.model.getShapeState
 import com.artemchep.keyguard.feature.home.settings.KgAction
-import com.artemchep.keyguard.feature.home.settings.LocalSettingItemShape
 import com.artemchep.keyguard.feature.home.settings.LocalSettingPaneComponents
+import com.artemchep.keyguard.feature.home.vault.component.LocalItemShapeState
 import com.artemchep.keyguard.feature.home.vault.component.defaultFlatItemPaddingValues
 import com.artemchep.keyguard.feature.home.vault.component.surfaceShape
 import com.artemchep.keyguard.feature.localization.TextHolder
@@ -289,7 +289,7 @@ internal fun NavigationItemsSettingsContent(
             )
             val itemShapePadding = defaultFlatItemPaddingValues()
             CompositionLocalProvider(
-                LocalSettingItemShape provides shapeState,
+                LocalItemShapeState provides shapeState,
             ) {
                 NavigationItemsSettingsItem(
                     modifier = itemModifier

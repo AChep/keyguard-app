@@ -13,10 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.SearchOff
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalAbsoluteTonalElevation
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
@@ -33,7 +30,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.LocalAppMode
-import com.artemchep.keyguard.feature.EmptyView
+import com.artemchep.keyguard.feature.EmptySearchView
 import com.artemchep.keyguard.feature.home.vault.component.VaultItemIcon2
 import com.artemchep.keyguard.feature.home.vault.component.VaultViewItem
 import com.artemchep.keyguard.feature.home.vault.component.rememberSecretAccentColor
@@ -246,7 +243,7 @@ fun VaultViewScreenContent(
                 val list = state.content.items
                 if (list.isEmpty()) {
                     item("header.empty") {
-                        NoItemsPlaceholder()
+                        EmptySearchView()
                     }
                 }
                 items(
@@ -392,17 +389,5 @@ private fun RowScope.VaultViewTitleActions(
         state = content,
         editModifier = focus.target(EDIT_FOCUS_KEY, inList = false),
         optionsModifier = focus.target(OPTIONS_FOCUS_KEY, inList = false),
-    )
-}
-
-@Composable
-fun NoItemsPlaceholder() {
-    EmptyView(
-        icon = {
-            Icon(Icons.Outlined.SearchOff, null)
-        },
-        text = {
-            Text(text = "No items")
-        },
     )
 }

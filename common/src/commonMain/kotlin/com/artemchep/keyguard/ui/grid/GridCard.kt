@@ -21,6 +21,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.feature.home.vault.component.surfaceColorAtElevationSemi
 import com.artemchep.keyguard.ui.rightClickable
@@ -31,14 +32,16 @@ import com.artemchep.keyguard.ui.rightClickable
 val GridCardSpacing = 8.dp
 
 /**
- * The narrowest card of a grid: two columns from about 410 dp.
+ * The narrowest card of an [ItemGrid]: two columns from about 410 dp.
  */
-val GridCardMinCellWidth = 188.dp
+val GridCardMinCellWidth = 184.dp
 
 /**
- * A clickable card of a grid, such as the GPG tools or the
- * account cards. A grid stretches the cards of a row to the same
- * height, so the card passes its min constraints to the [content].
+ * A card of an [ItemGrid], such as the GPG tools or the account
+ * cards. The grid stretches the cards of a row to the same height,
+ * so the card passes its min constraints to the [content]. A screen
+ * reader reads the card as one item, and as a button only if it has
+ * an [onClick].
  *
  * An unspecified [backgroundColor] is the surface of a card, and an
  * unspecified [contentColor] is the one for the background.
@@ -60,13 +63,19 @@ fun GridCard(
         modifier = modifier
             .clip(MaterialTheme.shapes.large)
             .background(finalBackgroundColor)
-            .combinedClickable(
-                enabled = onClick != null,
-                role = Role.Button,
-                onLongClick = onLongClick,
-            ) {
-                onClick?.invoke()
-            }
+            .then(
+                if (onClick != null) {
+                    Modifier
+                        .combinedClickable(
+                            role = Role.Button,
+                            onLongClick = onLongClick,
+                            onClick = onClick,
+                        )
+                } else {
+                    Modifier
+                        .semantics(mergeDescendants = true) {}
+                },
+            )
             .rightClickable(onLongClick),
         propagateMinConstraints = true,
     ) {

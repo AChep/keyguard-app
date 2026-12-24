@@ -11,9 +11,9 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.use
 import com.artemchep.keyguard.ui.wizard.WizardPreview
+import com.artemchep.keyguard.ui.writePng
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
-import org.jetbrains.skia.EncodedImageFormat
 import java.io.File
 import javax.swing.SwingUtilities
 import kotlin.test.Test
@@ -396,8 +396,7 @@ private fun scene(
 }
 
 private fun save(image: org.jetbrains.skia.Image, name: String) {
-    val folder = File("build/reports/agent-setup").apply { mkdirs() }
-    image.encodeToData(EncodedImageFormat.PNG)!!.use { data -> File(folder, "$name.png").writeBytes(data.bytes) }
+    image.writePng("build/reports/agent-setup/$name.png")
 }
 
 private fun text(node: SemanticsNode) =

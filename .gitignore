@@ -134,3 +134,6 @@ fastlane/readme.md
 
 # Browser workspace
 /node_modules/
+
+# Drafts of the design-screen skill
+/common/src/desktopTest/kotlin/com/artemchep/keyguard/design/draft/

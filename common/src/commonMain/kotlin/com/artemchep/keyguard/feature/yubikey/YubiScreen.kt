@@ -30,7 +30,6 @@ import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.ui.FlatTextField
 import com.artemchep.keyguard.ui.ScaffoldColumn
-import com.artemchep.keyguard.ui.grid.SimpleGridLayout
 import com.artemchep.keyguard.ui.theme.Dimens
 import com.artemchep.keyguard.ui.theme.horizontalPaddingHalf
 import com.artemchep.keyguard.ui.toolbar.LargeToolbar
@@ -90,18 +89,13 @@ fun YubiScreen() {
             },
         )
         Section(
-            expressive = true,
+            divider = false,
         )
         FlatItemLayoutExpressive(
             content = {
-                SimpleGridLayout {
-                    YubiKeyUsbCard(
-                        state = yubiKey.usbState,
-                    )
-                    YubiKeyNfcCard(
-                        state = yubiKey.nfcState,
-                    )
-                }
+                YubiKeyCards(
+                    state = yubiKey,
+                )
             },
             enabled = true,
         )

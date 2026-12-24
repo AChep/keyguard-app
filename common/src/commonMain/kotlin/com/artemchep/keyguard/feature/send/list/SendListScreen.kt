@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.AutoDelete
@@ -54,13 +53,13 @@ import com.artemchep.keyguard.LocalAppMode
 import com.artemchep.keyguard.common.model.DSend
 import com.artemchep.keyguard.common.model.expired
 import com.artemchep.keyguard.common.model.expiredFlow
-import com.artemchep.keyguard.common.model.getShapeState
 import com.artemchep.keyguard.feature.EmptySearchView
 import com.artemchep.keyguard.feature.EmptyView
 import com.artemchep.keyguard.feature.filepicker.ContentFileDropTarget
 import com.artemchep.keyguard.feature.home.vault.component.AddAccountView
 import com.artemchep.keyguard.feature.home.vault.component.FlatItemLayoutExpressive
 import com.artemchep.keyguard.feature.home.vault.component.Section
+import com.artemchep.keyguard.feature.home.vault.component.itemGroup
 import com.artemchep.keyguard.feature.home.vault.component.rememberSecretAccentColor
 import com.artemchep.keyguard.feature.home.vault.component.surfaceColorAtElevationSemi
 import com.artemchep.keyguard.feature.localization.TextHolder
@@ -406,20 +405,15 @@ private fun SendScreenContent(
                     }
                 }
                 val list = (state.content as? SendListState.Content.Items)?.list.orEmpty()
-                itemsIndexed(
+                itemGroup(
                     items = list,
-                    key = { _, model -> model.id },
-                ) { index, model ->
-                    val shapeState = getShapeState(
-                        list = list,
-                        index = index,
-                        predicate = { el, _ -> el is SendItem.Item },
-                    )
+                    key = { it.id },
+                    isRow = { it is SendItem.Item },
+                ) { model ->
                     VaultSendItemText(
                         modifier = Modifier
                             .animateItem(),
                         item = model,
-                        shapeState = shapeState,
                     )
                 }
             }
@@ -479,12 +473,10 @@ private fun SendListSortButton(
 fun VaultSendItemText(
     modifier: Modifier = Modifier,
     item: SendItem,
-    shapeState: Int,
 ) = when (item) {
     is SendItem.Item -> VaultSendItemText(
         modifier = modifier,
         item = item,
-        shapeState = shapeState,
     )
 
     is SendItem.Section -> {
@@ -513,7 +505,6 @@ fun VaultSendItemText(
 fun VaultSendItemText(
     modifier: Modifier = Modifier,
     item: SendItem.Item,
-    shapeState: Int,
 ) {
     val localState by item.localStateFlow.collectAsState()
     val expiredState = remember(item.source.expirationDate) {
@@ -539,7 +530,6 @@ fun VaultSendItemText(
     FlatItemLayoutExpressive(
         modifier = modifier,
         backgroundColor = backgroundColor,
-        shapeState = shapeState,
         content = {
             FlatItemTextContent(
                 title = {
@@ -690,7 +680,7 @@ fun VaultSendItemText(
             }
         },
         leading = {
-            AccountListItemTextIcon(
+            SendListItemTextIcon(
                 send = item.source,
                 item = item,
                 expiredState = expiredState,
@@ -758,7 +748,7 @@ private fun SmallInfoBadge(
 }
 
 @Composable
-fun AccountListItemTextIcon(
+fun SendListItemTextIcon(
     modifier: Modifier = Modifier,
     send: DSend,
     item: SendItem.Item,

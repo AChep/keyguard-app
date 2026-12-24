@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Badge
@@ -46,12 +45,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.common.model.TotpToken
-import com.artemchep.keyguard.common.model.getShapeState
 import com.artemchep.keyguard.feature.autofillkeyboard.AutofillKeyboardField
 import com.artemchep.keyguard.feature.autofillkeyboard.AutofillKeyboardState
 import com.artemchep.keyguard.feature.autofillkeyboard.FieldDescriptorKind
 import com.artemchep.keyguard.feature.autofillkeyboard.FieldRef
 import com.artemchep.keyguard.feature.home.vault.component.FlatItemLayoutExpressive
+import com.artemchep.keyguard.feature.home.vault.component.itemGroup
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.address1
 import com.artemchep.keyguard.res.address2
@@ -114,20 +113,15 @@ internal fun FieldsBody(
         modifier = Modifier
             .fillMaxSize(),
     ) {
-        itemsIndexed(
+        itemGroup(
             items = state.item.fields,
             // A lazy key must fit in a bundle.
-            key = { _, field -> field.ref.lazyKey },
-        ) { index, field ->
+            key = { it.ref.lazyKey },
+        ) { field ->
             FieldRow(
                 field = field,
                 preview = previews[field.ref],
                 totpToken = totpToken,
-                shapeState = getShapeState(
-                    list = state.item.fields,
-                    index = index,
-                    predicate = { _, _ -> true },
-                ),
                 onClick = {
                     onKey(AutofillKeyboardKey.Field(field.ref))
                 },
@@ -181,7 +175,6 @@ private fun FieldRow(
     field: AutofillKeyboardField,
     preview: String?,
     totpToken: TotpToken?,
-    shapeState: Int,
     onClick: () -> Unit,
 ) {
     val trailing: (@Composable RowScope.() -> Unit)? =
@@ -207,7 +200,6 @@ private fun FieldRow(
             padding = PaddingValues(bottom = FieldRowGap),
             // Lighter than the panel in every theme, as the item cards are.
             backgroundColor = MaterialTheme.colorScheme.surfaceBright,
-            shapeState = shapeState,
             contentPadding = PaddingValues(
                 horizontal = 16.dp,
                 vertical = 4.dp,

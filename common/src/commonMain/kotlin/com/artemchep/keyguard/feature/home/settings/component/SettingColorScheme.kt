@@ -75,7 +75,7 @@ fun settingColorSchemeProvider(
             ),
         ),
     ) {
-        SettingFont(
+        SettingColorScheme(
             text = text,
             dropdown = dropdown,
         )
@@ -89,7 +89,7 @@ private suspend fun getAppThemeTitle(appTheme: AppTheme?, context: LeContext) = 
 }
 
 @Composable
-private fun SettingFont(
+private fun SettingColorScheme(
     text: String,
     dropdown: List<FlatItemAction>,
 ) {

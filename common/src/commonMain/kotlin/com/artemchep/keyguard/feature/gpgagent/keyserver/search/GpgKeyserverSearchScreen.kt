@@ -17,7 +17,6 @@ import com.artemchep.keyguard.feature.qr.ScanQrButton
 import com.artemchep.keyguard.feature.search.list.SearchListScaffold
 import com.artemchep.keyguard.feature.servicedirectory.ServiceDirectoryBrowserButton
 import com.artemchep.keyguard.feature.servicedirectory.serviceDirectorySkeleton
-import com.artemchep.keyguard.ui.FlatItemTextContent
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.ui.icons.IconBox
@@ -100,22 +99,18 @@ private fun KeyItem(
         leading = {
             IconBox(Icons.Outlined.Key)
         },
-        content = {
-            FlatItemTextContent(
-                title = {
-                    Text(
-                        text = item.title,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
-                text = {
-                    Text(
-                        text = item.description,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
+        title = {
+            Text(
+                text = item.title,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        text = {
+            Text(
+                text = item.description,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
         },
         trailing = {

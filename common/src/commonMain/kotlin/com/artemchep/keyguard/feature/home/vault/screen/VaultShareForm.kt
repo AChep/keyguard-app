@@ -30,9 +30,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TriStateCheckbox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -41,12 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.toggleableState
-import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -54,10 +47,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.artemchep.keyguard.feature.EmptySearchView
-import com.artemchep.keyguard.feature.home.vault.component.FlatItemLayoutExpressive
+import com.artemchep.keyguard.feature.home.vault.component.CheckboxItem
+import com.artemchep.keyguard.feature.home.vault.component.FlatItemSimpleExpressive
+import com.artemchep.keyguard.feature.home.vault.component.LocalItemShapeState
+import com.artemchep.keyguard.feature.home.vault.component.RadioItem
 import com.artemchep.keyguard.feature.navigation.NavigationIcon
 import com.artemchep.keyguard.res.*
-import com.artemchep.keyguard.ui.FlatItemTextContent
 import com.artemchep.keyguard.ui.FlatTextFieldSurface
 import com.artemchep.keyguard.ui.MediumEmphasisAlpha
 import com.artemchep.keyguard.ui.ScaffoldLazyColumn
@@ -70,7 +65,6 @@ import com.artemchep.keyguard.ui.toolbar.CustomToolbar
 import com.artemchep.keyguard.ui.toolbar.LargeToolbar
 import com.artemchep.keyguard.ui.toolbar.content.CustomToolbarContent
 import com.artemchep.keyguard.ui.toolbar.util.ToolbarBehavior
-import com.artemchep.keyguard.ui.wizard.wizardSelectedBackground
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -128,15 +122,6 @@ internal fun ShareNoMatches() {
     )
 }
 
-private fun selectionState(
-    checked: Boolean?,
-    partial: Boolean,
-): ToggleableState? = when {
-    checked == null -> null
-    partial && !checked -> ToggleableState.Indeterminate
-    else -> ToggleableState(checked)
-}
-
 /**
  * A row of a group. A row with a [checked] state is a radio button or a
  * check box; a row that only opens something shows a chevron; a row
@@ -146,58 +131,58 @@ private fun selectionState(
 internal fun ShareRow(
     title: String,
     detail: String,
-    shape: Int,
+    shape: Int = LocalItemShapeState.current,
     leading: (@Composable RowScope.() -> Unit)? = null,
     checked: Boolean? = null,
     radio: Boolean = false,
     partial: Boolean = false,
     onClick: (() -> Unit)? = null,
 ) {
-    val state = selectionState(checked, partial)
-    FlatItemLayoutExpressive(
-        shapeState = shape,
-        enabled = checked == null || onClick != null,
-        backgroundColor = wizardSelectedBackground(checked == true),
-        rowModifier = Modifier.semantics {
-            if (state != null) {
-                if (radio) {
-                    role = Role.RadioButton
-                    selected = checked == true
-                } else {
-                    role = Role.Checkbox
-                    toggleableState = state
-                }
-            }
-        },
-        leading = leading,
-        content = {
-            FlatItemTextContent(
-                title = { Text(title) },
-                text = if (detail.isNotEmpty()) {
-                    // composable
-                    { Text(detail) }
-                } else {
-                    null
-                },
-            )
-        },
-        trailing = when {
-            state == null && onClick != null -> {
+    val titleContent = @Composable { Text(title) }
+    val textContent = if (detail.isNotEmpty()) {
+        @Composable { Text(detail) }
+    } else {
+        null
+    }
+    when {
+        checked == null -> FlatItemSimpleExpressive(
+            shapeState = shape,
+            enabled = true,
+            leading = leading,
+            title = titleContent,
+            text = textContent,
+            trailing = if (onClick != null) {
+                // composable
                 { ChevronIcon() }
-            }
+            } else {
+                null
+            },
+            onClick = onClick,
+        )
 
-            state == null -> null
+        radio -> RadioItem(
+            shapeState = shape,
+            leading = leading,
+            title = titleContent,
+            text = textContent,
+            selected = checked,
+            onClick = onClick,
+        )
 
-            radio -> {
-                { RadioButton(selected = checked == true, onClick = null, enabled = onClick != null) }
-            }
-
-            else -> {
-                { TriStateCheckbox(state = state, onClick = null, enabled = onClick != null) }
-            }
-        },
-        onClick = onClick,
-    )
+        else -> CheckboxItem(
+            shapeState = shape,
+            leading = leading,
+            title = titleContent,
+            text = textContent,
+            boxAtEnd = true,
+            checked = checked,
+            indeterminate = partial,
+            onCheckedChange = onClick?.let { action ->
+                // lambda
+                { action() }
+            },
+        )
+    }
 }
 
 /**

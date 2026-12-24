@@ -16,7 +16,6 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import com.artemchep.keyguard.common.model.Loadable
-import com.artemchep.keyguard.common.model.ShapeState
 import com.artemchep.keyguard.common.model.getShapeState
 import com.artemchep.keyguard.common.util.flow.foldAsList
 import com.artemchep.keyguard.feature.EmptyView
@@ -198,6 +197,7 @@ import com.artemchep.keyguard.feature.home.settings.component.settingFido2Unlock
 import com.artemchep.keyguard.feature.home.settings.component.settingAutoUnlockMethodProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingAutoUnlockFallbackProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingYubiKeyUnlockProvider
+import com.artemchep.keyguard.feature.home.vault.component.LocalItemShapeState
 import com.artemchep.keyguard.feature.navigation.NavigationIcon
 import com.artemchep.keyguard.ui.rememberListScreenState
 import com.artemchep.keyguard.platform.CurrentPlatform
@@ -390,10 +390,6 @@ object Setting {
     const val LICENSE_REDEEM = "license_redeem"
     const val SCREEN_DELAY = "screen_delay"
     const val KEEP_SCREEN_ON = "keep_screen_on"
-}
-
-val LocalSettingItemShape = staticCompositionLocalOf<Int> {
-    ShapeState.ALL
 }
 
 val LocalSettingItemArgs = staticCompositionLocalOf<Any?> {
@@ -762,7 +758,7 @@ private fun LazyListScope.settingPaneItems(
         ) {
             CompositionLocalProvider(
                 LocalSettingItemArgs provides model.args,
-                LocalSettingItemShape provides shapeState,
+                LocalItemShapeState provides shapeState,
             ) {
                 model.content?.invoke()
             }

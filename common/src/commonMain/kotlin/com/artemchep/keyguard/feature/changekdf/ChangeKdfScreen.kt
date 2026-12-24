@@ -77,7 +77,7 @@ private fun LazyListScope.changeKdfContentSkeleton() {
     item("kdf.note.skeleton") {
         SkeletonText(
             modifier = Modifier
-                .padding(horizontal = Dimens.horizontalPadding)
+                .padding(horizontal = Dimens.textHorizontalPadding)
                 .fillMaxWidth(),
             style = MaterialTheme.typography.bodySmall,
             emphasis = MediumEmphasisAlpha,
@@ -162,8 +162,6 @@ private fun LazyListScope.changeKdfContent(
     }
     item("kdf") {
         MasterKdfForm(
-            modifier = Modifier
-                .padding(horizontal = Dimens.horizontalPadding),
             state = state.kdf,
         )
     }

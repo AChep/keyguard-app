@@ -33,12 +33,12 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.common.model.ShapeState
-import com.artemchep.keyguard.common.model.getShapeState
 import com.artemchep.keyguard.common.service.permission.PermissionState
 import com.artemchep.keyguard.feature.home.settings.KgSwitch
 import com.artemchep.keyguard.feature.home.settings.LocalSettingPaneComponents
-import com.artemchep.keyguard.feature.home.vault.component.FlatItemLayoutExpressive
 import com.artemchep.keyguard.feature.home.vault.component.FlatItemSimpleExpressive
+import com.artemchep.keyguard.feature.home.vault.component.ItemGroup
+import com.artemchep.keyguard.feature.home.vault.component.SwitchItem
 import com.artemchep.keyguard.feature.localization.textResource
 import com.artemchep.keyguard.feature.search.component.DropdownHeader
 import com.artemchep.keyguard.feature.search.filter.FilterItems
@@ -47,9 +47,7 @@ import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.ui.AutofillButton
 import com.artemchep.keyguard.ui.ExpandedIfNotEmpty
-import com.artemchep.keyguard.ui.FlatItemTextContent
 import com.artemchep.keyguard.ui.PasswordFlatTextField
-import com.artemchep.keyguard.ui.SwitchExpressive
 import com.artemchep.keyguard.ui.icons.ChevronIcon
 import com.artemchep.keyguard.ui.icons.KeyguardAttachment
 import com.artemchep.keyguard.ui.icons.KeyguardCipher
@@ -66,25 +64,21 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun ExportFormatStep(state: ExportState) {
     val format by state.formatFlow.collectAsState()
-    Column(
+    ItemGroup(
         modifier = Modifier
             .selectableGroup(),
     ) {
-        format.options.forEachIndexed { index, option ->
-            val shapeState = getShapeState(
-                list = format.options,
-                index = index,
-                predicate = { _, _ -> true },
-            )
-            WizardChoice(
-                title = textResource(option.title),
-                icon = option.icon ?: Icons.Outlined.Description,
-                selected = option.selected,
-                shapeState = shapeState,
-                onClick = {
-                    option.onClick?.invoke()
-                },
-            )
+        format.options.forEach { option ->
+            item {
+                WizardChoice(
+                    title = textResource(option.title),
+                    icon = option.icon ?: Icons.Outlined.Description,
+                    selected = option.selected,
+                    onClick = {
+                        option.onClick?.invoke()
+                    },
+                )
+            }
         }
     }
     ExportNote(
@@ -137,62 +131,53 @@ private fun ExportItemsRows(
     items: ExportState.Items,
     attachments: ExportState.Attachments,
 ) {
-    // The attachments of the items can be
-    // exported only if there are some.
-    val canExportAttachments = attachments.onToggle != null
-    Column {
-        FlatItemLayoutExpressive(
-            shapeState = if (canExportAttachments) ShapeState.START else ShapeState.ALL,
-            leading = {
-                Icon(Icons.Outlined.KeyguardCipher, null)
-            },
-            content = {
-                FlatItemTextContent(
-                    title = {
-                        Text(
-                            text = stringResource(Res.string.items),
-                        )
-                    },
-                    text = {
-                        Text(
-                            text = itemsCountText(items.count),
-                        )
-                    },
-                )
-            },
-            trailing = {
-                ChevronIcon()
-            },
-            onClick = items.onView,
-        )
-        if (canExportAttachments) {
-            FlatItemLayoutExpressive(
-                shapeState = ShapeState.END,
+    ItemGroup {
+        item {
+            FlatItemSimpleExpressive(
                 leading = {
-                    Icon(Icons.Outlined.KeyguardAttachment, null)
+                    Icon(Icons.Outlined.KeyguardCipher, null)
                 },
-                content = {
-                    FlatItemTextContent(
-                        title = {
-                            Text(
-                                text = stringResource(Res.string.exportaccount_include_attachments_title),
-                            )
-                        },
-                        text = {
-                            val size = attachments.size
-                                ?: return@FlatItemTextContent
-                            Text(size)
-                        },
+                title = {
+                    Text(
+                        text = stringResource(Res.string.items),
+                    )
+                },
+                text = {
+                    Text(
+                        text = itemsCountText(items.count),
                     )
                 },
                 trailing = {
-                    SwitchExpressive(
-                        checked = attachments.enabled,
-                        onCheckedChange = null,
-                    )
+                    ChevronIcon()
                 },
-                onClick = attachments.onToggle,
+                onClick = items.onView,
             )
+        }
+        // The attachments of the items can be
+        // exported only if there are some.
+        if (attachments.onToggle != null) {
+            item {
+                SwitchItem(
+                    leading = {
+                        Icon(Icons.Outlined.KeyguardAttachment, null)
+                    },
+                    title = {
+                        Text(
+                            text = stringResource(Res.string.exportaccount_include_attachments_title),
+                        )
+                    },
+                    text = attachments.size?.let { size ->
+                        // composable
+                        {
+                            Text(size)
+                        }
+                    },
+                    checked = attachments.enabled,
+                    onCheckedChange = {
+                        attachments.onToggle()
+                    },
+                )
+            }
         }
     }
 }

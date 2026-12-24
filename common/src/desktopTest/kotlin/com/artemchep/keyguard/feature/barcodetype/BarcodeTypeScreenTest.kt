@@ -31,13 +31,13 @@ import com.artemchep.keyguard.common.model.BarcodeImageRequest
 import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.copy.GetBarcodeImageJvm
 import com.artemchep.keyguard.feature.dialog.DialogContent
+import com.artemchep.keyguard.ui.writePng
 import com.google.zxing.BinaryBitmap
 import com.google.zxing.DecodeHintType
 import com.google.zxing.MultiFormatReader
 import com.google.zxing.client.j2se.BufferedImageLuminanceSource
 import com.google.zxing.common.HybridBinarizer
 import java.io.ByteArrayInputStream
-import java.io.File
 import javax.imageio.ImageIO
 import javax.swing.SwingUtilities
 import kotlin.test.Test
@@ -45,7 +45,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
-import org.jetbrains.skia.EncodedImageFormat
 import org.koin.compose.KoinContext
 import org.koin.core.Koin
 import org.koin.dsl.module
@@ -210,9 +209,7 @@ class BarcodeTypeScreenTest {
         private fun captureAndDecode(name: String, scroll: SemanticsNode) {
             val viewport = scroll.boundsInRoot
             scene.render(frameTime).use { image ->
-                val bytes = image.encodeToData(EncodedImageFormat.PNG)!!.use { it.bytes }
-                val directory = File("build/reports/barcode-previews").apply { mkdirs() }
-                File(directory, "$name.png").writeBytes(bytes)
+                val bytes = image.writePng("build/reports/barcode-previews/$name.png")
                 val rendered = ImageIO.read(ByteArrayInputStream(bytes))
                 val range = scroll.config[SemanticsProperties.VerticalScrollAxisRange]
                 val edgeX = (viewport.left + 2f * variant.density).toInt()

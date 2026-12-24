@@ -13,12 +13,11 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.artemchep.keyguard.feature.home.vault.component.FlatItemLayoutExpressive
+import com.artemchep.keyguard.feature.home.vault.component.FlatItemSimpleExpressive
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.ui.AhLayout
 import com.artemchep.keyguard.ui.DisabledEmphasisAlpha
-import com.artemchep.keyguard.ui.FlatItemTextContent
 import com.artemchep.keyguard.ui.theme.combineAlpha
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -34,22 +33,18 @@ internal fun SecretScanItemRow(
 ) {
     val enabled = onSelectedChange != null
     val onSelectedChangeState by rememberUpdatedState(onSelectedChange)
-    FlatItemLayoutExpressive(
+    FlatItemSimpleExpressive(
         shapeState = item.shapeState,
-        content = {
-            FlatItemTextContent(
-                title = {
-                    Text(
-                        text = item.title,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
-                text = {
-                    SecretScanChips(
-                        chips = item.chips,
-                    )
-                },
+        title = {
+            Text(
+                text = item.title,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        text = {
+            SecretScanChips(
+                chips = item.chips,
             )
         },
         trailing = {

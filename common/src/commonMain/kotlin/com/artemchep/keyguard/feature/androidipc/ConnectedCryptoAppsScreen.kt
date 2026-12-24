@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.common.model.fold
 import com.artemchep.keyguard.feature.EmptyView
 import com.artemchep.keyguard.feature.favicon.AppIconUrl
-import com.artemchep.keyguard.feature.home.vault.component.FlatItemLayoutExpressive
+import com.artemchep.keyguard.feature.home.vault.component.FlatItemSimpleExpressive
 import com.artemchep.keyguard.feature.home.vault.component.FlatItemTextContent2
 import com.artemchep.keyguard.feature.navigation.NavigationIcon
 import com.artemchep.keyguard.res.Res
@@ -36,7 +36,6 @@ import com.artemchep.keyguard.res.connected_crypto_apps_title
 import com.artemchep.keyguard.res.package_name
 import com.artemchep.keyguard.res.status
 import com.artemchep.keyguard.ui.Avatar
-import com.artemchep.keyguard.ui.FlatItemTextContent
 import com.artemchep.keyguard.ui.FlatSimpleNote
 import com.artemchep.keyguard.ui.ScaffoldLazyColumn
 import com.artemchep.keyguard.ui.SimpleNote
@@ -107,7 +106,7 @@ private fun ConnectedCryptoAppItem(
     modifier: Modifier = Modifier,
     app: ConnectedCryptoAppsState.App,
 ) {
-    FlatItemLayoutExpressive(
+    FlatItemSimpleExpressive(
         modifier = modifier,
         shapeState = app.shapeState,
         leading = {
@@ -121,15 +120,11 @@ private fun ConnectedCryptoAppItem(
                 )
             }
         },
-        content = {
-            FlatItemTextContent(
-                title = {
-                    Text(app.label)
-                },
-                text = {
-                    ConnectedCryptoAppDetails(app)
-                },
-            )
+        title = {
+            Text(app.label)
+        },
+        text = {
+            ConnectedCryptoAppDetails(app)
         },
         footer = {
             val title = if (app.signerMismatch) {

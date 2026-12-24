@@ -53,6 +53,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import com.artemchep.keyguard.feature.navigation.LocalNavigationNodeFinishing
 import com.artemchep.keyguard.feature.navigation.NavigationIcon
 import com.artemchep.keyguard.res.Res
@@ -108,6 +109,8 @@ fun <T : Any> WizardScaffold(
         expressive = true,
         topAppBarScrollBehavior = scrollBehavior,
         listState = listState,
+        // The column of a step is narrow and in the middle.
+        maxContentWidth = Dp.Unspecified,
         listVerticalArrangement = listVerticalArrangement,
         contentFocus = rememberScaffoldContentFocus(stepsFocus, enabled = hasContent),
         topBar = {

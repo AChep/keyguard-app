@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ContentPaste
@@ -25,10 +24,10 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
-import com.artemchep.keyguard.common.model.getShapeState
 import com.artemchep.keyguard.feature.EmptyView
 import com.artemchep.keyguard.feature.home.vault.component.FlatItemSimpleExpressive
 import com.artemchep.keyguard.feature.home.vault.component.Section
+import com.artemchep.keyguard.feature.home.vault.component.itemGroup
 import com.artemchep.keyguard.feature.localization.textResource
 import com.artemchep.keyguard.feature.localization.wrap
 import com.artemchep.keyguard.feature.navigation.NavigationIcon
@@ -213,22 +212,12 @@ private fun LazyListScope.otpMigrationSourcesContent(
 ) {
     item("sources.section") {
         Section(
-            expressive = true,
+            divider = false,
         )
     }
-    val sourceActions = sources.filterIsInstance<FlatItemAction>()
-    itemsIndexed(
-        items = sourceActions,
-        key = { index, _ -> "sources.$index" },
-    ) { index, action ->
-        val shapeState = getShapeState(
-            list = sourceActions,
-            index = index,
-            predicate = { _, _ -> true },
-        )
+    itemGroup(sources.filterIsInstance<FlatItemAction>()) { action ->
         OtpMigrationSourceItem(
             action = action,
-            shapeState = shapeState,
         )
     }
     batches.forEachIndexed { index, batch ->
@@ -258,7 +247,6 @@ private fun LazyListScope.otpMigrationAccountsContent(
     item("accounts.section") {
         Section(
             text = stringResource(Res.string.otp_migration_accounts_section),
-            expressive = true,
         )
     }
     if (state.items.isEmpty()) {
@@ -284,20 +272,14 @@ private fun LazyListScope.otpMigrationAccountsContent(
             )
         }
     }
-    itemsIndexed(
+    itemGroup(
         items = state.items,
-        key = { _, item -> item.key },
-    ) { index, item ->
-        val shapeState = getShapeState(
-            list = state.items,
-            index = index,
-            predicate = { _, _ -> true },
-        )
+        key = { it.key },
+    ) { item ->
         OtpMigrationAccountItem(
             item = item,
             copyText = state.copyText,
             enabled = !state.isImporting,
-            shapeState = shapeState,
         )
     }
 }
@@ -353,10 +335,8 @@ private fun OtpMigrationSummary(
 @Composable
 private fun OtpMigrationSourceItem(
     action: FlatItemAction,
-    shapeState: Int,
 ) {
     FlatItemSimpleExpressive(
-        shapeState = shapeState,
         leading = {
             action.leading?.invoke()
         },

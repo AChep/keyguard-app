@@ -140,7 +140,7 @@ private fun AgentHistoryDetailsItem(
 ) = when (item) {
     is AgentHistoryDetailsItem.Section -> Section(
         text = item.title,
-        expressive = true,
+        divider = false,
     )
 
     is AgentHistoryDetailsItem.Table -> AgentHistoryDetailsTableItem(

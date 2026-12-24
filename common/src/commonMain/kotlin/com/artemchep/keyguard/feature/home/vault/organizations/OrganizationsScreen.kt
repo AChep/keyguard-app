@@ -36,7 +36,6 @@ import com.artemchep.keyguard.ui.DefaultSelection
 import com.artemchep.keyguard.ui.ExpandedIfNotEmptyForRow
 import com.artemchep.keyguard.ui.FabState
 import com.artemchep.keyguard.ui.FlatDropdown
-import com.artemchep.keyguard.ui.FlatItemTextContent
 import com.artemchep.keyguard.ui.MediumEmphasisAlpha
 import com.artemchep.keyguard.ui.ScaffoldLazyColumn
 import com.artemchep.keyguard.ui.animatedNumberText
@@ -49,20 +48,20 @@ import org.jetbrains.compose.resources.stringResource
 import com.artemchep.keyguard.ui.theme.toColor
 
 @Composable
-fun FoldersScreen(
+fun OrganizationsScreen(
     args: OrganizationsRoute.Args,
 ) {
     val state = organizationsScreenState(
         args = args,
     )
-    FoldersScreenContent(
+    OrganizationsScreenContent(
         state = state,
     )
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
-fun FoldersScreenContent(
+fun OrganizationsScreenContent(
     state: OrganizationsState,
 ) {
     val scrollBehavior = ToolbarBehavior.behavior()
@@ -198,12 +197,8 @@ private fun OrganizationsScreenItem(
                 Text(text)
             }
         },
-        content = {
-            FlatItemTextContent(
-                title = {
-                    Text(item.title)
-                },
-            )
+        title = {
+            Text(item.title)
         },
         trailing = {
             ExpandedIfNotEmptyForRow(

@@ -16,12 +16,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
-import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import com.artemchep.keyguard.common.model.getShapeState
 import com.artemchep.keyguard.feature.home.settings.component.launchAppDetailsSettings
-import com.artemchep.keyguard.feature.home.vault.component.FlatItemLayoutExpressive
+import com.artemchep.keyguard.feature.home.vault.component.FlatItemSimpleExpressive
+import com.artemchep.keyguard.feature.home.vault.component.ItemGroup
 import com.artemchep.keyguard.feature.home.vault.component.Section
 import com.artemchep.keyguard.feature.navigation.LocalNavigationController
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
@@ -67,7 +66,6 @@ import com.artemchep.keyguard.res.passkey_hybrid_success_text
 import com.artemchep.keyguard.res.passkey_hybrid_waiting
 import com.artemchep.keyguard.res.passkey_hybrid_waiting_text
 import com.artemchep.keyguard.ui.NumberedStep
-import com.artemchep.keyguard.ui.FlatItemTextContent
 import com.artemchep.keyguard.ui.FlatSimpleNote
 import com.artemchep.keyguard.ui.KeyguardLoadingIndicator
 import com.artemchep.keyguard.ui.SimpleNote
@@ -199,13 +197,14 @@ private fun HybridPickPage(state: HybridSessionState) {
         Section(
             text = stringResource(Res.string.passkey_hybrid_choose),
         )
-        state.candidates.forEachIndexed { index, candidate ->
-            key(candidate.accountId, candidate.cipherId, candidate.credentialId) {
-                HybridCandidateItem(
-                    candidate = candidate,
-                    shapeState = getShapeState(state.candidates, index) { _, _ -> true },
-                    onClick = state.onPick?.let { onPick -> { onPick(candidate) } },
-                )
+        ItemGroup {
+            state.candidates.forEach { candidate ->
+                item(Triple(candidate.accountId, candidate.cipherId, candidate.credentialId)) {
+                    HybridCandidateItem(
+                        candidate = candidate,
+                        onClick = state.onPick?.let { onPick -> { onPick(candidate) } },
+                    )
+                }
             }
         }
     }
@@ -214,28 +213,22 @@ private fun HybridPickPage(state: HybridSessionState) {
 @Composable
 private fun HybridCandidateItem(
     candidate: HybridCandidate,
-    shapeState: Int,
     onClick: (() -> Unit)?,
 ) {
     // A passkey may have no user name; the item's name then leads.
     val username = candidate.username.takeIf { it.isNotBlank() }
-    FlatItemLayoutExpressive(
-        shapeState = shapeState,
+    FlatItemSimpleExpressive(
         leading = icon<RowScope>(Icons.Outlined.Key),
-        content = {
-            FlatItemTextContent(
-                title = {
-                    Text(username ?: candidate.title)
-                },
-                text = if (username != null) {
-                    // composable
-                    {
-                        Text(candidate.title)
-                    }
-                } else {
-                    null
-                },
-            )
+        title = {
+            Text(username ?: candidate.title)
+        },
+        text = if (username != null) {
+            // composable
+            {
+                Text(candidate.title)
+            }
+        } else {
+            null
         },
         trailing = {
             ChevronIcon()

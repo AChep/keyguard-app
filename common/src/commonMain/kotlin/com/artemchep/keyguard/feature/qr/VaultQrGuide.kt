@@ -4,10 +4,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -24,20 +23,19 @@ import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.outlined.Web
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.artemchep.keyguard.feature.home.vault.component.surfaceColorAtElevationSemi
 import com.artemchep.keyguard.res.*
+import com.artemchep.keyguard.ui.grid.GridCard
 import com.artemchep.keyguard.ui.grid.GridCardContent
 import com.artemchep.keyguard.ui.grid.GridCardSpacing
+import com.artemchep.keyguard.ui.grid.ItemGrid
 import com.artemchep.keyguard.ui.icons.KeyguardPasskey
 import com.artemchep.keyguard.ui.theme.Dimens
 import org.jetbrains.compose.resources.StringResource
@@ -129,50 +127,42 @@ private fun VaultQrGuide(
     canLoadImage: Boolean,
     modifier: Modifier,
 ) {
-    BoxWithConstraints(modifier.fillMaxWidth().padding(horizontal = Dimens.horizontalPadding)) {
-        val minWidth = 160.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
-        val columns = if (maxWidth >= minWidth * 2 + GridCardSpacing) 2 else 1
-        Column(
-            modifier = Modifier.verticalScroll(rememberScrollState()).padding(vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(GridCardSpacing),
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = Dimens.horizontalPadding)
+            .verticalScroll(rememberScrollState())
+            .padding(vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(GridCardSpacing),
+    ) {
+        Text(
+            modifier = Modifier.semantics { heading() }.padding(bottom = 4.dp),
+            text = stringResource(Res.string.scanqr_supported_title),
+            style = MaterialTheme.typography.titleMedium,
+        )
+        ItemGrid(
+            padding = PaddingValues(),
+            // Two columns on the narrowest phones.
+            minCellWidth = 160.dp,
+            maxColumns = 2,
         ) {
+            capabilities.actions.forEach { action ->
+                VaultQrCard(action.card())
+            }
+        }
+        if (canLoadImage) {
             Text(
-                modifier = Modifier.semantics { heading() }.padding(bottom = 4.dp),
-                text = stringResource(Res.string.scanqr_supported_title),
-                style = MaterialTheme.typography.titleMedium,
+                text = stringResource(Res.string.scanqr_file_support_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            capabilities.actions.chunked(columns).forEach { row ->
-                Row(
-                    Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-                    horizontalArrangement = Arrangement.spacedBy(GridCardSpacing),
-                ) {
-                    row.forEach { action ->
-                        VaultQrCard(action.card(), Modifier.weight(1f).fillMaxHeight())
-                    }
-                    if (row.size < columns) Spacer(Modifier.weight(1f))
-                }
-            }
-            if (canLoadImage) {
-                Text(
-                    text = stringResource(Res.string.scanqr_file_support_note),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
         }
     }
 }
 
 @Composable
-private fun VaultQrCard(
-    card: ScanCard,
-    modifier: Modifier,
-) {
-    Surface(
-        modifier = modifier.semantics(mergeDescendants = true) {},
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceColorAtElevationSemi(1.dp),
-    ) {
+private fun VaultQrCard(card: ScanCard) {
+    GridCard(onClick = null) {
         GridCardContent(leading = { Icon(card.icon, null, tint = MaterialTheme.colorScheme.primary) }) {
             Text(stringResource(card.title), style = MaterialTheme.typography.titleSmall)
             Spacer(Modifier.height(4.dp))

@@ -45,7 +45,7 @@ fun TwoFaServiceListScreen(
             EmptySearchView()
         },
         contentItem = { modifier, item ->
-            AppItem(
+            TwoFaServiceItem(
                 modifier = modifier,
                 item = item,
             )
@@ -54,7 +54,7 @@ fun TwoFaServiceListScreen(
 }
 
 @Composable
-private fun AppItem(
+private fun TwoFaServiceItem(
     modifier: Modifier,
     item: ServiceDirectoryItem.Content<TwoFaServiceInfo>,
 ) {

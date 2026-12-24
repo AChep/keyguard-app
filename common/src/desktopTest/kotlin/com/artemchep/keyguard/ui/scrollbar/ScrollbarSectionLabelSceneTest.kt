@@ -49,7 +49,7 @@ import com.artemchep.keyguard.ui.nodeWithText
 import com.artemchep.keyguard.ui.texts
 import com.artemchep.keyguard.ui.theme.plainLightColorScheme
 import com.artemchep.keyguard.ui.wizard.WizardPreview
-import java.io.File
+import com.artemchep.keyguard.ui.writePng
 import javax.swing.SwingUtilities
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -57,7 +57,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
-import org.jetbrains.skia.EncodedImageFormat
 
 /**
  * Drags the thumb of a list with sections, as the vault and
@@ -430,10 +429,7 @@ class ScrollbarSectionLabelSceneTest {
 
         fun snapshot(step: String) {
             scene.render(scene.frameTimeNanos).use { image ->
-                val dir = File("build/scrollbar-sections").apply { mkdirs() }
-                image.encodeToData(EncodedImageFormat.PNG)!!.use { data ->
-                    File(dir, "$name-$step.png").writeBytes(data.bytes)
-                }
+                image.writePng("build/scrollbar-sections/$name-$step.png")
             }
         }
     }

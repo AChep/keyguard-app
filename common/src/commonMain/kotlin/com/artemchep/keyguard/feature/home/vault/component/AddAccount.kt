@@ -14,11 +14,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.artemchep.keyguard.common.model.getShapeState
 import com.artemchep.keyguard.feature.home.settings.accounts.model.AccountType
 import com.artemchep.keyguard.feature.onboarding.OnboardingScreenContent
 import com.artemchep.keyguard.res.Res
@@ -47,54 +45,49 @@ fun AddAccountView(
             style = MaterialTheme.typography.titleMediumEmphasized,
         )
         Section(
-            expressive = true,
+            divider = false,
         )
 
         val updatedOnClick by rememberUpdatedState(onClick)
-        val entries = remember {
-            AccountType.entries
-        }
-        entries.forEachIndexed { index, type ->
-            val shapeState = getShapeState(
-                list = entries,
-                index = index,
-                predicate = { _, _ -> true },
-            )
-            FlatItemSimpleExpressive(
-                elevation = 1.dp,
-                shapeState = shapeState,
-                title = {
-                    Text(
-                        text = type.fullName,
-                        style = MaterialTheme.typography.titleMedium,
+        ItemGroup {
+            AccountType.entries.forEach { type ->
+                item(type) {
+                    FlatItemSimpleExpressive(
+                        elevation = 1.dp,
+                        title = {
+                            Text(
+                                text = type.fullName,
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                        },
+                        text = {
+                            Text(
+                                text = stringResource(type.descriptionRes),
+                            )
+                        },
+                        trailing = {
+                            if (type.beta) {
+                                BetaBadge()
+                                Spacer(
+                                    modifier = Modifier
+                                        .width(16.dp),
+                                )
+                            }
+                            ChevronIcon()
+                        },
+                        leading = {
+                            Icon(
+                                imageVector = type.iconImageVector,
+                                contentDescription = null,
+                            )
+                        },
+                        onClick = {
+                            updatedOnClick?.invoke(type)
+                        },
+                        enabled = updatedOnClick != null,
                     )
-                },
-                text = {
-                    Text(
-                        text = stringResource(type.descriptionRes),
-                    )
-                },
-                trailing = {
-                    if (type.beta) {
-                        BetaBadge()
-                        Spacer(
-                            modifier = Modifier
-                                .width(16.dp),
-                        )
-                    }
-                    ChevronIcon()
-                },
-                leading = {
-                    Icon(
-                        imageVector = type.iconImageVector,
-                        contentDescription = null,
-                    )
-                },
-                onClick = {
-                    updatedOnClick?.invoke(type)
-                },
-                enabled = updatedOnClick != null,
-            )
+                }
+            }
         }
         Spacer(
             modifier = Modifier

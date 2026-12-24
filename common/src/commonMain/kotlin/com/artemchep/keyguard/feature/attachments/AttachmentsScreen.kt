@@ -15,8 +15,8 @@ import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.common.model.getOrNull
 import com.artemchep.keyguard.feature.EmptySearchView
 import com.artemchep.keyguard.feature.attachments.compose.ItemAttachment
-import com.artemchep.keyguard.feature.watchtower.VaultHomeScreenFilterButton2
-import com.artemchep.keyguard.feature.watchtower.VaultHomeScreenFilterPaneCard2
+import com.artemchep.keyguard.feature.watchtower.WatchtowerFilterButton
+import com.artemchep.keyguard.feature.watchtower.WatchtowerFilterScreen
 import com.artemchep.keyguard.feature.home.vault.component.Section
 import com.artemchep.keyguard.feature.navigation.NavigationIcon
 import com.artemchep.keyguard.feature.twopane.TwoPaneScreen
@@ -56,7 +56,7 @@ fun AttachmentsScreen() {
             }
         },
         detail = { modifier ->
-            VaultHomeScreenFilterPaneCard2(
+            WatchtowerFilterScreen(
                 modifier = modifier,
                 items = loadableState.getOrNull()?.filter?.items.orEmpty(),
                 onClear = loadableState.getOrNull()?.filter?.onClear,
@@ -104,7 +104,7 @@ fun AttachmentsScreen(
                     NavigationIcon()
                 },
                 actions = {
-                    VaultHomeScreenFilterButton2(
+                    WatchtowerFilterButton(
                         items = state.getOrNull()?.filter?.items.orEmpty(),
                         onClear = state.getOrNull()?.filter?.onClear,
                         onSave = state.getOrNull()?.filter?.onSave,

@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -19,10 +18,10 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.common.model.Loadable
-import com.artemchep.keyguard.common.model.getShapeState
 import com.artemchep.keyguard.common.service.license.model.License
 import com.artemchep.keyguard.feature.EmptySearchView
 import com.artemchep.keyguard.feature.home.vault.component.FlatItemLayoutExpressive
+import com.artemchep.keyguard.feature.home.vault.component.itemGroup
 import com.artemchep.keyguard.feature.navigation.LocalNavigationController
 import com.artemchep.keyguard.feature.navigation.NavigationIcon
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
@@ -75,15 +74,9 @@ fun LicenseScreen() {
                     }
                 }
 
-                itemsIndexed(list) { index, item ->
-                    val shapeState = getShapeState(
-                        list = list,
-                        index = index,
-                        predicate = { _, _ -> true },
-                    )
+                itemGroup(list) { item ->
                     LicenseItem(
                         item = item,
-                        shapeState = shapeState,
                     )
                 }
             }
@@ -112,14 +105,12 @@ fun licenseDependency(item: License): String =
 private fun LicenseItem(
     modifier: Modifier = Modifier,
     item: License,
-    shapeState: Int,
 ) {
     val model = item.toLicenseItemModel()
     val navigationController by rememberUpdatedState(LocalNavigationController.current)
     val scmUrl by rememberUpdatedState(model.scmUrl)
     FlatItemLayoutExpressive(
         modifier = modifier,
-        shapeState = shapeState,
         content = {
             FlatItemTextContent(
                 title = {

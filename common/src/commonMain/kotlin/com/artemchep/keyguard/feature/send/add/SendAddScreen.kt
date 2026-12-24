@@ -35,7 +35,7 @@ import com.artemchep.keyguard.feature.editor.ui.rememberEditorListState
 import com.artemchep.keyguard.feature.editor.ui.rememberSaveFabState
 import com.artemchep.keyguard.feature.editor.ui.validationFocus
 import com.artemchep.keyguard.feature.filepicker.FilePickerEffect
-import com.artemchep.keyguard.feature.home.vault.component.Section
+import com.artemchep.keyguard.feature.home.vault.component.SectionDivider
 import com.artemchep.keyguard.feature.navigation.NavigationIcon
 import com.artemchep.keyguard.ui.OptionsButton
 import com.artemchep.keyguard.ui.ScaffoldLazyColumn
@@ -145,10 +145,10 @@ private fun LazyListScope.populateItemsSkeleton(
     addScreenScope: EditorScreenScope,
 ) {
     item("ownership") {
-        AddScreenToolbarSkeletonItem()
+        SendAddScreenToolbarSkeletonItem()
     }
     item("ownership.section") {
-        Section()
+        SectionDivider()
     }
     item("items") {
         Spacer(
@@ -167,12 +167,12 @@ private fun LazyListScope.populateItemsContent(
 ) {
     editorNotice(state.editor)
     item("ownership") {
-        AddScreenToolbarItem(
+        SendAddScreenToolbarItem(
             state = state,
         )
     }
     item("ownership.section") {
-        Section()
+        SectionDivider()
     }
     item("items") {
         Spacer(
@@ -214,7 +214,7 @@ private fun LazyListScope.populateItemsContent(
 }
 
 @Composable
-private fun AddScreenToolbarItem(
+private fun SendAddScreenToolbarItem(
     modifier: Modifier = Modifier,
     state: SendAddState,
 ) {
@@ -229,7 +229,7 @@ private fun AddScreenToolbarItem(
 }
 
 @Composable
-private fun AddScreenToolbarSkeletonItem(
+private fun SendAddScreenToolbarSkeletonItem(
     modifier: Modifier = Modifier,
 ) {
     Column(

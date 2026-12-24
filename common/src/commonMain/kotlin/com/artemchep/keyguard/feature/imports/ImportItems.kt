@@ -84,7 +84,7 @@ internal fun LazyListScope.importReviewContent(
     if (stage.items.isNotEmpty()) {
         item {
             Section(
-                expressive = true,
+                divider = false,
             )
         }
         items(stage.items) { item ->

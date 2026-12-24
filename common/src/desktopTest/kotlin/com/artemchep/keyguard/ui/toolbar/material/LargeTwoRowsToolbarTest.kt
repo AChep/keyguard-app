@@ -42,14 +42,13 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.use
 import com.artemchep.keyguard.ui.theme.plainLightColorScheme
-import java.io.File
+import com.artemchep.keyguard.ui.writePng
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
-import org.jetbrains.skia.EncodedImageFormat
 
 /**
  * Compares the vendored toolbar with Material's `LargeFlexibleTopAppBar`
@@ -263,11 +262,8 @@ class LargeTwoRowsToolbarTest {
             state.heightOffset = state.heightOffsetLimit * fraction
             scene.render(1_000_000_000).use { image ->
                 if (save != null) {
-                    val dir = File("build/toolbar-morph/$save").apply { mkdirs() }
-                    image.encodeToData(EncodedImageFormat.PNG)!!.use { data ->
-                        val name = "${(fraction * STEPS).roundToInt().toString().padStart(2, '0')}.png"
-                        File(dir, name).writeBytes(data.bytes)
-                    }
+                    val name = (fraction * STEPS).roundToInt().toString().padStart(2, '0')
+                    image.writePng("build/toolbar-morph/$save/$name.png")
                 }
                 toFrame(
                     nodes = scene.semanticsOwners

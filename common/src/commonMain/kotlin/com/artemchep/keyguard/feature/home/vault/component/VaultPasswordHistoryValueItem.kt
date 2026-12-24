@@ -16,7 +16,6 @@ import com.artemchep.keyguard.feature.home.vault.model.VaultPasswordHistoryItem
 import com.artemchep.keyguard.ui.ExpandedIfNotEmptyForRow
 import com.artemchep.keyguard.ui.FlatDropdown
 import com.artemchep.keyguard.ui.FlatItemAction
-import com.artemchep.keyguard.ui.FlatItemTextContent
 import com.artemchep.keyguard.ui.colorizePassword
 import com.artemchep.keyguard.ui.theme.monoFontFamily
 
@@ -35,23 +34,19 @@ fun VaultPasswordHistoryValueItem(
             val icon = Icons.Outlined.Password
             Icon(icon, null)
         },
-        content = {
-            FlatItemTextContent(
-                title = {
-                    Text(
-                        text = colorizePassword(item.value, LocalContentColor.current),
-                        fontFamily = if (item.monospace) monoFontFamily else null,
-                    )
-                },
-                text = if (!item.date.isNullOrBlank()) {
-                    // composable
-                    {
-                        Text(item.date)
-                    }
-                } else {
-                    null
-                },
+        title = {
+            Text(
+                text = colorizePassword(item.value, LocalContentColor.current),
+                fontFamily = if (item.monospace) monoFontFamily else null,
             )
+        },
+        text = if (!item.date.isNullOrBlank()) {
+            // composable
+            {
+                Text(item.date)
+            }
+        } else {
+            null
         },
         dropdown = item.dropdown,
         trailing = {

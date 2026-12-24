@@ -12,5 +12,7 @@ fun SortSectionComposable(
     Section(
         modifier = modifier,
         text = text,
+        // It is a part of a menu, see DropdownMenuItemFlat.
+        divider = true,
     )
 }

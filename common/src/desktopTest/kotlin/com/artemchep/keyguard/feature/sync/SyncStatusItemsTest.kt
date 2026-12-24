@@ -43,7 +43,7 @@ class SyncStatusItemsTest {
             withScene({
                 CompositionLocalProvider(LocalDensity provides Density(1f, fontScale)) {
                     Box {
-                        SyncStatusIssueItem(issue, shapeState = 0, modifier = Modifier.width(width.dp))
+                        SyncStatusIssueItem(issue, modifier = Modifier.width(width.dp))
                     }
                 }
             }) {
@@ -83,7 +83,7 @@ class SyncStatusItemsTest {
         withScene({
             CompositionLocalProvider(LocalDensity provides Density(1f, 1f)) {
                 Box {
-                    SyncStatusIssueItem(issue, shapeState = 0, modifier = Modifier.width(412.dp))
+                    SyncStatusIssueItem(issue, modifier = Modifier.width(412.dp))
                 }
             }
         }) {
@@ -111,28 +111,28 @@ class SyncStatusItemsTest {
             recovery = SyncRecovery.RESTORE_DATABASE_ACCESS,
             onClick = { clicks++ },
         )
-        withScene({ SyncStatusIssueItem(issue = issue, shapeState = 0) }) {
+        withScene({ SyncStatusIssueItem(issue = issue) }) {
             assertNull(nodeWithTextOrNull("Retry"))
             clickText("Restore access")
         }
         val generic = issue.copy(recovery = SyncRecovery.RETRY)
-        withScene({ SyncStatusIssueItem(issue = generic, shapeState = 0) }) {
+        withScene({ SyncStatusIssueItem(issue = generic) }) {
             assertNull(nodeWithTextOrNull("Restore access"))
             clickText("Retry")
         }
         val expired = issue.copy(recovery = SyncRecovery.SIGN_IN)
-        withScene({ SyncStatusIssueItem(issue = expired, shapeState = 0) }) {
+        withScene({ SyncStatusIssueItem(issue = expired) }) {
             assertNull(nodeWithTextOrNull("Retry"))
             assertNull(nodeWithTextOrNull("Restore access"))
             nodeWithText("Sign in again to resume syncing.")
             clickText("Sign in")
         }
         val sends = issue.copy(kind = SyncStatusState.Issue.Kind.FAILED_SENDS, count = 2)
-        withScene({ SyncStatusIssueItem(issue = sends, shapeState = 0) }) {
+        withScene({ SyncStatusIssueItem(issue = sends) }) {
             nodeWithText("2 Sends failed to sync")
             clickText("Review")
         }
-        withScene({ SyncStatusIssueItem(issue = sends.copy(count = 1), shapeState = 0) }) {
+        withScene({ SyncStatusIssueItem(issue = sends.copy(count = 1)) }) {
             nodeWithText("1 Send failed to sync")
         }
         assertEquals(4, clicks)
@@ -148,7 +148,7 @@ class SyncStatusItemsTest {
             version = "3.8.2",
             onClick = { clicks += 1 },
         )
-        withScene({ SyncStatusIssueItem(issue = linked, shapeState = 0) }) {
+        withScene({ SyncStatusIssueItem(issue = linked) }) {
             nodeWithText("Update available")
             nodeWithText("Keyguard 3.8.2")
             clickText("Update")
@@ -156,7 +156,7 @@ class SyncStatusItemsTest {
         assertEquals(1, clicks)
 
         val unlinked = linked.copy(onClick = null)
-        withScene({ SyncStatusIssueItem(issue = unlinked, shapeState = 0) }) {
+        withScene({ SyncStatusIssueItem(issue = unlinked) }) {
             nodeWithText("Keyguard 3.8.2")
             assertNull(nodeWithTextOrNull("Update"))
         }

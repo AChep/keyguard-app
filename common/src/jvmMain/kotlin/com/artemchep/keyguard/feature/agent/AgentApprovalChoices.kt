@@ -18,8 +18,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import com.artemchep.keyguard.common.service.agent.MAX_AGENT_CALLER_NAME_LENGTH
 import com.artemchep.keyguard.common.service.agent.sanitizedAgentDisplayValue
-import com.artemchep.keyguard.feature.home.vault.component.FlatItemLayoutExpressive
-import com.artemchep.keyguard.ui.FlatItemTextContent
+import com.artemchep.keyguard.feature.home.vault.component.FlatItemSimpleExpressive
 
 /**
  * An item of an approval prompt, sanitized for display: its [name], and
@@ -103,25 +102,21 @@ private fun AgentApprovalChoiceRow(
     rowModifier: Modifier,
     onClick: (() -> Unit)?,
 ) {
-    FlatItemLayoutExpressive(
+    FlatItemSimpleExpressive(
         rowModifier = rowModifier,
         leading = leading,
-        content = {
-            FlatItemTextContent(
-                title = {
-                    Text(
-                        text = item.title,
-                    )
-                },
-                text = item.text?.let { text ->
-                    // composable
-                    {
-                        Text(
-                            text = text,
-                        )
-                    }
-                },
+        title = {
+            Text(
+                text = item.title,
             )
+        },
+        text = item.text?.let { text ->
+            // composable
+            {
+                Text(
+                    text = text,
+                )
+            }
         },
         onClick = onClick,
     )

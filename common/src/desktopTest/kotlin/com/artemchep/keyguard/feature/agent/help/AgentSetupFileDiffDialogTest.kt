@@ -14,9 +14,8 @@ import com.artemchep.keyguard.ui.diff.PreparedTextDiff
 import com.artemchep.keyguard.ui.diff.buildTextDiff
 import com.artemchep.keyguard.ui.screenMaxWidth
 import com.artemchep.keyguard.ui.wizard.WizardPreview
+import com.artemchep.keyguard.ui.writePng
 import kotlinx.coroutines.runBlocking
-import org.jetbrains.skia.EncodedImageFormat
-import java.io.File
 import javax.swing.SwingUtilities
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -61,9 +60,7 @@ class AgentSetupFileDiffDialogTest {
                     assertTrue(scroll.config.getOrNull(SemanticsActions.ScrollBy)?.action?.invoke(0f, 400f) == true)
                     scene.render(2_000_000_000L).close()
                     scene.render(3_000_000_000L).use { image ->
-                        val file = File("build/reports/agent-setup/diff-dialog-$width.png")
-                        file.parentFile.mkdirs()
-                        image.encodeToData(EncodedImageFormat.PNG)!!.use { file.writeBytes(it.bytes) }
+                        image.writePng("build/reports/agent-setup/diff-dialog-$width.png")
                     }
                     assertTrue(close.config.getOrNull(SemanticsActions.OnClick)?.action?.invoke() == true)
                     assertTrue(closed)
@@ -100,9 +97,7 @@ class AgentSetupFileDiffDialogTest {
                     val title = nodes.first { text(it) == "Automatic configuration" }
                     assertTrue(undo.boundsInRoot.bottom <= title.boundsInRoot.top)
                     scene.render(1_000_000_000L).use { image ->
-                        val file = File("build/reports/agent-setup/entry-$enabled.png")
-                        file.parentFile.mkdirs()
-                        image.encodeToData(EncodedImageFormat.PNG)!!.use { file.writeBytes(it.bytes) }
+                        image.writePng("build/reports/agent-setup/entry-$enabled.png")
                     }
                     if (!enabled) assertTrue(nodes.any { text(it) == "Enable the agent first." })
                 }

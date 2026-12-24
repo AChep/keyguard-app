@@ -28,7 +28,6 @@ import com.artemchep.keyguard.feature.home.vault.component.Section
 import com.artemchep.keyguard.feature.navigation.NavigationIcon
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
-import com.artemchep.keyguard.ui.FlatItemTextContent
 import com.artemchep.keyguard.ui.MediumEmphasisAlpha
 import com.artemchep.keyguard.ui.OptionsButton
 import com.artemchep.keyguard.ui.ScaffoldLazyColumn
@@ -208,30 +207,26 @@ private fun SshAgentHistoryValueItem(
                 contentDescription = null,
             )
         },
-        content = {
-            FlatItemTextContent(
-                title = {
-                    Text(
-                        text = item.caller,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
-                text = {
-                    Column {
-                        Text(
-                            text = item.description,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            text = item.formattedDate,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                },
+        title = {
+            Text(
+                text = item.caller,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
+        },
+        text = {
+            Column {
+                Text(
+                    text = item.description,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = item.formattedDate,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         },
         trailing = {
             Text(

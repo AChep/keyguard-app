@@ -11,7 +11,6 @@ import com.artemchep.keyguard.feature.home.vault.model.VaultViewItem
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.ui.DisabledEmphasisAlpha
-import com.artemchep.keyguard.ui.FlatItemTextContent
 import com.artemchep.keyguard.ui.theme.combineAlpha
 import com.artemchep.keyguard.ui.theme.info
 import com.artemchep.keyguard.ui.theme.infoContainer
@@ -26,7 +25,7 @@ fun VaultViewInactivePasskeyItem(
     val contentColor = MaterialTheme.colorScheme.info
     val backgroundColor = MaterialTheme.colorScheme.infoContainer
         .combineAlpha(DisabledEmphasisAlpha)
-    FlatItemLayoutExpressive(
+    FlatItemSimpleExpressive(
         modifier = modifier,
         shapeState = item.shapeState,
         backgroundColor = backgroundColor,
@@ -38,14 +37,10 @@ fun VaultViewInactivePasskeyItem(
                 tint = contentColor,
             )
         },
-        content = {
-            FlatItemTextContent(
-                title = {
-                    Text(
-                        stringResource(Res.string.passkey_available),
-                        style = MaterialTheme.typography.titleSmall,
-                    )
-                },
+        title = {
+            Text(
+                stringResource(Res.string.passkey_available),
+                style = MaterialTheme.typography.titleSmall,
             )
         },
         onClick = item.onClick,

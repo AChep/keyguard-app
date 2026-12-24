@@ -93,6 +93,16 @@ import kotlin.math.log10
 val screenMaxWidth = 768.dp
 val screenMaxWidthCompact = 480.dp
 
+/**
+ * A screen with a list.
+ *
+ * @param expressive draws the rows as cards and sets the gutters to match, if
+ * the theme setting allows it.
+ * @param maxContentWidth limits the width of the items, from the start edge. The
+ * list itself, its scrollbar and the area that scrolls stay full width. Pass
+ * [Dp.Unspecified] for items that need the whole width, such as a grid that
+ * adds columns.
+ */
 @OptIn(
     ExperimentalMaterial3Api::class,
     ExperimentalMaterialApi::class,
@@ -109,7 +119,7 @@ fun ScaffoldLazyColumn(
     floatingActionButton: @Composable FabScope.() -> Unit = {},
     floatingActionButtonPosition: FabPosition = FabPosition.End,
     pullRefreshState: PullRefreshState? = null,
-    expressive: Boolean = LocalExpressive.current,
+    expressive: Boolean = true,
     containerColor: Color = LocalSurfaceColor.current,
     provideContentUserScrollEnabled: () -> Boolean = { true },
     contentColor: Color = contentColorFor(containerColor),
@@ -118,6 +128,7 @@ fun ScaffoldLazyColumn(
     listModifier: Modifier = Modifier,
     listVerticalArrangement: Arrangement.Vertical = Arrangement.Top,
     listState: LazyListState = rememberLazyListState(),
+    maxContentWidth: Dp = screenMaxWidth,
     scrollbarSections: ScrollbarSections? = null,
     contentFocus: ScaffoldContentFocus? = null,
     listContent: LazyListScope.() -> Unit,
@@ -169,6 +180,9 @@ fun ScaffoldLazyColumn(
                     fabState = floatingActionState,
                 )
                 val contentPaddingState = rememberUpdatedState(contentPaddingWithFab)
+                val contentWidthLimit = remember(maxContentWidth) {
+                    ListContentWidthLimit(maxContentWidth)
+                }
                 LazyColumnScrollbar(
                     modifier = Modifier
                         .fillMaxSize()
@@ -183,9 +197,10 @@ fun ScaffoldLazyColumn(
                             .fillMaxSize()
                             .graphicsLayer {
                                 translationY = translationYAnimatedState.value
-                            },
+                            }
+                            .then(contentWidthLimit.modifier),
                         verticalArrangement = listVerticalArrangement,
-                        contentPadding = contentPaddingWithFab,
+                        contentPadding = contentWidthLimit.limit(contentPaddingWithFab),
                         state = listState,
                         userScrollEnabled = provideContentUserScrollEnabled(),
                     ) {
@@ -209,6 +224,12 @@ fun ScaffoldLazyColumn(
     }
 }
 
+/**
+ * A screen with fixed content, at most [screenMaxWidth] wide.
+ *
+ * @param expressive draws the rows as cards and sets the gutters to match, if
+ * the theme setting allows it.
+ */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ScaffoldColumn(
@@ -220,7 +241,7 @@ fun ScaffoldColumn(
     floatingActionState: State<FabState?> = rememberUpdatedState(newValue = null),
     floatingActionButton: @Composable FabScope.() -> Unit = {},
     floatingActionButtonPosition: FabPosition = FabPosition.End,
-    expressive: Boolean = LocalExpressive.current,
+    expressive: Boolean = true,
     containerColor: Color = LocalSurfaceColor.current,
     provideContentUserScrollEnabled: () -> Boolean = { true },
     contentColor: Color = contentColorFor(containerColor),

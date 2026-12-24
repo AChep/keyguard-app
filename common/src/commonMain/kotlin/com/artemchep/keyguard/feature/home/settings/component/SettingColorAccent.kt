@@ -25,7 +25,6 @@ import com.artemchep.keyguard.common.usecase.GetColorsVariants
 import com.artemchep.keyguard.common.usecase.PutColors
 import com.artemchep.keyguard.common.usecase.WindowCoroutineScope
 import com.artemchep.keyguard.feature.home.settings.KgPicker
-import com.artemchep.keyguard.feature.home.settings.LocalSettingItemShape
 import com.artemchep.keyguard.feature.home.settings.LocalSettingPaneComponents
 import com.artemchep.keyguard.feature.home.vault.component.FlatDropdownLayoutExpressive
 import com.artemchep.keyguard.feature.home.vault.component.FlatDropdownSimpleExpressive
@@ -121,7 +120,7 @@ fun settingColorAccentProvider(
             ),
         ),
     ) {
-        SettingFont(
+        SettingColorAccent(
             text = text,
             dropdown = dropdown,
         )
@@ -134,7 +133,7 @@ private suspend fun getAppColorsTitle(appColors: AppColors?, context: LeContext)
 }
 
 @Composable
-private fun SettingFont(
+private fun SettingColorAccent(
     text: String,
     dropdown: List<FlatItemAction>,
 ) {

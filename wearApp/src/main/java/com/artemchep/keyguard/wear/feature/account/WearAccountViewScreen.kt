@@ -75,7 +75,7 @@ fun AccountViewScaffold(
 ) {
     WearScaffoldScreen(
         header = { transformationSpec ->
-            WearVaultViewHeader(
+            WearAccountViewHeader(
                 modifier = Modifier
                     .transformedHeight(this, transformationSpec),
                 state = state,
@@ -144,7 +144,7 @@ fun AccountViewScaffold(
 }
 
 @Composable
-fun WearVaultViewHeader(
+fun WearAccountViewHeader(
     modifier: Modifier = Modifier,
     state: AccountViewState,
     transformation: SurfaceTransformation? = null,

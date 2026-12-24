@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -28,7 +27,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.common.model.ToastMessage
-import com.artemchep.keyguard.common.model.getShapeState
 import com.artemchep.keyguard.common.service.file.FileService
 import com.artemchep.keyguard.common.usecase.ShowMessage
 import com.artemchep.keyguard.common.usecase.WindowCoroutineScope
@@ -39,6 +37,7 @@ import com.artemchep.keyguard.feature.filepicker.FilePickerEffect
 import com.artemchep.keyguard.feature.filepicker.FilePickerIntent
 import com.artemchep.keyguard.feature.filepicker.humanReadableByteCountSI
 import com.artemchep.keyguard.feature.home.vault.component.FlatItemSimpleExpressive
+import com.artemchep.keyguard.feature.home.vault.component.itemGroup
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.ui.PasswordFlatTextField
 import com.artemchep.keyguard.ui.ProvideScaffoldLocalValues
@@ -80,14 +79,13 @@ internal fun AttachmentArchiveContent(
                     )
                 }
             }
-            itemsIndexed(
+            itemGroup(
                 items = content.items,
-                key = { _, item -> item.id },
-            ) { index, item ->
+                key = { it.id },
+            ) { item ->
                 AttachmentArchiveItem(
                     item = item,
                     busy = busy,
-                    shapeState = getShapeState(content.items, index) { _, _ -> true },
                 )
             }
         }
@@ -98,13 +96,11 @@ internal fun AttachmentArchiveContent(
 private fun AttachmentArchiveItem(
     item: AttachmentArchiveItem,
     busy: Boolean,
-    shapeState: Int,
 ) {
     val onOpen = item.onOpen.takeUnless { busy }
     val onSave = item.onSave.takeUnless { busy }
     val summary = item.summary(canSave = true)
     FlatItemSimpleExpressive(
-        shapeState = shapeState,
         title = {
             Text(
                 text = item.name,

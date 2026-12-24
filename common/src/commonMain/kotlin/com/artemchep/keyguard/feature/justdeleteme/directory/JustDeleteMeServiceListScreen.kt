@@ -47,7 +47,7 @@ fun JustDeleteMeListScreen(
             NoItemsPlaceholder()
         },
         contentItem = { modifier, item ->
-            AppItem(
+            JustDeleteMeServiceItem(
                 modifier = modifier,
                 item = item,
             )
@@ -67,7 +67,7 @@ private fun NoItemsPlaceholder() {
 }
 
 @Composable
-private fun AppItem(
+private fun JustDeleteMeServiceItem(
     modifier: Modifier,
     item: ServiceDirectoryItem.Content<JustDeleteMeServiceInfo>,
 ) {

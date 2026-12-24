@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -18,8 +17,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.common.model.getOrNull
-import com.artemchep.keyguard.common.model.getShapeState
 import com.artemchep.keyguard.feature.home.vault.component.Section
+import com.artemchep.keyguard.feature.home.vault.component.itemGroup
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.ui.AnchoredPopup
@@ -144,15 +143,14 @@ private fun LazyListScope.syncStatusIssues(
             text = stringResource(Res.string.syncstatus_needs_attention),
         )
     }
-    itemsIndexed(
+    itemGroup(
         items = issues,
-        key = { _, issue -> "issue." + issue.key },
-    ) { index, issue ->
+        key = { "issue." + it.key },
+    ) { issue ->
         SyncStatusIssueItem(
             modifier = Modifier
                 .animateItem(),
             issue = issue,
-            shapeState = getShapeState(issues, index) { _, _ -> true },
         )
     }
 }
@@ -167,18 +165,17 @@ private fun LazyListScope.syncStatusAccounts(
         Section(
             modifier = Modifier
                 .animateItem(),
-            expressive = true,
+            divider = false,
         )
     }
-    itemsIndexed(
+    itemGroup(
         items = accounts,
-        key = { _, account -> "account." + account.key },
-    ) { index, account ->
+        key = { "account." + it.key },
+    ) { account ->
         SyncStatusAccountItem(
             modifier = Modifier
                 .animateItem(),
             account = account,
-            shapeState = getShapeState(accounts, index) { _, _ -> true },
         )
     }
 }

@@ -54,13 +54,12 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
 @Composable
-internal fun AgentWizardFile(edit: AgentSetupEdit, shape: Int) {
+internal fun AgentWizardFile(edit: AgentSetupEdit) {
     var showDiff by remember(edit) { mutableStateOf(false) }
     val action = edit.action
     val actionText = stringResource(action.text)
     FlatItemLayoutExpressive(
         rowModifier = Modifier.semantics { stateDescription = actionText },
-        shapeState = shape,
         leading = { IconBox(main = Icons.Outlined.Description, secondary = action.icon) },
         content = {
             Text(edit.path, style = MaterialTheme.typography.titleMedium)

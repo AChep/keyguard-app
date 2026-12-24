@@ -28,7 +28,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.artemchep.keyguard.common.model.ShapeState
 import com.artemchep.keyguard.common.service.backup.BackupConfig
 import com.artemchep.keyguard.common.service.backup.BackupRunProgress
 import com.artemchep.keyguard.common.service.backup.BackupRunProgressDetails
@@ -38,6 +37,7 @@ import com.artemchep.keyguard.common.usecase.DateFormatter
 import com.artemchep.keyguard.feature.filepicker.humanReadableByteCountSI
 import com.artemchep.keyguard.feature.home.vault.component.FlatItemLayoutExpressive
 import com.artemchep.keyguard.feature.home.vault.component.FlatSurfaceExpressive
+import com.artemchep.keyguard.feature.home.vault.component.ItemGroup
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.ui.ExpandedIfNotEmpty
@@ -86,149 +86,158 @@ private fun AutomaticBackupsStatusPanel(
         status.lastSnapshotId != null -> MaterialTheme.colorScheme.primary
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
-    Column(
+    ItemGroup(
         modifier = modifier,
     ) {
-        FlatSurfaceExpressive(
-            shapeState = ShapeState.START,
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(
-                        horizontal = Dimens.contentPadding,
-                        vertical = 16.dp,
-                    ),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                Row(
+        item {
+            FlatSurfaceExpressive {
+                Column(
                     modifier = Modifier
-                        .fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        .fillMaxWidth()
+                        .padding(
+                            horizontal = Dimens.contentPadding,
+                            vertical = 16.dp,
+                        ),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    Box(
+                    Row(
                         modifier = Modifier
-                            .background(
-                                color = iconTint.combineAlpha(0.12f),
-                                shape = RoundedCornerShape(8.dp),
+                            .fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .background(
+                                    color = iconTint.combineAlpha(0.12f),
+                                    shape = RoundedCornerShape(8.dp),
+                                )
+                                .padding(10.dp),
+                        ) {
+                            Icon(
+                                imageVector = backupStatusIcon(status),
+                                contentDescription = null,
+                                tint = iconTint,
                             )
-                            .padding(10.dp),
-                    ) {
-                        Icon(
-                            imageVector = backupStatusIcon(status),
-                            contentDescription = null,
-                            tint = iconTint,
-                        )
+                        }
+                        Column(
+                            modifier = Modifier
+                                .weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Text(
+                                text = backupStatusTitle(status),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                            )
+                            Text(
+                                text = backupStatusText(status, dateFormatter),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurface
+                                    .combineAlpha(MediumEmphasisAlpha),
+                            )
+                        }
                     }
-                    Column(
-                        modifier = Modifier
-                            .weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
-                    ) {
-                        Text(
-                            text = backupStatusTitle(status),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                        )
-                        Text(
-                            text = backupStatusText(status, dateFormatter),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurface
-                                .combineAlpha(MediumEmphasisAlpha),
-                        )
-                    }
-                }
 
-                status.currentRun?.let { progress ->
-                    BackupProgressFooter(progress)
+                    status.currentRun?.let { progress ->
+                        BackupProgressFooter(progress)
+                    }
                 }
             }
         }
 
-        FlatItemLayoutExpressive(
-            shapeState = ShapeState.CENTER,
-            content = {
-                FlatItemTextContent(
-                    title = {
-                        Text(
-                            text = stringResource(Res.string.pref_item_automatic_backups_panel_repository_title),
-                        )
-                    },
-                )
-                ExpandedIfNotEmpty(
-                    Unit
-                        .takeIf { configExpanded.value },
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .padding(top = 4.dp),
+        item {
+            FlatItemLayoutExpressive(
+                content = {
+                    FlatItemTextContent(
+                        title = {
+                            Text(
+                                text = stringResource(Res.string.pref_item_automatic_backups_panel_repository_title),
+                            )
+                        },
+                    )
+                    ExpandedIfNotEmpty(
+                        Unit
+                            .takeIf { configExpanded.value },
                     ) {
-                        AutomaticBackupsStatusPanelLine(
-                            label = stringResource(Res.string.pref_item_automatic_backups_location_title),
-                            value = backupLocationText(config.store).orEmpty(),
-                        )
-                        AutomaticBackupsStatusPanelLine(
-                            label = stringResource(Res.string.pref_item_automatic_backups_password_title),
-                            value = if (config.password?.value.isNullOrEmpty()) {
-                                stringResource(Res.string.no_password)
-                            } else {
-                                stringResource(Res.string.pref_item_automatic_backups_password_set_summary)
-                            },
-                        )
-                        AutomaticBackupsStatusPanelLine(
-                            label = stringResource(Res.string.pref_item_automatic_backups_include_attachments_title),
-                            value = if (config.includeAttachments) {
-                                stringResource(Res.string.pref_item_automatic_backups_include_attachments_enabled_summary)
-                            } else {
-                                stringResource(Res.string.pref_item_automatic_backups_include_attachments_disabled_summary)
-                            },
-                        )
+                        AutomaticBackupsConfigLines(config)
                     }
-                }
-            },
-            trailing = {
-                DropdownIcon(
-                    expanded = configExpanded.value,
-                )
-            },
-            onClick = {
-                configExpanded.value = !configExpanded.value
+                },
+                trailing = {
+                    DropdownIcon(
+                        expanded = configExpanded.value,
+                    )
+                },
+                onClick = {
+                    configExpanded.value = !configExpanded.value
+                },
+            )
+        }
+
+        item {
+            FlatItemLayoutExpressive(
+                content = {
+                    FlatItemTextContent(
+                        title = {
+                            Text(
+                                text = stringResource(Res.string.pref_item_automatic_backups_panel_last_sync_title),
+                            )
+                        },
+                    )
+                    ExpandedIfNotEmpty(
+                        Unit
+                            .takeIf { statusExpanded.value },
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .padding(top = 4.dp),
+                        ) {
+                            AutomaticBackupsLastSyncLines(
+                                status = status,
+                                dateFormatter = dateFormatter,
+                            )
+                        }
+                    }
+                },
+                trailing = {
+                    DropdownIcon(
+                        expanded = statusExpanded.value,
+                    )
+                },
+                onClick = {
+                    statusExpanded.value = !statusExpanded.value
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun AutomaticBackupsConfigLines(
+    config: BackupConfig,
+) {
+    Column(
+        modifier = Modifier
+            .padding(top = 4.dp),
+    ) {
+        AutomaticBackupsStatusPanelLine(
+            label = stringResource(Res.string.pref_item_automatic_backups_location_title),
+            value = backupLocationText(config.store).orEmpty(),
+        )
+        AutomaticBackupsStatusPanelLine(
+            label = stringResource(Res.string.pref_item_automatic_backups_password_title),
+            value = if (config.password?.value.isNullOrEmpty()) {
+                stringResource(Res.string.no_password)
+            } else {
+                stringResource(Res.string.pref_item_automatic_backups_password_set_summary)
             },
         )
-
-        FlatItemLayoutExpressive(
-            shapeState = ShapeState.END,
-            content = {
-                FlatItemTextContent(
-                    title = {
-                        Text(
-                            text = stringResource(Res.string.pref_item_automatic_backups_panel_last_sync_title),
-                        )
-                    },
-                )
-                ExpandedIfNotEmpty(
-                    Unit
-                        .takeIf { statusExpanded.value },
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .padding(top = 4.dp),
-                    ) {
-                        AutomaticBackupsLastSyncLines(
-                            status = status,
-                            dateFormatter = dateFormatter,
-                        )
-                    }
-                }
-            },
-            trailing = {
-                DropdownIcon(
-                    expanded = statusExpanded.value,
-                )
-            },
-            onClick = {
-                statusExpanded.value = !statusExpanded.value
+        AutomaticBackupsStatusPanelLine(
+            label = stringResource(Res.string.pref_item_automatic_backups_include_attachments_title),
+            value = if (config.includeAttachments) {
+                stringResource(Res.string.pref_item_automatic_backups_include_attachments_enabled_summary)
+            } else {
+                stringResource(Res.string.pref_item_automatic_backups_include_attachments_disabled_summary)
             },
         )
     }

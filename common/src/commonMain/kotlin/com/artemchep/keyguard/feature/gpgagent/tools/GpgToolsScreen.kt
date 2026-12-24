@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Delete
@@ -21,7 +20,6 @@ import androidx.compose.material.icons.outlined.Key
 import androidx.compose.material.icons.outlined.RemoveCircleOutline
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -44,14 +42,15 @@ import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.common.model.ShapeState
 import com.artemchep.keyguard.common.model.fold
-import com.artemchep.keyguard.common.model.getShapeState
 import com.artemchep.keyguard.common.model.getOrNull
 import com.artemchep.keyguard.feature.filepicker.FileDropTargetBox
 import com.artemchep.keyguard.feature.filepicker.FilePickerEffect
 import com.artemchep.keyguard.feature.filepicker.FilePickerResult
+import com.artemchep.keyguard.feature.home.vault.component.CheckboxItem
 import com.artemchep.keyguard.feature.home.vault.component.FlatItemLayoutExpressive
 import com.artemchep.keyguard.feature.home.vault.component.Section
 import com.artemchep.keyguard.feature.home.vault.component.defaultFlatItemPaddingValues
+import com.artemchep.keyguard.feature.home.vault.component.itemGroup
 import com.artemchep.keyguard.feature.localization.textResource
 import com.artemchep.keyguard.feature.navigation.LocalNavigationNodeVisualStack
 import com.artemchep.keyguard.feature.navigation.NavigationIcon
@@ -325,13 +324,12 @@ private fun LazyListScope.populateGpgToolsKeySection(
                 )
             }
             val recipients = state.storedKeys.filter { it.id in state.selectedRecipientIds }
-            itemsIndexed(
+            itemGroup(
                 items = recipients,
-                key = { _, item -> item.id },
-            ) { index, key ->
+                key = { it.id },
+            ) { key ->
                 GpgRecipientRow(
                     keyItem = key,
-                    shapeState = getShapeState(recipients, index) { _, _ -> true },
                     enabled = !state.busy,
                     onChoose = state.onChooseRecipients,
                     onRemove = {
@@ -486,12 +484,11 @@ private fun LazyListScope.populateCustomPublicKeySection(
         }
     }
 
-    itemsIndexed(
+    itemGroup(
         items = customPublicKeys,
-        key = { _, item -> item.id },
-    ) { index, key ->
+        key = { it.id },
+    ) { key ->
         GpgCustomPublicKeyRow(
-            shapeState = getShapeState(customPublicKeys, index) { _, _ -> true },
             onRemove = {
                 state.onRemovePublicKey(key.id)
             },
@@ -509,57 +506,16 @@ private fun LazyListScope.populateCustomPublicKeySection(
 private fun GpgArmorRow(
     state: GpgToolsState,
 ) {
-    GpgCheckboxRow(
-        title = stringResource(Res.string.gpg_tools_armor_label),
-        text = null,
-        checked = state.armor,
-        enabled = true,
-        onCheckedChange = state.onArmorChange,
-    )
-}
-
-@Composable
-private fun GpgCheckboxRow(
-    title: String,
-    text: String?,
-    checked: Boolean,
-    enabled: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-) {
-    val updatedChecked by rememberUpdatedState(checked)
-    val updatedOnCheckedChanged by rememberUpdatedState(onCheckedChange)
-    FlatItemLayoutExpressive(
-        leading = {
-            Checkbox(
-                checked = checked,
-                enabled = enabled,
-                onCheckedChange = {
-                    updatedOnCheckedChanged(!updatedChecked)
-                },
-            )
-        },
-        content = {
+    CheckboxItem(
+        title = {
             Text(
-                text = title,
-                style = MaterialTheme.typography.bodyLarge,
+                text = stringResource(Res.string.gpg_tools_armor_label),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (text != null) {
-                Text(
-                    text = text,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = LocalContentColor.current
-                        .combineAlpha(MediumEmphasisAlpha),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
         },
-        onClick = {
-            updatedOnCheckedChanged(!updatedChecked)
-        },
-        enabled = enabled,
+        checked = state.armor,
+        onCheckedChange = state.onArmorChange,
     )
 }
 
@@ -623,13 +579,11 @@ private fun GpgAddKeyButton(
 @Composable
 private fun GpgRecipientRow(
     keyItem: GpgToolsState.KeyItem,
-    shapeState: Int,
     enabled: Boolean,
     onChoose: () -> Unit,
     onRemove: () -> Unit,
 ) {
     FlatItemLayoutExpressive(
-        shapeState = shapeState,
         leading = {
             Icon(imageVector = Icons.Outlined.Key, contentDescription = null)
         },
@@ -709,7 +663,6 @@ private fun GpgFileRefRow(
 
 @Composable
 private fun GpgCustomPublicKeyRow(
-    shapeState: Int,
     onRemove: () -> Unit,
 ) {
     var menuExpanded by remember {
@@ -718,7 +671,6 @@ private fun GpgCustomPublicKeyRow(
 
     Box {
         FlatItemLayoutExpressive(
-            shapeState = shapeState,
             leading = {
                 Icon(
                     imageVector = Icons.Outlined.Key,

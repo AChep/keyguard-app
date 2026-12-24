@@ -47,7 +47,7 @@ import com.artemchep.keyguard.feature.EmptyView
 import com.artemchep.keyguard.feature.ErrorView
 import com.artemchep.keyguard.feature.filepicker.ContentFileDropTarget
 import com.artemchep.keyguard.feature.generator.wordlist.view.WordlistViewRoute
-import com.artemchep.keyguard.feature.home.vault.component.FlatItemLayoutExpressive
+import com.artemchep.keyguard.feature.home.vault.component.FlatItemSimpleExpressive
 import com.artemchep.keyguard.feature.home.vault.component.rememberSecretAccentColor
 import com.artemchep.keyguard.feature.navigation.LocalNavigationController
 import com.artemchep.keyguard.feature.navigation.NavigationIcon
@@ -64,7 +64,6 @@ import com.artemchep.keyguard.ui.DropdownMinWidth
 import com.artemchep.keyguard.ui.DropdownScopeImpl
 import com.artemchep.keyguard.ui.FabState
 import com.artemchep.keyguard.ui.FlatItemLayout
-import com.artemchep.keyguard.ui.FlatItemTextContent
 import com.artemchep.keyguard.ui.KeyguardDropdownMenu
 import com.artemchep.keyguard.ui.RequestLazyListScrollOnRevision
 import com.artemchep.keyguard.ui.ScaffoldLazyColumn
@@ -292,7 +291,7 @@ private fun WordlistItem(
             Color.Unspecified
         }
     }
-    FlatItemLayoutExpressive(
+    FlatItemSimpleExpressive(
         modifier = modifier,
         backgroundColor = backgroundColor,
         shapeState = item.shapeState,
@@ -310,42 +309,38 @@ private fun WordlistItem(
                 },
             )
         },
-        content = {
-            FlatItemTextContent(
-                title = {
-                    Text(item.title)
-                },
-                text = {
-                    Column {
-                        Spacer(
-                            modifier = Modifier
-                                .height(4.dp),
-                        )
-                        val codeModifier = Modifier
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Icon(
-                                modifier = Modifier
-                                    .width(14.dp),
-                                imageVector = Icons.Outlined.Book,
-                                contentDescription = null,
-                                tint = LocalTextStyle.current.color,
-                            )
-                            Spacer(
-                                modifier = Modifier
-                                    .width(8.dp),
-                            )
-                            Text(
-                                modifier = codeModifier,
-                                text = item.counter,
-                                overflow = TextOverflow.Ellipsis,
-                                maxLines = 2,
-                            )
-                        }
-                    }
-                },
-            )
+        title = {
+            Text(item.title)
+        },
+        text = {
+            Column {
+                Spacer(
+                    modifier = Modifier
+                        .height(4.dp),
+                )
+                val codeModifier = Modifier
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        modifier = Modifier
+                            .width(14.dp),
+                        imageVector = Icons.Outlined.Book,
+                        contentDescription = null,
+                        tint = LocalTextStyle.current.color,
+                    )
+                    Spacer(
+                        modifier = Modifier
+                            .width(8.dp),
+                    )
+                    Text(
+                        modifier = codeModifier,
+                        text = item.counter,
+                        overflow = TextOverflow.Ellipsis,
+                        maxLines = 2,
+                    )
+                }
+            }
         },
         trailing = {
             Spacer(

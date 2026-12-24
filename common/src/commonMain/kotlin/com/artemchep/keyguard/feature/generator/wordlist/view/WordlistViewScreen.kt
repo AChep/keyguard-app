@@ -20,7 +20,6 @@ import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.ui.ContextItem
 import com.artemchep.keyguard.ui.DefaultFab
 import com.artemchep.keyguard.ui.FabState
-import com.artemchep.keyguard.ui.FlatItemTextContent
 import com.artemchep.keyguard.ui.OptionsButton
 import com.artemchep.keyguard.ui.icons.IconBox
 import com.artemchep.keyguard.ui.skeleton.skeletonItems
@@ -90,7 +89,7 @@ fun WordlistViewScreen(
         val dropdown = remember(item.word, wordActions) {
             wordActions?.invoke(item.word).orEmpty()
         }
-        AppItem(
+        WordlistViewItem(
             modifier = Modifier.animateItem(),
             item = item,
             dropdown = dropdown,
@@ -116,7 +115,7 @@ private fun NoItemsPlaceholder(
 }
 
 @Composable
-private fun AppItem(
+private fun WordlistViewItem(
     modifier: Modifier,
     item: WordlistViewState.Item,
     dropdown: List<ContextItem>,
@@ -124,12 +123,8 @@ private fun AppItem(
     FlatDropdownSimpleExpressive(
         modifier = modifier,
         shapeState = item.shapeState,
-        content = {
-            FlatItemTextContent(
-                title = {
-                    Text(item.name)
-                },
-            )
+        title = {
+            Text(item.name)
         },
         dropdown = dropdown,
     )

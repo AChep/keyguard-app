@@ -39,9 +39,9 @@ import androidx.graphics.shapes.RoundedPolygon
 import com.artemchep.keyguard.common.model.DAppLinkSyncCategory
 import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.common.model.fold
-import com.artemchep.keyguard.common.model.getShapeState
-import com.artemchep.keyguard.feature.home.vault.component.FlatItemSimpleExpressive
+import com.artemchep.keyguard.feature.home.vault.component.ItemGroup
 import com.artemchep.keyguard.feature.home.vault.component.Section
+import com.artemchep.keyguard.feature.home.vault.component.SwitchItem
 import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDevicesHeader
 import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDevicesLeaveItem
 import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDevicesList
@@ -64,7 +64,6 @@ import com.artemchep.keyguard.ui.KeyguardDropdownMenu
 import com.artemchep.keyguard.ui.MediumEmphasisAlpha
 import com.artemchep.keyguard.ui.ScaffoldColumn
 import com.artemchep.keyguard.ui.SimpleNote
-import com.artemchep.keyguard.ui.SwitchExpressive
 import com.artemchep.keyguard.ui.icons.ShapedIcon
 import com.artemchep.keyguard.ui.skeleton.SkeletonItem
 import com.artemchep.keyguard.ui.theme.Dimens
@@ -203,7 +202,7 @@ private fun AppLinkLinked(
                 categories = state.categories,
             )
             Section(
-                expressive = true,
+                divider = false,
             )
             KeyguardDevicesLeaveItem(
                 title = devices.texts.leaveTitle,
@@ -332,39 +331,27 @@ private fun AppLinkCategories(
     Section(
         text = stringResource(Res.string.app_link_sync_section_title),
     )
-    categories.forEachIndexed { index, category ->
-        val onCheckedChange = category.onCheckedChange
-        FlatItemSimpleExpressive(
-            elevation = 1.dp,
-            shapeState = getShapeState(
-                list = categories,
-                index = index,
-                predicate = { _, _ -> true },
-            ),
-            leading = {
-                Icon(
-                    imageVector = category.category.icon(),
-                    contentDescription = null,
-                )
-            },
-            title = {
-                Text(
-                    text = textResource(category.title),
-                )
-            },
-            trailing = {
-                SwitchExpressive(
+    ItemGroup {
+        categories.forEach { category ->
+            item(category.category) {
+                SwitchItem(
+                    elevation = 1.dp,
+                    leading = {
+                        Icon(
+                            imageVector = category.category.icon(),
+                            contentDescription = null,
+                        )
+                    },
+                    title = {
+                        Text(
+                            text = textResource(category.title),
+                        )
+                    },
                     checked = category.checked,
-                    onCheckedChange = null,
+                    onCheckedChange = category.onCheckedChange,
                 )
-            },
-            onClick = onCheckedChange?.let { onChange ->
-                // lambda
-                {
-                    onChange(!category.checked)
-                }
-            },
-        )
+            }
+        }
     }
 }
 

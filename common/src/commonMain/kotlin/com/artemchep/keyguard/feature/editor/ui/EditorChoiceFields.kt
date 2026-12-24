@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
@@ -17,9 +16,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.feature.editor.model.EditorItem
+import com.artemchep.keyguard.feature.home.vault.component.CheckboxItem
 import com.artemchep.keyguard.feature.home.vault.component.FlatDropdownSimpleExpressive
 import com.artemchep.keyguard.feature.home.vault.component.FlatItemLayoutExpressive
-import com.artemchep.keyguard.feature.home.vault.component.FlatItemSimpleExpressive
 import com.artemchep.keyguard.feature.home.vault.component.FlatItemTextContent2
 import com.artemchep.keyguard.feature.home.vault.component.Section
 import com.artemchep.keyguard.res.*
@@ -40,23 +39,9 @@ internal fun SwitchField(
     shapeState: Int,
 ) {
     val state by item.state.collectAsState()
-    val onClick: () -> Unit = remember(item.state) {
-        // lambda
-        {
-            val field = item.state.value
-            field.onChange?.invoke(!field.checked)
-        }
-    }
-    FlatItemSimpleExpressive(
+    CheckboxItem(
         modifier = modifier,
         shapeState = shapeState,
-        leading = {
-            Checkbox(
-                checked = state.checked,
-                enabled = state.onChange != null,
-                onCheckedChange = null,
-            )
-        },
         title = {
             Text(
                 text = item.title,
@@ -72,7 +57,8 @@ internal fun SwitchField(
         } else {
             null
         },
-        onClick = onClick,
+        checked = state.checked,
+        onCheckedChange = state.onChange,
     )
 }
 
@@ -243,6 +229,6 @@ internal fun SectionItem(
     Section(
         modifier = modifier,
         text = item.text,
-        expressive = true,
+        divider = false,
     )
 }

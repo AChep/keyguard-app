@@ -63,6 +63,8 @@ fun CipherFilterViewSkeleton(
     ScaffoldColumn(
         modifier = Modifier
             .nestedScroll(scrollBehavior.nestedScrollConnection),
+        // The filters are chips with their own 8 dp gutters.
+        expressive = false,
         topAppBarScrollBehavior = scrollBehavior,
         topBar = {
             LargeToolbar(
@@ -91,6 +93,8 @@ fun CipherFilterViewScreenOk(
     ScaffoldColumn(
         modifier = Modifier
             .nestedScroll(scrollBehavior.nestedScrollConnection),
+        // The filters are chips with their own 8 dp gutters.
+        expressive = false,
         topAppBarScrollBehavior = scrollBehavior,
         topBar = {
             LargeToolbar(

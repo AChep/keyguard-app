@@ -5,17 +5,14 @@ import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.SystemUpdateAlt
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
-import com.artemchep.keyguard.common.model.ShapeState
 import com.artemchep.keyguard.common.service.backup.BackupRetention
 import com.artemchep.keyguard.common.usecase.DateFormatter
 import com.artemchep.keyguard.feature.home.settings.KgAction
 import com.artemchep.keyguard.feature.home.settings.KgPicker
-import com.artemchep.keyguard.feature.home.settings.LocalSettingItemShape
 import com.artemchep.keyguard.feature.home.settings.LocalSettingPaneComponents
 import com.artemchep.keyguard.feature.home.settings.SettingPaneComponents
 import com.artemchep.keyguard.feature.home.vault.component.Section
@@ -23,7 +20,6 @@ import com.artemchep.keyguard.feature.localization.TextHolder
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.ui.FlatItemAction
-import com.artemchep.keyguard.ui.theme.LocalExpressive
 import com.artemchep.keyguard.ui.theme.danger
 import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.stringResource
@@ -51,7 +47,6 @@ internal fun AutomaticBackupsListScope.AutomaticBackupsEnabledContent(
     item("config.header") {
         Section(
             text = managementSectionTitle,
-            expressive = LocalExpressive.current,
         )
     }
 
@@ -64,22 +59,18 @@ internal fun AutomaticBackupsListScope.AutomaticBackupsEnabledContent(
     }
 
     item("management.header") {
-        Section(
-            expressive = LocalExpressive.current,
-        )
+        Section()
     }
 
-    item("management.import") {
-        CompositionLocalProvider(LocalSettingItemShape provides ShapeState.START) {
+    itemGroup {
+        item("management.import") {
             ImportFromBackupAction(
                 onImport = state.onImport,
             )
         }
-    }
 
-    if (state.canUpgradeEncryption) {
-        item("management.upgrade") {
-            CompositionLocalProvider(LocalSettingItemShape provides ShapeState.CENTER) {
+        if (state.canUpgradeEncryption) {
+            item("management.upgrade") {
                 components.KgAction(
                     icon = null,
                     title = stringResource(Res.string.pref_item_automatic_backups_upgrade_title),
@@ -87,10 +78,8 @@ internal fun AutomaticBackupsListScope.AutomaticBackupsEnabledContent(
                 )
             }
         }
-    }
 
-    item("management.turn_off") {
-        CompositionLocalProvider(LocalSettingItemShape provides ShapeState.END) {
+        item("management.turn_off") {
             DisableAutomaticBackupsAction(
                 onDisableClick = state.onDisableClick,
             )

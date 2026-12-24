@@ -31,7 +31,7 @@ fun settingLaunchAppPicker(
     val component = if (!isRelease) {
         SettingIi {
             val navigationController by rememberUpdatedState(LocalNavigationController.current)
-            SettingLaunchYubiKey(
+            SettingLaunchAppPicker(
                 onClick = {
                     val route = registerRouteResultReceiver(AppPickerRoute) { result ->
                         if (result is AppPickerResult.Confirm) {
@@ -56,7 +56,7 @@ fun settingLaunchAppPicker(
 }
 
 @Composable
-private fun SettingLaunchYubiKey(
+private fun SettingLaunchAppPicker(
     onClick: (() -> Unit),
 ) {
     LocalSettingPaneComponents.current.KgAction(

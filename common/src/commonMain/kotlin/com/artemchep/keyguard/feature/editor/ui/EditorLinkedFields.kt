@@ -31,6 +31,7 @@ import com.artemchep.keyguard.feature.auth.common.TextFieldModel
 import com.artemchep.keyguard.feature.editor.model.EditorItem
 import com.artemchep.keyguard.feature.home.vault.component.CompactVaultItem
 import com.artemchep.keyguard.feature.home.vault.component.FlatItemLayoutExpressive
+import com.artemchep.keyguard.feature.home.vault.component.FlatItemSimpleExpressive
 import com.artemchep.keyguard.feature.home.vault.component.defaultFlatItemPaddingValues
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.ui.DisabledEmphasisAlpha
@@ -210,25 +211,21 @@ internal fun LinkField(
         return
     }
 
-    FlatItemLayoutExpressive(
+    FlatItemSimpleExpressive(
         modifier = modifier,
         shapeState = shapeState,
-        content = {
-            FlatItemTextContent(
-                title = {
-                    Text(
-                        text = stringResource(Res.string.cipher_link_unavailable_title),
-                        color = LocalContentColor.current
-                            .combineAlpha(DisabledEmphasisAlpha),
-                    )
-                },
-                text = {
-                    Text(
-                        text = state.link?.remoteCipherId.orEmpty(),
-                        color = LocalContentColor.current
-                            .combineAlpha(DisabledEmphasisAlpha),
-                    )
-                },
+        title = {
+            Text(
+                text = stringResource(Res.string.cipher_link_unavailable_title),
+                color = LocalContentColor.current
+                    .combineAlpha(DisabledEmphasisAlpha),
+            )
+        },
+        text = {
+            Text(
+                text = state.link?.remoteCipherId.orEmpty(),
+                color = LocalContentColor.current
+                    .combineAlpha(DisabledEmphasisAlpha),
             )
         },
         trailing = {

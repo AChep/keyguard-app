@@ -10,7 +10,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
@@ -71,7 +70,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
@@ -100,12 +98,11 @@ import com.artemchep.keyguard.ui.DefaultEmphasisAlpha
 import com.artemchep.keyguard.ui.DisabledEmphasisAlpha
 import com.artemchep.keyguard.ui.ExpandedIfNotEmpty
 import com.artemchep.keyguard.ui.FlatItem
-import com.artemchep.keyguard.ui.GridLayout
 import com.artemchep.keyguard.ui.OptionsButton
 import com.artemchep.keyguard.ui.ProvideScaffoldLocalValues
 import com.artemchep.keyguard.ui.animatedNumberText
-import com.artemchep.keyguard.ui.grid.calculateSimpleGridLayoutColumnsCount
-import com.artemchep.keyguard.ui.grid.preferredGridWidth
+import com.artemchep.keyguard.ui.grid.GridCard
+import com.artemchep.keyguard.ui.grid.ItemGrid
 import com.artemchep.keyguard.ui.icons.ChevronIcon
 import com.artemchep.keyguard.ui.icons.KeyguardBroadWebsites
 import com.artemchep.keyguard.ui.icons.KeyguardDuplicateItems
@@ -142,7 +139,9 @@ import com.artemchep.keyguard.ui.toolbar.util.ToolbarBehavior
 import org.jetbrains.compose.resources.stringResource
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlin.math.roundToInt
+
+/** Keeps two cards next to each other on a phone, from a 376 dp window. */
+private val WatchtowerCardMinWidth = 168.dp
 
 @Composable
 fun WatchtowerScreen(
@@ -190,7 +189,7 @@ fun WatchtowerScreen(
             }
         },
         detail = { modifier ->
-            VaultHomeScreenFilterPaneCard(
+            WatchtowerFilterScreen(
                 modifier = modifier,
                 state = state,
             )
@@ -213,11 +212,11 @@ fun WatchtowerScreen(
     androidx.compose.foundation.layout.ExperimentalLayoutApi::class,
 )
 @Composable
-private fun VaultHomeScreenFilterPaneCard(
+private fun WatchtowerFilterScreen(
     modifier: Modifier = Modifier,
     state: WatchtowerState,
 ) {
-    VaultHomeScreenFilterPaneCard2(
+    WatchtowerFilterScreen(
         modifier = modifier,
         items = state.filter.items,
         onClear = state.filter.onClear,
@@ -228,7 +227,7 @@ private fun VaultHomeScreenFilterPaneCard(
     androidx.compose.foundation.layout.ExperimentalLayoutApi::class,
 )
 @Composable
-fun VaultHomeScreenFilterPaneCard2(
+fun WatchtowerFilterScreen(
     modifier: Modifier = Modifier,
     items: List<FilterItem>,
     onClear: (() -> Unit)?,
@@ -268,7 +267,7 @@ fun WatchtowerScreen2(
                     NavigationIcon()
                 },
                 actions = {
-                    VaultHomeScreenFilterButton(
+                    WatchtowerFilterButton(
                         state = state,
                     )
                     OptionsButton(
@@ -498,7 +497,7 @@ private inline fun <T, R> Loadable<T>.RenderCard(
     }.collectAsState()
     valueOrException.fold(
         ifLoading = {
-            CardSkeleton()
+            WatchtowerCardSkeleton()
         },
         ifOk = { data ->
             if (data != null) content(data)
@@ -507,11 +506,11 @@ private inline fun <T, R> Loadable<T>.RenderCard(
 }
 
 @Composable
-private fun VaultHomeScreenFilterButton(
+private fun WatchtowerFilterButton(
     modifier: Modifier = Modifier,
     state: WatchtowerState,
 ) {
-    VaultHomeScreenFilterButton2(
+    WatchtowerFilterButton(
         modifier = modifier,
         items = state.filter.items,
         onClear = state.filter.onClear,
@@ -520,7 +519,7 @@ private fun VaultHomeScreenFilterButton(
 }
 
 @Composable
-fun VaultHomeScreenFilterButton2(
+fun WatchtowerFilterButton(
     modifier: Modifier = Modifier,
     items: List<FilterItem>,
     onClear: (() -> Unit)?,
@@ -820,7 +819,7 @@ private fun ColumnScope.DashboardContentSkeleton() {
 private fun CardPwnedPassword(
     state: WatchtowerState.Content.PwnedPasswords,
 ) {
-    Card(
+    WatchtowerCard(
         number = state.count,
         new = state.new,
         title = {
@@ -847,7 +846,7 @@ private fun CardPwnedPassword(
 private fun CardReusedPassword(
     state: WatchtowerState.Content.ReusedPasswords,
 ) {
-    Card(
+    WatchtowerCard(
         number = state.count,
         new = state.new,
         title = {
@@ -867,7 +866,7 @@ private fun CardReusedPassword(
 private fun CardWeakSshKeys(
     state: WatchtowerState.Content.WeakSshKeys,
 ) {
-    Card(
+    WatchtowerCard(
         number = state.count,
         new = state.new,
         title = {
@@ -887,7 +886,7 @@ private fun CardWeakSshKeys(
 private fun CardUnusableTwoFactorAuth(
     state: WatchtowerState.Content.UnusableTwoFactorAuth,
 ) {
-    Card(
+    WatchtowerCard(
         number = state.count,
         new = state.new,
         title = {
@@ -907,7 +906,7 @@ private fun CardUnusableTwoFactorAuth(
 private fun CardUnusableSshCertificates(
     state: WatchtowerState.Content.UnusableSshCertificates,
 ) {
-    Card(
+    WatchtowerCard(
         number = state.count,
         new = state.new,
         title = {
@@ -927,7 +926,7 @@ private fun CardUnusableSshCertificates(
 private fun CardUnusableGpgKeys(
     state: WatchtowerState.Content.UnusableGpgKeys,
 ) {
-    Card(
+    WatchtowerCard(
         number = state.count,
         new = state.new,
         title = {
@@ -947,7 +946,7 @@ private fun CardUnusableGpgKeys(
 private fun CardWeakGpgKeys(
     state: WatchtowerState.Content.WeakGpgKeys,
 ) {
-    Card(
+    WatchtowerCard(
         number = state.count,
         new = state.new,
         title = {
@@ -967,7 +966,7 @@ private fun CardWeakGpgKeys(
 private fun CardGpgKeyPublishing(
     state: WatchtowerState.Content.GpgKeyPublishing,
 ) {
-    Card(
+    WatchtowerCard(
         number = state.count,
         new = state.new,
         title = {
@@ -987,7 +986,7 @@ private fun CardGpgKeyPublishing(
 private fun CardVulnerableAccounts(
     state: WatchtowerState.Content.PwnedWebsites,
 ) {
-    Card(
+    WatchtowerCard(
         number = state.count,
         new = state.new,
         title = {
@@ -1014,7 +1013,7 @@ private fun CardVulnerableAccounts(
 private fun CardUnsecureWebsites(
     state: WatchtowerState.Content.UnsecureWebsites,
 ) {
-    Card(
+    WatchtowerCard(
         number = state.count,
         new = state.new,
         title = {
@@ -1034,7 +1033,7 @@ private fun CardUnsecureWebsites(
 private fun CardCompromisedAccount(
     state: WatchtowerState.Content.CompromisedAccounts,
 ) {
-    Card(
+    WatchtowerCard(
         number = state.count,
         new = state.new,
         title = {
@@ -1061,7 +1060,7 @@ private fun CardCompromisedAccount(
 private fun CardInactiveTwoFactorAuth(
     state: WatchtowerState.Content.InactiveTwoFactorAuth,
 ) {
-    Card(
+    WatchtowerCard(
         number = state.count,
         new = state.new,
         title = {
@@ -1088,7 +1087,7 @@ private fun CardInactiveTwoFactorAuth(
 private fun CardInactivePasskey(
     state: WatchtowerState.Content.InactivePasskey,
 ) {
-    Card(
+    WatchtowerCard(
         number = state.count,
         new = state.new,
         title = {
@@ -1115,7 +1114,7 @@ private fun CardInactivePasskey(
 private fun CardIncompleteItems(
     state: WatchtowerState.Content.IncompleteItems,
 ) {
-    Card(
+    WatchtowerCard(
         number = state.count,
         new = state.new,
         title = {
@@ -1135,7 +1134,7 @@ private fun CardIncompleteItems(
 private fun CardExpiringItems(
     state: WatchtowerState.Content.ExpiringItems,
 ) {
-    Card(
+    WatchtowerCard(
         number = state.count,
         new = state.new,
         title = {
@@ -1155,7 +1154,7 @@ private fun CardExpiringItems(
 private fun CardDuplicateWebsites(
     state: WatchtowerState.Content.DuplicateWebsites,
 ) {
-    Card(
+    WatchtowerCard(
         number = state.count,
         new = state.new,
         title = {
@@ -1175,7 +1174,7 @@ private fun CardDuplicateWebsites(
 private fun CardBroadWebsites(
     state: WatchtowerState.Content.BroadWebsites,
 ) {
-    Card(
+    WatchtowerCard(
         number = state.count,
         new = state.new,
         title = {
@@ -1195,7 +1194,7 @@ private fun CardBroadWebsites(
 private fun CardTrashedItems(
     state: WatchtowerState.Content.TrashedItems,
 ) {
-    Card(
+    WatchtowerCard(
         number = state.count,
         title = {
             val icon = when {
@@ -1222,7 +1221,7 @@ private fun CardTrashedItems(
 private fun CardEmptyItems(
     state: WatchtowerState.Content.EmptyItems,
 ) {
-    Card(
+    WatchtowerCard(
         number = state.count,
         new = state.new,
         title = {
@@ -1247,7 +1246,7 @@ private fun CardEmptyItems(
 private fun CardDuplicateItems(
     state: WatchtowerState.Content.DuplicateItems,
 ) {
-    Card(
+    WatchtowerCard(
         number = state.count,
         new = state.new,
         title = {
@@ -1343,81 +1342,65 @@ private fun ContentLayout(
     loaded: State<Boolean>,
 ) {
     val scrollState = rememberScrollState()
-    BoxWithConstraints {
-        Box(
+    Box(
+        modifier = Modifier
+            .consumeWindowInsets(contentInsets),
+    ) {
+        Column(
             modifier = Modifier
-                .consumeWindowInsets(contentInsets),
+                .fillMaxSize()
+                .verticalScroll(scrollState)
+                .padding(contentPadding)
+                // Leaves 8 dp below the cards, together
+                // with the padding of the grid.
+                .padding(bottom = 6.dp),
         ) {
             Column(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(scrollState)
-                    .padding(contentPadding),
+                    .fillMaxWidth(),
             ) {
-                val columns = calculateSimpleGridLayoutColumnsCount(
-                    maxWidth = this@BoxWithConstraints.maxWidth,
-                    minCellWidth = 188.dp, // tuned specifically for the screen
-                )
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth(),
-                ) {
-                    dashboardContent()
-                }
-                Section(
-                    text = stringResource(Res.string.watchtower_section_security_label),
-                )
-                val mainAxisSpacing = 8.dp
-                val crossAxisSpacing = 8.dp
-                GridLayout(
-                    modifier = Modifier
-                        .padding(horizontal = Dimens.contentPadding),
-                    columns = columns,
-                    mainAxisSpacing = mainAxisSpacing,
-                    crossAxisSpacing = crossAxisSpacing,
-                ) {
-                    cardsContent()
-                }
-                Section(
-                    text = stringResource(Res.string.watchtower_section_maintenance_label),
-                )
-                GridLayout(
-                    modifier = Modifier
-                        .padding(horizontal = Dimens.contentPadding),
-                    columns = columns,
-                    mainAxisSpacing = mainAxisSpacing,
-                    crossAxisSpacing = crossAxisSpacing,
-                ) {
-                    cardsContent2()
-                }
+                dashboardContent()
             }
-            AnimatedVisibility(
+            Section(
+                text = stringResource(Res.string.watchtower_section_security_label),
+            )
+            ItemGrid(
+                minCellWidth = WatchtowerCardMinWidth,
+                content = cardsContent,
+            )
+            Section(
+                text = stringResource(Res.string.watchtower_section_maintenance_label),
+            )
+            ItemGrid(
+                minCellWidth = WatchtowerCardMinWidth,
+                content = cardsContent2,
+            )
+        }
+        AnimatedVisibility(
+            modifier = Modifier
+                .padding(contentPadding),
+            visible = loaded.value,
+            enter = fadeIn() + expandIn(
+                initialSize = {
+                    IntSize(it.width, 0)
+                },
+            ),
+            exit = shrinkOut(
+                targetSize = {
+                    IntSize(it.width, 0)
+                },
+            ) + fadeOut(),
+        ) {
+            LinearProgressIndicator(
                 modifier = Modifier
-                    .padding(contentPadding),
-                visible = loaded.value,
-                enter = fadeIn() + expandIn(
-                    initialSize = {
-                        IntSize(it.width, 0)
-                    },
-                ),
-                exit = shrinkOut(
-                    targetSize = {
-                        IntSize(it.width, 0)
-                    },
-                ) + fadeOut(),
-            ) {
-                LinearProgressIndicator(
-                    modifier = Modifier
-                        .fillMaxWidth(),
-                )
-            }
+                    .fillMaxWidth(),
+            )
         }
     }
 }
 
 @Composable
-fun Card(
-    modifier: Modifier = Modifier,
+private fun WatchtowerCard(
     number: Int,
     new: Int = 0,
     title: @Composable RowScope.() -> Unit,
@@ -1426,18 +1409,10 @@ fun Card(
     content: (@Composable () -> Unit)? = null,
     onClick: (() -> Unit)? = null,
 ) {
-    val backgroundModifier = if (number > 0) {
-        val tintColor = MaterialTheme.colorScheme.surfaceColorAtElevationSemi(1.dp)
-        Modifier
-            .background(tintColor)
-    } else {
-        Modifier
-    }
-    Box(
-        modifier = modifier
-            .clip(MaterialTheme.shapes.large)
-            .then(backgroundModifier),
-        propagateMinConstraints = true,
+    GridCard(
+        // A card with nothing to fix is flat.
+        backgroundColor = if (number > 0) Color.Unspecified else Color.Transparent,
+        onClick = onClick,
     ) {
         if (imageVector != null) {
             Box(
@@ -1456,16 +1431,6 @@ fun Card(
         }
         Column(
             modifier = Modifier
-                .then(
-                    if (onClick != null) {
-                        Modifier
-                            .clickable(role = Role.Button) {
-                                onClick()
-                            }
-                    } else {
-                        Modifier
-                    },
-                )
                 .padding(8.dp),
         ) {
             val localEmphasis = DefaultEmphasisAlpha
@@ -1512,21 +1477,9 @@ fun Card(
 }
 
 @Composable
-fun CardSkeleton(
-    modifier: Modifier = Modifier,
-) {
-    val backgroundModifier = run {
-        val tintColor = MaterialTheme.colorScheme.surfaceColorAtElevationSemi(1.dp)
-        Modifier
-            .background(tintColor)
-    }
-    val contentColor =
-        LocalContentColor.current.copy(alpha = DisabledEmphasisAlpha)
-    Box(
-        modifier = modifier
-            .clip(MaterialTheme.shapes.medium)
-            .then(backgroundModifier),
-    ) {
+private fun WatchtowerCardSkeleton() {
+    val contentColor = LocalContentColor.current.copy(alpha = DisabledEmphasisAlpha)
+    GridCard(onClick = null) {
         Column(
             modifier = Modifier
                 .shimmer()

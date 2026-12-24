@@ -40,7 +40,6 @@ import com.artemchep.keyguard.res.cipher_type_environment
 import com.artemchep.keyguard.res.environments_flatpak_note
 import com.artemchep.keyguard.res.environments_mount_create
 import com.artemchep.keyguard.res.environments_mount_path
-import com.artemchep.keyguard.ui.FlatItemTextContent
 import com.artemchep.keyguard.ui.FlatSimpleNote
 import com.artemchep.keyguard.ui.FlatTextField
 import com.artemchep.keyguard.ui.MediumEmphasisAlpha
@@ -157,18 +156,14 @@ private fun EnvironmentMountEnvironmentItem(
 ) {
     FlatDropdownSimpleExpressive(
         leading = icon<RowScope>(Icons.Outlined.Code),
-        content = {
-            FlatItemTextContent(
-                title = {
-                    Text(
-                        text = environment.name,
-                    )
-                },
-                text = {
-                    Text(
-                        text = stringResource(Res.string.cipher_type_environment),
-                    )
-                },
+        title = {
+            Text(
+                text = environment.name,
+            )
+        },
+        text = {
+            Text(
+                text = stringResource(Res.string.cipher_type_environment),
             )
         },
         dropdown = environment.dropdown,

@@ -24,7 +24,7 @@ import com.artemchep.keyguard.PLACEHOLDER_S3_REGION
 import com.artemchep.keyguard.PLACEHOLDER_URL_S3_ENDPOINT
 import com.artemchep.keyguard.common.model.ShapeState
 import com.artemchep.keyguard.common.service.permission.PermissionState
-import com.artemchep.keyguard.feature.home.vault.component.FlatItemSimpleExpressive
+import com.artemchep.keyguard.feature.home.vault.component.SwitchItem
 import com.artemchep.keyguard.feature.navigation.NavigationIcon
 import com.artemchep.keyguard.feature.navigation.RouteResultTransmitter
 import com.artemchep.keyguard.feature.permissions.LocalNetworkPermissionNote
@@ -49,7 +49,6 @@ import com.artemchep.keyguard.ui.FabState
 import com.artemchep.keyguard.ui.FlatTextField
 import com.artemchep.keyguard.ui.PasswordFlatTextField
 import com.artemchep.keyguard.ui.ScaffoldLazyColumn
-import com.artemchep.keyguard.ui.SwitchExpressive
 import com.artemchep.keyguard.ui.UrlFlatTextField
 import com.artemchep.keyguard.ui.button.connectionTestItems
 import com.artemchep.keyguard.ui.icons.IconBox
@@ -288,7 +287,7 @@ private fun LazyListScope.s3OptionItems(
         )
     }
     item("path_style") {
-        FlatItemSimpleExpressive(
+        SwitchItem(
             title = {
                 Text(
                     text = stringResource(Res.string.s3_settings_path_style_title),
@@ -299,14 +298,9 @@ private fun LazyListScope.s3OptionItems(
                     text = stringResource(Res.string.s3_settings_path_style_text),
                 )
             },
-            trailing = {
-                SwitchExpressive(
-                    checked = state.pathStyle.value,
-                    onCheckedChange = null,
-                )
-            },
-            onClick = {
-                state.pathStyle.value = !state.pathStyle.value
+            checked = state.pathStyle.value,
+            onCheckedChange = { value ->
+                state.pathStyle.value = value
             },
         )
     }

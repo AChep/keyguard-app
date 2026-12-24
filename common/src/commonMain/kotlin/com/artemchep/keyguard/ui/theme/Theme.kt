@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import com.artemchep.keyguard.common.model.AppColors
 import com.artemchep.keyguard.common.model.AppFont
 import com.artemchep.keyguard.common.model.AppTheme
@@ -263,7 +264,12 @@ val sansFontFamily: FontFamily
 
 val robotoMonoFontFamily: FontFamily
     @Composable
-    get() = FontFamily(Font(Res.font.RobotoMono))
+    get() = FontFamily(
+        // One variable font, the weight sets its axis.
+        Font(Res.font.RobotoMono, FontWeight.Normal),
+        Font(Res.font.RobotoMono, FontWeight.Medium),
+        Font(Res.font.RobotoMono, FontWeight.Bold),
+    )
 
 val robotoSansFontFamily: FontFamily
     @Composable
@@ -272,13 +278,25 @@ val robotoSansFontFamily: FontFamily
         val font = remember(getFont) {
             getFont()
         }.collectAsState(null)
-        val res = when (font.value) {
-            AppFont.ROBOTO -> Res.font.Roboto_Regular
-            AppFont.NOTO -> Res.font.NotoSans_Regular
-            AppFont.ATKINSON_HYPERLEGIBLE -> Res.font.AtkinsonHyperlegible_Regular
-            null -> Res.font.Roboto_Regular
+        return when (font.value) {
+            AppFont.ROBOTO,
+            null,
+            -> FontFamily(
+                Font(Res.font.Roboto_Regular, FontWeight.Normal),
+                Font(Res.font.Roboto_Medium, FontWeight.Medium),
+                Font(Res.font.Roboto_Bold, FontWeight.Bold),
+            )
+
+            AppFont.NOTO -> FontFamily(
+                Font(Res.font.NotoSans_Regular, FontWeight.Normal),
+                Font(Res.font.NotoSans_Medium, FontWeight.Medium),
+            )
+
+            AppFont.ATKINSON_HYPERLEGIBLE -> FontFamily(
+                Font(Res.font.AtkinsonHyperlegible_Regular, FontWeight.Normal),
+                Font(Res.font.AtkinsonHyperlegible_Bold, FontWeight.Bold),
+            )
         }
-        return FontFamily(Font(res))
     }
 
 @Composable
@@ -335,28 +353,7 @@ fun KeyguardTheme(
     val typography = if (font.value == null) {
         Typography()
     } else {
-        val defaultTypography = Typography()
-        Typography(
-            displayLarge = defaultTypography.displayLarge.copy(fontFamily = sansFontFamily),
-            displayMedium = defaultTypography.displayMedium.copy(fontFamily = sansFontFamily),
-            displaySmall = defaultTypography.displaySmall.copy(fontFamily = sansFontFamily),
-
-            headlineLarge = defaultTypography.headlineLarge.copy(fontFamily = sansFontFamily),
-            headlineMedium = defaultTypography.headlineMedium.copy(fontFamily = sansFontFamily),
-            headlineSmall = defaultTypography.headlineSmall.copy(fontFamily = sansFontFamily),
-
-            titleLarge = defaultTypography.titleLarge.copy(fontFamily = sansFontFamily),
-            titleMedium = defaultTypography.titleMedium.copy(fontFamily = sansFontFamily),
-            titleSmall = defaultTypography.titleSmall.copy(fontFamily = sansFontFamily),
-
-            bodyLarge = defaultTypography.bodyLarge.copy(fontFamily = sansFontFamily),
-            bodyMedium = defaultTypography.bodyMedium.copy(fontFamily = sansFontFamily),
-            bodySmall = defaultTypography.bodySmall.copy(fontFamily = sansFontFamily),
-
-            labelLarge = defaultTypography.labelLarge.copy(fontFamily = sansFontFamily),
-            labelMedium = defaultTypography.labelMedium.copy(fontFamily = sansFontFamily),
-            labelSmall = defaultTypography.labelSmall.copy(fontFamily = sansFontFamily),
-        )
+        Typography(fontFamily = sansFontFamily)
     }
     MaterialExpressiveTheme(
         colorScheme = scheme,

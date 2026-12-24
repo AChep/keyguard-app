@@ -16,15 +16,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.artemchep.keyguard.common.model.ShapeState
-import com.artemchep.keyguard.common.model.getShapeState
 import com.artemchep.keyguard.feature.home.vault.component.FlatDropdownSimpleExpressive
 import com.artemchep.keyguard.feature.home.vault.component.FlatItemSimpleExpressive
+import com.artemchep.keyguard.feature.home.vault.component.ItemGroup
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.app_link_alert_removed_this_by_former_text
 import com.artemchep.keyguard.res.app_link_removed_this_device_text
 import com.artemchep.keyguard.ui.ContextItem
-import com.artemchep.keyguard.ui.FlatItemTextContent
 import com.artemchep.keyguard.ui.FlatSimpleNote
 import com.artemchep.keyguard.ui.SimpleNote
 import com.artemchep.keyguard.ui.theme.Dimens
@@ -60,54 +58,41 @@ internal fun KeyguardDevicesList(
     addDeviceTitle: String,
     addDeviceActions: List<ContextItem>,
 ) {
-    val canAddDevice = addDeviceActions.isNotEmpty()
-    devices.forEachIndexed { index, device ->
-        val shapeState = getShapeState(
-            list = devices,
-            index = index,
-            predicate = { _, _ -> true },
-        )
-        KeyguardDeviceItem(
-            device = device,
-            // The add item closes the group.
-            shapeState = if (canAddDevice) {
-                shapeState and ShapeState.END.inv()
-            } else {
-                shapeState
-            },
-        )
-    }
-    if (canAddDevice) {
-        KeyguardDevicesAddItem(
-            title = addDeviceTitle,
-            shapeState = if (devices.isEmpty()) ShapeState.ALL else ShapeState.END,
-            actions = addDeviceActions,
-        )
+    ItemGroup {
+        devices.forEach { device ->
+            item(device.id) {
+                KeyguardDeviceItem(
+                    device = device,
+                )
+            }
+        }
+        if (addDeviceActions.isNotEmpty()) {
+            item("add") {
+                KeyguardDevicesAddItem(
+                    title = addDeviceTitle,
+                    actions = addDeviceActions,
+                )
+            }
+        }
     }
 }
 
 @Composable
 private fun KeyguardDevicesAddItem(
     title: String,
-    shapeState: Int,
     actions: List<ContextItem>,
 ) {
     FlatDropdownSimpleExpressive(
         elevation = 1.dp,
-        shapeState = shapeState,
         leading = {
             Icon(
                 imageVector = Icons.Outlined.Add,
                 contentDescription = null,
             )
         },
-        content = {
-            FlatItemTextContent(
-                title = {
-                    Text(
-                        text = title,
-                    )
-                },
+        title = {
+            Text(
+                text = title,
             )
         },
         dropdown = actions,

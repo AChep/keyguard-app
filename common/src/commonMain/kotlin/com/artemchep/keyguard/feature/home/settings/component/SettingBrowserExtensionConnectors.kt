@@ -9,19 +9,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.artemchep.keyguard.common.model.getShapeState
 import com.artemchep.keyguard.common.service.browser.BrowserConnectorBrowser
 import com.artemchep.keyguard.common.service.browser.BrowserConnectorError
 import com.artemchep.keyguard.common.service.browser.BrowserConnectorPackaging
 import com.artemchep.keyguard.feature.browserextension.ui.BrowserExtensionSettingsState
 import com.artemchep.keyguard.feature.browserextension.ui.BrowserExtensionSettingsState.ConnectorStatus
-import com.artemchep.keyguard.feature.home.settings.LocalSettingItemShape
 import com.artemchep.keyguard.feature.home.settings.LocalSettingPaneComponents
 import com.artemchep.keyguard.feature.home.settings.browser.LocalBrowserExtensionSettingsState
+import com.artemchep.keyguard.feature.home.vault.component.ItemGroup
 import com.artemchep.keyguard.platform.CurrentPlatform
 import com.artemchep.keyguard.platform.Platform
 import com.artemchep.keyguard.res.Res
@@ -122,11 +119,12 @@ private fun SettingBrowserExtensionConnectors() {
         if (connectors.packaging == null && connectors.busy) {
             SkeletonItem()
         }
-        SettingBrowserExtensionRows(
-            items = connectors.items,
-            itemKey = { connector -> connector.id },
-        ) { connector ->
-            SettingBrowserExtensionConnector(connector)
+        ItemGroup {
+            connectors.items.forEach { connector ->
+                item(connector.id) {
+                    SettingBrowserExtensionConnector(connector)
+                }
+            }
         }
         val error = connectors.error
         if (error != null) {
@@ -188,30 +186,6 @@ private fun SettingBrowserExtensionConnector(
         checked = connector.checked,
         onCheckedChange = connector.onCheckedChange,
     )
-}
-
-/**
- * Rows that look like one group, whatever the shape of the setting.
- *
- * @param itemKey A stable ID of the item, so that a row keeps its state
- * when the list reorders.
- */
-@Composable
-internal fun <T> SettingBrowserExtensionRows(
-    items: List<T>,
-    itemKey: (T) -> Any,
-    content: @Composable (T) -> Unit,
-) {
-    items.forEachIndexed { index, item ->
-        key(itemKey(item)) {
-            val shape = getShapeState(items, index) { _, _ -> true }
-            CompositionLocalProvider(
-                LocalSettingItemShape provides shape,
-            ) {
-                content(item)
-            }
-        }
-    }
 }
 
 @Composable

@@ -12,7 +12,6 @@ import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Terminal
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.LocalContentColor
@@ -25,14 +24,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.toggleableState
-import androidx.compose.ui.state.ToggleableState
-import com.artemchep.keyguard.common.model.ShapeState
-import com.artemchep.keyguard.common.model.getShapeState
+import com.artemchep.keyguard.feature.home.vault.component.CheckboxItem
 import com.artemchep.keyguard.feature.home.vault.component.FlatItemLayoutExpressive
+import com.artemchep.keyguard.feature.home.vault.component.ItemGroup
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.agent_auto_setup_applied
 import com.artemchep.keyguard.res.agent_auto_setup_check_failed
@@ -66,7 +60,6 @@ import com.artemchep.keyguard.ui.icons.DropdownIcon
 import com.artemchep.keyguard.ui.theme.Dimens
 import com.artemchep.keyguard.ui.theme.combineAlpha
 import com.artemchep.keyguard.ui.wizard.WizardChoice
-import com.artemchep.keyguard.ui.wizard.wizardSelectedBackground
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -103,12 +96,16 @@ internal fun AgentWizardPage(state: AgentAutomaticSetupState, page: AgentSetupSt
 private fun AgentWizardSettings(state: AgentAutomaticSetupState) {
     val data = state.data
     if (data.sshConfig) {
-        Column(Modifier.selectableGroup()) {
-            AgentHostChoice(Res.string.agent_auto_setup_hosts_all, !data.oneHost, ShapeState.START, data.editable) {
-                state.onHostScopeChange(false)
+        ItemGroup(Modifier.selectableGroup()) {
+            item {
+                AgentHostChoice(Res.string.agent_auto_setup_hosts_all, !data.oneHost, data.editable) {
+                    state.onHostScopeChange(false)
+                }
             }
-            AgentHostChoice(Res.string.agent_auto_setup_hosts_one, data.oneHost, ShapeState.END, data.editable) {
-                state.onHostScopeChange(true)
+            item {
+                AgentHostChoice(Res.string.agent_auto_setup_hosts_one, data.oneHost, data.editable) {
+                    state.onHostScopeChange(true)
+                }
             }
         }
         if (data.oneHost) {
@@ -120,21 +117,16 @@ private fun AgentWizardSettings(state: AgentAutomaticSetupState) {
             )
         }
     }
-    Column {
-        data.shells.forEachIndexed { index, shell ->
-            val checked = shell in data.selectedShells
-            FlatItemLayoutExpressive(
-                rowModifier = Modifier.semantics {
-                    role = Role.Checkbox
-                    toggleableState = if (checked) ToggleableState.On else ToggleableState.Off
-                },
-                shapeState = getShapeState(data.shells, index) { _, _ -> true },
-                backgroundColor = wizardSelectedBackground(checked),
-                leading = { Icon(Icons.Outlined.Terminal, null) },
-                content = { Text(shell.title, style = MaterialTheme.typography.titleMedium) },
-                trailing = { Checkbox(checked = checked, onCheckedChange = null, enabled = data.editable) },
-                onClick = { state.onShellToggle(shell) }.takeIf { data.editable },
-            )
+    ItemGroup {
+        data.shells.forEach { shell ->
+            item(shell) {
+                CheckboxItem(
+                    leading = { Icon(Icons.Outlined.Terminal, null) },
+                    title = { Text(shell.title, style = MaterialTheme.typography.titleMedium) },
+                    checked = shell in data.selectedShells,
+                    onCheckedChange = { _: Boolean -> state.onShellToggle(shell) }.takeIf { data.editable },
+                )
+            }
         }
     }
 }
@@ -143,14 +135,12 @@ private fun AgentWizardSettings(state: AgentAutomaticSetupState) {
 private fun AgentHostChoice(
     title: StringResource,
     checked: Boolean,
-    shape: Int,
     enabled: Boolean,
     onClick: () -> Unit,
 ) = WizardChoice(
     title = stringResource(title),
     icon = Icons.Outlined.Language,
     selected = checked,
-    shapeState = shape,
     enabled = enabled,
     onClick = onClick,
 )
@@ -190,9 +180,9 @@ private fun AgentWizardReview(state: AgentAutomaticSetupState) {
                     plan.edits.size,
                 ),
             )
-            Column {
-                plan.edits.forEachIndexed { index, edit ->
-                    AgentWizardFile(edit, getShapeState(plan.edits, index) { _, _ -> true })
+            ItemGroup {
+                plan.edits.forEach { edit ->
+                    item { AgentWizardFile(edit) }
                 }
             }
         }

@@ -7,6 +7,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.artemchep.keyguard.common.model.getShapeState
+import com.artemchep.keyguard.feature.home.vault.component.ItemGroupRow
 import com.artemchep.keyguard.ui.MediumEmphasisAlpha
 import com.artemchep.keyguard.ui.theme.Dimens
 import com.artemchep.keyguard.ui.theme.combineAlpha
@@ -28,6 +30,21 @@ internal class AutomaticBackupsListScope {
         content: @Composable () -> Unit,
     ) {
         items += Item(key, content)
+    }
+
+    /** Items that look like one group of rows. */
+    fun itemGroup(
+        block: AutomaticBackupsListScope.() -> Unit,
+    ) {
+        val rows = automaticBackupsListItems(block)
+        rows.forEachIndexed { index, row ->
+            item(row.key) {
+                ItemGroupRow(
+                    shapeState = getShapeState(rows, index) { _, _ -> true },
+                    content = row.content,
+                )
+            }
+        }
     }
 
     fun build(): List<Item> = items.toList()

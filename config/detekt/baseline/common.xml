@@ -110,6 +110,8 @@
     <ID>CyclomaticComplexMethod:EntitySyncExecutor.kt:EntitySyncExecutor$suspend fun execute: SyncExecutionResult</ID>
     <ID>CyclomaticComplexMethod:FilePickerEffect.kt:@Composable actual fun FilePickerEffect</ID>
     <ID>CyclomaticComplexMethod:FileWatcherServiceAndroid.kt:@OptIn(ExperimentalCoroutinesApi::class) fun File.watchFlow</ID>
+    <ID>CyclomaticComplexMethod:FlatItem.kt:@OptIn( ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class, ) @Composable fun FlatItemLayout</ID>
+    <ID>CyclomaticComplexMethod:FlatTextField.kt:@Composable fun FlatTextField</ID>
     <ID>CyclomaticComplexMethod:FoldersStateProducer.kt:suspend fun RememberStateFlowScope.foldersScreenStateProducer: Flow&lt;FoldersState&gt;</ID>
     <ID>CyclomaticComplexMethod:GeneratorHistoryScreen.kt:@Composable private fun GeneratorHistoryItem</ID>
     <ID>CyclomaticComplexMethod:GeneratorHistoryStateProducer.kt:suspend fun RememberStateFlowScope.generatorHistoryStateProducer: Flow&lt;Loadable&lt;GeneratorHistoryState&gt;&gt;</ID>
@@ -145,7 +147,6 @@
     <ID>CyclomaticComplexMethod:OpenPgpReadBouncyCastleDifferentialTest.kt:BouncyCastleParserOracle$private fun parseRing: GpgPublicKeyInfo?</ID>
     <ID>CyclomaticComplexMethod:OrganizationConfirmationStateProducer.kt:suspend fun RememberStateFlowScope.organizationConfirmationStateProducer: Flow&lt;OrganizationConfirmationState&gt;</ID>
     <ID>CyclomaticComplexMethod:PasskeyCreateActivity.kt:PasskeyCreateActivity$@Composable override fun Content</ID>
-    <ID>CyclomaticComplexMethod:PasswordFilterItem.kt:@OptIn( ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class, ) @Composable fun FlatItemLayout</ID>
     <ID>CyclomaticComplexMethod:PasswordHistoryUtil.kt:internal fun BitwardenCipher.with3WayMergePasswordHistoryOrNull: BitwardenCipher?</ID>
     <ID>CyclomaticComplexMethod:PatchWatchtowerAlertCipherImpl.kt:PatchWatchtowerAlertCipherImpl$override fun invoke: IO&lt;Boolean&gt;</ID>
     <ID>CyclomaticComplexMethod:QuickSearchListScreen.kt:@Composable internal fun QuickSearchListScreen</ID>
@@ -171,7 +172,6 @@
     <ID>CyclomaticComplexMethod:SyncDiffer.kt:SyncDiffer$private fun diffExistingPair: DiffPairVerdict</ID>
     <ID>CyclomaticComplexMethod:SyncStateProducer.kt:@Composable fun produceSyncState: Loadable&lt;SyncState&gt;</ID>
     <ID>CyclomaticComplexMethod:SyncV2UploadTestFixtures.kt:UploadTestServer$private fun MockRequestHandleScope.handle</ID>
-    <ID>CyclomaticComplexMethod:TextItem.kt:@Composable fun FlatTextField</ID>
     <ID>CyclomaticComplexMethod:Theme.kt:@OptIn(ExperimentalMaterial3ExpressiveApi::class) @Composable fun KeyguardTheme</ID>
     <ID>CyclomaticComplexMethod:ToastComposable.kt:@Composable fun ToastMessage</ID>
     <ID>CyclomaticComplexMethod:UnlockStateProducer.kt:suspend fun RememberStateFlowScope.unlockStateProducer: Flow&lt;Loadable&lt;UnlockState&gt;&gt;</ID>
@@ -285,6 +285,8 @@
     <ID>FunctionNaming:AutomaticBackupsEnabledSection.kt:internal fun AutomaticBackupsListScope.AutomaticBackupsEnabledContent</ID>
     <ID>FunctionNaming:ChangePasswordScreen.kt:private fun LazyListScope.ChangePasswordContent</ID>
     <ID>FunctionNaming:ChangePasswordScreen.kt:private fun LazyListScope.ChangePasswordContentSkeleton</ID>
+    <ID>FunctionNaming:ContextItem.kt:@JvmName("FlatItemActionNullable") @Suppress("ktlint:standard:function-naming") fun CopyText.FlatItemAction</ID>
+    <ID>FunctionNaming:ContextItem.kt:fun CopyText.FlatItemAction</ID>
     <ID>FunctionNaming:DFilter.kt:DFilter.Companion$private fun &lt;T&gt; _findAny: T?</ID>
     <ID>FunctionNaming:DFilter.kt:DFilter.Companion$private fun &lt;T&gt; _findOne: Either&lt;Unit, T?&gt;</ID>
     <ID>FunctionNaming:DSendFilter.kt:DSendFilter.Companion$private fun &lt;T&gt; _findOne: Either&lt;Unit, T?&gt;</ID>
@@ -292,8 +294,6 @@
     <ID>FunctionNaming:FNV.kt:FNV$fun fnv1_32: Long</ID>
     <ID>FunctionNaming:GetCiphers.kt:private inline fun &lt;T&gt; _filterHiddenProfiles: Flow&lt;List&lt;T&gt;&gt;</ID>
     <ID>FunctionNaming:Getter.kt:fun &lt;T, R&gt; Getter: Lens&lt;T, R&gt;</ID>
-    <ID>FunctionNaming:PasswordFilterItem.kt:@JvmName("FlatItemActionNullable") fun CopyText.FlatItemAction</ID>
-    <ID>FunctionNaming:PasswordFilterItem.kt:fun CopyText.FlatItemAction</ID>
     <ID>FunctionNaming:toColorInt.kt:fun RGBToHSL</ID>
     <ID>FunctionOnlyReturningConstant:CanModify.kt:fun BitwardenService.canDelete</ID>
     <ID>FunctionParameterNaming:AddCipher.kt:_fido2Credentials: List&lt;DSecret.Login.Fido2Credentials&gt;? = old?.login?.fido2Credentials ?.map { credentials -&gt; credentials.toDomain() }</ID>
@@ -413,6 +413,7 @@
     <ID>LongMethod:BcGpgKeyGeneratorTestOracle.kt:BcGpgKeyGeneratorTestOracle$override fun generate: GeneratedGpgKey</ID>
     <ID>LongMethod:BcGpgOpenPgpServiceTestOracle.kt:BcGpgOpenPgpServiceTestOracle$private fun encrypt</ID>
     <ID>LongMethod:BcGpgOpenPgpServiceTestOracle.kt:BcGpgOpenPgpServiceTestOracle$private fun findSigningSecretKey: PGPSecretKey?</ID>
+    <ID>LongMethod:BiFlatTextField.kt:@Composable fun BiFlatContainer</ID>
     <ID>LongMethod:BitwardenCipher.kt:fun BitwardenCipher.Companion.getMergeRules</ID>
     <ID>LongMethod:BitwardenCryptoBenchmarkTest.kt:BitwardenCryptoBenchmarkTest$private fun buildBenchmarkCases: List&lt;BenchmarkCase&gt;</ID>
     <ID>LongMethod:BitwardenLoginScreen.kt:@Composable fun ColumnScope.LoginContent</ID>
@@ -496,7 +497,7 @@
     <ID>LongMethod:ElevatedAccessScreen.kt:@OptIn(ExperimentalMaterial3ExpressiveApi::class) @Composable private fun ColumnScope.ElevatedAccessContent</ID>
     <ID>LongMethod:ElevatedAccessStateProducer.kt:suspend fun RememberStateFlowScope.elevatedAccessStateProducer: Flow&lt;ElevatedAccessState&gt;</ID>
     <ID>LongMethod:EmailLeakScreen.kt:@OptIn(ExperimentalLayoutApi::class) @Composable private fun BreachItem</ID>
-    <ID>LongMethod:EmailRelayListScreen.kt:@Composable private fun AppItem</ID>
+    <ID>LongMethod:EmailRelayListScreen.kt:@Composable private fun EmailRelayItem</ID>
     <ID>LongMethod:EmailRelayListScreen.kt:@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class) @Composable fun EmailRelayListScreen</ID>
     <ID>LongMethod:EmailRelayListStateProducer.kt:suspend fun RememberStateFlowScope.emailRelayListStateProducer: Flow&lt;Loadable&lt;EmailRelayListState&gt;&gt;</ID>
     <ID>LongMethod:EmailRelayListStateProducer.kt:suspend fun onEdit</ID>
@@ -517,6 +518,10 @@
     <ID>LongMethod:FilterItem.kt:@Composable fun FilterItemLayout</ID>
     <ID>LongMethod:FilterItem.kt:@OptIn(ExperimentalMaterial3ExpressiveApi::class) @Composable fun FilterListItemComposable</ID>
     <ID>LongMethod:FingerprintRepositoryModule.kt:fun diFingerprintRepositoryModule</ID>
+    <ID>LongMethod:FlatItem.kt:@Composable fun RowScope.FlatItemActionContent</ID>
+    <ID>LongMethod:FlatItem.kt:@OptIn( ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class, ) @Composable fun FlatItemLayout</ID>
+    <ID>LongMethod:FlatTextField.kt:@Composable fun FakeFlatTextField</ID>
+    <ID>LongMethod:FlatTextField.kt:@Composable fun FlatTextField</ID>
     <ID>LongMethod:FolderConfirmationScreen.kt:@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class) @Composable fun FolderConfirmationScreen</ID>
     <ID>LongMethod:FoldersScreen.kt:@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class) @Composable fun FoldersScreenContent</ID>
     <ID>LongMethod:FoldersStateProducer.kt:suspend fun RememberStateFlowScope.foldersScreenStateProducer: Flow&lt;FoldersState&gt;</ID>
@@ -551,7 +556,6 @@
     <ID>LongMethod:GpgKeyserverClientImpl.kt:GpgKeyserverClientImpl$private fun parseHkpMachineReadable: List&lt;DGpgKeyserverResult&gt;</ID>
     <ID>LongMethod:GpgKeyserverSearchStateProducer.kt:@Composable fun produceGpgKeyserverSearchState: Loadable&lt;GpgKeyserverSearchState&gt;</ID>
     <ID>LongMethod:GpgPublicKeySyncerImplTest.kt:GpgPublicKeySyncerImplTest$@Test fun `GPG toggle controls the catalog and preserves key capabilities`</ID>
-    <ID>LongMethod:GpgToolsPickerScreen.kt:@Composable private fun GpgToolsCard</ID>
     <ID>LongMethod:GpgToolsPickerScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable private fun GpgToolsPickerScreen</ID>
     <ID>LongMethod:GpgToolsResultScreen.kt:@Composable fun GpgToolsResultScreen</ID>
     <ID>LongMethod:GpgToolsScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable private fun GpgToolsOperationScreen</ID>
@@ -603,15 +607,14 @@
     <ID>LongMethod:OpenPgpReadBouncyCastleDifferentialTest.kt:OpenPgpReadBouncyCastleDifferentialTest$@Test fun `native user-id authentication and signing cross-certification policy match BC`</ID>
     <ID>LongMethod:OrganizationConfirmationScreen.kt:@Composable private fun OrganizationConfirmationScreen</ID>
     <ID>LongMethod:OrganizationConfirmationStateProducer.kt:suspend fun RememberStateFlowScope.organizationConfirmationStateProducer: Flow&lt;OrganizationConfirmationState&gt;</ID>
-    <ID>LongMethod:OrganizationsScreen.kt:@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class) @Composable fun FoldersScreenContent</ID>
+    <ID>LongMethod:OrganizationsScreen.kt:@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class) @Composable fun OrganizationsScreenContent</ID>
     <ID>LongMethod:OrganizationsStateProducer.kt:suspend fun RememberStateFlowScope.organizationsScreenStateProducer: Flow&lt;OrganizationsState&gt;</ID>
     <ID>LongMethod:PasskeyBeginGetRequest.kt:PasskeyBeginGetRequest$private suspend fun populatePasskeyData: List&lt;CredentialEntry&gt;</ID>
     <ID>LongMethod:PasskeyCompose.kt:@OptIn(ExperimentalMaterial3ExpressiveApi::class) @Composable fun CredentialError</ID>
     <ID>LongMethod:PasskeyCreateActivity.kt:PasskeyCreateActivity$@Composable override fun Content</ID>
     <ID>LongMethod:PasskeysCredentialViewScreen.kt:@Composable private fun PasskeysCredentialItem</ID>
-    <ID>LongMethod:PasswordFilterItem.kt:@Composable fun RowScope.FlatItemActionContent</ID>
-    <ID>LongMethod:PasswordFilterItem.kt:@OptIn( ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class, ) @Composable fun FlatItemLayout</ID>
     <ID>LongMethod:PasswordHistoryUtil.kt:internal fun BitwardenCipher.with3WayMergePasswordHistoryOrNull: BitwardenCipher?</ID>
+    <ID>LongMethod:PlainTextField.kt:@Composable private fun PlainTextFieldDecorationBox</ID>
     <ID>LongMethod:PrivilegedAppListScreen.kt:@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class) @Composable fun PrivilegedAppListScreen</ID>
     <ID>LongMethod:PrivilegedAppListStateProducer.kt:@Composable fun producePrivilegedAppListState: Loadable&lt;PrivilegedAppListState&gt;</ID>
     <ID>LongMethod:QuickSearchListScreen.kt:@Composable internal fun QuickSearchListScreen</ID>
@@ -642,7 +645,7 @@
     <ID>LongMethod:SendUtil.kt:SendUtil$context(stateScope: RememberStateFlowScope) suspend fun actions</ID>
     <ID>LongMethod:SendUtil.kt:SendUtil$context(stateScope: RememberStateFlowScope) suspend fun changePasswordActionOrNull</ID>
     <ID>LongMethod:SendViewScreen.kt:@Composable fun SendViewScreen</ID>
-    <ID>LongMethod:SendViewScreen.kt:@Composable private fun VaultViewTitle</ID>
+    <ID>LongMethod:SendViewScreen.kt:@Composable private fun SendViewTitle</ID>
     <ID>LongMethod:SendViewStateProducer.kt:internal fun RememberStateFlowScope.sendViewItems</ID>
     <ID>LongMethod:SendViewStateProducer.kt:private suspend fun RememberStateFlowScope.aaaa: VaultViewItem.Uri?</ID>
     <ID>LongMethod:SendViewStateProducer.kt:suspend fun RememberStateFlowScope.create: VaultViewItem</ID>
@@ -663,6 +666,7 @@
     <ID>LongMethod:SetupScreen.kt:@OptIn( ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class, ) @Composable fun ColumnScope.SetupContent</ID>
     <ID>LongMethod:SetupStateProducer.kt:suspend fun RememberStateFlowScope.setupStateProducer: Flow&lt;Loadable&lt;SetupState&gt;&gt;</ID>
     <ID>LongMethod:SimpleNote.kt:@Composable fun FlatSimpleNote</ID>
+    <ID>LongMethod:SmartBadge.kt:@Composable fun SmartBadge</ID>
     <ID>LongMethod:SortItem.kt:@Composable fun SortItemComposable</ID>
     <ID>LongMethod:SshAgentFiltersScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable private fun SshAgentFiltersScreenContent</ID>
     <ID>LongMethod:SshAgentFiltersStateProducer.kt:suspend fun RememberStateFlowScope.sshAgentFiltersStateProducer: Flow&lt;Loadable&lt;SshAgentFiltersState&gt;&gt;</ID>
@@ -721,10 +725,6 @@
     <ID>LongMethod:SyncV2UploadTestFixtures.kt:UploadTestServer$private fun MockRequestHandleScope.handle</ID>
     <ID>LongMethod:SyncV2UploadTestFixtures.kt:internal fun BitwardenCipher.toEncryptedCipherEntity: CipherEntity</ID>
     <ID>LongMethod:TagsConfirmationScreen.kt:@Composable fun TagsConfirmationScreen</ID>
-    <ID>LongMethod:TextItem.kt:@Composable fun BiFlatContainer</ID>
-    <ID>LongMethod:TextItem.kt:@Composable fun FakeFlatTextField</ID>
-    <ID>LongMethod:TextItem.kt:@Composable fun FlatTextField</ID>
-    <ID>LongMethod:TextItem.kt:@Composable private fun PlainTextFieldDecorationBox</ID>
     <ID>LongMethod:Theme.kt:@OptIn(ExperimentalMaterial3ExpressiveApi::class) @Composable fun KeyguardTheme</ID>
     <ID>LongMethod:TldServiceBenchmarkTest.kt:TldServiceBenchmarkTest$@OptIn(ExperimentalResourceApi::class) @Test fun `benchmark cold load and hot lookup`</ID>
     <ID>LongMethod:ToastComposable.kt:@Composable fun ToastMessage</ID>
@@ -746,12 +746,11 @@
     <ID>LongMethod:UrlOverrideListStateProducer.kt:suspend fun onEdit</ID>
     <ID>LongMethod:UrlPlaceholder.kt:UrlPlaceholder$override fun get: IO&lt;String?&gt;?</ID>
     <ID>LongMethod:VaultFilterEnablementGoldenTest.kt:VaultFilterEnablementGoldenTest$@Test fun listSensitiveFilterKeepsPerResultSemantics</ID>
+    <ID>LongMethod:VaultItemIcon2.kt:@Composable fun BoxScope.VaultItemIcon2</ID>
     <ID>LongMethod:VaultListFilter.kt:internal fun buildFolderFilterTree: FolderFilterTree</ID>
     <ID>LongMethod:VaultListFilter.kt:suspend fun &lt; Output : Any, Account, Secret, Tag, Folder, Collection, Organization, &gt; RememberStateFlowScope.createFilterItemsFlow: Flow&lt;OurFilterResult&gt;</ID>
     <ID>LongMethod:VaultListFilter.kt:suspend fun RememberStateFlowScope.createFilter: CreateFilterResult</ID>
-    <ID>LongMethod:VaultListItem.kt:@Composable fun BoxScope.VaultItemIcon2</ID>
-    <ID>LongMethod:VaultListItem.kt:@Composable fun FlatItemLayoutExpressive</ID>
-    <ID>LongMethod:VaultListItem.kt:@Composable fun SmartBadge</ID>
+    <ID>LongMethod:FlatItem.kt:@Composable fun FlatItemLayoutExpressive</ID>
     <ID>LongMethod:VaultListItem.kt:@Composable fun VaultListItemText</ID>
     <ID>LongMethod:VaultListItemMapping.kt:internal fun DSecret.buildVaultItemCopyActions: List&lt;FlatItemAction&gt;</ID>
     <ID>LongMethod:VaultListItemMapping.kt:suspend fun DSecret.toVaultListItem: VaultItem2.Item</ID>
@@ -808,14 +807,12 @@
     <ID>LongMethod:VerifyGpgPublicKeyImpl.kt:VerifyGpgPublicKeyImpl$override fun invoke: IO&lt;GpgKeyserverVerifyStatus&gt;</ID>
     <ID>LongMethod:WatchtowerBenchmarkFixtures.kt:private fun createSecret: DSecret</ID>
     <ID>LongMethod:WatchtowerGpgKey.kt:GpgWatchtowerPolicy$suspend fun assess: GpgWatchtowerAssessment?</ID>
-    <ID>LongMethod:WatchtowerNewAlertsScreen.kt:@Composable private fun GeneratorHistoryItem</ID>
-    <ID>LongMethod:WatchtowerNewAlertsScreen.kt:@OptIn( ExperimentalMaterial3Api::class, ExperimentalMaterialApi::class, ) @Composable private fun GeneratorPaneMaster</ID>
+    <ID>LongMethod:WatchtowerNewAlertsScreen.kt:@Composable private fun WatchtowerNewAlertsItem</ID>
+    <ID>LongMethod:WatchtowerNewAlertsScreen.kt:@OptIn( ExperimentalMaterial3Api::class, ExperimentalMaterialApi::class, ) @Composable private fun WatchtowerNewAlertsContent</ID>
     <ID>LongMethod:WatchtowerNewAlertsStateProducer.kt:suspend fun RememberStateFlowScope.watchtowerNewAlertsStateProducer: Flow&lt;Loadable&lt;WatchtowerNewAlertsState&gt;&gt;</ID>
-    <ID>LongMethod:WatchtowerScreen.kt:@Composable fun Card</ID>
-    <ID>LongMethod:WatchtowerScreen.kt:@Composable fun CardSkeleton</ID>
     <ID>LongMethod:WatchtowerScreen.kt:@Composable private fun ColumnScope.DashboardContentData</ID>
     <ID>LongMethod:WatchtowerScreen.kt:@Composable private fun ColumnScope.DashboardContentSkeleton</ID>
-    <ID>LongMethod:WatchtowerScreen.kt:@Composable private fun ContentLayout</ID>
+    <ID>LongMethod:WatchtowerScreen.kt:@Composable private fun WatchtowerCard</ID>
     <ID>LongMethod:WatchtowerScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun WatchtowerScreen2</ID>
     <ID>LongMethod:WatchtowerStateProducer.kt:suspend fun RememberStateFlowScope.watchtowerStateProducer: Flow&lt;WatchtowerState&gt;</ID>
     <ID>LongMethod:WatchtowerSyncerImpl.kt:WatchtowerClient$fun launch</ID>
@@ -827,7 +824,7 @@
     <ID>LongMethod:WordlistListStateProducer.kt:suspend fun RememberStateFlowScope.wordlistListStateProducer: Flow&lt;Loadable&lt;WordlistListState&gt;&gt;</ID>
     <ID>LongMethod:WordlistViewStateProducer.kt:suspend fun RememberStateFlowScope.wordlistViewStateProducer: Flow&lt;Loadable&lt;WordlistViewState&gt;&gt;</ID>
     <ID>LongMethod:Yubi.kt:@Composable private fun YubiKitManager.rememberYubiKeyUsbState: State&lt;Loadable&lt;YubiKeyUsbState&gt;&gt;</ID>
-    <ID>LongMethod:YubiKey.kt:@Composable fun YubiKeyUsbCard</ID>
+    <ID>LongMethod:YubiKey.kt:@Composable private fun YubiKeyUsbCard</ID>
     <ID>LongMethod:YubiScreen.kt:@Composable fun YubiKeyManual</ID>
     <ID>LongMethod:YubiScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun YubiScreen</ID>
     <ID>LongMethod:changePasswordAction.kt:fun RememberStateFlowScope.cipherMoveToFolderAction</ID>
@@ -1392,12 +1389,9 @@
     <ID>MatchingDeclarationName:ValidatorUrl.kt:ValidationUrl</ID>
     <ID>MatchingDeclarationName:VaultListWriteCapability.kt:WriteCapability</ID>
     <ID>MatchingDeclarationName:VaultViewItemContent.kt:VaultViewItemRenderers</ID>
-    <ID>MatchingDeclarationName:VaultViewRoute.kt:SendViewRoute : Route</ID>
     <ID>MatchingDeclarationName:WebDavKeePassUrl.kt:WebDavKeePassFileUrl</ID>
     <ID>MatchingDeclarationName:getHttpCode.kt:CodeException : IOException</ID>
     <ID>MaxLineLength:AutoSizeText.kt:*</ID>
-    <ID>MaxLineLength:AutomaticBackupsStatusSection.kt:stringResource(Res.string.pref_item_automatic_backups_include_attachments_disabled_summary)</ID>
-    <ID>MaxLineLength:AutomaticBackupsStatusSection.kt:stringResource(Res.string.pref_item_automatic_backups_include_attachments_enabled_summary)</ID>
     <ID>MaxLineLength:BitwardenCipher.kt:"**Lorem ipsum dolor sit amet**, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magnam aliquam quaerat voluptatem. Ut enim medicorum scientiam non ipsius artis, sed bonae valetudinis causa probamus, et gubernatoris ars, quia bene navigandi rationem habet, utilitate, non arte.\n"</ID>
     <ID>MaxLineLength:BitwardenCipher.kt:"Cum ita esset affecta, secundum non recte, si voluptas esset bonum, fuisse desideraturam. Idcirco enim non desideraret, quia, quod dolore caret, id in hominum consuetudine facilius fieri poterit et iustius?"</ID>
     <ID>MaxLineLength:BitwardenCipher.kt:"Qui officia deserunt mollit anim id est voluptatem et dolorem. Ad haec et quae fugiamus refert omnia. Quod quamquam Aristippi est a Chrysippo praetermissum in Stoicis? Legimus tamen Diogenem, Antipatrum, Mnesarchum, Panaetium, multos alios in primisque familiarem nostrum Posidonium. Quid? Theophrastus mediocriterne delectat, cum tractat locos ab Aristotele ante tractatos? Quid? Epicurei num desistunt de isdem, de quibus ante dictum.\n"</ID>
@@ -1486,10 +1480,10 @@
     <ID>MaxLineLength:VaultViewStateProducer.kt:)</ID>
     <ID>MaxLineLength:stateIn.kt:/* * Conditional start: in the case when sharing and subscribing happens in the same dispatcher, we want to * have the following invariants preserved: * * Delayed sharing strategies have a chance to immediately observe consecutive subscriptions. * E.g. in the cases like `flow.shareIn(...); flow.take(1)` we want sharing strategy to see the initial subscription * * Eager sharing does not start immediately, so the subscribers have actual chance to subscribe _prior_ to sharing. */</ID>
     <ID>MayBeConstant:DataDirectory.kt:DataDirectory.Companion$private val APP_AUTHOR = "ArtemChepurnyi"</ID>
-    <ID>MayBeConstant:PasswordFilterItem.kt:val DefaultEmphasisAlpha = 1f</ID>
-    <ID>MayBeConstant:PasswordFilterItem.kt:val DisabledEmphasisAlpha = 0.38f</ID>
-    <ID>MayBeConstant:PasswordFilterItem.kt:val HighEmphasisAlpha = 0.87f</ID>
-    <ID>MayBeConstant:PasswordFilterItem.kt:val MediumEmphasisAlpha = 0.6f</ID>
+    <ID>MayBeConstant:Emphasis.kt:val DefaultEmphasisAlpha = 1f</ID>
+    <ID>MayBeConstant:Emphasis.kt:val DisabledEmphasisAlpha = 0.38f</ID>
+    <ID>MayBeConstant:Emphasis.kt:val HighEmphasisAlpha = 0.87f</ID>
+    <ID>MayBeConstant:Emphasis.kt:val MediumEmphasisAlpha = 0.6f</ID>
     <ID>MayBeConstant:RegexColorize.kt:private val charClassParts = """^(\[\^?)(]?(?:[^\\\]]+|\\[\S\s]?)*)(]?)$"""</ID>
     <ID>MayBeConstant:RegexColorize.kt:private val charClassToken = """/[^\\-]+|-|\\(?:[0-3][0-7]{0,2}|[4-7][0-7]?|x[0-9A-Fa-f]{2}|u[0-9A-Fa-f]{4}|c[A-Za-z]|[\S\s]?)"""</ID>
     <ID>MayBeConstant:RegexColorize.kt:private val error_IMPROPER_EMPTY_ALTERNATIVE = "Empty alternative effectively truncates the regex here"</ID>
@@ -1998,7 +1992,6 @@
     <ID>TooManyFunctions:OpenPgpReadBouncyCastleDifferentialTest.kt:com.artemchep.keyguard.crypto.OpenPgpReadBouncyCastleDifferentialTest.kt</ID>
     <ID>TooManyFunctions:OpenPgpWriteBouncyCastleDifferentialTest.kt:OpenPgpWriteBouncyCastleDifferentialTest</ID>
     <ID>TooManyFunctions:OrganizationSyncOps.kt:OrganizationSyncOps : EntitySyncOps</ID>
-    <ID>TooManyFunctions:PasswordFilterItem.kt:com.artemchep.keyguard.ui.PasswordFilterItem.kt</ID>
     <ID>TooManyFunctions:PasswordGeneratorConfigBuilder.kt:com.artemchep.keyguard.common.model.PasswordGeneratorConfigBuilder.kt</ID>
     <ID>TooManyFunctions:QuickSearchStateTest.kt:QuickSearchStateTest</ID>
     <ID>TooManyFunctions:RememberStateFlowScopeImpl.kt:RememberStateFlowScopeImpl : RememberStateFlowScopeZygoteTranslatorScopeCoroutineScope</ID>
@@ -2025,11 +2018,9 @@
     <ID>TooManyFunctions:SyncV2PipelineIntegrationTest.kt:SyncV2PipelineIntegrationTest</ID>
     <ID>TooManyFunctions:SyncV2SendUploadIntegrationTest.kt:SyncV2SendUploadIntegrationTest</ID>
     <ID>TooManyFunctions:SyncV2UploadTestFixtures.kt:com.artemchep.keyguard.provider.bitwarden.sync.v2.SyncV2UploadTestFixtures.kt</ID>
-    <ID>TooManyFunctions:TextItem.kt:com.artemchep.keyguard.ui.TextItem.kt</ID>
     <ID>TooManyFunctions:Theme.kt:com.artemchep.keyguard.ui.theme.Theme.kt</ID>
     <ID>TooManyFunctions:VaultFilterEnablementGoldenTest.kt:VaultFilterEnablementGoldenTest</ID>
     <ID>TooManyFunctions:VaultListFilter.kt:com.artemchep.keyguard.feature.home.vault.screen.VaultListFilter.kt</ID>
-    <ID>TooManyFunctions:VaultListItem.kt:com.artemchep.keyguard.feature.home.vault.component.VaultListItem.kt</ID>
     <ID>TooManyFunctions:VaultListParityTest.kt:VaultListParityTest</ID>
     <ID>TooManyFunctions:VaultListShared.kt:com.artemchep.keyguard.feature.home.vault.screen.VaultListShared.kt</ID>
     <ID>TooManyFunctions:VaultSearchBenchmarkTest.kt:VaultSearchBenchmarkTest</ID>
@@ -2057,8 +2048,6 @@
     <ID>TopLevelPropertyNaming:SkeletonItem.kt:const val defaultTitleWidth: Float = 0.45f</ID>
     <ID>TopLevelPropertyNaming:SortLimiter.kt:const val AlphabeticalSortMinItemsSize = 24</ID>
     <ID>TopLevelPropertyNaming:Suggestions.kt:private const val ignoreLength = 3</ID>
-    <ID>TopLevelPropertyNaming:TextItem.kt:private const val PlaceholderAnimationDelayOrDuration = 67</ID>
-    <ID>TopLevelPropertyNaming:TextItem.kt:private const val PlaceholderAnimationDuration = 83</ID>
     <ID>TopLevelPropertyNaming:VaultViewCardItem.kt:const val ObscureChar = '•'</ID>
     <ID>TopLevelPropertyNaming:WatchtowerGpgKeyTest.kt:private const val cipherId = "cipher"</ID>
     <ID>TopLevelPropertyNaming:WatchtowerGpgKeyTest.kt:private const val encryptionSubKeyFingerprint = "55C9BA78E6D4B1F84467EEC2FBA61A6B8021220A"</ID>

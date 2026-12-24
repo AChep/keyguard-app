@@ -5,13 +5,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.AppShortcut
@@ -28,11 +26,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.artemchep.keyguard.common.model.getShapeState
 import com.artemchep.keyguard.feature.home.settings.backups.icon
 import com.artemchep.keyguard.feature.home.settings.backups.titleRes
 import com.artemchep.keyguard.feature.home.vault.component.FlatItemSimpleExpressive
 import com.artemchep.keyguard.feature.home.vault.component.Section
+import com.artemchep.keyguard.feature.home.vault.component.itemGroup
 import com.artemchep.keyguard.platform.LeContext
 import com.artemchep.keyguard.platform.LocalLeContext
 import com.artemchep.keyguard.res.*
@@ -41,9 +39,7 @@ import com.artemchep.keyguard.ui.Avatar
 import com.artemchep.keyguard.ui.MediumEmphasisAlpha
 import com.artemchep.keyguard.ui.grid.GridCard
 import com.artemchep.keyguard.ui.grid.GridCardContent
-import com.artemchep.keyguard.ui.grid.GridCardMinCellWidth
-import com.artemchep.keyguard.ui.grid.GridCardSpacing
-import com.artemchep.keyguard.ui.grid.SimpleGridLayout
+import com.artemchep.keyguard.ui.grid.ItemGrid
 import com.artemchep.keyguard.ui.icons.ChevronIcon
 import com.artemchep.keyguard.ui.theme.Dimens
 import com.artemchep.keyguard.ui.theme.combineAlpha
@@ -78,7 +74,6 @@ internal fun LazyListScope.importStartContent(
         item("start.file.section") {
             Section(
                 text = stringResource(Res.string.import_source_file_section),
-                expressive = true,
             )
         }
         item("start.file.formats") {
@@ -110,7 +105,6 @@ private fun LazyListScope.importDeviceContent(
     item("start.device.section") {
         Section(
             text = stringResource(Res.string.import_source_device_section),
-            expressive = true,
         )
     }
     item("start.device.credential_exchange") {
@@ -126,7 +120,6 @@ private fun LazyListScope.importAuthenticatorContent(
     item("start.authenticator.section") {
         Section(
             text = stringResource(Res.string.import_source_authenticator_section),
-            expressive = true,
         )
     }
     item("start.authenticator.google") {
@@ -145,21 +138,14 @@ private fun LazyListScope.importBackupLocationsContent(
     item("start.backup.section") {
         Section(
             text = stringResource(Res.string.import_source_backup_section),
-            expressive = true,
         )
     }
-    itemsIndexed(
+    itemGroup(
         items = locations,
-        key = { _, location -> "start.backup.${location.kind.name}" },
-    ) { index, location ->
-        val shapeState = getShapeState(
-            list = locations,
-            index = index,
-            predicate = { _, _ -> true },
-        )
+        key = { "start.backup.${it.kind.name}" },
+    ) { location ->
         ImportBackupLocationItem(
             location = location,
-            shapeState = shapeState,
         )
     }
 }
@@ -225,14 +211,7 @@ private fun ImportGoogleAuthenticatorItem(
 private fun ImportFormatGrid(
     formats: List<ImportState.Stage.Start.Format>,
 ) {
-    SimpleGridLayout(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = Dimens.contentPadding),
-        mainAxisSpacing = GridCardSpacing,
-        crossAxisSpacing = GridCardSpacing,
-        minCellWidth = GridCardMinCellWidth,
-    ) {
+    ItemGrid {
         formats.forEach { format ->
             ImportFormatCard(
                 format = format,
@@ -246,8 +225,6 @@ private fun ImportFormatCard(
     format: ImportState.Stage.Start.Format,
 ) {
     GridCard(
-        modifier = Modifier
-            .fillMaxWidth(),
         onClick = format.onClick,
     ) {
         GridCardContent(
@@ -313,10 +290,8 @@ private fun ImportFormatIconContent(
 @Composable
 private fun ImportBackupLocationItem(
     location: ImportState.Stage.Start.BackupLocation,
-    shapeState: Int,
 ) {
     FlatItemSimpleExpressive(
-        shapeState = shapeState,
         leading = {
             Icon(location.kind.icon, null)
         },

@@ -4,6 +4,7 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -43,6 +44,8 @@ import com.artemchep.keyguard.ui.DisabledEmphasisAlpha
 import com.artemchep.keyguard.ui.ExpandedIfNotEmpty
 import com.artemchep.keyguard.ui.KeyguardLoadingIndicator
 import com.artemchep.keyguard.ui.MediumEmphasisAlpha
+import com.artemchep.keyguard.ui.grid.ItemGrid
+import com.artemchep.keyguard.ui.theme.Dimens
 import com.artemchep.keyguard.ui.theme.combineAlpha
 import org.jetbrains.compose.resources.stringResource
 
@@ -53,8 +56,27 @@ expect fun rememberYubiKey(
     send: OnYubiKeyListener?,
 ): YubiKeyState
 
+/** The ways to connect a YubiKey, next to each other if they fit. */
 @Composable
-fun YubiKeyUsbCard(
+fun YubiKeyCards(
+    state: YubiKeyState,
+) {
+    ItemGrid(
+        padding = PaddingValues(),
+        maxColumns = 2,
+        spacing = Dimens.contentPadding,
+    ) {
+        YubiKeyUsbCard(
+            state = state.usbState,
+        )
+        YubiKeyNfcCard(
+            state = state.nfcState,
+        )
+    }
+}
+
+@Composable
+private fun YubiKeyUsbCard(
     modifier: Modifier = Modifier,
     state: State<Loadable<YubiKeyUsbState>>,
 ) {
@@ -154,7 +176,7 @@ fun YubiKeyUsbCard(
 }
 
 @Composable
-fun YubiKeyNfcCard(
+private fun YubiKeyNfcCard(
     modifier: Modifier = Modifier,
     state: State<Loadable<YubiKeyNfcState>>,
 ) {

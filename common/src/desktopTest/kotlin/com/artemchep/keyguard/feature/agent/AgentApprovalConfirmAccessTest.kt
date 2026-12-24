@@ -25,6 +25,7 @@ import com.artemchep.keyguard.ui.focusedOrNull
 import com.artemchep.keyguard.ui.nodeWithText
 import com.artemchep.keyguard.ui.nodeWithTextOrNull
 import com.artemchep.keyguard.ui.press
+import com.artemchep.keyguard.ui.sceneWindow
 import com.artemchep.keyguard.ui.withScene
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.cancel
@@ -33,7 +34,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import java.awt.Window
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -43,19 +43,6 @@ import kotlin.time.Duration.Companion.seconds
 import org.koin.compose.KoinContext
 import org.koin.core.Koin
 import org.koin.dsl.module
-import sun.misc.Unsafe
-
-
-/**
- * A window for [LocalComposeWindow], which the biometric prompt and the
- * skeletons read. The scene has no real one, and AWT may be headless, so
- * it is allocated without its constructor.
- */
-private val sceneWindow: Window by lazy {
-    val field = Unsafe::class.java.getDeclaredField("theUnsafe")
-    field.isAccessible = true
-    (field.get(null) as Unsafe).allocateInstance(Window::class.java) as Window
-}
 
 /** The biometric prompt of a test, which never shows. */
 private object NoBiometricPromptHost : BiometricPromptHost {

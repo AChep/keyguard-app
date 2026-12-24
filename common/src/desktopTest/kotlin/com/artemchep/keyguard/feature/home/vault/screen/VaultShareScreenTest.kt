@@ -58,6 +58,7 @@ import com.artemchep.keyguard.feature.sharing.WebLimits
 import com.artemchep.keyguard.ui.theme.plainDarkColorScheme
 import com.artemchep.keyguard.ui.theme.plainLightColorScheme
 import com.artemchep.keyguard.ui.wizard.WizardPreview
+import com.artemchep.keyguard.ui.writePng
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
@@ -66,8 +67,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import org.jetbrains.skia.EncodedImageFormat
-import java.io.File
 import javax.swing.SwingUtilities
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -913,10 +912,7 @@ private fun ImageComposeScene.frame(name: String? = null) {
     time += 1_000_000_000
     render(time).use { image ->
         if (name != null) {
-            val folder = File("build/reports/vault-share").apply { mkdirs() }
-            image.encodeToData(EncodedImageFormat.PNG)!!.use { data ->
-                File(folder, name + ".png").writeBytes(data.bytes)
-            }
+            image.writePng("build/reports/vault-share/$name.png")
         }
     }
 }

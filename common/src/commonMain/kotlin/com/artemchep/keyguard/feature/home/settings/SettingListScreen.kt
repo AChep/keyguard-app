@@ -346,7 +346,7 @@ internal fun SettingListScreenContent(
                         Section(
                             text = text,
                             caps = false,
-                            expressive = true,
+                            divider = false,
                         )
                     }
 

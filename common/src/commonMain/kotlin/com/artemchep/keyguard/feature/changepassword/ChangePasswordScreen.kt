@@ -121,7 +121,7 @@ private fun LazyListScope.ChangePasswordContentSkeleton() {
     item("disclaimer.local.skeleton") {
         SkeletonText(
             modifier = Modifier
-                .padding(horizontal = Dimens.horizontalPadding)
+                .padding(horizontal = Dimens.textHorizontalPadding)
                 .fillMaxWidth(),
             style = MaterialTheme.typography.bodyMedium,
             emphasis = MediumEmphasisAlpha,
@@ -130,7 +130,7 @@ private fun LazyListScope.ChangePasswordContentSkeleton() {
     item("disclaimer.local.line2.skeleton") {
         SkeletonText(
             modifier = Modifier
-                .padding(horizontal = Dimens.horizontalPadding)
+                .padding(horizontal = Dimens.textHorizontalPadding)
                 .fillMaxWidth(),
             style = MaterialTheme.typography.bodyMedium,
             emphasis = MediumEmphasisAlpha,
@@ -139,7 +139,7 @@ private fun LazyListScope.ChangePasswordContentSkeleton() {
     item("disclaimer.abuse.skeleton") {
         SkeletonText(
             modifier = Modifier
-                .padding(horizontal = Dimens.horizontalPadding)
+                .padding(horizontal = Dimens.textHorizontalPadding)
                 .fillMaxWidth(0.6f),
             style = MaterialTheme.typography.bodyMedium,
             emphasis = MediumEmphasisAlpha,
@@ -182,7 +182,7 @@ private fun ChangePasswordNewPasswordItem(
 private fun ChangePasswordDisclaimerIconItem() {
     Icon(
         modifier = Modifier
-            .padding(horizontal = Dimens.horizontalPadding),
+            .padding(horizontal = Dimens.textHorizontalPadding),
         imageVector = Icons.Outlined.Info,
         contentDescription = null,
         tint = LocalContentColor.current
@@ -196,7 +196,7 @@ private fun ChangePasswordDisclaimerTextItem(
 ) {
     Text(
         modifier = Modifier
-            .padding(horizontal = Dimens.horizontalPadding),
+            .padding(horizontal = Dimens.textHorizontalPadding),
         text = text,
         style = MaterialTheme.typography.bodyMedium,
         color = LocalContentColor.current

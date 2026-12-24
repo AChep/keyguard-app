@@ -22,7 +22,6 @@ import com.artemchep.keyguard.feature.home.vault.component.FlatDropdownSimpleExp
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.app_link_device_last_seen
 import com.artemchep.keyguard.res.app_link_this_device
-import com.artemchep.keyguard.ui.FlatItemTextContent
 import com.artemchep.keyguard.ui.theme.monoFontFamily
 import com.artemchep.keyguard.ui.theme.ok
 import com.artemchep.keyguard.ui.theme.warning
@@ -51,29 +50,23 @@ internal fun KeyguardDevicesState.Health.color(): Color = when (this) {
 @Composable
 internal fun KeyguardDeviceItem(
     device: KeyguardDevicesState.Device,
-    shapeState: Int,
 ) {
     FlatDropdownSimpleExpressive(
         elevation = 1.dp,
-        shapeState = shapeState,
         leading = {
             Icon(
                 imageVector = keyguardPlatformIcon(device.platform),
                 contentDescription = null,
             )
         },
-        content = {
-            FlatItemTextContent(
-                title = {
-                    KeyguardDeviceTitle(
-                        device = device,
-                    )
-                },
-                text = {
-                    KeyguardDeviceText(
-                        device = device,
-                    )
-                },
+        title = {
+            KeyguardDeviceTitle(
+                device = device,
+            )
+        },
+        text = {
+            KeyguardDeviceText(
+                device = device,
             )
         },
         trailing = {

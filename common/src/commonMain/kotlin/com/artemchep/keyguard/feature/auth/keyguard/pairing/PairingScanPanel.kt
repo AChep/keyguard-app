@@ -25,8 +25,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.artemchep.keyguard.common.model.ShapeState
 import com.artemchep.keyguard.feature.home.vault.component.FlatItemSimpleExpressive
+import com.artemchep.keyguard.feature.home.vault.component.ItemGroup
 import com.artemchep.keyguard.feature.navigation.LocalNavigationController
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
 import com.artemchep.keyguard.feature.navigation.registerRouteResultReceiver
@@ -121,21 +121,25 @@ private fun PairingScanSources(
     val onSelectFile = produceLoadQrStateWithEffects(
         onValueChange = onCode,
     )?.onSelectFile
-    if (onScan != null) {
-        PairingScanSourceItem(
-            shapeState = if (onSelectFile != null) ShapeState.START else ShapeState.ALL,
-            icon = Icons.Outlined.Camera,
-            title = stringResource(Res.string.scanqr_title),
-            onClick = onScan,
-        )
-    }
-    if (onSelectFile != null) {
-        PairingScanSourceItem(
-            shapeState = if (onScan != null) ShapeState.END else ShapeState.ALL,
-            icon = Icons.Outlined.FileUpload,
-            title = stringResource(Res.string.scanqr_load_from_image),
-            onClick = onSelectFile,
-        )
+    ItemGroup {
+        if (onScan != null) {
+            item("scan") {
+                PairingScanSourceItem(
+                    icon = Icons.Outlined.Camera,
+                    title = stringResource(Res.string.scanqr_title),
+                    onClick = onScan,
+                )
+            }
+        }
+        if (onSelectFile != null) {
+            item("file") {
+                PairingScanSourceItem(
+                    icon = Icons.Outlined.FileUpload,
+                    title = stringResource(Res.string.scanqr_load_from_image),
+                    onClick = onSelectFile,
+                )
+            }
+        }
     }
     if (onScan != null || onSelectFile != null) {
         Spacer(Modifier.height(16.dp))
@@ -172,14 +176,12 @@ private fun rememberScanQrCodeAction(
 
 @Composable
 private fun PairingScanSourceItem(
-    shapeState: Int,
     icon: ImageVector,
     title: String,
     onClick: () -> Unit,
 ) {
     FlatItemSimpleExpressive(
         elevation = 1.dp,
-        shapeState = shapeState,
         leading = {
             Icon(
                 imageVector = icon,

@@ -42,7 +42,7 @@ import com.artemchep.keyguard.ui.nodeWithText
 import com.artemchep.keyguard.ui.press
 import com.artemchep.keyguard.ui.withScene
 import com.artemchep.keyguard.ui.wizard.WizardPreview
-import java.io.File
+import com.artemchep.keyguard.ui.writePng
 import javax.swing.SwingUtilities
 import kotlin.io.encoding.Base64
 import kotlin.test.Test
@@ -52,7 +52,6 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import org.jetbrains.skia.EncodedImageFormat
 
 class EntryIconPickerSceneTest {
     @Test
@@ -229,9 +228,7 @@ class EntryIconPickerSceneTest {
                     assertTrue(scene.focused()[SemanticsProperties.Selected])
                     scene.assertFocusedFullyInView()
                     scene.render(500_000_000L).use { image ->
-                        val file = File("build/reports/entry-icon/picker-${if (compact) "compact" else "desktop"}.png")
-                        file.parentFile.mkdirs()
-                        image.encodeToData(EncodedImageFormat.PNG)!!.use { file.writeBytes(it.bytes) }
+                        image.writePng("build/reports/entry-icon/picker-${if (compact) "compact" else "desktop"}.png")
                     }
                     scene.press(Key.Tab, shift = true)
                     scene.press(Key.Enter)

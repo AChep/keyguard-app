@@ -212,13 +212,13 @@ fun LoginContentSkeleton() {
         SkeletonTextField(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = Dimens.textHorizontalPadding),
+                .padding(horizontal = Dimens.fieldHorizontalPadding),
         )
         Spacer(Modifier.height(8.dp))
         SkeletonTextField(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = Dimens.textHorizontalPadding),
+                .padding(horizontal = Dimens.fieldHorizontalPadding),
         )
     }
 }

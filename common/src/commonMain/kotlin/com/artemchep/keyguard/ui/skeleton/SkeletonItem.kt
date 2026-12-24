@@ -16,6 +16,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.common.model.ShapeState
 import com.artemchep.keyguard.feature.home.vault.component.FlatItemSimpleExpressive
+import com.artemchep.keyguard.feature.home.vault.component.LocalItemShapeState
 import com.artemchep.keyguard.ui.Avatar
 import com.artemchep.keyguard.ui.DisabledEmphasisAlpha
 import com.artemchep.keyguard.ui.shimmer.shimmer
@@ -34,7 +35,7 @@ enum class SkeletonItemAvatar {
 @Composable
 fun SkeletonItem(
     avatar: SkeletonItemAvatar = SkeletonItemAvatar.NONE,
-    shapeState: Int = ShapeState.ALL,
+    shapeState: Int = LocalItemShapeState.current,
     titleWidthFraction: Float = defaultTitleWidth,
     textWidthFraction: Float? = defaultTextWidth,
 ) {

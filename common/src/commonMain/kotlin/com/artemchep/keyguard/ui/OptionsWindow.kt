@@ -45,6 +45,9 @@ fun DropdownScope.DropdownMenuItemFlat(
                 modifier = modifier
                     .fillMaxWidth(),
                 text = action.title,
+                // The actions of a menu are not cards,
+                // so a gap would not separate them.
+                divider = true,
             )
         }
 

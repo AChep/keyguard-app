@@ -29,7 +29,6 @@ import com.artemchep.keyguard.feature.navigation.NavigationIntent
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.ui.FlatDropdown
-import com.artemchep.keyguard.ui.FlatItemTextContent
 import com.artemchep.keyguard.ui.MediumEmphasisAlpha
 import com.artemchep.keyguard.ui.ScaffoldLazyColumn
 import com.artemchep.keyguard.ui.skeleton.SkeletonItemPilled
@@ -173,12 +172,8 @@ private fun EquivalentDomainsContentItem(
     FlatDropdownSimpleExpressive(
         modifier = modifier,
         shapeState = item.shapeState,
-        content = {
-            FlatItemTextContent(
-                title = {
-                    Text(item.title)
-                },
-            )
+        title = {
+            Text(item.title)
         },
         onClick = item.onClick,
         enabled = !item.excluded,

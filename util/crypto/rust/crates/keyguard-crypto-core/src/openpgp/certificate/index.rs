@@ -25,6 +25,8 @@ pub(crate) struct KeyComponentIndex {
     pub(crate) keygrips: Vec<String>,
     pub(crate) stored_secret_material: bool,
     pub(crate) agent_operations: Vec<AgentOperation>,
+    /// Structural OpenPGP reader capability, independent of current key policy.
+    pub(crate) supports_message_decryption: bool,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]

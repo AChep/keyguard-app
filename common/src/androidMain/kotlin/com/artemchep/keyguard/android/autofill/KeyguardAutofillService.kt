@@ -17,7 +17,6 @@ import androidx.annotation.RequiresApi
 import androidx.autofill.inline.UiVersions
 import androidx.autofill.inline.v1.InlineSuggestionUi
 import androidx.autofill.inline.v1.InlineSuggestionUi.Content
-import arrow.core.*
 import com.artemchep.keyguard.android.AutofillActivity
 import com.artemchep.keyguard.android.AutofillFakeAuthActivity
 import com.artemchep.keyguard.android.AutofillSaveActivity
@@ -29,6 +28,7 @@ import com.artemchep.keyguard.android.autofill.v2.model.ParseOptions
 import com.artemchep.keyguard.common.R
 import com.artemchep.keyguard.common.io.*
 import com.artemchep.keyguard.common.model.*
+import com.artemchep.keyguard.common.service.autofill.AutofillIndexItem
 import com.artemchep.keyguard.common.service.logging.LogRepository
 import com.artemchep.keyguard.common.service.logging.postDebug
 import com.artemchep.keyguard.common.usecase.*
@@ -89,6 +89,8 @@ class KeyguardAutofillService : AutofillService(), KeyguardKoinOwner {
     private val fillContextStore: AutofillFillContextStore by lazy {
         koin.get()
     }
+
+    private val autofillIndex by lazy { koin.get<AutofillIndex>() }
 
     private val autofillUrlBlockCheck: AutofillUrlBlockCheck by lazy {
         koin.get()
@@ -305,162 +307,90 @@ class KeyguardAutofillService : AutofillService(), KeyguardKoinOwner {
         .toIO()
         .effectMap(Dispatchers.Default) { state ->
             val autofillTarget = autofillStructure.toAutofillTarget()
-            when (state) {
+            val ownApp = autofillStructure.applicationId == packageName
+            val locked = state is AutofillVault.Locked
+            if (locked && ownApp) {
+                throw AbortAutofillException("Can not autofill own app password.")
+            }
+            val (suggestions, anySaveBlocked) = when (state) {
                 is AutofillVault.Open -> {
-                    // Get the suggested items only
-                    val suggestedItems = state.suggestions(autofillTarget)
                     probe.vault = "open"
-                    probe.suggestions = suggestedItems.size
                     // The rules that are not exposed, and the equivalent
                     // domains, count once the vault is open.
-                    val anySaveBlocked = saveBlocked || autofillUrlBlockCheck
+                    val blocked = saveBlocked || autofillUrlBlockCheck
                         .matching(autofillTarget, state.urlBlocks)
                         .any { it.blocksSave }
-                    suggestedItems.right() to anySaveBlocked
+                    state.suggestions(autofillTarget).map { Suggestion.Open(it) } to blocked
                 }
-                is AutofillVault.Locked -> {
+                AutofillVault.Locked -> {
                     probe.vault = "locked"
-                    Unit.left() to saveBlocked
+                    autofillIndex.suggestions(autofillTarget).map { Suggestion.Indexed(it) } to saveBlocked
                 }
             }
-        }
-        .effectMap { (r, saveBlocked) ->
-            val shouldInlineSuggestions = isInlineSuggestionsEnabled()
-
-            val forceHideManualSelection = kotlin.run {
-                val targetApplicationId = autofillStructure.applicationId
-                val keyguardApplicationId = packageName
-                targetApplicationId == keyguardApplicationId
+            probe.suggestions = suggestions.size
+            if (ownApp && suggestions.isEmpty()) throw AbortAutofillException("No match found.")
+            val inlineMax = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && isInlineSuggestionsEnabled()) {
+                request.inlineSuggestionsRequest?.maxSuggestionCount ?: 0
+            } else {
+                0
             }
-
-            // build a response
+            val plan = AutofillResponsePlan(
+                locked = locked,
+                ownApp = ownApp,
+                hasSuggestions = suggestions.isNotEmpty(),
+                manualSelection = !locked && !ownApp && suggestions.isNotEmpty() && prefManualSelectionFlow.first(),
+                inlineMax = inlineMax,
+            )
             val responseBuilder = FillResponse.Builder()
-            when (r) {
-                is Either.Left -> {
-                    if (forceHideManualSelection) {
-                        throw AbortAutofillException("Can not autofill own app password.")
-                    }
-                    // Database is locked, create a generic
-                    // sign in with option.
-                    probe.response = "unlock"
-                    responseBuilder.buildAuthentication(
-                        type = AuthenticationType.UNLOCK,
-                        struct = autofillStructure,
-                        request = request,
-                        canInlineSuggestions = shouldInlineSuggestions,
-                    )
-                }
-
-                is Either.Right -> if (r.value.isEmpty()) {
-                    if (forceHideManualSelection) {
-                        throw AbortAutofillException("No match found.")
-                    }
-                    // No match found, create a generic option.
-                    probe.response = "select"
-                    responseBuilder.buildAuthentication(
-                        type = AuthenticationType.SELECT,
-                        struct = autofillStructure,
-                        request = request,
-                        canInlineSuggestions = shouldInlineSuggestions,
-                    )
-                } else {
-                    val manualSelection = prefManualSelectionFlow.toIO().bind() &&
-                            !forceHideManualSelection
-
-                    val totalInlineSuggestionsMaxCount = if (
-                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
-                        shouldInlineSuggestions
-                    ) {
-                        request.inlineSuggestionsRequest?.maxSuggestionCount
-                            ?: 0 // no suggestions allowed
-                    } else {
-                        0
-                    }
-                    val secretInlineSuggestionsMaxCount =
-                        if (manualSelection) totalInlineSuggestionsMaxCount - 1 else totalInlineSuggestionsMaxCount
-
-                    probe.response = "datasets"
-                    probe.datasets = 0
-                    var inlineSuggestionIndex = 0
-                    r.value.forEach { secret ->
-                        var datasetHasInlinePresentation = false
-                        val dataset = tryBuildDataset(
-                            context = this,
-                            secret = secret,
-                            struct = autofillStructure,
-                            provideInlinePresentation = {
-                                if (inlineSuggestionIndex < secretInlineSuggestionsMaxCount) {
-                                    tryBuildSecretInlinePresentation(
-                                        request,
-                                        inlineSuggestionIndex,
-                                        secret,
-                                    )?.also {
-                                        datasetHasInlinePresentation = true
-                                    }
-                                } else {
-                                    null
-                                }
-                            },
-                        )
-                        if (dataset != null) {
-                            responseBuilder.addDataset(dataset)
-                            probe.datasets = (probe.datasets ?: 0) + 1
-                            if (datasetHasInlinePresentation) {
-                                inlineSuggestionIndex += 1
-                                probe.inlineBuilt += 1
+            var datasetCount = 0
+            var inlineSuggestionIndex = 0
+            suggestions.forEach { suggestion ->
+                var datasetHasInlinePresentation = false
+                val dataset = tryBuildDataset(
+                    suggestion = suggestion,
+                    struct = autofillStructure,
+                    provideInlinePresentation = {
+                        if (inlineSuggestionIndex < plan.inlineSuggestionLimit) {
+                            tryBuildSecretInlinePresentation(
+                                request,
+                                inlineSuggestionIndex,
+                                suggestion,
+                            )?.also {
+                                datasetHasInlinePresentation = true
                             }
+                        } else {
+                            null
                         }
-                    }
-                    if (manualSelection) {
-                        val intent = AutofillActivity.getIntent(
-                            context = this@KeyguardAutofillService,
-                            args = AutofillActivity.Args(
-                                applicationId = autofillStructure.applicationId,
-                                webDomain = autofillStructure.webDomain,
-                                webScheme = autofillStructure.webScheme,
-                                autofillStructure2 = autofillStructure,
-                            ),
-                        )
-
-                        val flags =
-                            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                        val code = PendingIntents.autofill.obtainId()
-                        val pi = PendingIntent.getActivity(this, code, intent, flags)
-
-                        val manualSelectionView = AutofillViews
-                            .buildPopupEntryManual(this)
-
-                        autofillStructure.items.forEach {
-                            val autofillId = it.id
-                            val builder = DatasetBuilder.create(
-                                menuPresentation = manualSelectionView,
-                                fields = mapOf(
-                                    autofillId to null,
-                                ),
-                                provideInlinePresentation = {
-                                    if (totalInlineSuggestionsMaxCount <= 0) {
-                                        return@create null
-                                    }
-
-                                    tryBuildManualSelectionInlinePresentation(
-                                        request,
-                                        inlineSuggestionIndex,
-                                        intent = intent,
-                                    )?.also {
-                                        probe.inlineBuilt += 1
-                                    }
-                                },
-                            )
-                            builder.setAuthentication(pi.intentSender)
-                            responseBuilder.addDataset(builder.build())
-                        }
+                    },
+                )
+                if (dataset != null) {
+                    responseBuilder.addDataset(dataset)
+                    datasetCount++
+                    if (datasetHasInlinePresentation) {
+                        inlineSuggestionIndex += 1
+                        probe.inlineBuilt += 1
                     }
                 }
+            }
+            probe.datasets = datasetCount
+            probe.response = when {
+                datasetCount > 0 -> "datasets"
+                locked -> "unlock"
+                else -> "select"
+            }
+            plan.picker?.let { picker ->
+                responseBuilder.buildAuthentication(
+                    type = picker,
+                    struct = autofillStructure,
+                    request = request,
+                    inlineIndex = plan.pickerInlineIndex(inlineSuggestionIndex),
+                    probe = probe,
+                )
             }
             val shouldSaveRequest = shouldOfferSave(
                 saveRequests = prefSaveRequestFlow.first(),
-                ownApp = forceHideManualSelection,
-                saveBlocked = saveBlocked,
+                ownApp = ownApp,
+                saveBlocked = anySaveBlocked,
                 hints = autofillStructure.items.map { it.hint },
             )
             if (shouldSaveRequest) {
@@ -505,25 +435,23 @@ class KeyguardAutofillService : AutofillService(), KeyguardKoinOwner {
                 prefInlineSuggestionsFlow.toIO()
                     .attempt().bind().isRight { it }
 
-    private enum class AuthenticationType {
-        UNLOCK,
-        SELECT,
-    }
-
     private suspend fun FillResponse.Builder.buildAuthentication(
-        type: AuthenticationType,
+        type: AutofillPicker,
         struct: AutofillStructure2,
         request: FillRequest,
-        canInlineSuggestions: Boolean,
+        inlineIndex: Int?,
+        probe: AutofillProbe,
     ) {
         val remoteViews: RemoteViews = when (type) {
-            AuthenticationType.UNLOCK -> AutofillViews.buildPopupKeyguardUnlock(
+            AutofillPicker.MANUAL -> AutofillViews.buildPopupEntryManual(this@KeyguardAutofillService)
+
+            AutofillPicker.UNLOCK -> AutofillViews.buildPopupKeyguardUnlock(
                 this@KeyguardAutofillService,
                 struct.webDomain,
                 struct.applicationId,
             )
 
-            AuthenticationType.SELECT -> AutofillViews.buildPopupKeyguardOpen(
+            AutofillPicker.SELECT -> AutofillViews.buildPopupKeyguardOpen(
                 this@KeyguardAutofillService,
                 struct.webDomain,
                 struct.applicationId,
@@ -554,16 +482,13 @@ class KeyguardAutofillService : AutofillService(), KeyguardKoinOwner {
                     item.id to null,
                 ),
                 provideInlinePresentation = {
-                    if (!canInlineSuggestions) {
-                        return@create null
-                    }
-
+                    if (inlineIndex == null) return@create null
                     tryCreateAuthenticationInlinePresentation(
                         type,
                         request,
-                        0,
+                        inlineIndex,
                         intent = authIntent,
-                    )
+                    )?.also { probe.inlineBuilt++ }
                 },
             )
             builder.setAuthentication(authIntentSender)
@@ -571,24 +496,48 @@ class KeyguardAutofillService : AutofillService(), KeyguardKoinOwner {
         }
     }
 
+    private sealed interface Suggestion {
+        class Open(val secret: DSecret) : Suggestion
+        class Indexed(val item: AutofillIndexItem) : Suggestion
+    }
+
     @ChecksSdkIntAtLeast(api = Build.VERSION_CODES.R, lambda = 0)
     private suspend fun tryBuildDataset(
-        context: Context,
+        suggestion: Suggestion,
+        struct: AutofillStructure2,
+        provideInlinePresentation: () -> InlinePresentation?,
+    ): Dataset? = when (suggestion) {
+        is Suggestion.Open -> tryBuildOpenDataset(suggestion.secret, struct, provideInlinePresentation)
+        is Suggestion.Indexed -> runCatchingNonFatal {
+            val item = suggestion.item
+            val selection = item.select(struct)
+            val intent = AutofillVerifyActivity.getIndexedIntent(this, selection)
+            // The selection and field ids come from our parsed request.
+            // No fill-in extras from the caller are needed.
+            val pending = PendingIntent.getActivity(
+                this,
+                PendingIntents.autofill.obtainId(),
+                intent,
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_CANCEL_CURRENT,
+            )
+            DatasetBuilder.create(
+                menuPresentation = AutofillViews.buildPopupEntry(this, item.name, item.usernameHint),
+                fields = selection.structure.items.associate { it.id to null },
+                provideInlinePresentation = provideInlinePresentation,
+            ).setAuthentication(pending.intentSender).build()
+        }.getOrNull()
+    }
+
+    @ChecksSdkIntAtLeast(api = Build.VERSION_CODES.R, lambda = 0)
+    private suspend fun tryBuildOpenDataset(
         secret: DSecret,
         struct: AutofillStructure2,
         provideInlinePresentation: () -> InlinePresentation?,
     ): Dataset? {
         val title = secret.name
-        val text = kotlin.run {
-            secret.login?.username?.also { return@run it }
-            secret.card?.number
-                ?.takeUnless { secret.reprompt }
-                ?.also { return@run it }
-            secret.uris.firstOrNull()
-                ?.uri
-                ?.also { return@run it }
-            null
-        }
+        val text = secret.login?.username
+            ?: secret.card?.number?.takeUnless { secret.reprompt }
+            ?: secret.uris.firstOrNull()?.uri
         val views = AutofillViews.buildPopupEntry(
             context = this,
             title = title,
@@ -658,7 +607,7 @@ class KeyguardAutofillService : AutofillService(), KeyguardKoinOwner {
     private fun tryBuildSecretInlinePresentation(
         request: FillRequest,
         index: Int,
-        secret: DSecret,
+        suggestion: Suggestion,
     ) = tryCreateInlinePresentation(
         request = request,
         index = index,
@@ -672,6 +621,15 @@ class KeyguardAutofillService : AutofillService(), KeyguardKoinOwner {
             PendingIntent.getActivity(this, code, intent, flags)
         },
         content = {
+            val secret = when (suggestion) {
+                is Suggestion.Open -> suggestion.secret
+                is Suggestion.Indexed -> {
+                    setContentDescription(suggestion.item.name)
+                    setTitle(suggestion.item.name)
+                    suggestion.item.usernameHint?.let(::setSubtitle)
+                    return@tryCreateInlinePresentation
+                }
+            }
             setContentDescription(secret.name)
             setTitle(secret.name)
             val username = kotlin.run {
@@ -704,32 +662,10 @@ class KeyguardAutofillService : AutofillService(), KeyguardKoinOwner {
         },
     )
 
-    @RequiresApi(Build.VERSION_CODES.R)
-    @SuppressLint("RestrictedApi")
-    private suspend fun tryBuildManualSelectionInlinePresentation(
-        request: FillRequest,
-        index: Int,
-        intent: Intent,
-    ) = tryCreateInlinePresentation(
-        request = request,
-        index = index,
-        createPendingIntent = {
-            val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            val code = PendingIntents.autofill.obtainId()
-            PendingIntent.getActivity(this, code, intent, flags)
-        },
-        content = {
-            val title = getString(Res.string.autofill_open_keyguard)
-            setContentDescription(title)
-            setTitle(title)
-            setStartIcon(createAppIcon())
-        },
-    )
-
     @SuppressLint("RestrictedApi")
     @RequiresApi(Build.VERSION_CODES.R)
     private suspend fun tryCreateAuthenticationInlinePresentation(
-        type: AuthenticationType,
+        type: AutofillPicker,
         request: FillRequest,
         index: Int,
         intent: Intent,
@@ -743,8 +679,8 @@ class KeyguardAutofillService : AutofillService(), KeyguardKoinOwner {
         },
         content = {
             val text = when (type) {
-                AuthenticationType.UNLOCK -> getString(Res.string.autofill_unlock_keyguard)
-                AuthenticationType.SELECT -> getString(Res.string.autofill_open_keyguard)
+                AutofillPicker.UNLOCK -> getString(Res.string.autofill_unlock_keyguard)
+                AutofillPicker.SELECT, AutofillPicker.MANUAL -> getString(Res.string.autofill_open_keyguard)
             }
             setContentDescription(text)
             setTitle(text)

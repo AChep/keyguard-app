@@ -1,6 +1,7 @@
 package com.artemchep.keyguard.common.service.backup
 
 import com.artemchep.keyguard.common.exception.GoogleDriveBackupFolderMissingException
+import com.artemchep.keyguard.common.service.deleteProbeQuietly
 import com.artemchep.keyguard.common.service.googledrive.GoogleDriveClientFactory
 import com.artemchep.keyguard.common.service.googledrive.oldestFirst
 import com.artemchep.keyguard.common.service.staging.StagingSpoolFactory
@@ -9,6 +10,7 @@ import com.artemchep.keyguard.util.googledrive.GoogleDriveClient
 import com.artemchep.keyguard.util.googledrive.GoogleDriveException
 import com.artemchep.keyguard.util.googledrive.GoogleDriveFile
 import com.artemchep.keyguard.util.googledrive.GoogleDriveNewFile
+import com.artemchep.keyguard.util.googledrive.GoogleDriveOperation
 import com.artemchep.keyguard.util.io.spool.ByteSnapshot
 import com.artemchep.keyguard.util.io.spool.copyTo
 import kotlinx.coroutines.NonCancellable
@@ -97,7 +99,7 @@ class GoogleDriveBackupObjectStore internal constructor(
     ) {
         translate(BackupObjectStoreOperation.Delete, key) {
             val known = files.knownId(key)
-            val ids = (files.findAll(key).map { it.id } + listOfNotNull(known)).distinct()
+            val ids = (findCopies(key, known).map { it.id } + listOfNotNull(known)).distinct()
             ids.forEach { id ->
                 client.deleteFile(id)
             }
@@ -127,7 +129,7 @@ class GoogleDriveBackupObjectStore internal constructor(
         )
         // Another device may have created the key at the same time; the
         // oldest file is the one that everybody uses.
-        val oldest = files.findAll(key).firstOrNull()
+        val oldest = findCopies(key, created.id).firstOrNull()
         if (oldest == null || oldest.id == created.id) {
             return created
         }
@@ -138,6 +140,20 @@ class GoogleDriveBackupObjectStore internal constructor(
             BackupWriteMode.Create -> throw BackupObjectStoreException.AlreadyExists(key)
             BackupWriteMode.CreateOrReplace -> replace(oldest.id, snapshot)
         }
+    }
+
+    private suspend fun findCopies(
+        key: BackupObjectKey,
+        knownId: String?,
+    ): List<GoogleDriveFile> = try {
+        files.findAll(key)
+    } catch (error: GoogleDriveException) {
+        // A broken listing can prevent both the probe write and its cleanup
+        // from completing. Only the uploaded probe can be removed by ID alone.
+        if (knownId != null && key.isTestProbe && error.isInvalidListing()) {
+            deleteProbeQuietly { client.deleteFile(knownId) }
+        }
+        throw error
     }
 
     private suspend fun replace(
@@ -183,6 +199,10 @@ private fun GoogleDriveFile.toBackupObjectInfo(
     updatedAt = modifiedTime,
 )
 
+// A malformed listing has no HTTP rejection status, unlike a denied request.
+private fun GoogleDriveException.isInvalidListing(): Boolean =
+    this is GoogleDriveException.Protocol && operation == GoogleDriveOperation.List && statusCode == null
+
 // An error that does not fit the request, such as a 416 to a request
 // without a range, falls through to the generic mapping.
 private fun GoogleDriveException.toBackupObjectStoreException(
@@ -224,6 +244,8 @@ private fun GoogleDriveException.toBackupObjectStoreException(
         key = key,
         cause = this,
     )
+
+    isInvalidListing() -> BackupObjectStoreException.InvalidListing(operation, key, cause = this)
 
     else -> BackupObjectStoreException.PermissionDenied(
         operation = operation,

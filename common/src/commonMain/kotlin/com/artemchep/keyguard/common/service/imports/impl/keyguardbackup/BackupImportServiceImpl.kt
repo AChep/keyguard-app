@@ -31,6 +31,7 @@ import com.artemchep.keyguard.common.service.imports.impl.bitwarden.BitwardenJso
 import com.artemchep.keyguard.common.service.imports.impl.bitwarden.BitwardenJsonImporter
 import com.artemchep.keyguard.common.service.imports.impl.keyguard.keyguardImportFormat
 import com.artemchep.keyguard.common.service.imports.impl.readBytesCapped
+import com.artemchep.keyguard.util.io.SourceTooLargeException
 import com.artemchep.keyguard.util.io.decodeTextDetectingEncoding
 import com.artemchep.keyguard.util.zip.ZipPasswordException
 import kotlin.time.Instant
@@ -161,7 +162,10 @@ class BackupImportServiceImpl(
                 } ?: ImportResult.Failure(ImportError.Parse)
             }.getOrElse { e ->
                 val error = when (e) {
-                    is ImportTooLargeException -> ImportError.TooLarge
+                    is ImportTooLargeException,
+                    is SourceTooLargeException,
+                    -> ImportError.TooLarge
+
                     is BackupObjectStoreException,
                     is IOException,
                     -> ImportError.Unreadable
@@ -203,6 +207,8 @@ class BackupImportServiceImpl(
                 store = store,
                 objectPassword = blob.encryption.toPassword(),
                 blobPath = blob.path,
+                // A second write would leave the first staged file without an owner.
+                allowReadReplay = false,
             ) { source ->
                 sink.write(ref, source)
             } ?: error("Backup blob '$blobId' is missing.")
@@ -248,6 +254,8 @@ private fun BackupSnapshotManifest.attachmentRefs(
 private fun Throwable.toOpenError(
     password: Password?,
 ): ImportOpenError = when (this) {
+    is SourceTooLargeException -> ImportError.TooLarge
+
     is ZipPasswordException -> if (password == null) {
         ImportError.PasswordRequired
     } else {

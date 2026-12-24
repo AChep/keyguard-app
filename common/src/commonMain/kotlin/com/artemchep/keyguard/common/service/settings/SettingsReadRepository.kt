@@ -49,6 +49,8 @@ interface SettingsReadRepository {
 
     fun getAutofillDefaultMatchDetection(): Flow<String>
 
+    fun getAutofillLockedSuggestions(): Flow<Boolean>
+
     fun getAutofillInlineSuggestions(): Flow<Boolean>
 
     fun getAutofillKeyboardMoveToNextField(): Flow<Boolean>

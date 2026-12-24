@@ -17,6 +17,7 @@
 //   These pages never get secrets, only names, usernames and the details the
 //   card shows. The content script gets no details: only the card's place and size.
 //   The card copies a login's fields and URIs: the background writes the clipboard.
+import type { PhoneSession } from "@keyguard/browser-shared/fill";
 import type { AliasOptions, CallError, ExtensionStatus } from "../background/api";
 import {
   CARD_FIELDS,
@@ -26,13 +27,16 @@ import {
   type CardFieldMap,
   type CardSuggestion,
   type CardValues,
+  type IdentitySuggestion,
+  type IdentityValues,
   type KeyKind,
   type KeySuggestion,
   type SearchItem,
   type SuggestItem,
 } from "../protocol/messages";
+import { identityRoles, isIdentityFields, type AddressMode, type IdentityRole } from "../protocol/identityFields";
 import { isCopyAction, popupActions, type CopyAction } from "../ui/popupKeys";
-import { randomBytes, toHex } from "../util/bytes";
+import { randomBytes, toHex } from "@keyguard/browser-shared/bytes";
 import { isObject } from "../util/json";
 import { validAxes, type MenuBox } from "./geometry";
 
@@ -42,7 +46,8 @@ export type { MenuBox } from "./geometry";
 export const TOTP_WINDOW_MS = 2 * 60_000;
 
 /** The role of a field in its form, see ../content/detect.ts, ../content/keys.ts and ../content/cards.ts. */
-export type FieldRole = "email" | "username" | "current-password" | "new-password" | "otp" | "card" | KeyRole;
+export type FieldRole =
+  "email" | "username" | "current-password" | "new-password" | "otp" | "card" | "identity" | KeyRole;
 
 /** The role of a field that takes a public key, see ../content/keys.ts. */
 export type KeyRole = "ssh-key" | "gpg-key";
@@ -75,6 +80,17 @@ export interface SaveCandidate {
 }
 
 /** Opaque control and group IDs, never the contents of a field. */
+export interface IdentityGroup {
+  id: string;
+  mode?: AddressMode;
+  fields: Partial<Record<IdentityRole, string>>;
+  focused: boolean;
+}
+
+export function sameIdentityGroup(a: IdentityGroup, b: IdentityGroup): boolean {
+  return a.id === b.id && a.mode === b.mode && identityRoles.every((key) => a.fields[key] === b.fields[key]);
+}
+
 export interface CardGroup {
   id: string;
   fields: CardFieldMap<"controlIds">;
@@ -119,10 +135,20 @@ export const MAX_MENU_QUERY = 256;
 export type MenuTrigger = "focus" | "icon" | "keyboard";
 
 export function isAutomaticMenuRole(role: FieldRole): boolean {
-  return role === "username" || role === "current-password" || role === "otp" || role === "card" || isKeyRole(role);
+  return (
+    role === "username" ||
+    role === "current-password" ||
+    role === "otp" ||
+    role === "card" ||
+    role === "identity" ||
+    isKeyRole(role)
+  );
 }
 
 export type ContentRequest =
+  | { kind: "identity_supported" }
+  | { kind: "identity_continue"; token: string }
+  | { kind: "identity_report"; probe: string; groups: IdentityGroup[] }
   | { kind: "card_report"; probe: string; report: CardReport }
   /** A field took focus. A menu in another frame may not have heard the click. */
   | { kind: "menu_field_focus" }
@@ -195,7 +221,14 @@ export type ContentRequest =
    * `writable`: whether the form's username or password isn't read-only, as
    * an account the page only shows. Answers `null`.
    */
-  | { kind: "form_report"; probe: string; focused_at: number | null; writable: boolean }
+  | {
+      kind: "form_report";
+      probe: string;
+      focused_at: number | null;
+      writable: boolean;
+      username?: boolean;
+      password?: boolean;
+    }
   /** The top frame's answer to a `top_probe`: the background reads its origin from the sender. Answers `null`. */
   | { kind: "top_report"; probe: string }
   /**
@@ -240,6 +273,7 @@ export type GuardedPopup = "menu" | "menu_details" | "save_bar";
 
 /** Why a frame didn't fill, or refused a click in a popup. */
 export type FillRefusal =
+  | "identity_incomplete"
   | "card_incomplete"
   /** No form for the fill. */
   | "no_form"
@@ -286,6 +320,8 @@ export type FillCommand =
       kind: "fill";
       target: FillTarget;
       step?: string;
+      /** A phone approval covers only this exact top-level page. */
+      expectedUrl?: string;
       otpAttempt?: string;
       username?: string;
       password?: string;
@@ -303,6 +339,9 @@ export type FillCommand =
  * it.
  */
 export type DocumentCommand =
+  | { kind: "cancel_fill"; writeId: string }
+  | { kind: "identity_incomplete" }
+  | { kind: "fill_identity"; group: IdentityGroup; values: IdentityValues; url: string; token: string }
   | { kind: "card_incomplete" }
   | { kind: "fill_card"; group: CardGroup; values: CardValues }
   /**
@@ -386,6 +425,9 @@ export type DocumentResult =
 
 /** Each [DocumentCommand]: whether it expects a [DocumentResult], or only notifies. */
 const DOCUMENT_COMMANDS: { readonly [K in DocumentCommand["kind"]]: "answer" | "notify" } = {
+  cancel_fill: "notify",
+  identity_incomplete: "notify",
+  fill_identity: "answer",
   card_incomplete: "notify",
   fill_card: "answer",
   fill_key: "answer",
@@ -425,9 +467,10 @@ export function documentCommandOf(kind: unknown): "answer" | "notify" | null {
 }
 
 export type ContentCommand =
+  | { kind: "identity_probe"; probe: string }
   | { kind: "card_probe"; probe: string }
   /** With the token and the origin of the document it's for. */
-  | (DocumentCommand & { doc: string; origin: string })
+  | (DocumentCommand & { doc: string; origin: string; writeId?: string })
   /** Sent to the top frame, whatever its document: now, or after the navigation that follows. */
   | { kind: "save_bar_show" }
   | { kind: "menu_probe"; probe: string; path: number[] }
@@ -440,7 +483,7 @@ export type ContentCommand =
    * frames, each of which answers `null` so the background sees the tab has
    * a content script.
    */
-  | { kind: "form_probe"; probe: string }
+  | { kind: "form_probe"; probe: string; menu?: true }
   /**
    * The top frame answers with a `top_report`, for a release in a frame of a
    * tab whose URL doesn't tell the top frame's origin. Sent to the top frame,
@@ -578,6 +621,7 @@ export interface MenuPasskey {
 }
 
 export type MenuView =
+  | { kind: "identities"; items: Omit<IdentitySuggestion, "details">[]; truncated: boolean; mode?: AddressMode }
   | { kind: "cards"; items: Omit<CardSuggestion, "details">[]; truncated: boolean }
   /** The keys a field of [role] takes, from `suggest_keys`. */
   | { kind: "keys"; role: KeyRole; items: KeySuggestion[] }
@@ -611,7 +655,12 @@ export type MenuView =
       fixedHeight?: boolean;
     };
 
+export type PhonePanelRequest = { kind: "phone"; action: "start" | "fill" | "end"; seq: number };
+
 export type MenuRequest =
+  | { kind: "fill_identity"; handle: string }
+  | { kind: "more_identities" }
+  | PhonePanelRequest
   | { kind: "fill_card"; handle: string }
   | { kind: "fill_key"; handle: string }
   | { kind: "more_cards" }
@@ -633,18 +682,18 @@ export type MenuRequest =
   | { kind: "close" }
   | { kind: "resize"; height: number }
   /**
-   * A trusted Space on a login's row selected it: the card beside the menu
+   * A login row, or the phone action (null handle), was selected. The card beside the menu
    * shows its details. Sent again as the row moves. [top] and [height]: the
    * row's box in the menu's frame.
    */
-  | { kind: "select"; handle: string; top: number; height: number }
+  | { kind: "select"; handle: string | null; top: number; height: number }
   /** No login's row is selected: the card hides. */
   | { kind: "deselect" }
   /**
    * A trusted ArrowRight (ArrowLeft right to left) on the row of login
    * [handle]: focus moves into the card, if it shows that login.
    */
-  | { kind: "details_focus"; handle: string }
+  | { kind: "details_focus"; handle: string | null }
   /**
    * The menu's frame lost focus. Once the page lost it too, as the window did
    * to the app's prompt, the card hides and the menu selects no login, as for
@@ -658,6 +707,7 @@ export type MenuRequest =
  * [height]: the card shows only at the height of what it shows.
  */
 export type MenuDetailsRequest =
+  | PhonePanelRequest
   | { kind: "bind"; token: string }
   | { kind: "resize"; height: number; seq: number }
   /**
@@ -678,7 +728,19 @@ export type MenuDetailsRequest =
   /** The card's frame lost focus: as the menu's [MenuRequest] `blurred`. */
   | { kind: "blurred" };
 
+/** The embedded card never receives invitation bytes, verification codes or fill results. */
+export interface MenuPhoneStatus {
+  stage: "setup" | "ready" | "pending";
+  seconds: number;
+  deadline?: PhoneSession["deadlineKind"];
+}
+
+export type PhonePanelEvent =
+  | { kind: "phone"; seq: number; handle: null; origin: string; status: MenuPhoneStatus }
+  | { kind: "phone_unavailable"; seq: number };
+
 export type MenuDetailsEvent =
+  | PhonePanelEvent
   | { kind: "bound" }
   /** Forget the rendered login on lock or disconnect. A temporary hide keeps the view. */
   | { kind: "clear" }
@@ -702,6 +764,7 @@ export type MenuDetailsEvent =
 export type PageError = CallError | FillRefusal;
 
 export type MenuEvent =
+  | PhonePanelEvent
   | { kind: "bound" }
   /**
    * Focus the first row: the content script moved focus into the frame on a
@@ -713,9 +776,10 @@ export type MenuEvent =
    * wait starts. The page itself can't tell, see ../ui/clickGate.ts.
    */
   | { kind: "shown" }
-  | { kind: "view"; view: MenuView; refiltered?: boolean }
+  | { kind: "view"; view: MenuView; refiltered?: boolean; phone?: MenuPhoneStatus["stage"] }
+  | { kind: "phone_stage"; stage: MenuPhoneStatus["stage"] }
   /** Focus went back from the card beside the menu: focus the row of login [handle], on the background's word as `focus`. */
-  | { kind: "focus_row"; handle: string }
+  | { kind: "focus_row"; handle: string | null }
   /** The card beside the menu shows on [side], see [DetailsSide]. */
   | { kind: "details_side"; side: DetailsSide }
   /**
@@ -762,6 +826,7 @@ const ROLES: ReadonlySet<string> = new Set<FieldRole>([
   "new-password",
   "otp",
   "card",
+  "identity",
   "ssh-key",
   "gpg-key",
 ]);
@@ -771,6 +836,7 @@ const MAX_VALUE_LENGTH = 4096;
 const MAX_HANDLE_LENGTH = 64;
 /** Every [FillRefusal]: the compiler checks that none is missing. */
 export const FILL_REFUSALS = Object.keys({
+  identity_incomplete: true,
   card_incomplete: true,
   no_form: true,
   nothing_to_fill: true,
@@ -1013,6 +1079,7 @@ function parseRequest(message: Record<string, unknown>): ContentRequest | null {
         : null;
     case "totp_pending":
     case "save_bar_open":
+    case "identity_supported":
     case "menu_field_focus":
     case "menu_focus":
     case "menu_blur":
@@ -1040,6 +1107,15 @@ function parseRequest(message: Record<string, unknown>): ContentRequest | null {
       return isToken(message.probe) && (message.role === null || isRole(message.role))
         ? { kind: "focus_report", probe: message.probe, role: message.role }
         : null;
+    case "identity_continue":
+      return isToken(message.token) ? { kind: message.kind, token: message.token } : null;
+    case "identity_report":
+      return isToken(message.probe) &&
+        Array.isArray(message.groups) &&
+        message.groups.length <= 150 &&
+        message.groups.every(isIdentityGroup)
+        ? { kind: "identity_report", probe: message.probe, groups: message.groups }
+        : null;
     case "card_report":
       return isToken(message.probe) && isCardReport(message.report)
         ? { kind: "card_report", probe: message.probe, report: message.report }
@@ -1049,7 +1125,14 @@ function parseRequest(message: Record<string, unknown>): ContentRequest | null {
       return isToken(message.probe) &&
         (at === null || (isFiniteNumber(at) && at >= 0)) &&
         typeof message.writable === "boolean"
-        ? { kind: "form_report", probe: message.probe, focused_at: at, writable: message.writable }
+        ? {
+            kind: "form_report",
+            probe: message.probe,
+            focused_at: at,
+            writable: message.writable,
+            ...(typeof message.username === "boolean" ? { username: message.username } : {}),
+            ...(typeof message.password === "boolean" ? { password: message.password } : {}),
+          }
         : null;
     }
     case "top_report":
@@ -1070,11 +1153,20 @@ function parseRequest(message: Record<string, unknown>): ContentRequest | null {
   }
 }
 
+function parsePhoneAction(message: Record<string, unknown>): PhonePanelRequest | null {
+  return isSeq(message.seq) && (message.action === "start" || message.action === "fill" || message.action === "end")
+    ? { kind: "phone", action: message.action, seq: message.seq }
+    : null;
+}
+
 export function parseMenuRequest(message: unknown): MenuRequest | null {
   if (!isObject(message)) return null;
   switch (message.kind) {
+    case "phone":
+      return parsePhoneAction(message);
     case "bind":
       return isToken(message.token) ? { kind: "bind", token: message.token } : null;
+    case "fill_identity":
     case "fill_card":
     case "fill_key":
     case "fill":
@@ -1082,6 +1174,7 @@ export function parseMenuRequest(message: unknown): MenuRequest | null {
     case "passkey":
     case "create_alias":
       return isHandle(message.handle) ? { kind: message.kind, handle: message.handle } : null;
+    case "more_identities":
     case "more_cards":
     case "show_all":
     case "reuse_alias":
@@ -1093,11 +1186,15 @@ export function parseMenuRequest(message: unknown): MenuRequest | null {
     case "blurred":
       return { kind: message.kind };
     case "details_focus":
-      return isHandle(message.handle) ? { kind: "details_focus", handle: message.handle } : null;
+      return message.handle === null || isHandle(message.handle)
+        ? { kind: "details_focus", handle: message.handle }
+        : null;
     case "resize":
       return parseResize(message);
     case "select":
-      return isHandle(message.handle) && isFiniteNumber(message.top) && isFiniteNumber(message.height)
+      return (message.handle === null || isHandle(message.handle)) &&
+        isFiniteNumber(message.top) &&
+        isFiniteNumber(message.height)
         ? { kind: "select", handle: message.handle, top: message.top, height: message.height }
         : null;
     default:
@@ -1110,6 +1207,8 @@ export function parseMenuDetailsRequest(message: unknown): MenuDetailsRequest | 
   switch (message.kind) {
     case "bind":
       return isToken(message.token) ? { kind: "bind", token: message.token } : null;
+    case "phone":
+      return parsePhoneAction(message);
     case "resize": {
       const resize = parseResize(message);
       return resize !== null && isSeq(message.seq) ? { ...resize, seq: message.seq } : null;
@@ -1160,6 +1259,16 @@ export function parseSaveBarRequest(message: unknown): SaveBarRequest | null {
 }
 
 // endregion
+
+function isIdentityGroup(value: unknown): value is IdentityGroup {
+  if (!isObject(value) || typeof value.id !== "string" || value.id.length !== 98) return false;
+  const ids = value.id.split(".");
+  if (ids.length !== 3 || !ids.every(isToken) || typeof value.focused !== "boolean") return false;
+  if (value.mode !== undefined && value.mode !== "shipping" && value.mode !== "billing") return false;
+  if (!isObject(value.fields) || !isIdentityFields(Object.keys(value.fields))) return false;
+  const fields = Object.values(value.fields);
+  return fields.every(isToken) && new Set(fields).size === fields.length;
+}
 
 function isCardReport(value: unknown): value is CardReport {
   return (

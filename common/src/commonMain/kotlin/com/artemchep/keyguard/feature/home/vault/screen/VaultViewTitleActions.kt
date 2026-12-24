@@ -1,8 +1,19 @@
 package com.artemchep.keyguard.feature.home.vault.screen
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.runtime.remember
+import com.artemchep.keyguard.feature.localization.wrap
+import com.artemchep.keyguard.feature.navigation.LocalNavigationController
+import com.artemchep.keyguard.feature.navigation.NavigationIntent
+import com.artemchep.keyguard.feature.qr.ScanQrRouteFactory
+import com.artemchep.keyguard.feature.sharing.ShareProfile
+import com.artemchep.keyguard.platform.util.isRelease
+import com.artemchep.keyguard.res.*
+import com.artemchep.keyguard.ui.FlatItemAction
+import org.koin.compose.currentKoinScope
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.Icon
@@ -70,8 +81,21 @@ internal fun RowScope.VaultViewCipherTitleActions(
             contentDescription = null,
         )
     }
+    val koin = currentKoinScope()
+    val controller = LocalNavigationController.current
+    val scanner = remember(koin) { if (!isRelease) koin.getOrNull<ScanQrRouteFactory>() else null }
+    val share = scanner?.takeUnless { state.data.deleted || state.data.archived }?.let {
+        FlatItemAction(
+            id = "vaultView.shareWeb",
+            title = Res.string.web_share_title.wrap(),
+            leading = { Icon(Icons.AutoMirrored.Outlined.Send, null) },
+            onClick = {
+                controller.queue(NavigationIntent.NavigateToRoute(VaultShareRoute(it, ShareProfile.Web, state.data.id)))
+            },
+        )
+    }
     OptionsButton(
-        actions = state.actions,
+        actions = listOfNotNull(share) + state.actions,
         modifier = optionsModifier,
     )
 }

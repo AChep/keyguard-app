@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.feature.navigation.state
 
+import com.artemchep.keyguard.feature.navigation.ExitGuard
 import arrow.core.partially1
 import com.artemchep.keyguard.common.model.ToastMessage
 import com.artemchep.keyguard.common.service.clipboard.ClipboardEventBus
@@ -13,6 +14,7 @@ import com.artemchep.keyguard.common.util.newChildScope
 import com.artemchep.keyguard.feature.loading.LoadingTask
 import com.artemchep.keyguard.feature.loading.getErrorReadableMessage
 import com.artemchep.keyguard.feature.localization.textResource
+import com.artemchep.keyguard.feature.navigation.NavigationEntryImpl
 import com.artemchep.keyguard.feature.navigation.NavigationController
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
 import com.artemchep.keyguard.feature.navigation.backpress.BackPressInterceptorHost
@@ -30,6 +32,8 @@ import com.artemchep.keyguard.platform.util.isRelease
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
@@ -175,10 +179,16 @@ class RememberStateFlowScopeImpl(
         )
     }
 
-    override fun interceptExit(
-        isEnabledFlow: Flow<Boolean>,
-        callback: ((Boolean) -> Unit) -> Unit,
-    ) {
+    override fun interceptExit(callback: ExitGuard) {
+        val entry = backPressInterceptorHost as? NavigationEntryImpl ?: return
+        screenScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            val unregister = entry.guardExit(callback)
+            try {
+                awaitCancellation()
+            } finally {
+                unregister()
+            }
+        }
     }
 
     override fun interceptBackPress(

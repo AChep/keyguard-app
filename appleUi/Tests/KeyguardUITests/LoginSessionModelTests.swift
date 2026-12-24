@@ -5,6 +5,30 @@ import XCTest
 
 final class LoginSessionModelTests: XCTestCase {
     @MainActor
+    func testAccountCancelAndDiscardGoThroughTheLoginSession() async throws {
+        let source = BitwardenSourceProbe()
+        let model = source.makeModel()
+        let form = AccountLoginForm.bitwarden(model)
+        model.startLoginObservation()
+        form.requestExit { XCTFail("Still waiting for confirmation") }
+        source.publish(login("draft@example.test", exitId: "question"))
+        try await settle()
+        XCTAssertTrue(form.hasUnsavedChanges)
+        form.answerExit(id: try XCTUnwrap(form.exitId), discard: true)
+        XCTAssertEqual(source.actions, ["exit", "exit-question-true"])
+    }
+
+    @MainActor
+    func testCleanKeePassFormCanExitImmediately() {
+        let form = AccountLoginForm.keepass(KeePassLoginModel(source: KeePassSourceProbe()))
+        XCTAssertFalse(form.hasUnsavedChanges)
+        XCTAssertNil(form.exitId)
+        var approved = false
+        form.requestExit { approved = true }
+        XCTAssertTrue(approved)
+    }
+
+    @MainActor
     func testBitwardenFormsKeepDraftsActionsAndTwofaCompletionIndependent() async throws {
         let a = BitwardenSourceProbe()
         let b = BitwardenSourceProbe()
@@ -277,7 +301,7 @@ final class LoginSessionModelTests: XCTestCase {
     }
 
     private func login(
-        _ email: String, serverDiscovery: LoginServerDiscoverySnapshot? = nil
+        _ email: String, serverDiscovery: LoginServerDiscoverySnapshot? = nil, exitId: String? = nil
     ) -> LoginSnapshot {
         LoginSnapshot(
             email: TextFieldSnapshot(
@@ -285,7 +309,7 @@ final class LoginSessionModelTests: XCTestCase {
                 editable: true),
             password: .companion.empty(id: "password"), clientSecret: nil, regions: [], showCustomEnv: false,
             items: [], isLoading: false, canLogin: true, canRegister: true, serverDiscovery: serverDiscovery,
-            canSso: true
+            canSso: true, hasUnsavedChanges: exitId != nil, exitId: exitId
         )
     }
 
@@ -378,6 +402,8 @@ private final class BitwardenSourceProbe: BitwardenLoginSource {
     func unlockSso() { actions.append("sso.unlock") }
     func retrySso() { actions.append("sso.retry") }
     func completeSso(browserId: String, callback: String?, failed: Bool) {}
+    func requestLoginExit(onApproved: @escaping () -> Void) { actions.append("exit") }
+    func answerLoginExit(id: String, discard: Bool) { actions.append("exit-\(id)-\(discard)") }
     func submitLogin() {}
     func discoverLoginServer() { actions.append("discovery.lookup") }
     func selectTwofaProvider(key: String) {}
@@ -421,6 +447,8 @@ final class KeePassSourceProbe: KeePassLoginSource, RemoteSettingsSource {
     func pickKeePassKeyFile() {}
     func clearKeePassKeyFile() {}
     func setKeePassPassword(text: String) {}
+    func requestLoginExit(onApproved: @escaping () -> Void) { onApproved() }
+    func answerLoginExit(id: String, discard: Bool) {}
     func submitKeePassLogin() {}
     var remoteSettings: any RemoteSettingsSource { self }
     func setWebDavField(sessionId: String, id: String, text: String) {}

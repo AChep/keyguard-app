@@ -1,5 +1,7 @@
 package com.artemchep.keyguard.common.service.crypto
 
+import com.artemchep.keyguard.nativecrypto.NativeCryptoOpenPgp
+
 /**
  * Resolves the requested key IDs against the vault, requiring every ID
  * to match exactly one ring. Returns null when an ID is missing or
@@ -69,13 +71,32 @@ internal fun selectGpgOpenPgpSigner(
     )
 }
 
+internal fun resolveGpgOpenPgpRecipients(
+    recipientEmails: List<String>,
+    keyIds: List<Long>,
+    candidates: List<GpgOpenPgpRing>,
+): OpenPgpRecipientResolution<GpgOpenPgpRing> = resolveOpenPgpRecipients(
+    recipientEmails = recipientEmails,
+    keyIds = keyIds,
+    candidates = candidates,
+    candidateEmails = { it.info.emails },
+    candidateKeyIds = GpgOpenPgpRing::allKeyIds,
+    canEncrypt = GpgOpenPgpRing::canEncrypt,
+)
+
 /** Outcome of resolving the encryption recipient rings for an operation. */
 internal sealed interface GpgOpenPgpRecipientSelection {
     data class Resolved(
         val recipients: List<GpgOpenPgpRing>,
-    ) : GpgOpenPgpRecipientSelection
+    ) : GpgOpenPgpRecipientSelection {
+        /** Count the sender's copy only when it adds another encryption key. */
+        fun recipientsIncludingSignerOrNull(signer: GpgOpenPgpRing?): List<GpgOpenPgpRing>? {
+            val all = if (signer?.canEncrypt == true && signer !in recipients) recipients + signer else recipients
+            return all.takeIf { it.size <= NativeCryptoOpenPgp.MAX_KEY_DOCUMENTS_PER_REQUEST }
+        }
+    }
 
-    /** An explicitly requested recipient key is missing or ambiguous. */
+    /** A requested recipient is missing, ambiguous, or not in the approved selection. */
     data object RequestedKeyUnavailable : GpgOpenPgpRecipientSelection
 
     /** No encryption-capable key survives the selection. */
@@ -86,16 +107,27 @@ internal sealed interface GpgOpenPgpRecipientSelection {
 internal fun selectGpgOpenPgpEncryptionRecipients(
     vault: GpgOpenPgpVault,
     selectedRings: List<GpgOpenPgpRing>,
+    recipientEmails: List<String>,
     keyIds: List<Long>,
 ): GpgOpenPgpRecipientSelection {
     val requested = resolveGpgOpenPgpRequestedRings(
         vault = vault,
         keyIds = keyIds,
     ) ?: return GpgOpenPgpRecipientSelection.RequestedKeyUnavailable
-    val recipients = selectedRings
-        .filter(GpgOpenPgpRing::canEncrypt)
-        .filter { requested.isEmpty() || it in requested }
-        .distinct()
+    val recipients = if (requested.isNotEmpty() && recipientEmails.isNotEmpty()) {
+        // Explicit IDs supplement email matches. Resolve both within the selection
+        // so an approval can disambiguate an address but cannot drop a recipient.
+        resolveGpgOpenPgpRecipients(
+            recipientEmails = recipientEmails,
+            keyIds = keyIds,
+            candidates = selectedRings,
+        ).selected ?: return GpgOpenPgpRecipientSelection.RequestedKeyUnavailable
+    } else {
+        selectedRings
+            .filter(GpgOpenPgpRing::canEncrypt)
+            .filter { requested.isEmpty() || it in requested }
+            .distinct()
+    }
     if (recipients.isEmpty()) {
         return GpgOpenPgpRecipientSelection.NoEncryptionCapableRecipient
     }

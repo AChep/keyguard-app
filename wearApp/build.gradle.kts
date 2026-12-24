@@ -36,6 +36,7 @@ dependencies {
     implementation(libs.koin.android)
     implementation(libs.koin.compose)
     implementation(project(":common"))
+    implementation(project(":standard:presentation"))
 
     implementation(libs.jetbrains.compose.material3)
     implementation(libs.jetbrains.compose.ui.tooling.preview)

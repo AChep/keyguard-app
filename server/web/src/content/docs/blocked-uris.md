@@ -46,11 +46,13 @@ it doesn't offer to save the login.
 | Match mode | Any of the [Match detection modes](/docs/url-matching/#match-detection-modes) except **Default** and **Never**. **Base domain** unless you change it. |
 | **Block** | **Autofill and saving** unless you change it. **Saving only** keeps autofill and stops offers to save logins. |
 
-Keyguard sees a website as its scheme and host, without a path. A rule that
-includes a path never matches a website. **Exact** and **Starts with** rules
-compare the scheme: a rule for `https://example.com` doesn't block
-`http://example.com`. On Android, Keyguard assumes `https://` when the browser
-doesn't report the scheme.
+Android autofill checks the scheme and host without a path. Keyguard assumes
+`https://` when the browser omits the scheme. **Exact** and **Starts with**
+rules for `https://example.com` don't block `http://example.com`.
+
+The browser extension also checks the origin and full page address, so you
+can block a specific path. A **Host** rule for `https://example.com:8443`
+blocks only port 8443 on that host. Omit the port to block all ports.
 
 ## Locked and unlocked vault
 
@@ -59,7 +61,7 @@ These tables apply to autofill on Android. For an **Autofill and saving** rule:
 | Rule | Vault locked | Vault unlocked |
 | --- | --- | --- |
 | Exposed | Keyguard offers nothing | Keyguard offers nothing |
-| Not exposed | Keyguard offers to unlock the vault | Keyguard suggests no logins |
+| Not exposed | Keyguard offers to unlock the vault or shows matching logins if **Suggest logins while locked** is on. The rule stops filling after unlock. | Keyguard suggests no logins |
 
 A **Saving only** rule changes only the offer to save a login:
 

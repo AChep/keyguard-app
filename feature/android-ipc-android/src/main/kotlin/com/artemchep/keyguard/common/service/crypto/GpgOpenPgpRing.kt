@@ -29,7 +29,8 @@ internal data class GpgOpenPgpRing(
     val name: String,
     val info: GpgPublicKeyInfo,
     val hasSigningPrivateMaterial: Boolean,
-    val hasDecryptionPrivateMaterial: Boolean,
+    /** Historical decryption depends on retained secret material, even for inactive keys. */
+    val canDecrypt: Boolean,
     val privateKeyArmored: String?,
     /**
      * Evaluation instant for every usability property below, captured
@@ -55,9 +56,6 @@ internal data class GpgOpenPgpRing(
 
     val canEncrypt: Boolean
         get() = info.canEncryptAt(now)
-
-    val canDecrypt: Boolean
-        get() = hasDecryptionPrivateMaterial && canEncrypt
 
     val canExport: Boolean
         get() = info.isActiveAt(now)

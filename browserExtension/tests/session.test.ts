@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { NativeCryptoError } from "../src/lib/crypto/nativeCrypto";
-import type { NativeCryptoNoise } from "../src/lib/crypto/noise";
-import { loadNoise } from "../src/lib/crypto/wasm";
+import { NativeCryptoError } from "@keyguard/browser-shared/noise";
+import type { NativeCryptoNoise } from "@keyguard/browser-shared/noise";
+import { loadNoise } from "@keyguard/browser-shared/wasm";
 import { MAX_DEPTH, MessageTooDeep, nestsAtMost, type JsonObject } from "../src/lib/protocol/framing";
 import { InvalidResponse, type ProtocolEvent, type RequestType } from "../src/lib/protocol/messages";
 import {

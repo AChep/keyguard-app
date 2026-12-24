@@ -183,6 +183,8 @@ data class LoginSnapshot(
     val canRegister: Boolean,
     val serverDiscovery: LoginServerDiscoverySnapshot?,
     val canSso: Boolean = false,
+    val hasUnsavedChanges: Boolean = false,
+    val exitId: String? = null,
 ) {
     companion object {
         val empty = LoginSnapshot(

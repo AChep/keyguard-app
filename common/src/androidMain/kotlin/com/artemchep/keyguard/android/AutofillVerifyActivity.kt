@@ -3,6 +3,7 @@ package com.artemchep.keyguard.android
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import android.os.Parcelable
 import android.service.autofill.Dataset
@@ -14,7 +15,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.lifecycleScope
+import com.artemchep.keyguard.android.autofill.AutofillIndex
+import com.artemchep.keyguard.android.autofill.AutofillIndexSelection
+import com.artemchep.keyguard.android.autofill.AutofillViews
+import com.artemchep.keyguard.android.autofill.DatasetBuilder
 import com.artemchep.keyguard.android.util.getParcelableCompat
+import com.artemchep.keyguard.common.io.runCatchingNonFatal
 import com.artemchep.keyguard.common.model.MasterSession
 import com.artemchep.keyguard.common.model.VaultState
 import com.artemchep.keyguard.common.usecase.GetVaultSession
@@ -30,20 +36,29 @@ import com.artemchep.keyguard.platform.recordLog
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.autofill
 import kotlin.time.Clock
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.parcelize.Parcelize
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Asks the user to verify before it releases a dataset of
- * a cipher that has the re-prompt enabled.
+ * Verifies a re-prompted item or unlocks a login selected from the public index.
  */
 class AutofillVerifyActivity : BaseActivity(), KeyguardKoinOwner {
     companion object {
         private const val KEY_ARGS = "args"
+        private const val KEY_INDEXED = "indexed"
+
+        internal fun getIndexedIntent(
+            context: Context,
+            selection: AutofillIndexSelection,
+        ) = Intent(context, AutofillVerifyActivity::class.java).apply {
+            putExtra(KEY_INDEXED, selection)
+        }
 
         fun getIntent(
             context: Context,
@@ -119,6 +134,10 @@ class AutofillVerifyActivity : BaseActivity(), KeyguardKoinOwner {
         extras?.getParcelableCompat<Args>(KEY_ARGS)
     }
 
+    private val indexed by lazy {
+        intent.extras?.getParcelableCompat<AutofillIndexSelection>(KEY_INDEXED)
+    }
+
     private val getVaultSession by lazy { koin.get<GetVaultSession>() }
 
     private val uiStateSink = mutableStateOf<UiState>(UiState.Loading)
@@ -135,7 +154,8 @@ class AutofillVerifyActivity : BaseActivity(), KeyguardKoinOwner {
         super.onCreate(savedInstanceState)
         recordLog("Opened autofill verify activity")
         val dataset = args?.dataset
-        if (dataset == null) {
+        val selection = indexed
+        if (dataset == null && selection == null) {
             setResult(RESULT_CANCELED)
             finish()
             return
@@ -159,11 +179,48 @@ class AutofillVerifyActivity : BaseActivity(), KeyguardKoinOwner {
                 userVerifiedState.first { it }
             }
 
+            val result = if (selection != null) {
+                val filled = runCatchingNonFatal {
+                    withContext(Dispatchers.Default) { resolveSelection(selection, session) }
+                }.getOrNull()
+                if (filled == null || !session.session.active.value) {
+                    setResult(RESULT_CANCELED)
+                    finish()
+                    return@launch
+                }
+                onAutofillCompleted(filled)
+                filled.dataset
+            } else {
+                dataset
+            }
             val intent = Intent().apply {
-                putExtra(AutofillManager.EXTRA_AUTHENTICATION_RESULT, dataset)
+                putExtra(AutofillManager.EXTRA_AUTHENTICATION_RESULT, result)
+                if (selection != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    putExtra(AutofillManager.EXTRA_AUTHENTICATION_RESULT_EPHEMERAL_DATASET, true)
+                }
             }
             setResult(RESULT_OK, intent)
             finish()
+        }
+    }
+
+    private suspend fun resolveSelection(
+        selection: AutofillIndexSelection,
+        session: MasterSession.Key,
+    ): AutofillFakeAuthActivity.Args? {
+        val structure = selection.structure
+        val cipher = koin.get<AutofillIndex>().resolve(session, selection) ?: return null
+        val data = DatasetBuilder.fieldsStructData(cipher, structure.items, koin.get())
+        val fields = DatasetBuilder.fields(structure.items, data)
+        return if (fields.isEmpty()) {
+            null
+        } else {
+            val dataset = DatasetBuilder.create(
+                menuPresentation = AutofillViews.buildPopupEntry(this, cipher.name),
+                fields = fields,
+                provideInlinePresentation = { null },
+            ).setId(cipher.id).build()
+            AutofillFakeAuthActivity.Args(dataset, cipher, forceAddUri = false, structure = structure)
         }
     }
 
@@ -177,7 +234,7 @@ class AutofillVerifyActivity : BaseActivity(), KeyguardKoinOwner {
             titleText = stringResource(Res.string.autofill),
             subtitle = {
                 CredentialSubtitlePassword(
-                    username = args?.cipherName.orEmpty(),
+                    username = indexed?.cipherName ?: args?.cipherName.orEmpty(),
                 )
             },
         ) {

@@ -23,11 +23,13 @@ import { BackgroundController } from "../src/lib/background/controller";
 import { isOwnPage, safariFrameTarget, TabWatch } from "../src/lib/background/frames";
 import { HostAccessRequests } from "../src/lib/background/hostAccess";
 import { PageController, type PagePort } from "../src/lib/background/pages";
+import { PhoneController } from "../src/lib/background/phoneController";
 import { PasskeyController } from "../src/lib/background/passkeys";
 import { siteIconSource, siteIconUrl, type SiteIconEnv } from "../src/lib/background/siteIcon";
 import { ThemeSync, type FirefoxThemeApi } from "../src/lib/background/theme";
 import { ExtensionUpdater, reinjectContentScripts } from "../src/lib/background/update";
-import { extensionWasmOptions, loadNoise } from "../src/lib/crypto/wasm";
+import { extensionWasmOptions } from "../src/lib/crypto/wasm";
+import { loadNoise } from "@keyguard/browser-shared/wasm";
 import { openActionPopup, type SendNativeMessage } from "../src/lib/native/appex";
 import type { NativePort } from "../src/lib/native/connection";
 import { hasSiteAccess, WEB_PAGES } from "../src/lib/options/siteAccess";
@@ -178,17 +180,21 @@ export default defineBackground(() => {
     }
   });
 
-  const controller: BackgroundController = new BackgroundController({
-    connectNative: (application) => browser.runtime.connectNative(application) as unknown as NativePort,
-    lastError: () => browser.runtime.lastError?.message,
-    // The cast: `send` takes no SharedArrayBuffer views, which no frame is.
-    openWebSocket: (url) => new WebSocket(url) as WebSocketLike,
+  const sessionRuntime = {
     // Firefox suspends the event page after 30 seconds with only WebSocket
     // traffic; an extension API call on each ping keeps it running.
     keepAlive: () => void browser.runtime.getPlatformInfo().catch(() => undefined),
     // The Wasm loads from the extension's files: wxt.config.ts copies the file there, outside the typed public paths.
     loadNoise: () =>
       loadNoise(() => extensionWasmOptions((path) => browser.runtime.getURL(path as PublicPath), SAFARI)),
+  };
+
+  const controller: BackgroundController = new BackgroundController({
+    connectNative: (application) => browser.runtime.connectNative(application) as unknown as NativePort,
+    lastError: () => browser.runtime.lastError?.message,
+    // The cast: `send` takes no SharedArrayBuffer views, which no frame is.
+    openWebSocket: (url) => new WebSocket(url) as WebSocketLike,
+    ...sessionRuntime,
     // Safari's app extension can't reach the agent's socket.
     webSocketOnly: SAFARI,
     // Content scripts can read `storage.local`, but not the extension origin's IndexedDB.
@@ -200,7 +206,7 @@ export default defineBackground(() => {
     origin: (transport) => prologueOrigin(transport, browser.runtime, self.location.origin, SAFARI),
     browserName: browserName(),
     tab: getTab,
-    copyText: (text) => clipboard.write(text),
+    copyText: (text, current) => clipboard.write(text, current),
     mayCopyPassword: (tabId, handle) => pages.mayCopyPassword(tabId, handle),
     onStatus: (status) => {
       showStatus(status, controller.keyExchange);
@@ -245,6 +251,9 @@ export default defineBackground(() => {
   });
 
   const pages: PageController = new PageController({
+    get phone() {
+      return phone;
+    },
     extensionId,
     locale: browser.i18n.getUILanguage(),
     app: controller,
@@ -268,13 +277,14 @@ export default defineBackground(() => {
     // popover instead.
     openPopup: (windowId) => openActionPopup(browser, SAFARI, windowId),
     // The card beside the inline menu, and a login fill's one-time password, copy as the popup does: through the background.
-    copyText: (text) => clipboard.write(text),
+    copyText: (text, current) => clipboard.write(text, current),
     // Firefox has no `documentId` in `tabs.sendMessage`, and rejects it.
     documentIds: !import.meta.env.FIREFOX,
   });
 
+  const phone = new PhoneController(pages, sessionRuntime);
   const updater = new ExtensionUpdater({
-    idle: () => popups.size === 0 && !controller.busy && !pages.busy && !passkeys.busy,
+    idle: () => popups.size === 0 && !controller.busy && !pages.busy && !passkeys.busy && !phone.busy,
     reload: () => browser.runtime.reload(),
     // Firefox and Safari have none.
     requestUpdateCheck:
@@ -300,6 +310,7 @@ export default defineBackground(() => {
   const calls: CallHandlers = { ...controller.calls, ...pages.calls };
 
   browser.runtime.onConnect.addListener((port) => {
+    if (phone.connect(port)) return;
     if (port.name === WEBAUTHN_PORT) {
       // A passkey request of a content script: PasskeyController checks the sender.
       passkeys.connect(port as unknown as PagePort);
@@ -350,7 +361,11 @@ export default defineBackground(() => {
   browser.tabs.onRemoved.addListener((tabId) => {
     tabs.removed(tabId);
     pages.tabRemoved(tabId);
+    hostAccess?.tabRemoved(tabId);
   });
+  if (hostAccess) {
+    browser.tabs.onReplaced?.addListener((_, removedTabId) => hostAccess.tabRemoved(removedTabId));
+  }
 
   // Turning passkeys off hands the waiting conditional requests to the browser.
   // The event's value applies at once: a pick that comes next must see it.

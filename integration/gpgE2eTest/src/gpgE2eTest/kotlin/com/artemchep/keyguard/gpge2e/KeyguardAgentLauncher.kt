@@ -6,6 +6,8 @@ import com.artemchep.keyguard.common.service.agent.AgentProcessDiagnosticTail
 import com.artemchep.keyguard.common.service.agent.awaitAgentStartupReadiness
 import com.artemchep.keyguard.common.service.agent.drainAgentProcessOutput
 import com.artemchep.keyguard.common.service.agent.observeProcessExit
+import com.artemchep.keyguard.common.service.agent.stopAgentProcess
+import com.artemchep.keyguard.common.service.agent.withAgentStartupCleanup
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentIpcServer
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentRequestProcessor
 import com.artemchep.keyguard.util.agentipc.AgentIpcExpectedPeer
@@ -14,13 +16,11 @@ import com.artemchep.keyguard.util.agentipc.asAgentIpcExpectedPeer
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import java.io.ByteArrayOutputStream
-import java.io.OutputStream
 import java.net.InetAddress
 import java.net.Socket
 import java.net.SocketException
@@ -30,7 +30,6 @@ import java.nio.ByteBuffer
 import java.nio.channels.SocketChannel
 import java.nio.file.Files
 import java.nio.file.Path
-import java.util.concurrent.TimeUnit
 
 class KeyguardAgentLauncher(
     private val binaryPath: Path,
@@ -38,12 +37,10 @@ class KeyguardAgentLauncher(
     private val authToken: ByteArray,
     /** Null exercises the agent's fallback version. */
     private val gnupgVersion: String? = null,
-) {
+) : AutoCloseable {
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
-    private var serverJob: Job? = null
     private var ipcServer: GpgAgentIpcServer? = null
     private var process: Process? = null
-    private var processStdin: OutputStream? = null
 
     /**
      * @param ipcLocation where to create the endpoint of the Kotlin <-> Rust IPC channel.
@@ -54,6 +51,7 @@ class KeyguardAgentLauncher(
         gpgSocket: String? = null,
         environmentOverrides: Map<String, String?> = emptyMap(),
     ) {
+        check(scope.isActive && ipcServer == null) { "Agent launcher already used" }
         val server = GpgAgentIpcServer(
             logRepository = TestLogRepository(),
             authToken = authToken,
@@ -61,21 +59,18 @@ class KeyguardAgentLauncher(
         )
         this.ipcServer = server
 
-        try {
+        withAgentStartupCleanup(::close) {
             // The endpoint exists before the agent starts; the server accepts
             // nothing until it knows the agent's process.
             val ipcEndpoint = server.bind(ipcLocation)
             val expectedPeer = CompletableDeferred<AgentIpcExpectedPeer>()
-            serverJob = scope.launch {
+            scope.launch {
                 server.serve { expectedPeer.await() }
             }
             val proc = launchProcess(ipcEndpoint, gpgSocket, environmentOverrides)
             process = proc
             expectedPeer.complete(proc.asAgentIpcExpectedPeer())
             initializeProcess(proc)
-        } catch (e: Exception) {
-            stop()
-            throw e
         }
     }
 
@@ -101,9 +96,7 @@ class KeyguardAgentLauncher(
         }.start()
     }
 
-    private fun initializeProcess(
-        proc: Process,
-    ) {
+    private fun initializeProcess(proc: Process) {
         val startupReady = CompletableDeferred<Unit>()
         val diagnostics = AgentProcessDiagnosticTail()
         val outputDrains = drainAgentProcessOutput(
@@ -118,7 +111,7 @@ class KeyguardAgentLauncher(
             logReadFailure = { message -> System.err.println(message) },
         )
         val processExit = observeProcessExit(proc)
-        val procStdin = proc.outputStream.also { processStdin = it }
+        val procStdin = proc.outputStream
         val authTokenHex = authToken.joinToString("") { "%02x".format(it) }
         procStdin.write(authTokenHex.encodeToByteArray())
         procStdin.write('\n'.code)
@@ -257,25 +250,14 @@ class KeyguardAgentLauncher(
         )
     }
 
-    fun stop() {
-        val stdin = processStdin
-        processStdin = null
-        process?.let { proc ->
-            runCatching { stdin?.close() ?: proc.outputStream.close() }
-            if (!proc.waitFor(3, TimeUnit.SECONDS)) {
-                proc.destroy()
-                if (!proc.waitFor(3, TimeUnit.SECONDS)) {
-                    proc.destroyForcibly()
-                }
-            }
-        }
-        process = null
-        // Closing also removes the endpoint.
-        ipcServer?.close()
+    override fun close() {
+        val server = ipcServer
         ipcServer = null
-        serverJob?.cancel()
-        serverJob = null
-        scope.cancel()
+        try {
+            stopAgentProcess(process, scope) { server?.close() }
+        } finally {
+            if (process?.isAlive != true) process = null
+        }
     }
 
     private data class WindowsAssuanMarker(

@@ -12,6 +12,7 @@ import com.artemchep.keyguard.common.model.GlobalShortcutKey
 import com.artemchep.keyguard.common.model.GlobalShortcutsConfig
 import com.artemchep.keyguard.common.model.defaultGlobalShortcut
 import com.artemchep.keyguard.platform.Platform
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineStart
@@ -22,6 +23,7 @@ import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -35,6 +37,7 @@ import java.util.concurrent.Executors
 import kotlin.coroutines.ContinuationInterceptor
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -55,11 +58,13 @@ class DesktopGlobalShortcutControllerTest {
             val callback: () -> Unit,
             val beforeNativeCall: () -> Unit,
         ) : GlobalHotKeyRegistration {
-            var closed = false
+            var unregisterCalls = 0
+                private set
+            val closed get() = unregisterCalls > 0
 
             override fun unregister(): Boolean {
                 beforeNativeCall()
-                closed = true
+                unregisterCalls++
                 return true
             }
         }
@@ -69,13 +74,14 @@ class DesktopGlobalShortcutControllerTest {
         val presses = mutableListOf<GlobalShortcutAction>()
         val rejected = mutableSetOf<GlobalHotKeySpec>()
         var beforePersist: suspend () -> Unit = {}
+        var readFailure: Throwable? = null
         var failWrites = false
         var writeFailure: Throwable = IllegalStateException("disk full")
         var attempts = 0
         var failureReason = GlobalHotKeyRegistrationFailureReason.Unavailable
         val controller =
             DesktopGlobalShortcutController(
-                configurations = configs,
+                configurations = configs.onStart { readFailure?.let { throw it } },
                 persist = { action, config ->
                     beforePersist()
                     if (failWrites) throw writeFailure else configs.value = configs.value.with(action, config)
@@ -176,16 +182,20 @@ class DesktopGlobalShortcutControllerTest {
     @Test fun `replacement disables old callback and preserves the other action`() =
         runTest {
             val f = fixture()
-            f.start(this)
+            val job = f.start(this)
             val old = f.handles.first()
             assertNull(f.controller.update(GlobalShortcutAction.QuickSearch) { GlobalShortcutConfig(binding = custom) })
-            assertTrue(old.closed)
+            assertEquals(1, old.unregisterCalls)
+            val replacement = f.handles.last()
+            assertFalse(replacement.closed)
             assertFalse(f.handles[1].closed)
             old.callback()
-            f.handles.last().callback()
+            replacement.callback()
             runCurrent()
             assertEquals(listOf(GlobalShortcutAction.QuickSearch), f.presses)
             assertEquals(custom, f.configs.value.quickSearch.binding)
+            job.cancelAndJoin()
+            assertEquals(1, replacement.unregisterCalls)
         }
 
     @Test fun `disable keeps custom binding and enabling registers it`() =
@@ -226,11 +236,69 @@ class DesktopGlobalShortcutControllerTest {
             assertEquals(GlobalShortcutsConfig(), f.configs.value)
             assertEquals(2, f.active().size)
             assertTrue(f.active().none { it.spec == custom.toNative() })
+            assertEquals(1, f.handles.last().unregisterCalls)
             assertEquals(
                 GlobalShortcutStatus.Active,
                 f.controller.state.value.statuses[GlobalShortcutAction.QuickSearch],
             )
         }
+
+    @Test
+    fun `cancelled persistence releases the candidate and keeps the old shortcut usable`() = runTest {
+        val f = fixture()
+        val job = f.start(this)
+        val old = f.handles.first()
+        f.beforePersist = { throw CancellationException("save cancelled") }
+
+        val failure = assertFailsWith<CancellationException> {
+            f.controller.update(GlobalShortcutAction.QuickSearch) { it.copy(binding = custom) }
+        }
+
+        assertEquals("save cancelled", failure.message)
+        val candidate = f.handles.last()
+        assertEquals(custom.toNative(), candidate.spec)
+        assertEquals(1, candidate.unregisterCalls)
+        assertFalse(old.closed)
+        old.callback()
+        candidate.callback()
+        runCurrent()
+        assertEquals(listOf(GlobalShortcutAction.QuickSearch), f.presses)
+        job.cancelAndJoin()
+        assertEquals(1, candidate.unregisterCalls)
+    }
+
+    @Test
+    fun `failed reload releases the candidate until the committed shortcut is collected`() = runTest {
+        val f = fixture()
+        f.start(this)
+        val old = f.handles.first()
+        f.beforePersist = { f.readFailure = IllegalStateException("reload failed") }
+
+        val failure = assertFailsWith<IllegalStateException> {
+            f.controller.update(GlobalShortcutAction.QuickSearch) { it.copy(binding = custom) }
+        }
+
+        assertEquals("reload failed", failure.message)
+        assertEquals(custom, f.configs.value.quickSearch.binding)
+        assertEquals(GlobalShortcutsConfig(), f.controller.state.value.config)
+        val candidate = f.handles.last()
+        assertEquals(custom.toNative(), candidate.spec)
+        assertEquals(1, candidate.unregisterCalls)
+        assertFalse(old.closed)
+        old.callback()
+        candidate.callback()
+
+        // Let the queued settings notification apply the committed edit.
+        f.readFailure = null
+        runCurrent()
+        assertEquals(listOf(GlobalShortcutAction.QuickSearch), f.presses)
+        assertEquals(1, old.unregisterCalls)
+        assertEquals(1, candidate.unregisterCalls)
+        val replacement = f.active().single { it.spec == custom.toNative() }
+        replacement.callback()
+        runCurrent()
+        assertEquals(listOf(GlobalShortcutAction.QuickSearch, GlobalShortcutAction.QuickSearch), f.presses)
+    }
 
     @Test fun `duplicate names other action but is allowed while disabled`() =
         runTest {
@@ -533,7 +601,9 @@ class DesktopGlobalShortcutControllerTest {
             f.start(this)
             val lease = f.controller.suspendRecording()
             assertNull(f.controller.update(GlobalShortcutAction.QuickSearch) { GlobalShortcutConfig(binding = custom) })
-            assertEquals(custom.toNative(), f.handles.last().spec)
+            val probe = f.handles.last()
+            assertEquals(custom.toNative(), probe.spec)
+            assertEquals(1, probe.unregisterCalls)
             assertTrue(f.active().isEmpty())
             assertEquals(custom, f.configs.value.quickSearch.binding)
             assertEquals(
@@ -541,6 +611,7 @@ class DesktopGlobalShortcutControllerTest {
                 f.controller.state.value.statuses[GlobalShortcutAction.QuickSearch],
             )
             lease.release()
+            assertEquals(1, probe.unregisterCalls)
             val lockVault = defaultGlobalShortcut(GlobalShortcutAction.LockVault, Platform.Desktop.Windows)
             assertEquals(setOf(custom.toNative(), lockVault.toNative()), f.active().map { it.spec }.toSet())
         }

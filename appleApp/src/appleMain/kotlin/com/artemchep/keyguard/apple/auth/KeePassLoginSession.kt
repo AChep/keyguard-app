@@ -218,6 +218,8 @@ class KeePassLoginSession internal constructor(
             )
         }
         return KeePassLoginSnapshot(
+            hasUnsavedChanges = input.login.editor.dirty,
+            exitId = input.login.editor.exitId,
             tabs = tabs,
             locations = locations,
             dbFile = input.inner.dbFile.file?.toFileSnapshot(),
@@ -259,6 +261,14 @@ class KeePassLoginSession internal constructor(
     fun clearKeePassKeyFile() = form.withActions { it.input.inner.keyFile.onClear?.invoke() }
 
     fun setKeePassPassword(text: String) = form.withActions { it.fields["keepass.password"]?.invoke(text) }
+
+    fun requestLoginExit(onApproved: () -> Unit) = form.requestExit(onApproved) { actions, proceed ->
+        actions.input.login.editor.requestExit(proceed)
+    }
+
+    fun answerLoginExit(id: String, discard: Boolean) = form.withActions {
+        it.input.login.editor.takeIf { editor -> editor.exitId == id }?.answerExit?.invoke(discard)
+    }
 
     fun submitKeePassLogin() = form.withActions { it.input.action?.onClick?.invoke() }
 

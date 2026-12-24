@@ -13,6 +13,7 @@ import androidx.compose.material.icons.outlined.Key
 import androidx.compose.material.icons.outlined.LockOpen
 import androidx.compose.material.icons.outlined.CreditCard
 import androidx.compose.material.icons.outlined.Password
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Pin
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Save
@@ -256,6 +257,7 @@ private fun CliAgentHistoryValueItem(
     )
 }
 
+@Suppress("CyclomaticComplexMethod") // Exhaustive mapping of the supported enum entries.
 private fun CliAgentUsageHistoryRequestType.icon(): ImageVector = when (this) {
     CliAgentUsageHistoryRequestType.RUN -> Icons.Outlined.Terminal
     CliAgentUsageHistoryRequestType.MCP_AUTHENTICATE,
@@ -274,6 +276,7 @@ private fun CliAgentUsageHistoryRequestType.icon(): ImageVector = when (this) {
     -> Icons.Outlined.Devices
     CliAgentUsageHistoryRequestType.BROWSER_UNLOCK -> Icons.Outlined.LockOpen
     CliAgentUsageHistoryRequestType.BROWSER_FILL_CARD -> Icons.Outlined.CreditCard
+    CliAgentUsageHistoryRequestType.BROWSER_FILL_IDENTITY -> Icons.Outlined.Person
     CliAgentUsageHistoryRequestType.BROWSER_FILL -> Icons.Outlined.Password
     CliAgentUsageHistoryRequestType.BROWSER_TOTP -> Icons.Outlined.Pin
     CliAgentUsageHistoryRequestType.BROWSER_CREATE_EMAIL_ALIAS -> Icons.Outlined.Email

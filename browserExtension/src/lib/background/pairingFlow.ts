@@ -9,12 +9,12 @@ import {
   type ResponseOf,
 } from "../protocol/messages";
 import { ProtocolError } from "../protocol/session";
-import { NONCE_SIZE, pairingCode, pairingCommit, type CodePurpose } from "../pairing/code";
+import { NONCE_SIZE, pairingCode, pairingCommit, type CodePurpose } from "@keyguard/browser-shared/pairing";
 import type { RunTokenStore } from "../pairing/runToken";
 import { confirmedPin, type Pairing } from "../pairing/pin";
 import { DamagedIdentity, type PairingStore } from "../pairing/store";
 import type { TransportKind } from "../transport/transport";
-import { fromBase64, randomBytes, toBase64 } from "../util/bytes";
+import { fromBase64, randomBytes, toBase64 } from "@keyguard/browser-shared/bytes";
 import type { CallError, ExtensionStatus, PairingProgress } from "./api";
 import { identityRecovery, notPaired, unconfirmed, vaultStatus, type ActiveSession } from "./appSession";
 import { CallFailure, callErrorOf } from "./calls";

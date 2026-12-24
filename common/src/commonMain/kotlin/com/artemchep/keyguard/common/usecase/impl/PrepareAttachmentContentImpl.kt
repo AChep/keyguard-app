@@ -54,7 +54,11 @@ class PrepareAttachmentContentImpl internal constructor(
             return mutex.withLock {
                 withContext(Dispatchers.IO) {
                     store.reserve(request.maximumBytes, owner = session).use { reservation ->
-                        DownloadSnapshotWriter(stagingSpoolFactory, reservation.limits).use { writer ->
+                        val limits = reservation.limits
+                        val capped = request.memoryLimitBytes?.let { cap ->
+                            limits.copy(memoryBytes = minOf(limits.memoryBytes, cap))
+                        } ?: limits
+                        DownloadSnapshotWriter(stagingSpoolFactory, capped).use { writer ->
                             onProgress(DownloadProgress.Loading())
                             val context = coroutineContext
                             val local = request.localUri?.let { uri ->

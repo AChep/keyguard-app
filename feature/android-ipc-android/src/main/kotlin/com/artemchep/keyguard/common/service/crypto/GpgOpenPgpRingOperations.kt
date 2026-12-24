@@ -10,6 +10,11 @@ import kotlinx.io.buffered
 import kotlinx.io.readByteArray
 import kotlinx.io.write
 
+internal class GpgOpenPgpDetachedSignature(
+    val bytes: ByteArray,
+    val hashAlgorithmId: Int,
+)
+
 internal data class GpgOpenPgpDetachedVerification(
     val verification: GpgOpenPgpVerification,
     val bodySize: Long,
@@ -59,9 +64,9 @@ internal class GpgOpenPgpRingOperations(
         candidateRevocationKeys: List<GpgOpenPgpPublicKey>,
         input: Source,
         armored: Boolean,
-    ): ByteArray {
+    ): GpgOpenPgpDetachedSignature {
         val signatureOutput = Buffer()
-        service.signFile(
+        val result = service.signFile(
             GpgOpenPgpSignFileRequest(
                 input = input,
                 signatureOutput = signatureOutput,
@@ -70,7 +75,10 @@ internal class GpgOpenPgpRingOperations(
                 armored = armored,
             ),
         )
-        return signatureOutput.readByteArray()
+        return GpgOpenPgpDetachedSignature(
+            bytes = signatureOutput.readByteArray(),
+            hashAlgorithmId = result.hashAlgorithmId,
+        )
     }
 
     @Suppress("LongParameterList")

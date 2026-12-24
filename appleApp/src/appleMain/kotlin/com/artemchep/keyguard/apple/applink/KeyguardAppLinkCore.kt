@@ -29,6 +29,15 @@ class KeyguardAppLinkCore internal constructor(
             navigationInterceptorProvider = { navigationStackController.interceptor(it) }
         }
 
+    fun makeWebShareSession(itemId: String?): WebShareSession =
+        WebShareSession(context, itemId, navigationStackController::interceptor)
+
+    fun makeVaultAuthenticatorSession(result: VaultQrResult, fallback: String): VaultAuthenticatorSession =
+        VaultAuthenticatorSession(context, result, fallback)
+
+    fun makePhoneShareSession(): PhoneShareSession =
+        PhoneShareSession(context, navigationStackController::interceptor)
+
     fun makeAppLinkSession(): AppLinkSession = AppLinkSession(context).apply {
         navigationInterceptorProvider = { navigationStackController.interceptor(it) }
     }

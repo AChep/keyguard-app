@@ -1,8 +1,8 @@
 // One protocol session, protocol/README.md §2–§4: the selection frame, the XX
 // handshake as the initiator with the pinned-key check, then requests,
 // responses and events over Noise transport messages.
-import type { NativeCryptoNoise, NoiseHandshake, NoiseTransport } from "../crypto/noise";
-import { bytesEqual, concatBytes, utf8 } from "../util/bytes";
+import type { NativeCryptoNoise, NoiseHandshake, NoiseTransport } from "@keyguard/browser-shared/noise";
+import { bytesEqual, concatBytes, utf8 } from "@keyguard/browser-shared/bytes";
 import {
   fragmentMessage,
   MAX_DEPTH,
@@ -224,7 +224,7 @@ export class ProtocolSession {
     const stop = () => this.cancel(sent.id);
     signal?.addEventListener("abort", stop, { once: true });
     try {
-      return parseResponse(type, await sent.response);
+      return parseResponse(type, await sent.response, fields);
     } finally {
       signal?.removeEventListener("abort", stop);
     }

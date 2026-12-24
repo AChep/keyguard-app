@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { pairingCode, pairingCodeInfo, pairingCommit } from "../src/lib/pairing/code";
-import { fromBase64, fromHex, toHex } from "../src/lib/util/bytes";
+import { pairingCode, pairingCodeInfo, pairingCommit } from "@keyguard/browser-shared/pairing";
+import { fromBase64, fromHex, toHex } from "@keyguard/browser-shared/bytes";
 import { nodePairingCode } from "./support/fakeApp";
 import { vectors } from "./support/vectors";
 

@@ -156,6 +156,7 @@ import com.artemchep.keyguard.feature.navigation.keyboard.ProvideShortcutHints
 import com.artemchep.keyguard.feature.navigation.keyboard.ShortcutHints
 import com.artemchep.keyguard.feature.navigation.keyboard.toKeyPress
 import com.artemchep.keyguard.feature.navigation.state.TranslatorScope
+import com.artemchep.keyguard.feature.navigation.requestExit
 import com.artemchep.keyguard.platform.CurrentPlatform
 import com.artemchep.keyguard.platform.LeContext
 import com.artemchep.keyguard.platform.LocalWindowId
@@ -675,6 +676,7 @@ private fun runKeyguardApplication(desktopInstance: DesktopInstance, launchReaso
             // again with a new watcher, and shows an XEmbed icon while there is no host.
             // Recreating it would change its Id, which the host keeps the user's choices by.
             // A background start without a host shows the main window instead.
+            val navigationHost = remember { NavigationHost() }
             val showTray = getCloseToTrayState.value || launchReason.keepsProcessAlive
             val trayHostState = trayHost.collectAsState()
             if (showTray) {
@@ -682,6 +684,14 @@ private fun runKeyguardApplication(desktopInstance: DesktopInstance, launchReaso
                     getVaultSession = getVaultSession,
                     onWindowOpen = onWindowOpen,
                     onLockVault = onLockVault,
+                    onQuit = {
+                        var exiting = false
+                        navigationHost.requestExit {
+                            exiting = true
+                            exitApplication()
+                        }
+                        if (!exiting) onWindowOpen()
+                    },
                 )
             }
             if (passkeyActivation) {
@@ -700,10 +710,12 @@ private fun runKeyguardApplication(desktopInstance: DesktopInstance, launchReaso
             val closeToTray = getCloseToTrayState.value && trayHostState.value != false
             DesktopStartupWindowHost(startupWindow, closeToTray, ::exitApplication) { visible, onClose ->
                 KeyguardMainWindow(
+                    navigationHost = navigationHost,
                     processLifecycleProvider = processLifecycleProvider,
                     stateManager = windowStateManager,
                     visible = visible,
                     onCloseRequest = onClose,
+                    closeToTray = closeToTray,
                 )
             }
         }
@@ -715,6 +727,7 @@ private fun ApplicationScope.KeyguardSystemTray(
     getVaultSession: GetVaultSession,
     onWindowOpen: () -> Unit,
     onLockVault: () -> Unit,
+    onQuit: () -> Unit,
 ) {
     val showKeyguardLabel = stringResource(Res.string.show_keyguard)
     val lockVaultLabel = stringResource(Res.string.vault_action_lock_vault_title)
@@ -741,9 +754,7 @@ private fun ApplicationScope.KeyguardSystemTray(
             } else {
                 null
             },
-        ) {
-            exitApplication()
-        }
+        ) { onQuit() }
     }
     // Windows shows the colored app icon, the others a monochrome glyph.
     if (CurrentPlatform is Platform.Desktop.Windows) {
@@ -765,17 +776,20 @@ private fun ApplicationScope.KeyguardSystemTray(
 
 @Composable
 private fun ApplicationScope.KeyguardMainWindow(
+    navigationHost: NavigationHost,
     processLifecycleProvider: LePlatformLifecycleProvider,
     stateManager: WindowStateManager,
     visible: Boolean,
     onCloseRequest: () -> Unit,
+    closeToTray: Boolean,
 ) {
-    val navigationHost = remember { NavigationHost() }
     KeyguardMainWindow(
         processLifecycleProvider = processLifecycleProvider,
         stateManager = stateManager,
         visible = visible,
-        onCloseRequest = onCloseRequest,
+        onCloseRequest = {
+            if (closeToTray) onCloseRequest() else navigationHost.requestExit(onCloseRequest)
+        },
     ) {
         window.toFront()
 
@@ -985,8 +999,8 @@ internal fun ApplicationScope.KeyguardWindowScaffold(
             LocalSurfaceColor provides containerColor,
         ) {
             Navigation(
-                exitApplication = ::exitApplication,
-                popRoot = onRootPop,
+                exitApplication = { navigationHost.requestExit(::exitApplication) },
+                popRoot = { navigationHost.requestExit(onRootPop) },
                 host = navigationHost,
             ) {
                 content()

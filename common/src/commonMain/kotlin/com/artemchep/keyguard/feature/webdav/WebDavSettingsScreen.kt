@@ -138,6 +138,7 @@ private fun WebDavSettingsContent(
         item("url") {
             val url = TextFieldModel(
                 text = state.url.value,
+                textRevision = state.urlRevision.value,
                 error = urlError,
                 hint = when (purpose) {
                     WebDavSettingsRoute.Purpose.Collection -> PLACEHOLDER_URL_WEBDAV_COLLECTION

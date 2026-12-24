@@ -14,6 +14,10 @@ internal class ActionKeyAllocator(
             println("[Keyguard][action] MISSING id for '$title' (type=${action.type}) — using content-key fallback")
             "${action.type?.name ?: "action"}:$title"
         }
+        return keyFor(base)
+    }
+
+    fun keyFor(base: String): String {
         val n = seen.getOrElse(base) { 0 }
         seen[base] = n + 1
         if (n > 0) {

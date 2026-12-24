@@ -334,7 +334,7 @@ internal class ReadOnlyListsController(
     private fun buildLocalizationContributorsSnapshot(
         state: LocalizationContributorsListState?,
     ): LocalizationContributorsSnapshot {
-        val content = state?.content?.getOrNull()?.getOrNull()
+        val content = state?.content?.getOrNull()
             ?: return LocalizationContributorsSnapshot.empty
         val items = content.items.map { item ->
             LocalizationContributorItemSnapshot(

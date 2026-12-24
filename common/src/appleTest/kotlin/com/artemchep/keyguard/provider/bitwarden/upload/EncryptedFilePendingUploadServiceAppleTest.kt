@@ -130,6 +130,10 @@ class EncryptedFilePendingUploadServiceAppleTest {
         assertFalse(service.isUploaded(pendingUpload))
         service.markUploaded(pendingUpload)
         assertTrue(service.isUploaded(pendingUpload))
+
+        service.clearUploadMarker(pendingUpload)
+        assertFalse(service.isUploaded(pendingUpload))
+        assertTrue(exists(pendingUpload.path))
     }
 
     @Test

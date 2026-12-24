@@ -6,14 +6,22 @@ import com.artemchep.keyguard.common.service.archive.writeAgeArchive
 import com.artemchep.keyguard.crypto.PrivateTemporaryDirProvider
 import com.artemchep.keyguard.util.age.AgePassword
 import com.artemchep.keyguard.util.age.AgeSecret
+import com.artemchep.keyguard.util.io.SourceTooLargeException
+import com.artemchep.keyguard.util.io.limitedTo
 import com.artemchep.keyguard.util.io.toSource
 import com.artemchep.keyguard.util.zip.ZipConfig
 import com.artemchep.keyguard.util.zip.ZipEntry
 import com.artemchep.keyguard.util.zip.ZipReader
+import com.artemchep.keyguard.util.zip.ZipReaderEntry
 import com.artemchep.keyguard.util.zip.ZipService
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.io.Source
+import kotlinx.io.readString
+import okio.utf8Size
+
+/** Per expanded JSON entry, including indexes, manifests and the upgrade journal. */
+internal const val BACKUP_METADATA_MAX_BYTES = 64L * 1024L * 1024L
 
 internal val BackupObjectKey.isAge: Boolean get() = value.endsWith(AGE_SUFFIX)
 
@@ -74,7 +82,21 @@ private fun zipConfig(
         ?.let(ZipConfig::Encryption),
 )
 
-/** An entry holding a short, already materialised text payload. */
+/** Limit only metadata, since the same archive can also carry a streamed vault. */
+internal fun ZipReaderEntry.readMetadataText(): String = source.limitedTo(BACKUP_METADATA_MAX_BYTES).readString()
+
+/** Reject oversized metadata before publishing an object that we cannot read back. */
+internal fun metadataEntry(
+    name: String,
+    text: String,
+): ZipEntry {
+    if (text.utf8Size() > BACKUP_METADATA_MAX_BYTES) {
+        throw SourceTooLargeException(BACKUP_METADATA_MAX_BYTES)
+    }
+    return textEntry(name, text)
+}
+
+/** An entry holding an already materialised text payload. */
 internal fun textEntry(
     name: String,
     text: String,

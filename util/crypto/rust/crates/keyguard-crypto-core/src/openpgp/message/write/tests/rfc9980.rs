@@ -551,6 +551,11 @@ fn rfc9980_components_never_reach_the_agent() {
                 u8::try_from(component.public_key_algorithm_id).expect("algorithm id"),
             );
             if is_pq_algorithm(algorithm) {
+                assert_eq!(
+                    component.supports_message_decryption,
+                    is_ml_kem_algorithm(algorithm),
+                    "{component:?}",
+                );
                 assert!(component.agent_operations.is_empty(), "{component:?}");
                 assert!(component.keygrips.is_empty(), "{component:?}");
                 assert!(component.algorithm.starts_with("ML-"), "{component:?}");

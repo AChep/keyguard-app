@@ -4,22 +4,14 @@ import androidx.compose.runtime.Composable
 import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.common.service.twofa.TwoFaServiceInfo
 import com.artemchep.keyguard.common.usecase.GetTwoFa
-import com.artemchep.keyguard.feature.crashlytics.crashlyticsAttempt
-import com.artemchep.keyguard.feature.navigation.NavigationIntent
 import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
+import com.artemchep.keyguard.feature.navigation.state.navigateToDetail
 import com.artemchep.keyguard.feature.navigation.state.produceScreenState
-import com.artemchep.keyguard.feature.search.keyboard.searchQueryShortcuts
-import com.artemchep.keyguard.feature.search.search.searchFilter
-import com.artemchep.keyguard.feature.search.search.searchQueryHandle
-import com.artemchep.keyguard.feature.servicedirectory.serviceDirectoryItemsFlow
+import com.artemchep.keyguard.feature.servicedirectory.ServiceDirectoryListException
+import com.artemchep.keyguard.feature.servicedirectory.ServiceDirectoryListState
+import com.artemchep.keyguard.feature.servicedirectory.serviceDirectoryListStateProducer
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
 import org.koin.compose.currentKoinScope
-
-private class TwoFaServiceListUiException(
-    msg: String,
-    cause: Throwable,
-) : RuntimeException(msg, cause)
 
 @Composable
 fun produceTwoFaServiceListState(
@@ -32,7 +24,7 @@ fun produceTwoFaServiceListState(
 @Composable
 fun produceTwoFaServiceListState(
     getTwoFa: GetTwoFa,
-): Loadable<TwoFaServiceListState> = produceScreenState(
+): Loadable<ServiceDirectoryListState<TwoFaServiceInfo>> = produceScreenState(
     key = "tfa_service_list",
     initial = Loadable.Loading,
     args = arrayOf(),
@@ -44,84 +36,26 @@ fun produceTwoFaServiceListState(
 
 suspend fun RememberStateFlowScope.twoFaServiceListStateProducer(
     getTwoFa: GetTwoFa,
-): Flow<Loadable<TwoFaServiceListState>> {
-    val queryHandle = searchQueryHandle("query")
-    searchQueryShortcuts(queryHandle)
-    val queryFlow = searchFilter(queryHandle) { model, revision ->
-        TwoFaServiceListState.Filter(
-            revision = revision,
-            query = model,
+): Flow<Loadable<ServiceDirectoryListState<TwoFaServiceInfo>>> = serviceDirectoryListStateProducer(
+    source = getTwoFa(),
+    nameOf = TwoFaServiceInfo::name,
+    keyOf = TwoFaServiceInfo::name,
+    faviconUrlOf = TwoFaServiceInfo::documentation,
+    tag = "TwoFaServiceList",
+    wrapError = { e ->
+        ServiceDirectoryListException(
+            msg = "Failed to get the 2fa service list!",
+            cause = e,
         )
-    }
-
-    fun onClick(model: TwoFaServiceInfo) {
-        val route = TwoFaServiceViewFullRoute(
-            args = TwoFaServiceViewDialogRoute.Args(
-                model = model,
+    },
+    onClick = { model ->
+        navigateToDetail(
+            routerId = TwoFaServicesRoute.ROUTER_NAME,
+            route = TwoFaServiceViewFullRoute(
+                args = TwoFaServiceViewDialogRoute.Args(
+                    model = model,
+                ),
             ),
         )
-        val intent = NavigationIntent.Composite(
-            listOf(
-                NavigationIntent.PopById(TwoFaServicesRoute.ROUTER_NAME),
-                NavigationIntent.NavigateToRoute(route),
-            ),
-        )
-        navigate(intent)
-    }
-
-    val itemsFlow = serviceDirectoryItemsFlow(
-        source = getTwoFa(),
-        queryHandle = queryHandle,
-        nameOf = TwoFaServiceInfo::name,
-        keyOf = TwoFaServiceInfo::name,
-        faviconUrlOf = TwoFaServiceInfo::documentation,
-        onClick = ::onClick,
-        createContentItem = { key, model, name, icon, itemOnClick ->
-            TwoFaServiceListState.Item.Content(
-                key = key,
-                icon = icon,
-                name = name,
-                data = model,
-                onClick = itemOnClick,
-            )
-        },
-        createSectionItem = { key, name ->
-            TwoFaServiceListState.Item.Section(
-                key = key,
-                name = name,
-            )
-        },
-        contentName = { it.name },
-        highlightContentItem = { item, name ->
-            item.copy(name = name)
-        },
-        itemKey = { it.key },
-        duplicateSectionTag = "TwoFaServiceList",
-    )
-    val contentFlow = itemsFlow
-        .crashlyticsAttempt { e ->
-            val msg = "Failed to get the 2fa service list!"
-            TwoFaServiceListUiException(
-                msg = msg,
-                cause = e,
-            )
-        }
-        .map { result ->
-            val contentOrException = result
-                .map { (items, revision) ->
-                    TwoFaServiceListState.Content(
-                        revision = revision,
-                        items = items,
-                    )
-                }
-            Loadable.Ok(contentOrException)
-        }
-    return contentFlow
-        .map { content ->
-            val state = TwoFaServiceListState(
-                filter = queryFlow,
-                content = content,
-            )
-            Loadable.Ok(state)
-        }
-}
+    },
+)

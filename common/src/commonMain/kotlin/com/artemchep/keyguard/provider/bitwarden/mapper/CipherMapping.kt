@@ -191,6 +191,7 @@ fun BitwardenCipher.Login.Uri.toDomain() = DSecret.Uri(
     uri = uri.orEmpty(),
     match = match?.toDomain(),
     signatures = signatures.map(BitwardenCipher.Login.Uri.Signature::toDomain),
+    elementId = elementId,
 )
 
 fun BitwardenCipher.Login.Uri.Signature.toDomain() = DSecret.Uri.Signature(
@@ -233,6 +234,7 @@ fun BitwardenCipher.Field.toDomain() = DSecret.Field(
     value = value,
     type = type.toDomain(),
     linkedId = linkedId?.toDomain(),
+    elementId = elementId,
 )
 
 fun BitwardenCipher.Field.Type.toDomain() = when (this) {
@@ -395,6 +397,7 @@ fun BitwardenCipher.Login.Fido2Credentials.toDomain() = kotlin.run {
         creationDate = creationDate,
         prfSecret = prfSecret,
         prfSecretWithoutUv = prfSecretWithoutUv,
+        elementId = elementId,
     )
 }
 
@@ -405,6 +408,7 @@ fun BitwardenCipher.Login.PasswordHistory.toDomain() = DSecret.Login.PasswordHis
     // null will end up converted to the zero Unix timestamp.
     lastUsedDate = lastUsedDate
         ?.takeUnless { it.epochSeconds == 0L },
+    elementId = elementId,
 )
 
 fun BitwardenCipher.Login.PasswordStrength.toDomain() = PasswordStrength(

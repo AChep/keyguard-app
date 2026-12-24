@@ -198,7 +198,7 @@ fn file_names(dir: &Path) -> Vec<String> {
     names
 }
 
-/// Waits until `dir` holds `count` files: they are deleted after the index forgets them.
+/// Waits until `dir` holds `count` files.
 async fn wait_for_files(dir: &Path, count: usize) {
     let deadline = Instant::now() + TIMEOUT;
     loop {
@@ -331,6 +331,85 @@ async fn known_tags_answer_not_modified_and_stale_ones_fail_a_delete() {
         .await;
     assert_eq!(answer.status, 204);
     assert_eq!(relay.get("state", 1).await.status, 404);
+}
+
+#[tokio::test]
+async fn a_failed_delete_keeps_the_item_and_its_quota_until_retry() {
+    let dir = TempDir::new().unwrap();
+    let mut config = mailbox_config(dir.path());
+    storage(&mut config).items_per_ip = 1;
+    let relay = Fixture::start(config.clone()).await;
+    let items = dir.path().join("items");
+    for kind in ["state", "blob"] {
+        assert_eq!(relay.put(kind, 1, 1, "body").await.status, 204);
+        // Even a privileged process cannot unlink a directory as a file.
+        let path = items.join(&file_names(&items)[0]);
+        let saved = dir.path().join("saved");
+        fs::rename(&path, &saved).unwrap();
+        fs::create_dir(&path).unwrap();
+        let delete = async |n| {
+            relay
+                .request("DELETE", kind, 1, &[("If-Match", &tag(n))], "")
+                .await
+        };
+        expect_refusal(&delete(2).await, 412, "tag_mismatch");
+        let reply = delete(1).await;
+        expect_refusal(&reply, 503, "storage_unavailable");
+        assert_eq!(reply.header("retry-after"), Some("60"));
+        fs::remove_dir(&path).unwrap();
+        fs::rename(&saved, &path).unwrap();
+
+        assert_eq!(relay.get(kind, 1).await.body, "body");
+        let bytes = format!("keyguard_relay_mailbox_bytes{{kind=\"{kind}\"}}");
+        assert_eq!(relay.metric(&bytes).await, 4.0);
+        expect_refusal(&relay.put(kind, 2, 2, "new").await, 507, "storage_full");
+        assert_eq!(delete(1).await.status, 204);
+        assert_eq!(relay.metric(&bytes).await, 0.0);
+        assert!(!path.exists());
+    }
+    relay.stop().await;
+    let relay = Fixture::start(config).await;
+    for kind in ["state", "blob"] {
+        assert_eq!(relay.get(kind, 1).await.status, 404);
+    }
+    relay.stop().await;
+}
+
+#[tokio::test]
+async fn deleting_an_expired_item_returns_404_and_counts_the_eviction_once() {
+    let dir = TempDir::new().unwrap();
+    let mut config = mailbox_config(dir.path());
+    let clock = TestClock::install(&mut config);
+    storage(&mut config).hooks.sweep_every = Duration::from_millis(50);
+    let relay = Fixture::start(config).await;
+    let put = relay
+        .put_with("blob", 1, 1, "body", &[("X-Keyguard-Ttl", "60")])
+        .await;
+    assert_eq!(put.status, 204);
+    let items = dir.path().join("items");
+    let path = items.join(&file_names(&items)[0]);
+    let saved = dir.path().join("saved");
+    fs::rename(&path, &saved).unwrap();
+    fs::create_dir(&path).unwrap();
+    clock.advance(60);
+    let reply = relay
+        .request("DELETE", "blob", 1, &[("If-Match", &tag(2))], "")
+        .await;
+    expect_refusal(&reply, 404, "not_found");
+    let bytes = "keyguard_relay_mailbox_bytes{kind=\"blob\"}";
+    assert_eq!(relay.metric(bytes).await, 4.0);
+    // A sweep that finds the file already gone also releases its charge.
+    fs::remove_file(saved).unwrap();
+    fs::remove_dir(&path).unwrap();
+    relay.wait_for_metric(bytes, 0.0).await;
+    assert!(!path.exists());
+    assert_eq!(
+        relay
+            .metric("keyguard_relay_mailbox_evictions_total{reason=\"expired\"}")
+            .await,
+        1.0
+    );
+    relay.stop().await;
 }
 
 /// The `ETag` of an item created at `created_at` with a body of `len` bytes.
@@ -1020,6 +1099,12 @@ async fn a_restart_keeps_items_and_drops_expired_items_and_temp_files() {
     clock.advance(120);
 
     let relay = Fixture::start(config).await;
+    assert_eq!(
+        relay
+            .metric("keyguard_relay_mailbox_evictions_total{reason=\"expired\"}")
+            .await,
+        1.0
+    );
     let get = relay.get("state", 1).await;
     assert_eq!((get.status, get.body.as_str()), (200, "kept"));
     assert_eq!(get.header("x-keyguard-tag"), Some(tag(7).as_str()));

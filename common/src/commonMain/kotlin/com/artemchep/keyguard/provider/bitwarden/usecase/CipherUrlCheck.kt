@@ -94,7 +94,14 @@ class CipherUrlCheckImpl(
             .bind()
         val bDomainEq = equivalentDomains.findEqDomains(bDomain)
         val normalizedAHost = aHost.normalizeDomainSuffixPart()
-        bDomainEq.any { normalizedAHost.hasDomainSuffix(it.normalizeDomainSuffixPart()) }
+        // A suffix alone is insufficient. For example, github.io is itself a public
+        // suffix, so a.github.io and b.github.io belong to different sites.
+        bDomainEq.any {
+            val domain = it.normalizeDomainSuffixPart()
+            if (!normalizedAHost.hasDomainSuffix(domain)) return@any false
+            compareIgnoreCase(normalizedAHost, domain) ||
+                compareIgnoreCase(tldService.getDomainName(normalizedAHost).bind(), domain)
+        }
     }
 
     private fun checkUrlMatchByHost(

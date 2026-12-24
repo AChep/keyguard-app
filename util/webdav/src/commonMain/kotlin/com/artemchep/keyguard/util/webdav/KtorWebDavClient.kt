@@ -12,24 +12,32 @@ import com.artemchep.keyguard.util.webdav.internal.resolveWebDavUrl
 import com.artemchep.keyguard.util.webdav.internal.validateObjectPath
 import com.artemchep.keyguard.util.webdav.internal.validatePrefixPath
 import io.ktor.client.HttpClient
+import io.ktor.client.network.sockets.ConnectTimeoutException
+import io.ktor.client.network.sockets.SocketTimeoutException
+import io.ktor.client.plugins.HttpRequestRetry
+import io.ktor.client.plugins.HttpRequestTimeoutException
+import io.ktor.client.plugins.expectSuccess
+import io.ktor.client.plugins.pluginOrNull
 import io.ktor.client.plugins.retry
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.header
 import io.ktor.client.request.prepareRequest
-import io.ktor.client.request.request
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsChannel
-import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.Url
+import io.ktor.http.charset
 import io.ktor.http.content.OutgoingContent
 import io.ktor.utils.io.ByteWriteChannel
 import io.ktor.utils.io.asSink
 import io.ktor.utils.io.asSource
+import io.ktor.utils.io.charsets.Charsets
+import io.ktor.utils.io.charsets.decode
+import io.ktor.utils.io.readTo
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.DisposableHandle
@@ -38,9 +46,11 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.io.Buffer
+import kotlinx.io.IOException
 import kotlinx.io.RawSource
 import kotlinx.io.Sink
 import kotlinx.io.Source
@@ -48,6 +58,12 @@ import kotlinx.io.buffered
 import kotlin.concurrent.Volatile
 import kotlin.io.encoding.Base64
 
+/**
+ * Limits each PROPFIND response to 8 MiB before decoding the XML. A recursive
+ * [list] also limits the entire traversal to 64 MiB of XML (including failed
+ * attempts) and 100,000 DAV response entries, including the initial stat and
+ * entries filtered out of the result. Exceeding a limit throws [WebDavException.Protocol].
+ */
 class KtorWebDavClient(
     private val httpClient: HttpClient,
     config: WebDavClientConfig,
@@ -74,18 +90,23 @@ class KtorWebDavClient(
     private var conditionalReplacePutUnsupported = false
 
     override suspend fun open(): WebDavOpenResult {
-        val response = request(
+        val options = request(
             operation = WebDavOperation.Options,
             path = null,
             url = resolveWebDavUrl(baseUrl, path = "", collection = true),
             method = HttpMethod.Options,
-        )
-        requireSuccessfulStatus(
-            response = response,
-            operation = WebDavOperation.Open,
-            path = null,
-            success = response.status.value in 200..299,
-        )
+        ) { response ->
+            requireSuccessfulStatus(
+                statusCode = response.status.value,
+                operation = WebDavOperation.Open,
+                path = null,
+                success = response.status.value in 200..299,
+            )
+            WebDavOpenResult(
+                dav = response.headers["DAV"],
+                allow = response.headers["Allow"],
+            )
+        }
 
         val base = propfindResource(
             path = "",
@@ -103,10 +124,7 @@ class KtorWebDavClient(
             )
         }
 
-        return WebDavOpenResult(
-            dav = response.headers["DAV"],
-            allow = response.headers["Allow"],
-        )
+        return options
     }
 
     override suspend fun stat(
@@ -218,7 +236,7 @@ class KtorWebDavClient(
                         )
                     }
                     else -> requireSuccessfulStatus(
-                        response = response,
+                        statusCode = response.status.value,
                         operation = WebDavOperation.Read,
                         path = objectPath,
                         success = false,
@@ -648,14 +666,14 @@ class KtorWebDavClient(
         } else {
             null
         }
-        val response = moveOnce(
+        val statusCode = moveOnce(
             sourcePath = sourcePath,
             destinationPath = destinationPath,
             overwrite = overwrite,
             conditionEtag = conditionEtag,
         )
-        if (response.status.value != STATUS_PRECONDITION_FAILED) {
-            requireSuccessfulMove(response, sourcePath)
+        if (statusCode != STATUS_PRECONDITION_FAILED) {
+            requireSuccessfulMove(statusCode, sourcePath)
             return
         }
 
@@ -681,19 +699,19 @@ class KtorWebDavClient(
         if (conditionEtag != null) {
             conditionalMoveUnsupported = true
         }
-        val retryResponse = moveOnce(
+        val retryStatusCode = moveOnce(
             sourcePath = sourcePath,
             destinationPath = destinationPath,
             overwrite = true,
             conditionEtag = null,
         )
-        if (retryResponse.status.value == STATUS_PRECONDITION_FAILED) {
+        if (retryStatusCode == STATUS_PRECONDITION_FAILED) {
             throw inconsistentWrite(
                 path = destinationPath,
                 message = "server rejected an unconditional MOVE with 412",
             )
         }
-        requireSuccessfulMove(retryResponse, sourcePath)
+        requireSuccessfulMove(retryStatusCode, sourcePath)
     }
 
     private suspend fun moveOnce(
@@ -701,9 +719,9 @@ class KtorWebDavClient(
         destinationPath: String,
         overwrite: Boolean,
         conditionEtag: String?,
-    ): HttpResponse {
+    ): Int {
         val destinationUrl = resolveWebDavUrl(baseUrl, destinationPath)
-        return request(
+        return requestStatus(
             operation = WebDavOperation.Move,
             path = sourcePath,
             url = resolveWebDavUrl(baseUrl, sourcePath),
@@ -720,24 +738,24 @@ class KtorWebDavClient(
         }
     }
 
-    private suspend fun requireSuccessfulMove(
-        response: HttpResponse,
+    private fun requireSuccessfulMove(
+        statusCode: Int,
         sourcePath: String,
     ) {
         // The temp sibling lives in the destination's own parent, so a 409
         // cannot mean missing intermediate collections here; servers that
         // answer MOVE with it are refusing the method itself.
-        if (response.status.value == STATUS_METHOD_NOT_ALLOWED ||
-            response.status.value == STATUS_CONFLICT ||
-            response.status.value == STATUS_NOT_IMPLEMENTED
+        if (statusCode == STATUS_METHOD_NOT_ALLOWED ||
+            statusCode == STATUS_CONFLICT ||
+            statusCode == STATUS_NOT_IMPLEMENTED
         ) {
-            throw MoveNotSupportedException(response.status.value)
+            throw MoveNotSupportedException(statusCode)
         }
         requireSuccessfulStatus(
-            response = response,
+            statusCode = statusCode,
             operation = WebDavOperation.Move,
             path = sourcePath,
-            success = response.status.value in MOVE_SUCCESS_STATUSES,
+            success = statusCode in MOVE_SUCCESS_STATUSES,
         )
     }
 
@@ -884,10 +902,12 @@ class KtorWebDavClient(
     ): List<WebDavResource> {
         val normalizedPrefix = validatePrefixPath(prefix)
         val startCollection = startCollectionForPrefix(normalizedPrefix)
+        val budget = ListingBudget()
         val startResource = propfindResource(
             path = startCollection,
             operation = WebDavOperation.List,
             collection = true,
+            budget = budget,
         ) ?: return emptyList()
         if (!startResource.isCollection) {
             return emptyList()
@@ -901,6 +921,7 @@ class KtorWebDavClient(
             directChildren(
                 collectionPath = collectionPath,
                 missingCollectionBehavior = MissingCollectionBehavior.ReturnEmpty,
+                budget = budget,
             ).forEach { resource ->
                 if (resource.isCollection) {
                     queue.add(resource.path)
@@ -923,19 +944,6 @@ class KtorWebDavClient(
         )
             .sortedBy { resource -> resource.path }
     }
-
-    private suspend fun directChildren(
-        collectionPath: String,
-        missingCollectionBehavior: MissingCollectionBehavior,
-    ): List<WebDavResource> = propfindChildren(
-        path = collectionPath,
-        missingCollectionBehavior = missingCollectionBehavior,
-    )
-        .filter { resource ->
-            resource.path.isDirectChildOf(collectionPath) &&
-                    !isReservedTemporaryArtifactName(resource.name)
-        }
-        .distinctBy { resource -> resource.path }
 
     override suspend fun delete(
         path: String,
@@ -961,20 +969,20 @@ class KtorWebDavClient(
             return
         }
 
-        val response = request(
+        val statusCode = requestStatus(
             operation = WebDavOperation.Delete,
             path = path,
             url = resolveWebDavUrl(baseUrl, path),
             method = HttpMethod.Delete,
         )
-        if (response.status.value == STATUS_NOT_FOUND) {
+        if (statusCode == STATUS_NOT_FOUND) {
             return
         }
         requireSuccessfulStatus(
-            response = response,
+            statusCode = statusCode,
             operation = WebDavOperation.Delete,
             path = path,
-            success = response.status.value in DELETE_SUCCESS_STATUSES,
+            success = statusCode in DELETE_SUCCESS_STATUSES,
         )
     }
 
@@ -1011,7 +1019,7 @@ class KtorWebDavClient(
         conditionalHeaders: Boolean,
         write: suspend (Sink) -> Unit,
     ): Boolean {
-        val response = request(
+        val statusCode = requestStatus(
             operation = WebDavOperation.Write,
             path = path,
             url = resolveWebDavUrl(baseUrl, path),
@@ -1043,14 +1051,14 @@ class KtorWebDavClient(
                 },
             )
         }
-        if (response.status.value == STATUS_PRECONDITION_FAILED) {
+        if (statusCode == STATUS_PRECONDITION_FAILED) {
             return true
         }
         requireSuccessfulStatus(
-            response = response,
+            statusCode = statusCode,
             operation = WebDavOperation.Write,
             path = path,
-            success = response.status.value in PUT_SUCCESS_STATUSES,
+            success = statusCode in PUT_SUCCESS_STATUSES,
         )
         return false
     }
@@ -1144,13 +1152,13 @@ class KtorWebDavClient(
     private suspend fun mkcol(
         path: String,
     ) {
-        val response = request(
+        val statusCode = requestStatus(
             operation = WebDavOperation.Mkcol,
             path = path,
             url = resolveWebDavUrl(baseUrl, path, collection = true),
             method = HTTP_METHOD_MKCOL,
         )
-        if (response.status.value == STATUS_METHOD_NOT_ALLOWED) {
+        if (statusCode == STATUS_METHOD_NOT_ALLOWED) {
             val existing = propfindResource(
                 path = path,
                 operation = WebDavOperation.Mkcol,
@@ -1161,10 +1169,10 @@ class KtorWebDavClient(
             }
         }
         requireSuccessfulStatus(
-            response = response,
+            statusCode = statusCode,
             operation = WebDavOperation.Mkcol,
             path = path,
-            success = response.status.value == STATUS_CREATED,
+            success = statusCode == STATUS_CREATED,
         )
     }
 
@@ -1172,67 +1180,37 @@ class KtorWebDavClient(
         path: String,
         operation: WebDavOperation,
         collection: Boolean,
-    ): WebDavResource? {
-        val response = propfind(
-            path = path,
-            operation = operation,
-            depth = 0,
-            collection = collection,
-        )
-        if (response.status.value == STATUS_NOT_FOUND) {
-            return null
-        }
-        requireSuccessfulStatus(
-            response = response,
-            operation = operation,
-            path = path.ifEmpty { null },
-            success = response.status.value == STATUS_MULTI_STATUS,
-        )
+        budget: ListingBudget? = null,
+    ): WebDavResource? = propfind(
+        path = path,
+        operation = operation,
+        depth = 0,
+        collection = collection,
+        missingCollectionBehavior = MissingCollectionBehavior.ReturnEmpty,
+        budget = budget,
+    ).findEntry(path)?.toResource(path, operation)
 
-        val entries = response
-            .bodyAsWebDavText(operation, path)
-            .toMultiStatus(operation, path)
-        val entry = entries.findEntry(path) ?: return null
-        return entry.toResource(
-            path = path,
-            operation = operation,
-        )
-    }
-
-    private suspend fun propfindChildren(
-        path: String,
+    private suspend fun directChildren(
+        collectionPath: String,
         missingCollectionBehavior: MissingCollectionBehavior,
-    ): List<WebDavResource> {
-        val response = propfind(
-            path = path,
-            operation = WebDavOperation.List,
-            depth = 1,
-            collection = true,
-        )
-        if (
-            response.status.value == STATUS_NOT_FOUND &&
-            missingCollectionBehavior == MissingCollectionBehavior.ReturnEmpty
-        ) {
-            return emptyList()
+        budget: ListingBudget? = null,
+    ): List<WebDavResource> = propfind(
+        path = collectionPath,
+        operation = WebDavOperation.List,
+        depth = 1,
+        collection = true,
+        missingCollectionBehavior = missingCollectionBehavior,
+        budget = budget,
+    )
+        .mapNotNull { entry ->
+            val path = hrefToWebDavPath(baseUrl, entry.href) ?: return@mapNotNull null
+            entry.toResource(path, WebDavOperation.List)
         }
-        requireSuccessfulStatus(
-            response = response,
-            operation = WebDavOperation.List,
-            path = path.ifEmpty { null },
-            success = response.status.value == STATUS_MULTI_STATUS,
-        )
-
-        return response
-            .bodyAsWebDavText(WebDavOperation.List, path)
-            .toMultiStatus(WebDavOperation.List, path)
-            .mapNotNull { entry ->
-                val entryPath = hrefToWebDavPath(baseUrl, entry.href) ?: return@mapNotNull null
-                entry.toResource(
-                    path = entryPath,
-                    operation = WebDavOperation.List,
-                )
-            }
-    }
+        .filter { resource ->
+            resource.path.isDirectChildOf(collectionPath) &&
+                    !isReservedTemporaryArtifactName(resource.name)
+        }
+        .distinctBy { resource -> resource.path }
 
     private enum class MissingCollectionBehavior {
         ReturnEmpty,
@@ -1244,16 +1222,65 @@ class KtorWebDavClient(
         operation: WebDavOperation,
         depth: Int,
         collection: Boolean,
-    ): HttpResponse = request(
-        operation = operation,
-        path = path.ifEmpty { null },
-        url = resolveWebDavUrl(baseUrl, path, collection = collection),
-        method = HTTP_METHOD_PROPFIND,
-    ) {
-        header(HEADER_DEPTH, depth.toString())
-        header(HttpHeaders.ContentType, XML_CONTENT_TYPE)
-        setBody(WebDavXml.propfindBody())
+        missingCollectionBehavior: MissingCollectionBehavior,
+        budget: ListingBudget?,
+    ): List<WebDavMultiStatusEntry> {
+        var readingBody = false
+        suspend fun fetch(isRetry: Boolean) = request(
+            operation = operation,
+            path = path.ifEmpty { null },
+            url = resolveWebDavUrl(baseUrl, path, collection = collection),
+            method = HTTP_METHOD_PROPFIND,
+            block = {
+                if (isRetry) retry { noRetry() }
+                header(HEADER_DEPTH, depth.toString())
+                header(HttpHeaders.ContentType, XML_CONTENT_TYPE)
+                setBody(WebDavXml.propfindBody())
+            },
+        ) { response ->
+            if (response.status.value == STATUS_NOT_FOUND &&
+                missingCollectionBehavior == MissingCollectionBehavior.ReturnEmpty
+            ) {
+                return@request null
+            }
+            requireSuccessfulStatus(
+                statusCode = response.status.value,
+                operation = operation,
+                path = path.ifEmpty { null },
+                success = response.status.value == STATUS_MULTI_STATUS,
+            )
+            readingBody = true
+            response.bodyAsWebDavText(operation, path, budget).also { readingBody = false }
+        }
+
+        // HttpRequestRetry only sees failures up to the headers of a streaming
+        // response. Retry a failed PROPFIND body once without nesting retries.
+        val xml = try {
+            fetch(isRetry = false)
+        } catch (e: WebDavException.Transient) {
+            if (!readingBody || httpClient.pluginOrNull(HttpRequestRetry) == null || !e.isRetryableBodyFailure()) {
+                throw e
+            }
+            delay(READ_RETRY_DELAY_MILLIS)
+            fetch(isRetry = true)
+        } ?: return emptyList()
+
+        val entries = xml.toMultiStatus(operation, path)
+        if (budget != null) {
+            budget.remainingEntries -= entries.size
+            if (budget.remainingEntries < 0) {
+                throw WebDavException.Protocol(operation, path.ifEmpty { null }, message = "too many WebDAV entries")
+            }
+        }
+        return entries
     }
+
+    private fun WebDavException.Transient.isRetryableBodyFailure(): Boolean =
+        cause is IOException && generateSequence(cause) { it.cause?.takeUnless { next -> next === it } }
+            .none {
+                it is CancellationException || it is HttpRequestTimeoutException ||
+                        it is ConnectTimeoutException || it is SocketTimeoutException
+            }
 
     @OptIn(InternalCoroutinesApi::class)
     private suspend fun requestStreamingSource(
@@ -1368,21 +1395,41 @@ class KtorWebDavClient(
         }
     }.buffered()
 
-    private suspend fun request(
+    private suspend fun requestStatus(
         operation: WebDavOperation,
         path: String?,
         url: String,
         method: HttpMethod,
         block: HttpRequestBuilder.() -> Unit = {},
-    ): HttpResponse = mapTransportException(operation, path) {
-        httpClient.request(url) {
+    ): Int = request(operation, path, url, method, block) { it.status.value }
+
+    // The scoped execute cancels any unread body on exit. Returning an HttpResponse
+    // from HttpClient.request instead would buffer even status-only responses.
+    private suspend fun <T> request(
+        operation: WebDavOperation,
+        path: String?,
+        url: String,
+        method: HttpMethod,
+        block: HttpRequestBuilder.() -> Unit = {},
+        receive: suspend (HttpResponse) -> T,
+    ): T = mapTransportException(operation, path) {
+        val request = httpClient.prepareRequest(url) {
             this.method = method
             applyCommonHeaders()
             block()
         }
+        try {
+            request.execute(receive)
+        } catch (e: Exception) {
+            // Ktor can unwrap a caller's cancellation to its underlying exception.
+            currentCoroutineContext().ensureActive()
+            throw e
+        }
     }
 
     private fun HttpRequestBuilder.applyCommonHeaders() {
+        // Map error statuses ourselves without saving the server's error page.
+        expectSuccess = false
         if (noCache) {
             header(HttpHeaders.CacheControl, "no-cache, no-store")
         }
@@ -1404,11 +1451,46 @@ class KtorWebDavClient(
         }
     }
 
+    // A recursive list shares one budget across the initial stat and every
+    // collection, including entries discarded by the prefix and safety filters.
+    private class ListingBudget {
+        var remainingBytes = MAX_LISTING_BYTES
+        var remainingEntries = MAX_LISTING_ENTRIES
+    }
+
     private suspend fun HttpResponse.bodyAsWebDavText(
         operation: WebDavOperation,
         path: String,
-    ): String = mapTransportException(operation, path.ifEmpty { null }) {
-        bodyAsText()
+        budget: ListingBudget?,
+    ): String {
+        val limit = minOf(MAX_PROPFIND_BYTES, budget?.remainingBytes ?: MAX_PROPFIND_BYTES)
+        fun checkSize(size: Long) {
+            if (size > limit) {
+                throw WebDavException.Protocol(operation, path.ifEmpty { null }, message = "WebDAV XML is too large")
+            }
+        }
+
+        headers[HttpHeaders.ContentLength]?.toLongOrNull()?.let(::checkSize)
+        val channel = bodyAsChannel()
+        val buffer = Buffer()
+        try {
+            // Always check the stream too. Chunked responses have no declared length.
+            channel.readTo(buffer, limit + 1L)
+        } catch (e: IOException) {
+            // A reset after the extra byte must not make an oversized response retryable.
+            checkSize(buffer.size)
+            throw e
+        } finally {
+            // Count the bytes consumed even if a broken connection triggers a retry.
+            if (budget != null) {
+                budget.remainingBytes -= buffer.size
+            }
+            if (!channel.isClosedForRead) {
+                channel.cancel(CancellationException("Stopped reading a bounded WebDAV response"))
+            }
+        }
+        checkSize(buffer.size)
+        return (charset() ?: Charsets.UTF_8).newDecoder().decode(buffer)
     }
 
     private fun String.toMultiStatus(
@@ -1482,8 +1564,8 @@ class KtorWebDavClient(
         )
     }
 
-    private suspend fun requireSuccessfulStatus(
-        response: HttpResponse,
+    private fun requireSuccessfulStatus(
+        statusCode: Int,
         operation: WebDavOperation,
         path: String?,
         success: Boolean,
@@ -1494,7 +1576,7 @@ class KtorWebDavClient(
         throw mapStatus(
             operation = operation,
             path = path,
-            statusCode = response.status.value,
+            statusCode = statusCode,
         )
     }
 
@@ -1613,6 +1695,10 @@ class KtorWebDavClient(
         private val PUT_SUCCESS_STATUSES = setOf(200, 201, 204)
         private val MOVE_SUCCESS_STATUSES = setOf(201, 204)
         private val DELETE_SUCCESS_STATUSES = setOf(200, 202, 204)
+
+        private const val MAX_PROPFIND_BYTES = 8L * 1024 * 1024
+        private const val MAX_LISTING_BYTES = 64L * 1024 * 1024
+        private const val MAX_LISTING_ENTRIES = 100_000
 
         private const val READ_ATTEMPTS = 2
         private const val READ_RETRY_DELAY_MILLIS = 350L

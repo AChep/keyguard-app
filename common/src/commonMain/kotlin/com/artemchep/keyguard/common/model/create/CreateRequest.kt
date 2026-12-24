@@ -49,6 +49,9 @@ data class CreateRequest(
     val deletedDate: Instant? = null,
     // other
     val now: Instant,
+    val draftLease: String? = null,
+    val expectedVersion: CipherVersion? = null,
+    val copyOfDeleted: DeletedItem? = null,
 ) {
     companion object;
 
@@ -74,7 +77,7 @@ data class CreateRequest(
 
     @optics
     data class Merge(
-        val ciphers: List<DSecret>,
+        val sources: List<EditSource<DSecret, CipherVersion>>,
         val postAction: PostAction?,
     ) {
         companion object;

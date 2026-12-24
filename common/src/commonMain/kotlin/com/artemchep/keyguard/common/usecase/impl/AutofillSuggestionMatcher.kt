@@ -166,7 +166,7 @@ internal fun DSecret.Uri.matchesAndroidApp(
     return signatures.isEmpty() || target.matchesSignatures(signatures)
 }
 
-private fun AndroidMatchTarget.matchesSignatures(signatures: List<DSecret.Uri.Signature>): Boolean {
+internal fun AndroidMatchTarget.matchesSignatures(signatures: List<DSecret.Uri.Signature>): Boolean {
     if (fingerprints.isEmpty()) return false
     val stored = signatures.mapNotNullTo(mutableSetOf()) {
         it.certFingerprintSha256.normalizeSha256FingerprintOrNull()

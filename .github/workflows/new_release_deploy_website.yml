@@ -21,6 +21,7 @@ jobs:
   build:
     name: "Build site"
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: server/web
@@ -28,17 +29,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - name: "Install pnpm"
-        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413
+      - uses: ./.github/actions/setup_browser_shared
         with:
-          package_json_file: server/web/package.json
-      - name: "Set up Node"
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
-        with:
-          node-version-file: server/web/.nvmrc
-          package-manager-cache: false
-      - name: "Install dependencies"
-        run: pnpm install --frozen-lockfile
+          consumer: server/web
+          cache: "false"
       - name: "Type-check & validate content"
         run: pnpm check
       - name: "Build"

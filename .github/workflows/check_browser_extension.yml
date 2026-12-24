@@ -10,6 +10,12 @@ on:
       - master
     paths:
       - 'browserExtension/**'
+      - 'browserShared/**'
+      - 'feature/vault-sharing/protocol/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - '.github/actions/setup_browser_shared/**'
       - 'util/crypto/**'
       - 'thirdParty/rust/**'
       - 'common/build.gradle.kts'
@@ -36,6 +42,12 @@ on:
       - master
     paths:
       - 'browserExtension/**'
+      - 'browserShared/**'
+      - 'feature/vault-sharing/protocol/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - '.github/actions/setup_browser_shared/**'
       - 'util/crypto/**'
       - 'thirdParty/rust/**'
       - 'common/build.gradle.kts'
@@ -79,6 +91,13 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup_browser_extension
+      - name: "Check shared browser code"
+        working-directory: browserShared
+        run: |
+          pnpm typecheck
+          pnpm lint
+          pnpm format:check
+          pnpm test
       - name: "Type-check"
         run: pnpm typecheck
       - name: "Lint"
@@ -87,13 +106,20 @@ jobs:
         run: pnpm format:check
       - name: "Test"
         run: pnpm test
-      - name: "Install Chromium for browser tests"
-        run: pnpm exec playwright install --with-deps chromium
+      - name: "Install browser engines for extension tests"
+        run: pnpm exec playwright install --with-deps chromium firefox webkit
       - name: "Test one-time password compatibility"
         run: pnpm test:otp chromium
+      - name: "Test identity autofill"
+        run: pnpm test:identities chromium
       - name: "Test card checkout compatibility"
         run: pnpm test:checkouts chromium
       # The builds fail on a bundled npm package outside the license policy.
+      - name: "Build development packages"
+        run: |
+          pnpm build:dev
+          pnpm exec wxt build -b firefox --mode development
+          pnpm exec wxt build -b safari --mode development
       - name: "Build for Chromium"
         run: pnpm build
       - name: "Build for Firefox"
@@ -104,6 +130,8 @@ jobs:
       # The app extension of the macOS app embeds this build.
       - name: "Build for Safari"
         run: pnpm build:safari
+      - name: "Check phone access in all six builds"
+        run: pnpm test:phone
       - name: "Zip for Chromium"
         run: pnpm zip
       - name: "Zip for Firefox"

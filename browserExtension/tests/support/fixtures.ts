@@ -23,6 +23,8 @@ for (const type of [
   "save_preview",
   "suggest_cards",
   "fill_card",
+  "suggest_identities",
+  "fill_identity",
   "suggest_keys",
   "fill_key",
   "search",

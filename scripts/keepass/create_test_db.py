@@ -4,9 +4,11 @@ import argparse
 import os
 import pathlib
 import random
+import shutil
 import sys
 import tempfile
 import uuid
+from contextlib import suppress
 from dataclasses import dataclass
 from datetime import datetime
 from datetime import timedelta
@@ -489,16 +491,11 @@ def generate_database(
             f"Output file already exists: {output_path}. Pass --overwrite to replace it."
         )
 
-    temp_file = tempfile.NamedTemporaryFile(
-        prefix=f"{preset.name}-",
-        suffix=".kdbx",
-        dir=output_path.parent,
-        delete=False,
-    )
-    temp_file.close()
-    temp_path = pathlib.Path(temp_file.name)
-
+    # PyKeePass writes a sibling .tmp during saves. Keep both files in a private
+    # directory on the output filesystem so the final replace is atomic.
+    staging_dir = tempfile.mkdtemp(prefix=f"{preset.name}-", dir=output_path.parent)
     try:
+        temp_path = pathlib.Path(staging_dir) / "fixture.kdbx"
         rng = random.Random(seed)
         kp = create_database(str(temp_path), password=password)
         kp.database_name = f"Keyguard test dataset: {preset.name}"
@@ -514,13 +511,15 @@ def generate_database(
         _ = PyKeePass(str(temp_path), password=password)
         validate_database(path=temp_path, password=password, preset=preset)
 
-        if output_path.exists():
-            output_path.unlink()
         os.replace(temp_path, output_path)
-    except Exception:
-        if temp_path.exists():
-            temp_path.unlink()
-        raise
+    finally:
+        try:
+            shutil.rmtree(staging_dir)
+        except OSError as error:
+            # A failed diagnostic must not mask the original error or interrupt.
+            if sys.stderr is not None:
+                with suppress(OSError, ValueError):
+                    print(f"Could not remove {staging_dir}: {error}", file=sys.stderr)
 
 
 def main() -> None:

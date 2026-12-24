@@ -676,10 +676,14 @@ class SyncByBitwardenTokenV2Impl(
             )
         if (!canSkipWithoutLocalCheck) return false
 
+        // Bitwarden Lite can change a Send without advancing the account revision.
+        // An open or recoverable Send edit needs the latest server snapshot.
+        val editingSend = database.editorDraftQueries.findPendingSendEdit(accountId).executeAsOneOrNull() != null
+
         return shouldSkipFullSyncForRevision(
             existingMeta = existingMeta,
             serverRevisionDate = serverRevisionDate,
-            hasPendingLocalWork = hasPendingLocalWork(accountId, database),
+            hasPendingLocalWork = editingSend || hasPendingLocalWork(accountId, database),
         )
     }
 

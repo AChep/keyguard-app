@@ -3,9 +3,11 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { RUST_LICENSES_FILE, thirdPartyNotices, type RustLicense } from "../scripts/third-party-notices";
+import { RUST_LICENSES_FILE, type RustLicense } from "../../browserShared/scripts/third-party-notices";
+import { thirdPartyNotices } from "../scripts/third-party-notices";
 
 let root: string;
+const shared = "../browserShared/";
 
 function write(file: string, text: string) {
   mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
@@ -24,13 +26,13 @@ const RUST: RustLicense[] = [
 ];
 
 beforeEach(() => {
-  root = mkdtempSync(path.join(tmpdir(), "notices-"));
+  root = path.join(mkdtempSync(path.join(tmpdir(), "notices-")), "browserExtension");
   write("licenses/material-icons/LICENSE", "Apache text\n");
   write("licenses/feather/LICENSE", "Feather text\n");
-  write(RUST_LICENSES_FILE, JSON.stringify(RUST));
+  write(shared + RUST_LICENSES_FILE, JSON.stringify(RUST));
 });
 
-afterEach(() => rmSync(root, { recursive: true, force: true }));
+afterEach(() => rmSync(path.dirname(root), { recursive: true, force: true }));
 
 describe("thirdPartyNotices", () => {
   it("has every license file of the packages, then the icons and the Rust crates", () => {
@@ -61,7 +63,7 @@ describe("thirdPartyNotices", () => {
 
   it("takes the texts of a package that publishes none from licenses/npm", () => {
     const protobuf = npmPackage("@bufbuild/protobuf", "2.0.0", {});
-    write("licenses/npm/@bufbuild/protobuf/LICENSE", "Buf license");
+    write(shared + "licenses/npm/@bufbuild/protobuf/LICENSE", "Buf license");
     const notices = thirdPartyNotices(root, [protobuf]);
     expect(notices).toContain(`@bufbuild/protobuf 2.0.0\nLicense: MIT\n${"=".repeat(80)}\n\nBuf license`);
   });
@@ -72,7 +74,7 @@ describe("thirdPartyNotices", () => {
   });
 
   it("fails without the licenses of the Rust crates", () => {
-    rmSync(path.join(root, RUST_LICENSES_FILE));
+    rmSync(path.join(root, shared, RUST_LICENSES_FILE));
     expect(() => thirdPartyNotices(root, [])).toThrow("run `pnpm generate`");
   });
 });

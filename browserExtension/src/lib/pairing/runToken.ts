@@ -7,7 +7,7 @@
 import { isRunToken } from "../protocol/messages";
 import type { StorageArea } from "./store";
 import type { TransportKind } from "../transport/transport";
-import { toBase64 } from "../util/bytes";
+import { toBase64 } from "@keyguard/browser-shared/bytes";
 import { isObject } from "../util/json";
 import { SerialQueue } from "../util/serial";
 

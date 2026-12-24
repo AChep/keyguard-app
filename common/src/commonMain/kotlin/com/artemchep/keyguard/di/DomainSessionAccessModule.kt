@@ -55,6 +55,7 @@ class DomainSessionAccessModule {
                         gpgPublicKeySyncer = get(),
                         gpgKeyserverRefreshWorker = get(),
                         historyRetentionWorker = get(),
+                        editorDraftStore = get(),
                         licenseSyncer = get(),
                         appLinkWorker = get(),
                         offlineAttachmentReconciler = get(),

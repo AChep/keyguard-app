@@ -2,19 +2,15 @@ package com.artemchep.keyguard.feature.send.add
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.Checkbox
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -24,28 +20,25 @@ import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.common.model.fold
 import com.artemchep.keyguard.common.model.getOrNull
-import com.artemchep.keyguard.common.model.getShapeState
-import com.artemchep.keyguard.feature.add.AddScreenItems
-import com.artemchep.keyguard.feature.add.AddScreenScope
-import com.artemchep.keyguard.feature.add.AddStateItem
-import com.artemchep.keyguard.feature.add.AnyField
-import com.artemchep.keyguard.feature.add.EditorSaveFab
-import com.artemchep.keyguard.feature.add.ToolbarContent
-import com.artemchep.keyguard.feature.add.ToolbarContentItemErrSkeleton
-import com.artemchep.keyguard.feature.add.getAnyFieldShapeState
-import com.artemchep.keyguard.feature.add.rememberSaveFabState
+import com.artemchep.keyguard.feature.editor.model.EditorItem
+import com.artemchep.keyguard.feature.editor.ui.EditorItemContent
+import com.artemchep.keyguard.feature.editor.ui.EditorOwnershipToolbar
+import com.artemchep.keyguard.feature.editor.ui.EditorReviewMarker
+import com.artemchep.keyguard.feature.editor.ui.EditorSaveFab
+import com.artemchep.keyguard.feature.editor.ui.EditorScreenScope
+import com.artemchep.keyguard.feature.editor.ui.OwnershipRowSkeleton
+import com.artemchep.keyguard.feature.editor.ui.asContextItems
+import com.artemchep.keyguard.feature.editor.ui.editorItemShapeState
+import com.artemchep.keyguard.feature.editor.ui.editorNotice
+import com.artemchep.keyguard.feature.editor.ui.editorSkeletonItems
+import com.artemchep.keyguard.feature.editor.ui.rememberEditorListState
+import com.artemchep.keyguard.feature.editor.ui.rememberSaveFabState
+import com.artemchep.keyguard.feature.editor.ui.validationFocus
 import com.artemchep.keyguard.feature.filepicker.FilePickerEffect
-import com.artemchep.keyguard.feature.home.vault.add.AddState
 import com.artemchep.keyguard.feature.home.vault.component.Section
 import com.artemchep.keyguard.feature.navigation.NavigationIcon
-import com.artemchep.keyguard.ui.ExpandedIfNotEmpty
-import com.artemchep.keyguard.ui.FlatItemLayout
-import com.artemchep.keyguard.ui.FlatSimpleNote
 import com.artemchep.keyguard.ui.OptionsButton
-import com.artemchep.keyguard.ui.ScaffoldColumn
 import com.artemchep.keyguard.ui.ScaffoldLazyColumn
-import com.artemchep.keyguard.ui.button.FavouriteToggleButton
-import com.artemchep.keyguard.ui.shimmer.shimmer
 import com.artemchep.keyguard.ui.skeleton.SkeletonText
 import com.artemchep.keyguard.ui.toolbar.LargeToolbar
 import com.artemchep.keyguard.ui.toolbar.util.ToolbarBehavior
@@ -66,7 +59,7 @@ fun SendAddScreen(
 
     val addScreenScope = remember {
         val addScreenBehavior = args.behavior
-        AddScreenScope(
+        EditorScreenScope(
             initialFocusRequested = !addScreenBehavior.autoShowKeyboard,
         )
     }
@@ -84,11 +77,13 @@ fun SendAddScreen(
 
 @Composable
 fun SendAddScreen(
-    addScreenScope: AddScreenScope,
+    addScreenScope: EditorScreenScope,
     loadableState: Loadable<SendAddState>,
 ) {
+    val listState = addScreenScope.rememberEditorListState(loadableState.getOrNull()?.editor)
     val scrollBehavior = ToolbarBehavior.behavior()
     ScaffoldLazyColumn(
+        listState = listState,
         modifier = Modifier
             .nestedScroll(scrollBehavior.nestedScrollConnection),
         expressive = true,
@@ -110,7 +105,7 @@ fun SendAddScreen(
                     NavigationIcon()
                 },
                 actions = {
-                    val actions = loadableState.getOrNull()?.actions.orEmpty()
+                    val actions = loadableState.getOrNull()?.actions.orEmpty().asContextItems()
                     OptionsButton(
                         actions = actions,
                     )
@@ -119,7 +114,7 @@ fun SendAddScreen(
             )
         },
         floatingActionState = rememberSaveFabState(loadableState.getOrNull()?.onSave),
-        floatingActionButton = { EditorSaveFab() },
+        floatingActionButton = { EditorSaveFab(loadableState.getOrNull()?.editor) },
         listVerticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         populateItems(
@@ -130,7 +125,7 @@ fun SendAddScreen(
 }
 
 private fun LazyListScope.populateItems(
-    addScreenScope: AddScreenScope,
+    addScreenScope: EditorScreenScope,
     loadableState: Loadable<SendAddState>,
 ) = loadableState.fold(
     ifLoading = {
@@ -147,7 +142,7 @@ private fun LazyListScope.populateItems(
 )
 
 private fun LazyListScope.populateItemsSkeleton(
-    addScreenScope: AddScreenScope,
+    addScreenScope: EditorScreenScope,
 ) {
     item("ownership") {
         AddScreenToolbarSkeletonItem()
@@ -162,14 +157,15 @@ private fun LazyListScope.populateItemsSkeleton(
         )
     }
     with(addScreenScope) {
-        AddScreenItems()
+        editorSkeletonItems()
     }
 }
 
 private fun LazyListScope.populateItemsContent(
-    addScreenScope: AddScreenScope,
+    addScreenScope: EditorScreenScope,
     state: SendAddState,
 ) {
+    editorNotice(state.editor)
     item("ownership") {
         AddScreenToolbarItem(
             state = state,
@@ -190,16 +186,29 @@ private fun LazyListScope.populateItemsContent(
         key = { index, item -> item.id },
     ) { index, item ->
         with(addScreenScope) {
-            val shapeState = getAnyFieldShapeState(
+            EditorReviewMarker(state.editor, item.id)
+            val shapeState = editorItemShapeState(
                 list = items,
                 index = index,
             )
-            AnyField(
-                modifier = Modifier
-                    .animateItem(),
-                item = item,
-                shapeState = shapeState,
-            )
+            val modifier = Modifier.animateItem().then(validationFocus(item.id))
+            val error = when (item) {
+                is EditorItem.Enum, is EditorItem.Attachment -> state.editor.validation.error(item.id)
+                else -> null
+            }
+            if (error == null) {
+                EditorItemContent(modifier = modifier, item = item, shapeState = shapeState)
+            } else {
+                Column(modifier) {
+                    EditorItemContent(item = item, shapeState = shapeState)
+                    Text(
+                        text = error,
+                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            }
         }
     }
 }
@@ -209,7 +218,7 @@ private fun AddScreenToolbarItem(
     modifier: Modifier = Modifier,
     state: SendAddState,
 ) {
-    ToolbarContent(
+    EditorOwnershipToolbar(
         modifier = modifier,
         account = state.ownership.ui.account,
         organization = state.ownership.ui.organization,
@@ -233,7 +242,7 @@ private fun AddScreenToolbarSkeletonItem(
             .padding(vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
     ) {
-        ToolbarContentItemErrSkeleton(
+        OwnershipRowSkeleton(
             modifier = Modifier
                 .padding(end = 8.dp),
             fraction = 0.5f,

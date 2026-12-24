@@ -98,6 +98,7 @@ import com.artemchep.keyguard.feature.home.navigation.homeVaultRoute
 import com.artemchep.keyguard.feature.home.navigation.resolveHomeNavigationItems
 import com.artemchep.keyguard.feature.home.navigation.splitHomeNavigationItemsByMinSize
 import com.artemchep.keyguard.feature.localization.textResource
+import com.artemchep.keyguard.feature.home.vault.screen.VaultShareResumeEffect
 import com.artemchep.keyguard.feature.navigation.LocalNavigationBackGesture
 import com.artemchep.keyguard.feature.navigation.LocalNavigationController
 import com.artemchep.keyguard.feature.navigation.LocalNavigationNodeVisualStack
@@ -195,6 +196,7 @@ fun HomeScreen(
         // The tab of the default route switches to the initial stack.
         initialStackId = defaultStackId,
     ) { backStack ->
+        if (navBarVisible) VaultShareResumeEffect(deeplinkService, backStack.lastOrNull()?.route)
         HomeScreenContent(
             backStack = backStack,
             routes = navRoutes,

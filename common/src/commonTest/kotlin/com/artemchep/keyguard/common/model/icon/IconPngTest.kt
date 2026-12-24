@@ -1,7 +1,5 @@
 package com.artemchep.keyguard.common.model.icon
 
-import com.artemchep.keyguard.platform.icon.decodeIconBitmap
-import com.artemchep.keyguard.platform.icon.normalizeIcon
 import kotlin.io.encoding.Base64
 import kotlin.random.Random
 import kotlin.test.Test
@@ -12,12 +10,11 @@ import kotlin.test.assertTrue
 
 class IconPngTest {
     @Test
-    fun `small transparent icon round trips with alpha`() {
+    fun `transparent icon passes validation and corruptions are rejected`() {
         val pixels = intArrayOf(0, 0xffff00ff.toInt(), 0xff112233.toInt(), 0xff00ff00.toInt())
         val bytes = assertNotNull(encodeIcon(pixels, 2, 2))
         val encoded = Base64.encode(bytes)
         assertTrue(IconPng.isValid(encoded))
-        assertEquals(encoded, normalizeIcon(bytes))
         assertFalse(IconPng.isValid(encoded.trimEnd('=') + " "))
         assertFalse(IconPng.isValid(Base64.encode(bytes + 0)))
         for (i in bytes.indices) {
@@ -28,21 +25,12 @@ class IconPngTest {
     }
 
     @Test
-    fun `adaptive palette and fallback resize stay within a single hidden field`() {
+    fun `adaptive palette stays within a single hidden field`() {
         val random = Random(100)
-        val pixels = IntArray(64 * 64) { random.nextInt() or 0xff000000.toInt() }
-        val source = okio.Buffer()
-        repeat(64) { y ->
-            source.writeByte(0)
-            repeat(64) { x -> source.writeInt(pixels[y * 64 + x].rotateLeft(8)) }
-        }
-        val input = IconPng.encode(64, 64, source, null)
-        assertTrue(input.size > IconPng.MAX_BYTES)
-        val png = assertNotNull(normalizeIcon(input))
-        assertTrue(IconPng.isValid(png))
-        assertTrue(Base64.decode(png).size <= 2048)
-        assertTrue(png.length <= 2732)
-        assertTrue(decodeIconBitmap(Base64.decode(png)).width in 32..64)
+        val pixels = IntArray(32 * 32) { random.nextInt() or 0xff000000.toInt() }
+        val png = assertNotNull(encodeIcon(pixels, 32, 32))
+        assertTrue(png.size <= IconPng.MAX_BYTES)
+        assertTrue(IconPng.isValid(Base64.encode(png)))
         assertFalse(IconPng.isValid(Base64.encode(ByteArray(2049))))
         assertFalse(IconPng.isValid("A".repeat(2733)))
     }

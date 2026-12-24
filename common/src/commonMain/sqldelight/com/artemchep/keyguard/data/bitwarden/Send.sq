@@ -4,6 +4,7 @@ CREATE TABLE send (
   sendId TEXT NOT NULL PRIMARY KEY,
   accountId TEXT NOT NULL,
   data TEXT AS BitwardenSend NOT NULL,
+  dataRevCounter INTEGER NOT NULL DEFAULT 0,
   FOREIGN KEY (accountId) REFERENCES account(accountId) ON DELETE CASCADE
 );
 
@@ -12,7 +13,8 @@ CREATE INDEX idx_send_accountId ON send(accountId);
 insert {
   UPDATE send
   SET
-    data = :data
+    data = :data,
+    dataRevCounter = dataRevCounter + 1
   WHERE
     accountId = :accountId AND
     sendId = :sendId;

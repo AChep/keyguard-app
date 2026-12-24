@@ -6,6 +6,8 @@ import com.artemchep.keyguard.common.service.agent.AgentProcessDiagnosticTail
 import com.artemchep.keyguard.common.service.agent.awaitAgentStartupReadiness
 import com.artemchep.keyguard.common.service.agent.drainAgentProcessOutput
 import com.artemchep.keyguard.common.service.agent.observeProcessExit
+import com.artemchep.keyguard.common.service.agent.stopAgentProcess
+import com.artemchep.keyguard.common.service.agent.withAgentStartupCleanup
 import com.artemchep.keyguard.common.service.sshagent.SshAgentIpcServer
 import com.artemchep.keyguard.common.service.sshagent.SshAgentRequestProcessor
 import com.artemchep.keyguard.util.agentipc.AgentIpcExpectedPeer
@@ -14,25 +16,20 @@ import com.artemchep.keyguard.util.agentipc.asAgentIpcExpectedPeer
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import java.io.OutputStream
 import java.nio.file.Path
-import java.util.concurrent.TimeUnit
 
 class KeyguardSshAgentLauncher(
     private val binaryPath: Path,
     private val processor: SshAgentRequestProcessor,
     private val authToken: ByteArray,
-) {
+) : AutoCloseable {
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
-    private var serverJob: Job? = null
     private var ipcServer: SshAgentIpcServer? = null
     private var process: Process? = null
-    private var processStdin: OutputStream? = null
 
     /**
      * @param ipcLocation where to create the endpoint of the Kotlin <-> Rust IPC channel.
@@ -43,6 +40,7 @@ class KeyguardSshAgentLauncher(
         sshSocket: String? = null,
         environmentOverrides: Map<String, String?> = emptyMap(),
     ) {
+        check(scope.isActive && ipcServer == null) { "Agent launcher already used" }
         val server = SshAgentIpcServer(
             logRepository = TestLogRepository(),
             authToken = authToken,
@@ -50,21 +48,18 @@ class KeyguardSshAgentLauncher(
         )
         this.ipcServer = server
 
-        try {
+        withAgentStartupCleanup(::close) {
             // The endpoint exists before the agent starts; the server accepts
             // nothing until it knows the agent's process.
             val ipcEndpoint = server.bind(ipcLocation)
             val expectedPeer = CompletableDeferred<AgentIpcExpectedPeer>()
-            serverJob = scope.launch {
+            scope.launch {
                 server.serve { expectedPeer.await() }
             }
             val proc = launchProcess(ipcEndpoint, sshSocket, environmentOverrides)
             process = proc
             expectedPeer.complete(proc.asAgentIpcExpectedPeer())
             initializeProcess(proc)
-        } catch (e: Exception) {
-            stop()
-            throw e
         }
     }
 
@@ -88,9 +83,7 @@ class KeyguardSshAgentLauncher(
         }.start()
     }
 
-    private fun initializeProcess(
-        proc: Process,
-    ) {
+    private fun initializeProcess(proc: Process) {
         val startupReady = CompletableDeferred<Unit>()
         val diagnostics = AgentProcessDiagnosticTail()
         val outputDrains = drainAgentProcessOutput(
@@ -105,7 +98,7 @@ class KeyguardSshAgentLauncher(
             logReadFailure = { message -> System.err.println(message) },
         )
         val processExit = observeProcessExit(proc)
-        val procStdin = proc.outputStream.also { processStdin = it }
+        val procStdin = proc.outputStream
         val authTokenHex = authToken.joinToString("") { "%02x".format(it) }
         procStdin.write(authTokenHex.encodeToByteArray())
         procStdin.write('\n'.code)
@@ -123,25 +116,14 @@ class KeyguardSshAgentLauncher(
         diagnostics.close()
     }
 
-    fun stop() {
-        val stdin = processStdin
-        processStdin = null
-        process?.let { proc ->
-            runCatching { stdin?.close() ?: proc.outputStream.close() }
-            if (!proc.waitFor(3, TimeUnit.SECONDS)) {
-                proc.destroy()
-                if (!proc.waitFor(3, TimeUnit.SECONDS)) {
-                    proc.destroyForcibly()
-                }
-            }
-        }
-        process = null
-        // Closing also removes the endpoint.
-        ipcServer?.close()
+    override fun close() {
+        val server = ipcServer
         ipcServer = null
-        serverJob?.cancel()
-        serverJob = null
-        scope.cancel()
+        try {
+            stopAgentProcess(process, scope) { server?.close() }
+        } finally {
+            if (process?.isAlive != true) process = null
+        }
     }
 
     private companion object {

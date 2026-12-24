@@ -510,6 +510,22 @@
         <item quantity="one">This device can no longer add, remove or unlink linked devices.</item>
         <item quantity="other">This device can no longer add, remove or unlink linked devices in <xliff:g id="count" example="2">%1$d</xliff:g> groups.</item>
     </plurals>
+    <plurals name="phone_share_duration_timed_plural">
+        <item quantity="one">Allow requests for <xliff:g id="count" example="1">%1$d</xliff:g> minute</item>
+        <item quantity="other">Allow requests for <xliff:g id="count" example="3">%1$d</xliff:g> minutes</item>
+    </plurals>
+    <plurals name="phone_share_selected_logins_plural">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> login selected</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> logins selected</item>
+    </plurals>
+    <plurals name="web_share_fields_count_plural">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> field</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> fields</item>
+    </plurals>
+    <plurals name="web_share_attachments_count_plural">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> attachment</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> attachments</item>
+    </plurals>
     <plurals name="browser_extension_logins_truncated_plural">
         <item quantity="one">Showing the first <xliff:g id="count" example="1">%1$d</xliff:g> login. Open Keyguard to see the rest.</item>
         <item quantity="other">Showing the first <xliff:g id="count" example="50">%1$d</xliff:g> logins. Open Keyguard to see the rest.</item>

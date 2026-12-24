@@ -28,9 +28,11 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.common.model.getOrNull
+import com.artemchep.keyguard.common.service.passkey.PassKeyServiceInfo
 import com.artemchep.keyguard.feature.dialog.Dialog
 import com.artemchep.keyguard.feature.home.vault.component.Section
 import com.artemchep.keyguard.feature.navigation.NavigationIcon
+import com.artemchep.keyguard.feature.servicedirectory.ServiceDirectoryViewState
 import com.artemchep.keyguard.feature.tfa.directory.FlatLaunchBrowserItem
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
@@ -63,7 +65,7 @@ fun PasskeysViewDialogScreen(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PasskeysViewDialogScreen(
-    loadableState: Loadable<PasskeysServiceViewState>,
+    loadableState: Loadable<ServiceDirectoryViewState<PassKeyServiceInfo>>,
 ) {
     Dialog(
         icon = icon(Icons.Outlined.Key),
@@ -77,10 +79,8 @@ fun PasskeysViewDialogScreen(
                 }
 
                 is Loadable.Ok -> {
-                    val title = loadableState.value.content.getOrNull()
-                        ?.model?.name.orEmpty()
                     Text(
-                        text = title,
+                        text = loadableState.value.model.name,
                     )
                 }
             }
@@ -134,7 +134,7 @@ fun PasskeysViewFullScreen(
 
 @Composable
 fun PasskeysViewFullScreen(
-    loadableState: Loadable<PasskeysServiceViewState>,
+    loadableState: Loadable<ServiceDirectoryViewState<PassKeyServiceInfo>>,
 ) {
     val scrollBehavior = ToolbarBehavior.behavior()
     ScaffoldColumn(
@@ -153,10 +153,8 @@ fun PasskeysViewFullScreen(
                         }
 
                         is Loadable.Ok -> {
-                            val title = loadableState.value.content.getOrNull()
-                                ?.model?.name.orEmpty()
                             Text(
-                                text = title,
+                                text = loadableState.value.model.name,
                             )
                         }
                     }
@@ -187,10 +185,10 @@ fun PasskeysViewFullScreen(
 
 @Composable
 fun ColumnScope.Content(
-    loadableState: Loadable<PasskeysServiceViewState>,
+    loadableState: Loadable<ServiceDirectoryViewState<PassKeyServiceInfo>>,
 ) {
-    val state = loadableState.getOrNull()?.content?.getOrNull()
-    val notes = state?.model?.notes
+    val model = loadableState.getOrNull()?.model
+    val notes = model?.notes
     if (notes != null) {
         MarkdownText(
             modifier = Modifier
@@ -199,7 +197,7 @@ fun ColumnScope.Content(
         )
     }
 
-    val category = state?.model?.category
+    val category = model?.category
     if (category != null) {
         Section(
             text = stringResource(Res.string.category),
@@ -211,7 +209,7 @@ fun ColumnScope.Content(
         )
     }
 
-    val documentationUrl = state?.model?.documentation
+    val documentationUrl = model?.documentation
     if (documentationUrl != null) {
         Spacer(
             modifier = Modifier
@@ -240,7 +238,7 @@ fun ColumnScope.Content(
 private fun HeaderChips(
     modifier: Modifier = Modifier,
     horizontalAlignment: Alignment.Horizontal = Alignment.CenterHorizontally,
-    loadableState: Loadable<PasskeysServiceViewState>,
+    loadableState: Loadable<ServiceDirectoryViewState<PassKeyServiceInfo>>,
 ) {
     HeaderChipContainer(
         modifier = modifier,
@@ -270,9 +268,8 @@ private fun HeaderChips(
             }
 
             is Loadable.Ok -> {
-                val types = loadableState.value.content.getOrNull()
-                    ?.model?.features
-                types?.forEach { type ->
+                val types = loadableState.value.model.features
+                types.forEach { type ->
                     Text(
                         modifier = chipModifier,
                         text = type,

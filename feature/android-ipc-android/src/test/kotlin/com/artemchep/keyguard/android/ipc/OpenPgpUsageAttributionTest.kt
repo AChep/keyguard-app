@@ -122,7 +122,7 @@ class OpenPgpUsageAttributionTest {
             ),
         ),
         hasSigningPrivateMaterial = true,
-        hasDecryptionPrivateMaterial = true,
+        canDecrypt = true,
         privateKeyArmored = "private",
         now = Instant.fromEpochSeconds(0),
     )

@@ -49,7 +49,6 @@ import com.artemchep.keyguard.util.webauthn.parseWebAuthnPrfAssertionInputs
 import com.artemchep.keyguard.util.webauthn.requireWebAuthnPrfRegistrationInputs
 import kotlin.time.Clock
 import kotlin.time.Duration
-import kotlin.time.Instant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.currentCoroutineContext
@@ -89,7 +88,10 @@ internal class BrowserPasskeyCeremony(
     private val clock: Clock = Clock.System,
 ) {
     /** Signs in to the page with a passkey of the vault, once the user approves. */
-    suspend fun get(request: PasskeyGetRequest): BrowserReply =
+    suspend fun get(
+        request: PasskeyGetRequest,
+        signingVault: (MasterSession.Key) -> Unit,
+    ): BrowserReply =
         recorded(CliAgentUsageHistoryRequestType.BROWSER_PASSKEY_GET, request.privateWindow) { usage ->
             val mediation = Mediation.of(request.mediation)
             // The browser handles the calls of a frame of another site, silent
@@ -147,6 +149,7 @@ internal class BrowserPasskeyCeremony(
                     )
                     vault.dependencies.addCipherUsedPasskeyHistory(history).attempt().bind()
                 }
+                signingVault(vault.key)
                 credentialReply(response)
             }
         }
@@ -244,7 +247,8 @@ internal class BrowserPasskeyCeremony(
             .filter { (_, credential) -> credential.toWebAuthnCredential().canAnswer(target.rpId, target.allowed) }
         // The browser offers its own passkeys and devices.
         if (found.isEmpty()) fail(BrowserError.NOT_SUPPORTED)
-        val lastUsed = vault.dependencies.lastUsed(found.mapTo(mutableSetOf()) { (cipher, _) -> cipher.id })
+        val ids = found.mapTo(mutableSetOf()) { (cipher, _) -> cipher.id }
+        val lastUsed = vault.dependencies.loginMatcher.lastUsed(ids)
         // Most recently used first. The sort is stable: the passkeys never
         // used follow in the order of the vault.
         val candidates = found.sortedByDescending { (cipher, _) -> lastUsed[cipher.id] }
@@ -576,16 +580,6 @@ internal class BrowserPasskeyCeremony(
 
         data object Dismissed : PickAnswer
     }
-
-    /**
-     * When each of the [cipherIds] was last used on this device, by a fill
-     * or a passkey sign-in; none if the history can't be read.
-     */
-    private suspend fun BrowserExtensionSessionDependencies.lastUsed(cipherIds: Set<String>): Map<String, Instant> =
-        getCipherLastUsed(cipherIds)
-            .attempt()
-            .bind()
-            .getOrElse { emptyMap() }
 
     /** The `mediation` of a `passkey_get` in version 1. */
     private enum class Mediation(val wireName: String) {

@@ -9,6 +9,7 @@ import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.db.SqlSchema
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
+import com.artemchep.keyguard.android.autofill.AutofillIndex
 import com.artemchep.keyguard.android.downloader.ExportManagerImpl
 import com.artemchep.keyguard.common.NotificationsWorker
 import com.artemchep.keyguard.common.io.IO
@@ -85,11 +86,12 @@ class PlatformVaultModule {
                 )
             }
             scoped<VaultDatabaseManager> {
+                val autofillIndex = get<AutofillIndex>()
                 val sqlManager = DatabaseSqlManagerInFileAndroid(
                     context = get<Application>(),
                     fileName = "database_v2",
                     onCreate = { database: Database ->
-                        ioUnit()
+                        autofillIndex.observeChanges(database)
                     },
                 )
 

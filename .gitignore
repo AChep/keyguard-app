@@ -131,3 +131,6 @@ fastlane/readme.md
 
 # FIDO2 native build output
 /util/fido2/rust/target/
+
+# Browser workspace
+/node_modules/

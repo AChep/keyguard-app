@@ -1,6 +1,6 @@
 ---
 title: Browser extension
-description: "Fill logins, one-time passwords, cards, passkeys and public SSH and GPG keys from the Keyguard desktop app in Chrome, Edge, Firefox, Safari and other browsers."
+description: "Fill logins from your phone or Keyguard desktop in Chrome, Edge, Firefox and Safari. Use desktop for codes, cards, identities, passkeys and public keys."
 section: autofill
 type: feature
 order: 70
@@ -8,54 +8,56 @@ platforms: [linux, macos, windows]
 related: [agent-approvals, url-matching, blocked-uris, passkeys, cli]
 ---
 
-The extension fills logins, one-time passwords, cards, passkeys and public
-SSH and GPG keys from Keyguard desktop. The connector uses end-to-end encryption.
+Fills are end-to-end encrypted. **Use phone** connects through Keyguard’s
+relay without desktop pairing.
 
-Paired, confirmed browsers can fill matching logins while Keyguard is unlocked.
-Keyguard asks for **Auth re-prompt** items, unmatched logins and fills in
-another site's frame. See [Agent approvals](/docs/agent-approvals/#approval-window).
+Confirmed browsers fill matching logins from unlocked Keyguard desktop.
+**Auth re-prompt** items, unmatched logins and cross-site frames need
+approval. See [Agent approvals](/docs/agent-approvals/#approval-window).
 
-At HTTPS checkout, focus an empty card field or select its Keyguard icon.
-Or search the popup by name, brand or last four digits. Only valid cards
-with saved expiry dates appear. Choose a card, then **Fill**.
-Keyguard always asks for approval. Check each field’s destination,
-including the security code. Submit the payment yourself.
+At HTTPS checkout, focus an empty card field or search by name, brand or
+last four digits. Choose **Fill** for a valid card with a saved expiry date.
+Check destinations, including the security code, before approving. Submit
+payment yourself.
+
+On HTTPS, choose an identity for visible, empty contact or address fields
+outside frames. Approve each fill, including shipping and billing separately.
 
 ### Before you begin
 
-- A running Keyguard desktop build that supports the extension. See
-  [Limitations](#limitations).
-- Google Chrome, Chromium, Microsoft Edge, Brave, Brave Origin or Vivaldi,
-  based on Chromium 130 or later; or Firefox, LibreWolf, Waterfox, Zen Browser
-  or Floorp, based on Firefox 140 or later. The Beta, Dev, Canary and Nightly
-  channels of Chrome, Edge and Brave work too.
-- Safari 18.4 or later, on macOS.
+- For desktop pairing, see [Limitations](#limitations).
+- Chromium 130+ (Chrome, Edge, Brave, Brave Origin, Vivaldi) or Firefox 140+
+  (including LibreWolf, Waterfox, Zen Browser and Floorp). Chrome, Edge and
+  Brave pre-release channels work too.
+- Safari 18.4+ on macOS.
 
 ## Set up the extension
 
-1. In Keyguard, open **Settings > Autofill > Browser extension**.
-2. Leave **Enable browser extension** on. Keyguard installs connectors for
-   detected browsers, or all supported browsers on Windows.
+Select **Use phone**, then **Show QR code** if prompted. Use **Scan QR code**
+on your phone to scan a trusted computer’s extension tab. Enter the six
+digits there and confirm on your phone.
+
+1. On desktop, open **Settings > Autofill > Browser extension**.
+2. Keep **Enable browser extension** on. Keyguard installs connectors for
+   detected browsers (all supported browsers on Windows).
 3. Install the [extension](/download/#browser).
 4. Unlock Keyguard. In the browser toolbar, select **Keyguard**, then **Pair**.
 5. Compare the 6-digit codes. If they differ, select **Deny**. Otherwise,
    select **Keyguard shows this code** when prompted.
 6. Check **Browser name** and select **Approve** in Keyguard.
 
-Pair again after a vault reset or replacement. After resetting a key,
-remove its pairings in Keyguard.
+Pair again after resetting or replacing the vault. Remove pairings after
+resetting a key.
 
-Browser or app restarts reset approvals. Select **Confirm** in the popup,
-even while locked. Approve **Confirm a browser** only if the codes match.
+After restarts, select **Confirm** even while locked.
+Approve **Confirm a browser** only for matching codes.
 
-Both apps choose the strongest shared connection. For post-quantum
-verification, unlock Keyguard, select **Verify** and compare codes once
-per method. For WebSocket, first select **Pair over WebSocket**.
-Hover over the toolbar icon to check for **ML-DSA-87**.
+For post-quantum verification, unlock Keyguard, select **Verify** and
+compare codes once per method. For WebSocket, select **Pair over WebSocket** first.
+Check the tooltip for **ML-DSA-87**.
 
-Extension downgrades can disable both methods before verification.
-Downgrading Keyguard after a pairing upgrade can disconnect all browsers.
-Update both to reconnect.
+Extension downgrades can disable both methods before verification. App
+downgrades after verification can disconnect all browsers. Update both.
 
 :::platform[Flatpak]{linux #flatpak}
 Flatpak detects only existing host connector folders. Create the folder
@@ -65,30 +67,36 @@ Firefox, LibreWolf, Waterfox, Zen Browser and Floorp. Other browsers use
 replace `~` with `~/.var/app/<app ID>`, as in
 `~/.var/app/org.mozilla.firefox/.mozilla/native-messaging-hosts`.
 
-Prompts show "Unverified connector: Keyguard couldn’t check the program that
-connected." because the sandbox hides the connector's process.
+The sandbox hides the connector process. Prompts show "Unverified connector:
+Keyguard couldn’t check the program that connected."
 :::
 
 :::platform[Safari]{macos #safari}
-1. In Safari, open **Settings > Extensions**, then turn on **Keyguard**.
-2. In Keyguard, while **Enable browser extension** is on, turn on
-   **Connect over WebSocket**. Safari needs no connector.
-3. Select **Pair over WebSocket**, then pair within 5 minutes as in steps 4–6.
-4. Optional: in Safari, open **Settings > AutoFill**, then turn off
-   **User names and passwords**. Safari's own AutoFill list otherwise opens
-   over Keyguard's menu.
+1. Enable **Keyguard** under **Settings > Extensions**.
+2. For desktop pairing, turn on **Enable browser extension** and
+   **Connect over WebSocket** in Keyguard.
+3. Select **Pair over WebSocket** and complete steps 4–6 within 5 minutes.
+4. To prevent overlapping menus, turn off **Settings > AutoFill > User names
+   and passwords** in Safari.
 :::
 
 ## Fill a login
 
-1. Focus a login field. Use the Keyguard icon if needed.
-2. Select a login. If prompted, select **Approve**.
+Choose **Fill from phone** on an HTTPS form. Your phone receives the full
+address, including query and fragment. Check it and any warning before
+approving. See [URL matching](/docs/url-matching/).
 
-Typing filters suggestions by username, then item name. **Show all items**
-restores loaded suggestions until you edit the username.
+Choose **Fill once** or allow requests for five minutes. Approve each fill.
+For **Auth re-prompt** logins, confirm separately with your app password or biometrics.
 
-Down Arrow opens or enters the menu. Screen readers announce the shortcut.
-Escape dismisses suggestions.
+**End access** cannot erase filled passwords.
+
+On desktop, focus a login field or select its Keyguard icon. Choose a
+login and **Approve** if prompted. Typing filters by username, then name.
+**Show all items** restores loaded suggestions until you edit the username.
+
+Down Arrow opens or enters suggestions. Screen readers announce the shortcut.
+Escape dismisses them.
 
 ![The inline menu under an email field, with the selected login's details beside it](../../assets/screenshots/browser-extension-inline-menu.png)
 
@@ -100,9 +108,9 @@ In the popup, select a login, then **Fill**. Or press Ctrl+Shift+L
 **Open** (Shift+Enter) opens the first linked website in a new tab without
 filling. For another address, select its open icon under **Linked URIs**.
 
-**Favorites** opens on new tabs and sites without logins. Select a favorite
-or its link count for more addresses. Enable **Favorites on sign-in pages**
-to show favorites above logins.
+**Favorites** opens on new tabs and sites without suggestions. Select a
+favorite or link count for more addresses. **Favorites on sign-in pages**
+shows favorites above logins.
 
 Matches precede **Suggested** logins whose name or username resembles the site.
 **Last used** marks the login filled in this tab and origin within
@@ -113,13 +121,12 @@ HTTP pages match only HTTP logins ([URL matching](/docs/url-matching/)).
 [Blocked URIs](/docs/blocked-uris/) prevent filling unless set to **Saving only**.
 Keyguard skips hidden or transparent fields.
 
-Select **Unlock** in the popup or **Unlock Keyguard** in the inline menu.
+Select **Unlock** (popup) or **Unlock Keyguard** (inline menu).
 
 Set up an email alias provider in the [Generator](/docs/generator/#email-aliases).
 On an HTTPS sign-up form, select **Create email alias** in an empty email field.
-For 5 minutes in the same tab and origin, select **Use this alias again**
-to confirm it. For other forms, select **Create email alias** in the
-toolbar popup.
+For 5 minutes, **Use this alias again** confirms it in the same tab and
+origin. For other forms, select **Create email alias** in the popup.
 
 ## Fill a one-time password
 
@@ -172,6 +179,7 @@ browsers and results. Private windows leave no request or item usage history.
 | **Show autofill suggestions when a form field is in focus** | Shows matches in empty fields while unlocked | On for new installs, off on upgrade |
 | **Filter suggestions as you type** | Filters by username at a fixed size | On |
 | **Payment cards** | Lists cards in the menu and popup | On |
+| **Identities** | Fills contact details and addresses | On |
 | **Fill the password step** | Fills the password within 2 minutes of filling a username | On |
 | **Fill the one-time password step** | Autofills one authenticator code on HTTPS | On |
 | **Sign in after filling** | Selects sign-in or next after filling | Off |
@@ -186,7 +194,7 @@ browsers and results. Private windows leave no request or item usage history.
 | --- | --- | --- |
 | **Installed** | The browser starts this copy of Keyguard's connector. | None |
 | **Not installed** | The browser has no connector. | Turn the switch on. |
-| **Needs repair** | The connector points at another copy of Keyguard, or differs from the one Keyguard writes. | Follow the error under the list, then select **Retry**. |
+| **Needs repair** | The connector changed or points to another Keyguard installation. | Follow the instructions and select **Retry**. |
 
 While **Enable browser extension** is on, Keyguard repairs connectors at
 startup and in its settings. It skips browsers you turned off and files it

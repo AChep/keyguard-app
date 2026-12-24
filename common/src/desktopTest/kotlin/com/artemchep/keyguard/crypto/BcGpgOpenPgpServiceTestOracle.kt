@@ -12,6 +12,7 @@ import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpReadFileRequest
 import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpReadFileResult
 import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpService
 import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpSignFileRequest
+import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpSignFileResult
 import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpSignTextRequest
 import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpVerification
 import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpVerificationStatus
@@ -190,7 +191,7 @@ class BcGpgOpenPgpServiceTestOracle : GpgOpenPgpService,
 
     override fun signFile(
         request: GpgOpenPgpSignFileRequest,
-    ) {
+    ): GpgOpenPgpSignFileResult {
         val signingKey = findSigningSecretKey(request.privateKey)
             ?: throw IllegalStateException("No signing-capable GPG private key was found.")
         val privateKey = signingKey.extractPrivateKeyEmptyPassphrase()
@@ -215,9 +216,11 @@ class BcGpgOpenPgpServiceTestOracle : GpgOpenPgpService,
 
         val output = request.signatureOutput.toOutputStream()
         val finalOutput = output.maybeArmored(request.armored)
-        finalOutput.use {
+        return finalOutput.use {
             BCPGOutputStream(it).use { bcpgOut ->
-                signatureGenerator.generate().encode(bcpgOut)
+                val signature = signatureGenerator.generate()
+                signature.encode(bcpgOut)
+                GpgOpenPgpSignFileResult(hashAlgorithmId = signature.hashAlgorithm)
             }
         }
     }

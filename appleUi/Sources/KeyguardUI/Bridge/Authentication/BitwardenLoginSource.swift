@@ -28,6 +28,8 @@ protocol BitwardenLoginSource: AnyObject {
     func unlockSso()
     func retrySso()
     func completeSso(browserId: String, callback: String?, failed: Bool)
+    func requestLoginExit(onApproved: @escaping () -> Void)
+    func answerLoginExit(id: String, discard: Bool)
     func submitLogin()
     func discoverLoginServer()
     func setTwofaCode(text: String)

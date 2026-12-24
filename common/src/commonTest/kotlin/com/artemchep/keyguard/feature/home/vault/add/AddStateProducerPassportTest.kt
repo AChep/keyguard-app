@@ -2,7 +2,7 @@ package com.artemchep.keyguard.feature.home.vault.add
 
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.create.CreateRequest
-import com.artemchep.keyguard.feature.add.AddStateItem
+import com.artemchep.keyguard.feature.editor.model.EditorItem
 import com.artemchep.keyguard.provider.bitwarden.usecase.CipherMergeImpl
 import com.artemchep.keyguard.test.MediumDateFormatter
 import com.artemchep.keyguard.test.createSecret
@@ -253,23 +253,24 @@ private fun DSecret.Passport.toRequest() = CreateRequest.Passport(
  */
 private suspend fun TestScope.produce(
     args: AddRoute.Args,
-) = produceSection("passport") {
-    producePassportState(
+) = produceSection("passport", args) { form ->
+    producePassportSection(
+        form = form,
         args = args,
         dateFormatter = MediumDateFormatter,
     )
 }
 
-private fun AddStateItem.labelAndValue(): Pair<String?, String> = when (this) {
-    is AddStateItem.Text<*> -> state.flow.value.let { it.label to it.value.text }
-    is AddStateItem.Date<*> -> label to state.flow.value.text
+private fun EditorItem.labelAndValue(): Pair<String?, String> = when (this) {
+    is EditorItem.Text -> state.value.let { it.label to it.value.text }
+    is EditorItem.Date -> label to state.value.text
     else -> fail("Unexpected item $id")
 }
 
-private fun AddStateTestSection.date(key: String): AddStateItem.Date.State = items
-    .filterIsInstance<AddStateItem.Date<*>>()
+private fun AddStateTestSection.date(key: String): EditorItem.Date.State = items
+    .filterIsInstance<EditorItem.Date>()
     .first { it.id == "$prefix.$key" }
-    .state.flow.value
+    .state.value
 
 /** Clicks the date field and returns the picker it opens. */
 private fun AddStateTestSection.pickDate(key: String): DatePicker = scope.pickDate(date(key))

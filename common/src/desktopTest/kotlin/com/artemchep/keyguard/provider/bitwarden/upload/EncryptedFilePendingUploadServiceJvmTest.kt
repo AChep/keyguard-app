@@ -400,6 +400,11 @@ class EncryptedFilePendingUploadReadAndSweepTest {
         assertTrue(service.isUploaded(pendingUpload))
         assertTrue(File("${pendingUpload.path}.uploaded").exists())
 
+        service.clearUploadMarker(pendingUpload)
+        assertFalse(service.isUploaded(pendingUpload))
+        assertTrue(stagedFile.exists())
+        service.clearUploadMarker(pendingUpload)
+        service.markUploaded(pendingUpload)
         service.delete(pendingUpload)
 
         assertFalse(service.isUploaded(pendingUpload))

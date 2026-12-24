@@ -131,22 +131,9 @@ class BackupRepositoryZipReadTest : BackupRepositoryZipTestBase() {
 
     @Test
     fun `a blob read starts over after a transient failure inside the blob`() = runTest {
-        val localStore = LocalFolderBackupObjectStore(createTempDirectory("keyguard-backup-read").toLocalPath())
         val data = Random(0).nextBytes(16_384)
         val blobPath = "blobs/ab/cd/abcdef.zip"
-        repository.writeBlob(
-            store = localStore,
-            objectPassword = null,
-            blobPath = blobPath,
-        ) { sink ->
-            sink.write(data)
-        }
-        val key = BackupObjectKey(blobPath)
-        val store = MidstreamTransientBackupObjectStore(
-            delegate = localStore,
-            transientKey = key,
-            failAfterBytes = requireNotNull(localStore.stat(key)?.size) / 2,
-        )
+        val store = blobWithTransientFailure(blobPath, data)
 
         var calls = 0
         val blob = repository.readBlob(
@@ -161,6 +148,72 @@ class BackupRepositoryZipReadTest : BackupRepositoryZipTestBase() {
         assertContentEquals(data, blob)
         assertEquals(2, calls)
         assertEquals(2, store.reads)
+    }
+
+    @Test
+    fun `a one-shot blob read retries a transient ZIP header failure before invoking the callback`() = runTest {
+        val blobPath = "blobs/ab/cd/abcdef.zip"
+        val data = "attachment".encodeToByteArray()
+        val store = blobWithTransientFailure(blobPath, data, failAfterBytes = 2L)
+
+        var calls = 0
+        val blob = repository.readBlob(
+            store = store,
+            objectPassword = null,
+            blobPath = blobPath,
+            allowReadReplay = false,
+        ) { source ->
+            calls += 1
+            source.readByteArray()
+        }
+
+        assertContentEquals(data, blob)
+        assertEquals(1, calls)
+        assertEquals(2, store.reads)
+    }
+
+    @Test
+    fun `a one-shot blob read propagates a failure during the callback or the final drain`() = runTest {
+        val blobPath = "blobs/ab/cd/abcdef.zip"
+        val data = Random(0).nextBytes(16_384)
+        for (consumeAll in listOf(true, false)) {
+            val store = blobWithTransientFailure(blobPath, data)
+            var calls = 0
+            assertFailsWith<BackupObjectStoreException.Transient> {
+                repository.readBlob(
+                    store = store,
+                    objectPassword = null,
+                    blobPath = blobPath,
+                    allowReadReplay = false,
+                ) { source ->
+                    calls += 1
+                    if (consumeAll) source.readByteArray()
+                }
+            }
+            assertEquals(1, calls)
+            assertEquals(1, store.reads)
+        }
+    }
+
+    private suspend fun blobWithTransientFailure(
+        blobPath: String,
+        data: ByteArray,
+        failAfterBytes: Long? = null,
+    ): MidstreamTransientBackupObjectStore {
+        val store = ProbeFakeBackupObjectStore()
+        repository.writeBlob(
+            store = store,
+            objectPassword = null,
+            blobPath = blobPath,
+        ) { sink ->
+            sink.write(data)
+        }
+        val key = BackupObjectKey(blobPath)
+        return MidstreamTransientBackupObjectStore(
+            delegate = store,
+            transientKey = key,
+            failAfterBytes = failAfterBytes ?: requireNotNull(store.stat(key)?.size) / 2,
+        )
     }
 
     @Test

@@ -31,6 +31,11 @@ internal data class EditorIcon(
     val image: EntryImage? = null,
 )
 
+internal fun DSecret?.editorIcon() = EditorIcon(
+    fallback = this?.customIcon ?: KeePassIcon.Key,
+    image = this?.iconImage?.takeUnless { it == EntryImage.None },
+)
+
 internal suspend fun entryImageCatalog(
     vault: VaultDatabaseManager,
     ciphers: Flow<List<DSecret>>,

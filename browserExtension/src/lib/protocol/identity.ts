@@ -1,6 +1,6 @@
-import type { NativeCryptoNoise } from "../crypto/noise";
+import type { NativeCryptoNoise } from "@keyguard/browser-shared/noise";
 import type { TransportKind } from "../transport/transport";
-import { concatBytes, toBase64, utf8 } from "../util/bytes";
+import { concatBytes, toBase64, utf8 } from "@keyguard/browser-shared/bytes";
 import { validOffer, type BrowserSuite } from "./suites";
 
 const KEY = 2592;

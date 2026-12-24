@@ -242,6 +242,8 @@ jobs:
               :feature:p2p-sync:desktopTest
               :feature:p2p-webrtc:checkComposeFree
               :feature:p2p-webrtc:desktopTest
+              :feature:vault-sharing:checkComposeFree
+              :feature:vault-sharing:desktopTest
               :standard:presentation:checkComposeFree
               :standard:presentation:desktopTest
               :desktopApp:jvmTest
@@ -258,6 +260,7 @@ jobs:
               :feature:passkey-hybrid-android:testDebugUnitTest
               :feature:p2p-sync:testAndroidHostTest
               :feature:p2p-webrtc:testAndroidHostTest
+              :feature:vault-sharing:testAndroidHostTest
               :standard:presentation:testAndroidHostTest
           - id: util-desktop
             name: Util Desktop

@@ -27,7 +27,9 @@ The operator does not receive information that remains only on your device.
 
 ## Browser Extension
 
-The Keyguard browser extension works with the Keyguard desktop app on the same device. The browser starts Keyguard's connector, which passes messages between the extension and the app. In Safari, or if you turn on WebSocket in the extension and the app, the extension instead connects to the app at 127.0.0.1, an address that stays on your device. You pair the extension with the app by confirming a code in Keyguard. Messages between the paired extension and the app are encrypted end to end. The extension does not send information to the operator. It contacts no other server, except to load a website's icon in Firefox, as described below.
+The Keyguard browser extension works with the Keyguard desktop app on the same device. The browser starts Keyguard's connector, which passes messages between the extension and the app. In Safari, or if you turn on WebSocket in the extension and the app, the extension instead connects to the app at 127.0.0.1, an address that stays on your device. You pair the extension with the app by confirming a code in Keyguard. Messages between the paired extension and the app are encrypted end to end. Desktop pairing sends no information to the operator.
+
+When you start **Use phone** in Chrome, Firefox, Safari or another supported browser, the extension and phone connect through the operator's relay at `relay.keyguard.dev`. The relay receives IP addresses, random room and connection identifiers, timing and message sizes. Messages are encrypted end to end and forwarded without mailbox storage. When you select **Fill from phone**, your phone receives the full HTTPS page address and requested field types. The address includes the path, query string and fragment, which may contain sensitive information. Only the username or password you approve is sent back. The phone keeps the set of eligible items. Ending access stops new requests. The browser and website can retain values already filled.
 
 To suggest and fill logins, the extension reads the addresses of web pages and their frames, and the attributes and labels of form fields. It sends page addresses, and the search terms you enter in its popup, to the app. The app answers with the names, usernames, account names, and up to five linked URIs per item. Passwords and one-time codes reach the extension only to fill or copy them. Depending on your approval settings, Keyguard asks you to approve the request first. For passkey requests, the extension passes the website's request and its origin to the app, and returns the app's answer to the website.
 
@@ -39,7 +41,7 @@ The extension stores its settings and pairing keys in the browser's storage for 
 
 The extension shows the icon of the current website. In Chrome and other Chromium browsers, the icon comes from the browser's own cache. In Firefox, the extension may load it from the address the website sets for its icon, such as the website itself or a content delivery network. If you grant the optional privacy permission in the extension's options, the extension turns off the browser's own password saving.
 
-The operator does not receive information through the extension. The extension contains no analytics, advertising, or remote code. Information it handles is used only to provide its features. It is not sold, used for advertising, or transferred to third parties, except for the icon requests in Firefox and the email forwarding service you choose as described above.
+The extension contains no analytics, advertising, or remote code. Information it handles is used only to provide its features. It is not sold, used for advertising, or transferred to third parties, except for the icon requests in Firefox and the email forwarding service you choose as described above.
 
 ## Services You Choose
 
@@ -108,6 +110,8 @@ License Data is used to provide the requested purchase or entitlement and for th
 ### Website and Service Data
 
 GitHub Pages hosts `keyguard.dev`. GitHub records visitors' IP addresses for security, including visitors without a GitHub account. See [GitHub's Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
+
+The **Receive** page works without the extension. When you choose **Show QR code**, the page connects to the Keyguard relay. Keyguard on your phone sends only the fields and attachments you select to that tab over an end-to-end encrypted connection. The relay sees IP addresses, random room and peer identifiers, traffic sizes and timing. It does not store the transfer. The website host serves the page and its code. The browser decrypts the data locally and clears the view after five minutes or when you choose **Clear now**. Clipboard copies and downloads can remain on the device.
 
 The website saves your theme preference in browser local storage. Checkout uses tab session storage to retain a transaction reference and private recovery token so you can resume checkout or retrieve your license after a refresh. You can clear this storage through your browser, which also removes the saved recovery information.
 

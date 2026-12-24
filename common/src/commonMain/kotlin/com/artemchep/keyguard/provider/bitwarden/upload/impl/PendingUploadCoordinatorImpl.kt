@@ -53,6 +53,9 @@ class PendingUploadCoordinatorImpl(
         pendingUpload: PendingUploadFile,
     ) = encryptedFilePendingUploadService.markUploaded(pendingUpload)
 
+    override suspend fun clearUploadMarker(pendingUpload: PendingUploadFile) =
+        encryptedFilePendingUploadService.clearUploadMarker(pendingUpload)
+
     override suspend fun isUploaded(
         pendingUpload: PendingUploadFile,
     ) = encryptedFilePendingUploadService.isUploaded(pendingUpload)

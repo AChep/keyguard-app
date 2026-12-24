@@ -7,11 +7,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import com.artemchep.keyguard.URL_JUST_DELETE_ME
 import com.artemchep.keyguard.common.model.Loadable
+import com.artemchep.keyguard.common.service.justdeleteme.JustDeleteMeServiceInfo
 import com.artemchep.keyguard.feature.EmptySearchView
 import com.artemchep.keyguard.feature.home.vault.component.FlatItemSimpleExpressive
 import com.artemchep.keyguard.feature.justdeleteme.AhDifficulty
 import com.artemchep.keyguard.feature.navigation.navigationNextEntryOrNull
+import com.artemchep.keyguard.feature.servicedirectory.ServiceDirectoryFaviconIcon
+import com.artemchep.keyguard.feature.servicedirectory.ServiceDirectoryItem
 import com.artemchep.keyguard.feature.servicedirectory.ServiceDirectoryListScaffold
+import com.artemchep.keyguard.feature.servicedirectory.ServiceDirectoryListState
 import com.artemchep.keyguard.feature.twopane.LocalHasDetailPane
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.justdeleteme_empty_label
@@ -31,7 +35,7 @@ fun JustDeleteMeListScreen(
 
 @Composable
 fun JustDeleteMeListScreen(
-    loadableState: Loadable<JustDeleteMeServiceListState>,
+    loadableState: Loadable<ServiceDirectoryListState<JustDeleteMeServiceInfo>>,
 ) {
     ServiceDirectoryListScaffold(
         loadableState = loadableState,
@@ -39,24 +43,8 @@ fun JustDeleteMeListScreen(
         url = URL_JUST_DELETE_ME,
         searchPlaceholder = stringResource(Res.string.justdeleteme_search_placeholder),
         errorText = "Failed to load app list!",
-        filter = JustDeleteMeServiceListState::filter,
-        content = JustDeleteMeServiceListState::content,
-        filterRevision = JustDeleteMeServiceListState.Filter::revision,
-        filterQuery = JustDeleteMeServiceListState.Filter::query,
-        contentRevision = JustDeleteMeServiceListState.Content::revision,
-        contentItems = JustDeleteMeServiceListState.Content::items,
-        itemKey = { it.key },
-        itemContentType = { it.contentType },
-        sectionNameOrNull = { item ->
-            (item as? JustDeleteMeServiceListState.Item.Section)?.name
-        },
-        contentItemOrNull = { item ->
-            item as? JustDeleteMeServiceListState.Item.Content
-        },
-        noItems = { modifier ->
-            NoItemsPlaceholder(
-                modifier = modifier,
-            )
+        noItems = {
+            NoItemsPlaceholder()
         },
         contentItem = { modifier, item ->
             AppItem(
@@ -68,11 +56,8 @@ fun JustDeleteMeListScreen(
 }
 
 @Composable
-private fun NoItemsPlaceholder(
-    modifier: Modifier = Modifier,
-) {
+private fun NoItemsPlaceholder() {
     EmptySearchView(
-        modifier = modifier,
         text = {
             Text(
                 text = stringResource(Res.string.justdeleteme_empty_label),
@@ -84,7 +69,7 @@ private fun NoItemsPlaceholder(
 @Composable
 private fun AppItem(
     modifier: Modifier,
-    item: JustDeleteMeServiceListState.Item.Content,
+    item: ServiceDirectoryItem.Content<JustDeleteMeServiceInfo>,
 ) {
     val backgroundColor = run {
         if (LocalHasDetailPane.current) {
@@ -104,7 +89,7 @@ private fun AppItem(
         backgroundColor = backgroundColor,
         shapeState = item.shapeState,
         leading = {
-            item.icon()
+            ServiceDirectoryFaviconIcon(item.favicon)
         },
         title = {
             Text(item.name)

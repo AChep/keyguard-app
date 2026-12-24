@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // How the content script follows a changing page: it walks what a change
 // adds, not the whole document again.
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { PageWatcher } from "../src/lib/content/watch";
 import { byId, render } from "./support/dom";
 
@@ -9,6 +9,7 @@ let watcher: PageWatcher | null = null;
 afterEach(() => {
   watcher?.stop();
   watcher = null;
+  vi.useRealTimers();
   document.body.innerHTML = "";
 });
 
@@ -23,6 +24,7 @@ function watch(options: { closed?: Map<Element, ShadowRoot>; debounceMs?: number
   const found: ShadowRoot[] = [];
   /** Per scan: whether inputs or labels changed. */
   const inputs: boolean[] = [];
+  const settled: number[] = [];
   /** Per scan: the inputs it saw. */
   const seen: HTMLInputElement[][] = [];
   const passwords = new WeakSet<HTMLInputElement>();
@@ -32,15 +34,16 @@ function watch(options: { closed?: Map<Element, ShadowRoot>; debounceMs?: number
       return element.shadowRoot ?? options.closed?.get(element) ?? null;
     },
     found: (root) => found.push(root),
-    changed: (changed, saw) => {
+    changed: (changed, saw, settledMs) => {
       inputs.push(changed);
       seen.push([...saw]);
+      settled.push(settledMs);
     },
     debounceMs: options.debounceMs ?? 0,
     passwords,
   });
   watcher.start(document);
-  return { watcher, visited, found, inputs, seen, passwords, changes: () => inputs.length };
+  return { watcher, visited, found, inputs, seen, settled, passwords, changes: () => inputs.length };
 }
 
 describe("page watcher", () => {
@@ -156,6 +159,90 @@ describe("page watcher", () => {
     await settle(80);
     expect(changes()).toBe(2);
     expect(visited).toEqual([first, second]);
+  });
+
+  it("batches removals without walking the page or the detached subtrees", async () => {
+    render(`<x-login id="host"></x-login><div id="other"><div><input></div></div>`);
+    const host = byId<HTMLElement>("host");
+    host.attachShadow({ mode: "open" }).innerHTML = `<input type="password">`;
+    vi.useFakeTimers();
+    const { visited, inputs, seen } = watch({ debounceMs: 40 });
+    visited.length = 0;
+
+    host.remove();
+    await vi.advanceTimersByTimeAsync(20);
+    byId("other").remove();
+    await vi.advanceTimersByTimeAsync(20);
+    expect(inputs).toEqual([true, false]);
+    await vi.advanceTimersByTimeAsync(40);
+    expect(inputs).toEqual([true, false]);
+    expect(seen[1]).toEqual([]);
+    expect(visited).toEqual([]);
+  });
+
+  it("ignores removed text and cancels pending cleanup on stop", async () => {
+    render(`<div id="banner">Loading</div>`);
+    vi.useFakeTimers();
+    const { watcher, changes } = watch({ debounceMs: 40 });
+    const banner = byId<HTMLElement>("banner");
+    banner.textContent = "";
+    await vi.advanceTimersByTimeAsync(40);
+    expect(changes()).toBe(1);
+
+    banner.remove();
+    await vi.advanceTimersByTimeAsync(1);
+    watcher.stop();
+    await vi.advanceTimersByTimeAsync(40);
+    expect(changes()).toBe(1);
+  });
+
+  it("prunes fields from late shadow roots and leaves connected ones for the next scan", async () => {
+    render(`<x-host id="gone"></x-host><x-host id="kept"></x-host>`);
+    vi.useFakeTimers();
+    const { watcher, seen } = watch();
+    const adopt = (id: string) => {
+      const root = byId<HTMLElement>(id).attachShadow({ mode: "open" });
+      const input = document.createElement("input");
+      root.append(input);
+      watcher.adopt(input);
+      return input;
+    };
+    adopt("gone");
+    const kept = adopt("kept");
+    byId("gone").remove();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(seen[1]).toEqual([]);
+    const added = document.createElement("input");
+    document.body.append(added);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(seen[2]).toEqual([kept, added]);
+  });
+
+  it("keeps the settling time of an added input when another element leaves", async () => {
+    render(`<div id="other"></div>`);
+    vi.useFakeTimers();
+    const { settled } = watch({ debounceMs: 40 });
+    document.body.append(document.createElement("input"));
+    await vi.advanceTimersByTimeAsync(20);
+    byId("other").remove();
+    await vi.advanceTimersByTimeAsync(20);
+    expect(settled).toEqual([0, 40]);
+  });
+
+  it("gives a new password field a full scan interval when cleanup is already pending", async () => {
+    render(`<div id="other"></div>`);
+    vi.useFakeTimers();
+    const { inputs, settled } = watch({ debounceMs: 40 });
+    byId("other").remove();
+    await vi.advanceTimersByTimeAsync(39);
+    const password = document.createElement("input");
+    password.type = "password";
+    document.body.append(password);
+    await vi.advanceTimersByTimeAsync(39);
+    expect(inputs).toEqual([true]);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(inputs).toEqual([true, true]);
+    expect(settled).toEqual([0, 40]);
   });
 
   it("scans after an input changes its hints, but not elements removed meanwhile", async () => {

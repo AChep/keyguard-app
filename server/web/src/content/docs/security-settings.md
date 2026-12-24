@@ -37,8 +37,8 @@ Locks the vault now. See [Lock the vault](/docs/lock-and-unlock/#lock-the-vault)
 
 ### Automatically clear clipboard
 
-Clears a copied value after 10, 20 or 30 seconds, or 1, 2 or 5 minutes. The
-default is **Never**.
+Clears a copied value after 1 minute by default. You can also choose 10, 20 or
+30 seconds, 2 or 5 minutes, or **Never**.
 
 ### Auto-refresh one-time password notification duration
 

@@ -2,12 +2,12 @@
 // where content scripts can't read them.
 import { IDBFactory } from "fake-indexeddb";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import type { NativeCryptoNoise } from "../src/lib/crypto/noise";
-import { loadNoise } from "../src/lib/crypto/wasm";
+import type { NativeCryptoNoise } from "@keyguard/browser-shared/noise";
+import { loadNoise } from "@keyguard/browser-shared/wasm";
 import { RunTokenStore } from "../src/lib/pairing/runToken";
 import { PairingStore, UnsupportedStoreVersion } from "../src/lib/pairing/store";
 import { IndexedDbArea } from "../src/lib/storage/indexedDb";
-import { toBase64 } from "../src/lib/util/bytes";
+import { toBase64 } from "@keyguard/browser-shared/bytes";
 
 function classical(appKey: Uint8Array, minimumSecurityGeneration = 1) {
   return { kind: "classical", appKey, minimumSecurityGeneration } as const;

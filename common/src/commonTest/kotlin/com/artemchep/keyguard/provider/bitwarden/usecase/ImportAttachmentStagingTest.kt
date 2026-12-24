@@ -245,7 +245,7 @@ private class MemoryAttachmentSource(
     }
 }
 
-private class RecordingPendingUploadCoordinator : PendingUploadCoordinator by FailingPendingUploadCoordinator {
+internal class RecordingPendingUploadCoordinator : PendingUploadCoordinator by FailingPendingUploadCoordinator {
     data class StageCall(
         val target: PendingUploadTarget,
         val content: String,

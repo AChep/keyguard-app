@@ -1,3 +1,7 @@
-The extension needs the Keyguard desktop app on the same computer: https://keyguard.dev/. In the app, open Settings > Autofill > Browser extension and turn on "Enable browser extension". Then select Pair in the extension's popup and approve the matching code in the app. Setup guide: https://keyguard.dev/docs/browser-extension/
+For desktop pairing, install the Keyguard desktop app from https://keyguard.dev/ on the same computer. In the app, open Settings > Autofill > Browser extension and turn on "Enable browser extension". Then select Pair in the extension's popup and approve the matching code in the app. Setup guide: https://keyguard.dev/docs/browser-extension/
 
 An option, off by default, connects to the Keyguard desktop app at ws://127.0.0.1:27584 instead of native messaging. It carries the same data as native messaging and reaches no remote server.
+
+To test a temporary fill without desktop pairing, select Use phone in the toolbar popup, then Show QR code if prompted. In Keyguard on Android or iOS, select Scan QR code in the vault. Scan the code in the extension tab, enter the six digits from the phone in that tab and confirm on the phone. On an HTTPS login page, select Fill from phone and approve a test login on the phone.
+
+This optional flow connects to wss://relay.keyguard.dev/v1/ws only when the user starts setup. The relay forwards end-to-end encrypted messages and sees IP addresses, random identifiers, timing and message sizes. On each explicit fill request, the phone receives the full HTTPS page URL (including query and fragment) and requested field types. The extension receives only approved login fields.

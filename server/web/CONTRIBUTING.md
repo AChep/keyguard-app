@@ -3,8 +3,19 @@
 Rules for the docs in `src/content/docs/` and the marketing pages in `src/content/features/`.
 Each rule names its check: **schema** fails the build, **lint** fails the PR, **review** is a checklist item.
 
+For docs editing, install the website and its workspace dependencies from the repository root.
+Then run `pnpm dev` in `server/web`.
+
 ```sh
-pnpm install
+pnpm --filter 'keyguard-web...' install --frozen-lockfile
+cd server/web
+pnpm dev
+```
+
+For a full build or type check, first follow the [shared browser setup](../../browserShared/README.md#build).
+Then run these commands in `server/web`.
+
+```sh
 pnpm check        # types and frontmatter schema
 pnpm lint:docs    # page structure and Markdown
 pnpm lint:prose   # Vale, needs the vale binary
@@ -12,6 +23,11 @@ pnpm build        # site and search index
 pnpm check:links  # URLs the app and README link to, after build
 pnpm check:agents # Markdown exports, generated content and discovery, after build
 ```
+
+`pnpm build` and `pnpm test:browser` bundle [the receiver](receiver/main.ts) before Astro runs.
+For local previews, run `pnpm build:receiver` after changes to the receiver or shared code.
+Keep the generated `public/receive/assets/` directory out of Git.
+Install browser test binaries with `pnpm exec playwright install chromium firefox webkit`.
 
 The build exports each rendered doc to `/docs/<id>/index.md` and lists the exports in `/llms.txt`.
 The exports include availability metadata and generated tables. Markdown links and copy controls appear only in

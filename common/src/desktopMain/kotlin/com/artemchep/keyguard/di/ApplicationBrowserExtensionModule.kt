@@ -12,6 +12,7 @@ import com.artemchep.keyguard.common.service.browser.BrowserPasskeyPickers
 import com.artemchep.keyguard.common.service.browser.BrowserPasskeys
 import com.artemchep.keyguard.common.service.browser.UnsupportedBrowserExtension
 import com.artemchep.keyguard.common.service.browser.browserAliasClient
+import com.artemchep.keyguard.common.service.browser.browserLoginMatcher
 import com.artemchep.keyguard.common.service.cli.agent.CliAgentUsageRecorder
 import com.artemchep.keyguard.common.service.keyvalue.KeyValueStoreFactory
 import com.artemchep.keyguard.common.service.relays.di.emailRelayRegistry
@@ -62,16 +63,10 @@ class ApplicationBrowserExtensionModule {
                         ),
                         getCiphers = get(),
                         getProfiles = get(),
-                        getSuggestions = get(),
-                        equivalentDomainsBuilderFactory = get(),
-                        getUrlBlocks = get(),
-                        blockedUrlCheck = get(),
-                        cipherUrlCheck = get(),
-                        getAutofillDefaultMatchDetection = get(),
+                        loginMatcher = browserLoginMatcher(),
                         getAutofillCopyTotp = get(),
                         getTotpCode = get(),
                         addCipherUsedAutofillHistory = get(),
-                        getCipherLastUsed = get(),
                         addUriCipher = get(),
                         addUrlBlock = get(),
                         getCanWrite = get(),

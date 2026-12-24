@@ -23,10 +23,10 @@ use super::{
     wire::{
         Message as _, OpenPgpClearSignStreamOpenRequest, OpenPgpDecryptFinal,
         OpenPgpDecryptRequest, OpenPgpDecryptResult, OpenPgpDecryptStreamOpenRequest,
-        OpenPgpDecryptionWarning, OpenPgpDetachedSignStreamOpenRequest, OpenPgpEncryptFinal,
-        OpenPgpEncryptRequest, OpenPgpEncryptResult, OpenPgpEncryptStreamOpenRequest,
-        OpenPgpLiteralMetadata as WireLiteralMetadata, OpenPgpProtectionMode, OpenPgpSignKind,
-        OpenPgpSignRequest,
+        OpenPgpDecryptionWarning, OpenPgpDetachedSignFinal, OpenPgpDetachedSignStreamOpenRequest,
+        OpenPgpEncryptFinal, OpenPgpEncryptRequest, OpenPgpEncryptResult,
+        OpenPgpEncryptStreamOpenRequest, OpenPgpLiteralMetadata as WireLiteralMetadata,
+        OpenPgpProtectionMode, OpenPgpSignKind, OpenPgpSignRequest,
     },
 };
 
@@ -61,6 +61,14 @@ pub(in crate::openpgp) fn detached_sign_input(
         reference_time_epoch_seconds: request.reference_time_epoch_seconds,
         candidate_revocation_keys: std::mem::take(&mut request.candidate_revocation_keys),
     }
+}
+
+pub(super) fn encode_detached_sign_final(result: message::DetachedSignResult) -> Vec<u8> {
+    OpenPgpDetachedSignFinal {
+        signature: result.signature,
+        hash_algorithm_id: u32::from(u8::from(result.hash_algorithm)),
+    }
+    .encode_to_vec()
 }
 
 pub(in crate::openpgp) fn clear_sign_input(

@@ -1,10 +1,9 @@
 //! The Noise contract, driven through the protobuf dispatcher as the bridges
 //! drive it.
 
-// The device HFS patterns require `full`.
+// KKhfs requires `full`.
 #[cfg(feature = "full")]
 mod kk_hfs;
-#[cfg(feature = "full")]
 mod xx_hfs_psk3;
 
 use prost::Message;
@@ -593,10 +592,10 @@ fn handles_of_the_wrong_kind_or_never_issued_are_rejected() {
     }
 }
 
-/// The Noise-only package excludes the device HFS patterns.
+/// The Noise-only package excludes the KKhfs pattern.
 #[cfg(not(feature = "full"))]
 #[test]
-fn a_noise_only_build_refuses_kk_hfs_and_xx_hfs_psk3() {
+fn a_noise_only_build_refuses_kk_hfs() {
     assert_eq!(crate::CAPABILITIES, crate::CAPABILITY_NOISE);
     let (alice, bob) = (keys(), keys());
     for initiator in [true, false] {
@@ -607,17 +606,6 @@ fn a_noise_only_build_refuses_kk_hfs_and_xx_hfs_psk3() {
                 &alice.private,
                 &bob.public,
                 &[],
-                PROLOGUE,
-            ),
-            Err(NativeErrorCode::UnsupportedOperation)
-        );
-        assert_eq!(
-            open(
-                NoisePattern::XxHfsPsk3,
-                initiator,
-                &alice.private,
-                &[],
-                &PSK,
                 PROLOGUE,
             ),
             Err(NativeErrorCode::UnsupportedOperation)

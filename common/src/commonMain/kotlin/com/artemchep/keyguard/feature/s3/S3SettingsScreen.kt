@@ -206,6 +206,7 @@ private fun LazyListScope.s3PathItem(
                 S3SettingsRoute.Purpose.KeePassDatabase -> stringResource(Res.string.s3_settings_key_title)
             },
             value = state.path.toTextFieldModel(
+                textRevision = state.pathRevision.value,
                 hint = when (purpose) {
                     S3SettingsRoute.Purpose.Prefix -> PLACEHOLDER_S3_PREFIX
                     S3SettingsRoute.Purpose.KeePassDatabase -> PLACEHOLDER_S3_KEEPASS_KEY

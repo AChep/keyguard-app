@@ -9,10 +9,14 @@
   const stub = window.parent.EXTENSION_STUBS?.[name] ?? {};
 
   // _locales/en, substituted as chrome.i18n does.
-  const request = new XMLHttpRequest();
-  request.open("GET", "/_locales/en/messages.json", false);
-  request.send();
-  const messages = JSON.parse(request.responseText);
+  // WebKit's synchronous XHR bypasses Playwright routing, so offline tests supply the catalog.
+  function readMessages() {
+    const request = new XMLHttpRequest();
+    request.open("GET", "/_locales/en/messages.json", false);
+    request.send();
+    return JSON.parse(request.responseText);
+  }
+  const messages = window.EXTENSION_MESSAGES ?? readMessages();
   const getMessage = (key, substitutions) => {
     if (key === "@@bidi_dir") return "ltr";
     if (key === "@@ui_locale") return "en";
@@ -39,12 +43,21 @@
   function connect({ name: portName } = {}) {
     const listeners = new Set();
     const emit = (message) => setTimeout(() => listeners.forEach((listener) => listener(message)), 0);
-    for (const message of stub.events ?? []) emit(message);
-    // For a check to send the page more events, one at a time.
-    window.emitStub = emit;
+    // The popup listens on two independent ports. Keep their events separate.
+    if (portName === "phone") {
+      if (stub.phone) emit(stub.phone);
+      window.emitPhone = emit;
+    } else {
+      for (const message of stub.events ?? []) emit(message);
+      window.emitStub = emit;
+    }
     return {
       name: portName,
       postMessage(message) {
+        if (portName === "phone") {
+          (window.phoneRequests ??= []).push(message);
+          return;
+        }
         if (message.kind === "call") {
           const value = stub.calls?.[message.method];
           if (value !== undefined) emit({ kind: "result", id: message.id, ok: true, value });

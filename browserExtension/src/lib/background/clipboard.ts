@@ -75,11 +75,13 @@ export class ClipboardWriter {
 
   constructor(private readonly deps: ClipboardDeps) {}
 
-  write(text: string): Promise<void> {
-    return this.queue.run(() => this.writeNow(text));
+  write(text: string, current: () => boolean = () => true): Promise<void> {
+    return this.queue.run(() => this.writeNow(text, current));
   }
 
-  private async writeNow(text: string): Promise<void> {
+  private async writeNow(text: string, current: () => boolean): Promise<void> {
+    // A previous copy or the creation of an offscreen document can outlive the vault.
+    if (!current()) throw new ClipboardUnavailable();
     const deps = this.deps;
     if (deps.route === "document") {
       await deps.writeText(text);
@@ -104,6 +106,7 @@ export class ClipboardWriter {
       }
     }
     try {
+      if (!current()) throw new ClipboardUnavailable();
       const reply = (await sendMessage({ target: "offscreen", kind: "copy", text })) as { ok?: boolean } | undefined;
       if (reply?.ok !== true) throw new ClipboardUnavailable();
     } finally {

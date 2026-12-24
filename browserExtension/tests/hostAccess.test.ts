@@ -337,6 +337,43 @@ describe("host access requests", () => {
     expect(sent).toHaveLength(5);
   });
 
+  it("skips tabs closed while the browser was listing them", async () => {
+    const { requests, calls, sent } = setup({ tabs: [{ id: 1, url: LOGIN_URL }] });
+    requests.statusChanged();
+    requests.tabRemoved(1);
+    await settle();
+    expect(sent).toEqual([]);
+    expect(calls).toEqual([]);
+  });
+
+  it("skips tabs closed while queued behind other login checks", async () => {
+    const { answers, suggest } = deferredAnswers();
+    const tabs = [1, 2, 3].map((id) => ({ id, url: `https://site${id}.example/` }));
+    const { requests, calls, sent } = setup({ tabs, suggest });
+    requests.statusChanged();
+    await settle();
+    expect(sent).toHaveLength(2);
+    requests.tabRemoved(3);
+    answers.forEach((answer) => answer(response()));
+    await settle();
+    expect(sent).toHaveLength(2);
+    expect(calls.sort()).toEqual(["remove 1", "remove 2"]);
+  });
+
+  it("doesn't withdraw a new page's prompt when a scan reaches the old URL", async () => {
+    const { answers, suggest } = deferredAnswers();
+    const tabs = [1, 2, 3].map((id) => ({ id, url: URL_B }));
+    const { requests, calls, state } = setup({ tabs, suggest });
+    requests.statusChanged();
+    await settle();
+    expect(answers).toHaveLength(2);
+    state.suggest = (request) => (request.url === LOGIN_URL ? matched() : response());
+    await requests.navigated(3, LOGIN_URL);
+    answers.forEach((answer) => answer(response()));
+    await settle();
+    expect(calls.sort()).toEqual(["add 3", "remove 1", "remove 2"]);
+  });
+
   it("cancels the checks as the vault locks, and adds nothing after", async () => {
     const { answers, suggest } = deferredAnswers();
     const { requests, calls, sent, signals, state } = setup({
@@ -386,28 +423,166 @@ describe("host access requests", () => {
     expect(calls).toEqual(["remove 1"]);
   });
 
-  it("withdraws a request the browser added as the vault locked", async () => {
-    let added = () => undefined as void;
+  it("only withdraws requests for tabs still open when the vault locks", async () => {
+    const { requests, calls, state } = setup({ suggest: matched });
+    await requests.navigated(1, LOGIN_URL);
+    for (let id = 2; id <= 101; id++) {
+      await requests.navigated(id, LOGIN_URL);
+      requests.tabRemoved(id);
+    }
+    state.status = LOCKED;
+    requests.statusChanged();
+    await settle();
+    expect(calls.filter((call) => call.startsWith("remove"))).toEqual(["remove 1"]);
+  });
+
+  it("cancels only the closed tab's login check and drops its late answer", async () => {
+    const { answers, suggest } = deferredAnswers();
+    const { requests, calls, signals } = setup({ suggest });
+    const first = requests.navigated(1, LOGIN_URL);
+    const second = requests.navigated(2, LOGIN_URL);
+    await settle();
+    requests.tabRemoved(1);
+    expect(signals.map((signal) => signal?.aborted)).toEqual([true, false]);
+    answers.forEach((answer) => answer(matched()));
+    await Promise.all([first, second]);
+    expect(calls).toEqual(["add 2"]);
+  });
+
+  function deferredAdds(remove?: () => Promise<void>) {
+    const adds: ((error?: Error) => void)[] = [];
     const { requests, calls, state } = setup({
       suggest: matched,
       deps: {
         api: {
           add: (tabId) => {
             calls.push(`add ${tabId}`);
-            return new Promise<void>((resolve) => (added = resolve));
+            return new Promise<void>((resolve, reject) => {
+              adds.push((error) => (error ? reject(error) : resolve()));
+            });
           },
-          remove: (tabId) => calls.push(`remove ${tabId}`),
+          remove: (tabId) => {
+            calls.push(`remove ${tabId}`);
+            return remove?.();
+          },
         },
       },
     });
-    const navigation = requests.navigated(1, LOGIN_URL);
+    const start = async () => {
+      const navigation = requests.navigated(1, LOGIN_URL);
+      await settle();
+      const added = adds.shift()!;
+      return (error?: Error) => {
+        added(error);
+        return navigation;
+      };
+    };
+    const lock = () => {
+      state.status = LOCKED;
+      requests.statusChanged();
+    };
+    return { requests, calls, state, lock, start };
+  }
+
+  it("withdraws a request the browser added as the vault locked", async () => {
+    const { calls, lock, start } = deferredAdds();
+    const finish = await start();
+    lock();
+    await finish();
+    expect(calls).toEqual(["add 1", "remove 1"]);
+  });
+
+  it("still withdraws a pending add when a second check of the same site starts before lock", async () => {
+    const { requests, calls, lock, start } = deferredAdds();
+    const finish = await start();
+    const next = requests.navigated(1, `${LOGIN_ORIGIN}/account`);
+    lock();
+    await next;
+    await finish();
+    expect(calls).toEqual(["add 1", "remove 1"]);
+  });
+
+  it("forgets a request whose tab closed while the browser was adding it", async () => {
+    const { requests, calls, lock, start } = deferredAdds();
+    const finish = await start();
+    requests.tabRemoved(1);
+    await finish();
+    lock();
     await settle();
     expect(calls).toEqual(["add 1"]);
-    state.status = LOCKED;
-    requests.statusChanged();
-    added();
-    await navigation;
+  });
+
+  it("skips a late withdrawal if the tab closed after lock", async () => {
+    const { requests, calls, lock, start } = deferredAdds();
+    const finish = await start();
+    lock();
+    requests.tabRemoved(1);
+    await finish();
+    expect(calls).toEqual(["add 1"]);
+  });
+
+  it("doesn't restore a pending request withdrawn by a newer check without matches", async () => {
+    const { requests, calls, state, lock, start } = deferredAdds();
+    const finish = await start();
+    state.suggest = () => response();
+    await requests.navigated(1, URL_B);
     expect(calls).toEqual(["add 1", "remove 1"]);
+    await finish();
+    lock();
+    expect(calls).toEqual(["add 1", "remove 1"]);
+  });
+
+  it("withdraws a late add on lock if a newer check couldn't remove it", async () => {
+    const { requests, calls, state, lock, start } = deferredAdds(() => Promise.reject(new Error("remove failed")));
+    const finish = await start();
+    state.suggest = () => response();
+    await requests.navigated(1, `${LOGIN_ORIGIN}/account`);
+    await finish();
+    lock();
+    expect(calls).toEqual(["add 1", "remove 1", "remove 1"]);
+  });
+
+  it("keeps a newer prompt when an earlier withdrawal finishes", async () => {
+    let removed!: () => void;
+    const { requests, calls, state, lock, start } = deferredAdds(
+      () => new Promise<void>((resolve) => (removed = resolve)),
+    );
+    state.suggest = () => response();
+    const withdrawal = requests.navigated(1, LOGIN_URL);
+    await settle();
+    state.suggest = matched;
+    const finish = await start();
+    await finish();
+    removed();
+    await withdrawal;
+    lock();
+    expect(calls).toEqual(["remove 1", "add 1", "remove 1"]);
+    removed();
+  });
+
+  it("keeps track of the second pending add after the first one finishes", async () => {
+    const { calls, lock, start } = deferredAdds();
+    const first = await start();
+    const second = await start();
+    await first();
+    lock();
+    expect(calls).toEqual(["add 1", "add 1", "remove 1"]);
+    await second();
+    expect(calls).toEqual(["add 1", "add 1", "remove 1", "remove 1"]);
+  });
+
+  it.each(["succeeds", "fails"])("tracks a late add across a second unlock when the new add %s", async (outcome) => {
+    const { requests, calls, state, lock, start } = deferredAdds();
+    const first = await start();
+    lock();
+    state.status = UNLOCKED;
+    requests.statusChanged();
+    const second = await start();
+    await second(outcome === "fails" ? new Error("browser rejected the new add") : undefined);
+    await first();
+    expect(calls).toEqual(["add 1", "add 1"]);
+    lock();
+    expect(calls).toEqual(["add 1", "add 1", "remove 1"]);
   });
 
   it("adds nothing for a tab that left the page while the app answered", async () => {

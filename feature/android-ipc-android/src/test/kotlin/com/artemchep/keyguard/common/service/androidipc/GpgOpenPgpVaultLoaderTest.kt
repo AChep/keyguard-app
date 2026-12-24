@@ -3,9 +3,12 @@ package com.artemchep.keyguard.common.service.androidipc
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.model.GpgAgentFilter
 import com.artemchep.keyguard.common.model.MasterSession
+import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpOperationKind
+import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpRing
 import com.artemchep.keyguard.common.service.crypto.GpgPublicKeyInfo
 import com.artemchep.keyguard.common.service.crypto.GpgPublicKeyParseResult
 import com.artemchep.keyguard.common.service.crypto.GpgPublicKeyParser
+import com.artemchep.keyguard.common.service.crypto.parsePrimaryKeyInfo
 import com.artemchep.keyguard.common.service.gpgagent.GpgCertificationAuthorityEntry
 import com.artemchep.keyguard.common.service.gpgagent.GpgPublicKeyRepository
 import com.artemchep.keyguard.common.service.gpgagent.GpgPublicKeyRepositoryEmpty
@@ -17,6 +20,9 @@ import com.artemchep.keyguard.common.usecase.GetGpgAgentFilter
 import com.artemchep.keyguard.common.usecase.GetVaultSession
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
@@ -74,6 +80,47 @@ class GpgOpenPgpVaultLoaderTest {
             listOf(authorityFingerprint),
             vault.certificationAuthorities.map { it.primaryFingerprint },
         )
+    }
+
+    @Test
+    fun `only operations with a matching catalog capability need private material`() {
+        val fingerprint = "AB".repeat(32)
+        val parser = FakePublicKeyParser(mapOf("public" to fingerprint))
+        val ring = GpgOpenPgpRing(
+            accountId = "account",
+            cipherId = "key",
+            name = "V6",
+            info = requireNotNull(parser.parsePrimaryKeyInfo("public", fingerprint)),
+            hasSigningPrivateMaterial = true,
+            canDecrypt = true,
+            privateKeyArmored = null,
+            now = Instant.fromEpochSeconds(1),
+        )
+        val sign = GpgOpenPgpOperationKind.DETACHED_SIGN
+        assertTrue(ring.needsPrivateKey(sign, hasDetachedSignature = false))
+        val decryptOnly = ring.copy(hasSigningPrivateMaterial = false)
+        assertFalse(decryptOnly.needsPrivateKey(sign, hasDetachedSignature = false))
+        assertFalse(ring.needsPrivateKey(GpgOpenPgpOperationKind.ENCRYPT, hasDetachedSignature = false))
+
+        val signOnly = ring.copy(canDecrypt = false)
+        val inactive = listOf(
+            ring.copy(info = ring.info.copy(expiresAt = ring.now)),
+            ring.copy(info = ring.info.copy(revoked = true)),
+        )
+        for (key in inactive) {
+            assertFalse(key.needsPrivateKey(sign, hasDetachedSignature = false))
+            assertFalse(key.canEncrypt)
+            assertFalse(key.canExport)
+        }
+        for (kind in listOf(GpgOpenPgpOperationKind.DECRYPT_VERIFY, GpgOpenPgpOperationKind.DECRYPT_METADATA)) {
+            assertTrue(ring.needsPrivateKey(kind, hasDetachedSignature = false))
+            assertFalse(signOnly.needsPrivateKey(kind, hasDetachedSignature = false))
+            assertFalse(ring.needsPrivateKey(kind, hasDetachedSignature = true))
+            for (key in inactive) {
+                assertTrue(key.needsPrivateKey(kind, hasDetachedSignature = false))
+                assertFalse(key.needsPrivateKey(kind, hasDetachedSignature = true))
+            }
+        }
     }
 
     private class RecordingSnapshotRepository(

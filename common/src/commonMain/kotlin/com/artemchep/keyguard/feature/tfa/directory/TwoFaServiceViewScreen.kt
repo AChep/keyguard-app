@@ -30,10 +30,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.common.model.getOrNull
+import com.artemchep.keyguard.common.service.twofa.TwoFaServiceInfo
 import com.artemchep.keyguard.feature.dialog.Dialog
 import com.artemchep.keyguard.feature.navigation.LocalNavigationController
 import com.artemchep.keyguard.feature.navigation.NavigationIcon
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
+import com.artemchep.keyguard.feature.servicedirectory.ServiceDirectoryViewState
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.ui.DisabledEmphasisAlpha
@@ -68,7 +70,7 @@ fun TwoFaServiceViewDialogScreen(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TwoFaServiceViewDialogScreen(
-    loadableState: Loadable<TwoFaServiceViewState>,
+    loadableState: Loadable<ServiceDirectoryViewState<TwoFaServiceInfo>>,
 ) {
     Dialog(
         icon = icon(Icons.Outlined.KeyguardTwoFa),
@@ -82,11 +84,8 @@ fun TwoFaServiceViewDialogScreen(
                 }
 
                 is Loadable.Ok -> {
-                    val title = loadableState.value.content.getOrNull()
-                        ?.model?.name
-                        .orEmpty()
                     Text(
-                        text = title,
+                        text = loadableState.value.model.name,
                     )
                 }
             }
@@ -140,7 +139,7 @@ fun TwoFaServiceViewFullScreen(
 
 @Composable
 fun TwoFaServiceViewFullScreen(
-    loadableState: Loadable<TwoFaServiceViewState>,
+    loadableState: Loadable<ServiceDirectoryViewState<TwoFaServiceInfo>>,
 ) {
     val scrollBehavior = ToolbarBehavior.behavior()
     ScaffoldColumn(
@@ -159,11 +158,8 @@ fun TwoFaServiceViewFullScreen(
                         }
 
                         is Loadable.Ok -> {
-                            val title = loadableState.value.content.getOrNull()
-                                ?.model?.name
-                                .orEmpty()
                             Text(
-                                text = title,
+                                text = loadableState.value.model.name,
                             )
                         }
                     }
@@ -194,10 +190,10 @@ fun TwoFaServiceViewFullScreen(
 
 @Composable
 fun ColumnScope.Content(
-    loadableState: Loadable<TwoFaServiceViewState>,
+    loadableState: Loadable<ServiceDirectoryViewState<TwoFaServiceInfo>>,
 ) {
-    val state = loadableState.getOrNull()?.content?.getOrNull()
-    val notes = state?.model?.notes
+    val model = loadableState.getOrNull()?.model
+    val notes = model?.notes
     if (notes != null) {
         MarkdownText(
             modifier = Modifier
@@ -210,7 +206,7 @@ fun ColumnScope.Content(
         )
     }
 
-    val websiteUrl = state?.model?.url
+    val websiteUrl = model?.url
     if (websiteUrl != null) {
         FlatLaunchBrowserItem(
             title = stringResource(Res.string.uri_action_launch_website_title),
@@ -218,7 +214,7 @@ fun ColumnScope.Content(
         )
     }
 
-    val documentationUrl = state?.model?.documentation
+    val documentationUrl = model?.documentation
     if (documentationUrl != null) {
         FlatLaunchBrowserItem(
             title = stringResource(Res.string.uri_action_launch_docs_title),
@@ -243,7 +239,7 @@ fun ColumnScope.Content(
 private fun HeaderChips(
     modifier: Modifier = Modifier,
     horizontalAlignment: Alignment.Horizontal = Alignment.CenterHorizontally,
-    loadableState: Loadable<TwoFaServiceViewState>,
+    loadableState: Loadable<ServiceDirectoryViewState<TwoFaServiceInfo>>,
 ) {
     HeaderChipContainer(
         modifier = modifier,
@@ -273,9 +269,8 @@ private fun HeaderChips(
             }
 
             is Loadable.Ok -> {
-                val types = loadableState.value.content.getOrNull()
-                    ?.model?.tfa
-                types?.forEach { type ->
+                val types = loadableState.value.model.tfa
+                types.forEach { type ->
                     Text(
                         modifier = chipModifier,
                         text = type,

@@ -3,6 +3,8 @@ package com.artemchep.keyguard.android.ipc
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import com.artemchep.keyguard.common.util.toHex
 import com.artemchep.keyguard.util.foundation.crypto.sha256
@@ -30,6 +32,7 @@ internal object AndroidIpcApprovalCoordinator {
 
     private val nextRequestCode = AtomicInteger(1)
     private val secureRandom = SecureRandom()
+    private val handler by lazy { Handler(Looper.getMainLooper()) }
 
     /**
      * Requests and grants bridge a Binder call, an external Activity, and a
@@ -43,6 +46,12 @@ internal object AndroidIpcApprovalCoordinator {
         maxPendingRequestsPerCaller = MAX_PENDING_REQUESTS_PER_CALLER,
         elapsedNow = ::elapsedNow,
         randomToken = ::randomToken,
+        scheduleSweep = { task, delayMs ->
+            handler.removeCallbacks(task)
+            if (delayMs != null) {
+                handler.postDelayed(task, delayMs)
+            }
+        },
     )
 
     data class Candidate(
@@ -241,6 +250,8 @@ internal class AndroidIpcApprovalStore(
     private val maxPendingRequestsPerCaller: Int,
     private val elapsedNow: () -> Long,
     private val randomToken: () -> String,
+    // Replace the pending callback, or cancel it when the store is empty.
+    private val scheduleSweep: (task: Runnable, delayMs: Long?) -> Unit,
 ) {
     class Approval(
         val request: AndroidIpcApprovalCoordinator.Request,
@@ -282,9 +293,19 @@ internal class AndroidIpcApprovalStore(
         LinkedHashMap<String, AndroidIpcApprovalCoordinator.Request>()
     private val grants = LinkedHashMap<String, Grant>()
 
-    @Synchronized
-    fun add(request: AndroidIpcApprovalCoordinator.Request): Boolean {
-        sweepLocked()
+    /** Entries still retained, without triggering a sweep. */
+    @get:Synchronized
+    val size: Int get() = requests.size + grants.size
+
+    private var scheduledAtMs: Long? = null
+
+    // Keep only the store in the callback. A request (including its retry
+    // intent) must be releasable as soon as it is removed from the map.
+    private val sweep = Runnable {
+        withLiveEntries(fromTimer = true) {}
+    }
+
+    fun add(request: AndroidIpcApprovalCoordinator.Request): Boolean = withLiveEntries {
         // The per-caller count is keyed by the principal — the identity
         // grants already match on — so a client restarting its process does
         // not mint fresh quota. Grants are excluded: creating one takes a
@@ -294,39 +315,33 @@ internal class AndroidIpcApprovalStore(
             it.caller.principal == request.caller.principal
         }
         if (
-            requests.size + grants.size >= maxPendingRequests ||
+            size >= maxPendingRequests ||
             pendingForCaller >= maxPendingRequestsPerCaller ||
             request.id in requests
         ) {
-            return false
+            return@withLiveEntries false
         }
         requests[request.id] = request
-        return true
+        true
     }
 
-    @Synchronized
-    fun get(requestId: String): AndroidIpcApprovalCoordinator.Request? {
-        sweepLocked()
-        return requests[requestId]
+    fun get(requestId: String): AndroidIpcApprovalCoordinator.Request? = withLiveEntries {
+        requests[requestId]
     }
 
-    @Synchronized
     fun isCurrent(
         requestId: String,
         request: AndroidIpcApprovalCoordinator.Request,
-    ): Boolean {
-        sweepLocked()
-        return requests[requestId] === request
+    ): Boolean = withLiveEntries {
+        requests[requestId] === request
     }
 
-    @Synchronized
     fun approve(
         requestId: String,
         selectedKeyIds: Set<String>,
-    ): Approval? {
-        sweepLocked()
+    ): Approval? = withLiveEntries {
         val request = requests.remove(requestId)
-            ?: return null
+            ?: return@withLiveEntries null
         val token = randomToken()
         grants[token] = Grant(
             caller = request.caller,
@@ -340,15 +355,13 @@ internal class AndroidIpcApprovalStore(
             sessionIdentity = request.sessionIdentity(),
             expiresAtElapsedMs = elapsedNow() + lifetimeMs,
         )
-        return Approval(request, token)
+        Approval(request, token)
     }
 
-    @Synchronized
-    fun deny(requestId: String) {
+    fun deny(requestId: String): Unit = withLiveEntries {
         requests.remove(requestId)
     }
 
-    @Synchronized
     fun consume(
         token: String?,
         caller: AndroidIpcCaller,
@@ -356,8 +369,7 @@ internal class AndroidIpcApprovalStore(
         action: String,
         requestDigest: String,
         sessionIdentity: String?,
-    ): AndroidIpcApprovalCoordinator.Authorization? {
-        sweepLocked()
+    ): AndroidIpcApprovalCoordinator.Authorization? = withLiveEntries {
         val grant = if (token != null) {
             grants.remove(token)
         } else {
@@ -377,7 +389,7 @@ internal class AndroidIpcApprovalStore(
                     candidate
                 }
         }
-        return grant
+        grant
             ?.takeIf {
                 it.matches(
                     caller = caller,
@@ -396,25 +408,21 @@ internal class AndroidIpcApprovalStore(
             }
     }
 
-    @Synchronized
-    fun invalidateAll() {
+    fun invalidateAll() = withLiveEntries {
         requests.clear()
         grants.clear()
     }
 
-    @Synchronized
-    fun invalidateProtocol(protocol: String) {
+    fun invalidateProtocol(protocol: String): Unit = withLiveEntries {
         requests.values.removeAll { it.protocol == protocol }
         grants.values.removeAll { it.protocol == protocol }
     }
 
-    @Synchronized
-    fun invalidatePrivateGrants() {
+    fun invalidatePrivateGrants(): Unit = withLiveEntries {
         grants.values.removeAll { it.requiresAuthentication }
     }
 
-    @Synchronized
-    fun invalidateCaller(packageName: String) {
+    fun invalidateCaller(packageName: String): Unit = withLiveEntries {
         requests.values.removeAll {
             it.caller.packageName == packageName
         }
@@ -423,10 +431,32 @@ internal class AndroidIpcApprovalStore(
         }
     }
 
-    private fun sweepLocked() {
-        val now = elapsedNow()
-        requests.values.removeAll { it.expiresAtElapsedMs <= now }
-        grants.values.removeAll { it.expiresAtElapsedMs <= now }
+    // Handler delays pause in deep sleep. Always enforce expiry against
+    // elapsedRealtime on access, even if the cleanup callback is still queued.
+    @Synchronized
+    private fun <T> withLiveEntries(
+        fromTimer: Boolean = false,
+        block: () -> T,
+    ): T {
+        if (size > 0) {
+            val now = elapsedNow()
+            requests.values.removeAll { it.expiresAtElapsedMs <= now }
+            grants.values.removeAll { it.expiresAtElapsedMs <= now }
+        }
+        return try {
+            block()
+        } finally {
+            val next = listOfNotNull(
+                requests.values.minOfOrNull { it.expiresAtElapsedMs },
+                grants.values.minOfOrNull { it.expiresAtElapsedMs },
+            ).minOrNull()
+            // A callback already dequeued when the deadline changed may run
+            // early. Always re-arm it for the current deadline in that case.
+            if (fromTimer || next != scheduledAtMs) {
+                scheduledAtMs = next
+                scheduleSweep(sweep, next?.let { (it - elapsedNow()).coerceAtLeast(0L) })
+            }
+        }
     }
 }
 

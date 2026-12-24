@@ -18,7 +18,12 @@ import { isTextArea } from "./fieldHints";
  * Pages that validate or enable their submit on key events (jQuery Validation,
  * Knockout) need those too; the events carry no key.
  */
-export async function setFieldValue(input: TextField, value: string, check: FieldCheck): Promise<FillRefusal | null> {
+export async function setFieldValue(
+  input: TextField,
+  value: string,
+  check: FieldCheck,
+  afterWait?: () => Promise<boolean>,
+): Promise<FillRefusal | null> {
   const view = input.ownerDocument.defaultView;
   if (input.ownerDocument.activeElement !== input) input.focus({ preventScroll: true });
   // The page's focus handlers, and the promises they start, go first: some
@@ -27,7 +32,10 @@ export async function setFieldValue(input: TextField, value: string, check: Fiel
   // Some pages lift `readonly` on focus to keep autofill out, a timer later.
   // A field still read-only then shows a value, as the account on a password
   // step. The page may also have hidden or covered the field meanwhile.
-  if (input.readOnly) await writableOrTimeout(input);
+  if (input.readOnly) {
+    await writableOrTimeout(input);
+    if (afterWait && !(await afterWait())) return "field_gone";
+  }
   const focused = writableNow(input, check);
   if (focused !== null) return focused;
   const KeyboardEventType = view?.KeyboardEvent ?? KeyboardEvent;
@@ -51,6 +59,17 @@ export async function setFieldValue(input: TextField, value: string, check: Fiel
   key("keyup");
   input.dispatchEvent(new (view?.Event ?? Event)("change", { bubbles: true }));
   return null;
+}
+
+/** Focusing a select can rebuild its options. Recheck the destination and choice before writing. */
+export function setSelectValue(input: HTMLSelectElement, value: string, valid: () => boolean): boolean {
+  input.focus({ preventScroll: true });
+  if (!valid()) return false;
+  const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")!.set!;
+  setter.call(input, value);
+  input.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
+  input.dispatchEvent(new Event("change", { bubbles: true }));
+  return true;
 }
 
 /** How long [setFieldValue] waits for a focused field to stop being read-only. */

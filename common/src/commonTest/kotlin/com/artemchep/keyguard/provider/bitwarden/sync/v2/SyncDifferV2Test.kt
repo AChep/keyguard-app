@@ -11,9 +11,31 @@ import com.artemchep.keyguard.provider.bitwarden.sync.v2.bitwarden.strategy.Ciph
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadFile
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 
 class SyncDifferV2Test {
+    @Test
+    fun `save just after a pull or behind the server clock still uploads`() {
+        for (offset in listOf(-2000, 0, 1, 49, 50, 100)) {
+            val saved = SyncDiffer.localEditRevision(T0 + offset.milliseconds, T0, T0)
+            val actions = diff(
+                local = listOf(localMeta(revisionDate = saved)),
+                server = listOf(serverMeta()),
+            )
+            assertEquals(listOf(SyncAction.PushToServer("local-1", "remote-1")), actions, "offset=$offset")
+        }
+    }
+
+    @Test
+    fun `rapid successive edits have distinct revisions without moving an ordinary save`() {
+        val first = SyncDiffer.localEditRevision(T0, T0, T0)
+        val second = SyncDiffer.localEditRevision(T0, first, T0)
+        assertEquals(first + 1.milliseconds, second)
+        assertEquals(T1, SyncDiffer.localEditRevision(T1, second, T0))
+        assertEquals(T0, SyncDiffer.localEditRevision(T0, null, null))
+    }
+
     @Test
     fun `server item missing locally inserts without creating pending work`() {
         val actions = diff(

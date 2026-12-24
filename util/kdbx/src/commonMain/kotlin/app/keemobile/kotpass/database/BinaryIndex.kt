@@ -54,22 +54,27 @@ internal fun Map<ByteString, BinaryData>.referencedBinaries(): List<ReferencedBi
 /**
  * A serialization-local, contiguous binary layout.
  *
- * KDBX 4 references binaries by their physical position in the inner header,
- * so the same plan must be used by both the inner-header and XML writers.
- * Decode-time IDs from [BinaryPool] are used only to establish a stable order;
- * they are never reused as output references.
+ * KDBX 4 XML references must match the physical order of binaries in the
+ * inner header. [KeePassDatabaseWriter] assigns each reference as it writes
+ * the binary, so the built-in XML parsers only need the resulting references.
+ * Decode-time IDs from [BinaryPool] establish a stable order for existing
+ * binaries. They are never reused as output references.
  */
 internal class BinaryWritePlan private constructor(
     val entries: List<ReferencedBinary>,
+    private val refsByHash: Map<ByteString, Int> = entries.associate { it.hash to it.ref },
 ) {
     val binaries: Map<ByteString, BinaryData> = entries.associateTo(linkedMapOf()) { entry ->
         entry.hash to entry.data
     }
-    private val refsByHash = entries.associate { entry -> entry.hash to entry.ref }
 
     fun refByHash(hash: ByteString): Int? = refsByHash[hash]
 
     companion object {
+        /** The KDBX 4 inner header already contains the binaries. Only XML references remain. */
+        fun referencesOnly(refsByHash: Map<ByteString, Int>): BinaryWritePlan =
+            BinaryWritePlan(emptyList(), refsByHash)
+
         fun create(binaries: Map<ByteString, BinaryData>): BinaryWritePlan {
             val orderedBinaries = linkedMapOf<ByteString, BinaryData>()
 

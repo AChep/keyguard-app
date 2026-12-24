@@ -32,3 +32,6 @@ keyguard:
   MutablePersistedFlowDuplicateKey:
     active: true
     severity: error
+  UnsafeTextFieldInitialValue:
+    active: true
+    severity: error

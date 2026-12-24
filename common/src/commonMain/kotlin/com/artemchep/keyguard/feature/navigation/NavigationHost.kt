@@ -5,6 +5,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.input.key.KeyEvent
+import com.artemchep.keyguard.feature.editor.ui.EditorDiscardDialog
 import com.artemchep.keyguard.feature.navigation.keyboard.isPlainEscape
 
 // Top level together with findBackTarget(), which keeps the host
@@ -21,6 +22,8 @@ private class BackTarget(
  * routers composed in it. Use it on the main thread only.
  */
 class NavigationHost {
+    internal val exitPrompt = ExitPrompt()
+
     /**
      * A Back gesture in flight. The [target] is `null` once the target
      * the gesture was picked for is removed.
@@ -192,6 +195,12 @@ class NavigationHost {
         }
     }
 
+    internal val exitGuards: List<ExitGuard>
+        get() = routers
+            .flatMap { it.hostEntry.subStacks.values }
+            .flatMap { it.exitGuards }
+            .distinct()
+
     /**
      * Saves the piles of the attached routers into the [store], together
      * with the piles of the routers nested in their entries.
@@ -259,8 +268,13 @@ fun NavigationHost(
 ) {
     CompositionLocalProvider(
         LocalNavigationHost provides host,
-        content = content,
-    )
+    ) {
+        content()
+        EditorDiscardDialog(host.exitPrompt.question)
+    }
+    DisposableEffect(host) {
+        onDispose { host.exitPrompt.dispose() }
+    }
 }
 
 /**
@@ -280,6 +294,16 @@ fun NavigationSaveRoutersOnDispose(
     DisposableEffect(host, store) {
         onDispose {
             host.saveRouters(store)
+        }
+    }
+}
+
+/** A platform window can close without issuing a navigation intent. Lock bypasses this path. */
+fun NavigationHost.requestExit(close: () -> Unit) {
+    val guards = exitGuards
+    guards.requestExit(exitPrompt, valid = { guards == exitGuards }) {
+        exitPrompt.afterCleanup {
+            if (guards == exitGuards) close()
         }
     }
 }

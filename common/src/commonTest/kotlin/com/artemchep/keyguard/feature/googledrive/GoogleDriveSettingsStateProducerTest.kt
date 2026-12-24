@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.feature.googledrive
 
+import com.artemchep.keyguard.feature.navigation.ExitGuard
 import com.artemchep.keyguard.common.exception.GoogleDrivePickerException
 import com.artemchep.keyguard.common.model.GoogleDriveLocation
 import com.artemchep.keyguard.common.model.ToastMessage
@@ -549,10 +550,7 @@ private class TestStateScope(
 
     override fun message(exception: Throwable): Unit = error("Unused")
 
-    override fun interceptExit(
-        isEnabledFlow: Flow<Boolean>,
-        callback: ((Boolean) -> Unit) -> Unit,
-    ): Unit = error("Unused")
+    override fun interceptExit(callback: ExitGuard): Unit = error("Unused")
 
     override fun interceptBackPress(interceptorFlow: Flow<(() -> Unit)?>): () -> Unit = error("Unused")
 

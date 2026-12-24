@@ -1,6 +1,8 @@
 package com.artemchep.keyguard.common.service.browser
 
 import com.artemchep.keyguard.feature.browserextension.protocol.BrowserCardTargets
+import com.artemchep.keyguard.feature.browserextension.protocol.BrowserIdentityField
+import com.artemchep.keyguard.feature.browserextension.protocol.BrowserIdentityMode
 import com.artemchep.keyguard.feature.browserextension.protocol.BrowserProtocol
 import com.artemchep.keyguard.feature.browserextension.protocol.BrowserTransport
 import kotlin.time.Duration
@@ -291,6 +293,12 @@ sealed interface BrowserOperation {
     data class FillCard(
         override val release: BrowserRelease,
         val targets: BrowserCardTargets,
+    ) : Release
+
+    data class FillIdentity(
+        override val release: BrowserRelease,
+        val mode: BrowserIdentityMode?,
+        val fields: List<BrowserIdentityField>,
     ) : Release
 
     /** Filling the public key of an SSH or a GPG key item on a page. */

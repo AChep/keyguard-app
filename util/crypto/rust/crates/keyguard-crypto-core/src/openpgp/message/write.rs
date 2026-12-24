@@ -141,8 +141,8 @@ pub(crate) use encryption::OpenPgpEncryptionSession;
 pub(in crate::openpgp) use encryption::encrypt_request;
 pub(in crate::openpgp) use model::{
     ClearSignInput, DecryptInput, DecryptStreamInput, DecryptionResult, DecryptionWarning,
-    DetachedSignInput, EncryptInput, EncryptStreamInput, EncryptionResult, LiteralMetadata,
-    ProtectionMode, SignInput, SignKind,
+    DetachedSignInput, DetachedSignResult, EncryptInput, EncryptStreamInput, EncryptionResult,
+    LiteralMetadata, ProtectionMode, SignInput, SignKind,
 };
 pub(in crate::openpgp) use signing::sign_request;
 pub(crate) use signing::{ClearSigningSession, DetachedSigningSession};

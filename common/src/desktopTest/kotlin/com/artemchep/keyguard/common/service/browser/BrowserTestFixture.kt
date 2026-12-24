@@ -15,6 +15,7 @@ import com.artemchep.keyguard.common.model.AddCredentialCipherRequest
 import com.artemchep.keyguard.common.model.AddCredentialCipherRequestPasskeyData
 import com.artemchep.keyguard.common.model.AddUriCipherRequest
 import com.artemchep.keyguard.common.model.CliAgentUsageDetails
+import com.artemchep.keyguard.common.model.CliAgentUsageHistoryRequestType
 import com.artemchep.keyguard.common.model.DCollection
 import com.artemchep.keyguard.common.model.DEquivalentDomains
 import com.artemchep.keyguard.common.model.DFolder
@@ -140,6 +141,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -367,21 +369,36 @@ internal class BrowserFixture(
         getProfiles = object : GetProfiles {
             override fun invoke(): Flow<List<DProfile>> = profiles
         },
-        getSuggestions = GetSuggestionsImpl(
-            getAutofillDefaultMatchDetection = defaultMatchDetection,
+        loginMatcher = BrowserLoginMatcher(
+            getSuggestions = GetSuggestionsImpl(
+                getAutofillDefaultMatchDetection = defaultMatchDetection,
+                getUrlBlocks = getUrlBlocks,
+                cipherUrlCheck = cipherUrlCheck,
+            ),
+            equivalentDomainsBuilderFactory = EquivalentDomainsBuilderFactory(
+                logRepository = RecordingLogRepository(),
+                getEquivalentDomains = object : GetEquivalentDomains {
+                    override fun invoke(): Flow<List<DEquivalentDomains>> = equivalentDomains
+                },
+            ),
             getUrlBlocks = getUrlBlocks,
+            blockedUrlCheck = BlockedUrlCheckImpl(cipherUrlCheck),
             cipherUrlCheck = cipherUrlCheck,
-        ),
-        equivalentDomainsBuilderFactory = EquivalentDomainsBuilderFactory(
-            logRepository = RecordingLogRepository(),
-            getEquivalentDomains = object : GetEquivalentDomains {
-                override fun invoke(): Flow<List<DEquivalentDomains>> = equivalentDomains
+            getAutofillDefaultMatchDetection = defaultMatchDetection,
+            // The last of the uses that autofill and the passkeys recorded.
+            getCipherLastUsed = object : GetCipherLastUsed {
+                override fun invoke(cipherIds: Set<String>): IO<Map<String, Instant>> = ioEffect {
+                    if (lastUsedFails) throw IOException("The read failed")
+                    val autofill = synchronized(autofillHistory) { autofillHistory.map { it.cipherId to it.instant } }
+                    val passkey = synchronized(passkeyHistory) { passkeyHistory.map { it.cipherId to it.instant } }
+                    (autofill + passkey)
+                        .filter { (cipherId, _) -> cipherId in cipherIds }
+                        .groupBy({ it.first }, { it.second })
+                        .mapValues { (_, instants) -> instants.max() }
+                }
             },
+            logRepository = log,
         ),
-        getUrlBlocks = getUrlBlocks,
-        blockedUrlCheck = BlockedUrlCheckImpl(cipherUrlCheck),
-        cipherUrlCheck = cipherUrlCheck,
-        getAutofillDefaultMatchDetection = defaultMatchDetection,
         getAutofillCopyTotp = object : GetAutofillCopyTotp {
             override fun invoke(): Flow<Boolean> = copyTotp
         },
@@ -406,18 +423,6 @@ internal class BrowserFixture(
         addCipherUsedAutofillHistory = object : AddCipherUsedAutofillHistory {
             override fun invoke(request: AddCipherOpenedHistoryRequest): IO<Unit> = ioEffect {
                 synchronized(autofillHistory) { autofillHistory += request }
-            }
-        },
-        // The last of the uses that autofill and the passkeys recorded.
-        getCipherLastUsed = object : GetCipherLastUsed {
-            override fun invoke(cipherIds: Set<String>): IO<Map<String, Instant>> = ioEffect {
-                if (lastUsedFails) throw IOException("The read failed")
-                val autofill = synchronized(autofillHistory) { autofillHistory.map { it.cipherId to it.instant } }
-                val passkey = synchronized(passkeyHistory) { passkeyHistory.map { it.cipherId to it.instant } }
-                (autofill + passkey)
-                    .filter { (cipherId, _) -> cipherId in cipherIds }
-                    .groupBy({ it.first }, { it.second })
-                    .mapValues { (_, instants) -> instants.max() }
             }
         },
         addUriCipher = object : AddUriCipher {
@@ -841,7 +846,7 @@ internal class BrowserClient(
         call(
             """{"id":$id,"type":"hello","protocol":$protocol,
                 "capabilities":[
-                    "passkeys","save","email_aliases","links","cards","keys","totp_step","save_preview"
+                    "passkeys","save","email_aliases","links","cards","identities","keys","totp_step","save_preview"
                 ]}""",
         )
 
@@ -932,6 +937,33 @@ internal suspend fun pair(
     val response = checkNotNull(client.receive())
     response.string("token")?.let { client.runToken = it }
     return prompt to response
+}
+
+/** Hold the writer until the release has finished, then replace its vault before the response. */
+internal suspend fun BrowserFixture.queuedRelease(
+    client: BrowserClient,
+    request: String,
+    approve: Boolean? = true,
+): JsonObject {
+    val sent = CompletableDeferred<Unit>()
+    client.pipe.sentGate = sent
+    try {
+        client.call("""{"id":9,"type":"unlock"}""")
+        client.send(request)
+        if (approve != null) {
+            val prompt = service.approvals.first { it.isNotEmpty() }.single()
+            service.respondToApproval(prompt.id, approved = approve)
+        }
+        withTimeout(TIMEOUT) {
+            val alias = CliAgentUsageHistoryRequestType.BROWSER_CREATE_EMAIL_ALIAS
+            while (recorded().none { it.cipherId != null || it.request == alias }) delay(10)
+        }
+        lock()
+        unlock()
+    } finally {
+        sent.complete(Unit)
+    }
+    return client.receiveResponse(11)
 }
 
 internal suspend fun paired(fixture: BrowserFixture): BrowserClient {

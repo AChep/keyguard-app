@@ -354,8 +354,18 @@ if (safariExtensionEnabled) {
         )
             .withPropertyName("sources")
             .withPathSensitivity(PathSensitivity.RELATIVE)
-        // The Wasm crypto that package.json links, and the version.
         inputs.files(
+            layout.settingsDirectory.dir("browserShared").asFileTree.matching {
+                include("src/**", "scripts/**", "licenses/**", "package.json", "tsconfig.json", "buf.gen.yaml")
+            },
+        )
+            .withPropertyName("sharedSources")
+            .withPathSensitivity(PathSensitivity.RELATIVE)
+        // The workspace, the linked Wasm package and the extension version.
+        inputs.files(
+            layout.settingsDirectory.file("package.json"),
+            layout.settingsDirectory.file("pnpm-workspace.yaml"),
+            layout.settingsDirectory.file("pnpm-lock.yaml"),
             layout.settingsDirectory.dir("util/crypto/build/wasm/npm-noise"),
             layout.settingsDirectory.file("gradle/libs.versions.toml"),
         )

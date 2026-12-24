@@ -16,7 +16,6 @@ import com.artemchep.keyguard.common.service.file.FileServiceImpl
 import com.artemchep.keyguard.common.service.staging.StagingPurpose
 import com.artemchep.keyguard.common.service.staging.StagingSpoolBacking
 import com.artemchep.keyguard.common.service.staging.StagingSpoolEvent
-import com.artemchep.keyguard.common.service.staging.StagingSpoolFactory
 import com.artemchep.keyguard.common.service.staging.StagingSpoolObserver
 import com.artemchep.keyguard.common.service.staging.StagingSpoolOutcome
 import com.artemchep.keyguard.common.usecase.DownloadAttachmentMetadata
@@ -203,15 +202,60 @@ class PrepareAttachmentContentImplTest {
     }
 
     @Test
+    fun `lower memory budget spills only above the requested threshold`() = withTempDirectory { root ->
+        runTest {
+            fixture(root).use { fixture ->
+                val size = payload.size.toLong()
+                assertFailsWith<IllegalArgumentException> { request.copy(memoryLimitBytes = -1) }
+                for (limit in listOf(null, size, size - 1, 0L, Long.MAX_VALUE)) {
+                    val bounded = request.copy(maximumBytes = size, memoryLimitBytes = limit)
+                    fixture.prepare(bounded) {}.use { content ->
+                        assertContentEquals(payload, content.readAllBytes())
+                    }
+                    val expected = if (limit != null && limit < size) {
+                        StagingSpoolBacking.Spill
+                    } else {
+                        StagingSpoolBacking.Memory
+                    }
+                    assertEquals(expected, fixture.events.remove().backing)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `five simultaneous two MiB snapshots spill under a 64 KiB budget`() = withTempDirectory { root ->
+        runTest {
+            val bytes = ByteArray(2 * 1024 * 1024) { it.toByte() }
+            fixture(root, bytes = bytes).use { fixture ->
+                val snapshots = List(5) { index ->
+                    val remaining = (5L - index) * bytes.size
+                    fixture.prepare(request.copy(maximumBytes = remaining, memoryLimitBytes = 64 * 1024L)) {}
+                }
+                try {
+                    assertEquals(List(5) { StagingSpoolBacking.Spill }, fixture.events.map { it.backing })
+                    snapshots.forEach { content ->
+                        assertTrue(content.isAvailable())
+                        content.openReader().use { reader ->
+                            val tail = ByteArray(32)
+                            assertEquals(tail.size, reader.readAt(content.size - tail.size, tail))
+                            assertContentEquals(bytes.takeLast(tail.size).toByteArray(), tail)
+                        }
+                    }
+                } finally {
+                    snapshots.forEach { it.close() }
+                }
+                runCurrent()
+                assertTrue(fixture.staging.snapshots.all { it.closeCount.get() == 1 })
+            }
+        }
+    }
+
+    @Test
     fun `encrypted spill survives a cancelled preparation scope and offer closure`() = withTempDirectory { root ->
         runTest {
             val large = ByteArray(2 * 1024 * 1024 + 117) { index -> ((index * 31 + 7) and 255).toByte() }
-            val events = ConcurrentLinkedQueue<StagingSpoolEvent>()
-            val factory = DefaultStagingSpoolFactory(
-                observer = StagingSpoolObserver { events.add(it) },
-                directoryProvider = PrivateTemporaryDirProvider { LocalPath(root.toString()) },
-            )
-            fixture(root, bytes = large, stagingFactory = factory).use { fixture ->
+            fixture(root, bytes = large).use { fixture ->
                 val preparationScope = Job()
                 val content = withContext(preparationScope) { fixture.prepare(request) {} }
                 content.handoff()
@@ -239,7 +283,7 @@ class PrepareAttachmentContentImplTest {
                 runCurrent()
 
                 assertEquals(1, fixture.staging.snapshots.single().closeCount.get())
-                assertTrue(events.any {
+                assertTrue(fixture.events.any {
                     it.purpose == StagingPurpose.PreparedContentPlaintext &&
                         it.backing == StagingSpoolBacking.Spill && it.outcome == StagingSpoolOutcome.Sealed
                 })
@@ -254,15 +298,17 @@ class PrepareAttachmentContentImplTest {
         bytes: ByteArray = payload,
         metadataAllowed: Boolean = true,
         failure: Throwable? = null,
-        stagingFactory: StagingSpoolFactory = DefaultStagingSpoolFactory(
-            directoryProvider = PrivateTemporaryDirProvider { LocalPath(root.toString()) },
-        ),
         onSnapshotSealed: () -> Unit = {},
         session: Job = Job(),
     ): Fixture {
         val metadataRequests = AtomicInteger()
         val nextFailure = AtomicReference(failure)
-        val staging = RecordingStagingSpoolFactory(stagingFactory, onSnapshotSealed)
+        val events = ConcurrentLinkedQueue<StagingSpoolEvent>()
+        val factory = DefaultStagingSpoolFactory(
+            observer = StagingSpoolObserver { events.add(it) },
+            directoryProvider = PrivateTemporaryDirProvider { LocalPath(root.toString()) },
+        )
+        val staging = RecordingStagingSpoolFactory(factory, onSnapshotSealed)
         val log = RecordingLogRepository()
         val store = testPreparedContentStore(
             log = RecordingLogRepository(),
@@ -298,7 +344,7 @@ class PrepareAttachmentContentImplTest {
             },
             logRepository = log,
         )
-        return Fixture(prepare, staging, metadataRequests, log) {
+        return Fixture(prepare, staging, events, metadataRequests, log) {
             store.close()
             runCurrent()
         }
@@ -307,6 +353,7 @@ class PrepareAttachmentContentImplTest {
     private class Fixture(
         val prepare: PrepareAttachmentContent,
         val staging: RecordingStagingSpoolFactory,
+        val events: ConcurrentLinkedQueue<StagingSpoolEvent>,
         val metadataRequests: AtomicInteger,
         val log: RecordingLogRepository,
         private val cleanup: () -> Unit,
@@ -341,9 +388,9 @@ class PrepareAttachmentContentImplTest {
         }
     }
 
-    private fun regularFiles(root: Path) = root.toFile().walkTopDown().filter { it.isFile }.toList()
-
     private companion object {
+        fun regularFiles(root: Path) = root.toFile().walkTopDown().filter { it.isFile }.toList()
+
         val payload = "decrypted attachment".encodeToByteArray()
         val request = PrepareAttachmentContent.Request(
             DownloadAttachmentRequest.ByLocalCipherAttachment("cipher", "remote", "attachment"),

@@ -17,6 +17,7 @@ import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.core.store.bitwarden.CipherSourceDataReconciler
 import com.artemchep.keyguard.core.store.bitwarden.attachments
 import com.artemchep.keyguard.core.store.bitwarden.name
+import com.artemchep.keyguard.core.store.bitwarden.withoutElementIds
 import com.artemchep.keyguard.feature.confirmation.organization.FolderInfo
 import com.artemchep.keyguard.feature.environments.withoutReferences
 import com.artemchep.keyguard.provider.bitwarden.mapper.of
@@ -114,7 +115,7 @@ class CopyCipherByIdImpl(
 
         var new = model
         new = new.copy(
-            data_ = new.data_.copy(
+            data_ = new.data_.withoutElementIds().copy(
                 cipherId = cipherId,
                 accountId = accountId,
                 folderId = folderId,

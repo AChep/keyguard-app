@@ -53,7 +53,9 @@ import com.artemchep.keyguard.feature.navigation.NavigationIntent
 import com.artemchep.keyguard.feature.navigation.registerRouteResultReceiver
 import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
 import com.artemchep.keyguard.feature.navigation.state.produceScreenState
+import com.artemchep.keyguard.nativecrypto.NativeCryptoOpenPgp
 import com.artemchep.keyguard.res.Res
+import com.artemchep.keyguard.res.gpg_encryption_recipient_limit
 import com.artemchep.keyguard.res.gpg_tools_encrypted_text_label
 import com.artemchep.keyguard.res.gpg_tools_invalid_signature
 import com.artemchep.keyguard.res.gpg_tools_missing_public_key
@@ -956,7 +958,18 @@ suspend fun RememberStateFlowScope.gpgToolsStateProducer(
                 }
             },
             onRun = {
-                if (form.controls.scope == GpgToolsScope.TEXT) {
+                // Reject before opening the output file, which can overwrite an existing file.
+                val limit = NativeCryptoOpenPgp.MAX_KEY_DOCUMENTS_PER_REQUEST
+                if (operation == GpgToolsOperation.ENCRYPT &&
+                    selection.selectedRecipientIds.size + customPublicKeys.size > limit
+                ) {
+                    action {
+                        message(ToastMessage(
+                            type = ToastMessage.Type.ERROR,
+                            title = translate(Res.string.gpg_encryption_recipient_limit, limit),
+                        ))
+                    }
+                } else if (form.controls.scope == GpgToolsScope.TEXT) {
                     handleTextOperation(
                         keys = keys,
                         form = form,
@@ -1017,6 +1030,11 @@ internal data class ResolvedGpgKey(
     val fingerprint: String?,
     /** See [GpgAgentAuthorizationSnapshot.signingFingerprints]. */
     val signingFingerprints: Set<String>,
+    /**
+     * False only when a supported evaluation found no stored component the
+     * reader can decrypt with. Unknown metadata lets the reader try the key.
+     */
+    private val mayDecrypt: Boolean,
 ) {
     private val hasPrivateKey: Boolean
         get() = privateKeyArmored?.isNotBlank() == true
@@ -1025,10 +1043,7 @@ internal data class ResolvedGpgKey(
         get() = hasPrivateKey && signingFingerprints.isNotEmpty()
 
     val canDecrypt: Boolean
-        // Message decryption matches recipients against the private key packets.
-        // Agent capabilities are narrower (for example, no native X25519), and
-        // current authorization must not prevent decrypting historical messages.
-        get() = hasPrivateKey
+        get() = hasPrivateKey && mayDecrypt
 
     fun toPrivateKey() = GpgOpenPgpPrivateKey(
         armored = privateKeyArmored
@@ -1111,6 +1126,11 @@ internal fun GpgAgentSecret.toResolvedGpgKey(): ResolvedGpgKey = ResolvedGpgKey(
     publicKeyArmored = publicKeyArmored,
     fingerprint = preferredGpgFingerprintOrNull(),
     signingFingerprints = authorizedSigningFingerprints,
+    mayDecrypt = authorization
+        ?.takeIf(GpgAgentAuthorizationSnapshot::isSupported)
+        ?.decryptionFingerprints
+        ?.isNotEmpty()
+        ?: true,
 )
 
 private suspend fun RememberStateFlowScope.toStateItem(

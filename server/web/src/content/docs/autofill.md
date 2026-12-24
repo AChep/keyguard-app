@@ -41,6 +41,18 @@ Chrome, Edge, Firefox, Safari and other browsers.
 In another app or a browser, select a username field. Keyguard suggests
 matching logins. On Android, they appear in the keyboard or under the field.
 
+**Suggest logins while locked** is on by default on Android phones and
+tablets. It defaults to off on Wear OS and Chromebooks. Select a login
+and unlock to fill it.
+While locked, Keyguard matches saved Android apps and websites by their URLs.
+It skips name similarity, regular expressions and equivalent domains.
+More specific matches appear first. Among equally specific matches, Keyguard
+prefers logins that can fill more of the requested fields, then favorites.
+
+To search for another login, select **Unlock Keyguard** in the autofill menu.
+This option is available even if **Manual selection** is off. Keyguard
+refreshes the index while the vault is open.
+
 ## Options
 
 These options are in **Settings > Autofill**.
@@ -49,7 +61,8 @@ These options are in **Settings > Autofill**.
 | --- | --- | --- | --- |
 | **Default match detection** | Sets how the URLs on your items match a website or app. See [URL matching](/docs/url-matching/). | Base domain | Android, Linux, macOS, Windows |
 | **Inline suggestions** | Shows suggestions in compatible keyboards | On | Android 11 and later |
-| **Manual selection** | Adds an option to search the vault next to the suggested items | On | Android |
+| **Suggest logins while locked** | Shows login names and masked usernames before you unlock. See [Data readable while locked](/docs/security/#data-readable-while-locked). | On for phones and tablets | Android |
+| **Manual selection** | Adds a search option next to suggestions when the vault is unlocked | On | Android |
 | **Respect Autofill disabled flag** | Skips browser fields that have autofill turned off | Off | Android |
 | **Auto-copy one-time passwords** | Copies the item's one-time password after you fill a login | On | Android, Linux, macOS, Windows |
 | **Ask to save data** | Offers to update your vault after you fill in a form | On | Android |

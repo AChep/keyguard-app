@@ -31,6 +31,7 @@ class KeyguardRuleSetProviderTest {
                 "MutablePersistedFlowDuplicateKey",
                 "MutablePersistedFlowTypeSafety",
                 "NativeIdentifierName",
+                "UnsafeTextFieldInitialValue",
             ),
             rules.sorted(),
             "A rule that is not in the rule set never runs, whatever the config says.",

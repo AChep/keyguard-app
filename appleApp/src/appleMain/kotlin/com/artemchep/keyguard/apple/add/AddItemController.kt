@@ -1,68 +1,41 @@
 package com.artemchep.keyguard.apple.add
 
-import com.artemchep.keyguard.feature.gpgkey.userids.GpgUserIdsState
-import com.artemchep.keyguard.res.gpg_key_user_ids
+import com.artemchep.keyguard.apple.core.CoreContext
+import com.artemchep.keyguard.apple.core.KeyguardCancellable
+import com.artemchep.keyguard.apple.core.collectOnMain
+import com.artemchep.keyguard.apple.core.filePickerResultOf
+import com.artemchep.keyguard.apple.core.headlessScreenId
+import com.artemchep.keyguard.apple.core.launchOnMainWhileActive
+import com.artemchep.keyguard.apple.core.newHeadlessStateFlowScope
+import com.artemchep.keyguard.apple.core.onFilePickerResult
+import com.artemchep.keyguard.apple.core.resultRouteOrNull
 import com.artemchep.keyguard.apple.core.sessionKoin
-import com.artemchep.keyguard.common.model.GetPasswordResult
+import com.artemchep.keyguard.apple.core.toFilePickerRequest
+import com.artemchep.keyguard.apple.throttleLatest
 import com.artemchep.keyguard.common.model.DSecret
-import com.artemchep.keyguard.common.model.create.CreateRequest
-import com.artemchep.keyguard.common.model.create.CreateSendRequest
-import com.artemchep.keyguard.common.io.IO
-import com.artemchep.keyguard.common.usecase.AddCipher
-import com.artemchep.keyguard.common.usecase.AddSend
 import com.artemchep.keyguard.common.model.DSend
+import com.artemchep.keyguard.common.model.GetPasswordResult
 import com.artemchep.keyguard.common.model.getOrNull
-import com.artemchep.keyguard.common.model.titleH
-import com.artemchep.keyguard.common.service.crypto.GpgKeyExpirationServiceUnsupported
-import com.artemchep.keyguard.common.service.crypto.GpgUserIdUpdateServiceUnsupported
-import com.artemchep.keyguard.common.service.crypto.GpgUserIdReplacementServiceUnsupported
-import com.artemchep.keyguard.common.service.crypto.GpgUserIdRevocationServiceUnsupported
-import com.artemchep.keyguard.feature.add.AddStateItem
-import com.artemchep.keyguard.feature.add.AddStateOwnership
-import com.artemchep.keyguard.feature.auth.common.TextFieldModel
-import com.artemchep.keyguard.feature.datepicker.DatePickerResult
-import com.artemchep.keyguard.feature.datepicker.DatePickerRoute
-import kotlinx.datetime.Month
 import com.artemchep.keyguard.feature.datedaypicker.DateDayPickerResult
 import com.artemchep.keyguard.feature.datedaypicker.DateDayPickerRoute
+import com.artemchep.keyguard.feature.datepicker.DatePickerResult
+import com.artemchep.keyguard.feature.datepicker.DatePickerRoute
+import com.artemchep.keyguard.feature.editor.model.EditorItem
 import com.artemchep.keyguard.feature.filepicker.FilePickerIntent
 import com.artemchep.keyguard.feature.filepicker.FilePickerResult
-import com.artemchep.keyguard.res.*
-import com.artemchep.keyguard.feature.home.vault.add.AddState
 import com.artemchep.keyguard.feature.home.vault.add.AddRoute
 import com.artemchep.keyguard.feature.home.vault.add.addCipherStateProducer
-import com.artemchep.keyguard.feature.localization.textResource
+import com.artemchep.keyguard.feature.home.vault.add.vaultEditorDependencies
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
 import com.artemchep.keyguard.feature.navigation.RouteResultReceiver
 import com.artemchep.keyguard.feature.navigation.RouteResultTransmitter
 import com.artemchep.keyguard.feature.send.add.SendAddRoute
 import com.artemchep.keyguard.feature.send.add.sendAddStateProducer
+import com.artemchep.keyguard.feature.send.add.sendEditorDependencies
 import com.artemchep.keyguard.feature.timepicker.TimePickerResult
 import com.artemchep.keyguard.feature.timepicker.TimePickerRoute
-import kotlin.time.Clock
-import kotlinx.datetime.LocalDate
-import kotlinx.datetime.LocalTime
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
-import com.artemchep.keyguard.apple.core.CoreContext
-import kotlinx.coroutines.CoroutineScope
-import com.artemchep.keyguard.apple.core.launchOnMainWhileActive
-import com.artemchep.keyguard.apple.core.KeyguardCancellable
-import com.artemchep.keyguard.apple.core.collectOnMain
-import com.artemchep.keyguard.apple.core.headlessScreenId
-import com.artemchep.keyguard.apple.core.newHeadlessStateFlowScope
-import com.artemchep.keyguard.apple.core.resultRouteOrNull
-import com.artemchep.keyguard.apple.core.filePickerResultOf
-import com.artemchep.keyguard.apple.core.onFilePickerResult
-import com.artemchep.keyguard.apple.core.toFilePickerRequest
-import com.artemchep.keyguard.apple.model.ActionKeyAllocator
-import com.artemchep.keyguard.apple.model.TagsFieldSnapshot
-import com.artemchep.keyguard.apple.model.toFieldSnapshot
-import com.artemchep.keyguard.apple.model.toTagsSnapshot
-import com.artemchep.keyguard.apple.throttleLatest
 import com.artemchep.keyguard.platform.LeContext
-import com.artemchep.keyguard.ui.ContextItem
-import com.artemchep.keyguard.ui.FlatItemAction
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -75,7 +48,13 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.Month
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import org.koin.core.scope.Scope
+import kotlin.time.Clock
 import kotlin.uuid.Uuid
 
 /**
@@ -92,18 +71,6 @@ internal class AddItemController(
         { _ -> null }
 
     private val ownerId = Uuid.random().toString()
-
-    private class AddFormModel(
-        val title: String,
-        val filePickerIntentFlow: Flow<FilePickerIntent<*>>,
-        val actions: List<FlatItemAction>,
-        val items: List<AddStateItem>,
-        val ownership: AddStateOwnership?,
-        val onSave: (() -> Unit)?,
-        val merge: AddState.Merge? = null,
-        val fileDrag: AddState.FileDrag? = null,
-        val buildIconPicker: suspend (MutableMap<String, () -> Unit>) -> AddIconPickerSnapshot? = { null },
-    )
 
     private val keyGenerator by lazy { AddKeyGeneratorController(ctx, dateTimeInterceptor) }
 
@@ -290,54 +257,9 @@ internal class AddItemController(
         return ctx.launchSessionObserver(onLocked = onClose) { state ->
             val producerScope = this
             val interceptor = addInterceptor(state.sessionKoin, screenId, onClose)
-            val saveState = AddFormSaveState()
-            val producerFlow = with(state.sessionKoin) {
-                val addCipher = get<AddCipher>()
-                ctx.koin.newHeadlessStateFlowScope("cipher_add", producerScope, interceptor, instanceId = ownerId)
-                    .addCipherStateProducer(
-                        args = args,
-                        getAccounts = get(),
-                        getProfiles = get(),
-                        getOrganizations = get(),
-                        getCollections = get(),
-                        getFolders = get(),
-                        getCiphers = get(),
-                        iconVault = get(),
-                        getTotpCode = get(),
-                        getGravatarUrl = get(),
-                        getMarkdown = get(),
-                        textService = get(),
-                        fileService = get(),
-                        dateFormatter = get(),
-                        sshKeyImportService = get(),
-                        sshCertificateParser = get(),
-                        gpgKeyImportService = get(),
-                        gpgKeyEditorImportReconciler = get(),
-                        gpgPublicKeyParser = get(),
-                        gpgKeyExpirationService = getOrNull()
-                            ?: GpgKeyExpirationServiceUnsupported,
-                        gpgUserIdReplacementService = getOrNull()
-                            ?: GpgUserIdReplacementServiceUnsupported,
-                        gpgUserIdUpdateService = getOrNull()
-                            ?: GpgUserIdUpdateServiceUnsupported,
-                        gpgUserIdRevocationService = getOrNull()
-                            ?: GpgUserIdRevocationServiceUnsupported,
-                        logRepository = get(),
-                        clipboardService = get(),
-                        otpMigrationService = get(),
-                        getAutofillDefaultMatchDetection = get(),
-                        cipherUnsecureUrlCheck = get(),
-                        showMessage = get(),
-                        addCipher = object : AddCipher {
-                            override fun invoke(requests: Map<String?, CreateRequest>): IO<List<String>> = {
-                                saveState.run { addCipher(requests)() }
-                            }
-                        },
-                        getAppIcons = get(),
-                        getWebsiteIcons = get(),
-                        confirmationRouteFactory = get(),
-                    )
-            }
+            val producerFlow = ctx.koin
+                .newHeadlessStateFlowScope("cipher_add", producerScope, interceptor, instanceId = ownerId)
+                .addCipherStateProducer(args, state.sessionKoin.vaultEditorDependencies())
             val iconCatalog = createAddIconCatalog(leContext)
             observeAddForm(
                 producerFlow = producerFlow.map { loadable ->
@@ -347,16 +269,20 @@ internal class AddItemController(
                         filePickerIntentFlow = s.sideEffects.filePickerIntentFlow,
                         actions = s.actions,
                         items = s.items,
-                        ownership = s.ownership.ui,
+                        ownership = s.ownership.ui.takeIf { s.items.isNotEmpty() },
+                        favorite = s.favourite.takeIf { s.items.isNotEmpty() },
+                        buildIconPicker = { handlers ->
+                            s.iconPicker?.let { iconCatalog.snapshot(it, handlers) }
+                        },
                         merge = s.merge,
+                        editor = s.editor,
+                        onClose = onClose,
                         onSave = s.onSave,
                         fileDrag = s.fileDrag,
-                        buildIconPicker = { handlers -> iconCatalog.snapshot(s.iconPicker, handlers) },
                     )
                 },
                 leContext = leContext,
                 publish = publish,
-                saveState = saveState,
             )
         }
     }
@@ -398,33 +324,9 @@ internal class AddItemController(
         return ctx.launchSessionObserver(onLocked = onClose) { state ->
             val producerScope = this
             val interceptor = addInterceptor(state.sessionKoin, screenId, onClose)
-            val saveState = AddFormSaveState()
-            val producerFlow = with(state.sessionKoin) {
-                val addSend = get<AddSend>()
-                ctx.koin.newHeadlessStateFlowScope("send_add", producerScope, interceptor, instanceId = ownerId)
-                    .sendAddStateProducer(
-                        args = args,
-                        getAccounts = get(),
-                        getProfiles = get(),
-                        getOrganizations = get(),
-                        getCollections = get(),
-                        getFolders = get(),
-                        getCiphers = get(),
-                        getSends = get(),
-                        getTotpCode = get(),
-                        getGravatarUrl = get(),
-                        getMarkdown = get(),
-                        clipboardService = get(),
-                        dateFormatter = get(),
-                        addSend = object : AddSend {
-                            override fun invoke(requests: Map<String?, CreateSendRequest>): IO<List<String>> = {
-                                saveState.run { addSend(requests)() }
-                            }
-                        },
-                        sendViewRouteFactory = get(),
-                        fileService = get(),
-                    )
-            }
+            val producerFlow = ctx.koin
+                .newHeadlessStateFlowScope("send_add", producerScope, interceptor, instanceId = ownerId)
+                .sendAddStateProducer(args, state.sessionKoin.sendEditorDependencies())
             observeAddForm(
                 producerFlow = producerFlow.map { loadable ->
                     val s = loadable.getOrNull() ?: return@map null
@@ -434,12 +336,13 @@ internal class AddItemController(
                         actions = s.actions,
                         items = s.items,
                         ownership = s.ownership.ui,
+                        editor = s.editor,
+                        onClose = onClose,
                         onSave = s.onSave,
                     )
                 },
                 leContext = leContext,
                 publish = publish,
-                saveState = saveState,
             )
         }
     }
@@ -449,7 +352,6 @@ internal class AddItemController(
         producerFlow: Flow<AddFormModel?>,
         leContext: LeContext,
         publish: (AddItemFormSnapshot, AddFormActions) -> Unit,
-        saveState: AddFormSaveState,
     ) = coroutineScope {
         val latest = MutableStateFlow<AddFormModel?>(null)
         launch {
@@ -461,8 +363,7 @@ internal class AddItemController(
         latest.filterNotNull()
             .flatMapLatest { model ->
                 val flows: List<Flow<Any?>> = model.items.mapNotNull { item ->
-                    @Suppress("UNCHECKED_CAST")
-                    (item as? AddStateItem.HasState<*, *>)?.state?.flow as Flow<Any?>?
+                    (item as? EditorItem.HasState<*>)?.state
                 }
                 if (flows.isEmpty()) {
                     flowOf(model)
@@ -471,43 +372,7 @@ internal class AddItemController(
                 }
             }
             .throttleLatest()
-            .combine(saveState.running) { model, saving -> model to saving }
-            .map { (model, saving) ->
-                val fieldHandlers = LinkedHashMap<String, (String) -> Unit>()
-                val setTextHandlers = LinkedHashMap<String, (String) -> Unit>()
-                val switchHandlers = LinkedHashMap<String, (Boolean) -> Unit>()
-                val actionHandlers = LinkedHashMap<String, () -> Unit>()
-                val totpScanHandlers = LinkedHashMap<String, (String) -> Unit>()
-                val fileDropHandlers = LinkedHashMap<String, (FilePickerResult) -> Unit>()
-                val targets = LinkedHashMap<String, AddKeyTarget>()
-                val snapshot = buildAddItemSnapshot(
-                    model,
-                    leContext,
-                    fieldHandlers,
-                    setTextHandlers,
-                    switchHandlers,
-                    actionHandlers,
-                    totpScanHandlers,
-                    fileDropHandlers,
-                    targets,
-                )
-                    .let { it.copy(canSave = it.canSave && !saving) }
-                // Saving freezes everything that could edit or resubmit the form.
-                snapshot to AddFormActions(
-                    fields = fieldHandlers,
-                    setText = setTextHandlers,
-                    switches = switchHandlers,
-                    actions = actionHandlers,
-                    totpScan = totpScanHandlers,
-                    formFileDrop = model.fileDrag?.onFilesDrop
-                        ?.let { onFilesDrop -> { file: FilePickerResult -> onFilesDrop(listOf(file)) } }
-                        .takeUnless { saving },
-                    itemFileDrop = fileDropHandlers.takeUnless { saving }.orEmpty(),
-                    keyTargets = targets.takeUnless { saving }.orEmpty(),
-                    save = model.onSave.takeUnless { saving },
-                    ownership = model.ownership?.onClick,
-                )
-            }
+            .map { model -> AddFormSnapshotBuilder(model, leContext).build() }
             .collectOnMain { (snapshot, actions) -> publish(snapshot, actions) }
     }
 
@@ -520,472 +385,6 @@ internal class AddItemController(
                 handleFilePickerIntent(intent)
             }
         }
-    }
-
-    private suspend fun buildAddItemSnapshot(
-        model: AddFormModel,
-        leContext: LeContext,
-        fieldHandlers: LinkedHashMap<String, (String) -> Unit>,
-        setTextHandlers: LinkedHashMap<String, (String) -> Unit>,
-        switchHandlers: LinkedHashMap<String, (Boolean) -> Unit>,
-        actionHandlers: LinkedHashMap<String, () -> Unit>,
-        totpScanHandlers: LinkedHashMap<String, (String) -> Unit>,
-        fileDropHandlers: LinkedHashMap<String, (FilePickerResult) -> Unit>,
-        keyTargets: LinkedHashMap<String, AddKeyTarget>,
-    ): AddItemFormSnapshot {
-        val autofillUris = collectAutofillUris(model.items)
-        fun textField(
-            fieldId: String,
-            model: TextFieldModel,
-            label: String?,
-            hidden: Boolean,
-            multiline: Boolean,
-            autofill: AddAutofillSnapshot? = null,
-        ): AddTextFieldSnapshot {
-            if (autofill != null) {
-                model.onSetText?.let { setTextHandlers[fieldId] = it }
-            }
-            return AddTextFieldSnapshot(
-                field = model.toFieldSnapshot(fieldHandlers, id = fieldId),
-                label = label,
-                hidden = hidden,
-                multiline = multiline,
-                autofill = autofill,
-            )
-        }
-
-        suspend fun actionList(
-            prefix: String,
-            items: List<ContextItem>,
-        ): List<AddActionSnapshot> {
-            val keys = ActionKeyAllocator(prefix)
-            val out = ArrayList<AddActionSnapshot>()
-            items.forEach { ci ->
-                if (ci !is FlatItemAction) return@forEach
-                val title = textResource(ci.title, leContext)
-                val id = keys.keyFor(ci, title)
-                ci.onClick?.let { actionHandlers[id] = it }
-                out += AddActionSnapshot(
-                    id = id,
-                    title = title,
-                    selected = ci.selected,
-                )
-            }
-            return out
-        }
-
-        fun snapshot(
-            id: String,
-            kind: AddItemKind,
-            title: String? = null,
-            text: String? = null,
-            fields: List<AddTextFieldSnapshot> = emptyList(),
-            switchValue: Boolean = false,
-            switchEnabled: Boolean = false,
-            switchId: String? = null,
-            enumValue: String? = null,
-            dateText: String? = null,
-            timeText: String? = null,
-            attachment: AddAttachmentSnapshot? = null,
-            sshKey: AddSshKeySnapshot? = null,
-            gpgKey: AddGpgKeySnapshot? = null,
-            passkeyName: String? = null,
-            tags: TagsFieldSnapshot? = null,
-            totpScanId: String? = null,
-            options: List<AddActionSnapshot> = emptyList(),
-            actions: List<AddActionSnapshot> = emptyList(),
-        ) = AddItemSnapshot(
-            id = id,
-            kind = kind,
-            title = title,
-            text = text,
-            fields = fields,
-            switchValue = switchValue,
-            switchEnabled = switchEnabled,
-            switchId = switchId,
-            enumValue = enumValue,
-            dateText = dateText,
-            timeText = timeText,
-            attachment = attachment,
-            sshKey = sshKey,
-            gpgKey = gpgKey,
-            passkeyName = passkeyName,
-            tags = tags,
-            totpScanId = totpScanId,
-            options = options,
-            actions = actions,
-        )
-
-        val items = model.items.map { item ->
-            when (item) {
-                is AddStateItem.Title<*> -> {
-                    val m = item.state.flow.value
-                    snapshot(item.id, AddItemKind.TITLE, fields = listOf(textField(item.id, m, null, false, false)))
-                }
-
-                is AddStateItem.Username<*> -> {
-                    val st = item.state.flow.value
-                    snapshot(
-                        item.id,
-                        AddItemKind.USERNAME,
-                        fields = listOf(
-                            textField(
-                                item.id, st.value, null, false, false,
-                                autofill = AddAutofillSnapshot(username = true, password = false, uris = autofillUris),
-                            ),
-                        ),
-                    )
-                }
-
-                is AddStateItem.Password<*> -> {
-                    val m = item.state.flow.value
-                    snapshot(
-                        item.id,
-                        AddItemKind.PASSWORD,
-                        title = item.label,
-                        fields = listOf(
-                            textField(
-                                item.id, m, item.label, true, false,
-                                autofill = AddAutofillSnapshot(username = false, password = true, uris = autofillUris),
-                            ),
-                        ),
-                    )
-                }
-
-                is AddStateItem.Text<*> -> {
-                    val st = item.state.flow.value
-                    snapshot(
-                        item.id,
-                        AddItemKind.TEXT,
-                        title = st.label,
-                        fields = listOf(textField(item.id, st.value, st.label, false, !st.singleLine)),
-                    )
-                }
-
-                is AddStateItem.Note<*> -> {
-                    val m = item.state.flow.value
-                    snapshot(item.id, AddItemKind.NOTE, fields = listOf(textField(item.id, m, null, false, true)))
-                }
-
-                is AddStateItem.Totp<*> -> {
-                    val st = item.state.flow.value
-                    val scanId = st.onScanned?.let { onScanned ->
-                        val id = "${item.id}:scan"
-                        totpScanHandlers[id] = onScanned
-                        id
-                    }
-                    snapshot(
-                        item.id,
-                        AddItemKind.TOTP,
-                        fields = listOf(textField(item.id, st.value, null, false, false)),
-                        totpScanId = scanId,
-                    )
-                }
-
-                is AddStateItem.Url<*> -> {
-                    val st = item.state.flow.value
-                    snapshot(
-                        item.id,
-                        AddItemKind.URL,
-                        fields = listOf(textField(item.id, st.text, st.label, false, false)),
-                        enumValue = st.matchTypeTitle,
-                        options = actionList("${item.id}:match", st.options),
-                        actions = actionList("${item.id}:opt", item.options),
-                    )
-                }
-
-                is AddStateItem.Field<*> -> {
-                    when (val st = item.state.flow.value) {
-                        is AddStateItem.Field.State.Text -> snapshot(
-                            item.id,
-                            AddItemKind.FIELD_TEXT,
-                            fields = listOf(
-                                textField("${item.id}:name", st.label, null, false, false),
-                                textField("${item.id}:value", st.text, null, st.hidden, false),
-                            ),
-                            actions = actionList("${item.id}:opt", item.options),
-                        )
-
-                        is AddStateItem.Field.State.Switch -> {
-                            st.onCheckedChange?.let { switchHandlers[item.id] = it }
-                            snapshot(
-                                item.id,
-                                AddItemKind.FIELD_SWITCH,
-                                fields = listOf(textField("${item.id}:name", st.label, null, false, false)),
-                                switchValue = st.checked,
-                                switchEnabled = st.onCheckedChange != null,
-                                switchId = item.id,
-                                actions = actionList("${item.id}:opt", item.options),
-                            )
-                        }
-
-                        is AddStateItem.Field.State.LinkedId -> snapshot(
-                            item.id,
-                            AddItemKind.FIELD_LINKED_ID,
-                            fields = listOf(textField("${item.id}:name", st.label, null, false, false)),
-                            enumValue = st.value?.let { textResource(it.titleH(), leContext) },
-                            options = actionList("${item.id}:linked", st.actions),
-                            actions = actionList("${item.id}:opt", item.options),
-                        )
-                    }
-                }
-
-                is AddStateItem.Tags<*> -> snapshot(
-                    item.id,
-                    AddItemKind.TAGS,
-                    tags = item.state.flow.value.toTagsSnapshot(item.id, fieldHandlers),
-                )
-
-                is AddStateItem.Passkey<*> -> {
-                    val pk = item.state.flow.value.passkey
-                    snapshot(
-                        item.id,
-                        AddItemKind.PASSKEY,
-                        passkeyName = pk?.userDisplayName ?: pk?.userName ?: pk?.rpName ?: pk?.rpId,
-                        actions = actionList("${item.id}:opt", item.options),
-                    )
-                }
-
-                is AddStateItem.Attachment<*> -> {
-                    val st = item.state.flow.value
-                    item.fileDrop?.let { fileDrop ->
-                        fileDropHandlers[item.id] = fileDrop.onFileDrop
-                    }
-                    snapshot(
-                        item.id,
-                        AddItemKind.ATTACHMENT,
-                        fields = listOf(textField(item.id, st.name, null, false, false)),
-                        attachment = AddAttachmentSnapshot(
-                            size = st.size,
-                            synced = st.synced,
-                            dropText = item.fileDrop?.text,
-                        ),
-                        actions = actionList("${item.id}:opt", item.options),
-                    )
-                }
-
-                is AddStateItem.SshKey<*> -> {
-                    val st = item.state.flow.value
-                    actionHandlers["${item.id}:import"] = st.onImport
-                    keyTargets[item.id] = AddKeyTarget(AddItemKind.SSH_KEY) { result ->
-                        if (result is GetPasswordResult.AsyncKey) {
-                            item.state.flow.value.onChange(result.keyPair)
-                            true
-                        } else {
-                            false
-                        }
-                    }
-                    val kp = st.keyPair
-                    snapshot(
-                        item.id,
-                        AddItemKind.SSH_KEY,
-                        sshKey = AddSshKeySnapshot(
-                            publicKey = kp?.publicKey.orEmpty(),
-                            privateKey = kp?.privateKey.orEmpty(),
-                            fingerprint = kp?.fingerprint.orEmpty(),
-                            hasKey = !kp?.privateKey.isNullOrBlank() || !kp?.publicKey.isNullOrBlank(),
-                            canChange = true,
-                        ),
-                        actions = listOf(AddActionSnapshot("${item.id}:import", "", false)),
-                    )
-                }
-
-                is AddStateItem.GpgKey<*> -> {
-                    val st = item.state.flow.value
-                    actionHandlers["${item.id}:import"] = st.onImport
-                    if (st.enabled) {
-                        keyTargets[item.id] = AddKeyTarget(AddItemKind.GPG_KEY) { result ->
-                            val current = item.state.flow.value
-                            if (current.enabled && result is GetPasswordResult.AsyncGpgKey) {
-                                current.onChange(result.gpgKey)
-                                true
-                            } else {
-                                false
-                            }
-                        }
-                    }
-                    // Keep the row while a mutation is in progress; only its handler goes away.
-                    val userIdsAction = st.identityManagement?.let { row ->
-                        val id = "${item.id}:userIds"
-                        row.onClick?.let { actionHandlers[id] = it }
-                        AddGpgUserIdActionSnapshot(
-                            id = id,
-                            title = textResource(Res.string.gpg_key_user_ids, leContext),
-                            enabled = row.onClick != null,
-                            destructive = false,
-                        )
-                    }
-                    val key = st.gpgKey
-                    snapshot(
-                        item.id,
-                        AddItemKind.GPG_KEY,
-                        gpgKey = AddGpgKeySnapshot(
-                            publicKey = key?.publicKeyArmored.orEmpty(),
-                            privateKey = key?.privateKeyArmored.orEmpty(),
-                            fingerprint = key?.fingerprint.orEmpty(),
-                            hasKey = !key?.privateKeyArmored.isNullOrBlank() || !key?.publicKeyArmored.isNullOrBlank(),
-                            canChange = st.enabled,
-                            userIdsAction = userIdsAction,
-                            userIdsSummary = listOfNotNull(st.identityManagement?.value, st.identityManagement?.text)
-                                .joinToString("\n").takeIf { it.isNotEmpty() },
-                            userIds = st.userIds?.toSnapshot("${item.id}:userIds", actionHandlers, fieldHandlers),
-                        ),
-                        actions = listOf(AddActionSnapshot("${item.id}:import", "", false)),
-                    )
-                }
-
-                is AddStateItem.Enum<*> -> {
-                    val st = item.state.flow.value
-                    snapshot(
-                        item.id,
-                        AddItemKind.ENUM_FIELD,
-                        title = item.label,
-                        enumValue = st.value,
-                        options = actionList("${item.id}:enum", st.dropdown),
-                    )
-                }
-
-                is AddStateItem.Switch<*> -> {
-                    val m = item.state.flow.value
-                    m.onChange?.let { switchHandlers[item.id] = it }
-                    snapshot(
-                        item.id,
-                        AddItemKind.SWITCH_FIELD,
-                        title = item.title,
-                        text = item.text,
-                        switchValue = m.checked,
-                        switchEnabled = m.onChange != null,
-                        switchId = item.id,
-                    )
-                }
-
-                is AddStateItem.Link<*> -> {
-                    val st = item.state.flow.value
-                    snapshot(
-                        item.id,
-                        AddItemKind.LINK,
-                        title = st.presentation?.title?.text,
-                        text = st.presentation?.text,
-                        options = actionList("${item.id}:link", item.options),
-                    )
-                }
-
-                is AddStateItem.Section -> snapshot(item.id, AddItemKind.SECTION, title = item.text)
-
-                is AddStateItem.DateMonthYear<*> -> {
-                    val st = item.state.flow.value
-                    actionHandlers["${item.id}:pick"] = st.onClick
-                    snapshot(
-                        item.id,
-                        AddItemKind.DATE_MONTH_YEAR,
-                        title = item.label,
-                        fields = listOf(
-                            textField("${item.id}:month", st.month, null, false, false),
-                            textField("${item.id}:year", st.year, null, false, false),
-                        ),
-                        actions = listOf(AddActionSnapshot("${item.id}:pick", "", false)),
-                    )
-                }
-
-                // A full date: one text field with the stored value, and the
-                // calendar button, which opens the full-date picker.
-                is AddStateItem.Date<*> -> {
-                    val st = item.state.flow.value
-                    actionHandlers["${item.id}:pick"] = st.onClick
-                    snapshot(
-                        item.id,
-                        AddItemKind.DATE_MONTH_YEAR,
-                        title = item.label,
-                        fields = listOf(
-                            textField(item.id, st.value, null, false, false),
-                        ),
-                        actions = listOf(AddActionSnapshot("${item.id}:pick", "", false)),
-                    )
-                }
-
-                is AddStateItem.DateTime<*> -> {
-                    val st = item.state.flow.value
-                    actionHandlers["${item.id}:date"] = st.onSelectDate
-                    actionHandlers["${item.id}:time"] = st.onSelectTime
-                    snapshot(
-                        item.id,
-                        AddItemKind.DATE_TIME,
-                        dateText = st.date,
-                        timeText = st.time,
-                        actions = listOf(
-                            AddActionSnapshot("${item.id}:date", st.date, false),
-                            AddActionSnapshot("${item.id}:time", st.time, false),
-                        ),
-                    )
-                }
-
-                is AddStateItem.Add -> snapshot(
-                    item.id,
-                    AddItemKind.ADD,
-                    title = item.text,
-                    options = actionList("${item.id}:add", item.actions),
-                )
-
-                is AddStateItem.Suggestion<*> -> {
-                    val st = item.state.flow.value
-                    val opts = st.items.mapIndexed { index, s ->
-                        val id = "${item.id}:sugg:$index"
-                        s.onClick?.let { actionHandlers[id] = it }
-                        AddActionSnapshot(id = id, title = s.text, selected = s.selected)
-                    }
-                    snapshot(item.id, AddItemKind.SUGGESTION, options = opts)
-                }
-            }
-        }
-
-        val formActions = actionList("form", model.actions)
-
-        val ownership = model.ownership?.account?.let { account ->
-            val accountItem = account.items.firstOrNull()
-            AddOwnershipSnapshot(
-                title = accountItem?.title.orEmpty(),
-                text = accountItem?.text,
-                canPick = model.ownership.onClick != null,
-            )
-        }
-
-        val merge = model.merge?.let { merge ->
-            val options = listOf(null) + CreateRequest.Merge.PostAction.entries
-            val actions = options.map { postAction ->
-                val id = "merge.postAction:${postAction?.name ?: "KEEP"}"
-                merge.onChangePostAction?.let { onChange ->
-                    actionHandlers[id] = { onChange(postAction) }
-                }
-                val title = when (postAction) {
-                    null -> Res.string.additem_merge_keep_origin_ciphers_title
-                    CreateRequest.Merge.PostAction.TRASH -> Res.string.additem_merge_remove_origin_ciphers_title
-                    CreateRequest.Merge.PostAction.ARCHIVE -> Res.string.additem_merge_archive_origin_ciphers_title
-                }
-                AddActionSnapshot(
-                    id = id,
-                    title = textResource(title, leContext),
-                    selected = postAction == merge.postAction,
-                )
-            }
-            AddMergeSnapshot(
-                sources = merge.ciphers.map { AddMergeSourceSnapshot(it.id, it.name) },
-                note = merge.note?.text,
-                actions = actions,
-                canChange = merge.onChangePostAction != null,
-            )
-        }
-
-        return AddItemFormSnapshot(
-            loaded = true,
-            title = model.title,
-            canSave = model.onSave != null,
-            ownership = ownership,
-            merge = merge,
-            items = items,
-            actions = formActions,
-            iconPicker = model.buildIconPicker(actionHandlers),
-            fileDropText = model.fileDrag?.text,
-        )
     }
 
     fun handleFilePickerIntent(intent: FilePickerIntent<*>) {
@@ -1061,20 +460,6 @@ internal class AddItemController(
         editCipherArgs.clear()
         editSendArgs.clear()
     }
-
-    /**
-     * The URI context of the in-form username / email generators, as in the shared `AddScreen.obtainUriContext`;
-     * regular-expression urls are skipped as poor generator hints.
-     */
-    private fun collectAutofillUris(items: List<AddStateItem>): List<String> =
-        items.mapNotNull { item ->
-            if (item !is AddStateItem.Url<*>) return@mapNotNull null
-            val state = item.state.flow.value
-            if (state.matchType == DSecret.Uri.MatchType.RegularExpression) {
-                return@mapNotNull null
-            }
-            state.text.text
-        }
 
     fun setAddFilePickerRequestHandler(handler: ((AddFilePickerRequest) -> Unit)?) {
         onAddFilePickerRequest = handler
@@ -1164,7 +549,10 @@ internal class AddKeyTarget(
 
 /** One add form's callbacks, published atomically with the snapshot they were built for. */
 internal class AddFormActions(
+    val editor: com.artemchep.keyguard.feature.editor.EditorState? = null,
+    val requestExit: (() -> Unit)? = null,
     val fields: Map<String, (String) -> Unit> = emptyMap(),
+    val textRevisions: Map<String, Int> = emptyMap(),
     val setText: Map<String, (String) -> Unit> = emptyMap(),
     val switches: Map<String, (Boolean) -> Unit> = emptyMap(),
     val actions: Map<String, () -> Unit> = emptyMap(),
@@ -1175,53 +563,3 @@ internal class AddFormActions(
     val save: (() -> Unit)? = null,
     val ownership: (() -> Unit)? = null,
 )
-
-private fun GpgUserIdsState.toSnapshot(
-    prefix: String,
-    actions: MutableMap<String, () -> Unit>,
-    fields: MutableMap<String, (String) -> Unit>,
-): AddGpgUserIdsSnapshot {
-    fun action(value: GpgUserIdsState.Action): AddGpgUserIdActionSnapshot {
-        val id = "$prefix:${value.id}"
-        value.onClick?.let { actions[id] = it }
-        return AddGpgUserIdActionSnapshot(id, value.title, value.onClick != null, value.destructive)
-    }
-    fun identity(value: GpgUserIdsState.Identity) = AddGpgIdentitySnapshot(
-        id = value.id,
-        value = value.value,
-        status = value.status,
-        actions = value.actions.map(::action),
-    )
-    return AddGpgUserIdsSnapshot(
-        title = title,
-        message = message,
-        error = error,
-        busy = busy,
-        loading = loading,
-        page = when (page) {
-            GpgUserIdsState.Page.List -> AddGpgUserIdsPage.LIST
-            GpgUserIdsState.Page.Edit -> AddGpgUserIdsPage.EDIT
-            GpgUserIdsState.Page.Revoke -> AddGpgUserIdsPage.REVOKE
-        },
-        identities = identities.map(::identity),
-        history = history.map(::identity),
-        fields = this.fields.map { field ->
-            AddGpgUserIdFieldSnapshot(
-                field = field.value.toFieldSnapshot(
-                    fields,
-                    id = "$prefix:field:${field.value.textRevision}:${field.id}",
-                ),
-                label = field.label,
-                kind = when (field.kind) {
-                    GpgUserIdsState.Field.Kind.Name -> AddGpgUserIdFieldKind.NAME
-                    GpgUserIdsState.Field.Kind.Email -> AddGpgUserIdFieldKind.EMAIL
-                    GpgUserIdsState.Field.Kind.Raw -> AddGpgUserIdFieldKind.RAW
-                },
-            )
-        },
-        add = add?.let(::action),
-        formats = formats.map { AddGpgUserIdFormatSnapshot(it.key, action(it.action), it.selected) },
-        confirm = confirm?.let(::action),
-        back = action(back),
-    )
-}

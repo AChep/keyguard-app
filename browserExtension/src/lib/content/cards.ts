@@ -15,7 +15,7 @@ import { fieldShown, fieldFrameVisible, opacityOf, type Layout } from "./guards"
 import { framePath, indexOfFrame } from "./framePath";
 import { selectPrompt, zeroBasedMonths } from "./paymentSelect";
 import { formatExpiry } from "./paymentExpiry";
-import { setFieldValue } from "./fill";
+import { setFieldValue, setSelectValue } from "./fill";
 import {
   MAX_CARD_DEPTH,
   randomToken,
@@ -229,7 +229,7 @@ export class CardDocument {
     return { path, groups: this.groups(focused, inspect).map(({ report }) => report), children };
   }
 
-  async fill(expected: CardGroup, values: CardValues): Promise<DocumentResult> {
+  async fill(expected: CardGroup, values: CardValues, signal?: AbortSignal): Promise<DocumentResult> {
     const group = this.groups(null).find(({ report }) => sameCardGroup(report, expected));
     if (!group) return { ok: false, reason: "field_gone" };
     const lengths = group.segments.map((input) => input.maxLength);
@@ -240,6 +240,7 @@ export class CardDocument {
     for (const [input, role] of group.controls) {
       const explicit = roles(role).some((key) => expected.explicit.includes(key));
       const valid = (beforeFocus = false) =>
+        !signal?.aborted &&
         empty(input, role) &&
         !isIgnored(input) &&
         fieldShown(input, this.layout, beforeFocus && role === "month" && monthPicker(input)) === null &&
@@ -258,12 +259,8 @@ export class CardDocument {
         continue;
       }
       if (input instanceof HTMLSelectElement) {
-        input.focus({ preventScroll: true });
-        if (!valid() || cardValue(input, role, values) !== value) return { ok: false, reason: "card_incomplete" };
-        const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")!.set!;
-        setter.call(input, value);
-        input.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
-        input.dispatchEvent(new Event("change", { bubbles: true }));
+        if (!setSelectValue(input, value, () => valid() && cardValue(input, role, values) === value))
+          return { ok: false, reason: "card_incomplete" };
       } else {
         const refusal = await setFieldValue(input, value, () => (valid() ? null : "field_gone"));
         if (refusal) return { ok: false, reason: refusal };

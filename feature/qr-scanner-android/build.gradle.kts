@@ -25,4 +25,7 @@ dependencies {
     implementation(libs.google.accompanist.permissions)
     implementation(libs.google.play.services.mlkit.barcode.scanning)
     implementation(libs.kotlinx.coroutines.core)
+
+    testImplementation(kotlin("test-junit"))
+    testImplementation(libs.kotlinx.coroutines.test)
 }

@@ -1,6 +1,7 @@
 package com.artemchep.keyguard.feature.home.vault.add
 
 import com.artemchep.keyguard.common.model.DSecret
+import com.artemchep.keyguard.core.store.bitwarden.ElementId
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -12,6 +13,7 @@ class AddStateProducerUriSignatureTest {
             DSecret.Uri.Signature(FINGERPRINT),
         )
         val initial = DSecret.Uri(
+            elementId = ElementId("uri"),
             uri = "androidapp://com.example.app",
             match = DSecret.Uri.MatchType.Exact,
             signatures = signatures,
@@ -23,12 +25,14 @@ class AddStateProducerUriSignatureTest {
             initial = initial,
         )
 
+        assertEquals("uri", output.elementId.value)
         assertEquals(signatures, output.signatures)
     }
 
     @Test
     fun `changed uri clears hidden signatures`() {
         val initial = DSecret.Uri(
+            elementId = ElementId("uri"),
             uri = "androidapp://com.example.app",
             signatures = listOf(
                 DSecret.Uri.Signature(FINGERPRINT),
@@ -41,6 +45,7 @@ class AddStateProducerUriSignatureTest {
             initial = initial,
         )
 
+        assertEquals("uri", output.elementId.value)
         assertTrue(output.signatures.isEmpty())
     }
 

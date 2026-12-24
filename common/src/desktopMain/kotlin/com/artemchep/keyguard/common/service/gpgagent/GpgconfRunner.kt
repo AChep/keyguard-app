@@ -1,14 +1,13 @@
 package com.artemchep.keyguard.common.service.gpgagent
 
 import com.artemchep.keyguard.common.io.runCatchingNonFatal
-import com.artemchep.keyguard.common.io.throwIfFatalOrCancellation
 import com.artemchep.keyguard.platform.CurrentPlatform
 import com.artemchep.keyguard.platform.Platform
+import kotlinx.coroutines.CancellationException
 import java.io.File
+import java.io.InputStream
 import java.nio.file.Files
 import java.nio.file.Path
-import java.util.concurrent.CompletableFuture
-import java.util.concurrent.ExecutionException
 import java.util.concurrent.TimeUnit
 
 /**
@@ -91,29 +90,93 @@ internal class GpgconfRunner {
         if (executable.isAbsolute) {
             prependPath(processBuilder.environment(), requireNotNull(executable.parent))
         }
-        val process = processBuilder.start()
-        process.outputStream.close()
+        return awaitResult(command, processBuilder.start())
+    }
 
-        val output = CompletableFuture.supplyAsync {
-            process.inputStream.readBytes().decodeToString()
+    internal fun awaitResult(
+        command: List<String>,
+        process: Process,
+        timeoutSeconds: Long = GPGCONF_TIMEOUT_SECONDS,
+    ): Result = try {
+        withGpgconfCleanup({ process.stopIfAlive() }) {
+            val pipe = process.inputStream
+            // Unix OpenJDK drains the pipe under this monitor after signalling exit.
+            // Hold it through close so the reaper can't buffer a descendant's output.
+            synchronized(pipe) {
+                withGpgconfCleanup(pipe::close) {
+                    process.outputStream.close()
+                    val output = process.captureOutput(pipe, command, timeoutSeconds)
+                    Result(exitCode = process.exitValue(), output = output)
+                }
+            }
         }
-        if (!process.waitFor(GPGCONF_TIMEOUT_SECONDS, TimeUnit.SECONDS)) {
-            process.destroyForcibly()
-            process.waitFor(GPGCONF_FORCE_TERMINATION_SECONDS, TimeUnit.SECONDS)
-            val diagnostic = runCatchingNonFatal {
-                readGpgconfOutput(output, GPGCONF_FORCE_TERMINATION_SECONDS)
-            }.getOrDefault("")
-            error(
-                formatGpgconfTimeout(
-                    invocation = command.joinToString(" "),
-                    output = diagnostic,
-                ),
-            )
+    } catch (e: InterruptedException) {
+        // waitFor clears this flag. Restore it after the child has been reaped.
+        Thread.currentThread().interrupt()
+        throw e
+    }
+
+    // Drain the pipe between short waits so a full pipe cannot stall the child.
+    // Never wait for EOF: another process may have inherited the write end.
+    private fun Process.captureOutput(
+        input: InputStream,
+        command: List<String>,
+        timeoutSeconds: Long,
+    ): String {
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(timeoutSeconds)
+        val bytes = ByteArray(MAX_GPGCONF_OUTPUT_BYTES + 1)
+        var size = 0
+
+        fun drainAvailable() {
+            var available = input.available()
+            while (available > 0) {
+                val count = input.read(bytes, size, minOf(available, bytes.size - size))
+                if (count <= 0) break
+                size += count
+                check(size <= MAX_GPGCONF_OUTPUT_BYTES) {
+                    "${command.joinToString(" ")} output exceeds $MAX_GPGCONF_OUTPUT_BYTES bytes"
+                }
+                available = input.available()
+            }
         }
-        return Result(
-            exitCode = process.exitValue(),
-            output = readGpgconfOutput(output, GPGCONF_TIMEOUT_SECONDS),
-        )
+
+        var exited: Boolean
+        do {
+            val remaining = deadline - System.nanoTime()
+            exited = waitFor(remaining.coerceIn(0L, GPGCONF_POLL_NANOS), TimeUnit.NANOSECONDS)
+            if (!exited && deadline - System.nanoTime() <= 0L) {
+                // A failed final read must not hide the timeout or earlier diagnostics.
+                val failure = runCatchingNonFatal { drainAvailable() }.exceptionOrNull()
+                if (failure is InterruptedException) throw failure
+                val diagnostic = bytes.decodeToString(endIndex = minOf(size, MAX_GPGCONF_OUTPUT_BYTES))
+                throw IllegalStateException(
+                    formatGpgconfTimeout(command.joinToString(" "), diagnostic),
+                    failure,
+                )
+            }
+            drainAvailable()
+        } while (!exited)
+        return bytes.decodeToString(endIndex = size)
+    }
+
+    private fun Process.stopIfAlive() {
+        if (!isAlive) return
+        destroyForcibly()
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(GPGCONF_FORCE_TERMINATION_SECONDS)
+        var interrupted = false
+        try {
+            while (isAlive) {
+                val remaining = deadline - System.nanoTime()
+                check(remaining > 0L) { "GnuPG command did not terminate" }
+                try {
+                    waitFor(remaining, TimeUnit.NANOSECONDS)
+                } catch (_: InterruptedException) {
+                    interrupted = true
+                }
+            }
+        } finally {
+            if (interrupted) Thread.currentThread().interrupt()
+        }
     }
 
     private fun resolveExecutable(): Path {
@@ -173,21 +236,34 @@ internal class GpgconfRunner {
     }
 
     companion object {
+        private const val MAX_GPGCONF_OUTPUT_BYTES = 64 * 1024
+        private val GPGCONF_POLL_NANOS = TimeUnit.MILLISECONDS.toNanos(10)
         private const val GPGCONF_FORCE_TERMINATION_SECONDS = 2L
         private const val GPGCONF_TIMEOUT_SECONDS = 15L
         private const val WINDOWS_GPGCONF_EXECUTABLE = "gpgconf.exe"
     }
 }
 
-internal fun readGpgconfOutput(
-    output: CompletableFuture<String>,
-    timeoutSeconds: Long,
-): String = try {
-    output.get(timeoutSeconds, TimeUnit.SECONDS)
-} catch (e: ExecutionException) {
-    // Future.get wraps worker failures; expose fatal causes to the outer guards.
-    e.cause?.throwIfFatalOrCancellation()
-    throw e
+// The discovery caller recovers from ordinary failures. A cleanup failure that
+// must escape that recovery cannot be suppressed behind an earlier I/O error.
+private fun <T> withGpgconfCleanup(
+    cleanup: () -> Unit,
+    block: () -> T,
+): T {
+    val result = runCatching(block)
+    val second = runCatching(cleanup).exceptionOrNull() ?: return result.getOrThrow()
+    val first = result.exceptionOrNull() ?: throw second
+    val primary = when {
+        first is Error -> first
+        second is Error -> second
+        first is CancellationException -> first
+        second is CancellationException -> second
+        else -> first
+    }
+    val suppressed = if (primary === first) second else first
+    if (suppressed is InterruptedException) Thread.currentThread().interrupt()
+    primary.addSuppressed(suppressed)
+    throw primary
 }
 
 internal fun resolveMacosGpgconf(
@@ -273,8 +349,7 @@ private fun formatGpgconfTimeout(
     output: String,
 ): String = "Timed out running $invocation. Output: ${formatGpgconfOutput(output)}"
 
-private fun formatGpgconfOutput(output: String): String =
-    output.trim().ifEmpty { "<no output>" }
+private fun formatGpgconfOutput(output: String): String = output.trim().ifEmpty { "<no output>" }
 
 internal fun findNativeWindowsGnuPgBinDir(
     configuredBinDir: Path?,
@@ -323,7 +398,6 @@ fun Path.isKnownIncompatibleWindowsGnuPgPath(): Boolean {
 /**
  * Public so the gpgE2eTest module shares the same socket classification.
  */
-fun isWindowsNamedPipePath(value: String): Boolean =
-    value
-        .replace('/', '\\')
-        .startsWith("\\\\.\\pipe\\", ignoreCase = true)
+fun isWindowsNamedPipePath(value: String): Boolean = value
+    .replace('/', '\\')
+    .startsWith("\\\\.\\pipe\\", ignoreCase = true)

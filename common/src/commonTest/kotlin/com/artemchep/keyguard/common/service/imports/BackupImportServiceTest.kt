@@ -49,8 +49,12 @@ import kotlinx.serialization.json.Json
  * Backups written by the real [BackupRunner] into an in-memory store, read
  * back through the import.
  */
-class BackupImportServiceTest {
-    private val repository = BackupRepositoryZipImpl(
+abstract class BackupImportTestBase {
+    protected companion object {
+        val LOCATION = BackupStoreConfig.Local(path = "/tmp/keyguard-backups")
+    }
+
+    protected val repository = BackupRepositoryZipImpl(
         json = Json {
             ignoreUnknownKeys = true
             encodeDefaults = true
@@ -59,16 +63,16 @@ class BackupImportServiceTest {
         temporaryDirProvider = importTestTemporaryDirProvider(),
     )
 
-    private val store = ProbeFakeBackupObjectStore()
+    internal val store = ProbeFakeBackupObjectStore()
 
-    private val storeFactory = object : BackupObjectStoreFactory {
+    private fun storeFactory(source: BackupObjectStore) = object : BackupObjectStoreFactory {
         override suspend fun open(
             store: BackupStoreConfig,
-        ): BackupObjectStore = this@BackupImportServiceTest.store
+        ): BackupObjectStore = source
     }
 
-    private val service = BackupImportServiceImpl(
-        storeFactory = storeFactory,
+    protected fun serviceFor(source: BackupObjectStore) = BackupImportServiceImpl(
+        storeFactory = storeFactory(source),
         backupRepository = repository,
         cryptoGenerator = NativeCryptoGenerator(),
         cipherEncryptor = NativeCipherEncryptor(
@@ -77,6 +81,37 @@ class BackupImportServiceTest {
         ),
         sshKeyImportService = FakeSshKeyImportService(),
     )
+
+    protected suspend fun backup(
+        password: Password?,
+        includeAttachments: Boolean = true,
+        exporter: ExportVaultDataService = StaticVaultExport,
+    ) {
+        val runner = BackupRunner(
+            exportVaultDataService = exporter,
+            backupRepository = repository,
+            backupObjectStoreFactory = storeFactory(store),
+            cryptoGenerator = NativeCryptoGenerator(),
+            base64Service = Base64ServiceImpl(),
+            dateFormatter = FixedDateFormatter,
+            downloadSourceLoader = CountingDownloadTask().asSourceLoader(),
+            downloadAttachmentMetadata = FakeDownloadAttachmentMetadata,
+            diagnostics = BackupDiagnostics.NoOp,
+        )
+        val result = runner.run(
+            BackupConfig(
+                enabled = true,
+                store = LOCATION,
+                password = password,
+                includeAttachments = includeAttachments,
+            ),
+        )
+        assertEquals(false, result.skipped)
+    }
+}
+
+class BackupImportServiceTest : BackupImportTestBase() {
+    private val service = serviceFor(store)
 
     @Test
     fun `encrypted backups restore native Keyguard metadata`() = runTest {
@@ -311,20 +346,7 @@ class BackupImportServiceTest {
                 awaitCancellation()
             }
         }
-        val service = BackupImportServiceImpl(
-            storeFactory = object : BackupObjectStoreFactory {
-                override suspend fun open(
-                    store: BackupStoreConfig,
-                ): BackupObjectStore = stalled
-            },
-            backupRepository = repository,
-            cryptoGenerator = NativeCryptoGenerator(),
-            cipherEncryptor = NativeCipherEncryptor(
-                cryptoGenerator = NativeCryptoGenerator(),
-                base64Service = Base64ServiceImpl(),
-            ),
-            sshKeyImportService = FakeSshKeyImportService(),
-        )
+        val service = serviceFor(stalled)
 
         val job = launch {
             service.open(LOCATION, password = null)
@@ -394,40 +416,9 @@ class BackupImportServiceTest {
             service.open(LOCATION, password = null),
         )
     }
-
-    private suspend fun backup(
-        password: Password?,
-        includeAttachments: Boolean = true,
-        exporter: ExportVaultDataService = StaticVaultExport,
-    ) {
-        val runner = BackupRunner(
-            exportVaultDataService = exporter,
-            backupRepository = repository,
-            backupObjectStoreFactory = storeFactory,
-            cryptoGenerator = NativeCryptoGenerator(),
-            base64Service = Base64ServiceImpl(),
-            dateFormatter = FixedDateFormatter,
-            downloadSourceLoader = CountingDownloadTask().asSourceLoader(),
-            downloadAttachmentMetadata = FakeDownloadAttachmentMetadata,
-            diagnostics = BackupDiagnostics.NoOp,
-        )
-        val result = runner.run(
-            BackupConfig(
-                enabled = true,
-                store = LOCATION,
-                password = password,
-                includeAttachments = includeAttachments,
-            ),
-        )
-        assertEquals(false, result.skipped)
-    }
 }
 
 private const val PASSWORD = "backup password"
-
-private val LOCATION = BackupStoreConfig.Local(
-    path = "/tmp/keyguard-backups",
-)
 
 private fun vaultExportOf(vararg secrets: DSecret) = object : ExportVaultDataService by StaticVaultExport {
     override fun exportJson(data: ExportVaultData, target: JsonExportTarget): String =

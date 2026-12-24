@@ -44,6 +44,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
@@ -262,6 +263,20 @@ class KdbxExportServiceImplTest {
         assertEquals(BitwardenCipher.Type.Passport, decoded.type)
         assertEquals(passport, decoded.passport)
         assertTrue(decoded.fields.isEmpty())
+    }
+
+    @Test
+    fun `export enables expiration only for items with a deadline`() = runTest {
+        val deadline = Instant.parse("2035-12-31T00:00:00Z")
+        val ciphers = listOf(
+            testBitwardenCipher(LOGIN_CIPHER_ID),
+            testBitwardenCipher(NOTE_CIPHER_ID).copy(expiredDate = deadline),
+        )
+        val entries = export(ciphers).content.group.entries.associateBy { it.uuid.toString() }
+        assertEquals(false, entries.getValue(LOGIN_CIPHER_ID).times?.expires)
+        assertNull(entries.getValue(LOGIN_CIPHER_ID).times?.expiryTime)
+        assertEquals(true, entries.getValue(NOTE_CIPHER_ID).times?.expires)
+        assertEquals(deadline, entries.getValue(NOTE_CIPHER_ID).times?.expiryTime)
     }
 
     @Test

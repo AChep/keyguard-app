@@ -19,11 +19,11 @@ export interface PageWatcherOptions {
   /** A shadow root seen for the first time; it's observed already. */
   found(root: ShadowRoot): void;
   /**
-   * After a scan: elements were added, or fields changed type, hints or
-   * `readonly` or `disabled`. [inputs]: a field or a label was among them, or a field
-   * changed; else forms are as they were. [seen]: the inputs among them,
-   * added or changed, for checks of what's new only. [settledMs] is time
-   * since the last relevant mutation in this batch, zero on the initial scan.
+   * Called after elements are added or removed or fields change type, hints
+   * or availability. [inputs] is true for added fields or labels and changed
+   * fields. [seen] lists the inputs added or changed. Removals alone let the
+   * caller forget disconnected fields. [settledMs] measures time since the
+   * last addition or field change in the batch, or zero if there was none.
    */
   changed(inputs: boolean, seen: readonly HTMLInputElement[], settledMs: number): void;
   /** How long changes gather before a scan. */
@@ -80,14 +80,14 @@ export class PageWatcher {
   }
 
   private onMutations(records: MutationRecord[]) {
-    // Only new elements, or fields that changed type, hints or availability, matter.
-    let relevant = false;
+    const scanPending = this.inputChanged || this.added.size > 0;
+    let addedOrChanged = false;
     for (const record of records) {
       if (record.type === "attributes") {
         const name = (record.target as Element).localName;
         // An input, or a key's textarea that turns writable.
         if (name !== "input" && name !== "textarea") continue;
-        relevant = true;
+        addedOrChanged = true;
         this.inputChanged = true;
         if (name === "input") {
           const input = record.target as HTMLInputElement;
@@ -100,16 +100,29 @@ export class PageWatcher {
       for (const node of Array.from(record.addedNodes)) {
         if (node.nodeType !== Node.ELEMENT_NODE) continue;
         this.added.add(node as Element);
-        relevant = true;
+        addedOrChanged = true;
       }
     }
-    if (!relevant) return;
-    this.lastChange = performance.now();
-    if (this.timer !== null) return;
+    if (addedOrChanged) {
+      this.lastChange = performance.now();
+      if (scanPending) return;
+      // A timer started by removals alone would cut short the first addition's wait.
+      if (this.timer !== null) clearTimeout(this.timer);
+    } else {
+      // A removed ancestor or shadow host can take a field with it. Prune once per batch.
+      if (this.timer !== null || !records.some(hasElementRemoval)) return;
+    }
     this.timer = setTimeout(() => {
       this.timer = null;
-      this.scan();
+      if (addedOrChanged) this.scan();
+      else this.prune();
     }, this.options.debounceMs);
+  }
+
+  private prune() {
+    // adopt() can find inputs between scans. Leave connected ones for the next scan.
+    for (const input of this.seen) if (!input.isConnected) this.seen.delete(input);
+    this.options.changed(false, [], 0);
   }
 
   private scan() {
@@ -173,6 +186,11 @@ export class PageWatcher {
     this.register(shadow);
     return this.visit(shadow);
   }
+}
+
+function hasElementRemoval(record: MutationRecord): boolean {
+  for (const node of record.removedNodes) if (node.nodeType === Node.ELEMENT_NODE) return true;
+  return false;
 }
 
 /** Whether a record is of an input whose type was `password`. */

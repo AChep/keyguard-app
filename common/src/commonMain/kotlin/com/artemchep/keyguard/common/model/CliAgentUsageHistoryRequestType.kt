@@ -27,6 +27,7 @@ enum class CliAgentUsageHistoryRequestType(
     BROWSER_CREATE_EMAIL_ALIAS(code = 19L),
     BROWSER_FILL_CARD(code = 20L),
     BROWSER_FILL_KEY(code = 21L),
+    BROWSER_FILL_IDENTITY(code = 22L),
 
     /**
      * An unrecognized request type: a command or a tool that this app

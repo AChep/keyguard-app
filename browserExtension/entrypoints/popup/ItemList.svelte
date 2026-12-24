@@ -17,6 +17,7 @@
         kind: "items";
         items: Item[];
         cardCount: number;
+        identityCount: number;
         note: string | null;
         /** The index of the first suggested login, which the "Suggested" header precedes; `null` for none. */
         suggested: number | null;
@@ -27,6 +28,7 @@
 </script>
 
 <script lang="ts">
+  import { sectionLabel } from "../../src/lib/ui/identityLabels";
   import { t } from "../../src/lib/i18n";
   import { firstDestination, type OpenLink } from "../../src/lib/ui/links";
   import OpenLinkButton from "../../src/lib/ui/components/OpenLink.svelte";
@@ -66,7 +68,18 @@
         onpick(item);
       }}
     >
-      {#if item.kind === "card"}
+      {#if item.kind === "identity"}
+        <Avatar name={item.name} size={36}
+          ><span class="card-icon"><Icon name="person_outline" size={20} /></span></Avatar
+        >
+        <div class="row-content">
+          <bdi class="row-title">{item.name}</bdi>
+          <span class="row-text"
+            >{sectionLabel(item.mode)}{#if item.details?.account}
+              · <bdi>{item.details.account}</bdi>{/if}</span
+          >
+        </div>
+      {:else if item.kind === "card"}
         <Avatar name={item.name} artwork={item.icon} size={36}
           ><span class="card-icon"><Icon name="credit_card" size={20} /></span></Avatar
         >
@@ -146,7 +159,9 @@
   {#if view.kind === "items"}
     {@const split = view.suggested ?? view.items.length}
     {@render section(view.items, 0, view.cardCount, t("browser_extension_cards"))}
-    {@render section(view.items, view.cardCount, split, view.cardCount ? t("browser_extension_logins") : null)}
+    {@const firstLogin = view.cardCount + view.identityCount}
+    {@render section(view.items, view.cardCount, firstLogin, t("browser_extension_identities"))}
+    {@render section(view.items, firstLogin, split, firstLogin ? t("browser_extension_logins") : null)}
     {@render section(view.items, split, view.items.length, t("autofill_suggested"))}
   {/if}
 </div>

@@ -84,7 +84,7 @@ interface GpgOpenPgpService :
 
     fun signFile(
         request: GpgOpenPgpSignFileRequest,
-    )
+    ): GpgOpenPgpSignFileResult
 
     fun clearSignFile(
         request: GpgOpenPgpClearSignFileRequest,
@@ -235,6 +235,11 @@ data class GpgOpenPgpSignFileRequest(
     val privateKey: GpgOpenPgpPrivateKey,
     val candidateRevocationKeys: List<GpgOpenPgpPublicKey>,
     val armored: Boolean = true,
+)
+
+data class GpgOpenPgpSignFileResult(
+    /** OpenPGP hash algorithm ID from the signature written to the output. */
+    val hashAlgorithmId: Int,
 )
 
 data class GpgOpenPgpClearSignFileRequest(

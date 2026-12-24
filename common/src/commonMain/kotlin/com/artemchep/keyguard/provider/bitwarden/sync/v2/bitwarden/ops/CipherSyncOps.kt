@@ -38,14 +38,17 @@ import com.artemchep.keyguard.provider.bitwarden.api.merge
 import com.artemchep.keyguard.provider.bitwarden.codec.CipherContentMissingException
 import com.artemchep.keyguard.provider.bitwarden.codec.CipherCodec
 import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenAccountCrypto
+import com.artemchep.keyguard.provider.bitwarden.entity.CipherAttachmentUploadEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.CipherEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.FolderEntity
+import com.artemchep.keyguard.provider.bitwarden.entity.request.CipherAttachmentCreateRequest
 import com.artemchep.keyguard.provider.bitwarden.entity.request.CipherDeleteRequest
 import com.artemchep.keyguard.provider.bitwarden.entity.request.CipherRestoreRequest
 import com.artemchep.keyguard.provider.bitwarden.entity.request.CipherUpdate
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.CipherConflictResolution
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.bitwarden.BitwardenSyncDiagnostics
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.bitwarden.hasHttpStatusCode
+import com.artemchep.keyguard.provider.bitwarden.sync.v2.core.SyncDiffer
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.pipeline.BulkRemoteOps
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.pipeline.EntitySyncOps
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.pipeline.LocalUpdateEntry
@@ -333,7 +336,7 @@ class CipherSyncOps(
         var partialRemoteLocal: BitwardenCipher? = null
         val update =
             try {
-                local.toCipherUpdate(server)
+                local.withUploadedAttachmentRenames(server).toCipherUpdate(server)
             } catch (e: Throwable) {
                 e.throwIfFatalOrCancellation()
                 return RemoteWriteOutcome.Failure(partialRemoteLocal, e)
@@ -384,6 +387,38 @@ class CipherSyncOps(
             return RemoteWriteOutcome.Failure(partialRemoteLocal, e)
         }
         return RemoteWriteOutcome.Upsert(decodedResponse)
+    }
+
+    // A rename made during upload can still be on a pending local attachment.
+    // Only remote attachments are included in a cipher update.
+    private suspend fun BitwardenCipher.withUploadedAttachmentRenames(server: CipherEntity?): BitwardenCipher {
+        val pending = pendingLocalAttachments()
+        if (pending.isEmpty()) return this
+        val remoteById = remoteEntity?.attachments.orEmpty().associateBy { it.id }
+        // Cancellation after upload can leave the saved snapshot one slot behind.
+        val latestById by lazy(LazyThreadSafetyMode.NONE) {
+            server?.takeUnless { it.attachments.isNullOrEmpty() }
+                ?.let { decodeServerCipherRaw(it, cipherId) }
+                ?.attachments.orEmpty()
+                .associateBy { it.id }
+        }
+        val renamed = pending.mapNotNull { attachment ->
+            val upload = attachment.pendingUpload ?: return@mapNotNull null
+            val id = upload.remoteId ?: return@mapNotNull null
+            if (!pendingUploadCoordinator.isUploaded(upload)) return@mapNotNull null
+            val remote = (remoteById[id] ?: latestById[id]) as? BitwardenCipher.Attachment.Remote
+                ?: return@mapNotNull null
+            if (remote.fileName == attachment.fileName || remote.keyBase64 != attachment.keyBase64) {
+                return@mapNotNull null
+            }
+            remote.copy(fileName = attachment.fileName)
+        }
+        return if (renamed.isEmpty()) {
+            this
+        } else {
+            val renamedIds = renamed.mapTo(mutableSetOf()) { it.id }
+            copy(attachments = attachments.filterNot { it.id in renamedIds } + renamed)
+        }
     }
 
     private fun BitwardenCipher.toCipherUpdate(server: CipherEntity?): CipherUpdate =
@@ -553,6 +588,46 @@ class CipherSyncOps(
         )
     }
 
+    private class AttachmentReservation(
+        val id: String,
+        val response: CipherAttachmentUploadEntity,
+        val created: Boolean,
+    )
+
+    private suspend fun reserveAttachment(
+        attachments: ServerEnvApi.Ciphers.Attachments,
+        pendingUpload: PendingUploadFile,
+        request: CipherAttachmentCreateRequest,
+    ): AttachmentReservation {
+        val remoteId = pendingUpload.remoteId
+        if (remoteId != null) {
+            val renewed = runCatchingNonFatal {
+                attachments.focus(remoteId).renew(
+                    httpClient = httpClient,
+                    env = env,
+                    token = token,
+                )
+            }.getOrElse { e ->
+                if (!e.hasHttpStatusCode(HttpStatusCode.NotFound)) throw e
+                null
+            }
+            if (renewed != null) {
+                return AttachmentReservation(remoteId, renewed, created = false)
+            }
+        }
+
+        // Markers are keyed by staged path. An old slot's marker must never
+        // make an empty replacement look complete if upload and cleanup fail.
+        pendingUploadCoordinator.clearUploadMarker(pendingUpload)
+        val response = attachments.postV2(
+            httpClient = httpClient,
+            env = env,
+            token = token,
+            body = request,
+        )
+        return AttachmentReservation(response.requiredAttachmentId, response, created = true)
+    }
+
     private suspend fun syncPendingAttachmentMutations(
         local: BitwardenCipher,
         updatePartialRemoteLocal: (BitwardenCipher) -> Unit,
@@ -645,41 +720,19 @@ class CipherSyncOps(
                     cipher = currentLocal,
                     attachment = localAttachment,
                 )
-            val remoteAttachmentId = pendingUpload.remoteId
-            val createResponse =
+            val reservation =
                 try {
                     diagnostics.cipherAttachmentSlotRequested(
                         cipherLocalId = currentLocal.cipherId,
                         cipherRemoteId = remoteCipherId,
                         attachmentLocalId = localAttachment.id,
-                        requestedRemoteId = remoteAttachmentId,
+                        requestedRemoteId = pendingUpload.remoteId,
                     )
-                    if (remoteAttachmentId != null) {
-                        runCatchingNonFatal {
-                            cipherApi.attachments.focus(remoteAttachmentId).renew(
-                                httpClient = httpClient,
-                                env = env,
-                                token = token,
-                            )
-                        }.getOrElse { e ->
-                            if (!e.hasHttpStatusCode(HttpStatusCode.NotFound)) {
-                                throw e
-                            }
-                            cipherApi.attachments.postV2(
-                                httpClient = httpClient,
-                                env = env,
-                                token = token,
-                                body = attachmentCreateRequest,
-                            )
-                        }
-                    } else {
-                        cipherApi.attachments.postV2(
-                            httpClient = httpClient,
-                            env = env,
-                            token = token,
-                            body = attachmentCreateRequest,
-                        )
-                    }
+                    reserveAttachment(
+                        attachments = cipherApi.attachments,
+                        pendingUpload = pendingUpload,
+                        request = attachmentCreateRequest,
+                    )
                 } catch (e: Throwable) {
                     if (e.isNonRetryableCipherAttachmentUploadError()) {
                         currentLocal = currentLocal.withoutPendingLocalAttachmentUpload(localAttachment.id)
@@ -687,50 +740,40 @@ class CipherSyncOps(
                     }
                     throw e
                 }
-            val reservedRemoteAttachmentId =
-                remoteAttachmentId
-                    ?: createResponse.requiredAttachmentId
-            diagnostics.cipherAttachmentSlotReserved(
-                cipherLocalId = currentLocal.cipherId,
-                cipherRemoteId = remoteCipherId,
-                attachmentLocalId = localAttachment.id,
-                attachmentRemoteId = reservedRemoteAttachmentId,
-            )
-            if (pendingUpload.remoteId == null) {
-                currentLocal =
-                    currentLocal.withPendingAttachmentRemoteId(
-                        localAttachmentId = localAttachment.id,
-                        remoteAttachmentId = reservedRemoteAttachmentId,
-                    )
-                updatePartialRemoteLocal(currentLocal)
-            }
-
             try {
+                if (reservation.created) {
+                    currentLocal = currentLocal.withAttachmentReservation(localAttachment, reservation.id)
+                    updatePartialRemoteLocal(currentLocal)
+                    // Cancellation bypasses failure persistence. Keep the slot
+                    // recoverable even if the server refuses cleanup.
+                    saveAttachmentReservation(currentLocal, localAttachment, reservation.id)
+                }
+                diagnostics.cipherAttachmentSlotReserved(
+                    cipherLocalId = currentLocal.cipherId,
+                    cipherRemoteId = remoteCipherId,
+                    attachmentLocalId = localAttachment.id,
+                    attachmentRemoteId = reservation.id,
+                )
                 diagnostics.cipherAttachmentUploadStarted(
                     cipherLocalId = currentLocal.cipherId,
                     cipherRemoteId = remoteCipherId,
                     attachmentLocalId = localAttachment.id,
-                    attachmentRemoteId = reservedRemoteAttachmentId,
+                    attachmentRemoteId = reservation.id,
                     encryptedSize = pendingUpload.encryptedSize,
                 )
+                val target = reservation.response.uploadTarget
                 uploadCipherAttachment(
-                    httpClient = httpClientProvider.clientForUrl(env, createResponse.uploadTarget.resolveUrl(env)),
+                    httpClient = httpClientProvider.clientForUrl(env, target.resolveUrl(env)),
                     env = env,
                     token = token,
-                    target = createResponse.uploadTarget,
+                    target = target,
                     fileName = attachmentCreateRequest.fileName,
                     filePath = pendingUpload.path,
                     fileLength = pendingUpload.encryptedSize,
                 )
-                diagnostics.cipherAttachmentUploadCompleted(
-                    cipherLocalId = currentLocal.cipherId,
-                    cipherRemoteId = remoteCipherId,
-                    attachmentLocalId = localAttachment.id,
-                    attachmentRemoteId = reservedRemoteAttachmentId,
-                )
             } catch (e: Throwable) {
                 val cleanupSucceeded =
-                    if (remoteAttachmentId == null) {
+                    if (reservation.created) {
                         withContext(NonCancellable) {
                             // This sync reserved a new remote attachment slot. Always
                             // try to remove it before honoring cancellation so retries
@@ -740,7 +783,7 @@ class CipherSyncOps(
                                     httpClient = httpClient,
                                     env = env,
                                     token = token,
-                                    id = reservedRemoteAttachmentId,
+                                    id = reservation.id,
                                 )
                             }
                         }.fold(
@@ -760,7 +803,7 @@ class CipherSyncOps(
                     cipherLocalId = currentLocal.cipherId,
                     cipherRemoteId = remoteCipherId,
                     attachmentLocalId = localAttachment.id,
-                    attachmentRemoteId = reservedRemoteAttachmentId,
+                    attachmentRemoteId = reservation.id,
                     cleanupSucceeded = cleanupSucceeded,
                     error = e,
                 )
@@ -769,16 +812,23 @@ class CipherSyncOps(
                 throw e
             }
 
-            pendingUploadCoordinator.markUploaded(
-                pendingUpload.copy(
-                    remoteId = reservedRemoteAttachmentId,
-                ),
+            // The server accepted the bytes. Record completion before any
+            // suspending diagnostics and never run failed-upload cleanup again.
+            withContext(NonCancellable) {
+                pendingUploadCoordinator.markUploaded(pendingUpload.copy(remoteId = reservation.id))
+            }
+            coroutineContext.ensureActive()
+            diagnostics.cipherAttachmentUploadCompleted(
+                cipherLocalId = currentLocal.cipherId,
+                cipherRemoteId = remoteCipherId,
+                attachmentLocalId = localAttachment.id,
+                attachmentRemoteId = reservation.id,
             )
             diagnostics.cipherAttachmentMarkedUploaded(
                 cipherLocalId = currentLocal.cipherId,
                 cipherRemoteId = remoteCipherId,
                 attachmentLocalId = localAttachment.id,
-                attachmentRemoteId = reservedRemoteAttachmentId,
+                attachmentRemoteId = reservation.id,
             )
 
             val refreshedResponse =
@@ -789,8 +839,8 @@ class CipherSyncOps(
                         token = token,
                     )
                 }.getOrElse { e ->
-                    createResponse.cipherResponse
-                        ?: createResponse.cipherMiniResponse
+                    reservation.response.cipherResponse
+                        ?: reservation.response.cipherMiniResponse
                         ?: throw e
                 }
             val refreshedRemote =
@@ -803,8 +853,7 @@ class CipherSyncOps(
                     remoteAttachments =
                         refreshedRemote.attachments
                             .filterIsInstance<BitwardenCipher.Attachment.Remote>(),
-                    uploadedRemoteAttachmentIdsByLocalId =
-                        mapOf(localAttachment.id to reservedRemoteAttachmentId),
+                    uploadedRemoteAttachmentIdsByLocalId = mapOf(localAttachment.id to reservation.id),
                 )
             requireNotNull(reconciliation.replacementsByLocalId[localAttachment.id]) {
                 "Failed to locate the uploaded cipher attachment on remote."
@@ -813,9 +862,9 @@ class CipherSyncOps(
                 cipherLocalId = currentLocal.cipherId,
                 cipherRemoteId = remoteCipherId,
                 attachmentLocalId = localAttachment.id,
-                attachmentRemoteId = reservedRemoteAttachmentId,
+                attachmentRemoteId = reservation.id,
             )
-                currentLocal =
+            currentLocal =
                 merge(
                     remote = refreshedRemote,
                     local = reconciliation.cipher,
@@ -1086,6 +1135,42 @@ class CipherSyncOps(
         saveCiphersLocally(listOf(cipher))
     }
 
+    private fun BitwardenCipher.withAttachmentReservation(
+        original: BitwardenCipher.Attachment.Local,
+        remoteId: String,
+    ): BitwardenCipher {
+        val updated = withPendingAttachmentRemoteId(original.id, remoteId)
+        val oldId = original.pendingUpload?.remoteId
+        val base = remoteEntity
+        if (oldId == null || oldId == remoteId || base == null) return updated
+
+        // A slot that no longer accepts uploads can still appear in a GET.
+        // Replacing it must not queue a deletion in either saved or partial state.
+        val remaining = base.attachments.filterNot { it.id == oldId }
+        return updated.copy(remoteEntity = base.copy(attachments = remaining))
+    }
+
+    private fun saveAttachmentReservation(
+        cipher: BitwardenCipher,
+        original: BitwardenCipher.Attachment.Local,
+        remoteId: String,
+    ) {
+        db.cipherQueries.transaction {
+            val current = db.cipherQueries.getByCipherId(cipher.cipherId).executeAsOneOrNull()?.data_
+                ?: return@transaction
+            if (current.accountId != cipher.accountId || current.service.remote?.id != cipher.service.remote?.id) {
+                return@transaction
+            }
+            val attachment = current.pendingLocalAttachments().singleOrNull { it.id == original.id }
+                ?: return@transaction
+            // Keep edits made during the upload and never claim a replacement file.
+            if (attachment.pendingUpload != original.pendingUpload || attachment.keyBase64 != original.keyBase64) {
+                return@transaction
+            }
+            insertCipher(current.withAttachmentReservation(original, remoteId))
+        }
+    }
+
     private suspend fun deleteObsoletePendingUploadsAfterSave(
         previous: BitwardenCipher?,
         saved: BitwardenCipher,
@@ -1102,17 +1187,43 @@ class CipherSyncOps(
         current: BitwardenCipher,
         remoteLocal: BitwardenCipher,
     ): BitwardenCipher {
+        val merged = mergeRemoteMetadata(current, remoteLocal)
+        if (current.pendingLocalAttachments().isEmpty()) return merged
+        // An upload can advance the server revision beyond a concurrent edit.
+        // Keep the edit dirty so the next sync pushes it before reconciliation.
+        return merged.copy(
+            revisionDate = SyncDiffer.localEditRevision(
+                now = current.revisionDate,
+                previous = null,
+                lastSynced = merged.service.remote?.revisionDate,
+            ),
+        )
+    }
+
+    private fun mergeRemoteMetadata(
+        current: BitwardenCipher,
+        remoteLocal: BitwardenCipher,
+        saved: BitwardenCipher? = null,
+    ): BitwardenCipher {
         val service = current.service.copy(
             remote = remoteLocal.service.remote,
             error = null,
             version = remoteLocal.service.version,
         )
-        return current
-            .copy(
-                service = service,
-                remoteEntity = remoteLocal.remoteEntity ?: remoteLocal,
-            )
+        val base = remoteLocal.remoteEntity ?: remoteLocal
+        val updated = saved?.let { current.mergePendingAttachmentRemoteIdsFrom(it) } ?: current
+        val merged = updated.copy(service = service, remoteEntity = base)
             .mergePendingAttachmentRemoteIdsFrom(remoteLocal)
+        if (merged.pendingLocalAttachments().isEmpty()) return merged
+
+        // A refresh may still list a replaced reservation. Merging metadata
+        // alone must not turn newly seen slots into user-requested deletions.
+        val unexpected = merged.pendingRemoteAttachmentDeletionIds() - current.pendingRemoteAttachmentDeletionIds()
+        return if (unexpected.isEmpty()) {
+            merged
+        } else {
+            merged.copy(remoteEntity = base.copy(attachments = base.attachments.filterNot { it.id in unexpected }))
+        }
     }
 
     override suspend fun markRemoteFailure(
@@ -1130,11 +1241,12 @@ class CipherSyncOps(
                 error.isNonRetryableCipherAttachmentUploadError() && remoteLocal != null ->
                     remoteLocal
 
-                remoteLocal != null ->
-                    mergeRemoteSuccessIntoChangedLocal(
-                        current = local,
-                        remoteLocal = remoteLocal,
-                    )
+                remoteLocal != null -> {
+                    // The executor passes the pre-push snapshot. An earlier upload
+                    // may already be a remote attachment in the partial result.
+                    val saved = if (local.pendingLocalAttachments().isNotEmpty()) readLocal(local.cipherId) else null
+                    mergeRemoteMetadata(current = local, remoteLocal = remoteLocal, saved = saved)
+                }
 
                 error.isNonRetryableCipherAttachmentUploadError() ->
                     local.withoutPendingLocalAttachmentUploads()

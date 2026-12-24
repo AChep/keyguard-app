@@ -4,6 +4,7 @@ import kotlinx.io.Buffer
 import kotlinx.io.Sink
 import kotlinx.io.Source
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
@@ -11,6 +12,47 @@ import kotlin.test.assertNotNull
 import kotlin.time.Instant
 
 class GpgOpenPgpRingOperationsTest {
+    @Test
+    fun `decryption tries active keys before expired and revoked keys and skips signing-only keys`() {
+        val signingKeys = List(64) { index ->
+            ring("signer-$index").copy(hasSigningPrivateMaterial = true, privateKeyArmored = "signing-$index")
+        }
+        val recipient = ring("recipient", canDecrypt = true)
+        val expired = ring("expired", canDecrypt = true).let {
+            it.copy(info = it.info.copy(expiresAt = REFERENCE_TIME))
+        }
+        val revoked = ring("revoked", canDecrypt = true).let { it.copy(info = it.info.copy(revoked = true)) }
+        val rings = signingKeys + listOf(expired, revoked, recipient)
+        val vault = GpgOpenPgpVault(session = null, rings = rings, certificationAuthorities = emptyList())
+
+        val scope = vault.readKeyScope(rings)
+        assertEquals(
+            listOf("private-recipient", "private-expired", "private-revoked"),
+            scope.decryptionKeys.map { it.armored },
+        )
+        assertEquals(
+            listOf("private-revoked"),
+            vault.readKeyScope(listOf(revoked)).decryptionKeys.map { it.armored },
+        )
+        assertEquals(rings.size, scope.verificationKeys.size)
+    }
+
+    @Test
+    fun `detached signing returns the bytes and hash from the same operation`() {
+        val operations = GpgOpenPgpRingOperations(
+            service = RecordingOpenPgpService(verification(PRIMARY_FINGERPRINT), emptyMap()),
+            certificateMaterialReconciler = RecordingCertificateMaterialReconciler(),
+        )
+        val signature = operations.detachedSign(
+            privateKey = GpgOpenPgpPrivateKey("signer"),
+            candidateRevocationKeys = emptyList(),
+            input = Buffer(),
+            armored = false,
+        )
+        assertContentEquals(byteArrayOf(1, 2, 3), signature.bytes)
+        assertEquals(9, signature.hashAlgorithmId)
+    }
+
     @Test
     fun `v6 verification confirms the full fingerprint when key IDs collide`() {
         val id = "FEDCBA9876543210"
@@ -304,7 +346,7 @@ class GpgOpenPgpRingOperationsTest {
             }.orEmpty(),
         ),
         hasSigningPrivateMaterial = false,
-        hasDecryptionPrivateMaterial = canDecrypt,
+        canDecrypt = canDecrypt,
         privateKeyArmored = "private-$publicKey".takeIf { canDecrypt },
         now = REFERENCE_TIME,
     )
@@ -420,7 +462,10 @@ private class RecordingOpenPgpService(
 
     override fun exportPublicKey(request: GpgOpenPgpExportPublicKeyRequest): Unit = unused()
 
-    override fun signFile(request: GpgOpenPgpSignFileRequest): Unit = unused()
+    override fun signFile(request: GpgOpenPgpSignFileRequest): GpgOpenPgpSignFileResult {
+        request.signatureOutput.write(byteArrayOf(1, 2, 3))
+        return GpgOpenPgpSignFileResult(hashAlgorithmId = 9)
+    }
 
     override fun clearSignFile(request: GpgOpenPgpClearSignFileRequest): Unit = unused()
 

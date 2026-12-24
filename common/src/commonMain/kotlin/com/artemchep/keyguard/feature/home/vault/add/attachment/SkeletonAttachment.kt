@@ -5,7 +5,9 @@ import com.artemchep.keyguard.platform.parcelize.LeParcelable
 import com.artemchep.keyguard.platform.parcelize.LeParcelize
 
 sealed interface SkeletonAttachment {
-    sealed interface Identity : LeParcelable
+    sealed interface Identity : LeParcelable {
+        val id: String
+    }
 
     val identity: Identity
     val name: String
@@ -18,7 +20,7 @@ sealed interface SkeletonAttachment {
     ) : SkeletonAttachment {
         @LeParcelize
         data class Identity(
-            val id: String,
+            override val id: String,
         ) : SkeletonAttachment.Identity, LeParcelable
     }
 
@@ -29,7 +31,7 @@ sealed interface SkeletonAttachment {
     ) : SkeletonAttachment {
         @LeParcelize
         data class Identity(
-            val id: String,
+            override val id: String,
             val uri: LeUri,
             val size: Long? = null,
             val keyBase64: String? = null,

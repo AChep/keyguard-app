@@ -1,0 +1,19 @@
+CREATE TABLE autofillTarget (
+  itemId INTEGER NOT NULL REFERENCES autofillItem(id) ON DELETE CASCADE,
+  targetHash BLOB NOT NULL CHECK (length(targetHash) = 32),
+  signatures TEXT NOT NULL,
+  PRIMARY KEY (targetHash, itemId, signatures)
+);
+
+CREATE INDEX autofillTarget_itemId ON autofillTarget(itemId);
+
+insert:
+INSERT INTO autofillTarget(itemId, targetHash, signatures)
+VALUES (:itemId, :targetHash, :signatures);
+
+matching:
+SELECT autofillItem.*, autofillTarget.targetHash, autofillTarget.signatures
+FROM autofillTarget
+JOIN autofillItem ON autofillItem.id = autofillTarget.itemId
+WHERE autofillTarget.targetHash IN :targets
+ORDER BY autofillItem.name COLLATE NOCASE, autofillItem.accountId, autofillItem.cipherId;

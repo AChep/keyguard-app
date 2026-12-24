@@ -4,10 +4,13 @@ import com.artemchep.keyguard.common.model.DFilter
 import com.artemchep.keyguard.common.model.DFolder
 import com.artemchep.keyguard.common.model.DProfile
 import com.artemchep.keyguard.common.model.DSecret
+import com.artemchep.keyguard.common.model.create.EditSource
+import com.artemchep.keyguard.common.model.create.CipherVersion
 import com.artemchep.keyguard.common.model.DSend
 import com.artemchep.keyguard.common.model.DSendFilter
 import kotlinx.collections.immutable.toPersistentSet
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -16,7 +19,13 @@ import kotlinx.coroutines.flow.map
  * Provides a list of all available on the
  * device accounts.
  */
-interface GetCiphers : () -> Flow<List<DSecret>>
+interface GetCiphers : () -> Flow<List<DSecret>> {
+    /** Read-only sources cannot authorize a versioned update. */
+    fun observeForEdit(accountId: String, id: String): Flow<EditSource<DSecret, CipherVersion>?> = flowOf(null)
+
+    /** One database snapshot in selection order. A missing source invalidates the whole merge. */
+    fun observeForMerge(originals: List<DSecret>): Flow<List<EditSource<DSecret, CipherVersion>>?> = flowOf(null)
+}
 
 fun filterHiddenProfiles(
     getCiphers: GetCiphers,

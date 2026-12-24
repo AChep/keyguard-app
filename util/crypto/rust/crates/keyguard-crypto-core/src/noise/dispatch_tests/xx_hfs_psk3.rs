@@ -1,4 +1,4 @@
-//! The tests of XXhfs+psk3, the `full`-only pairing of native accounts.
+//! The tests of XXhfs+psk3, used for pairing and temporary sharing.
 
 use super::*;
 use crate::noise::XX_HFS_PSK3_HANDSHAKE_OVERHEAD_BYTES;
@@ -23,7 +23,7 @@ const MESSAGE_LENGTHS: [usize; 3] = [
     KEY_BYTES + KEM + TAG_BYTES + KEY_BYTES + TAG_BYTES + TAG_BYTES,
     KEY_BYTES + TAG_BYTES + TAG_BYTES,
 ];
-const KEM: usize = crate::ml_kem::PUBLIC_KEY_BYTES;
+const KEM: usize = crate::noise::KEM_BYTES;
 
 #[test]
 fn xx_hfs_psk3_round_trips_with_the_lengths_of_the_format() {

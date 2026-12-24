@@ -22,14 +22,13 @@ import com.artemchep.keyguard.common.util.UniqueKeyBuilder
 import com.artemchep.keyguard.feature.apppicker.model.AppPickerSortItem
 import com.artemchep.keyguard.feature.crashlytics.crashlyticsAttempt
 import com.artemchep.keyguard.feature.favicon.AppIconUrl
-import com.artemchep.keyguard.feature.home.vault.search.IndexedText
 import com.artemchep.keyguard.feature.home.vault.search.sort.AlphabeticalSort
 import com.artemchep.keyguard.feature.localization.TextHolder
 import com.artemchep.keyguard.feature.navigation.RouteResultTransmitter
 import com.artemchep.keyguard.feature.navigation.state.navigatePopSelf
 import com.artemchep.keyguard.feature.navigation.state.produceScreenState
 import com.artemchep.keyguard.feature.search.keyboard.searchQueryShortcuts
-import com.artemchep.keyguard.feature.search.search.IndexedModel
+import com.artemchep.keyguard.feature.search.search.indexed
 import com.artemchep.keyguard.feature.search.search.mapSearch
 import com.artemchep.keyguard.feature.search.search.mapShape
 import com.artemchep.keyguard.feature.search.search.searchFilter
@@ -173,12 +172,7 @@ fun produceAppPickerState(
             .map { it.hashCode() },
     )
     searchQueryShortcuts(queryHandle)
-    val queryFlow = searchFilter(queryHandle) { model, revision ->
-        AppPickerState.Filter(
-            revision = revision,
-            query = model,
-        )
-    }
+    val queryFlow = searchFilter(queryHandle)
 
     fun onClearSort() {
         sortSink.value = sortDefault
@@ -329,13 +323,7 @@ fun produceAppPickerState(
             val sortedItems = items
                 .sortedWith(comparator)
                 .toItems()
-                // Index for the search.
-                .map { item ->
-                    IndexedModel(
-                        model = item,
-                        indexedText = IndexedText.invoke(item.name.text),
-                    )
-                }
+                .indexed { it.name.text }
             sortedItems
         }
         .mapSearch(
@@ -353,16 +341,6 @@ fun produceAppPickerState(
                 msg = msg,
                 cause = e,
             )
-        }
-        .map { result ->
-            val contentOrException = result
-                .map { (items, revision) ->
-                    AppPickerState.Content(
-                        revision = revision,
-                        items = items,
-                    )
-                }
-            Loadable.Ok(contentOrException)
         }
     contentFlow
         .map { content ->

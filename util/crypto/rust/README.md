@@ -107,8 +107,8 @@ feature. It includes the envelope, session registry, Noise and the browser
 identity operations. The browser can derive ML-DSA-87 public keys, sign
 extension proofs and verify app proofs. Generic signing stays full-only.
 Other operations, the
-data-plane exports, KKhfs and XXhfs+psk3 answer `UNSUPPORTED_OPERATION`, and
-the capability mask holds Noise only. Browser XXhfs includes ML-KEM-1024
+data-plane exports and KKhfs answer `UNSUPPORTED_OPERATION`, and
+the capability mask holds Noise only. Browser XXhfs and XXhfs+psk3 include ML-KEM-1024
 through AWS-LC without exposing standalone ML-KEM operations. Linking
 AWS-LC’s `EVP_PKEY` for the hybrid handshake roughly triples the size of
 the Noise-only Wasm compared with the classical build. The tests of the core and of

@@ -1,0 +1,71 @@
+/* Each drawing is complete at rest. Move only decorative parts of the active scene. */
+@media (prefers-reduced-motion: no-preference) {
+  #illustration [data-scene]:not(.hidden) {
+    animation: appear .25s ease-out;
+  }
+  @keyframes appear {
+    from { opacity: 0; }
+  }
+
+  #illustration .device-link { animation: connect 1.5s ease-out; }
+  @keyframes connect {
+    from { stroke-dashoffset: 44; }
+  }
+  #illustration .seal { animation: seal .45s .35s ease-out backwards; }
+  @keyframes seal {
+    from { transform: scale(.25); opacity: 0; }
+    65% { transform: scale(1.12); }
+  }
+
+  #illustration .position circle { animation: reveal-dot .28s ease-out backwards; }
+  #illustration .position:nth-of-type(2) circle { animation-delay: .12s; }
+  #illustration .position:nth-of-type(3) circle { animation-delay: .24s; }
+  #illustration .position:nth-of-type(4) circle { animation-delay: .45s; }
+  #illustration .position:nth-of-type(5) circle { animation-delay: .57s; }
+  #illustration .position:nth-of-type(6) circle { animation-delay: .69s; }
+  @keyframes reveal-dot {
+    from { transform: translateY(6px) scale(.3); opacity: 0; }
+  }
+
+  #illustration .tap { animation: tap 1.9s ease-in-out 2; }
+  #illustration .ripple { opacity: 0; animation: ripple 1.9s ease-out 2; }
+  @keyframes tap {
+    0%, 65%, 100% { transform: translate(0, 0); }
+    28%, 40% { transform: translate(-7px, -9px); }
+  }
+  @keyframes ripple {
+    0%, 26% { transform: scale(.3); opacity: 0; }
+    30% { opacity: 1; }
+    66%, 100% { transform: scale(2); opacity: 0; }
+  }
+
+  #illustration .selection { animation: lift .5s .08s ease-out backwards; }
+  @keyframes lift {
+    from { transform: translateX(-33px) scale(.88); }
+    70% { transform: translateX(3px) scale(1.02); }
+  }
+
+  #illustration .packing { animation: pack .55s ease-out backwards; }
+  #illustration .photo { animation-delay: .12s; }
+  #illustration [data-scene="preparing"] .seal { animation-delay: .46s; }
+  @keyframes pack {
+    from { transform: translateY(-28px); opacity: 0; }
+    72% { transform: translateY(7px); }
+  }
+
+  #illustration .packet { animation: travel 3.6s linear infinite; }
+  #illustration .packet:nth-of-type(2) { animation-delay: -1.2s; }
+  #illustration .packet:nth-of-type(3) { animation-delay: -2.4s; }
+  @keyframes travel {
+    from { transform: translate(24px, 166px); opacity: 0; }
+    12%, 88% { opacity: 1; }
+    to { transform: translate(356px, 166px); opacity: 0; }
+  }
+  #illustration .download-arrow { animation: drop 1.2s ease-in-out infinite; }
+  @keyframes drop {
+    50% { transform: translateY(6px); }
+  }
+
+  /* Some browsers keep animating descendants of hidden SVG groups. */
+  #illustration [data-scene].hidden * { animation: none; }
+}

@@ -21,3 +21,6 @@ keyguard:
   NativeIdentifierName:
     active: false
     severity: error
+  UnsafeTextFieldInitialValue:
+    active: false
+    severity: error

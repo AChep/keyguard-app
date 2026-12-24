@@ -22,11 +22,11 @@ import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.common.model.ShapeState
 import com.artemchep.keyguard.common.model.getOrNull
 import com.artemchep.keyguard.feature.ErrorView
-import com.artemchep.keyguard.feature.add.AddStateOwnership
-import com.artemchep.keyguard.feature.add.EditorSaveFab
-import com.artemchep.keyguard.feature.add.ToolbarContent
-import com.artemchep.keyguard.feature.add.rememberSaveFabState
 import com.artemchep.keyguard.feature.auth.common.TextFieldModel
+import com.artemchep.keyguard.feature.editor.model.EditorOwnership
+import com.artemchep.keyguard.feature.editor.ui.EditorOwnershipToolbar
+import com.artemchep.keyguard.feature.editor.ui.EditorSaveFab
+import com.artemchep.keyguard.feature.editor.ui.rememberSaveFabState
 import com.artemchep.keyguard.feature.filepicker.FileDrop
 import com.artemchep.keyguard.feature.filepicker.FileDropPlaceholder
 import com.artemchep.keyguard.feature.filepicker.fileDropTarget
@@ -242,9 +242,9 @@ private fun LazyListScope.populateContent(
 
 @Composable
 private fun EnvironmentOwnershipItem(
-    ownership: AddStateOwnership,
+    ownership: EditorOwnership,
 ) {
-    ToolbarContent(
+    EditorOwnershipToolbar(
         account = ownership.account,
         organization = ownership.organization,
         collection = ownership.collection,

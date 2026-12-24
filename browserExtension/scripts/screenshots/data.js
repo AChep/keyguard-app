@@ -194,4 +194,50 @@
       ],
     },
   };
+
+  // Use phone previews. Keep the existing store scenes independent of the phone session.
+  const stubs = window.EXTENSION_STUBS;
+  const ready = { stage: "ready", seconds: 244, deadline: "access" };
+  stubs.phonePopup = {
+    ...stubs.popup,
+    // Production Chromium and Safari pages don't allow data: favicons.
+    calls: { ...stubs.popup.calls, suggest: { ...stubs.popup.calls.suggest, icon: null } },
+    phone: ready,
+  };
+  stubs.phoneUnpaired = {
+    events: [{ kind: "status", status: { kind: "not_paired", pairing: { phase: "idle" }, webSocket: false } }],
+    phone: { stage: "setup", seconds: 0 },
+  };
+  stubs.phoneWithoutDesktop = {
+    ...stubs.phoneUnpaired,
+    events: [{ kind: "status", status: { kind: "websocket_unavailable" } }],
+  };
+  stubs.phoneConnecting = {
+    ...stubs.phoneUnpaired,
+    events: [{ kind: "status", status: { kind: "connecting" } }],
+  };
+  stubs.phoneMenu = {
+    events: stubs.menu.events.map((event) =>
+      event.kind === "view" ? { ...event, phone: "ready", view: { ...event.view, icon: null } } : event,
+    ),
+  };
+  stubs.phoneCard = {
+    events: [
+      { kind: "bound" },
+      { kind: "phone", handle: null, seq: 1, origin: "https://pinewick.app", status: ready },
+      { kind: "shown", side: "right" },
+    ],
+  };
+  // A top-level setup tab, with an expired invitation made from fictional bytes.
+  stubs.phoneScan = {
+    phone: {
+      stage: "scan",
+      seconds: 107,
+      invitation:
+        "KGS1:B1:1700000000000:" +
+        btoa("EXPIRED SCREENSHOT SAMPLE KEY 01") +
+        ":" +
+        btoa("EXPIRED SCREENSHOT SAMPLE KEY 02"),
+    },
+  };
 })();

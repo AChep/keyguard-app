@@ -54,6 +54,25 @@ function withKeys(keys = KEYS, capabilities = ["keys"]) {
 }
 
 describe("keys in the inline menu", () => {
+  it("drops a public key when the same session locks and unlocks during approval", async () => {
+    const { openMenu, state, pages, sent, requests } = withKeys();
+    const { port } = await openMenu("ssh-key");
+    const app = state.app;
+    state.app = (request) => {
+      if (request.type === "fill_key") {
+        state.status = { kind: "locked", unlocking: false };
+        pages.statusChanged();
+        state.status = { kind: "unlocked" };
+        pages.statusChanged();
+      }
+      return app(request);
+    };
+    port.emit({ kind: "fill_key", handle: "k1" });
+    await settle();
+    expect(requests.some((r) => r.type === "fill_key")).toBe(true);
+    expect(sent.some((it) => it.message.kind === "fill_key")).toBe(false);
+  });
+
   it("lists the keys of the field's kind, and fills the picked one into the frame and document", async () => {
     const { openMenu, requests, sent } = withKeys();
     const { port } = await openMenu("ssh-key");
@@ -68,6 +87,7 @@ describe("keys in the inline menu", () => {
     expect(sent[1]).toMatchObject({ tabId: 7, target: { frameId: 3, documentId: "doc-3" } });
     expect(sent[1]!.message).toEqual({
       kind: "fill_key",
+      writeId: expect.any(String),
       doc: docOf(contentSender()),
       origin: "https://login.example.com",
       role: "ssh-key",
@@ -116,6 +136,24 @@ describe("keys in the inline menu", () => {
     expect(port.posted).toContainEqual({ kind: "error", error: "invalid_request" });
     expect(requests.map((it) => it.type)).toEqual(["suggest_keys"]);
     expect(sent).toEqual([]);
+  });
+
+  it("cancels a key write in the document when the menu closes", async () => {
+    const { openMenu, state, sent } = withKeys();
+    const pending = Promise.withResolvers<{ ok: false; reason: "field_gone" }>();
+    state.contentScript = (message) => (message.kind === "fill_key" ? pending.promise : { ok: true });
+    const { port } = await openMenu("ssh-key");
+    port.emit({ kind: "fill_key", handle: "k1" });
+    await settle();
+    const write = sent.find(({ message }) => message.kind === "fill_key")!.message;
+    port.close();
+    await settle();
+    pending.resolve({ ok: false, reason: "field_gone" });
+    await settle();
+    expect(write).toHaveProperty("writeId", expect.any(String));
+    expect(sent.map(({ message }) => message)).toContainEqual(
+      expect.objectContaining({ kind: "cancel_fill", writeId: "writeId" in write && write.writeId }),
+    );
   });
 
   it("shows why the page refused the key, and why the app did", async () => {

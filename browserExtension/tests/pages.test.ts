@@ -7,7 +7,7 @@ import { fakeBrowser } from "wxt/testing/fake-browser";
 import { ALIAS_TTL_MS } from "../src/lib/background/aliases";
 import type { ExtensionStatus } from "../src/lib/background/api";
 import { BackgroundController } from "../src/lib/background/controller";
-import { TabWatch, type FrameRef, type MessageSenderLike } from "../src/lib/background/frames";
+import { frameOf, TabWatch, type FrameRef, type MessageSenderLike } from "../src/lib/background/frames";
 import {
   CONTINUE_WINDOW_MS,
   PageController,
@@ -17,8 +17,8 @@ import {
   SAVE_TTL_MS,
   TOKEN_TTL_MS,
 } from "../src/lib/background/pages";
-import type { NativeCryptoNoise } from "../src/lib/crypto/noise";
-import { loadNoise } from "../src/lib/crypto/wasm";
+import type { NativeCryptoNoise } from "@keyguard/browser-shared/noise";
+import { loadNoise } from "@keyguard/browser-shared/wasm";
 import { OptionsStore } from "../src/lib/options/store";
 import {
   MENU_PORT,
@@ -826,6 +826,7 @@ describe("inline menu", () => {
     ]);
     expect(sent[1]!.message).toEqual({
       kind: "fill",
+      writeId: expect.any(String),
       doc: docOf(contentSender()),
       origin: "https://login.example.com",
       target: "menu",
@@ -1345,6 +1346,7 @@ describe("inline menu", () => {
       expect(fills().map((it) => it.message)).toEqual([
         {
           kind: "fill_email_alias",
+          writeId: expect.any(String),
           target: "menu",
           aliasTarget: token,
           alias,
@@ -1458,6 +1460,7 @@ describe("inline menu", () => {
     expect(requests.at(-1)).toEqual({ type: "generate", url: LOGIN_URL });
     expect(fills().at(-1)!.message).toEqual({
       kind: "fill_password",
+      writeId: expect.any(String),
       doc: docOf(contentSender()),
       origin: "https://login.example.com",
       target: "menu",
@@ -1900,12 +1903,14 @@ describe("save", () => {
       { kind: "busy", busy: false },
     ]);
     expect(bar.disconnected).toBe(false);
+    expect(vi.getTimerCount()).toBe(1);
     // The user tries again.
     refuse = false;
     bar.emit({ kind: "never", offer: bar.offer() });
     await settle();
     expect(context.requests.filter((it) => it.type === "never_save")).toHaveLength(2);
     expect(bar.disconnected).toBe(true);
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it("sizes the bar in its own frame, and keeps it on a resize after the offer expired", async () => {
@@ -1981,11 +1986,60 @@ describe("save", () => {
     expect(locked.sent).toEqual([{ tabId: 7, message: { kind: "save_bar_show" }, target: { frameId: 0 } }]);
   });
 
+  it("keeps one expiry timer per tab and clears it when the tab closes", async () => {
+    const context = setup();
+    await submit(context);
+    await submit(context, { password: "second", previous_password: "first" });
+    expect(vi.getTimerCount()).toBe(1);
+    await submit(context, undefined, contentSender({ tab: { id: 8, url: LOGIN_URL } }));
+    expect(vi.getTimerCount()).toBe(2);
+    context.pages.tabRemoved(7);
+    expect(vi.getTimerCount()).toBe(1);
+    expect(await openBar(context)).toBeNull();
+    context.pages.tabRemoved(8);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it.each(["closes", "navigates"])(
+    "checks the offer's lifetime when the tab %s during the site check",
+    async (event) => {
+      const context = setup();
+      let answer!: () => void;
+      context.state.app = (request) =>
+        request.type === "suggest" ? new Promise((resolve) => (answer = () => resolve(undefined))) : undefined;
+      const pending = submit(context);
+      await settle();
+      if (event === "closes") {
+        context.tabs.removed(7);
+        context.pages.tabRemoved(7);
+      } else {
+        context.tabs.navigated(7, "https://other.example/");
+      }
+      answer();
+      await pending;
+      expect(context.signalOf("suggest")?.aborted).toBe(event === "closes");
+      expect(context.sent.map((it) => it.message.kind)).toEqual(event === "closes" ? [] : ["save_bar_show"]);
+      expect(vi.getTimerCount()).toBe(event === "closes" ? 0 : 1);
+    },
+  );
+
+  it.each(["save", "never", "dismiss"])("clears the offer's timer after %s", async (kind) => {
+    const context = setup();
+    await submit(context);
+    const bar = (await openBar(context))!;
+    expect(vi.getTimerCount()).toBe(1);
+    bar.emit({ kind, offer: bar.offer() });
+    await settle();
+    expect(vi.getTimerCount()).toBe(0);
+    expect(await openBar(context)).toBeNull();
+  });
+
   it("forgets an unanswered offer after a while", async () => {
     const context = setup();
     await submit(context);
     context.advance(SAVE_TTL_MS + 1);
     expect(await openBar(context)).toBeNull();
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it("drops an offer nobody takes from memory once it expires, though nothing asks for it", async () => {
@@ -2089,10 +2143,13 @@ describe("save", () => {
       await settle();
       vi.advanceTimersByTime(SAVE_TTL_MS / 2);
       await submit(context, { username: "bob", password: "second" });
+      expect(vi.getTimerCount()).toBe(1);
       // The first offer would have expired by now.
       vi.advanceTimersByTime(SAVE_TTL_MS / 2);
       answer();
       await settle();
+      expect(vi.getTimerCount()).toBe(1);
+      vi.advanceTimersByTime(SAVE_TTL_MS / 2 - 1);
       expect(bar.disconnected, String(succeeds)).toBe(false);
       expect(bar.posted.at(-1), String(succeeds)).toEqual({ kind: "busy", busy: false });
       expect(
@@ -2108,7 +2165,32 @@ describe("save", () => {
         password: "second",
       });
       expect(bar.disconnected, String(succeeds)).toBe(true);
+      expect(vi.getTimerCount()).toBe(0);
     }
+  });
+
+  it("keeps a newer offer until its own expiry when Never finishes for the previous one", async () => {
+    const context = setup();
+    await submit(context);
+    const bar = (await openBar(context))!;
+    let answer!: () => void;
+    context.state.app = (request) =>
+      request.type === "never_save" ? new Promise((resolve) => (answer = () => resolve({}))) : undefined;
+    bar.emit({ kind: "never", offer: bar.offer() });
+    await settle();
+    vi.advanceTimersByTime(SAVE_TTL_MS / 2);
+    await submit(context, { username: "bob", password: "second" });
+    answer();
+    await settle();
+
+    vi.advanceTimersByTime(SAVE_TTL_MS - 1);
+    expect(vi.getTimerCount()).toBe(1);
+    const next = (await openBar(context))!;
+    expect(next.posted.at(-1)).toMatchObject({ kind: "view", username: "bob" });
+    vi.advanceTimersByTime(1);
+    expect(vi.getTimerCount()).toBe(0);
+    expect(next.disconnected).toBe(true);
+    expect(await openBar(context)).toBeNull();
   });
 
   it("shows a newer offer on the bar that shows, which keeps its Save going: a new bar would replace it", async () => {
@@ -2448,6 +2530,7 @@ describe("shortcut and popup", () => {
       tabId: 7,
       message: {
         kind: "fill",
+        writeId: expect.any(String),
         doc: docOf(focused),
         origin: "https://login.example.com",
         target: "focused",
@@ -2801,6 +2884,7 @@ describe("shortcut and popup", () => {
     ]);
     expect(context.sent[2]!.message).toEqual({
       kind: "fill",
+      writeId: expect.any(String),
       doc: docOf(topForm().sender),
       origin: "https://login.example.com",
       target: "page",
@@ -2848,6 +2932,7 @@ describe("the popup's fill", () => {
         tabId: 7,
         message: {
           kind: "fill",
+          writeId: expect.any(String),
           doc: docOf(contentSender(SIGN_IN)),
           origin: "https://idmsa.example.com",
           target: "page",
@@ -3479,6 +3564,7 @@ describe("the password step", () => {
         // The password only: the page has the username.
         message: {
           kind: "fill",
+          writeId: expect.any(String),
           target: "step",
           step: STEP,
           password: "secret-h1",
@@ -3696,6 +3782,7 @@ describe("the password step", () => {
       expect.objectContaining({
         message: {
           kind: "fill",
+          writeId: expect.any(String),
           target: "step",
           step: STEP,
           password: "secret-h1",
@@ -4303,6 +4390,58 @@ describe("passkeys in the inline menu", () => {
     expect(port.disconnected).toBe(true);
   });
 
+  it.each([{ kind: "locked", unlocking: false }, { kind: "app_unavailable" }] as const)(
+    "forgets passkeys in a manual menu while the app is $kind",
+    async (status) => {
+      const context = passkeySetup();
+      const { port } = await context.openMenu("username", contentSender(), true);
+      expect(port.lastView()).toMatchObject({ kind: "items", passkeys: [{ handle: "pk1" }, { handle: "pk2" }] });
+
+      context.state.status = status;
+      context.pages.statusChanged();
+      port.emit({ kind: "passkey", handle: "pk1" });
+      await settle();
+      expect(port.posted.at(-1)).toEqual({ kind: "error", error: "invalid_request" });
+      expect(context.state.picks).toEqual([]);
+      expect(port.disconnected).toBe(false);
+
+      context.state.status = { kind: "unlocked" };
+      context.pages.statusChanged();
+      expect(port.lastView()).toMatchObject({ kind: "loading" });
+      await settle();
+      port.emit({ kind: "passkey", handle: "pk1" });
+      await settle();
+      expect(context.state.picks).toEqual([{ frame: FRAME, handle: "pk1" }]);
+    },
+  );
+
+  it("drops a passkey selection if the vault locks during the page check", async () => {
+    const context = passkeySetup();
+    const { port } = await context.openMenu("username", contentSender(), true);
+    let answer!: () => void;
+    context.state.contentScript = (message) =>
+      message.kind === "guard" ? new Promise((resolve) => (answer = () => resolve({ ok: true }))) : undefined;
+    port.emit({ kind: "passkey", handle: "pk1" });
+    await settle();
+
+    context.state.status = { kind: "locked", unlocking: false };
+    context.pages.statusChanged();
+    context.state.status = { kind: "unlocked" };
+    context.pages.statusChanged();
+    await settle();
+    // Even the same handle in the refreshed list needs a new selection.
+    answer();
+    await settle();
+    expect(context.state.picks).toEqual([]);
+    expect(port.disconnected).toBe(false);
+
+    context.state.contentScript = () => ({ ok: true });
+    port.emit({ kind: "passkey", handle: "pk1" });
+    await settle();
+    expect(context.state.picks).toEqual([{ frame: FRAME, handle: "pk1" }]);
+    expect(port.disconnected).toBe(true);
+  });
+
   it("picks nothing under an overlay, and shows the app's refusal", async () => {
     const context = passkeySetup();
     const { port } = await context.openMenu("username", contentSender(), true);
@@ -4497,6 +4636,7 @@ describe("with the app session", () => {
       tabId: 7,
       message: {
         kind: "fill",
+        writeId: expect.any(String),
         doc: docOf(sender),
         origin: "https://auth.idp.example",
         target: "menu",
@@ -4512,5 +4652,109 @@ describe("with the app session", () => {
     port.close();
     for (let i = 0; i < 200 && host!.app!.cancels.length === 0; i++) await settle();
     expect(host!.app!.cancels).toEqual([requests.find((it) => it.type === "totp")!.id]);
+  });
+});
+
+describe("manual phone fills", () => {
+  function phone(approve = () => {}) {
+    return {
+      signal: new AbortController().signal,
+      request: vi.fn(async () => {
+        approve();
+        return { username: "alice", password: "phone-only" };
+      }),
+      ensureLive: vi.fn(),
+      delivered: vi.fn(),
+    };
+  }
+
+  it("fills only the top document with desktop unpaired and stores no follow-up", async () => {
+    const context = setup({ status: { kind: "not_paired", pairing: { phase: "idle" }, webSocket: false } });
+    const peer = phone(() => context.pages.statusChanged());
+    expect(await finish(context.pages.fillFromPhone(7, peer, new AbortController().signal))).toBe(true);
+    expect(peer.request).toHaveBeenCalledWith(LOGIN_URL, { username: true, password: true }, expect.any(AbortSignal));
+    expect(context.requests).toEqual([]);
+    expect(context.state.copies).toEqual([]);
+    expect(context.fills().map((fill) => fill.message)).toMatchObject([
+      { kind: "fill", target: "page", username: "alice", password: "phone-only", origin: LOGIN_ORIGIN },
+    ]);
+    expect(peer.delivered).toHaveBeenCalledOnce();
+  });
+
+  it("checks the menu document and its own form twice, then fills only that form", async () => {
+    const context = setup();
+    const peer = phone();
+    const guard = vi.fn(async () => true);
+    const signal = new AbortController().signal;
+    const frame = frameOf(topForm().sender, ID, docOf(topForm().sender))!;
+    expect(await finish(context.pages.fillFromPhone(7, peer, signal, { frame, signal, guard }))).toBe(true);
+    expect(guard).toHaveBeenCalledOnce();
+    const probes = context.sent.filter(({ message }) => message.kind === "form_probe");
+    expect(probes.map(({ message }) => message)).toMatchObject([{ menu: true }, { menu: true }]);
+    expect(context.fills().map(({ message }) => message)).toMatchObject([
+      { target: "menu", username: "alice", password: "phone-only" },
+    ]);
+  });
+
+  it("never asks for a replaced menu document and discards approval if the card is covered", async () => {
+    const context = setup();
+    const peer = phone();
+    const signal = new AbortController().signal;
+    const frame = frameOf(topForm().sender, ID, docOf(topForm().sender))!;
+    const inline = { frame, signal, guard: async () => false };
+    await expect(
+      finish(context.pages.fillFromPhone(7, peer, signal, { ...inline, frame: { ...frame, doc: "replaced" } })),
+    ).rejects.toThrow();
+    expect(peer.request).not.toHaveBeenCalled();
+    await expect(finish(context.pages.fillFromPhone(7, peer, signal, inline))).rejects.toThrow();
+    expect(peer.request).toHaveBeenCalledOnce();
+    expect(peer.delivered).toHaveBeenCalledOnce();
+    expect(context.fills()).toEqual([]);
+  });
+
+  it("keeps paired desktop fills independent of a temporary phone account", async () => {
+    const context = setup();
+    const peer = phone();
+    await context.fillFromPopup("personal");
+    const desktopRequests = context.requests.slice();
+    expect(await finish(context.pages.fillFromPhone(7, peer, new AbortController().signal))).toBe(true);
+    expect(context.requests).toEqual(desktopRequests);
+    await context.fillFromPopup("personal");
+    expect(peer.request).toHaveBeenCalledOnce();
+    expect(context.fills().map((fill) => fill.message)).toMatchObject([
+      { username: "ann", password: "secret-personal" },
+      { username: "alice", password: "phone-only" },
+      { username: "ann", password: "secret-personal" },
+    ]);
+  });
+
+  it("drops a phone approval after navigation within the same document and origin", async () => {
+    const { pages, state, fills } = setup();
+    const peer = phone(() => {
+      state.forms = [form({ frameId: 0, documentId: topForm().sender.documentId, url: LOGIN_URL + "?different" })];
+    });
+    await expect(finish(pages.fillFromPhone(7, peer, new AbortController().signal))).rejects.toThrow();
+    expect(peer.delivered).toHaveBeenCalledOnce();
+    expect(fills()).toEqual([]);
+  });
+
+  it("drops a delayed approval after a same-origin reload", async () => {
+    const { pages, state, fills } = setup();
+    const peer = phone(() => {
+      state.forms = [form({ frameId: 0, documentId: "replacement" })];
+    });
+    await expect(finish(pages.fillFromPhone(7, peer, new AbortController().signal))).rejects.toThrow();
+    expect(peer.request).toHaveBeenCalledOnce();
+    expect(fills()).toEqual([]);
+  });
+
+  it("shares no origin from private or inactive tabs or embedded forms", async () => {
+    for (const setting of [{ active: false }, { incognito: true }, { forms: [form({ frameId: 2 })] }]) {
+      const { pages, state } = setup();
+      Object.assign(state, setting);
+      const peer = phone();
+      await expect(finish(pages.fillFromPhone(7, peer, new AbortController().signal))).rejects.toThrow();
+      expect(peer.request).not.toHaveBeenCalled();
+    }
   });
 });

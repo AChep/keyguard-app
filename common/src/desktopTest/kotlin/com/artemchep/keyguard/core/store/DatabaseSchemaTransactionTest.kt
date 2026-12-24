@@ -120,6 +120,9 @@ class DatabaseSchemaTransactionTest {
             assertEquals(
                 listOf(
                     "account",
+                    "autofillIndexState",
+                    "autofillItem",
+                    "autofillTarget",
                     "gpgAgentKeyInfo",
                     "gpgCertificationAuthority",
                     "gpgPublicKey",

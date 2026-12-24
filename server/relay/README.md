@@ -254,7 +254,7 @@ Relay metrics have the `keyguard_relay_` prefix:
 | `mailbox_items`, `mailbox_bytes` | Stored items and their bytes, by `kind`. These and the rows below exist only with storage. |
 | `mailbox_limit_bytes`, `mailbox_available` | The current byte limit, and `1` while the data directory works. |
 | `mailbox_requests_total` | Mailbox requests by `op` and `result`. `op` `list` lists a queue slot; `list_many` and `delete_many` are the queue's batches. Requests refused by admission count in `http_rate_limits_total` instead. |
-| `mailbox_evictions_total` | Items the relay deleted: `expired`, or trimmed for disk space (`pressure`) or the item cap (`items`). |
+| `mailbox_evictions_total` | Items retired on expiry (`expired`), for disk space (`pressure`) or for the item cap (`items`). Retrying a deletion does not count again. |
 | `mailbox_write_failures_total` | Uploads that failed to create, write, sync or rename their file. |
 
 Counters reset on restart. Prometheus retains history and handles resets with `rate()` and `increase()`. For example, `rate(keyguard_relay_websocket_sent_bytes_total[5m])` gives outgoing message bytes per second by format. These are application message bytes, without WebSocket, TLS or network overhead, and successful writes do not prove delivery to the peer. Direct WebRTC traffic bypasses the relay; measure TURN traffic with coturn. Labels never include addresses, room ids, peer ids, item ids, tickets, credentials or device names. Leave coturn's username labels disabled.
@@ -303,9 +303,10 @@ With `RELAY_MAILBOX_DIR` set, devices leave sealed items on the relay for each o
 
 - Items are sealed between two devices. The relay can't read or change them.
 - Each item is a file in `items/`, named by the SHA-256 of its id. An upload goes to `tmp/` first, then replaces the item in one rename. The disk holds no item ids and no client addresses.
+- Temporary uploads count against disk space until the relay publishes or deletes them. Every minute it retries failed deletions. If 1,024 temporary files are waiting for cleanup, new uploads get `507` until the backlog drops below that limit.
 - A queue item is a file in `queue/`, named by the SHA-256 of its slot key and entry. The slot key is a SHA-256 of the slot's name. The file holds the slot key, the entry and the item's place in the slot, so a restart finds each slot's items in their order. The disk holds no slot names. Relays without the `queue` kind read only `items/`, so they leave queue items alone.
-- An item expires after the lifetime its writer asks for, at most `RELAY_MAILBOX_TTL_SECONDS`. The relay deletes expired items every minute.
-- Restarts keep items. On start, the relay deletes expired and malformed items and unfinished uploads. Restored items count toward the relay-wide limits, but toward no client address. The relay serves meanwhile; mailbox requests get `503` until it has read the directory.
+- An item expires after the lifetime its writer asks for, at most `RELAY_MAILBOX_TTL_SECONDS`. Every minute the relay deletes expired items and retries failed expiry and eviction cleanup. Pending deletions stay hidden and count toward storage limits until deleted or replaced. The relay tracks them in memory. After a restart, an unexpired item whose eviction failed can reappear if space permits.
+- Restarts keep items. On start, the relay removes expired and malformed items and retries cleanup of unfinished uploads. Restored items count toward the relay-wide limits, but toward no client address. The relay serves meanwhile; mailbox requests get `503` until it has read the directory.
 
 State and blob storage is a cache. The relay shrinks it to keep `RELAY_MAILBOX_MIN_FREE_BYTES` free on the volume:
 
@@ -318,7 +319,7 @@ State and blob storage is a cache. The relay shrinks it to keep `RELAY_MAILBOX_M
 - Per-address byte quotas shrink by the same ratio.
 - At a limit of 0, the relay deletes every item but queue items and refuses writes. Devices keep syncing live.
 
-If the directory can't be created, listed or written for any reason but a full volume, the relay drops its state and blob items and answers mailbox requests with `503`. Queue items stay on disk, and so does a queue item the relay can't read. It tries again every minute, and serves them once storage works. A volume out of space or inodes still serves: new items get `507`, and deletes and expiry make room. Rooms, forwarding, ICE and `/healthz` keep working. Disk trouble never stops the relay; only invalid settings do.
+If the directory can't be created, listed or written for any reason but a full volume, the relay drops its state and blob items and answers mailbox requests with `503`. Queue items stay on disk, and so does a queue item the relay can't read. The relay retries recovery every minute. It keeps returning `503` if it can neither read nor remove a file already marked for deletion. A volume out of space or inodes still serves: new items get `507`, and deletes and expiry make room. Rooms, forwarding, ICE and `/healthz` keep working. Disk trouble never stops the relay; only invalid settings do.
 
 Compose mounts the named volume `mailbox` at `/data`, which the image's non-root user owns. The rest of the container stays read-only. `docker compose down -v` deletes the volume and its items.
 
@@ -351,10 +352,10 @@ Compose mounts the named volume `mailbox` at `/data`, which the image's non-root
 | Over `RELAY_MAILBOX_REQUESTS_PER_MINUTE`, or 8 times that from one IPv6 /48 | HTTP 429 `rate_limited` with `Retry-After`. 100 times `RELAY_MAILBOX_REQUESTS_PER_MINUTE` across all addresses gets HTTP 503. |
 | Over `RELAY_MAILBOX_UPLOAD_BYTES_PER_MINUTE`, or 8 times that from one IPv6 /48 | HTTP 429 `rate_limited` with `Retry-After`. One upload may overdraw the allowance; the next one waits for the refill. |
 | A mailbox item over the cap of its kind | HTTP 413 `item_too_big`, before the body is read. |
-| An item doesn't fit `RELAY_MAILBOX_MAX_BYTES`, `RELAY_MAILBOX_MAX_ITEMS` or the quotas of its address or of its IPv6 /48 (and IPv4 /24 for a queue item), or a queue item doesn't fit `RELAY_MAILBOX_QUEUE_PERCENT` of the limits or its network's fair part of them | HTTP 507 `storage_full` with `Retry-After: 300`. A replacement needs room only for what it adds. Uploads in flight may go over `RELAY_MAILBOX_MAX_BYTES`, or the lower limit under disk pressure, by half of `RELAY_MAILBOX_MIN_FREE_BYTES`. |
+| An item doesn't fit `RELAY_MAILBOX_MAX_BYTES`, `RELAY_MAILBOX_MAX_ITEMS` or the quotas of its address or of its IPv6 /48 (and IPv4 /24 for a queue item), or a queue item doesn't fit `RELAY_MAILBOX_QUEUE_PERCENT` of the limits or its network's fair part of them, or at least 1,024 temporary files await cleanup | HTTP 507 `storage_full` with `Retry-After: 300`. A replacement needs room only for what it adds. Uploads in flight may go over `RELAY_MAILBOX_MAX_BYTES`, or the lower limit under disk pressure, by half of `RELAY_MAILBOX_MIN_FREE_BYTES`. |
 | A queue item would take its slot past 64 items or 4,194,304 bytes | HTTP 507 `slot_full` with `Retry-After: 300`, before the body is read. |
 | A mailbox upload is incomplete 120 seconds after its headers | HTTP 408 `timeout`. Work the relay started goes on: an upload or deletion that timed out may still store or delete the item. |
-| A mailbox download is incomplete 120 seconds after its headers | The relay closes the connection. |
+| A mailbox download reaches 120 seconds after the request headers | The relay stops adding data to the response. Buffered bytes can still be sent. If the response falls short of its declared length, the connection closes. |
 | 10 wrong tokens from one address, or 80 from one IPv6 /48, in a minute | Further wrong tokens get HTTP 429 with `Retry-After` on `/v1/ws`, `/v1/ice-servers` and `/v1/mailbox`. One more wrong attempt every 6 seconds. Valid tokens remain accepted and do not clear the failed-attempt budget. |
 
 Rate budgets, the frame queue and the idle timeout are per connection, shared by all its rooms.
@@ -469,7 +470,7 @@ A state item holds up to 1,048,576 bytes and a blob up to 17,825,792 bytes. Thes
 - `GET` with `Range: bytes=N-` resumes a download. It answers `206` with the body from byte `N` and `Content-Range`, or `416` with `Content-Range: bytes */<length>` when `N` is at or past the end. With `If-Range` other than the item's `ETag`, or another range form, it answers `200` with the whole body. `If-None-Match` is checked first.
 - `ETag` is `"<created>-<length>"`: the upload time in Unix seconds and the body length, both in lowercase hex. An item uploaded again in a later second gets a new `ETag`.
 - `HEAD` answers like `GET`, without the body. It ignores `Range`.
-- `DELETE` answers `204`. With `If-Match` set to another tag, it answers `412`.
+- `DELETE` answers `204` on success or `404` for a missing or expired item. With `If-Match` set to another tag, it answers `412`. If a live item's file can't be deleted, it answers `503` and the item stays.
 
 A queue slot holds many items until the receiver deletes them. Devices derive the slot's name from a secret they share. One device adds items, the other lists, fetches and deletes them. An item holds up to 262,144 bytes, and a slot up to 64 items and 4,194,304 bytes. These caps are part of the protocol. An item's entry is the first 16 bytes of the SHA-256 of its body, 32 hex. Slots are apart from state and blob items with the same 64 hex, and from each other.
 
@@ -506,7 +507,7 @@ Errors are `{"error":"<code>"}`:
 | 412 | `item_exists` | `PUT` with `If-None-Match: *` for a live item. |
 | 413 | `item_too_big` | `Content-Length` is over the cap of the kind, or of a batch. |
 | 429 | `rate_limited` | Over a request or upload allowance, or too many wrong tokens. With `Retry-After`. |
-| 503 | `storage_unavailable` | The data directory doesn't work. With `Retry-After: 60`. |
+| 503 | `storage_unavailable` | The data directory is unavailable or a file operation failed. With `Retry-After: 60`. |
 | 503 | `rate_limited` | Over the relay-wide request budget, or queue downloads in flight hold their memory limit. With `Retry-After`. |
-| 507 | `storage_full` | A limit, a quota, the queue share or a network's fair part of it has no room for the item. With `Retry-After: 300`. |
+| 507 | `storage_full` | A limit, a quota, the queue share or a network's fair part of it has no room for the item, or at least 1,024 temporary files await cleanup. With `Retry-After: 300`. |
 | 507 | `slot_full` | The item would take the queue slot past 64 items or 4,194,304 bytes. With `Retry-After: 300`. |

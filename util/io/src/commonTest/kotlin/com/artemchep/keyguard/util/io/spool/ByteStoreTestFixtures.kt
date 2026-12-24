@@ -17,8 +17,12 @@ internal class FakeByteStoreWriter : ByteStoreWriter {
         private set
     var closed = false
         private set
-    var snapshotClosed = false
+    var closeFailure: Throwable? = null
+    var snapshotCloseFailure: Throwable? = null
+    var snapshotCloseCalls = 0
         private set
+    val snapshotClosed: Boolean
+        get() = snapshotCloseCalls > 0
 
     override fun sink(): Sink {
         check(!sinkClaimed)
@@ -35,20 +39,18 @@ internal class FakeByteStoreWriter : ByteStoreWriter {
         ownershipTransferred = true
         val bytes = buffer.readByteArray()
         return object : ByteSnapshot {
-            private var closed = false
-
             override val size: Long = bytes.size.toLong()
 
             override fun openSource() = Buffer().apply {
-                check(!closed)
+                check(!snapshotClosed)
                 write(bytes)
             }
 
             override fun close() {
-                if (closed) return
-                closed = true
-                snapshotClosed = true
+                snapshotCloseCalls += 1
+                if (snapshotCloseCalls > 1) return
                 bytes.fill(0)
+                snapshotCloseFailure?.let { throw it }
             }
         }
     }
@@ -59,6 +61,7 @@ internal class FakeByteStoreWriter : ByteStoreWriter {
         if (!ownershipTransferred) {
             buffer.readByteArray().fill(0)
         }
+        closeFailure?.let { throw it }
     }
 }
 

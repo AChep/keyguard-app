@@ -15,12 +15,11 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import com.artemchep.keyguard.feature.EmptyView
+import com.artemchep.keyguard.feature.auth.addAccountAction
 import com.artemchep.keyguard.feature.auth.bitwarden.BitwardenLoginRouteFactory
 import com.artemchep.keyguard.feature.home.settings.accounts.component.AccountListItem
 import com.artemchep.keyguard.feature.navigation.LocalNavigationController
 import com.artemchep.keyguard.feature.navigation.NavigationIcon
-import com.artemchep.keyguard.feature.navigation.NavigationIntent
-import com.artemchep.keyguard.feature.navigation.registerRouteResultReceiver
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.ui.DefaultFab
@@ -36,18 +35,13 @@ import org.koin.compose.currentKoinScope
 fun AccountListScreen() {
     val controller by rememberUpdatedState(LocalNavigationController.current)
     val bitwardenLoginRouteFactory = currentKoinScope().get<BitwardenLoginRouteFactory>()
-    val r = registerRouteResultReceiver(bitwardenLoginRouteFactory.create()) {
-        controller.queue(NavigationIntent.Pop)
-    }
 
     val accountListStateWrapper = accountListScreenState(
         rootRouterName = "accounts",
     )
     val accountListState = remember(accountListStateWrapper) {
         accountListStateWrapper.unwrap(
-            onAddAccount = {
-                controller.queue(NavigationIntent.NavigateToRoute(r))
-            },
+            onAddAccount = addAccountAction(bitwardenLoginRouteFactory) { controller.queue(it) },
         )
     }
     AccountListScreenContent(

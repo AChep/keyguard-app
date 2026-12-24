@@ -9,10 +9,11 @@
 -->
 <script lang="ts">
   import { t } from "../../src/lib/i18n";
-  import type { DetailsSide, ItemView, MenuDetailsEvent, MenuDetailsRequest } from "../../src/lib/page/messages";
+  import type { DetailsSide, MenuDetailsEvent, MenuDetailsRequest } from "../../src/lib/page/messages";
   import type { ClickGate } from "../../src/lib/ui/clickGate";
   import Icon from "../../src/lib/ui/components/Icon.svelte";
   import ItemDetail from "../../src/lib/ui/components/ItemDetail.svelte";
+  import PhonePanel from "../../src/lib/ui/components/PhonePanel.svelte";
   import Snackbar from "../../src/lib/ui/components/Snackbar.svelte";
   import { contentHeight, reportHeight, type EmbeddedPort } from "../../src/lib/ui/embedded";
   import type { ItemCopy } from "../../src/lib/ui/itemDetails";
@@ -26,7 +27,7 @@
 
   let { port, gate }: Props = $props();
 
-  let view = $state.raw<{ seq: number; handle: string; item: ItemView } | null>(null);
+  let view = $state.raw<Extract<MenuDetailsEvent, { kind: "view" | "phone" }> | null>(null);
   /** The copy in progress. */
   let busy = $state.raw<ItemCopy | null>(null);
   let error = $state<string | null>(null);
@@ -42,11 +43,17 @@
   $effect(() =>
     port.onEvent((event) => {
       switch (event.kind) {
+        case "phone_unavailable":
+          if (event.seq === view?.seq) error = t("browser_extension_phone_fill_error");
+          return;
+        case "phone":
         case "view":
-          view = { seq: event.seq, handle: event.handle, item: event.item };
-          error = null;
-          // A click aimed at the login shown before doesn't act on this one.
-          gate.restart();
+          // A new set of actions needs a fresh click gate. A countdown tick does not.
+          if (view?.seq !== event.seq) {
+            error = null;
+            gate.restart();
+          }
+          view = event;
           return;
         case "shown":
           side = event.side ?? side;
@@ -98,7 +105,7 @@
 
   /** Acts on trusted clicks only, once the card was visible for a while. Enter and Space click too. */
   function onaction(copy: ItemCopy, event: MouseEvent) {
-    if (view === null || busy !== null || !gate.allows(event)) return;
+    if (view?.kind !== "view" || busy !== null || !gate.allows(event)) return;
     requested = copy;
     error = null;
     port.send(
@@ -106,6 +113,12 @@
         ? { kind: "copy", action: copy, handle: view.handle, seq: view.seq }
         : { kind: "copy_uri", handle: view.handle, index: copy.uri, seq: view.seq },
     );
+  }
+
+  function phoneAction(event: MouseEvent, action: "start" | "fill" | "end") {
+    if (view?.kind !== "phone" || busy !== null || !gate.allows(event)) return;
+    error = null;
+    port.send({ kind: "phone", action, seq: view.seq });
   }
 
   function onKeydown(event: KeyboardEvent) {
@@ -144,7 +157,11 @@
     {#if error}
       <p class="banner" role="alert"><Icon name="error_outline" />{error}</p>
     {/if}
-    <ItemDetail item={view.item} {busy} {onaction} />
+    {#if view.kind === "phone"}
+      <PhonePanel status={view.status} origin={view.origin} busy={busy !== null} onaction={phoneAction} />
+    {:else}
+      <ItemDetail item={view.item} {busy} {onaction} />
+    {/if}
   {/if}
 </div>
 

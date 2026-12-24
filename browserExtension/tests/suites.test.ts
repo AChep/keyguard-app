@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { BrowserSuites, SUITES, XX, SIGNED, validOffer } from "../src/lib/protocol/suites";
 import { prologue } from "../src/lib/protocol/session";
-import { toHex } from "../src/lib/util/bytes";
+import { toHex } from "@keyguard/browser-shared/bytes";
 import { suiteRegistry } from "./support/vectors";
 
 const future = { ...SIGNED, id: 1, generation: 4, prefix: "test-only" };

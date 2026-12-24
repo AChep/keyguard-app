@@ -1,31 +1,36 @@
-// Card suggestions belong to one checkout. Searching filters this list
+// Suggestions belong to one form section. Searching filters this list
 // without asking for new handles or dropping the current page of results.
-import type { CardChoices, CallError } from "../background/api";
+import type { CardChoices, IdentityChoices, CallError } from "../background/api";
 import { callErrorCode, type PopupClient } from "./popupClient";
 
-export interface CardView {
-  choices: CardChoices | null;
+interface View<T> {
+  choices: T | null;
   loading: boolean;
   error: CallError | null;
 }
 
-export const emptyCards: CardView = { choices: null, loading: false, error: null };
+export type CardView = View<CardChoices>;
+export type IdentityView = View<IdentityChoices>;
+export const emptySuggestions = { choices: null, loading: false, error: null };
 
-export class PopupCards {
-  private view = emptyCards;
+type Client = Pick<PopupClient, "call">;
+type Page = { tabId: number; origin: string };
+
+class PopupSuggestions<T extends CardChoices | IdentityChoices> {
+  private view: View<T> = emptySuggestions;
   private disposed = false;
 
   constructor(
-    private readonly client: Pick<PopupClient, "call">,
-    private readonly page: { tabId: number; origin: string },
-    private readonly onView: (view: CardView) => void,
+    private readonly onView: (view: View<T>) => void,
+    private readonly suggest: (more: boolean) => Promise<T | null>,
+    private readonly release: (handle: string) => Promise<null>,
   ) {}
 
   dispose() {
     this.disposed = true;
   }
 
-  private show(view: CardView) {
+  private show(view: View<T>) {
     this.view = view;
     if (!this.disposed) this.onView(view);
   }
@@ -34,22 +39,42 @@ export class PopupCards {
     if (this.disposed || this.view.loading) return;
     this.show({ choices: more ? this.view.choices : null, loading: true, error: null });
     try {
-      const choices = await this.client.call("suggest_cards", { ...this.page, more });
+      const choices = await this.suggest(more);
       this.show({ choices, loading: false, error: null });
     } catch (failure) {
-      this.show({ ...emptyCards, error: callErrorCode(failure) });
+      this.show({ ...emptySuggestions, error: callErrorCode(failure) });
     }
   }
 
   async fill(handle: string) {
     if (this.disposed || this.view.loading || !this.view.choices?.items.some((item) => item.handle === handle)) return;
     try {
-      await this.client.call("fill_card", { ...this.page, handle });
+      await this.release(handle);
     } catch (failure) {
       // Even a declined fill consumes the background list.
       await this.load();
       throw failure;
     }
     if (!this.disposed) window.close();
+  }
+}
+
+export class PopupCards extends PopupSuggestions<CardChoices> {
+  constructor(client: Client, page: Page, onView: (view: CardView) => void) {
+    super(
+      onView,
+      (more) => client.call("suggest_cards", { ...page, more }),
+      (handle) => client.call("fill_card", { ...page, handle }),
+    );
+  }
+}
+
+export class PopupIdentities extends PopupSuggestions<IdentityChoices> {
+  constructor(client: Client, page: Page, onView: (view: IdentityView) => void) {
+    super(
+      onView,
+      (more) => client.call("suggest_identities", { ...page, more }),
+      (handle) => client.call("fill_identity", { ...page, handle }),
+    );
   }
 }

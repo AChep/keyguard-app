@@ -1,31 +1,20 @@
 package com.artemchep.keyguard.feature.home.vault.add
 
-import androidx.compose.runtime.Immutable
-import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.common.model.DSecret
-import com.artemchep.keyguard.common.model.TotpToken
-import com.artemchep.keyguard.common.model.UsernameVariation2
 import com.artemchep.keyguard.common.model.create.CreateRequest
 import com.artemchep.keyguard.common.model.icon.EntryImage
-import com.artemchep.keyguard.common.usecase.CopyText
 import com.artemchep.keyguard.core.store.bitwarden.KeePassIcon
-import com.artemchep.keyguard.feature.add.AddStateItem
-import com.artemchep.keyguard.feature.add.AddStateOwnership
 import com.artemchep.keyguard.feature.auth.common.SwitchFieldModel
 import com.artemchep.keyguard.feature.confirmation.organization.FolderInfo
-import com.artemchep.keyguard.feature.filepicker.FilePickerResult
+import com.artemchep.keyguard.feature.editor.EditorState
+import com.artemchep.keyguard.feature.editor.model.EditorItem
+import com.artemchep.keyguard.feature.editor.model.EditorOwnership
 import com.artemchep.keyguard.feature.filepicker.FilePickerIntent
-import com.artemchep.keyguard.ui.FlatItemAction
+import com.artemchep.keyguard.feature.filepicker.FilePickerResult
+import com.artemchep.keyguard.presentation.editor.EditorAction
+import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.ui.SimpleNote
-import com.artemchep.keyguard.common.model.AccentColors
-import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.StateFlow
 
 /**
  * @author Artem Chepurnyi
@@ -33,13 +22,14 @@ import kotlinx.coroutines.flow.StateFlow
 data class AddState(
     val title: String = "",
     val favourite: SwitchFieldModel,
-    val iconPicker: IconPicker,
+    val iconPicker: IconPicker? = null,
     val ownership: Ownership,
     val merge: Merge? = null,
     val fileDrag: FileDrag? = null,
     val sideEffects: SideEffects,
-    val actions: List<FlatItemAction> = emptyList(),
-    val items: List<AddStateItem> = emptyList(),
+    val actions: List<EditorAction> = emptyList(),
+    val items: List<EditorItem> = emptyList(),
+    val editor: EditorState = EditorState(),
     val onSave: (() -> Unit)? = null,
 ) {
     data class IconPicker(
@@ -58,7 +48,6 @@ data class AddState(
         val onFilesDrop: (List<FilePickerResult>) -> Unit,
     )
 
-    @Immutable
     data class SideEffects(
         val filePickerIntentFlow: Flow<FilePickerIntent<*>>,
     ) {
@@ -67,7 +56,7 @@ data class AddState(
 
     data class Ownership(
         val data: Data,
-        val ui: AddStateOwnership,
+        val ui: EditorOwnership,
     ) {
         data class Data(
             val accountId: String?,
@@ -83,4 +72,12 @@ data class AddState(
         val postAction: CreateRequest.Merge.PostAction?,
         val onChangePostAction: ((CreateRequest.Merge.PostAction?) -> Unit)? = null,
     )
+}
+
+val mergePostActions = listOf(null) + CreateRequest.Merge.PostAction.entries
+
+fun CreateRequest.Merge.PostAction?.mergeActionTitle() = when (this) {
+    null -> Res.string.additem_merge_keep_origin_ciphers_title
+    CreateRequest.Merge.PostAction.TRASH -> Res.string.additem_merge_remove_origin_ciphers_title
+    CreateRequest.Merge.PostAction.ARCHIVE -> Res.string.additem_merge_archive_origin_ciphers_title
 }

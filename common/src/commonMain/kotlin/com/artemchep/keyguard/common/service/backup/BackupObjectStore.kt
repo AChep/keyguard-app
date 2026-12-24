@@ -188,6 +188,18 @@ sealed class BackupObjectStoreException(
         cause = cause,
     )
 
+    class InvalidListing(
+        operation: BackupObjectStoreOperation = BackupObjectStoreOperation.List,
+        key: BackupObjectKey? = null,
+        cause: Throwable? = null,
+    ) : BackupObjectStoreException(
+        operation = operation,
+        key = key,
+        retryable = false,
+        message = "Backup object store returned an invalid listing.",
+        cause = cause,
+    )
+
     class PermissionDenied(
         operation: BackupObjectStoreOperation,
         key: BackupObjectKey? = null,
@@ -400,7 +412,8 @@ interface BackupObjectStore {
      *
      * Results should be returned in stable key-ascending order. When the result
      * is paginated, callers pass [BackupObjectListPage.nextCursor] back as
-     * [cursor] until a page returns `nextCursor = null`.
+     * [cursor] until a page returns `nextCursor = null`. Each non-null cursor
+     * must be unique within the listing.
      *
      * Expected store failures should be reported as [BackupObjectStoreException].
      */
@@ -584,6 +597,9 @@ internal fun createBackupObjectStoreTestKey(): BackupObjectKey {
     return BackupObjectKey("$BACKUP_OBJECT_STORE_TEST_PREFIX_VALUE$timestamp-$nonce.probe")
 }
 
+internal val BackupObjectKey.isTestProbe: Boolean
+    get() = value.startsWith(BACKUP_OBJECT_STORE_TEST_PREFIX_VALUE) && value.endsWith(".probe")
+
 private fun verifyBackupObjectStoreSize(
     key: BackupObjectKey,
     label: String,
@@ -598,20 +614,31 @@ private fun verifyBackupObjectStoreSize(
     }
 }
 
+/** Follow every page, failing on a cycle instead of returning a partial listing. */
+internal suspend inline fun BackupObjectStore.forEachPage(
+    prefix: BackupObjectKeyPrefix,
+    action: (BackupObjectListPage) -> Unit,
+) {
+    val seen = hashSetOf<BackupListCursor>()
+    var cursor: BackupListCursor? = null
+    do {
+        val page = list(prefix = prefix, cursor = cursor)
+        cursor = page.nextCursor
+        if (cursor != null && !seen.add(cursor)) {
+            throw BackupObjectStoreException.InvalidListing()
+        }
+        action(page)
+    } while (cursor != null)
+}
+
 private suspend fun BackupObjectStore.containsBackupObjectStoreTestProbe(
     key: BackupObjectKey,
 ): Boolean {
-    var cursor: BackupListCursor? = null
-    do {
-        val page = list(
-            prefix = BACKUP_OBJECT_STORE_TEST_PREFIX,
-            cursor = cursor,
-        )
+    forEachPage(BACKUP_OBJECT_STORE_TEST_PREFIX) { page ->
         if (page.items.any { it.key == key }) {
             return true
         }
-        cursor = page.nextCursor
-    } while (cursor != null)
+    }
     return false
 }
 

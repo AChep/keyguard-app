@@ -2,12 +2,18 @@
 import SwiftUI
 import AVFoundation
 import VisionKit
+import UniformTypeIdentifiers
 
 struct QRScannerView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
 
-    /// Called with the first recognised QR payload; the sheet then dismisses itself.
+    var onImage: ((String?) -> Void)? = nil
+    var dismissOnScan = true
+    var guide: VaultScanGuide? = nil
+    @State private var selectingImage = false
+    @State private var imageURL: URL?
+    /// Contextual scanners dismiss after reporting their first payload.
     let onScanned: (String) -> Void
 
     @State private var authorization = AVCaptureDevice.authorizationStatus(for: .video)
@@ -16,14 +22,35 @@ struct QRScannerView: View {
 
     var body: some View {
         NavigationStack {
-            content
+            presentation
                 .navigationTitle(L10n.scanqrTitle)
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
+                    if onImage != nil {
+                        ToolbarItem(placement: .primaryAction) {
+                            Button(L10n.scanqrLoadFromImage, systemImage: "photo") { selectingImage = true }
+                                .disabled(imageURL != nil)
+                        }
+                    }
                     ToolbarItem(placement: .cancellationAction) {
                         Button(L10n.cancel) { dismiss() }
                     }
                 }
+        }
+        .fileImporter(isPresented: $selectingImage, allowedContentTypes: [.image]) { result in
+            guard case .success(let url) = result else { return }
+            imageURL = url
+        }
+        .task(id: imageURL) {
+            guard let url = imageURL else { return }
+            let code = await Task.detached(priority: .userInitiated) {
+                let scoped = url.startAccessingSecurityScopedResource()
+                defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+                return PairingQRImageReader.code(in: url)
+            }.value
+            guard !Task.isCancelled else { return }
+            imageURL = nil
+            onImage?(code)
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
             if phase == .active {
@@ -38,6 +65,37 @@ struct QRScannerView: View {
             guard !Task.isCancelled else { return }
             authorization = AVCaptureDevice.authorizationStatus(for: .video)
             requestingAccess = false
+        }
+    }
+
+    @ViewBuilder
+    private var presentation: some View {
+        if let guide {
+            GeometryReader { geometry in
+                let wide = geometry.size.width >= 600 && geometry.size.width > geometry.size.height
+                let layout = wide ? AnyLayout(HStackLayout(spacing: 0)) : AnyLayout(VStackLayout(spacing: 0))
+                layout {
+                    if authorization == .authorized && scannerError == nil
+                        && DataScannerViewController.isSupported && DataScannerViewController.isAvailable
+                    {
+                        scanner
+                            .frame(
+                                width: wide ? geometry.size.width * 0.45 : nil,
+                                height: wide ? nil : geometry.size.height * 0.46
+                            )
+                            .clipShape(RoundedRectangle(cornerRadius: 18))
+                            .padding(.horizontal, 16)
+                        ScrollView { guide }
+                    } else {
+                        ScrollView {
+                            content
+                            guide
+                        }
+                    }
+                }
+            }
+        } else {
+            content
         }
     }
 
@@ -66,13 +124,13 @@ struct QRScannerView: View {
                 Button(L10n.retry) { self.scannerError = nil }
             }
         } else if DataScannerViewController.isSupported && DataScannerViewController.isAvailable {
-            DataScannerRepresentable(isActive: scenePhase == .active) { value in
+            DataScannerRepresentable(isActive: scenePhase == .active && !selectingImage && imageURL == nil) { value in
                 onScanned(value)
-                dismiss()
+                if dismissOnScan { dismiss() }
             } onFailure: { error in
                 scannerError = error.localizedDescription
             }
-            .ignoresSafeArea()
+            .ignoresSafeArea(edges: guide == nil ? .all : [])
         } else {
             notice(
                 systemImage: "qrcode.viewfinder",

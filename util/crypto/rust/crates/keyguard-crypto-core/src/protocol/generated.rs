@@ -8,7 +8,7 @@ pub struct NativeRequest {
     pub protocol_version: u32,
     #[prost(
         oneof = "native_request::Operation",
-        tags = "10, 11, 12, 13, 15, 16, 17, 18, 20, 21, 23, 24, 25, 26, 27, 28, 29, 30, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 48, 49, 50, 51, 52, 54, 55, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89"
+        tags = "10, 11, 12, 13, 15, 16, 17, 18, 20, 21, 23, 24, 25, 26, 27, 28, 29, 30, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 48, 49, 50, 51, 52, 54, 55, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101"
     )]
     pub operation: ::core::option::Option<native_request::Operation>,
 }
@@ -166,6 +166,32 @@ pub mod native_request {
         BitwardenKeyInspect(super::BitwardenKeyInspectRequest),
         #[prost(message, tag = "89")]
         BitwardenAccountStateVerify(super::BitwardenAccountStateVerifyRequest),
+        #[prost(message, tag = "90")]
+        Ed25519PublicKey(super::Ed25519PublicKeyRequest),
+        #[prost(message, tag = "91")]
+        MlKemKeyFromSeed(super::MlKemKeyFromSeedRequest),
+        #[prost(message, tag = "92")]
+        PublicKeyCheck(super::PublicKeyCheckRequest),
+        #[prost(message, tag = "93")]
+        X25519MlKemSeal(super::X25519MlKemSealRequest),
+        #[prost(message, tag = "94")]
+        X25519MlKemOpen(super::X25519MlKemOpenRequest),
+        #[prost(message, tag = "95")]
+        PasswordWrap(super::PasswordWrapRequest),
+        #[prost(message, tag = "96")]
+        PasswordUnwrap(super::PasswordUnwrapRequest),
+        #[prost(message, tag = "97")]
+        MlDsaPublicKeyFromSeed(super::MlDsaPublicKeyFromSeedRequest),
+        #[prost(message, tag = "98")]
+        MlDsaSign(super::MlDsaSignRequest),
+        #[prost(message, tag = "99")]
+        MlDsaVerify(super::MlDsaVerifyRequest),
+        /// Browser-only domains. message is the 32-byte identity transcript digest.
+        /// Same result types as ml_dsa_sign and ml_dsa_verify.
+        #[prost(message, tag = "100")]
+        BrowserIdentitySign(super::MlDsaSignRequest),
+        #[prost(message, tag = "101")]
+        BrowserIdentityVerify(super::MlDsaVerifyRequest),
     }
 }
 /// FIDO CTAP 2.2 section 11.5: QR Noise responder handshake.
@@ -232,7 +258,7 @@ pub struct NativeStreamOpenRequest {
     pub protocol_version: u32,
     #[prost(
         oneof = "native_stream_open_request::Operation",
-        tags = "11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23"
+        tags = "11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24"
     )]
     pub operation: ::core::option::Option<native_stream_open_request::Operation>,
 }
@@ -270,6 +296,10 @@ pub mod native_stream_open_request {
         OpenPgpClearVerify(super::OpenPgpClearVerifyStreamOpenRequest),
         #[prost(message, tag = "23")]
         NoiseHandshake(super::NoiseHandshakeStreamOpenRequest),
+        /// Same inputs as field 16, but finish returns OpenPgpDetachedSignFinal
+        /// instead of raw signature bytes.
+        #[prost(message, tag = "24")]
+        OpenPgpDetachedSignWithMetadata(super::OpenPgpDetachedSignStreamOpenRequest),
     }
 }
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
@@ -506,7 +536,7 @@ pub struct SshAgentTcpChaCha20Poly1305Request {
 pub struct SshKeyGenerateRequest {
     #[prost(enumeration = "SshKeyType", tag = "1")]
     pub r#type: i32,
-    /// Required for RSA and ignored for Ed25519.
+    /// Required for RSA and zero for the other types.
     #[prost(uint32, tag = "2")]
     pub rsa_bits: u32,
 }
@@ -545,7 +575,7 @@ pub struct SshAgentSignRequest {
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct SshKeyExportCxfRequest {
-    /// Stored PEM text: OpenSSH-armored (either algorithm), PKCS#8, or PKCS#1.
+    /// Stored PEM text: OpenSSH-armored, PKCS#8, PKCS#1 (RSA) or SEC1 (ECDSA).
     #[prost(string, tag = "1")]
     pub private_key_pem: ::prost::alloc::string::String,
     /// Stored OpenSSH public key. Required to validate the key pair and to
@@ -610,9 +640,11 @@ pub struct Ed25519SignResult {
     #[prost(bytes = "vec", tag = "1")]
     pub signature: ::prost::alloc::vec::Vec<u8>,
 }
-/// Verification is strict: small-order public keys and non-canonical
-/// signatures are invalid. A signature that is not 64 bytes is invalid; a
-/// public key that is not 32 bytes is an invalid argument.
+/// Verification is strict: S must be below the group order, the public key A
+/// and R must each be the canonical encoding of a curve point that is not of
+/// small order, and \[S\]B = R + \[k\]A must hold without the cofactor. A public
+/// key that is not 32 bytes, or a signature that is not 64, is an invalid
+/// signature (RFC 8032 section 5.1.7: a failed decoding), not an error.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct Ed25519VerifyRequest {
     #[prost(bytes = "vec", tag = "1")]
@@ -643,8 +675,8 @@ pub struct NoiseKeyPairResult {
     #[prost(bytes = "vec", tag = "2")]
     pub public_key: ::prost::alloc::vec::Vec<u8>,
 }
-/// XX_PSK3 takes a 32-byte psk and no remote_public_key. KK_HFS takes the pinned
-/// 32-byte remote_public_key and no psk. XX takes neither. Both sides pass the
+/// XX_PSK3 and XX_HFS_PSK3 take a 32-byte psk and no remote_public_key. KK_HFS
+/// takes the pinned 32-byte remote_public_key and no psk. XX and XX_HFS take neither. Both sides pass the
 /// same prologue, at most 65535 bytes.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct NoiseHandshakeStreamOpenRequest {
@@ -662,7 +694,7 @@ pub struct NoiseHandshakeStreamOpenRequest {
     pub prologue: ::prost::alloc::vec::Vec<u8>,
 }
 /// Writes the next handshake message; bytes_value holds it. The payload is at
-/// most 65439 bytes.
+/// most 63855 bytes for XX_HFS and XX_HFS_PSK3 and 63903 for the other patterns.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct NoiseHandshakeWriteRequest {
     #[prost(uint64, tag = "1")]
@@ -915,6 +947,206 @@ pub struct BitwardenAccountStateVerifyResult {
     #[prost(uint64, tag = "2")]
     pub security_version: u64,
 }
+/// The RFC 8032 public key of a 32-byte Ed25519 private key, the seed.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct Ed25519PublicKeyRequest {
+    #[prost(bytes = "vec", tag = "1")]
+    pub private_key: ::prost::alloc::vec::Vec<u8>,
+}
+/// Domain payload returned inside NativeResponse.bytes_value.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct Ed25519PublicKeyResult {
+    #[prost(bytes = "vec", tag = "1")]
+    pub public_key: ::prost::alloc::vec::Vec<u8>,
+}
+/// FIPS 203 ML-KEM-1024 KeyGen_internal(d, z) of a 64-byte seed: d is its
+/// first 32 bytes, z its last 32. bytes_value holds an MlKemKeyGenerateResult.
+/// A seed of another size is an invalid argument.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct MlKemKeyFromSeedRequest {
+    #[prost(bytes = "vec", tag = "1")]
+    pub seed: ::prost::alloc::vec::Vec<u8>,
+}
+/// FIPS 204 ML-DSA-87 KeyGen_internal(xi) of a 32-byte seed xi: the public key
+/// only. bytes_value holds an MlDsaPublicKeyFromSeedResult. A seed of another
+/// size is an invalid argument.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct MlDsaPublicKeyFromSeedRequest {
+    #[prost(bytes = "vec", tag = "1")]
+    pub seed: ::prost::alloc::vec::Vec<u8>,
+}
+/// Domain payload returned inside NativeResponse.bytes_value: the 2592-byte
+/// ML-DSA-87 public key.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct MlDsaPublicKeyFromSeedResult {
+    #[prost(bytes = "vec", tag = "1")]
+    pub public_key: ::prost::alloc::vec::Vec<u8>,
+}
+/// FIPS 204 ML-DSA-87 Sign of message, hedged, with an empty context, by the key
+/// pair of the 32-byte seed xi (KeyGen_internal). bytes_value holds an
+/// MlDsaSignResult. A seed of another size is an invalid argument.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct MlDsaSignRequest {
+    #[prost(bytes = "vec", tag = "1")]
+    pub seed: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes = "vec", tag = "2")]
+    pub message: ::prost::alloc::vec::Vec<u8>,
+}
+/// Domain payload returned inside NativeResponse.bytes_value: the 4627-byte
+/// signature.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct MlDsaSignResult {
+    #[prost(bytes = "vec", tag = "1")]
+    pub signature: ::prost::alloc::vec::Vec<u8>,
+}
+/// FIPS 204 ML-DSA-87 Verify of signature over message, with an empty context,
+/// under a 2592-byte public_key. A key or a signature of another size, or a
+/// key that does not decode, is an invalid signature, not an error, as in
+/// Ed25519VerifyRequest. bytes_value holds an MlDsaVerifyResult.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct MlDsaVerifyRequest {
+    #[prost(bytes = "vec", tag = "1")]
+    pub public_key: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes = "vec", tag = "2")]
+    pub message: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes = "vec", tag = "3")]
+    pub signature: ::prost::alloc::vec::Vec<u8>,
+}
+/// Domain payload returned inside NativeResponse.bytes_value.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct MlDsaVerifyResult {
+    #[prost(bool, tag = "1")]
+    pub valid: bool,
+}
+/// Says whether a public key is usable. A key of the wrong size is not.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PublicKeyCheckRequest {
+    #[prost(enumeration = "PublicKeyKind", tag = "1")]
+    pub kind: i32,
+    #[prost(bytes = "vec", tag = "2")]
+    pub public_key: ::prost::alloc::vec::Vec<u8>,
+}
+/// Domain payload returned inside NativeResponse.bytes_value.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PublicKeyCheckResult {
+    #[prost(bool, tag = "1")]
+    pub usable: bool,
+}
+/// A label is 1 to 255 ASCII bytes, none of them zero; label_prefix is joined
+/// in front of the fixed labels `seal`, `seal/keys` and `wrap`. Anything else
+/// is an invalid argument. A context of more than 64 KiB is a resource limit.
+///
+/// Seals plaintext, at most 1 MiB, to the 1600-byte public_key X || M: an
+/// X25519 public key and an ML-KEM-1024 encapsulation key. With an ephemeral
+/// X25519 key pair e, E, sx = X25519(e, X) and (C, sm) = Encaps(M):
+///    k = HKDF-SHA256(ikm = sm || sx, salt = empty,
+///          info = prefix "seal" 0x00 SHA-256(prefix "seal/keys" 0x00 E || C || X || M)
+///                 || label 0x00 || context, 32)
+/// bytes_value holds E || C || XChaCha20-Poly1305(k, 24 zero bytes,
+/// aad = label 0x00 context, plaintext). label is the full label of the use:
+/// label_prefix followed by at least one byte.
+/// A public key of the wrong size, an X that is not encoded canonically or is
+/// of small order, or an M that fails the FIPS 203 check is an invalid argument.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct X25519MlKemSealRequest {
+    #[prost(bytes = "vec", tag = "1")]
+    pub label_prefix: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes = "vec", tag = "2")]
+    pub label: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes = "vec", tag = "3")]
+    pub context: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes = "vec", tag = "4")]
+    pub public_key: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes = "vec", tag = "5")]
+    pub plaintext: ::prost::alloc::vec::Vec<u8>,
+}
+/// Opens what X25519MlKemSealRequest sealed with the receiver's 32-byte X25519
+/// private key and 3168-byte ML-KEM-1024 decapsulation key; bytes_value holds
+/// the plaintext. Keys of the wrong size, or a decapsulation key that fails
+/// the FIPS 203 hash check, are invalid arguments, as is a malformed label. A
+/// context or sealed bytes above their limit are a resource limit. Well-formed
+/// sealed bytes that do not open under these keys, label and context fail
+/// authentication.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct X25519MlKemOpenRequest {
+    #[prost(bytes = "vec", tag = "1")]
+    pub label_prefix: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes = "vec", tag = "2")]
+    pub label: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes = "vec", tag = "3")]
+    pub context: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes = "vec", tag = "4")]
+    pub x25519_private_key: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes = "vec", tag = "5")]
+    pub ml_kem_private_key: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes = "vec", tag = "6")]
+    pub sealed: ::prost::alloc::vec::Vec<u8>,
+}
+/// Wraps secret, at most 1 MiB, under an app password:
+///    pw      = Argon2id v1.3(password, salt, memory_kib, iterations, parallelism) -> 32 bytes
+///    K       = HKDF-SHA256(ikm = pw || hw, salt = empty, info = prefix "wrap" 0x00 context, 32)
+///    wrapped = nonce || XChaCha20-Poly1305(K, nonce, aad = prefix "wrap" 0x00 context, secret)
+/// with a 16-byte salt and a 24-byte nonce, both random and made here;
+/// bytes_value holds a PasswordWrapResult. hw is empty or 32 bytes. Argon2id
+/// below 65536 KiB, 3 iterations or 4 lanes is an invalid argument. Above
+/// 1048576 KiB, 10000 iterations, 64 lanes, or memory_kib times iterations
+/// above 3145728 (16 times the least cost) is a resource limit. A password of more than 64 KiB
+/// is a resource limit.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PasswordWrapRequest {
+    #[prost(bytes = "vec", tag = "1")]
+    pub label_prefix: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes = "vec", tag = "2")]
+    pub password: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes = "vec", tag = "4")]
+    pub hw: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes = "vec", tag = "5")]
+    pub context: ::prost::alloc::vec::Vec<u8>,
+    #[prost(uint32, tag = "6")]
+    pub memory_kib: u32,
+    #[prost(uint32, tag = "7")]
+    pub iterations: u32,
+    #[prost(uint32, tag = "8")]
+    pub parallelism: u32,
+    #[prost(bytes = "vec", tag = "9")]
+    pub secret: ::prost::alloc::vec::Vec<u8>,
+}
+/// What PasswordWrapRequest made: the salt to store beside wrapped.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PasswordWrapResult {
+    #[prost(bytes = "vec", tag = "1")]
+    pub salt: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes = "vec", tag = "2")]
+    pub wrapped: ::prost::alloc::vec::Vec<u8>,
+}
+/// Opens what PasswordWrapRequest wrapped, with the salt and the Argon2id
+/// parameters stored beside it; bytes_value holds the secret. The least cost
+/// is not checked here, so that a later build may raise it, but the largest
+/// is, before Argon2id runs. A wrong password, hw, context, salt or
+/// parameters, and wrapped bytes that do not open, fail authentication; a salt
+/// that is not 16 bytes, or parameters Argon2id refuses, such as memory below
+/// 8 KiB per lane, are an invalid argument.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PasswordUnwrapRequest {
+    #[prost(bytes = "vec", tag = "1")]
+    pub label_prefix: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes = "vec", tag = "2")]
+    pub password: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes = "vec", tag = "3")]
+    pub salt: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes = "vec", tag = "4")]
+    pub hw: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes = "vec", tag = "5")]
+    pub context: ::prost::alloc::vec::Vec<u8>,
+    #[prost(uint32, tag = "6")]
+    pub memory_kib: u32,
+    #[prost(uint32, tag = "7")]
+    pub iterations: u32,
+    #[prost(uint32, tag = "8")]
+    pub parallelism: u32,
+    #[prost(bytes = "vec", tag = "9")]
+    pub wrapped: ::prost::alloc::vec::Vec<u8>,
+}
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct PasskeyKeyGenerateRequest {
     #[prost(enumeration = "PasskeyAlgorithm", tag = "1")]
@@ -947,6 +1179,9 @@ pub struct PasskeyKeyMaterial {
     pub public_key_y: ::prost::alloc::vec::Vec<u8>,
     #[prost(bytes = "vec", tag = "5")]
     pub public_key_spki: ::prost::alloc::vec::Vec<u8>,
+    /// Raw AKP public key for ML-DSA. EC keys use x and y instead.
+    #[prost(bytes = "vec", tag = "6")]
+    pub public_key_raw: ::prost::alloc::vec::Vec<u8>,
 }
 /// Exactly one of key_material and error must be populated.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -960,8 +1195,9 @@ pub struct PasskeyKeyInspection {
 pub struct PasskeySignature {
     #[prost(enumeration = "PasskeyAlgorithm", tag = "1")]
     pub algorithm: i32,
+    /// WebAuthn signature, DER for ECDSA and raw for ML-DSA.
     #[prost(bytes = "vec", tag = "2")]
-    pub signature_der: ::prost::alloc::vec::Vec<u8>,
+    pub signature: ::prost::alloc::vec::Vec<u8>,
 }
 /// Exactly one of signature and error must be populated.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1381,6 +1617,8 @@ pub struct OpenPgpKeyComponentIndexV2 {
     pub stored_secret_material: bool,
     #[prost(enumeration = "OpenPgpAgentOperation", repeated, tag = "7")]
     pub agent_operations: ::prost::alloc::vec::Vec<i32>,
+    #[prost(bool, tag = "8")]
+    pub supports_message_decryption: bool,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct OpenPgpLegacyDesignatedRevokerV2 {
@@ -1559,6 +1797,14 @@ pub struct OpenPgpDetachedSignStreamOpenRequest {
     pub candidate_revocation_keys: ::prost::alloc::vec::Vec<
         ::prost::alloc::vec::Vec<u8>,
     >,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct OpenPgpDetachedSignFinal {
+    #[prost(bytes = "vec", tag = "1")]
+    pub signature: ::prost::alloc::vec::Vec<u8>,
+    /// OpenPGP hash algorithm ID (RFC 9580 section 9.5).
+    #[prost(uint32, tag = "2")]
+    pub hash_algorithm_id: u32,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct OpenPgpClearSignStreamOpenRequest {
@@ -2489,6 +2735,14 @@ pub enum SshKeyType {
     Unspecified = 0,
     Rsa = 1,
     Ed25519 = 2,
+    /// OpenSSH `ssh-mldsa44-ed25519`: ML-DSA-44 and Ed25519 composite.
+    Mldsa44Ed25519 = 3,
+    /// OpenSSH `ecdsa-sha2-nistp256` (RFC 5656): ECDSA on P-256 with SHA-256.
+    EcdsaP256 = 4,
+    /// OpenSSH `ecdsa-sha2-nistp384`: ECDSA on P-384 with SHA-384.
+    EcdsaP384 = 5,
+    /// OpenSSH `ecdsa-sha2-nistp521`: ECDSA on P-521 with SHA-512.
+    EcdsaP521 = 6,
 }
 impl SshKeyType {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -2500,6 +2754,10 @@ impl SshKeyType {
             Self::Unspecified => "SSH_KEY_TYPE_UNSPECIFIED",
             Self::Rsa => "SSH_KEY_TYPE_RSA",
             Self::Ed25519 => "SSH_KEY_TYPE_ED25519",
+            Self::Mldsa44Ed25519 => "SSH_KEY_TYPE_MLDSA44_ED25519",
+            Self::EcdsaP256 => "SSH_KEY_TYPE_ECDSA_P256",
+            Self::EcdsaP384 => "SSH_KEY_TYPE_ECDSA_P384",
+            Self::EcdsaP521 => "SSH_KEY_TYPE_ECDSA_P521",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -2508,16 +2766,20 @@ impl SshKeyType {
             "SSH_KEY_TYPE_UNSPECIFIED" => Some(Self::Unspecified),
             "SSH_KEY_TYPE_RSA" => Some(Self::Rsa),
             "SSH_KEY_TYPE_ED25519" => Some(Self::Ed25519),
+            "SSH_KEY_TYPE_MLDSA44_ED25519" => Some(Self::Mldsa44Ed25519),
+            "SSH_KEY_TYPE_ECDSA_P256" => Some(Self::EcdsaP256),
+            "SSH_KEY_TYPE_ECDSA_P384" => Some(Self::EcdsaP384),
+            "SSH_KEY_TYPE_ECDSA_P521" => Some(Self::EcdsaP521),
             _ => None,
         }
     }
 }
 /// Noise handshakes and transports of device-to-device sync and of the browser
 /// extension. Every pattern uses Curve25519, ChaCha20-Poly1305 and SHA-256;
-/// KK_HFS adds ML-KEM-1024, which snow names Kyber1024. A handshake is a stream
-/// session:
-/// stream_open starts it, the requests below that take its handle drive it,
-/// and stream_close releases it and wipes its keys.
+/// KK_HFS, XX_HFS and XX_HFS_PSK3 add ML-KEM-1024, which snow names Kyber1024. A
+/// handshake is a stream session: stream_open starts it, the requests below
+/// that take its handle drive it, and stream_close releases it and wipes its
+/// keys.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
 pub enum NoisePattern {
@@ -2533,6 +2795,13 @@ pub enum NoisePattern {
     /// Noise_XX_25519_ChaChaPoly_SHA256: the browser extension. Each side learns
     /// the other's static key; the caller checks it against the one it pinned.
     Xx = 3,
+    /// Noise_XXhfs+psk3_25519+Kyber1024_ChaChaPoly_SHA256: pairing of native
+    /// accounts. XX_PSK3 with an ephemeral ML-KEM-1024 exchange, so a recorded
+    /// pairing stays sealed against a quantum computer also to whoever later
+    /// learns the pre-shared key.
+    XxHfsPsk3 = 4,
+    /// Noise_XXhfs_25519+Kyber1024_ChaChaPoly_SHA256: browser XX with ML-KEM-1024.
+    XxHfs = 5,
 }
 impl NoisePattern {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -2545,6 +2814,8 @@ impl NoisePattern {
             Self::XxPsk3 => "NOISE_PATTERN_XX_PSK3",
             Self::KkHfs => "NOISE_PATTERN_KK_HFS",
             Self::Xx => "NOISE_PATTERN_XX",
+            Self::XxHfsPsk3 => "NOISE_PATTERN_XX_HFS_PSK3",
+            Self::XxHfs => "NOISE_PATTERN_XX_HFS",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -2554,6 +2825,8 @@ impl NoisePattern {
             "NOISE_PATTERN_XX_PSK3" => Some(Self::XxPsk3),
             "NOISE_PATTERN_KK_HFS" => Some(Self::KkHfs),
             "NOISE_PATTERN_XX" => Some(Self::Xx),
+            "NOISE_PATTERN_XX_HFS_PSK3" => Some(Self::XxHfsPsk3),
+            "NOISE_PATTERN_XX_HFS" => Some(Self::XxHfs),
             _ => None,
         }
     }
@@ -2685,9 +2958,49 @@ impl BitwardenKeyAlgorithm {
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
+pub enum PublicKeyKind {
+    Unspecified = 0,
+    /// Usable if it is the canonical encoding of a curve point that is not one of
+    /// the eight points of small order.
+    Ed25519 = 1,
+    /// Usable if it is the canonical encoding of u, its top bit clear and u below
+    /// p, and not of small order on the curve or its twist.
+    X25519 = 2,
+    /// Usable if it passes the encapsulation key check of FIPS 203, section 7.2.
+    MlKem1024 = 3,
+}
+impl PublicKeyKind {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "PUBLIC_KEY_KIND_UNSPECIFIED",
+            Self::Ed25519 => "PUBLIC_KEY_KIND_ED25519",
+            Self::X25519 => "PUBLIC_KEY_KIND_X25519",
+            Self::MlKem1024 => "PUBLIC_KEY_KIND_ML_KEM_1024",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "PUBLIC_KEY_KIND_UNSPECIFIED" => Some(Self::Unspecified),
+            "PUBLIC_KEY_KIND_ED25519" => Some(Self::Ed25519),
+            "PUBLIC_KEY_KIND_X25519" => Some(Self::X25519),
+            "PUBLIC_KEY_KIND_ML_KEM_1024" => Some(Self::MlKem1024),
+            _ => None,
+        }
+    }
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
 pub enum PasskeyAlgorithm {
     Unspecified = 0,
     Es256 = 1,
+    Es384 = 2,
+    MlDsa44 = 3,
+    MlDsa65 = 4,
 }
 impl PasskeyAlgorithm {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -2698,6 +3011,9 @@ impl PasskeyAlgorithm {
         match self {
             Self::Unspecified => "PASSKEY_ALGORITHM_UNSPECIFIED",
             Self::Es256 => "PASSKEY_ALGORITHM_ES256",
+            Self::Es384 => "PASSKEY_ALGORITHM_ES384",
+            Self::MlDsa44 => "PASSKEY_ALGORITHM_ML_DSA_44",
+            Self::MlDsa65 => "PASSKEY_ALGORITHM_ML_DSA_65",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -2705,6 +3021,9 @@ impl PasskeyAlgorithm {
         match value {
             "PASSKEY_ALGORITHM_UNSPECIFIED" => Some(Self::Unspecified),
             "PASSKEY_ALGORITHM_ES256" => Some(Self::Es256),
+            "PASSKEY_ALGORITHM_ES384" => Some(Self::Es384),
+            "PASSKEY_ALGORITHM_ML_DSA_44" => Some(Self::MlDsa44),
+            "PASSKEY_ALGORITHM_ML_DSA_65" => Some(Self::MlDsa65),
             _ => None,
         }
     }
@@ -2714,6 +3033,9 @@ impl PasskeyAlgorithm {
 pub enum PasskeyKeyProfile {
     Unspecified = 0,
     EcP256 = 1,
+    EcP384 = 2,
+    MlDsa44 = 3,
+    MlDsa65 = 4,
 }
 impl PasskeyKeyProfile {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -2724,6 +3046,9 @@ impl PasskeyKeyProfile {
         match self {
             Self::Unspecified => "PASSKEY_KEY_PROFILE_UNSPECIFIED",
             Self::EcP256 => "PASSKEY_KEY_PROFILE_EC_P256",
+            Self::EcP384 => "PASSKEY_KEY_PROFILE_EC_P384",
+            Self::MlDsa44 => "PASSKEY_KEY_PROFILE_ML_DSA_44",
+            Self::MlDsa65 => "PASSKEY_KEY_PROFILE_ML_DSA_65",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -2731,6 +3056,9 @@ impl PasskeyKeyProfile {
         match value {
             "PASSKEY_KEY_PROFILE_UNSPECIFIED" => Some(Self::Unspecified),
             "PASSKEY_KEY_PROFILE_EC_P256" => Some(Self::EcP256),
+            "PASSKEY_KEY_PROFILE_EC_P384" => Some(Self::EcP384),
+            "PASSKEY_KEY_PROFILE_ML_DSA_44" => Some(Self::MlDsa44),
+            "PASSKEY_KEY_PROFILE_ML_DSA_65" => Some(Self::MlDsa65),
             _ => None,
         }
     }
@@ -3166,6 +3494,9 @@ pub enum OpenPgpKeyKind {
     LegacyEd25519X25519 = 1,
     Rsa = 2,
     Ed25519X25519 = 3,
+    /// RFC 9980: ML-DSA-65+Ed25519 primary and signing subkey, ML-KEM-768+X25519
+    /// encryption subkey. V6 only.
+    MlDsa65MlKem768 = 4,
 }
 impl OpenPgpKeyKind {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -3178,6 +3509,7 @@ impl OpenPgpKeyKind {
             Self::LegacyEd25519X25519 => "OPEN_PGP_KEY_KIND_LEGACY_ED25519_X25519",
             Self::Rsa => "OPEN_PGP_KEY_KIND_RSA",
             Self::Ed25519X25519 => "OPEN_PGP_KEY_KIND_ED25519_X25519",
+            Self::MlDsa65MlKem768 => "OPEN_PGP_KEY_KIND_ML_DSA_65_ML_KEM_768",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -3187,6 +3519,7 @@ impl OpenPgpKeyKind {
             "OPEN_PGP_KEY_KIND_LEGACY_ED25519_X25519" => Some(Self::LegacyEd25519X25519),
             "OPEN_PGP_KEY_KIND_RSA" => Some(Self::Rsa),
             "OPEN_PGP_KEY_KIND_ED25519_X25519" => Some(Self::Ed25519X25519),
+            "OPEN_PGP_KEY_KIND_ML_DSA_65_ML_KEM_768" => Some(Self::MlDsa65MlKem768),
             _ => None,
         }
     }

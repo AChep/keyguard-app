@@ -17,6 +17,7 @@
 
   /** The offer the bar shows: its actions are for that one. */
   let login = $state.raw<{ offer: number; host: string; username: string | null; icon: string | null } | null>(null);
+  let artwork = $state.raw<Extract<SaveBarEvent, { kind: "artwork" }>["icon"]>(null);
   let busy = $state(false);
   let error = $state<string | null>(null);
   let root = $state<HTMLElement | undefined>();
@@ -35,8 +36,12 @@
         case "view":
           // Another offer: a click aimed at what showed before doesn't take it.
           if (login?.offer !== event.offer) gate.restart();
+          artwork = null;
           login = { offer: event.offer, host: event.host, username: event.username, icon: event.icon };
           error = null;
+          return;
+        case "artwork":
+          if (login?.offer === event.offer) artwork = event.icon;
           return;
         case "busy":
           busy = event.busy;
@@ -93,7 +98,7 @@
   <!-- Empty until the background tells the login: the bar keeps its size. -->
   <div class="login">
     {#if login}
-      <Avatar name={login.host} icon={login.icon} size={40} />
+      <Avatar name={login.host} icon={login.icon} {artwork} size={40} />
       <div class="login-text">
         <span class="title-small">{login.username || login.host}</span>
         {#if login.username}

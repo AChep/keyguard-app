@@ -16,6 +16,8 @@ import com.artemchep.keyguard.common.service.gpgagent.GpgRevocationStatus
 import com.artemchep.keyguard.common.service.gpgagent.normalizeGpgFingerprint
 import com.artemchep.keyguard.nativecrypto.NativeOpenPgpAgentOperation
 import com.artemchep.keyguard.nativecrypto.NativeOpenPgpCertificateIndex
+import com.artemchep.keyguard.nativecrypto.NativeOpenPgpCertificateResolution
+import com.artemchep.keyguard.nativecrypto.NativeOpenPgpKeyComponentIndex
 import com.artemchep.keyguard.nativecrypto.NativeOpenPgpKeyComponentRole
 import com.artemchep.keyguard.nativecrypto.NativeOpenPgpKeyMaterial
 import com.artemchep.keyguard.nativecrypto.NativeOpenPgpMetadataResolution
@@ -66,8 +68,35 @@ internal fun NativeOpenPgpMetadataResolution.toDomain(): GpgAgentMetadataResolut
                     }
                 }
                 .toMap(),
+            signingFingerprints = secretFingerprints { certificate, component ->
+                certificate.policy.any { policy ->
+                    policy.fingerprint == component.fingerprint &&
+                        policy.revocationStatus == NativeOpenPgpRevocationStatus.NOT_REVOKED &&
+                        NativeOpenPgpPolicyUse.SIGN_NEW_DATA in policy.allowedNewDataUses
+                }
+            },
+            decryptionFingerprints = secretFingerprints { _, component ->
+                component.supportsMessageDecryption
+            },
         ),
     )
+}
+
+private inline fun NativeOpenPgpMetadataResolution.secretFingerprints(
+    matches: (NativeOpenPgpCertificateResolution, NativeOpenPgpKeyComponentIndex) -> Boolean,
+): Set<String> {
+    if (policyRevision != GpgAgentAuthorizationSnapshot.SUPPORTED_POLICY_REVISION) {
+        return emptySet()
+    }
+    return buildSet {
+        for (certificate in certificates) {
+            for (component in certificate.index.components) {
+                if (component.storedSecretMaterial && matches(certificate, component)) {
+                    add(component.fingerprint.normalizeGpgFingerprint())
+                }
+            }
+        }
+    }
 }
 
 private fun NativeOpenPgpMetadataResolution.toAuthorizedAgentKeys(): List<GpgAgentKeyMetadataKey> =
@@ -187,9 +216,17 @@ internal fun NativeOpenPgpRevocationStatus.toDomain(): GpgRevocationStatus = whe
 internal fun NativeSshKeyType.toDomain(): KeyPair.Type = when (this) {
     NativeSshKeyType.RSA -> KeyPair.Type.RSA
     NativeSshKeyType.ED25519 -> KeyPair.Type.ED25519
+    NativeSshKeyType.MLDSA44_ED25519 -> KeyPair.Type.MLDSA44_ED25519
+    NativeSshKeyType.ECDSA_P256 -> KeyPair.Type.ECDSA_P256
+    NativeSshKeyType.ECDSA_P384 -> KeyPair.Type.ECDSA_P384
+    NativeSshKeyType.ECDSA_P521 -> KeyPair.Type.ECDSA_P521
 }
 
 internal fun KeyPair.Type.toNative(): NativeSshKeyType = when (this) {
     KeyPair.Type.RSA -> NativeSshKeyType.RSA
     KeyPair.Type.ED25519 -> NativeSshKeyType.ED25519
+    KeyPair.Type.MLDSA44_ED25519 -> NativeSshKeyType.MLDSA44_ED25519
+    KeyPair.Type.ECDSA_P256 -> NativeSshKeyType.ECDSA_P256
+    KeyPair.Type.ECDSA_P384 -> NativeSshKeyType.ECDSA_P384
+    KeyPair.Type.ECDSA_P521 -> NativeSshKeyType.ECDSA_P521
 }

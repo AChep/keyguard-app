@@ -44,8 +44,35 @@ fn open_device(api: &HidApi) -> Result<HidDevice, Error> {
     if devices.next().is_some() {
         return Err(Error::MultipleDevices);
     }
-    device.open_device(api).map_err(|_| Error::Io)
+    device.open_device(api).map_err(|error| {
+        // The Linux native backend formats open errors as text. Check the selected
+        // node only after a failure, without parsing localized messages or reopening it.
+        #[cfg(target_os = "linux")]
+        if permission_denied(device.path()) {
+            return Error::PermissionDenied;
+        }
+        classify_open_error(&error)
+    })
 }
+
+fn classify_open_error(error: &hidapi::HidError) -> Error {
+    match error {
+        hidapi::HidError::IoError { error }
+            if error.kind() == std::io::ErrorKind::PermissionDenied =>
+        {
+            Error::PermissionDenied
+        }
+        _ => Error::OpenFailed,
+    }
+}
+
+#[cfg(target_os = "linux")]
+fn permission_denied(path: &std::ffi::CStr) -> bool {
+    // SAFETY: path is a live, NUL-terminated device path. This is diagnostic only.
+    let result = unsafe { libc::access(path.as_ptr(), libc::R_OK | libc::W_OK) };
+    result != 0 && std::io::Error::last_os_error().kind() == std::io::ErrorKind::PermissionDenied
+}
+
 struct HidTransport(HidDevice);
 impl Transport for HidTransport {
     fn read(&mut self) -> Result<[u8; 8], Error> {
@@ -75,6 +102,44 @@ impl Transport for HidTransport {
 mod tests {
     use super::*;
     use keyguard_ffi::{PanicHook, contained};
+
+    #[test]
+    fn only_permission_errors_suggest_changing_access() {
+        use std::io::ErrorKind;
+        for (kind, expected) in [
+            (ErrorKind::PermissionDenied, Error::PermissionDenied),
+            (ErrorKind::NotFound, Error::OpenFailed),
+            (ErrorKind::Other, Error::OpenFailed),
+        ] {
+            let error = hidapi::HidError::from(std::io::Error::from(kind));
+            assert_eq!(classify_open_error(&error), expected);
+        }
+        let error = hidapi::HidError::HidApiError {
+            message: "Permission denied".into(),
+        };
+        assert_eq!(classify_open_error(&error), Error::OpenFailed);
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn check_requires_read_and_write_access_to_an_existing_node() {
+        use std::{ffi::CString, os::unix::fs::PermissionsExt};
+
+        let file = tempfile::NamedTempFile::new().unwrap();
+        let path = CString::new(file.path().as_os_str().as_encoded_bytes()).unwrap();
+        assert!(!permission_denied(&path));
+        file.as_file()
+            .set_permissions(std::fs::Permissions::from_mode(0o400))
+            .unwrap();
+        // Privileged test runners can still write to a read-only file.
+        let can_write = std::fs::OpenOptions::new()
+            .write(true)
+            .open(file.path())
+            .is_ok();
+        assert_eq!(permission_denied(&path), !can_write);
+        drop(file);
+        assert!(!permission_denied(&path));
+    }
 
     #[test]
     fn successful_open_reuses_context_without_holding_the_cache_lock() {

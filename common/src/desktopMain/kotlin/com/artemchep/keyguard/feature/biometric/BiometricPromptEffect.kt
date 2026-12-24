@@ -12,11 +12,13 @@ import com.artemchep.autotype.biometricsVerify
 import com.artemchep.keyguard.common.model.BiometricAuthPrompt
 import com.artemchep.keyguard.common.model.BiometricAuthPromptSimple
 import com.artemchep.keyguard.common.model.PureBiometricAuthPrompt
+import com.artemchep.keyguard.common.service.session.VaultSessionLocker
 import com.artemchep.keyguard.feature.localization.textResource
 import com.artemchep.keyguard.platform.LocalLeContext
 import com.artemchep.keyguard.ui.CollectedEffect
 import com.artemchep.keyguard.ui.LocalComposeWindow
 import com.artemchep.keyguard.ui.LocalWindowSystemPrompts
+import com.artemchep.keyguard.ui.track
 import com.artemchep.keyguard.ui.nativeWindowHandle
 import kotlinx.coroutines.flow.Flow
 import org.koin.compose.koinInject
@@ -29,6 +31,7 @@ actual fun BiometricPromptEffect(flow: Flow<PureBiometricAuthPrompt>) {
     val window = LocalComposeWindow.current
     val windowHandle = remember(window) { window.nativeWindowHandle ?: 0L }
     val systemPrompts = LocalWindowSystemPrompts.current
+    val sessionLocker = koinInject<VaultSessionLocker>()
     CollectedEffect(flow) { event ->
         // We want the screen to be visible and on front, when the biometric
         // prompt is popping up. Only wait once: the prompt takes the focus
@@ -38,7 +41,7 @@ actual fun BiometricPromptEffect(flow: Flow<PureBiometricAuthPrompt>) {
             is BiometricAuthPrompt -> {
                 val title = textResource(event.title, context)
                 kotlin.runCatching {
-                    systemPrompts.track {
+                    systemPrompts.track(sessionLocker) {
                         promptHost.materialize(
                             request = BiometricPromptRequest(title, windowHandle),
                             cipher = event.cipher,
@@ -64,7 +67,7 @@ actual fun BiometricPromptEffect(flow: Flow<PureBiometricAuthPrompt>) {
             is BiometricAuthPromptSimple -> {
                 val title = textResource(event.title, context)
                 kotlin.runCatching {
-                    systemPrompts.track {
+                    systemPrompts.track(sessionLocker) {
                         biometricsVerify(
                             windowHandle = windowHandle,
                             title = title,

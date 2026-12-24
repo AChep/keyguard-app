@@ -11,7 +11,13 @@
 </script>
 
 <script lang="ts">
+  import { enter, exit } from "../motion";
+
+  /** --duration-short of theme.css. */
   const EXIT_MS = 150;
+  /** --duration-long of theme.css. */
+  const slideIn = enter({ opacity: 0, translate: "0 16px" }, 300);
+  const fadeOut = exit({ opacity: 0 }, EXIT_MS);
 
   interface Props {
     class?: string;
@@ -45,7 +51,7 @@
 <div class="region {className}" role="status" aria-live="polite">
   {#if message !== null}
     {#key shown}
-      <div class={["snackbar", { leaving }]}>{message}</div>
+      <div class="snackbar" {@attach slideIn} {@attach leaving ? fadeOut : undefined}>{message}</div>
     {/key}
   {/if}
 </div>
@@ -70,23 +76,5 @@
     font: var(--type-body-medium);
     letter-spacing: var(--tracking-body-medium);
     overflow-wrap: anywhere;
-    animation: snackbar-enter var(--duration-long) var(--ease-emphasized-decelerate) both;
-  }
-
-  .leaving {
-    animation: snackbar-exit var(--duration-short) var(--ease-emphasized-accelerate) both;
-  }
-
-  @keyframes snackbar-enter {
-    from {
-      opacity: 0;
-      translate: 0 16px;
-    }
-  }
-
-  @keyframes snackbar-exit {
-    to {
-      opacity: 0;
-    }
   }
 </style>

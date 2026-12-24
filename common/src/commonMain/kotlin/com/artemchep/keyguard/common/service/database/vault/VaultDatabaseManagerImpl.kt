@@ -63,6 +63,7 @@ import com.artemchep.keyguard.data.bitwarden.Send
 import com.artemchep.keyguard.data.pwnage.AccountBreach
 import com.artemchep.keyguard.data.pwnage.PasswordBreach
 import com.artemchep.keyguard.provider.bitwarden.entity.HibpBreachGroup
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.NonCancellable
@@ -80,6 +81,7 @@ class VaultDatabaseManagerImpl(
     private val json: Json,
     private val sqlManager: DatabaseSqlManager<Database>,
     masterKey: MasterKey,
+    private val mutationDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : VaultDatabaseManager {
     companion object {
         private const val TAG = "DatabaseManager"
@@ -227,24 +229,15 @@ class VaultDatabaseManagerImpl(
         tag: String,
         block: suspend (Database) -> T,
     ) = dbIo
-        .effectMap(Dispatchers.IO) { db ->
-            logRepository.add(
-                tag = TAG,
-                message = "Adding '$tag' database lock.",
-            )
-            mutex.lock()
-            try {
-                block(db.database)
-            } finally {
+        .effectMap(mutationDispatcher) { db ->
+            logRepository.add(tag = TAG, message = "Adding '$tag' database lock.")
+            mutex.withLock {
                 try {
-                    withContext(NonCancellable) {
-                        logRepository.add(
-                            tag = TAG,
-                            message = "Removing '$tag' database lock.",
-                        )
-                    }
+                    block(db.database)
                 } finally {
-                    mutex.unlock()
+                    withContext(NonCancellable) {
+                        logRepository.add(tag = TAG, message = "Removing '$tag' database lock.")
+                    }
                 }
             }
         }
@@ -254,11 +247,8 @@ class VaultDatabaseManagerImpl(
      * new database manager with a new master key.
      */
     override fun changePassword(newMasterKey: MasterKey) = dbIo
-        .effectMap(Dispatchers.IO) { db ->
-            mutex.withLock {
-                db.changePassword(newMasterKey)
-                    .bind()
-            }
+        .effectMap(mutationDispatcher) { db ->
+            mutex.withLock { db.changePassword(newMasterKey).bind() }
         }
 }
 

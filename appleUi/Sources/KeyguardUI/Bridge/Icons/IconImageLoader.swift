@@ -49,6 +49,7 @@ final class IconImageLoader {
 
     /// Returns `nil` if the icon is disabled, failed recently, or can't be decoded.
     func image(for key: String) async -> IconImage? {
+        if key.hasPrefix("png:") { return await Self.entryImage(key) }
         if let cached = cachedImage(for: key) {
             return cached
         }
@@ -110,6 +111,23 @@ final class IconImageLoader {
         case image(IconImage)
         case failure
         case nothing
+    }
+
+    /// Vault images live only in their view, outside the long-lived website cache.
+    nonisolated static func entryImage(_ key: String) async -> IconImage? {
+        guard key.hasPrefix("png:"), key.utf8.count <= 2736,
+            let data = Data(base64Encoded: String(key.dropFirst(4))), data.count <= 2048
+        else { return nil }
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+            CGImageSourceGetType(source) as String? == "public.png",
+            CGImageSourceGetCount(source) == 1,
+            let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+            let width = properties[kCGImagePropertyPixelWidth] as? Int,
+            let height = properties[kCGImagePropertyPixelHeight] as? Int,
+            (1...64).contains(width), (1...64).contains(height),
+            let image = CGImageSourceCreateImageAtIndex(source, 0, nil)
+        else { return nil }
+        return IconImage(image)
     }
 
     /// Decodes off the main actor. A `.ico` holds several sizes; the largest one is used.

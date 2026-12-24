@@ -16,6 +16,21 @@ class NativeFido2Client {
     val isSupported: Boolean
         get() = NativeFido2.isSupported
 
+    /** One USB presence check. Does not request a PIN, touch or credential. */
+    suspend fun hasSingleUsbKey(): Boolean {
+        if (!isSupported) return false
+        return runNativeOperation(
+            create = NativeFido2::create,
+            cancel = NativeFido2::cancel,
+            close = NativeFido2::close,
+            busy = { Fido2Exception(Fido2Failure.BUSY) },
+            clear = {},
+        ) { handle ->
+            val reply = NativeFido2.execute(handle, byteArrayOf(FIDO2_DISCOVER))
+            reply.contentEquals(byteArrayOf(0, 1))
+        }
+    }
+
     /** Loads the native library and checks its ABI without opening a device. */
     fun ensureLoaded() {
         val handle = NativeFido2.create()

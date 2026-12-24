@@ -2,7 +2,9 @@ package com.artemchep.keyguard.provider.keyguard.transport
 
 import com.artemchep.keyguard.feature.p2psync.mailbox.MailboxKind
 import kotlinx.coroutines.awaitCancellation
+import java.security.MessageDigest
 import java.util.Collections
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * TEST ONLY: the items a [TestRelay] keeps for the devices that are offline, in memory, with
@@ -11,6 +13,19 @@ import java.util.Collections
  * [RelayMailbox.put], a GET with the tag of the item is not modified, and an expired item
  * is gone. Each upload gets a new `ETag`, and a GET with a download that holds the start
  * of the upload gets only the rest, as a 206 carries it, see [RelayMailbox.get].
+ *
+ * It keeps queue slots too, see [RelayMailboxQueue], with the rules of the relay: an item's
+ * entry is the first 16 bytes of the SHA-256 of its body, the same body twice is one item
+ * with its first expiry, an item is at most 256 KiB and a slot holds at most 64 items and
+ * 4 MiB, checked before the body as the relay does, so a full slot refuses even a body it
+ * holds. A lifetime is cut to 60 seconds at least and the queue's cap at most, which is
+ * at least two days. An expired item no longer counts, and a slot lists its items oldest first.
+ * A queue request takes the ticket of an open connection that sent a frame within five
+ * minutes, in a room or not, see [TestRelay.openTicket], or of a joined one.
+ *
+ * Unlike the relay, it has no relay-wide limits, quotas or request allowances, so a queue
+ * request is never `storage_full`, `rate_limited` or `storage_unavailable`; it never
+ * answers 405, and the joined tickets of [TestRelay.connector] need no activity.
  */
 // The requests of the relay, and what the tests do to its items.
 @Suppress("TooManyFunctions")
@@ -19,7 +34,14 @@ class TestRelayMailbox(
     private val limits: RelayMailboxLimits = RelayMailboxLimits(),
     /** The clock of the relay, in Unix seconds. */
     private val nowSeconds: () -> Long = { System.currentTimeMillis() / 1_000L },
-) : RelayMailbox {
+) : RelayMailbox, RelayMailboxQueue {
+    /** An item of a queue slot: its [entry], its sealed [body] and when it [expiresAt], in Unix seconds. */
+    class QueueItem(
+        val entry: String,
+        val body: ByteArray,
+        val expiresAt: Long,
+    )
+
     /** An item: its [tag], its sealed [body], when it [expiresAt], in Unix seconds, and the [etag] of its upload. */
     class Item(
         val tag: String,
@@ -41,8 +63,27 @@ class TestRelayMailbox(
     /** The uploads so far, under the lock: each one names its `ETag`. */
     private var uploads = 0L
 
-    /** The tickets of the live connections of the relay. */
+    /** The tickets of direct room clients, whose activity this fake does not track. */
     internal val tickets: MutableSet<String> = Collections.synchronizedSet(mutableSetOf())
+
+    private data class Connection(val lastActive: Long, val joined: Boolean = false)
+
+    /** The open connections and the two scopes of their tickets. */
+    private val connections = ConcurrentHashMap<String, Connection>()
+
+    /** The queue slots, by name; each holds its items oldest first. Under the lock. */
+    private val slots = mutableMapOf<String, MutableList<QueueItem>>()
+
+    /** The method of every admitted queue request, in order, including `LIST_MANY` and `DELETE_MANY`. */
+    val queueRequests: MutableList<String> = Collections.synchronizedList(mutableListOf())
+
+    /** The indices whose deletes fail in a batch, as when the relay cannot unlink some files. */
+    @Volatile
+    var deleteManyFailed: Set<Int> = emptySet()
+
+    /** If set, lose the batch reply after applying this many items. */
+    @Volatile
+    var deleteManyFailureAfter: Int? = null
 
     /** Every request with a live ticket, in order. */
     val requests: MutableList<Request> = Collections.synchronizedList(mutableListOf())
@@ -218,6 +259,138 @@ class TestRelayMailbox(
         }
     }
 
+    /** The live items of the slot [slot], oldest first. */
+    fun queueItems(slot: String): List<QueueItem> = synchronized(lock) { liveSlot(slot).toList() }
+
+    /** Opens a connection and activates its queue ticket. */
+    internal fun open(ticket: String) {
+        connections[ticket] = Connection(lastActive = nowSeconds())
+    }
+
+    /** Marks the open connection of [ticket] active now, as a frame it sends does. */
+    internal fun touch(ticket: String) {
+        connections.computeIfPresent(ticket) { _, connection -> connection.copy(lastActive = nowSeconds()) }
+    }
+
+    /** Enables or disables the ticket for the state and blob mailbox. */
+    internal fun setJoined(ticket: String, joined: Boolean) {
+        connections.computeIfPresent(ticket) { _, connection -> connection.copy(joined = joined) }
+    }
+
+    internal fun close(ticket: String) {
+        connections.remove(ticket)
+    }
+
+    override suspend fun add(
+        ref: RelayQueueRef,
+        body: ByteArray,
+        ttlSeconds: Long?,
+    ): RelayQueueResult<RelayQueueAdded> = serveQueue("PUT", ref.ticket) {
+        if (body.size > RelayMailboxQueueLimits.MAX_ITEM_BYTES) return@serveQueue RelayQueueResult.TooLarge
+        if (ttlSeconds != null && ttlSeconds < 0L) {
+            return@serveQueue RelayQueueResult.Failed(RelayMailboxError.BAD_REQUEST)
+        }
+        val items = liveSlot(ref.slot)
+        val entry = entryOf(body)
+        val held = items.firstOrNull { it.entry == entry }
+        when {
+            // From the length alone, before the body, so even a body the slot holds.
+            items.size + 1 > RelayMailboxQueueLimits.MAX_ITEMS ||
+                items.sumOf { it.body.size } + body.size > RelayMailboxQueueLimits.MAX_SLOT_BYTES ->
+                RelayQueueResult.SlotFull(retryAfterSeconds = SLOT_FULL_RETRY_SECONDS)
+
+            held != null -> RelayQueueResult.Done(RelayQueueAdded(entry, held.expiresAt))
+            else -> {
+                val maxTtl = maxOf(limits.ttlSeconds, QUEUE_MIN_TTL_CAP_SECONDS)
+                val ttl = (ttlSeconds ?: maxTtl).coerceIn(MIN_TTL_SECONDS, maxTtl)
+                val item = QueueItem(entry, body.copyOf(), nowSeconds() + ttl)
+                slots.getOrPut(ref.slot) { mutableListOf() } += item
+                RelayQueueResult.Done(RelayQueueAdded(entry, item.expiresAt))
+            }
+        }
+    }
+
+    override suspend fun list(
+        ref: RelayQueueRef,
+    ): RelayQueueResult<List<RelayQueueEntry>> = serveQueue("LIST", ref.ticket) {
+        RelayQueueResult.Done(listing(ref.slot))
+    }
+
+    override suspend fun listMany(refs: List<RelayQueueRef>): RelayQueueResult<List<List<RelayQueueEntry>>> {
+        val ticket = listBatchTicket(refs) ?: return RelayQueueResult.Done(emptyList())
+        return serveQueue("LIST_MANY", ticket) {
+            RelayQueueResult.Done(refs.map { listing(it.slot) })
+        }
+    }
+
+    private fun listing(slot: String): List<RelayQueueEntry> =
+        liveSlot(slot).map { RelayQueueEntry(it.entry, it.body.size.toLong(), it.expiresAt) }
+
+    override suspend fun fetch(
+        ref: RelayQueueRef,
+        entry: String,
+        maxBytes: Int,
+    ): RelayQueueResult<RelayQueueItem> = serveQueue("GET", ref.ticket) {
+        val item = liveSlot(ref.slot).firstOrNull { it.entry == entry }
+        when {
+            item == null -> RelayQueueResult.NotFound
+            // As the client reads it.
+            item.body.size > maxBytes -> RelayQueueResult.Failed(RelayMailboxError.BAD_RESPONSE)
+            else -> RelayQueueResult.Done(RelayQueueItem(item.entry, item.body.copyOf(), item.expiresAt))
+        }
+    }
+
+    override suspend fun delete(
+        ref: RelayQueueRef,
+        entry: String,
+    ): RelayQueueResult<Unit> = serveQueue("DELETE", ref.ticket) {
+        removeEntry(ref.slot, entry)
+        RelayQueueResult.Done(Unit)
+    }
+
+    override suspend fun deleteMany(items: List<Pair<RelayQueueRef, String>>): RelayQueueResult<Set<Int>> {
+        val ticket = deleteBatchTicket(items) ?: return RelayQueueResult.Done(emptySet())
+        return serveQueue("DELETE_MANY", ticket) {
+            val prefix = deleteManyFailureAfter?.coerceIn(0, items.size)
+            val failed = deleteManyFailed
+            val attempted = prefix ?: items.size
+            for (index in 0 until attempted) {
+                val (ref, entry) = items[index]
+                if (index !in failed) removeEntry(ref.slot, entry)
+            }
+            if (prefix != null) {
+                RelayQueueResult.Failed(RelayMailboxError.NETWORK)
+            } else {
+                RelayQueueResult.Done(failed.filterTo(mutableSetOf()) { it in items.indices })
+            }
+        }
+    }
+
+    private fun removeEntry(slot: String, entry: String) {
+        slots[slot]?.removeAll { it.entry == entry }
+    }
+
+    /** The items of the slot [slot] that did not expire, after it drops those that did; under the lock. */
+    private fun liveSlot(slot: String): MutableList<QueueItem> {
+        val items = slots[slot] ?: return mutableListOf()
+        val now = nowSeconds()
+        items.removeAll { now >= it.expiresAt }
+        return items
+    }
+
+    private fun activeConnection(ticket: String): Connection? =
+        connections[ticket]?.takeIf { nowSeconds() - it.lastActive <= TICKET_ACTIVE_SECONDS }
+
+    private fun <T> serveQueue(
+        method: String,
+        ticket: String,
+        block: () -> RelayQueueResult<T>,
+    ): RelayQueueResult<T> {
+        if (activeConnection(ticket) == null && ticket !in tickets) return RelayQueueResult.TicketRequired
+        queueRequests += method
+        return synchronized(lock) { block() }
+    }
+
     /** Returns the item of [ref] unless it expired; under the lock. */
     private fun live(ref: RelayMailboxRef): Item? {
         val key = ref.kind to ref.item
@@ -230,8 +403,28 @@ class TestRelayMailbox(
         ref: RelayMailboxRef,
         block: () -> RelayMailboxResult,
     ): RelayMailboxResult {
-        if (ref.ticket !in tickets) return RelayMailboxResult.Failed(RelayMailboxError.TICKET_REQUIRED)
+        if (activeConnection(ref.ticket)?.joined != true && ref.ticket !in tickets) {
+            return RelayMailboxResult.Failed(RelayMailboxError.TICKET_REQUIRED)
+        }
         requests += Request(method, ref.kind)
         return synchronized(lock) { block() }
+    }
+
+    private companion object {
+        /** The shortest lifetime the relay gives an item. */
+        const val MIN_TTL_SECONDS = 60L
+
+        /** The lowest maximum lifetime of a queue item. */
+        const val QUEUE_MIN_TTL_CAP_SECONDS = 2L * 24L * 60L * 60L
+
+        /** How long a ticket stays good after its connection's last frame. */
+        const val TICKET_ACTIVE_SECONDS = 5L * 60L
+
+        /** The `Retry-After` of a full slot. */
+        const val SLOT_FULL_RETRY_SECONDS = 300L
+
+        /** The entry of [body]: the first 16 bytes of its SHA-256, in lowercase hex. */
+        fun entryOf(body: ByteArray): String =
+            MessageDigest.getInstance("SHA-256").digest(body).copyOf(16).toHexString()
     }
 }

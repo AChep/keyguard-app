@@ -39,8 +39,23 @@ internal fun ImportPlanBuilder.importedBitwardenSshKey(
     type: DSecret.Type,
     transport: BitwardenTransportFields.Decoded,
     sshKeyImportService: SshKeyImportService,
+): ImportedBitwardenSshKey = importedSshKey(
+    sshKey = entity.toCreateRequest(transport),
+    title = title,
+    type = type,
+    sshKeyImportService = sshKeyImportService,
+)
+
+/**
+ * [importedBitwardenSshKey] of a key already read into a [sshKey], e.g. from
+ * a KeePass entry, which stores the same parts.
+ */
+internal fun ImportPlanBuilder.importedSshKey(
+    sshKey: CreateRequest.SshKey,
+    title: String?,
+    type: DSecret.Type,
+    sshKeyImportService: SshKeyImportService,
 ): ImportedBitwardenSshKey {
-    val sshKey = entity.toCreateRequest(transport)
     val parts = listOf(sshKey.privateKey, sshKey.publicKey, sshKey.fingerprint)
     val keep = type != DSecret.Type.SshKey ||
         parts.none { it.isNullOrBlank() } ||

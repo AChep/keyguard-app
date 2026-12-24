@@ -38,6 +38,7 @@ import com.artemchep.keyguard.common.usecase.CipherUrlBroadCheck
 import com.artemchep.keyguard.common.usecase.CipherUrlDuplicateCheck
 import com.artemchep.keyguard.common.usecase.GetAutofillDefaultMatchDetection
 import com.artemchep.keyguard.common.usecase.GetBreaches
+import com.artemchep.keyguard.common.usecase.GetCheckPinPasswords
 import com.artemchep.keyguard.common.usecase.GetCiphers
 import com.artemchep.keyguard.common.usecase.GetEquivalentDomains
 import com.artemchep.keyguard.common.usecase.GetPasskeys
@@ -509,6 +510,9 @@ private fun unusedCipherFilterContext() = CipherFilterContext(
         ): Nothing = unusedFilterService()
     },
     getWatchtowerAlerts = object : GetWatchtowerAlerts {
+        override fun invoke(): Nothing = unusedFilterService()
+    },
+    getCheckPinPasswords = object : GetCheckPinPasswords {
         override fun invoke(): Nothing = unusedFilterService()
     },
 )

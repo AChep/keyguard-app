@@ -1,5 +1,7 @@
 package com.artemchep.keyguard.util.webauthn
 
+import com.artemchep.keyguard.util.webauthn.crypto.PasskeyPublicKey
+
 private const val CBOR_BYTE_STRING_MAJOR_TYPE = 0x40
 private const val CBOR_INLINE_LENGTH_LIMIT = 24
 private const val CBOR_BYTE_STRING_UINT8_LENGTH: Byte = 0x58
@@ -15,6 +17,20 @@ fun coseKeyEs256(
     x: ByteArray,
     y: ByteArray,
 ): ByteArray = "A5010203262001215820".hexToByteArray() + x + "225820".hexToByteArray() + y
+
+/** EC2, ES384 (-35), P-384 (2), followed by two 48-byte affine coordinates. */
+internal fun coseKeyEs384(
+    x: ByteArray,
+    y: ByteArray,
+): ByteArray = "A501020338222002215830".hexToByteArray() + x + "225830".hexToByteArray() + y
+
+/** RFC 9964 AKP public COSE_Key, {1: 7, 3: alg, -1: pub}, in CTAP2 canonical order. */
+internal fun coseKeyMlDsa(key: PasskeyPublicKey.MlDsa): ByteArray {
+    val algorithm = key.profile.signatureAlgorithm.coseValue
+    // Both COSE identifiers use CBOR's single-byte negative integer argument.
+    return "A301070338".hexToByteArray() + algorithm.inv().toByte() +
+        "20".hexToByteArray() + cborByteStringHeader(key.raw.size) + key.raw
+}
 
 /**
  * The WebAuthn attestation object for "none" attestation:
@@ -35,5 +51,5 @@ private fun cborByteStringHeader(size: Int): ByteArray = when {
         (size ushr Byte.SIZE_BITS).toByte(),
         size.toByte(),
     )
-    else -> error("authenticator data too large to CBOR-encode")
+    else -> error("CBOR byte string too large to encode")
 }

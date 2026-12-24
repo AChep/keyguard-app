@@ -27,7 +27,8 @@ command below is `python3 scripts/run_autofill_sites.py --device <serial> <comma
    an install.
 3. `run`, or `run --browsers <ids> --sites <ids>` for a subset. It prints one verdict per case and
    keeps the evidence in `build/autofill-sites/runs/<start>-<device>/<browser>/<site>/`.
-   `report <run folder>` lists the cases that did not pass.
+   `report <run folder>` lists the cases that did not pass. `run --keyboard` tests Keyguard's
+   fill keyboard instead of the autofill suggestion (README, "Keyboard mode").
 4. Go through every case that is not `PASS`:
    - `NO_FORM`: the runner found no login form. Bring the page to one yourself (below). When a
      tap on a labelled element opened it, save that as the site's `steps` in `sites.toml`
@@ -38,6 +39,9 @@ command below is `python3 scripts/run_autofill_sites.py --device <serial> <comma
      cause is Keyguard, the browser (see the README's known limits) or the site.
    - `WRONG_FIELD`, `WRONG_ENTRY`, `PARTIAL`, `NOT_FILLED`: compare `fields_before` and
      `fields_after` in `case.json`.
+   - `NO_KEYBOARD`, `SITE_UNKNOWN` (keyboard mode): look at `panel.png` and the `probe` lines.
+     The keyboard takes a page's website from the browser's fill request, so a missing request
+     leaves the site unknown.
    - `FALSE_POSITIVE`: a negative case (not a login field) got a suggestion. Read its `probe`
      lines: which fields Keyguard took for login fields.
    - `BLOCKED`: check the screenshot and `page_text` in `case.json`; a wrong guess is `NO_FORM`.

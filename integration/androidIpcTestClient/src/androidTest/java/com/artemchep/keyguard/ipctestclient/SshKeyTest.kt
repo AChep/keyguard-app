@@ -63,7 +63,11 @@ class SshKeyTest {
             "Unexpected algorithm ${sshKeyAlgorithmName(algorithm)}",
             algorithm in SUPPORTED_ALGORITHMS,
         )
-        val jcaName = if (algorithm == SshAuthenticationApi.RSA) "RSA" else "Ed25519"
+        val jcaName = when (algorithm) {
+            SshAuthenticationApi.RSA -> "RSA"
+            SshAuthenticationApi.ECDSA -> "EC"
+            else -> "Ed25519"
+        }
         assumeCanParse(jcaName)
         val publicKey = KeyFactory
             .getInstance(jcaName)
@@ -71,14 +75,40 @@ class SshKeyTest {
         assertEquals(jcaName, publicKey.algorithm)
     }
 
+    /** The curve of the SPKI blob is the one the SSH public key names. */
+    @Test
+    fun anEcdsaPublicKeyIsOnTheCurveItsSshPublicKeyNames() {
+        val response = PublicKeyResponse(
+            provider
+                .sshRunner()
+                .run(SshRequestSpec(SshOperation.GET_PUBLIC_KEY, keyId = state.sshKeyId()))
+                .requireSshSuccess(),
+        )
+        org.junit.Assume.assumeTrue(
+            "The selected SSH key is not ECDSA.",
+            response.keyAlgorithm == SshAuthenticationApi.ECDSA,
+        )
+        val line = SshPublicKeyResponse(
+            provider
+                .sshRunner()
+                .run(SshRequestSpec(SshOperation.GET_SSH_PUBLIC_KEY, keyId = state.sshKeyId()))
+                .requireSshSuccess(),
+        ).sshPublicKey
+        assertEquals(
+            LocalCrypto.expectedEcdsaAlgorithm(response.encodedPublicKey),
+            parseSshPublicKeyLine(line.orEmpty())?.algorithm,
+        )
+    }
+
     private fun assumeCanParse(jcaName: String) = org.junit.Assume.assumeTrue(
         "This API level cannot parse $jcaName keys.",
-        jcaName == "RSA" || LocalCrypto.canVerify(LocalCrypto.SSH_ED25519),
+        jcaName != "Ed25519" || LocalCrypto.canVerify(LocalCrypto.SSH_ED25519),
     )
 
     private companion object {
         val SUPPORTED_ALGORITHMS = setOf(
             SshAuthenticationApi.RSA,
+            SshAuthenticationApi.ECDSA,
             SshAuthenticationApi.EDDSA,
         )
     }

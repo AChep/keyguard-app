@@ -1,0 +1,23 @@
+import kotlin.Boolean;
+
+CREATE TABLE autofillItem (
+  id INTEGER NOT NULL PRIMARY KEY,
+  accountId TEXT NOT NULL,
+  cipherId TEXT NOT NULL,
+  name TEXT NOT NULL,
+  usernameHint TEXT,
+  hasUsername INTEGER AS Boolean NOT NULL,
+  hasPassword INTEGER AS Boolean NOT NULL,
+  hasOtp INTEGER AS Boolean NOT NULL,
+  favorite INTEGER AS Boolean NOT NULL,
+  UNIQUE (accountId, cipherId)
+);
+
+insert:
+INSERT INTO autofillItem VALUES ?;
+
+itemCount:
+SELECT count(*) FROM autofillItem;
+
+deleteAll:
+DELETE FROM autofillItem;

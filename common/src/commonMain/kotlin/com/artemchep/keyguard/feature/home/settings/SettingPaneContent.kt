@@ -38,6 +38,10 @@ import com.artemchep.keyguard.feature.home.settings.component.settingAutofillBlo
 import com.artemchep.keyguard.feature.home.settings.component.settingAutofillCopyTotpProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingAutofillDefaultMatchDetectionProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingAutofillInlineSuggestionsProvider
+import com.artemchep.keyguard.feature.home.settings.component.settingAutofillLockedSuggestionsProvider
+import com.artemchep.keyguard.feature.home.settings.component.settingAutofillKeyboardMoveToNextFieldProvider
+import com.artemchep.keyguard.feature.home.settings.component.settingAutofillKeyboardProvider
+import com.artemchep.keyguard.feature.home.settings.component.settingAutofillKeyboardSwitchBackProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingAutofillManualSelectionProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingAutofillPasskeysEnabledProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingAutofillPasswordsEnabledProvider
@@ -51,6 +55,7 @@ import com.artemchep.keyguard.feature.home.settings.component.settingBackupSetti
 import com.artemchep.keyguard.feature.home.settings.component.settingBiometricsProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingBiometricsRequireConfirmationProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingCheckPasskeysProvider
+import com.artemchep.keyguard.feature.home.settings.component.settingCheckPinPasswordsProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingCheckPwnedPasswordsProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingCheckPwnedServicesProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingCheckTwoFAProvider
@@ -190,6 +195,8 @@ import com.artemchep.keyguard.feature.home.settings.component.settingWebDavTrans
 import com.artemchep.keyguard.feature.home.settings.component.settingWebsiteIconsProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingWriteAccessProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingFido2UnlockProvider
+import com.artemchep.keyguard.feature.home.settings.component.settingAutoUnlockMethodProvider
+import com.artemchep.keyguard.feature.home.settings.component.settingAutoUnlockFallbackProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingYubiKeyUnlockProvider
 import com.artemchep.keyguard.feature.navigation.NavigationIcon
 import com.artemchep.keyguard.ui.rememberListScreenState
@@ -211,6 +218,7 @@ object Setting {
     const val AUTOFILL = "autofill"
     const val AUTOFILL_DEFAULT_MATCH_DETECTION = "autofill_default_match_detection"
     const val AUTOFILL_INLINE_SUGGESTIONS = "autofill_inline_suggestions"
+    const val AUTOFILL_LOCKED_SUGGESTIONS = "autofill_locked_suggestions"
     const val AUTOFILL_MANUAL_SELECTION = "autofill_manual_selection"
     const val AUTOFILL_RESPECT_AUTOFILL_OFF = "autofill_respect_autofill_off"
     const val AUTOFILL_SAVE_REQUEST = "autofill_save_request"
@@ -220,6 +228,9 @@ object Setting {
     const val AUTOFILL_BLOCK_URI = "autofill_block_uri"
     const val AUTOFILL_PRIVILEGED_APPS = "autofill_privileged_apps"
     const val AUTOFILL_COPY_TOTP = "autofill_copy_totp"
+    const val AUTOFILL_KEYBOARD = "autofill_keyboard"
+    const val AUTOFILL_KEYBOARD_MOVE_TO_NEXT_FIELD = "autofill_keyboard_move_to_next_field"
+    const val AUTOFILL_KEYBOARD_SWITCH_BACK = "autofill_keyboard_switch_back"
     const val NAV_ANIMATION = "nav_animation"
     const val NAV_LABEL = "nav_label"
     const val NAV_ITEMS = "nav_items"
@@ -240,6 +251,8 @@ object Setting {
     const val BIOMETRIC = "biometric"
     const val BIOMETRIC_REQUIRE_CONFIRMATION = "biometric_require_confirmation"
     const val FIDO2_UNLOCK = "fido2_unlock"
+    const val AUTO_UNLOCK_METHOD = "auto_unlock_method"
+    const val AUTO_UNLOCK_FALLBACK = "auto_unlock_fallback"
     const val YUBIKEY_UNLOCK = "yubikey_unlock"
     const val VAULT_PERSIST = "vault_persist"
     const val VAULT_CLEAR = "vault_clear"
@@ -365,6 +378,7 @@ object Setting {
     const val HIBP_API_TOKEN = "hibp_api_token"
     const val CHECK_TWO_FA = "check_two_fa"
     const val CHECK_PASSKEYS = "check_passkeys"
+    const val CHECK_PIN_PASSWORDS = "check_pin_passwords"
     const val CLEAR_CACHE = "clear_cache"
     const val RESET_WATCHTOWER_ALERTS = "reset_watchtower_alerts"
     const val UNREAD_WATCHTOWER_ALERTS = "unread_watchtower_alerts"
@@ -391,6 +405,7 @@ val hub = mapOf<String, (Scope) -> SettingComponent>(
     Setting.AUTOFILL to ::settingAutofillProvider,
     Setting.AUTOFILL_DEFAULT_MATCH_DETECTION to ::settingAutofillDefaultMatchDetectionProvider,
     Setting.AUTOFILL_INLINE_SUGGESTIONS to ::settingAutofillInlineSuggestionsProvider,
+    Setting.AUTOFILL_LOCKED_SUGGESTIONS to ::settingAutofillLockedSuggestionsProvider,
     Setting.AUTOFILL_MANUAL_SELECTION to ::settingAutofillManualSelectionProvider,
     Setting.AUTOFILL_RESPECT_AUTOFILL_OFF to ::settingAutofillRespectAutofillOffProvider,
     Setting.AUTOFILL_SAVE_REQUEST to ::settingAutofillSaveRequestProvider,
@@ -400,6 +415,9 @@ val hub = mapOf<String, (Scope) -> SettingComponent>(
     Setting.AUTOFILL_BLOCK_URI to ::settingAutofillBlockUriProvider,
     Setting.AUTOFILL_PRIVILEGED_APPS to ::settingAutofillPrivilegedAppProvider,
     Setting.AUTOFILL_COPY_TOTP to ::settingAutofillCopyTotpProvider,
+    Setting.AUTOFILL_KEYBOARD to ::settingAutofillKeyboardProvider,
+    Setting.AUTOFILL_KEYBOARD_MOVE_TO_NEXT_FIELD to ::settingAutofillKeyboardMoveToNextFieldProvider,
+    Setting.AUTOFILL_KEYBOARD_SWITCH_BACK to ::settingAutofillKeyboardSwitchBackProvider,
     Setting.NAV_ANIMATION to ::settingNavAnimationProvider,
     Setting.NAV_LABEL to ::settingNavLabelProvider,
     Setting.NAV_ITEMS to ::settingNavigationItemsProvider,
@@ -420,6 +438,8 @@ val hub = mapOf<String, (Scope) -> SettingComponent>(
     Setting.BIOMETRIC to ::settingBiometricsProvider,
     Setting.BIOMETRIC_REQUIRE_CONFIRMATION to ::settingBiometricsRequireConfirmationProvider,
     Setting.FIDO2_UNLOCK to ::settingFido2UnlockProvider,
+    Setting.AUTO_UNLOCK_METHOD to ::settingAutoUnlockMethodProvider,
+    Setting.AUTO_UNLOCK_FALLBACK to ::settingAutoUnlockFallbackProvider,
     Setting.YUBIKEY_UNLOCK to ::settingYubiKeyUnlockProvider,
     Setting.VAULT_PERSIST to ::settingVaultPersistProvider,
     Setting.VAULT_CLEAR to ::settingVaultClearProvider,
@@ -546,6 +566,7 @@ val hub = mapOf<String, (Scope) -> SettingComponent>(
     Setting.HIBP_API_TOKEN to ::settingHibpApiTokenProvider,
     Setting.CHECK_TWO_FA to ::settingCheckTwoFAProvider,
     Setting.CHECK_PASSKEYS to ::settingCheckPasskeysProvider,
+    Setting.CHECK_PIN_PASSWORDS to ::settingCheckPinPasswordsProvider,
     Setting.CLEAR_CACHE to ::settingClearCache,
     Setting.RESET_WATCHTOWER_ALERTS to ::settingResetWatchtowerAlerts,
     Setting.UNREAD_WATCHTOWER_ALERTS to ::settingUnreadWatchtowerAlerts,

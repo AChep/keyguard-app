@@ -132,8 +132,10 @@ internal class FakeBrowserConnectorClient(
         gate?.await()
         val failure = failures[null] ?: selected.firstNotNullOfOrNull { failures[it] }
         if (failure != null) throw BrowserConnectorException(failure)
-        browsers.replaceAll { status ->
-            if (status.browser in selected) change(status) else status
+        // Not `replaceAll`: Kotlin/Native marks it as experimental.
+        for (index in browsers.indices) {
+            val status = browsers[index]
+            if (status.browser in selected) browsers[index] = change(status)
         }
         return BrowserConnectorReport(packaging, browsers.toList())
     }

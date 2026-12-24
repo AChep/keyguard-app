@@ -20,10 +20,37 @@ sealed interface RelayState {
         val self: String,
         val ticket: String? = null,
         val limits: RelayLimits = RelayLimits(),
-    ) : RelayState
+    ) : RelayState {
+        // The ticket opens the relay's mailbox: never printed.
+        override fun toString(): String = "Joined(self=$self, limits=$limits)"
+    }
 
     /** Not connected; [error] tells why the last connection ended, if it failed. */
     data class Disconnected(val error: RelayError?) : RelayState
+}
+
+/** A connection to the relay held with no room, see [KeyguardRelayHold]. */
+sealed interface RelayHoldState {
+    /** Opening the WebSocket. */
+    data object Connecting : RelayHoldState
+
+    /**
+     * Open as the relay peer [self]. [ticket] is this connection's ticket, if the relay keeps
+     * items: a queue request carries it while the connection stays open, see
+     * [RelayMailboxQueue]. A new connection has a new ticket. [limits] are the ones the relay
+     * announced; [RelayLimits.mailboxQueue] is `null` if it keeps no queue slots.
+     */
+    data class Open(
+        val self: String,
+        val ticket: String? = null,
+        val limits: RelayLimits = RelayLimits(),
+    ) : RelayHoldState {
+        // The ticket opens the relay's queue slots: never printed.
+        override fun toString(): String = "Open(self=$self, limits=$limits)"
+    }
+
+    /** Not connected; [error] tells why the last connection ended, if it failed. */
+    data class Disconnected(val error: RelayError?) : RelayHoldState
 }
 
 /**

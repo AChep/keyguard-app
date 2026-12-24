@@ -16,8 +16,11 @@ fun interface PrepareAttachmentContent {
         val name: String,
         val localUri: String? = null,
         val maximumBytes: Long? = null,
+        /** Optionally lower the in-memory plaintext budget before spilling to encrypted storage. */
+        val memoryLimitBytes: Long? = null,
     ) {
         init {
+            require(memoryLimitBytes == null || memoryLimitBytes >= 0) { "Memory limit must be nonnegative" }
             require(maximumBytes == null || maximumBytes > 0) { "Attachment byte limit must be positive" }
         }
     }

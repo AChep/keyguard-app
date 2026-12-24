@@ -29,7 +29,7 @@ from pykeepass import PyKeePass
 
 from lib import session
 from oracles.vault import load
-from oracles.verify_export_json import fields, history, nonempty
+from oracles.verify_export_json import fields, fields_with_tags, history, nonempty
 from oracles.verify_import_corpus import credentials
 
 
@@ -49,10 +49,7 @@ def verify(inspection, servers, extended, kdbx, attachment_proofs):
         assert [uri["uri"] for uri in login.get("uris") or []] == item["uris"]
         for subtype in ["card", "identity", "sshKey"]:
             assert nonempty(result.get(subtype) or {}) == nonempty(item.get(subtype) or {})
-        # The Bitwarden transport stores native tags as ordinary Tag fields.
-        exported_fields = fields(result.get("fields")) + [
-            dict(name="Tag", value=tag, type=0, linkedId=None) for tag in result.get("tags") or []]
-        assert exported_fields == fields(item.get("fields")), (item["name"], "fields/tags")
+        assert fields_with_tags(result) == fields(item.get("fields")), (item["name"], "fields/tags")
     extended_items = 0
     for path in extended:
         for identifier, item in session.read_json(path)["extras"].items():

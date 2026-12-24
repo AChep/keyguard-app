@@ -3,6 +3,8 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:installLocation="internalOnly">
 
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
+
     <!--
         Disallow backup.
 
@@ -22,6 +24,15 @@
         android:theme="@style/Theme.Keyguard.Splash"
         tools:ignore="CredentialDependency,Instantiatable"
         tools:targetApi="tiramisu">
+
+        <service
+            android:name="com.artemchep.keyguard.android.sharing.VaultShareService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync"
+            android:stopWithTask="true" />
+        <receiver
+            android:name="com.artemchep.keyguard.android.sharing.VaultShareStopReceiver"
+            android:exported="false" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

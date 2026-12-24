@@ -13,41 +13,55 @@ fun appleDeploymentConfigContent(
         "IPHONEOS_DEPLOYMENT_TARGET = $ios\n"
 }
 
-/** Replaces the platform versions in appleUi/Package.swift with the catalog's deployment targets. */
-fun updateSwiftPackageDeploymentTargets(
+/** Keep the checked-in SwiftPM manifest usable before Gradle runs. */
+fun updateSwiftPackageVersions(
     source: String,
     macosVersion: String,
     iosVersion: String,
+    sqlCipherVersion: String,
 ): String {
-    fun replaceSingle(
-        input: String,
-        pattern: Regex,
-        replacement: String,
-        platform: String,
-    ): String {
-        val matches = pattern.findAll(input).toList()
-        check(matches.size == 1) {
-            "Expected exactly one $platform platform declaration in appleUi/Package.swift, " +
-                "found ${matches.size}."
-        }
-        return input.replaceRange(matches.single().range, replacement)
-    }
-
-    val macos = validateAppleDeploymentTarget("appleMacosDeploymentTarget", macosVersion)
-    val ios = validateAppleDeploymentTarget("appleIosDeploymentTarget", iosVersion)
-    return replaceSingle(
-        input = source,
-        pattern = Regex("""\.macOS\("[^"]+"\)"""),
-        replacement = ".macOS(\"$macos\")",
-        platform = "macOS",
-    ).let { updated ->
-        replaceSingle(
-            input = updated,
-            pattern = Regex("""\.iOS\("[^"]+"\)"""),
-            replacement = ".iOS(\"$ios\")",
-            platform = "iOS",
+    val file = "appleUi/Package.swift"
+    return source
+        .replaceVersion(
+            file,
+            Regex("""\.macOS\("([^"]+)"\)"""),
+            validateAppleDeploymentTarget("appleMacosDeploymentTarget", macosVersion),
+        ).replaceVersion(
+            file,
+            Regex("""\.iOS\("([^"]+)"\)"""),
+            validateAppleDeploymentTarget("appleIosDeploymentTarget", iosVersion),
+        ).replaceVersion(
+            file,
+            Regex("""SQLCipher\.swift\.git", exact: "([^"]+)"\)"""),
+            validateSqlCipherVersion(sqlCipherVersion),
         )
+}
+
+fun updateXcodeSqlCipherVersion(
+    source: String,
+    sqlCipherVersion: String,
+): String =
+    source.replaceVersion(
+        "xcode/sqlcipher.yml",
+        Regex("""(?m)^    exactVersion: (\S+)$"""),
+        validateSqlCipherVersion(sqlCipherVersion),
+    )
+
+private fun String.replaceVersion(
+    file: String,
+    pattern: Regex,
+    version: String,
+): String {
+    val match = pattern.findAll(this).singleOrNull()
+    checkNotNull(match) { "Expected exactly one declaration matching $pattern in $file." }
+    return replaceRange(checkNotNull(match.groups[1]).range, version)
+}
+
+private fun validateSqlCipherVersion(version: String): String {
+    require(version.matches(Regex("""[0-9]+\.[0-9]+\.[0-9]+"""))) {
+        "sqlcipherApple must use major.minor.patch, got '$version'."
     }
+    return version
 }
 
 private fun validateAppleDeploymentTarget(

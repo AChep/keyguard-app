@@ -6,7 +6,8 @@ struct MainWindowLauncher: View {
     let install: (@escaping () -> Void) -> Void
 
     var body: some View {
-        Label("Keyguard", systemImage: "lock.shield")
+        // The logo glyph is a template image, so the menu bar tints it.
+        Label("Keyguard", image: "KeyguardLogo")
             .onAppear {
                 #if KEYGUARD_STARTUP_TESTING
                 StartupTestSupport.record("opener-installed")

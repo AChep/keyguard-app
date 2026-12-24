@@ -1,51 +1,43 @@
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { readVectors } from "../../../browserShared/tests/support/vectors";
+export { vectors } from "../../../browserShared/tests/support/vectors";
 
-export interface VectorMessage {
-  sender?: "initiator" | "responder";
-  payload: string;
-  ciphertext: string;
-  text?: string;
-}
-
-export interface KeyguardVector {
-  protocol_name: string;
+export const identityVector = readVectors("identity.json") as {
   origin: string;
-  init_prologue: string;
-  init_static: string;
-  init_static_public: string;
-  resp_static: string;
-  resp_static_public: string;
-  handshake_hash: string;
-  messages: VectorMessage[];
-  pairing: {
-    extension_nonce: string;
-    commit: string;
-    app_nonce: string;
-    sas_info: string;
-    sas_okm: string;
-    code: string;
-  };
-}
+  extension_seed: string;
+  app_seed: string;
+  h: string;
+  extension_static: string;
+  app_static: string;
+  transcript: string;
+  app_signature: string;
+};
 
-/** A handshake of a WebSocket origin, with the keys of {@link KeyguardVector}. */
-export interface WebSocketVector {
+export const suiteRegistry = readVectors("suites.json") as {
+  suites: {
+    id: number;
+    generation: number;
+    prefix: string;
+    pattern: number;
+    identity: string;
+    protocol_name: string;
+  }[];
+  upgrade: string;
+  replacements: {
+    generation: number;
+    extension: number[];
+    app: number[];
+    selected: number;
+    upgrade: string;
+  }[];
+};
+
+/** Public XXhfs inputs shared with the native responder tests. */
+export const hybridVector = readVectors("noise_xx_hfs.json") as {
+  suite: number;
   origin: string;
-  init_prologue: string;
-  resp_prologue: string;
-  handshake_hash: string;
-  messages: VectorMessage[];
-}
-
-/** A vector file of protocol/vectors/, shared with the Rust and Kotlin tests. */
-function readVectors(name: string): unknown {
-  return JSON.parse(readFileSync(fileURLToPath(new URL(`../../protocol/vectors/${name}`, import.meta.url)), "utf8"));
-}
-
-/** protocol/vectors/noise_xx.json. */
-export const vectors = readVectors("noise_xx.json") as {
-  keyguard: KeyguardVector;
-  keyguard_websocket: WebSocketVector[];
+  prologue: string;
+  message1: string;
+  message2_length: number;
 };
 
 /**

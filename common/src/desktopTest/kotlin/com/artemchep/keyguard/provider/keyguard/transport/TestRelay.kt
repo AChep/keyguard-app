@@ -24,7 +24,11 @@ import kotlin.random.Random
  *
  * With a [mailbox], the relay also keeps items for the devices that are offline: its
  * welcome names the limits of the items, and each connection gets a ticket, see
- * [mailboxes].
+ * [mailboxes]. It keeps queue slots too, see [queues]: a connection with no room gets a
+ * ticket for them, see [openTicket].
+ *
+ * A client of the [connector] gets a new ticket for each room it joins. A WebSocket of
+ * `TestRelayWire` uses one ticket throughout the connection.
  */
 class TestRelay(
     private val random: Random = Random(7),
@@ -34,7 +38,10 @@ class TestRelay(
 ) {
     /** The limits of the relay's welcome. */
     val limits: RelayLimits = if (mailbox != null) {
-        limits.copy(mailbox = limits.mailbox ?: RelayMailboxLimits())
+        limits.copy(
+            mailbox = limits.mailbox ?: RelayMailboxLimits(),
+            mailboxQueue = limits.mailboxQueue ?: RelayMailboxQueueLimits(),
+        )
     } else {
         limits
     }
@@ -42,6 +49,11 @@ class TestRelay(
     /** The items the relay keeps, as a device reaches them. */
     val mailboxes: KeyguardRelayMailboxes = KeyguardRelayMailboxes { endpoint ->
         mailbox ?: KeyguardRelayMailboxes.NONE.get(endpoint)
+    }
+
+    /** The queue slots the relay keeps, as a device reaches them. */
+    val queues: KeyguardRelayQueues = KeyguardRelayQueues { endpoint ->
+        mailbox ?: KeyguardRelayQueues.NONE.get(endpoint)
     }
 
     private val lock = Any()
@@ -91,6 +103,33 @@ class TestRelay(
     internal fun revokeTicket(ticket: String?) {
         if (ticket != null) mailbox?.tickets?.remove(ticket)
     }
+
+    /**
+     * A new ticket of a connection that opened, as its welcome names it; `null` if the relay
+     * keeps no items. Queue requests take it while the connection is open, until
+     * [closeTicket], and sent a frame within five minutes, see [touchTicket]; opening counts.
+     */
+    internal fun openTicket(): String? {
+        val mailbox = mailbox ?: return null
+        val ticket = synchronized(lock) { random.nextBytes(RelayCodec.TICKET_BYTES).toHexString() }
+        mailbox.open(ticket)
+        return ticket
+    }
+
+    /** The connection of [ticket] sent a frame. */
+    internal fun touchTicket(ticket: String?) {
+        if (ticket != null) mailbox?.touch(ticket)
+    }
+
+    /** The connection of [ticket] joined its first room or left its last one. */
+    internal fun setTicketJoined(ticket: String?, joined: Boolean) {
+        if (ticket != null) mailbox?.setJoined(ticket, joined)
+    }
+
+    /** The connection of [ticket] closed, ending both scopes of the ticket. */
+    internal fun closeTicket(ticket: String?) {
+        if (ticket != null) mailbox?.close(ticket)
+    }
 }
 
 /**
@@ -130,16 +169,22 @@ class TestRelayRoom internal constructor(
         to.inbox.send(message)
     }
 
-    /** Joins [client] under a fresh relay peer id, as a new connection does. */
-    internal fun enter(client: TestRelayClient) {
-        val id = relay.newPeerId()
+    /**
+     * Joins [client] under the relay peer id [id], a fresh one unless given, as a new
+     * connection does; a connection in several rooms has one id in all of them.
+     */
+    internal fun enter(
+        client: TestRelayClient,
+        id: String = relay.newPeerId(),
+        ticket: String? = relay.issueTicket(),
+    ) {
         synchronized(lock) {
             // The relay answers the join before it tells the others.
             client.joined(
                 id = id,
                 peers = members.keys.toSet(),
                 credit = RelayForwardCredit.of(relay.limits),
-                ticket = relay.issueTicket(),
+                ticket = ticket,
             )
             members[id] = client
             refreshPresence()
@@ -235,6 +280,11 @@ class TestRelayClient internal constructor(
     /** Ends the current connection of a client of the [TestRelay.connector]. */
     fun drop() {
         dropped.complete(Unit)
+    }
+
+    /** Suspends until [drop] ends the current connection. */
+    internal suspend fun awaitDrop() {
+        dropped.await()
     }
 
     /** Reports [error] as the relay would. */

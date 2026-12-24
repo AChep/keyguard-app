@@ -4,7 +4,10 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.yield
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -151,6 +154,48 @@ class RunCatchingGuardsTest {
     fun `the coroutine guard never swallows a fatal error`() = runTest {
         assertFailsWith<LinkageError> {
             runCatchingUnlessCancelled { throw LinkageError("no such class") }
+        }
+    }
+
+    @Test
+    fun `the coroutine guard never swallows a fatal error even once its caller was cancelled`() = runTest {
+        var caught: Throwable? = null
+        val caller = launch {
+            coroutineContext.job.cancel()
+            try {
+                runCatchingUnlessCancelled { throw LinkageError("no such class") }
+            } catch (e: Throwable) {
+                caught = e
+            }
+        }
+        caller.join()
+        assertIs<LinkageError>(caught)
+    }
+
+    @Test
+    fun `a quiet close runs even once its caller was cancelled and ignores how it failed`() = runTest {
+        val closed = mutableListOf<String>()
+        val caller = launch {
+            coroutineContext.job.cancel()
+            closeQuietly {
+                // A close suspends, as a real one does: the cancelled caller must not stop it.
+                yield()
+                closed += "failed"
+                error("The close failed")
+            }
+            closeQuietly {
+                closed += "broke"
+                throw CancellationException("The connection broke")
+            }
+        }
+        caller.join()
+        assertEquals(listOf("failed", "broke"), closed)
+    }
+
+    @Test
+    fun `a quiet close never swallows a fatal error`() = runTest {
+        assertFailsWith<LinkageError> {
+            closeQuietly { throw LinkageError("no such class") }
         }
     }
 

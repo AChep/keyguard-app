@@ -82,6 +82,9 @@ enum class ImportSkipReason {
      */
     Attachment,
 
+    /** A KeePass image that is missing or cannot be converted to a portable preview. */
+    ItemIcon,
+
     /**
      * A previous password of a file export's item. A new item starts
      * without a password history.
@@ -95,6 +98,14 @@ enum class ImportSkipReason {
      * becomes unset, as when an environment is copied to another account.
      */
     EnvironmentReference,
+
+    /**
+     * An encrypted entry of a file export that none of the vault's keys
+     * decrypts: it is encrypted for other keys only, is not an OpenPGP
+     * message, or uses an encryption Keyguard does not read, such as age.
+     * Counted per entry, with its path as the title; what it holds is unknown.
+     */
+    Undecryptable,
 
     /**
      * A source item that yielded no vault item at all, for a reason the

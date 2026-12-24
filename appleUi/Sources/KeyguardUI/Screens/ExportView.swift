@@ -87,6 +87,7 @@ struct ExportView: View {
         .wizardFooter { footer(for: step) }
     }
 
+    @ViewBuilder
     private var formatSection: some View {
         Section {
             ForEach(snapshot.formats, id: \.id) { option in
@@ -100,6 +101,19 @@ struct ExportView: View {
             }
         } footer: {
             Label(snapshot.formatNote, systemImage: "info.circle")
+        }
+        if snapshot.canToggleBitwardenCompatibility {
+            Section {
+                Toggle(
+                    L10n.exportaccountBitwardenCompatibility,
+                    isOn: Binding(
+                        get: { snapshot.bitwardenCompatibility },
+                        set: { _ in invoke("export:bitwarden:toggle") }
+                    )
+                )
+            } footer: {
+                Text(L10n.exportaccountBitwardenCompatibilityNote)
+            }
         }
     }
 
@@ -197,6 +211,12 @@ struct ExportView: View {
     private var reviewSection: some View {
         Section {
             LabeledContent(L10n.exportaccountFormatTitle, value: snapshot.formatTitle)
+            if snapshot.canToggleBitwardenCompatibility {
+                LabeledContent(
+                    L10n.exportaccountBitwardenCompatibility,
+                    value: snapshot.bitwardenCompatibility ? L10n.enabled : L10n.disabled
+                )
+            }
             LabeledContent(L10n.items, value: L10n.exportaccountItemsCountPlural(Int(snapshot.itemsCount)))
             if snapshot.canToggleAttachments {
                 LabeledContent(L10n.exportaccountIncludeAttachmentsTitle, value: attachmentsSummary)

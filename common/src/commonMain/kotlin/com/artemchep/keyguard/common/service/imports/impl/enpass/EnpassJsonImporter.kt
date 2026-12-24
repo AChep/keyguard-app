@@ -97,7 +97,7 @@ internal class EnpassJsonImporter : Importer {
         val history: List<JsonElement> = emptyList(),
     )
 
-    override fun parse(
+    override suspend fun parse(
         input: ImportInput,
         password: Password?,
         now: Instant,

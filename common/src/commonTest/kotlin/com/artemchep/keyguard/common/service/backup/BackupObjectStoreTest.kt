@@ -5,7 +5,12 @@ import com.artemchep.keyguard.util.io.atomic.AtomicCleanupIncompleteException
 import com.artemchep.keyguard.util.io.atomic.AtomicWriteReceipt
 import com.artemchep.keyguard.util.io.atomic.SyncLevel
 import com.artemchep.keyguard.util.io.atomic.SynchronizationPolicy
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.yield
 import kotlinx.io.Buffer
 import kotlinx.io.Sink
 import kotlinx.io.Source
@@ -19,6 +24,17 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class BackupObjectStoreTest {
+    @Test
+    fun `cancelling verification still deletes the published probe`() = runTest {
+        val store = ProbeFakeBackupObjectStore(beforeStat = { awaitCancellation() })
+        val job = launch(start = CoroutineStart.UNDISPATCHED) { store.test() }
+        val key = store.writtenKeys.single()
+        job.cancelAndJoin()
+
+        assertEquals(listOf(key), store.deletedKeys)
+        assertTrue(store.objects.isEmpty())
+    }
+
     @Test
     fun `object keys reject Windows filesystem path forms`() {
         listOf(
@@ -61,7 +77,19 @@ class BackupObjectStoreTest {
         assertEquals(true, result.deleted)
         assertEquals(true, result.rangeRead)
         assertEquals(result.probeKey, store.writtenKeys.single())
-        assertEquals(result.probeKey, store.deletedKeys.last())
+        assertEquals(result.probeKey, store.deletedKeys.single())
+        assertTrue(store.objects.isEmpty())
+    }
+
+    @Test
+    fun `failed probe deletion is retried during cleanup without hiding the failure`() = runTest {
+        val store = ProbeFakeBackupObjectStore(failFirstDelete = true)
+
+        val error = assertFailsWith<IllegalStateException> { store.test() }
+
+        assertEquals("Delete failed", error.message)
+        val key = store.writtenKeys.single()
+        assertEquals(listOf(key, key), store.deletedKeys)
         assertTrue(store.objects.isEmpty())
     }
 
@@ -133,9 +161,11 @@ private class ProbeFakeBackupObjectStoreFactory : BackupObjectStoreFactory {
 }
 
 internal class ProbeFakeBackupObjectStore(
+    private val beforeStat: suspend () -> Unit = {},
     private val corruptFullRead: Boolean = false,
     private val omitProbeFromList: Boolean = false,
     private val cleanupIncomplete: Boolean = false,
+    private val failFirstDelete: Boolean = false,
 ) : BackupObjectStore {
     val objects = mutableMapOf<BackupObjectKey, ByteArray>()
     val writtenKeys = mutableListOf<BackupObjectKey>()
@@ -153,6 +183,7 @@ internal class ProbeFakeBackupObjectStore(
     override suspend fun stat(
         key: BackupObjectKey,
     ): BackupObjectInfo? = objects[key]?.let { data ->
+        beforeStat()
         BackupObjectInfo(
             key = key,
             size = data.size.toLong(),
@@ -246,7 +277,9 @@ internal class ProbeFakeBackupObjectStore(
     override suspend fun delete(
         key: BackupObjectKey,
     ) {
+        yield()
         deletedKeys += key
+        if (failFirstDelete && deletedKeys.size == 1) error("Delete failed")
         objects.remove(key)
     }
 

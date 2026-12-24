@@ -33,6 +33,17 @@ internal fun canonicalTotpSecretOrNull(
     ?.takeIf { it.isNotEmpty() }
 
 /**
+ * The [canonicalTotpSecretOrNull] form of the token's secret, or `null`
+ * if the token is not keyed by a base32 secret.
+ */
+internal fun TotpToken.canonicalSecretOrNull(): String? = when (this) {
+    is TotpToken.TotpAuth -> keyBase32
+    is TotpToken.HotpAuth -> keyBase32
+    is TotpToken.SteamAuth -> keyBase32
+    is TotpToken.MobileAuth -> null
+}?.let(::canonicalTotpSecretOrNull)
+
+/**
  * A one-time password configuration as an export file spells it.
  */
 internal sealed interface ImportedTotp {

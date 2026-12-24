@@ -3,7 +3,6 @@ package com.artemchep.keyguard.android.ipc
 import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
-import android.os.Binder
 import android.os.IBinder
 import android.os.ParcelFileDescriptor
 import com.artemchep.keyguard.common.io.bind
@@ -29,7 +28,7 @@ import com.artemchep.keyguard.common.service.crypto.gpgOpenPgpApprovalCandidates
 import com.artemchep.keyguard.common.service.crypto.hasOpenPgpKeyIdCollision
 import com.artemchep.keyguard.common.service.crypto.openPgpRecipientLookupLogMessage
 import com.artemchep.keyguard.common.service.crypto.resolveGpgOpenPgpAutomaticSelection
-import com.artemchep.keyguard.common.service.crypto.resolveOpenPgpRecipients
+import com.artemchep.keyguard.common.service.crypto.resolveGpgOpenPgpRecipients
 import com.artemchep.keyguard.common.service.crypto.selectGpgOpenPgpEncryptionRecipients
 import com.artemchep.keyguard.common.service.crypto.selectGpgOpenPgpExportKey
 import com.artemchep.keyguard.common.service.crypto.selectGpgOpenPgpSigner
@@ -47,7 +46,9 @@ import com.artemchep.keyguard.di.keyguardKoin
 import com.artemchep.keyguard.di.resolve
 import com.artemchep.keyguard.nativecrypto.NativeCryptoErrorCode
 import com.artemchep.keyguard.nativecrypto.NativeCryptoException
+import com.artemchep.keyguard.nativecrypto.NativeCryptoOpenPgp
 import com.artemchep.keyguard.res.Res
+import com.artemchep.keyguard.res.gpg_encryption_recipient_limit
 import com.artemchep.keyguard.res.ipc_protocol_openpgp
 import kotlin.getValue
 import kotlin.time.Instant
@@ -60,6 +61,7 @@ import kotlinx.io.buffered
 import kotlinx.io.discardingSink
 import kotlinx.serialization.json.Json
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.getString
 import org.openintents.openpgp.IOpenPgpService2
 import org.openintents.openpgp.OpenPgpError
 import org.openintents.openpgp.OpenPgpMetadata
@@ -119,28 +121,13 @@ class OpenPgpService : Service(), KeyguardKoinOwner {
             request: Intent?,
             input: ParcelFileDescriptor?,
             outputPipeId: Int,
-        ): Intent {
-            val callingUid = Binder.getCallingUid()
-            val callingPid = Binder.getCallingPid()
+        ): Intent = outputPipes.withRequestPipes(input, outputPipeId) { output ->
             val caller = captureAndroidIpcCaller(this@OpenPgpService)
-                ?: run {
-                    outputPipes.discard(
-                        uid = callingUid,
-                        pid = callingPid,
-                        pipeId = outputPipeId,
-                    )
-                    input.closeQuietly()
-                    return openPgpError(
-                        OpenPgpError.GENERIC_ERROR,
-                        "The calling application could not be attributed uniquely.",
-                    )
-                }
-            val output = if (outputPipeId > 0) {
-                outputPipes.take(caller, outputPipeId)
-            } else {
-                null
-            }
-            return try {
+                ?: return@withRequestPipes openPgpError(
+                    OpenPgpError.GENERIC_ERROR,
+                    "The calling application could not be attributed uniquely.",
+                )
+            try {
                 runBlocking(Dispatchers.IO) {
                     executeInternal(
                         caller = caller,
@@ -160,9 +147,6 @@ class OpenPgpService : Service(), KeyguardKoinOwner {
                     OpenPgpError.GENERIC_ERROR,
                     e.message ?: "The OpenPGP operation failed.",
                 )
-            } finally {
-                input.closeQuietly()
-                output.closeQuietly()
             }
         }
     }
@@ -437,13 +421,10 @@ class OpenPgpService : Service(), KeyguardKoinOwner {
         if (!kind.usesRecipientLookup) {
             return null
         }
-        return resolveOpenPgpRecipients(
+        return resolveGpgOpenPgpRecipients(
             recipientEmails = normalized.extras.requestedEmails,
             keyIds = normalized.extras.keyIds.toList(),
             candidates = vault.rings,
-            candidateEmails = { it.info.emails },
-            candidateKeyIds = GpgOpenPgpRing::allKeyIds,
-            canEncrypt = GpgOpenPgpRing::canEncrypt,
         ).also { resolution ->
             resolution.details.forEach { detail ->
                 logRepository.postDebug(TAG) {
@@ -513,8 +494,14 @@ class OpenPgpService : Service(), KeyguardKoinOwner {
                 ),
             )
         }
-        val vault = if (privateAuthorized) {
-            vaultLoader.withPrivateKeys(publicVault)
+        val vault = if (privateAuthorized && session != null) {
+            vaultLoader.withPrivateKeys(
+                vault = publicVault,
+                session = session,
+                selectedCipherIds = selectedCipherIds,
+                kind = admitted.kind,
+                hasDetachedSignature = admitted.normalized.extras.detachedSignature != null,
+            )
         } else {
             publicVault
         }
@@ -574,6 +561,7 @@ class OpenPgpService : Service(), KeyguardKoinOwner {
             GpgOpenPgpOperationKind.GET_KEY_IDS -> getKeyIds(
                 vault = vault,
                 selectedRings = selectedRings,
+                normalized = normalized,
                 caller = caller,
             )
 
@@ -925,13 +913,19 @@ class OpenPgpService : Service(), KeyguardKoinOwner {
     private suspend fun getKeyIds(
         vault: GpgOpenPgpVault,
         selectedRings: List<GpgOpenPgpRing>,
+        normalized: NormalizedOpenPgpRequest,
         caller: AndroidIpcCaller,
     ): Intent {
+        val emails = normalized.extras.requestedEmails
+        // A standalone key chooser can return approved replacements. When
+        // resolving email recipients, explicit IDs are additional recipients.
+        val additionalKeyIds = if (emails.isEmpty()) emptyList() else normalized.extras.keyIds.toList()
         val rings = when (
             val selection = selectGpgOpenPgpEncryptionRecipients(
                 vault = vault,
                 selectedRings = selectedRings,
-                keyIds = emptyList(),
+                recipientEmails = emails,
+                keyIds = additionalKeyIds,
             )
         ) {
             is GpgOpenPgpRecipientSelection.Resolved -> selection.recipients
@@ -1060,18 +1054,18 @@ class OpenPgpService : Service(), KeyguardKoinOwner {
                 .buffered(),
             armored = normalized.extras.asciiArmor,
         )
-        recordUsage(
-            vault = vault,
-            rings = listOf(signer),
-            caller = caller,
-            type = GpgUsageHistoryRequestType.AGENT_SIGN_HASH,
-            response = GpgUsageHistoryResponseType.SUCCESS,
+        return openPgpDetachedSignSuccessOrNull(signature, signer.primaryKeyId) {
+            recordUsage(
+                vault = vault,
+                rings = listOf(signer),
+                caller = caller,
+                type = GpgUsageHistoryRequestType.AGENT_SIGN_HASH,
+                response = GpgUsageHistoryResponseType.SUCCESS,
+            )
+        } ?: openPgpError(
+            OpenPgpError.GENERIC_ERROR,
+            "Unsupported detached signature hash algorithm.",
         )
-        return openPgpSuccess {
-            putExtra(OpenPgpApi.RESULT_SIGN_KEY_ID, signer.primaryKeyId)
-            putExtra(OpenPgpApi.RESULT_DETACHED_SIGNATURE, signature)
-            putExtra(OpenPgpApi.RESULT_SIGNATURE_MICALG, "pgp-sha256")
-        }
     }
 
     @Suppress("LongMethod", "ReturnCount")
@@ -1084,14 +1078,15 @@ class OpenPgpService : Service(), KeyguardKoinOwner {
         output: ParcelFileDescriptor,
         sign: Boolean,
     ): Intent {
-        var recipients = when (
+        val recipientSelection = when (
             val selection = selectGpgOpenPgpEncryptionRecipients(
                 vault = vault,
                 selectedRings = selectedRings,
+                recipientEmails = normalized.extras.requestedEmails,
                 keyIds = normalized.extras.keyIds.toList(),
             )
         ) {
-            is GpgOpenPgpRecipientSelection.Resolved -> selection.recipients
+            is GpgOpenPgpRecipientSelection.Resolved -> selection
             GpgOpenPgpRecipientSelection.RequestedKeyUnavailable -> return openPgpError(
                 OpenPgpError.GENERIC_ERROR,
                 "A requested recipient key is missing or ambiguous.",
@@ -1125,9 +1120,11 @@ class OpenPgpService : Service(), KeyguardKoinOwner {
             null
         }
         val signer = signerSelection?.ring
-        if (signer?.canEncrypt == true) {
-            recipients = (recipients + signer).distinct()
-        }
+        val recipients = recipientSelection.recipientsIncludingSignerOrNull(signer)
+            ?: return openPgpError(
+                OpenPgpError.GENERIC_ERROR,
+                getString(Res.string.gpg_encryption_recipient_limit, NativeCryptoOpenPgp.MAX_KEY_DOCUMENTS_PER_REQUEST),
+            )
         ringOperations.encrypt(
             recipients = recipients,
             candidateRevocationKeys = vault.revocationKeyCandidates(),

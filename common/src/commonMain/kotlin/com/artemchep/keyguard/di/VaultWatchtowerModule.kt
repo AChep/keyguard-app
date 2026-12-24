@@ -45,6 +45,7 @@ import com.artemchep.keyguard.common.usecase.impl.WatchtowerInactiveTfa
 import com.artemchep.keyguard.common.usecase.impl.WatchtowerIncomplete
 import com.artemchep.keyguard.common.usecase.impl.WatchtowerPasswordPwned
 import com.artemchep.keyguard.common.usecase.impl.WatchtowerPasswordStrength
+import com.artemchep.keyguard.common.usecase.impl.WatchtowerResetState
 import com.artemchep.keyguard.common.usecase.impl.WatchtowerSshCertificateUnusable
 import com.artemchep.keyguard.common.usecase.impl.WatchtowerSshKeyStrength
 import com.artemchep.keyguard.common.usecase.impl.WatchtowerTwoFaUnusable
@@ -165,6 +166,7 @@ internal class VaultWatchtowerModule {
 
             scoped<PatchWatchtowerAlertCipherImpl>() bind PatchWatchtowerAlertCipher::class
 
+            scoped<WatchtowerResetState>()
             scoped<ResetAllWatchtowerAlertImpl>() bind ResetAllWatchtowerAlert::class
         }
     }

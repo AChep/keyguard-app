@@ -278,11 +278,15 @@ struct SecuritySettingsView: View {
     @State private var changingPassword = false
     @State private var changingKdf = false
     @State private var choosingYubiKeySlot = false
-    /// Set to the chosen slot once we've probed it and found it already
-    /// configured, which presents the "use existing vs overwrite" dialog.
-    @State private var yubiKeyOverwriteSlot: Int?
+    @State private var enrollment = YubiKeyEnrollmentModel()
 
     private var s: SecuritySettingsSnapshot { securityModel.securitySettings }
+
+    private var autoUnlockTarget: SettingsSearchTarget {
+        if !s.autoUnlockOptions.isEmpty { return .autoUnlockMethod }
+        if s.biometricUnlockSupported { return .biometric }
+        return s.yubiKeyUnlockSupported ? .yubikey : .fido2
+    }
 
     private func boolBinding(
         _ get: @escaping @MainActor @Sendable () -> Bool,
@@ -299,6 +303,8 @@ struct SecuritySettingsView: View {
             ready: s.loaded,
             aliases: [
                 .biometricTimeout: s.biometricUnlockEnabled ? .biometricTimeout : .biometric,
+                .autoUnlockMethod: autoUnlockTarget,
+                .autoUnlockFallback: s.autoUnlockFallbackVisible ? .autoUnlockFallback : autoUnlockTarget,
                 .lockReboot: s.lockAfterRebootVisible ? .lockReboot : .persist,
             ]
         ) {
@@ -347,10 +353,11 @@ struct SecuritySettingsView: View {
                                 if enabled {
                                     choosingYubiKeySlot = true
                                 } else {
-                                    securityModel.setYubiKeyUnlock(false)
+                                    setYubiKeyUnlock(false)
                                 }
                             })
                     )
+                    .disabled(enrollment.isBusy)
                     .settingsSearchTarget(.yubikey)
                 } header: {
                     // The "Vault" header rides with the first visible section; only
@@ -360,6 +367,34 @@ struct SecuritySettingsView: View {
                     Text(L10n.prefItemYubikeyUnlockNote)
                 }
             }
+            #if os(macOS)
+            if !s.autoUnlockOptions.isEmpty {
+                Section {
+                    optionPicker(
+                        L10n.prefItemAutoUnlockMethodTitle,
+                        options: s.autoUnlockOptions,
+                        currentTitle: s.autoUnlockOptions.first(where: { $0.selected })?.title ?? "",
+                        set: { securityModel.setAutoUnlockMethod($0) }
+                    )
+                    .disabled(enrollment.isBusy)
+                    .settingsSearchTarget(.autoUnlockMethod)
+                    if s.autoUnlockFallbackVisible {
+                        Toggle(
+                            L10n.prefItemAutoUnlockFallbackTitle,
+                            isOn: boolBinding({ s.autoUnlockFallback }, { securityModel.setAutoUnlockFallback($0) })
+                        )
+                        .disabled(enrollment.isBusy)
+                        .settingsSearchTarget(.autoUnlockFallback)
+                    }
+                } footer: {
+                    if s.autoUnlockFallbackVisible {
+                        Text(L10n.prefItemAutoUnlockFallbackText)
+                    } else {
+                        Text(L10n.prefItemAutoUnlockMethodText)
+                    }
+                }
+            }
+            #endif
             Section {
                 Toggle(
                     L10n.prefItemVaultLockTimeoutNeverTitle,
@@ -455,25 +490,65 @@ struct SecuritySettingsView: View {
             Text(L10n.yubikeySlotPickerNote(SecuritySettingsModel.defaultYubiKeySlot))
         }
         .confirmationDialog(
-            L10n.yubikeySlotConfiguredWarning(yubiKeyOverwriteSlot ?? 0),
+            confirmationTitle,
             isPresented: Binding(
-                get: { yubiKeyOverwriteSlot != nil },
-                set: { presented in if !presented { yubiKeyOverwriteSlot = nil } }
+                get: { enrollment.confirmation != nil },
+                set: { if !$0 { enrollment.confirmation = nil } }
             ),
-            titleVisibility: .visible
-        ) {
-            if let slot = yubiKeyOverwriteSlot {
+            titleVisibility: .visible,
+            presenting: enrollment.confirmation
+        ) { choice in
+            if choice.configured {
                 Button(L10n.yubikeySlotUseExistingAction) {
-                    securityModel.setYubiKeyUnlock(true, slot: slot, provision: false)
+                    setYubiKeyUnlock(true, slot: choice.slot)
                 }
                 Button(L10n.yubikeySlotOverwriteAction, role: .destructive) {
-                    securityModel.setYubiKeyUnlock(true, slot: slot, provision: true, overwrite: true)
+                    setYubiKeyUnlock(true, slot: choice.slot, provision: true, overwrite: true)
+                }
+            } else {
+                Button(L10n.prefItemYubikeyUnlockProvisionSlotTitle) {
+                    setYubiKeyUnlock(true, slot: choice.slot, provision: true)
                 }
             }
             Button(L10n.cancel, role: .cancel) {}
-        } message: {
-            Text(L10n.yubikeySlotOverwriteWarning)
+        } message: { choice in
+            let note =
+                choice.configured
+                ? L10n.yubikeySlotOverwriteWarning
+                : L10n.prefItemYubikeyUnlockConfirmMessageEmpty(String(choice.slot))
+            Text("\(note)\n\n\(L10n.yubikeyProvisionWarning)")
         }
+        .alert(
+            enrollment.error?.title ?? "",
+            isPresented: Binding(
+                get: { enrollment.error != nil },
+                set: { if !$0 { enrollment.error = nil } }
+            ),
+            presenting: enrollment.error
+        ) { error in
+            Button(L10n.retry) {
+                if error.retryWithExistingSlot {
+                    setYubiKeyUnlock(true, slot: Int(error.slot))
+                } else {
+                    beginYubiKeyEnroll(slot: Int(error.slot))
+                }
+            }
+            Button(L10n.yubikeyCopyDetails) { securityModel.copyYubiKeyErrorDetails(error) }
+            Button(L10n.close, role: .cancel) {}
+        } message: { error in
+            Text("\(L10n.yubikeySlotLabel(Int(error.slot)))\n\(error.text)")
+        }
+        .onDisappear {
+            choosingYubiKeySlot = false
+            enrollment.stop()
+        }
+    }
+
+    private var confirmationTitle: String {
+        guard let choice = enrollment.confirmation, choice.configured else {
+            return L10n.prefItemYubikeyUnlockConfirmTitle
+        }
+        return L10n.yubikeySlotConfiguredWarning(choice.slot)
     }
 
     /// Opens the key derivation editor; the summary names the current key derivation.
@@ -489,14 +564,20 @@ struct SecuritySettingsView: View {
     }
 
     private func beginYubiKeyEnroll(slot: Int) {
-        Task {
-            let configured = await securityModel.inspectYubiKeySlot(slot)
-            if configured == false {
-                securityModel.setYubiKeyUnlock(true, slot: slot, provision: true)
-            } else {
-                // Already configured, or undeterminable — ask before touching it.
-                yubiKeyOverwriteSlot = slot
-            }
+        enrollment.inspect(slot: slot) { complete in
+            BridgeObservation(securityModel.inspectYubiKeySlot(slot, onResult: complete))
+        }
+    }
+
+    private func setYubiKeyUnlock(
+        _ enabled: Bool, slot: Int = SecuritySettingsModel.defaultYubiKeySlot,
+        provision: Bool = false, overwrite: Bool = false
+    ) {
+        enrollment.update { complete in
+            BridgeObservation(
+                securityModel.setYubiKeyUnlock(
+                    enabled, slot: slot, provision: provision, overwrite: overwrite, onResult: complete)
+            )
         }
     }
 }
@@ -770,6 +851,15 @@ struct WatchtowerSettingsView: View {
 
     var body: some View {
         SettingsForm(ready: s.loaded) {
+            Section {
+                Toggle(
+                    L10n.prefItemCheckPinPasswordsTitle,
+                    isOn: boolBinding({ s.checkPinPasswords }, { watchtowerModel.setCheckPinPasswords($0) })
+                )
+                .settingsSearchTarget(.pinPasswords)
+            } footer: {
+                Text(L10n.prefItemCheckPinPasswordsText(Int(KeyguardConstants.shared.PIN_CODE_MAX_LENGTH)))
+            }
             Section {
                 Toggle(
                     L10n.prefItemCheckPwnedPasswordsTitle,

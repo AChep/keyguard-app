@@ -26,6 +26,12 @@ fun rememberSettingsWatchtowerItems(
     return remember {
         persistentListOf(
             SettingPaneItem.Group(
+                key = "passwords",
+                list = persistentListOf(
+                    SettingPaneItem.Item(Setting.CHECK_PIN_PASSWORDS),
+                ),
+            ),
+            SettingPaneItem.Group(
                 key = "hibp",
                 list = persistentListOf(
                     SettingPaneItem.Item(Setting.CHECK_PWNED_PASSWORDS),

@@ -15,13 +15,12 @@ import com.artemchep.keyguard.common.util.UniqueKeyBuilder
 import com.artemchep.keyguard.feature.confirmation.ConfirmationRouteFactory
 import com.artemchep.keyguard.feature.crashlytics.crashlyticsAttempt
 import com.artemchep.keyguard.feature.generator.wordlist.util.WordlistUtil
-import com.artemchep.keyguard.feature.home.vault.search.IndexedText
 import com.artemchep.keyguard.feature.localization.wrap
 import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
 import com.artemchep.keyguard.feature.navigation.state.onClick
 import com.artemchep.keyguard.feature.navigation.state.produceScreenState
 import com.artemchep.keyguard.feature.search.keyboard.searchQueryShortcuts
-import com.artemchep.keyguard.feature.search.search.IndexedModel
+import com.artemchep.keyguard.feature.search.search.indexed
 import com.artemchep.keyguard.feature.search.search.mapSearch
 import com.artemchep.keyguard.feature.search.search.mapShape
 import com.artemchep.keyguard.feature.search.search.searchFilter
@@ -96,12 +95,7 @@ suspend fun RememberStateFlowScope.wordlistViewStateProducer(
 ): Flow<Loadable<WordlistViewState>> {
     val queryHandle = searchQueryHandle("query")
     searchQueryShortcuts(queryHandle)
-    val queryFlow = searchFilter(queryHandle) { model, revision ->
-        WordlistViewState.Filter(
-            revision = revision,
-            query = model,
-        )
-    }
+    val queryFlow = searchFilter(queryHandle)
 
     val wordlistFlow = getWordlists()
         .map { wordlists ->
@@ -213,13 +207,7 @@ suspend fun RememberStateFlowScope.wordlistViewStateProducer(
         .map { words ->
             words
                 .toItems()
-                // Index for the search.
-                .map { item ->
-                    IndexedModel(
-                        model = item,
-                        indexedText = IndexedText.invoke(item.name.text),
-                    )
-                }
+                .indexed { it.name.text }
         }
         .mapSearch(
             handle = queryHandle,
@@ -236,16 +224,6 @@ suspend fun RememberStateFlowScope.wordlistViewStateProducer(
                 msg = msg,
                 cause = e,
             )
-        }
-        .map { result ->
-            val contentOrException = result
-                .map { (items, revision) ->
-                    WordlistViewState.Content(
-                        revision = revision,
-                        items = items,
-                    )
-                }
-            Loadable.Ok(contentOrException)
         }
     return contentFlow
         .map { content ->

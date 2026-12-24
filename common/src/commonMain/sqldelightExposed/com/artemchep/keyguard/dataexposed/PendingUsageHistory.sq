@@ -24,6 +24,10 @@ SELECT *
 FROM pendingUsageHistory
 ORDER BY timestampEpochMilliseconds ASC, id ASC;
 
+getIds:
+SELECT id
+FROM pendingUsageHistory;
+
 count:
 SELECT count(*)
 FROM pendingUsageHistory;

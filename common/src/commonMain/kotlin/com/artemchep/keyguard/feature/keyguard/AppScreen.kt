@@ -118,6 +118,7 @@ fun ManualAppScreenOnUnlock(
             unlockVaultByBiometric = state.unlockWithBiometric,
             unlockVaultByYubiKey = state.unlockWithYubiKey,
             unlockVaultByFido2 = state.unlockWithFido2,
+            autoPrompt = state.autoPrompt,
             lockInfo = state.lockInfo,
         )
     }

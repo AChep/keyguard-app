@@ -4,22 +4,14 @@ import androidx.compose.runtime.Composable
 import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.common.service.justgetmydata.JustGetMyDataService
 import com.artemchep.keyguard.common.service.justgetmydata.JustGetMyDataServiceInfo
-import com.artemchep.keyguard.feature.crashlytics.crashlyticsAttempt
-import com.artemchep.keyguard.feature.navigation.NavigationIntent
 import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
+import com.artemchep.keyguard.feature.navigation.state.navigateToDetail
 import com.artemchep.keyguard.feature.navigation.state.produceScreenState
-import com.artemchep.keyguard.feature.search.keyboard.searchQueryShortcuts
-import com.artemchep.keyguard.feature.search.search.searchFilter
-import com.artemchep.keyguard.feature.search.search.searchQueryHandle
-import com.artemchep.keyguard.feature.servicedirectory.serviceDirectoryItemsFlow
+import com.artemchep.keyguard.feature.servicedirectory.ServiceDirectoryListException
+import com.artemchep.keyguard.feature.servicedirectory.ServiceDirectoryListState
+import com.artemchep.keyguard.feature.servicedirectory.serviceDirectoryListStateProducer
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
 import org.koin.compose.currentKoinScope
-
-private class JustGetMyDataListUiException(
-    msg: String,
-    cause: Throwable,
-) : RuntimeException(msg, cause)
 
 @Composable
 fun produceJustGetMyDataListState(
@@ -32,7 +24,7 @@ fun produceJustGetMyDataListState(
 @Composable
 fun produceJustGetMyDataListState(
     justGetMyDataService: JustGetMyDataService,
-): Loadable<JustGetMyDataListState> = produceScreenState(
+): Loadable<ServiceDirectoryListState<JustGetMyDataServiceInfo>> = produceScreenState(
     key = "justgetmydata_list",
     initial = Loadable.Loading,
     args = arrayOf(),
@@ -44,84 +36,26 @@ fun produceJustGetMyDataListState(
 
 suspend fun RememberStateFlowScope.justGetMyDataListStateProducer(
     justGetMyDataService: JustGetMyDataService,
-): Flow<Loadable<JustGetMyDataListState>> {
-    val queryHandle = searchQueryHandle("query")
-    searchQueryShortcuts(queryHandle)
-    val queryFlow = searchFilter(queryHandle) { model, revision ->
-        JustGetMyDataListState.Filter(
-            revision = revision,
-            query = model,
+): Flow<Loadable<ServiceDirectoryListState<JustGetMyDataServiceInfo>>> = serviceDirectoryListStateProducer(
+    source = justGetMyDataService.get(),
+    nameOf = JustGetMyDataServiceInfo::name,
+    keyOf = JustGetMyDataServiceInfo::name,
+    faviconUrlOf = JustGetMyDataServiceInfo::url,
+    tag = "JustGetMyDataList",
+    wrapError = { e ->
+        ServiceDirectoryListException(
+            msg = "Failed to get the just-get-my-data list!",
+            cause = e,
         )
-    }
-
-    fun onClick(model: JustGetMyDataServiceInfo) {
-        val route = JustGetMyDataViewFullRoute(
-            args = JustGetMyDataViewDialogRoute.Args(
-                model = model,
+    },
+    onClick = { model ->
+        navigateToDetail(
+            routerId = JustGetMyDataServicesRoute.ROUTER_NAME,
+            route = JustGetMyDataViewFullRoute(
+                args = JustGetMyDataViewDialogRoute.Args(
+                    model = model,
+                ),
             ),
         )
-        val intent = NavigationIntent.Composite(
-            listOf(
-                NavigationIntent.PopById(JustGetMyDataServicesRoute.ROUTER_NAME),
-                NavigationIntent.NavigateToRoute(route),
-            ),
-        )
-        navigate(intent)
-    }
-
-    val itemsFlow = serviceDirectoryItemsFlow(
-        source = justGetMyDataService.get(),
-        queryHandle = queryHandle,
-        nameOf = JustGetMyDataServiceInfo::name,
-        keyOf = JustGetMyDataServiceInfo::name,
-        faviconUrlOf = JustGetMyDataServiceInfo::url,
-        onClick = ::onClick,
-        createContentItem = { key, model, name, icon, itemOnClick ->
-            JustGetMyDataListState.Item.Content(
-                key = key,
-                icon = icon,
-                name = name,
-                data = model,
-                onClick = itemOnClick,
-            )
-        },
-        createSectionItem = { key, name ->
-            JustGetMyDataListState.Item.Section(
-                key = key,
-                name = name,
-            )
-        },
-        contentName = { it.name },
-        highlightContentItem = { item, name ->
-            item.copy(name = name)
-        },
-        itemKey = { it.key },
-        duplicateSectionTag = "JustGetMyDataList",
-    )
-    val contentFlow = itemsFlow
-        .crashlyticsAttempt { e ->
-            val msg = "Failed to get the just-get-my-data list!"
-            JustGetMyDataListUiException(
-                msg = msg,
-                cause = e,
-            )
-        }
-        .map { result ->
-            val contentOrException = result
-                .map { (items, revision) ->
-                    JustGetMyDataListState.Content(
-                        revision = revision,
-                        items = items,
-                    )
-                }
-            Loadable.Ok(contentOrException)
-        }
-    return contentFlow
-        .map { content ->
-            val state = JustGetMyDataListState(
-                filter = queryFlow,
-                content = content,
-            )
-            Loadable.Ok(state)
-        }
-}
+    },
+)

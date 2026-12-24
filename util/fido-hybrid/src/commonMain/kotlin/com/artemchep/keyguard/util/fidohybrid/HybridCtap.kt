@@ -8,9 +8,11 @@ import com.artemchep.keyguard.util.webauthn.WebAuthnAssertionHashRequest
 import com.artemchep.keyguard.util.webauthn.WebAuthnAssertionResult
 import com.artemchep.keyguard.util.webauthn.WebAuthnCredentialCreationResult
 import com.artemchep.keyguard.util.webauthn.WebAuthnPublicKeyCredentialDescriptor
+import com.artemchep.keyguard.util.webauthn.crypto.NativePasskeyCrypto
 import com.artemchep.keyguard.util.webauthn.isValidCanonicalWebAuthnRpId
+import com.artemchep.keyguard.util.webauthn.registrationAlgorithms
 
-/** Built-in verification, interactive selection, ES256 and the CTAP PRF extensions. */
+/** Built-in verification, interactive selection and the CTAP PRF extensions. */
 object HybridCtap {
     const val OK = 0
     const val INVALID_COMMAND = 1
@@ -41,7 +43,9 @@ object HybridCtap {
                 5 to 4096,
                 6 to listOf(1, 2),
                 9 to listOf("hybrid"),
-                10 to listOf(mapOf("alg" to -7, "type" to "public-key")),
+                10 to NativePasskeyCrypto.registrationAlgorithms.map {
+                    mapOf("alg" to it.coseValue, "type" to "public-key")
+                },
             ),
         )
 

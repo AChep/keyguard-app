@@ -65,10 +65,15 @@ internal class ImportArchive(
 /**
  * `true` if the file starts like a ZIP archive.
  */
-internal fun ImportInput.isZipArchive(): Boolean = open().use { source ->
+internal fun ImportInput.isZipArchive(): Boolean = startsWith(ZIP_MAGIC)
+
+/**
+ * `true` if the file starts with the bytes of [magic].
+ */
+internal fun ImportInput.startsWith(magic: ByteArray): Boolean = open().use { source ->
     val head = Buffer()
-    source.readAtMostTo(head, ZIP_MAGIC.size.toLong())
-    head.readByteArray().contentEquals(ZIP_MAGIC)
+    source.readAtMostTo(head, magic.size.toLong())
+    head.readByteArray().contentEquals(magic)
 }
 
 /**

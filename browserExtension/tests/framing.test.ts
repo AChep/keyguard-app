@@ -9,7 +9,7 @@ import {
   ProtocolViolation,
   Reassembler,
 } from "../src/lib/protocol/framing";
-import { concatBytes, fromHex, utf8 } from "../src/lib/util/bytes";
+import { concatBytes, fromHex, utf8 } from "@keyguard/browser-shared/bytes";
 import { vectors } from "./support/vectors";
 
 function fragment(flags: number, data: Uint8Array | string): Uint8Array {

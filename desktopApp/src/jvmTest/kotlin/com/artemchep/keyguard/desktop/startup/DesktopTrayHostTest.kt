@@ -14,7 +14,7 @@ import kotlin.time.Duration.Companion.milliseconds
 @OptIn(ExperimentalCoroutinesApi::class)
 class DesktopTrayHostTest {
     @Test
-    fun hostThatAppearsWithinGraceKeepsTheAppHiddenUntilItIsLost() = runTest {
+    fun hostThatAppearsWithinGraceKeepsTheAppHiddenUntilItIsGoneForTheGrace() = runTest {
         val trayHost = MutableStateFlow<Boolean?>(null)
         val result = async { trayHost.awaitTrayHostAbsence() }
         advanceTimeBy(TRAY_HOST_GRACE / 2)
@@ -25,7 +25,19 @@ class DesktopTrayHostTest {
         runCurrent()
         assertFalse(result.isCompleted)
 
+        // A panel that restarts within the grace keeps the app hidden.
         trayHost.value = false
+        advanceTimeBy(TRAY_HOST_GRACE / 2)
+        trayHost.value = true
+        advanceTimeBy(TRAY_HOST_GRACE * 2)
+        runCurrent()
+        assertFalse(result.isCompleted)
+
+        trayHost.value = false
+        advanceTimeBy(TRAY_HOST_GRACE - 1.milliseconds)
+        runCurrent()
+        assertFalse(result.isCompleted)
+        advanceTimeBy(2.milliseconds)
         runCurrent()
         assertTrue(result.isCompleted)
     }
@@ -38,6 +50,17 @@ class DesktopTrayHostTest {
         runCurrent()
         assertFalse(result.isCompleted)
         advanceTimeBy(2.milliseconds)
+        runCurrent()
+        assertTrue(result.isCompleted)
+    }
+
+    @Test
+    fun unknownHostThatTurnsOutAbsentKeepsItsGrace() = runTest {
+        val trayHost = MutableStateFlow<Boolean?>(null)
+        val result = async { trayHost.awaitTrayHostAbsence() }
+        advanceTimeBy(TRAY_HOST_GRACE / 2)
+        trayHost.value = false
+        advanceTimeBy(TRAY_HOST_GRACE / 2 + 1.milliseconds)
         runCurrent()
         assertTrue(result.isCompleted)
     }

@@ -2,7 +2,8 @@
 // see them, and only into fields [FieldCheck] allows that are writable once
 // they have focus. A fill that writes nothing tells why.
 import type { FillRefusal } from "../page/messages";
-import type { DetectedForm } from "./detect";
+import type { DetectedForm, TextField } from "./detect";
+import { isTextArea } from "./fieldHints";
 
 /**
  * Sets a field's value with the native setter, between the events typing
@@ -18,9 +19,10 @@ import type { DetectedForm } from "./detect";
  * Knockout) need those too; the events carry no key.
  */
 export async function setFieldValue(
-  input: HTMLInputElement,
+  input: TextField,
   value: string,
   check: FieldCheck,
+  afterWait?: () => Promise<boolean>,
 ): Promise<FillRefusal | null> {
   const view = input.ownerDocument.defaultView;
   if (input.ownerDocument.activeElement !== input) input.focus({ preventScroll: true });
@@ -30,13 +32,18 @@ export async function setFieldValue(
   // Some pages lift `readonly` on focus to keep autofill out, a timer later.
   // A field still read-only then shows a value, as the account on a password
   // step. The page may also have hidden or covered the field meanwhile.
-  if (input.readOnly) await writableOrTimeout(input);
+  if (input.readOnly) {
+    await writableOrTimeout(input);
+    if (afterWait && !(await afterWait())) return "field_gone";
+  }
   const focused = writableNow(input, check);
   if (focused !== null) return focused;
   const KeyboardEventType = view?.KeyboardEvent ?? KeyboardEvent;
   const key = (type: string) =>
     input.dispatchEvent(new KeyboardEventType(type, { bubbles: true, cancelable: true, composed: true }));
-  const prototype = view?.HTMLInputElement.prototype ?? HTMLInputElement.prototype;
+  const prototype = isTextArea(input)
+    ? (view?.HTMLTextAreaElement.prototype ?? HTMLTextAreaElement.prototype)
+    : (view?.HTMLInputElement.prototype ?? HTMLInputElement.prototype);
   const setter = Object.getOwnPropertyDescriptor(prototype, "value")?.set;
   key("keydown");
   key("keypress");
@@ -54,11 +61,22 @@ export async function setFieldValue(
   return null;
 }
 
+/** Focusing a select can rebuild its options. Recheck the destination and choice before writing. */
+export function setSelectValue(input: HTMLSelectElement, value: string, valid: () => boolean): boolean {
+  input.focus({ preventScroll: true });
+  if (!valid()) return false;
+  const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")!.set!;
+  setter.call(input, value);
+  input.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
+  input.dispatchEvent(new Event("change", { bubbles: true }));
+  return true;
+}
+
 /** How long [setFieldValue] waits for a focused field to stop being read-only. */
 export const READONLY_WAIT_MS = 200;
 
 /** Resolves once [input] stops being read-only, or after [READONLY_WAIT_MS]. */
-function writableOrTimeout(input: HTMLInputElement): Promise<void> {
+function writableOrTimeout(input: TextField): Promise<void> {
   const view = input.ownerDocument.defaultView ?? window;
   return new Promise((resolve) => {
     const observer = new view.MutationObserver(() => {
@@ -75,14 +93,14 @@ function writableOrTimeout(input: HTMLInputElement): Promise<void> {
 }
 
 /** Why [setFieldValue] may not write into [input] now: read-only, or [check] refuses it. */
-function writableNow(input: HTMLInputElement, check: FieldCheck): FillRefusal | null {
+function writableNow(input: TextField, check: FieldCheck): FillRefusal | null {
   return input.readOnly ? "not_editable" : check(input);
 }
 
 /** Whether a fill may write into a field, see ./guards.ts. */
 export type CanFill = (input: HTMLInputElement) => boolean;
 /** Why a fill may not write into a field, see ./guards.ts `fieldRefusal`; `null` when it may. */
-export type FieldCheck = (input: HTMLInputElement) => FillRefusal | null;
+export type FieldCheck = (input: TextField) => FillRefusal | null;
 /** The value Keyguard filled into a field, if any. */
 export type FilledValue = (input: HTMLInputElement) => string | undefined;
 
@@ -242,9 +260,18 @@ export async function fillNewPassword(form: DetectedForm, password: string, chec
  * A one-time code: into one field, or one character per box, of those
  * [check] allows. `no_otp_field` without a one-time code field.
  */
-export async function fillOtp(form: DetectedForm, code: string, check: FieldCheck): Promise<FillResult> {
-  const { allowed: fields, refusal } = allowedOf(form.otp, check);
+export async function fillOtp(
+  form: DetectedForm,
+  code: string,
+  check: FieldCheck,
+  target?: HTMLInputElement | null,
+): Promise<FillResult> {
   const characters = Array.from(code);
+  // Explicitly marked boxes may span several rows or enforce one digit in script.
+  const split = form.otp.length === characters.length && form.otp.every((field) => field.maxLength <= 1);
+  const group =
+    target && form.otp.includes(target) ? (form.otpGroups?.get(target) ?? (split ? form.otp : [target])) : form.otp;
+  const { allowed: fields, refusal } = allowedOf([...group], check);
   const result =
     fields.length === 0
       ? { written: [], refusal: null }

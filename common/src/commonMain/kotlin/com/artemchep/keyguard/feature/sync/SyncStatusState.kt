@@ -28,6 +28,9 @@ data class SyncStatusState(
      *
      * @property accountTitle the account the issue belongs to, if any.
      * @property count the number of failed entities, if the issue counts them.
+     * @property version the version of the app update, if the issue is one.
+     * @property onClick the fix, or `null` if there is nothing to do, such as
+     *   an app update without a link to open.
      */
     data class Issue(
         val key: String,
@@ -37,7 +40,8 @@ data class SyncStatusState(
         val count: Int = 0,
         val reason: String? = null,
         val permission: Permission? = null,
-        val onClick: () -> Unit,
+        val version: String? = null,
+        val onClick: (() -> Unit)?,
     ) {
         enum class Kind {
             SIGN_IN,
@@ -45,6 +49,7 @@ data class SyncStatusState(
             FAILED_ITEMS,
             FAILED_FOLDERS,
             PERMISSION,
+            APP_UPDATE,
         }
     }
 

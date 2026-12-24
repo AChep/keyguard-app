@@ -22,6 +22,12 @@ struct VaultListScreen: View {
     #endif
 
     #if os(iOS)
+    @State private var scanning = false
+    @State private var pendingPair: VaultQrResult?
+    @State private var pairing: VaultQrResult?
+    @Environment(SessionFactory.self) private var sessions
+    @State private var sendingToWeb = false
+    @State private var sharing = false
     @State private var editMode: EditMode = .inactive
     #endif
 
@@ -220,6 +226,16 @@ struct VaultListScreen: View {
                     send: model.setQuery
                 )
                 .toolbar { iosToolbar }
+                .navigationDestination(item: $pairing) { result in
+                    KeyguardPairView(
+                        makeSource: { [sessions] in sessions.makeAppLinkPairingSession(scan: true) },
+                        title: L10n.appLinkLinkDeviceTitle,
+                        premiumNote: L10n.appLinkPremiumNote,
+                        addAnotherTitle: L10n.appLinkLinkAnotherDevice,
+                        initial: result,
+                        onComplete: { pairing = nil }
+                    )
+                }
                 .navigationDestination(item: $pendingLogin) { kind in
                     AddAccountDestination(kind: kind, presentation: accountLogin)
                         .reservesNavigationOverflowBarSpace()
@@ -228,6 +244,19 @@ struct VaultListScreen: View {
         }
         .sheet(isPresented: $showingRecents) {
             RecentsView()
+        }
+        .sheet(
+            isPresented: $scanning,
+            onDismiss: {
+                pairing = pendingPair
+                pendingPair = nil
+            }
+        ) {
+            VaultScannerView { pendingPair = $0 }
+        }
+        .sheet(isPresented: $sendingToWeb) { WebShareView(itemId: nil) }
+        .sheet(isPresented: $sharing) {
+            PhoneShareView()
         }
         .onChange(of: editMode) { _, mode in
             handleEditModeChange(mode)
@@ -250,6 +279,11 @@ struct VaultListScreen: View {
 
     @ToolbarContentBuilder
     private var iosToolbar: some ToolbarContent {
+        if !editMode.isEditing {
+            ToolbarItem(placement: .topBarLeading) {
+                Button(L10n.scanqrTitle, systemImage: "qrcode.viewfinder") { scanning = true }
+            }
+        }
         ToolbarItem(placement: .topBarLeading) {
             if hasSelectableItems {
                 EditButton()
@@ -290,6 +324,18 @@ struct VaultListScreen: View {
                     AddAccountMenuItems { pendingLogin = $0 }
                 } label: {
                     Label(L10n.accountMainAddAccountTitle, systemImage: "person.badge.plus")
+                }
+                #if DEBUG
+                Button {
+                    sendingToWeb = true
+                } label: {
+                    Label(L10n.webShareTitle, systemImage: "paperplane")
+                }
+                #endif
+                Button {
+                    sharing = true
+                } label: {
+                    Label(L10n.phoneShareTitle, systemImage: "macwindow")
                 }
                 if !model.toolbar.actions.isEmpty {
                     Divider()

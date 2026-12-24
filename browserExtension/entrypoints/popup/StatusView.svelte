@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PhoneLauncher from "./PhoneLauncher.svelte";
   import type { CallMethod, ExtensionStatus } from "../../src/lib/background/api";
   import { t, tp, type I18nKey, type I18nPluralKey } from "../../src/lib/i18n";
   import Code from "../../src/lib/ui/components/Code.svelte";
@@ -14,12 +15,14 @@
   const DOCS_URL = "https://keyguard.dev/docs/browser-extension/";
 
   interface Props {
+    start?: () => void;
     client: PopupClient;
     status: ExtensionStatus;
     statusRevision: number;
+    choice: boolean;
   }
 
-  let { client, status, statusRevision }: Props = $props();
+  let { client, status, statusRevision, start, choice }: Props = $props();
 
   /**
    * The calls in flight, which disable their buttons: the action's, and the
@@ -42,12 +45,14 @@
     docs?: boolean;
     progress?: boolean;
     danger?: boolean;
-    /** Over WebSocket, the user compares the code in the browser too (protocol §8). */
+    /** WebSocket and signed pairings require confirmation in the browser too (protocol §8). */
     compare?: boolean;
   }
 
   const RETRY = { label: "retry", method: "retry", icon: "refresh" } as const;
   const PAIR = { label: "browser_extension_pair_button", method: "pair", icon: "link" } as const;
+  const VERIFY = { label: "verify", method: "pair", icon: "check" } as const;
+  const CONFIRM = { label: "browser_extension_confirm_button", method: "confirm", icon: "check" } as const;
 
   function content(status: ExtensionStatus): Content {
     switch (status.kind) {
@@ -75,30 +80,78 @@
       case "wasm_unavailable":
         return { text: "browser_extension_wasm_unavailable_text", action: RETRY, docs: true };
       case "protocol_error":
-        return { action: RETRY };
+        if (status.identityInterrupted) return { text: "browser_extension_identity_interrupted", action: RETRY };
+        return status.suiteError ? { text: "browser_extension_suite_error_text", action: RETRY } : { action: RETRY };
       case "not_paired": {
-        // Over WebSocket, the app pairs only after the user asks there (protocol §8).
-        const pairText: Message = status.webSocket
-          ? { plural: "browser_extension_not_paired_websocket_text_plural", count: WEBSOCKET_PAIRING_WINDOW_MINUTES }
-          : "browser_extension_not_paired_text";
-        switch (status.pairing.phase) {
+        const { pairing, upgrading, webSocket } = status;
+        if (pairing.phase === "starting") return { progress: true };
+        if (pairing.phase === "confirm") {
+          if ((webSocket || status.signed) && !pairing.matched) {
+            return {
+              text: upgrading
+                ? "browser_extension_verify_pairing_code"
+                : "browser_extension_pairing_code_websocket_text",
+              compare: true,
+            };
+          }
+          return { text: upgrading ? "browser_extension_confirm_code_text" : "browser_extension_pairing_code_text" };
+        }
+        if (pairing.phase === "failed" && pairing.error === "vault_locked" && !upgrading) {
+          return { text: "browser_extension_pair_locked_text", action: { ...RETRY, method: "pair" } };
+        }
+        // WebSocket requires opening the pairing window in the app, even for verification.
+        const text: Message = webSocket
+          ? {
+              plural: upgrading
+                ? "browser_extension_verify_websocket_text_plural"
+                : "browser_extension_not_paired_websocket_text_plural",
+              count: WEBSOCKET_PAIRING_WINDOW_MINUTES,
+            }
+          : upgrading
+            ? "browser_extension_identity_migrate"
+            : "browser_extension_not_paired_text";
+        return { text, action: upgrading ? VERIFY : PAIR };
+      }
+      case "unconfirmed":
+        // Asked in the app only once the user starts it here (protocol §8).
+        switch (status.confirmation.phase) {
           case "starting":
             return { progress: true };
           case "confirm":
-            return status.webSocket && !status.pairing.matched
-              ? { text: "browser_extension_pairing_code_websocket_text", compare: true }
-              : { text: "browser_extension_pairing_code_text" };
-          case "failed":
-            // The app pairs only while its vault is unlocked (protocol §8).
-            if (status.pairing.error === "vault_locked") {
-              return { text: "browser_extension_pair_locked_text", action: { ...RETRY, method: "pair" } };
-            }
-            return { text: pairText, action: PAIR };
+            return { text: "browser_extension_confirm_code_text" };
           default:
-            return { text: pairText, action: PAIR };
+            return { text: "browser_extension_unconfirmed_text", action: CONFIRM };
         }
-      }
+      case "identity_conflict":
+        return { text: "browser_extension_identity_conflict_text", action: RETRY, danger: true };
+      case "identity_recovery":
+        if (status.otherTransport) {
+          return {
+            text:
+              status.otherTransport === "native"
+                ? "browser_extension_identity_other_native"
+                : "browser_extension_identity_other_websocket",
+            action: { label: "browser_extension_pair_again_button", method: "repair", icon: "refresh" },
+            danger: true,
+          };
+        }
+        return {
+          text:
+            status.damage === "pin"
+              ? "browser_extension_identity_bad_pin"
+              : status.damage === "static_key"
+                ? "browser_extension_identity_bad_key"
+                : "browser_extension_identity_missing_text",
+          action: {
+            label: status.damage === "pin" ? "browser_extension_pair_again_button" : "browser_extension_identity_reset",
+            method: "repair",
+            icon: "refresh",
+          },
+          danger: true,
+        };
       case "pinned_key_mismatch":
+        if (status.provisional)
+          return { text: "browser_extension_provisional_key_mismatch_text", action: RETRY, danger: true };
         return {
           text: "browser_extension_key_mismatch_text",
           action: { label: "browser_extension_pair_again_button", method: "repair", icon: "refresh" },
@@ -117,14 +170,21 @@
   }
 
   const view = $derived(content(status));
-  const code = $derived(
-    status.kind === "not_paired" && status.pairing.phase === "confirm" ? status.pairing.code : null,
+  /** The code comparison of a pairing, or of the confirmation of a new run. */
+  const codeProgress = $derived(
+    status.kind === "not_paired" ? status.pairing : status.kind === "unconfirmed" ? status.confirmation : null,
   );
+  const code = $derived(codeProgress?.phase === "confirm" ? codeProgress.code : null);
   const title = $derived(code !== null ? t("browser_extension_pairing_code_title") : statusTitle(status));
   // An error the background keeps in the status, or one of the last call.
   const shownError = $derived.by(() => {
-    if (status.kind === "not_paired" && status.pairing.phase === "failed") {
-      return status.pairing.error === "vault_locked" ? null : errorText(status.pairing.error);
+    if (codeProgress?.phase === "failed") {
+      if (status.kind === "not_paired") {
+        if (codeProgress.error === "vault_locked") return null;
+        if (status.upgrading && codeProgress.error === "pairing_mismatch")
+          return t("browser_extension_verify_pairing_mismatch");
+      }
+      return errorText(codeProgress.error);
     }
     if (status.kind === "locked" && status.error !== undefined) return errorText(status.error);
     return error?.revision === statusRevision ? error.text : null;
@@ -146,9 +206,14 @@
 
 <section class="status">
   {#if view.progress && !view.text}
-    <!-- Starting or connecting: no more to say. -->
     <div class="column">
       <LoadingIndicator label={t("loading")} />
+      {#if start && (status.kind === "starting" || status.kind === "connecting")}
+        <!-- Phone setup doesn't depend on the desktop connector. -->
+        <div class="actions">
+          <PhoneLauncher {start} />
+        </div>
+      {/if}
     </div>
   {:else}
     <div class="column">
@@ -160,14 +225,14 @@
         <Logo size={56} />
         <Wordmark class="title-large brand" />
       {/if}
-      <h1 class="headline-small">{title}</h1>
+      <h1 class="headline-small">{choice ? t("browser_extension_phone_setup_title") : title}</h1>
       {#if code !== null}
         <div class="code" aria-live="polite">
           <Code {code} class="headline-small" />
         </div>
       {/if}
       {#if view.text}
-        <p class="message body-medium">{messageText(view.text)}</p>
+        <p class="message body-medium">{choice ? t("browser_extension_phone_setup_text") : messageText(view.text)}</p>
       {/if}
       {#if shownError}
         <p class="banner" role="alert"><Icon name="error_outline" />{shownError}</p>
@@ -184,13 +249,20 @@
           </button>
         </div>
       {/if}
-      {#if view.action || view.docs}
+      {#if view.action || view.docs || (start && code === null)}
         <div class="actions">
           {#if view.action}
             <button class="btn btn-filled" disabled={busy.action} onclick={() => run(view.action!.method)}>
               <Icon name={view.action.icon} />
               {t(view.action.label)}
             </button>
+          {/if}
+          {#if start && choice}
+            <button class="btn btn-tonal use-phone" onclick={start}
+              ><Icon name="smartphone" />{t("browser_extension_phone_use_button")}</button
+            >
+          {:else if start && code === null}
+            <PhoneLauncher {start} />
           {/if}
           {#if view.docs}
             <a class="btn btn-text" href={DOCS_URL} target="_blank" rel="noreferrer">
@@ -268,6 +340,14 @@
     width: 100%;
     margin-top: 16px;
     text-align: start;
+  }
+
+  .use-phone {
+    max-width: 100%;
+    height: auto;
+    min-height: var(--btn-height);
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 
   .actions {

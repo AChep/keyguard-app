@@ -1,0 +1,44 @@
+---
+import type { DownloadPlatform } from '../../consts';
+import Icon from '../Icon.astro';
+import InstallOptions from './InstallOptions.astro';
+import PlatformDevice from './PlatformDevice.astro';
+import PlatformLogo from './PlatformLogo.astro';
+import { PLATFORM_VISUALS } from '../../platformVisuals';
+
+interface Props {
+  platform: DownloadPlatform;
+}
+const { platform } = Astro.props;
+const visual = PLATFORM_VISUALS[platform.id];
+---
+
+<section id={platform.id} data-download-step={platform.id} style={{ '--platform-accent': visual.accent }}>
+  <div class="platform-preview" aria-hidden="true">
+    <PlatformDevice platform={platform} />
+  </div>
+  <header>
+    <div data-keystream-quiet class="w-fit">
+      <PlatformLogo id={platform.id} class="mb-2 size-8 md:mb-6 md:size-12" />
+      <h2 id={`download-${platform.id}-title`} tabindex="-1" class="max-w-48 text-3xl leading-none font-semibold tracking-tight outline-none md:max-w-none md:text-[2.5rem]">
+        <span class="mb-1 block text-base font-medium tracking-normal md:text-lg">
+          {platform.id === 'browser' ? 'Keyguard' : 'Keyguard for'}
+        </span>
+        {platform.name}
+      </h2>
+      <p class="mt-2 max-w-44 text-sm md:max-w-none">{platform.subtitle}</p>
+    </div>
+    <a
+      href="/download/"
+      data-keystream-quiet
+      class="group inline-flex min-h-10 w-fit items-center gap-2 rounded-full bg-white/60 px-4 text-sm font-medium transition-colors hover:bg-white/90 dark:bg-white/10 dark:hover:bg-white/20"
+    >
+      <Icon name="arrow-right" class="size-4 rotate-180 motion-safe:transition-transform motion-safe:group-hover:-translate-x-0.5" />
+      All platforms
+    </a>
+  </header>
+
+  <div class="options flex min-w-0 flex-col justify-center">
+    <InstallOptions platform={platform} />
+  </div>
+</section>

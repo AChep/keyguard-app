@@ -72,14 +72,15 @@ macOS, `Documents`, `Desktop` and `Downloads`. To scan other folders, select
    **Choose folder**.
 3. Select **Create local .env file**.
 
-On the native macOS app, select **Create local .env file** in the editor, then
-choose the folder. Keyguard names the file `.env`.
+:::platform[Native macOS app]{macos}
+Select **Create local .env file** in the editor, then choose the folder.
+Keyguard names the file `.env`.
+:::
 
 To stop a file, open **Settings > Developer > Environments > Local .env files**,
 then select **Disable local .env file** in the file's menu.
 
-### Flatpak
-
+:::platform[Flatpak]{linux #flatpak}
 Flatpak needs access to the folder first. The **Create local .env file** dialog
 shows the command for the path you enter.
 
@@ -91,6 +92,7 @@ shows the command for the path you enter.
 
 2. Restart Keyguard.
 3. Create the file in that folder.
+:::
 
 ## Run a command with an environment
 
@@ -138,11 +140,13 @@ To check `keyguard run`, print one variable:
 keyguard run --environment <ENVIRONMENT_ID> -- printenv <NAME>
 ```
 
-On Windows, in PowerShell:
+:::platform{windows}
+In PowerShell:
 
 ```powershell
 & "<CLI_PATH>" run --environment "<ENVIRONMENT_ID>" -- powershell -c '$env:<NAME>'
 ```
+:::
 
 ## Variables
 
@@ -207,7 +211,7 @@ change.
 | Build or platform | Limitation |
 | --- | --- |
 | Windows | No local .env files |
-| Flatpak | No `keyguard run`. Local .env files need folder access first, as in [Flatpak](#flatpak). |
+| Flatpak | No `keyguard run`. Local .env files need folder access first, as in [Create a local .env file](#create-a-local-env-file). |
 | Mac App Store | No `keyguard run` |
 | AppImage | The command-line tool's path changes on every launch. Copy the tool, and point MCP clients at the copy. |
 | Android, iOS | No delivery: no local .env files, `keyguard run` or MCP. |

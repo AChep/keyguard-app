@@ -76,7 +76,7 @@ internal fun toPkcs8PrivateKeyPem(privateKey: PrivateKey): String {
 private fun DataOutputStream.writeSshMpint(value: BigInteger) =
     writeSshString(value.toByteArray())
 
-private fun DataOutputStream.writeSshString(value: ByteArray) {
+internal fun DataOutputStream.writeSshString(value: ByteArray) {
     writeInt(value.size)
     write(value)
 }

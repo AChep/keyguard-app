@@ -77,7 +77,7 @@ private const val ProductsCountDefault = 1
 
 fun settingSubscriptionsProvider(
     koinScope: Scope,
-): SettingComponent = if (CurrentPlatform.hasWebPurchase()) {
+): SettingComponent = if (CurrentPlatform.hasWebPurchase(koinScope.get())) {
     settingSubscriptionsWebProvider(
         getPurchased = koinScope.get(),
     )

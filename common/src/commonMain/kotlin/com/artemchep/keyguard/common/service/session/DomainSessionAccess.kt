@@ -1,5 +1,7 @@
 package com.artemchep.keyguard.common.service.session
 
+import com.artemchep.keyguard.common.service.browser.BrowserEmailAliases
+import com.artemchep.keyguard.common.service.browser.BrowserLoginMatcher
 import com.artemchep.keyguard.common.service.download.BitwardenAttachmentSourceLoader
 import com.artemchep.keyguard.common.NotificationsWorker
 import com.artemchep.keyguard.common.model.CipherFilterContext
@@ -10,6 +12,7 @@ import com.artemchep.keyguard.common.service.backup.BackupConfigRepository
 import com.artemchep.keyguard.common.service.backup.BackupRunner
 import com.artemchep.keyguard.common.service.crypto.GpgKeyMetadataResolver
 import com.artemchep.keyguard.common.service.download.KeePassAttachmentSourceLoader
+import com.artemchep.keyguard.common.service.editor.EditorDraftStore
 import com.artemchep.keyguard.common.service.exposedaccount.ExposedAccountSyncer
 import com.artemchep.keyguard.common.service.gpgagent.GpgPublicKeySyncer
 import com.artemchep.keyguard.common.service.history.HistoryRetentionWorker
@@ -21,10 +24,8 @@ import com.artemchep.keyguard.common.service.pendinghistory.PendingUsageHistoryF
 import com.artemchep.keyguard.common.service.sshagent.SshAgentPublicKeySyncer
 import com.artemchep.keyguard.common.service.sshagent.bookmarks.SshBookmarksSource
 import com.artemchep.keyguard.common.service.urlblock.UrlBlockExposedSyncer
-import com.artemchep.keyguard.common.model.EquivalentDomainsBuilderFactory
 import com.artemchep.keyguard.common.usecase.AddCipherUsedAutofillHistory
 import com.artemchep.keyguard.common.usecase.GetCanWrite
-import com.artemchep.keyguard.common.usecase.GetCipherLastUsed
 import com.artemchep.keyguard.common.usecase.GetCollections
 import com.artemchep.keyguard.common.usecase.GetFolders
 import com.artemchep.keyguard.common.usecase.GetNetworkProxy
@@ -35,16 +36,12 @@ import com.artemchep.keyguard.common.usecase.AddGpgUsageHistory
 import com.artemchep.keyguard.common.usecase.AddSshUsageHistory
 import com.artemchep.keyguard.common.usecase.AddUriCipher
 import com.artemchep.keyguard.common.usecase.AddUrlBlock
-import com.artemchep.keyguard.common.usecase.BlockedUrlCheck
 import com.artemchep.keyguard.common.usecase.GetAccounts
-import com.artemchep.keyguard.common.usecase.CipherUrlCheck
-import com.artemchep.keyguard.common.usecase.GetAutofillDefaultMatchDetection
+import com.artemchep.keyguard.common.usecase.GetAutofillCopyTotp
 import com.artemchep.keyguard.common.usecase.GetCiphers
 import com.artemchep.keyguard.common.usecase.GetLicensePremium
 import com.artemchep.keyguard.common.usecase.GetProfiles
-import com.artemchep.keyguard.common.usecase.GetSuggestions
 import com.artemchep.keyguard.common.usecase.GetTotpCode
-import com.artemchep.keyguard.common.usecase.GetUrlBlocks
 import com.artemchep.keyguard.provider.keyguard.applink.AppLinkWorker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -62,6 +59,7 @@ class AppWorkerSessionDependencies(
     val gpgPublicKeySyncer: GpgPublicKeySyncer,
     val gpgKeyserverRefreshWorker: GpgKeyserverRefreshWorker,
     val historyRetentionWorker: HistoryRetentionWorker,
+    val editorDraftStore: EditorDraftStore,
     val licenseSyncer: LicenseSyncer,
     val appLinkWorker: AppLinkWorker,
     val offlineAttachmentReconciler: OfflineAttachmentReconciler,
@@ -162,19 +160,14 @@ fun interface BrowserExtensionSessionAccess {
 /** What the operations of the browser extensions read and write in the vault. */
 @Suppress("LongParameterList") // One dependency per concern of the operations.
 class BrowserExtensionSessionDependencies(
+    val emailAliases: BrowserEmailAliases,
     val getCiphers: GetCiphers,
     val getProfiles: GetProfiles,
-    val getSuggestions: GetSuggestions<Any?>,
-    val equivalentDomainsBuilderFactory: EquivalentDomainsBuilderFactory,
-    val getUrlBlocks: GetUrlBlocks,
-    /** Checks a blocked URI against a page. */
-    val blockedUrlCheck: BlockedUrlCheck,
-    val cipherUrlCheck: CipherUrlCheck,
-    val getAutofillDefaultMatchDetection: GetAutofillDefaultMatchDetection,
+    val loginMatcher: BrowserLoginMatcher,
+    /** Whether a login fill also releases the item's current one-time password. */
+    val getAutofillCopyTotp: GetAutofillCopyTotp,
     val getTotpCode: GetTotpCode,
     val addCipherUsedAutofillHistory: AddCipherUsedAutofillHistory,
-    /** Orders the logins of a page by their last use on this device. */
-    val getCipherLastUsed: GetCipherLastUsed,
     /** Adds the page to an item the user found by search, if they ask. */
     val addUriCipher: AddUriCipher,
     /** Adds the blocked URI of "Never save on this site". */

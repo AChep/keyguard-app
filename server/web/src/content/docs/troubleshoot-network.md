@@ -3,7 +3,7 @@ title: Troubleshoot network connections
 description: "Fix servers that Keyguard can't reach, and problems with the network proxy."
 section: accounts
 type: troubleshooting
-order: 80
+order: 90
 platforms: all
 related: [bitwarden/self-hosted, keepass]
 ---

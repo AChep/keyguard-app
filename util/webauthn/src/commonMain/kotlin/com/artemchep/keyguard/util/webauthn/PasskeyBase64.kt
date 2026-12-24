@@ -1,8 +1,12 @@
 package com.artemchep.keyguard.util.webauthn
 
+import com.artemchep.keyguard.nativecrypto.NativeCryptoPasskeys
 import kotlin.io.encoding.Base64
 
 object PasskeyBase64 {
+    /** Maximum padded Base64 length of a PKCS#8 input, before decoding. */
+    const val MAX_ENCODED_KEY_CHARS = (NativeCryptoPasskeys.MAX_PRIVATE_KEY_INPUT_BYTES + 2) / 3 * 4
+
     private val urlSafeNoPadding = Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT)
     private val urlSafeWithPadding = Base64.UrlSafe.withPadding(Base64.PaddingOption.PRESENT)
     private val urlSafeOptionalPadding = Base64.UrlSafe.withPadding(Base64.PaddingOption.PRESENT_OPTIONAL)

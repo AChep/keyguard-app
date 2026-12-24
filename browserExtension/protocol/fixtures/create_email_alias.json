@@ -1,0 +1,14 @@
+{
+  "request": {
+    "id": 22,
+    "type": "create_email_alias",
+    "url": "https://example.com/signup",
+    "private_window": true,
+    "handle": "XYb5X81i34qVkdKWjOervmZpb8bV8ZMD"
+  },
+  "response": {
+    "id": 22,
+    "ok": true,
+    "alias": "mint.river@example.net"
+  }
+}

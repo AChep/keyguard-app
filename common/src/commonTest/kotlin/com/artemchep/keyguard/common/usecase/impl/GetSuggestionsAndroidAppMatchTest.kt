@@ -2,6 +2,7 @@ package com.artemchep.keyguard.common.usecase.impl
 
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.LinkInfoAndroid
+import com.artemchep.keyguard.common.model.LinkInfoPlatform
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -137,9 +138,8 @@ class GetSuggestionsAndroidAppMatchTest {
     private fun androidTarget(
         packageName: String,
         signingCertificates: LinkInfoAndroid.SigningCertificates? = null,
-    ) = GetSuggestionsImpl.LocalAutofillTargetAndroid(
-        uri = "androidapp://$packageName",
-        appId = packageName,
+    ) = AndroidMatchTarget(
+        link = LinkInfoPlatform.Android(packageName),
         appName = null,
         signingCertificates = signingCertificates,
     )

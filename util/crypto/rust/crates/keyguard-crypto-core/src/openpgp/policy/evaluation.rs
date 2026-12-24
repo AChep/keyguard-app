@@ -23,7 +23,8 @@ use crate::openpgp::{
     crypto::verification::{
         is_certification, key_signature_verification_acceptable, signature_creation_time,
         signature_ignoring_unhashed_issuer_hints, signature_matches_signer,
-        signature_version_matches_signer,
+        signature_version_matches_signer, subkey_binding_acceptable,
+        verifies_primary_subkey_binding,
     },
 };
 
@@ -1603,18 +1604,6 @@ fn verifies_primary_certification(
     })
 }
 
-fn verifies_primary_subkey_binding(
-    signature: &Signature,
-    primary: &PublicKey,
-    subkey: &PublicSubkey,
-) -> bool {
-    signature_ignoring_unhashed_issuer_hints(signature).is_some_and(|signature| {
-        signature
-            .verify_subkey_binding(&OpenPgpVerifier(primary), subkey)
-            .is_ok()
-    })
-}
-
 fn authenticate_identity<'a>(
     signatures: &'a [Signature],
     primary: &PublicKey,
@@ -1772,6 +1761,9 @@ fn authenticate_certificate_bindings<'a>(
         let mut templates = Vec::new();
         for signature in &subkey.signatures {
             if signature.typ() == Some(SignatureType::SubkeyBinding) {
+                if !subkey_binding_acceptable(signature, &certificate.primary_key, &subkey.key) {
+                    continue;
+                }
                 let tier = signature_tier(signature, times);
                 if signature_matches_signer(signature, &certificate.primary_key) {
                     budget.charge_public_key_verification()?;

@@ -65,6 +65,9 @@ class AppWorkerIm(
                 launchWhenAvailable(this, { it.gpgPublicKeySyncer }, GpgPublicKeySyncer::launch)
                 launchWhenAvailable(this, { it.gpgKeyserverRefreshWorker }, GpgKeyserverRefreshWorker::launch)
                 launchWhenAvailable(this, { it.historyRetentionWorker }, HistoryRetentionWorker::launch)
+                launchWhenAvailable(this, { it.editorDraftStore }) { drafts, sessionScope ->
+                    drafts.prune().attempt().launchIn(sessionScope)
+                }
                 launchWhenAvailable(this, { it.licenseSyncer }, LicenseSyncer::launch)
                 launchWhenAvailable(this, { it.appLinkWorker }, AppLinkWorker::launch)
                 launchWhenAvailable(this, { it.offlineAttachmentReconciler }, OfflineAttachmentReconciler::launch)

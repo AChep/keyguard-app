@@ -71,7 +71,9 @@ Several builds often run on the same machine at once, so keep every build small 
 
 Run the checks relevant to the changed language, for each affected module:
 
-- **Kotlin:** `./gradlew :<module>:detekt` for static analysis, and `./gradlew :<module>:detektCustomRules` for Keyguard-specific rules;
+- **Kotlin.** Run `./gradlew :<module>:detekt :<module>:detektCustomRules :<module>:ktlintCheck`. Use `./gradlew :<module>:ktlintFormat` to fix formatting.
+  ktlint covers new files by default. Do not add paths to `config/ktlint/ignored-files.txt`.
+  Remove a path only when opting an existing file into ktlint.
 - **Rust:** Run `cargo fmt --all -- --check` and Clippy for the affected crate or workspace;
 - **Swift:** `xcode/scripts/lint-swift.sh` runs strict `swift format` checks; add `--fix` to format sources.
 - **TypeScript:** in `browserExtension/`, run `pnpm typecheck`, `pnpm lint`, `pnpm format:check` and `pnpm test`. `browserExtension/BUILDING.md` lists the setup they need.
@@ -82,8 +84,11 @@ Run the checks relevant to the changed platform:
 
 ### Localization
 
-We only edit the base translations directly in the repo, as the localization of the app is managed
-by a Crowdin localization platform.
+Edit only base strings directly in the repo. Manage app translations in Crowdin.
+
+When writing app strings or store listings, follow `localization/glossary.csv`. For translations,
+also check `localization/locales/<locale>.csv`. Match the concept by definition and example keys
+in the context of the screen. Avoid global replacements.
 
 The browser extension reuses the app's strings: add each key it uses to `browserExtension/strings.allowlist`.
 `pnpm generate:strings` exports them; the output is not committed.

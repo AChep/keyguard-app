@@ -13,9 +13,10 @@ import arrow.core.toOption
 import com.artemchep.keyguard.android.autofill.AutofillStructure2
 import com.artemchep.keyguard.android.autofill.AutofillViews
 import com.artemchep.keyguard.android.autofill.DatasetBuilder
+import com.artemchep.keyguard.android.autofill.launchAutofillPostFill
+import com.artemchep.keyguard.android.autofill.loadAutofillFields
 import com.artemchep.keyguard.android.clipboard.KeyguardClipboardService
 import com.artemchep.keyguard.android.util.getParcelableCompat
-import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.io.effectMap
 import com.artemchep.keyguard.common.io.flatMap
 import com.artemchep.keyguard.common.io.flatten
@@ -31,13 +32,8 @@ import com.artemchep.keyguard.common.model.AutofillHint
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.MasterSession
 import com.artemchep.keyguard.common.model.TotpToken
-import com.artemchep.keyguard.common.model.gett
-import com.artemchep.keyguard.common.usecase.AddCipherUsedAutofillHistory
-import com.artemchep.keyguard.common.usecase.AddUriCipher
 import com.artemchep.keyguard.common.usecase.GetAutofillCopyTotp
-import com.artemchep.keyguard.common.usecase.GetAutofillSaveUri
 import com.artemchep.keyguard.common.usecase.GetCiphers
-import com.artemchep.keyguard.common.usecase.GetTotpCode
 import com.artemchep.keyguard.common.usecase.GetVaultSession
 import com.artemchep.keyguard.common.usecase.WindowCoroutineScope
 import com.artemchep.keyguard.di.KeyguardKoinOwner
@@ -62,15 +58,7 @@ class AutofillFakeAuthActivity : AppCompatActivity(), KeyguardKoinOwner {
             forceAddUri: Boolean,
             structure: AutofillStructure2? = null,
         ): Intent = Intent(context, AutofillFakeAuthActivity::class.java).apply {
-            val args = Args(
-                dataset = dataset,
-                accountId = cipher.accountId,
-                cipherId = cipher.id,
-                cipherName = cipher.name,
-                cipherTotpRaw = cipher.login?.totp?.token?.raw,
-                forceAddUri = forceAddUri,
-                structure = structure,
-            )
+            val args = Args(dataset, cipher, forceAddUri, structure)
             putExtra(KEY_ARGS, args)
             setExtrasClassLoader(Args::class.java.getClassLoader())
         }
@@ -83,13 +71,25 @@ class AutofillFakeAuthActivity : AppCompatActivity(), KeyguardKoinOwner {
         val cipherId: String,
         val cipherName: String,
         val cipherTotpRaw: String?,
-        /**
-         * `true` if the uri should be added to a cipher even if the
-         * option to do so is disabled in the settings, `false` otherwise.
-         */
+        /** Also save the URI when automatic saving is off. */
         val forceAddUri: Boolean,
         val structure: AutofillStructure2? = null,
-    ) : Parcelable
+    ) : Parcelable {
+        constructor(
+            dataset: Dataset,
+            cipher: DSecret,
+            forceAddUri: Boolean,
+            structure: AutofillStructure2?,
+        ) : this(
+            dataset = dataset,
+            accountId = cipher.accountId,
+            cipherId = cipher.id,
+            cipherName = cipher.name,
+            cipherTotpRaw = cipher.login?.totp?.token?.raw,
+            forceAddUri = forceAddUri,
+            structure = structure,
+        )
+    }
 
     override val koin get() = this.keyguardKoin()
 
@@ -120,15 +120,7 @@ class AutofillFakeAuthActivity : AppCompatActivity(), KeyguardKoinOwner {
                 null
             }
             if (result != null) {
-                // We want to copy to OTP code when you autofill an
-                // entry, so launch a totp service.
-                val mayNeedToCopyTotp = args.structure?.items
-                    ?.none { it.hint == AutofillHint.APP_OTP } == true
-                if (mayNeedToCopyTotp) {
-                    launchCopyTotpService()
-                }
-                launchEditService()
-                launchHistoryService()
+                onAutofillCompleted(args)
 
                 val intent = Intent().apply {
                     putExtra(AutofillManager.EXTRA_AUTHENTICATION_RESULT, result)
@@ -175,122 +167,66 @@ class AutofillFakeAuthActivity : AppCompatActivity(), KeyguardKoinOwner {
             }
         }
     }
-
-    private fun launchCopyTotpService() {
-        val windowCoroutineScope: WindowCoroutineScope by lazy { koin.get() }
-        val getVaultSession: GetVaultSession by lazy { koin.get() }
-
-        getVaultSession()
-            .toIO()
-            .effectMap { session ->
-                val a = session as? MasterSession.Key
-                    ?: return@effectMap io(false)
-
-                val getAutofillCopyTotp = a.session.resolve { get<GetAutofillCopyTotp>() }
-                    ?: return@effectMap io(false)
-                getAutofillCopyTotp()
-                    .toIO()
-            }
-            .flatten()
-            .flatMap { autoCopy ->
-                args?.cipherTotpRaw
-                    .toOption()
-                    .toEither {
-                        val msg = "TOTP URI is missing from the autofill arguments."
-                        NullPointerException(msg)
-                    }
-                    .flatMap { url ->
-                        TotpToken.parse(url)
-                    }
-                    .toIO()
-                    .effectMap(Dispatchers.Main) {
-                        val intent = KeyguardClipboardService.getIntent(
-                            this,
-                            cipherName = args?.cipherName,
-                            totpToken = it,
-                            autoCopy = autoCopy,
-                        )
-                        startForegroundService(intent)
-                    }
-            }
-            .handleErrorWith {
-                ioUnit()
-            }
-            .launchIn(windowCoroutineScope)
-    }
-
-    private fun launchEditService() {
-        val windowCoroutineScope: WindowCoroutineScope by lazy { koin.get() }
-        val getVaultSession: GetVaultSession by lazy { koin.get() }
-
-        getVaultSession()
-            .toIO()
-            .effectMap { session ->
-                val a = session as? MasterSession.Key
-                    ?: return@effectMap ioUnit()
-
-                val getAutofillSaveUri = a.session.resolve { get<GetAutofillSaveUri>() }
-                    ?: return@effectMap ioUnit()
-                // Check if the option to save uris is actually
-                // enabled.
-                val shouldSaveUri = args!!.forceAddUri ||
-                        getAutofillSaveUri().first()
-                if (!shouldSaveUri) {
-                    return@effectMap ioUnit()
-                }
-
-                val addUriCipher = a.session.resolve { get<AddUriCipher>() }
-                    ?: return@effectMap ioUnit()
-                val request = AddUriCipherRequest(
-                    cipherId = args!!.cipherId,
-                    applicationId = args?.structure?.applicationId,
-                    webDomain = args?.structure?.webDomain,
-                    webScheme = args?.structure?.webScheme,
-                    webView = args?.structure?.webView,
-                )
-                addUriCipher
-                    .invoke(request)
-            }
-            .flatten()
-            .launchIn(windowCoroutineScope)
-    }
-
-    private fun launchHistoryService() {
-        val windowCoroutineScope: WindowCoroutineScope by lazy { koin.get() }
-        val getVaultSession: GetVaultSession by lazy { koin.get() }
-
-        getVaultSession()
-            .toIO()
-            .effectMap { session ->
-                val a = session as? MasterSession.Key
-                    ?: return@effectMap ioUnit()
-
-                val addCipherUsedAutofillHistory = a.session.resolve { get<AddCipherUsedAutofillHistory>() }
-                    ?: return@effectMap ioUnit()
-                val request = AddCipherOpenedHistoryRequest(
-                    accountId = args!!.accountId,
-                    cipherId = args!!.cipherId,
-                )
-                addCipherUsedAutofillHistory
-                    .invoke(request)
-            }
-            .flatten()
-            .launchIn(windowCoroutineScope)
-    }
 }
 
-internal suspend fun loadAutofillFields(
-    accountId: String,
-    cipherId: String,
-    hints: Set<AutofillHint>,
-    getCiphers: GetCiphers,
-    getTotpCode: GetTotpCode,
-): Map<AutofillHint, String>? {
-    val cipher = getCiphers().first()
-        .firstOrNull { it.accountId == accountId && it.id == cipherId }
-        ?: return null
-    return cipher.gett(
-        hints = hints,
-        getTotpCode = getTotpCode,
-    ).bind()
+internal fun <T> T.onAutofillCompleted(args: AutofillFakeAuthActivity.Args) where T : Context, T : KeyguardKoinOwner {
+    if (args.structure?.items?.none { it.hint == AutofillHint.APP_OTP } == true) {
+        launchCopyTotpService(args)
+    }
+    launchAutofillPostFill(
+        scope = koin.get<WindowCoroutineScope>(),
+        getVaultSession = koin.get(),
+        historyRequest = AddCipherOpenedHistoryRequest(
+            accountId = args.accountId,
+            cipherId = args.cipherId,
+        ),
+        uriRequest = AddUriCipherRequest(
+            cipherId = args.cipherId,
+            applicationId = args.structure?.applicationId,
+            webDomain = args.structure?.webDomain,
+            webScheme = args.structure?.webScheme,
+            webView = args.structure?.webView,
+        ),
+        forceAddUri = args.forceAddUri,
+    )
+}
+
+private fun <T> T.launchCopyTotpService(args: AutofillFakeAuthActivity.Args) where T : Context, T : KeyguardKoinOwner {
+    koin.get<GetVaultSession>()()
+        .toIO()
+        .effectMap { session ->
+            val a = session as? MasterSession.Key
+                ?: return@effectMap io(false)
+
+            val getAutofillCopyTotp = a.session.resolve { get<GetAutofillCopyTotp>() }
+                ?: return@effectMap io(false)
+            getAutofillCopyTotp()
+                .toIO()
+        }
+        .flatten()
+        .flatMap { autoCopy ->
+            args.cipherTotpRaw
+                .toOption()
+                .toEither {
+                    val msg = "TOTP URI is missing from the autofill arguments."
+                    NullPointerException(msg)
+                }
+                .flatMap { url ->
+                    TotpToken.parse(url)
+                }
+                .toIO()
+                .effectMap(Dispatchers.Main) {
+                    val intent = KeyguardClipboardService.getIntent(
+                        this,
+                        cipherName = args.cipherName,
+                        totpToken = it,
+                        autoCopy = autoCopy,
+                    )
+                    startForegroundService(intent)
+                }
+        }
+        .handleErrorWith {
+            ioUnit()
+        }
+        .launchIn(koin.get<WindowCoroutineScope>())
 }

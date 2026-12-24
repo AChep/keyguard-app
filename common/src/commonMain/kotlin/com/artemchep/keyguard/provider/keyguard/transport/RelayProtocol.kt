@@ -107,6 +107,11 @@ data class RelayLimits(
     val peersPerRoom: Int = 4,
     /** Frames from its rooms the relay queues for a connection that does not read, before it closes it. */
     val queuedFrames: Int = 128,
+    /**
+     * Bytes of those frames the relay queues, before it closes the connection; `null` if it
+     * doesn't say, and counts frames only.
+     */
+    val queuedBytes: Long? = null,
     /** The relay closes a connection that sends nothing for this long. */
     val idleSeconds: Int = 60,
     /**
@@ -114,6 +119,11 @@ data class RelayLimits(
      * if it keeps none: its welcome lacks [RelayCodec.FEATURE_MAILBOX].
      */
     val mailbox: RelayMailboxLimits? = null,
+    /**
+     * The limits of the queue slots the relay keeps, see [RelayMailboxQueue], or `null` if
+     * it keeps none: its welcome lacks [RelayCodec.FEATURE_MAILBOX_QUEUE].
+     */
+    val mailboxQueue: RelayMailboxQueueLimits? = null,
 ) {
     private companion object {
         const val DEFAULT_BYTES_PER_SECOND = 2L * 1024L * 1024L
@@ -133,19 +143,74 @@ data class RelayMailboxLimits(
     val ttlSeconds: Long = MailboxLimits.TTL_SECONDS,
 )
 
+/**
+ * The limits of the queue slots a relay keeps, see [RelayMailboxQueue]. A field the relay
+ * leaves out takes the protocol limit; one larger than the protocol limit is cut down to it.
+ */
+data class RelayMailboxQueueLimits(
+    /** The largest item of a slot. */
+    val itemBytes: Int = MAX_ITEM_BYTES,
+    /** The most items a slot holds. */
+    val items: Int = MAX_ITEMS,
+    /** The most bytes the items of a slot hold together. */
+    val slotBytes: Int = MAX_SLOT_BYTES,
+    /**
+     * The limits of the relay's batch list and delete, see [RelayMailboxQueue.listMany], or
+     * `null` if one of them is not positive.
+     */
+    val batch: RelayMailboxQueueBatchLimits? = null,
+) {
+    companion object {
+        /** The largest item of a slot the protocol allows. */
+        const val MAX_ITEM_BYTES: Int = 262_144
+
+        /** The most items of a slot the protocol allows. */
+        const val MAX_ITEMS: Int = 64
+
+        /** The most bytes of a slot the protocol allows. */
+        const val MAX_SLOT_BYTES: Int = 4_194_304
+    }
+}
+
+/**
+ * The limits of a relay's batch list and delete. A field the relay leaves out takes the
+ * protocol limit; one larger is cut down to it.
+ */
+data class RelayMailboxQueueBatchLimits(
+    /** The most slots of a batch list. */
+    val slots: Int = MAX_SLOTS,
+    /** The most items of a batch delete. */
+    val items: Int = MAX_ITEMS,
+) {
+    companion object {
+        /** The most slots of a batch list the protocol allows. */
+        const val MAX_SLOTS: Int = 128
+
+        /** The most items of a batch delete the protocol allows. */
+        const val MAX_ITEMS: Int = 256
+    }
+}
+
 /** A frame the relay sends. */
 internal sealed interface RelayServerFrame {
     /**
      * The first frame of a connection: its peer id [peer], drawn by the relay and the same
      * in every room the connection joins, the protocol [version], the [features] beyond it
-     * and the [limits] of the relay.
+     * and the [limits] of the relay. A relay that keeps items names the connection's
+     * [ticket], the one each `joined` names too; `null` from a relay that keeps none, or
+     * from an older relay.
      */
     data class Welcome(
         val version: Int,
         val peer: String,
         val features: Set<String>,
         val limits: RelayLimits,
+        val ticket: String? = null,
     ) : RelayServerFrame {
+        // The ticket opens the relay's mailbox: never printed.
+        override fun toString(): String =
+            "Welcome(version=$version, peer=$peer, features=$features, limits=$limits)"
+
         /**
          * Whether this build can use the relay: it speaks [RelayCodec.VERSION], forwards
          * frames with [RelayCodec.FEATURE_ROOM_FORWARD], and carries a whole session frame
@@ -166,7 +231,10 @@ internal sealed interface RelayServerFrame {
         val room: String,
         val peers: Set<String>,
         val ticket: String? = null,
-    ) : RelayServerFrame
+    ) : RelayServerFrame {
+        // The ticket opens the relay's mailbox: never printed.
+        override fun toString(): String = "Joined(room=$room, peers=$peers)"
+    }
 
     /** The peer [peer] joined [room], or left it when [joined] is `false`. */
     data class Presence(val room: String, val peer: String, val joined: Boolean) : RelayServerFrame
@@ -195,6 +263,12 @@ internal object RelayCodec {
 
     /** The feature of the `welcome` of a relay that keeps items for the offline devices, see [RelayMailbox]. */
     const val FEATURE_MAILBOX: String = "mailbox"
+
+    /**
+     * The feature of the `welcome` of a relay that keeps queue slots, and lists and deletes
+     * their items in batches, see [RelayMailboxQueue].
+     */
+    const val FEATURE_MAILBOX_QUEUE: String = "mailbox-queue"
 
     /** The largest WebSocket message this client sends or reads; a relay may allow less. */
     const val MAX_MESSAGE_BYTES: Int = 64 * 1024
@@ -351,11 +425,16 @@ private sealed interface RelayServerFrameJson {
         val peer: String,
         val features: List<String> = emptyList(),
         val limits: Limits = Limits(),
+        val ticket: String? = null,
     ) : RelayServerFrameJson {
+        // A malformed ticket only costs what the ticket is good for, not the connection.
         override fun toFrame(): RelayServerFrame? = limits
-            .toLimits(mailbox = RelayCodec.FEATURE_MAILBOX in features)
+            .toLimits(
+                mailbox = RelayCodec.FEATURE_MAILBOX in features,
+                mailboxQueue = RelayCodec.FEATURE_MAILBOX_QUEUE in features,
+            )
             ?.takeIf { RelayCodec.isPeerId(peer) }
-            ?.let { RelayServerFrame.Welcome(v, peer, features.toSet(), it) }
+            ?.let { RelayServerFrame.Welcome(v, peer, features.toSet(), it, ticket?.takeIf(RelayCodec::isTicket)) }
     }
 
     @Serializable
@@ -366,17 +445,24 @@ private sealed interface RelayServerFrameJson {
         val roomsPerConnection: Long? = null,
         val peersPerRoom: Long? = null,
         val queuedFrames: Long? = null,
+        val queuedBytes: Long? = null,
         val idleSeconds: Long? = null,
         val mailboxStateBytes: Long? = null,
         val mailboxBlobBytes: Long? = null,
         val mailboxTtlSeconds: Long? = null,
+        val mailboxQueueBytes: Long? = null,
+        val mailboxQueueItems: Long? = null,
+        val mailboxQueueSlotBytes: Long? = null,
+        val mailboxBatchSlots: Long? = null,
+        val mailboxBatchItems: Long? = null,
     ) {
         /**
          * Returns the limits, or `null` if one of the connection is not positive. The limits
-         * of the items count only for a relay that keeps them, [mailbox]; one that is not
-         * positive leaves it without: no item fits.
+         * of the items count only for a relay that keeps them, [mailbox], and those of the
+         * queue slots and their batches only for one that keeps them, [mailboxQueue]; one
+         * that is not positive leaves it without: no item fits, no batch goes out.
          */
-        fun toLimits(mailbox: Boolean): RelayLimits? {
+        fun toLimits(mailbox: Boolean, mailboxQueue: Boolean): RelayLimits? {
             val given = listOfNotNull(
                 maxMessageBytes,
                 messagesPerSecond,
@@ -384,6 +470,7 @@ private sealed interface RelayServerFrameJson {
                 roomsPerConnection,
                 peersPerRoom,
                 queuedFrames,
+                queuedBytes,
                 idleSeconds,
             )
             if (given.any { it <= 0L }) return null
@@ -395,8 +482,32 @@ private sealed interface RelayServerFrameJson {
                 roomsPerConnection = roomsPerConnection.toIntOr(defaults.roomsPerConnection),
                 peersPerRoom = peersPerRoom.toIntOr(defaults.peersPerRoom),
                 queuedFrames = queuedFrames.toIntOr(defaults.queuedFrames),
+                queuedBytes = queuedBytes,
                 idleSeconds = idleSeconds.toIntOr(defaults.idleSeconds),
                 mailbox = if (mailbox) toMailboxLimits() else null,
+                mailboxQueue = if (mailboxQueue) toMailboxQueueLimits() else null,
+            )
+        }
+
+        private fun toMailboxQueueLimits(): RelayMailboxQueueLimits? {
+            val given = listOfNotNull(mailboxQueueBytes, mailboxQueueItems, mailboxQueueSlotBytes)
+            if (given.any { it <= 0L }) return null
+            val defaults = RelayMailboxQueueLimits()
+            return RelayMailboxQueueLimits(
+                itemBytes = mailboxQueueBytes.toIntOr(defaults.itemBytes, max = defaults.itemBytes),
+                items = mailboxQueueItems.toIntOr(defaults.items, max = defaults.items),
+                slotBytes = mailboxQueueSlotBytes.toIntOr(defaults.slotBytes, max = defaults.slotBytes),
+                batch = toBatchLimits(),
+            )
+        }
+
+        private fun toBatchLimits(): RelayMailboxQueueBatchLimits? {
+            val given = listOfNotNull(mailboxBatchSlots, mailboxBatchItems)
+            if (given.any { it <= 0L }) return null
+            val defaults = RelayMailboxQueueBatchLimits()
+            return RelayMailboxQueueBatchLimits(
+                slots = mailboxBatchSlots.toIntOr(defaults.slots, max = defaults.slots),
+                items = mailboxBatchItems.toIntOr(defaults.items, max = defaults.items),
             )
         }
 

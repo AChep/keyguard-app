@@ -52,7 +52,8 @@ use crate::{
             signature_algorithm_acceptable, signature_config_is_non_exportable,
             signature_creation_time, signature_ignoring_unhashed_issuer_hints,
             signature_matches_signer, signature_verification_compatible,
-            signature_version_matches_signer,
+            signature_version_matches_signer, subkey_binding_acceptable,
+            verifies_primary_subkey_binding,
         },
         format::hex_upper,
         packet::{
@@ -830,7 +831,7 @@ fn is_exportable_subkey_binding_signature_parsed(
     if !parsed_signature_is_exportable(key, signature, authenticated_sensitive_declarations) {
         return Ok(false);
     }
-    if signature.typ() != Some(SignatureType::SubkeyBinding) {
+    if !subkey_binding_acceptable(signature, primary, subkey) {
         return Ok(false);
     }
     let Some(signature) = signature_ignoring_unhashed_issuer_hints(signature) else {

@@ -3,6 +3,7 @@ package com.artemchep.keyguard.android
 import com.artemchep.keyguard.android.downloader.NotificationIdPool
 
 object Notifications {
+    const val VAULT_SHARE = 60000
     val downloads = NotificationIdPool.sequential(
         start = 10000,
         endExclusive = 20000,

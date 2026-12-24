@@ -7,7 +7,8 @@
       "login",
       "passkey"
     ],
-    "rp_id": "example.com"
+    "rp_id": "example.com",
+    "include_icons": true
   },
   "response": {
     "id": 6,
@@ -43,7 +44,11 @@
         ],
         "uri_count": 6,
         "folder": "Personal/Web",
-        "revision_date": "2026-03-14T09:26:53Z"
+        "revision_date": "2026-03-14T09:26:53Z",
+        "icon": {
+          "predefined": "World",
+          "png": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGMQDJ35HwADeQH/CRbg0gAAAABJRU5ErkJggg=="
+        }
       },
       {
         "handle": "pXWOxrrrdKeGwKFvs-KAMXBiRbWtzJQk",

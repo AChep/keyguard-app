@@ -82,6 +82,7 @@ card.
 
 | Setting | What it does |
 | --- | --- |
+| **Check PINs** | Includes passwords of up to 12 digits in the **Password strength** bar, weak password alerts and **Pwned Passwords**. Turn it off if you store PINs, such as for bank cards. Watchtower then skips them and doesn't send them to Have I Been Pwned. |
 | **Check for pwned passwords** | Runs **Pwned Passwords**. |
 | **Check for data breaches** | Runs **Vulnerable Accounts**. |
 | **Have I Been Pwned API token** | Your own Have I Been Pwned API key, for the item actions **Check the username in known data breaches** and **Check the email in known data breaches**. Without a key, these go through the breach check of your Bitwarden server, so KeePass-only vaults need one. |

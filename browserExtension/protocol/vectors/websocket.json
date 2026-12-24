@@ -1,5 +1,5 @@
 {
-  "description": "WebSocket transport vectors of the Keyguard browser extension protocol, see ../README.md, section 1.2. Hand-written. `origins` lists the Origin headers each channel accepts and refuses. `upgrades` lists upgrade requests with their result: `accept`, a plain HTTP `403` or `404`, or `update_required` (the agent completes the upgrade, sends that status and closes). A `null` header is absent. `control` lists the text messages and the closes of a connection. `pairing_window_seconds` is how long the app accepts a WebSocket `pair_commit` after the user opens pairing, section 8.",
+  "description": "WebSocket transport vectors of the Keyguard browser extension protocol, see ../README.md, section 1.2. Hand-written. `origins` lists the Origin headers each channel accepts and refuses. `session_origins` maps an accepted header to the origin the agent passes the app, where the two differ; otherwise the agent passes the header as written. `upgrades` lists upgrade requests with their result: `accept`, a plain HTTP `403` or `404`, or `update_required` (the agent completes the upgrade, sends that status and closes). A `null` header is absent. `control` lists the text messages and the closes of a connection. `pairing_window_seconds` is how long the app accepts a WebSocket `pair_commit` after the user opens pairing, section 8.",
   "pairing_window_seconds": 300,
   "channels": {
     "production": { "port": 27584 },
@@ -13,7 +13,12 @@
         "moz-extension://01234567-89ab-4cde-8f01-23456789abcd",
         "moz-extension://a",
         "moz-extension://-",
-        "moz-extension://0123456789abcdefghijklmnopqrstuvwxyz-0123456789abcdefghijklmnopq"
+        "moz-extension://0123456789abcdefghijklmnopqrstuvwxyz-0123456789abcdefghijklmnopq",
+        "safari-web-extension://01234567-89AB-4CDE-8F01-23456789ABCD",
+        "safari-web-extension://01234567-89ab-4cde-8f01-23456789abcd",
+        "safari-web-extension://a",
+        "safari-web-extension://-",
+        "safari-web-extension://0123456789abcdefABCDEF-0123456789abcdefABCDEF-0123456789abcdef01"
       ],
       "invalid": [
         "chrome-extension://pbgoonibllaljhcpadklliddccmhdehh/",
@@ -36,6 +41,17 @@
         "moz-extension://a:80",
         "moz-extension://user@a",
         "moz-extension://{01234567-89ab-4cde-8f01-23456789abcd}",
+        "safari-web-extension://",
+        "safari-web-extension://01234567-89AB-4CDE-8F01-23456789ABCD/",
+        "SAFARI-WEB-EXTENSION://01234567-89AB-4CDE-8F01-23456789ABCD",
+        "safari-web-extension://0123456789abcdefABCDEF-0123456789abcdefABCDEF-0123456789abcdef010",
+        "safari-web-extension://g",
+        "safari-web-extension://0123_4567",
+        "safari-web-extension://a.b",
+        "safari-web-extension://a:80",
+        "safari-web-extension://user@a",
+        "safari-web-extension://{01234567-89AB-4CDE-8F01-23456789ABCD}",
+        "safari-extension://01234567-89AB-4CDE-8F01-23456789ABCD",
         "browser@keyguard.dev",
         "null",
         "",
@@ -50,7 +66,9 @@
         "chrome-extension://ngjnjkolmoemeghbpilkeiimhacfmkdp",
         "moz-extension://01234567-89ab-4cde-8f01-23456789abcd",
         "moz-extension://a",
-        "moz-extension://0123456789abcdefghijklmnopqrstuvwxyz-0123456789abcdefghijklmnopq"
+        "moz-extension://0123456789abcdefghijklmnopqrstuvwxyz-0123456789abcdefghijklmnopq",
+        "safari-web-extension://01234567-89AB-4CDE-8F01-23456789ABCD",
+        "safari-web-extension://a"
       ],
       "invalid": [
         "chrome-extension://ngjnjkolmoemeghbpilkeiimhacfmkdp/",
@@ -61,16 +79,28 @@
         "moz-extension://",
         "moz-extension://01234567-89ab-4cde-8f01-23456789abcd/",
         "moz-extension://0123456789abcdefghijklmnopqrstuvwxyz-0123456789abcdefghijklmnopqr",
+        "safari-web-extension://",
+        "safari-web-extension://01234567-89AB-4CDE-8F01-23456789ABCD/",
+        "safari-web-extension://0123456789abcdefABCDEF-0123456789abcdefABCDEF-0123456789abcdef010",
         "null",
         "",
         "http://127.0.0.1:27585"
       ]
     }
   },
+  "session_origins": {
+    "safari-web-extension://01234567-89AB-4CDE-8F01-23456789ABCD": "safari-web-extension://",
+    "safari-web-extension://01234567-89ab-4cde-8f01-23456789abcd": "safari-web-extension://",
+    "safari-web-extension://a": "safari-web-extension://",
+    "safari-web-extension://-": "safari-web-extension://",
+    "safari-web-extension://0123456789abcdefABCDEF-0123456789abcdefABCDEF-0123456789abcdef01": "safari-web-extension://"
+  },
   "upgrades": [
     { "channel": "production", "origin": "chrome-extension://pbgoonibllaljhcpadklliddccmhdehh", "path": "/v1", "result": "accept" },
     { "channel": "production", "origin": "chrome-extension://jmiinenokkmkljkgaahelgacgkjemebb", "path": "/v1", "result": "accept" },
     { "channel": "production", "origin": "moz-extension://01234567-89ab-4cde-8f01-23456789abcd", "path": "/v1", "result": "accept" },
+    { "channel": "production", "origin": "safari-web-extension://01234567-89AB-4CDE-8F01-23456789ABCD", "path": "/v1", "result": "accept" },
+    { "channel": "production", "origin": "safari-web-extension://", "path": "/v1", "result": "403" },
     { "channel": "production", "origin": null, "path": "/v1", "result": "403" },
     { "channel": "production", "origin": "null", "path": "/v1", "result": "403" },
     { "channel": "production", "origin": "http://127.0.0.1:27584", "path": "/v1", "result": "403" },
@@ -87,11 +117,13 @@
     { "channel": "production", "origin": "chrome-extension://pbgoonibllaljhcpadklliddccmhdehh", "path": "/v0", "result": "update_required" },
     { "channel": "production", "origin": "chrome-extension://pbgoonibllaljhcpadklliddccmhdehh", "path": "/v2", "result": "update_required" },
     { "channel": "production", "origin": "moz-extension://01234567-89ab-4cde-8f01-23456789abcd", "path": "/v2", "result": "update_required" },
+    { "channel": "production", "origin": "safari-web-extension://01234567-89AB-4CDE-8F01-23456789ABCD", "path": "/v2", "result": "update_required" },
     { "channel": "production", "origin": "chrome-extension://pbgoonibllaljhcpadklliddccmhdehh", "path": "/v99999999999999999999", "result": "update_required" },
     { "channel": "production", "origin": "https://example.com", "path": "/v2", "result": "403" },
     { "channel": "production", "origin": "https://example.com", "path": "/", "result": "403" },
     { "channel": "dev", "origin": "chrome-extension://ngjnjkolmoemeghbpilkeiimhacfmkdp", "path": "/v1", "result": "accept" },
     { "channel": "dev", "origin": "moz-extension://01234567-89ab-4cde-8f01-23456789abcd", "path": "/v1", "result": "accept" },
+    { "channel": "dev", "origin": "safari-web-extension://01234567-89AB-4CDE-8F01-23456789ABCD", "path": "/v1", "result": "accept" },
     { "channel": "dev", "origin": "chrome-extension://pbgoonibllaljhcpadklliddccmhdehh", "path": "/v1", "result": "403" },
     { "channel": "dev", "origin": "chrome-extension://ngjnjkolmoemeghbpilkeiimhacfmkdp", "path": "/", "result": "404" },
     { "channel": "dev", "origin": "chrome-extension://ngjnjkolmoemeghbpilkeiimhacfmkdp", "path": "/v2", "result": "update_required" }

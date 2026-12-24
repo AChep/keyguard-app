@@ -63,9 +63,10 @@ use crate::{
         },
         crypto::{
             leading_mpi_bits,
+            pq::{AwsLcPqSecretKey, is_ml_kem_algorithm, is_pq_algorithm},
             secret::{
                 AwsLcRng, AwsLcRsaSecretKey, OpenPgpSecretSigner, SecretChunks, SecretPacketRef,
-                SecretPacketSelection,
+                SecretPacketSelection, secret_signing_supported,
             },
             signer::select_signature_hash,
         },
@@ -81,7 +82,7 @@ use crate::{
         },
         policy::{
             ComponentPolicy, OpenPgpPolicyBudget, OpenPgpPolicyError, PublicComponent,
-            all_components, reference_time, validate_certificate,
+            ValidatedCertificate, all_components, reference_time, validate_certificate,
             validate_certificate_with_policy_time,
         },
     },
@@ -140,8 +141,8 @@ pub(crate) use encryption::OpenPgpEncryptionSession;
 pub(in crate::openpgp) use encryption::encrypt_request;
 pub(in crate::openpgp) use model::{
     ClearSignInput, DecryptInput, DecryptStreamInput, DecryptionResult, DecryptionWarning,
-    DetachedSignInput, EncryptInput, EncryptStreamInput, EncryptionResult, LiteralMetadata,
-    ProtectionMode, SignInput, SignKind,
+    DetachedSignInput, DetachedSignResult, EncryptInput, EncryptStreamInput, EncryptionResult,
+    LiteralMetadata, ProtectionMode, SignInput, SignKind,
 };
 pub(in crate::openpgp) use signing::sign_request;
 pub(crate) use signing::{ClearSigningSession, DetachedSigningSession};

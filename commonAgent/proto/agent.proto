@@ -36,4 +36,7 @@ enum ErrorCode {
   ERROR_CODE_NOT_AUTHENTICATED = 5;
   // Only the GPG agent answers with this one.
   ERROR_CODE_UNSUPPORTED = 6;
+  // No one answered the approval prompt in time. Only the GPG agent answers
+  // with this one; an older helper binary reads it as unspecified.
+  ERROR_CODE_APPROVAL_TIMEOUT = 7;
 }

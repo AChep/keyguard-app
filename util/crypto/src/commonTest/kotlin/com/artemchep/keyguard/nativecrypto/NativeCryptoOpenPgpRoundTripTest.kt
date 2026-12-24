@@ -34,6 +34,48 @@ class NativeCryptoOpenPgpRoundTripTest {
     }
 
     @Test
+    fun expiredCertificateRetainsTheDecryptionComponentForOldMessages() {
+        val created = 1_700_000_000L
+        val material = NativeCrypto.openPgp.generateKey(
+            kind = NativeOpenPgpKeyKind.ED25519_X25519,
+            version = NativeOpenPgpKeyVersion.V6,
+            userId = "Expired <expired@test.invalid>",
+            creationTimeEpochSeconds = created,
+            expirationSeconds = 60,
+        )
+        try {
+            val plaintext = "before expiry".encodeToByteArray()
+            val ciphertext = NativeCrypto.openPgp.encrypt(
+                content = plaintext,
+                publicKeys = listOf(material.publicKeyArmored),
+                candidateRevocationKeys = emptyList(),
+                fileName = "message.txt",
+                armored = false,
+                referenceTimeEpochSeconds = created,
+            )
+            val expired = created + 61
+            val metadata = NativeCrypto.openPgp.resolveMetadata(
+                privateKeyData = material.privateKeyArmored,
+                publicKeyData = material.publicKeyArmored,
+                referenceTimeEpochSeconds = expired,
+            )
+            val certificate = requireNotNull(metadata).certificates.single()
+            assertTrue(certificate.policy.all { it.allowedNewDataUses.isEmpty() })
+            val recipient = certificate.index.components.single { it.supportsMessageDecryption }
+            assertTrue(recipient.storedSecretMaterial)
+            val decrypted = NativeCrypto.openPgp.decrypt(
+                content = ciphertext.data,
+                privateKeys = listOf(material.privateKeyArmored),
+                referenceTimeEpochSeconds = expired,
+            )
+            assertEquals(recipient.fingerprint, decrypted.decryptionKeyFingerprint)
+            assertContentEquals(plaintext, decrypted.data)
+        } finally {
+            material.privateKeyArmored.fill(0)
+        }
+    }
+
+    @Test
     fun tamperedCiphertextDoesNotReturnPlaintext() = withOpenPgpTestMaterial { material ->
         val encrypted = NativeCrypto.openPgp.encrypt(
             content = "authenticated message".encodeToByteArray(),
@@ -54,19 +96,53 @@ class NativeCryptoOpenPgpRoundTripTest {
     @Test
     fun streamedDetachedSignatureVerifies() = withOpenPgpTestMaterial { material ->
         val plaintext = "native detached signing".encodeToByteArray()
-        val signature = NativeCrypto.openPgp.openDetachedSigning(
+        fun openSession() = NativeCrypto.openPgp.openDetachedSigning(
             privateKey = material.privateKeyArmored,
             candidateRevocationKeys = emptyList(),
             armored = false,
-        ).use { session ->
+        )
+        val result = openSession().use { session ->
             session.update(plaintext, offset = 0, length = 3)
             session.update(plaintext, offset = 3, length = plaintext.size - 3)
+            session.finishWithMetadata()
+        }
+        assertEquals(8, result.hashAlgorithmId)
+        material.assertValidDetachedSignature(plaintext, result.signature)
+
+        val signature = openSession().use { session ->
+            session.update(plaintext)
             session.finish()
         }
+        material.assertValidDetachedSignature(plaintext, signature)
+    }
+
+    @Test
+    fun legacyDetachedSignStreamReturnsRawSignatureBytes() = withOpenPgpTestMaterial { material ->
+        val plaintext = "legacy detached signing".encodeToByteArray()
+        val signature = NativeCrypto.openSession(
+            operationName = "open_pgp_detached_sign.stream_open",
+            operation = OpenPgpDetachedSignStreamOpenOperationProto(
+                OpenPgpDetachedSignStreamOpenRequestProto(
+                    privateKey = material.privateKeyArmored,
+                    candidateRevocationKeys = emptyList(),
+                    armored = false,
+                ),
+            ),
+        ).use { session ->
+            session.update(plaintext)
+            session.finish()
+        }
+        material.assertValidDetachedSignature(plaintext, signature)
+    }
+
+    private fun NativeOpenPgpKeyMaterial.assertValidDetachedSignature(
+        plaintext: ByteArray,
+        signature: ByteArray,
+    ) {
         val verification = NativeCrypto.openPgp.verifyDetached(
             content = plaintext,
             signature = signature,
-            publicKeys = listOf(material.publicKeyArmored),
+            publicKeys = listOf(publicKeyArmored),
         )
         assertEquals(NativeOpenPgpVerificationStatus.VALID, verification.status)
     }

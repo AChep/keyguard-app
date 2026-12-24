@@ -9,17 +9,27 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.security.KeyFactory
+import java.security.KeyPairGenerator
 import java.security.MessageDigest
 import java.security.Signature
+import java.security.spec.ECGenParameterSpec
 import java.security.spec.X509EncodedKeySpec
 import java.util.Base64
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class NativeWebAuthnTest {
     @Test
     fun `binary registration signs with either vault key encoding`() {
+        verifyRegistration(-7, "P-256", "SHA256withECDSA")
+        if (ENABLE_ES384_PASSKEY_CREATION) {
+            verifyRegistration(-35, "P-384", "SHA384withECDSA")
+        }
+    }
+
+    private fun verifyRegistration(algorithm: Int, curve: String, signatureAlgorithm: String) {
         val authenticator = WebAuthnAuthenticator(
             json = Json,
             authenticatorDataFactory = WebAuthnAuthenticatorDataFactory(ByteArray(16)),
@@ -29,12 +39,22 @@ class NativeWebAuthnTest {
                 rpId = "example.com",
                 userHandle = "dXNlcg",
                 pubKeyCredParams = listOf(
-                    CreatePasskeyPubKeyCredParams(-7.0, "public-key"),
+                    CreatePasskeyPubKeyCredParams(algorithm.toDouble(), "public-key"),
                 ),
                 discoverable = true,
             ),
             userVerified = true,
         )
+        assertEquals(algorithm, registration.publicKeyAlgorithm)
+        assertEquals("ECDSA", registration.credential.keyAlgorithm)
+        assertEquals(curve, registration.credential.keyCurve)
+        assertTrue(registration.credential.isSignableStoredKey())
+        if (algorithm == -35) {
+            val point = registration.publicKey.takeLast(96).toByteArray()
+            val cose = "a501020338222002215830".hexToByteArray() + point.copyOfRange(0, 48) +
+                "225830".hexToByteArray() + point.copyOfRange(48, 96)
+            assertContentEquals(cose, registration.authenticatorData.takeLast(cose.size).toByteArray())
+        }
         val publicKey = KeyFactory.getInstance("EC").generatePublic(X509EncodedKeySpec(registration.publicKey))
         val privateKey = PasskeyBase64.decode(registration.credential.keyValue)
         val standardKey = try {
@@ -55,11 +75,45 @@ class NativeWebAuthnTest {
                 credential = registration.credential.copy(keyValue = keyValue),
                 userVerified = true,
             )
-            val verifier = Signature.getInstance("SHA256withECDSA")
+            val verifier = Signature.getInstance(signatureAlgorithm)
             verifier.initVerify(publicKey)
             verifier.update(assertion.authenticatorData + clientHash)
             assertTrue(verifier.verify(assertion.signature))
         }
+    }
+
+    @Test
+    fun `an external P-384 PKCS8 key in Bitwarden fields signs without registration`() {
+        val pair = KeyPairGenerator.getInstance("EC").run {
+            initialize(ECGenParameterSpec("secp384r1"))
+            generateKeyPair()
+        }
+        val der = pair.private.encoded
+        val credential = WebAuthnCredential(
+            credentialId = "b64.6NiHiekW4ZY8vYHa-ucbvA",
+            keyType = "public-key",
+            keyAlgorithm = "ECDSA",
+            keyCurve = "P-384",
+            keyValue = try {
+                Base64.getUrlEncoder().withoutPadding().encodeToString(der)
+            } finally {
+                der.fill(0)
+            },
+            rpId = "example.com",
+            discoverable = true,
+            userHandle = "dXNlcg",
+        )
+        val hash = ByteArray(32) { it.toByte() }
+        val request = WebAuthnAssertionHashRequest(
+            credential.rpId, hash, "required", WebAuthnAllowedCredentialDescriptors.NONE,
+        )
+        assertTrue(credential.canAnswer(request.rpId, request.allowedCredentials))
+        val authenticator = WebAuthnAuthenticator(Json, WebAuthnAuthenticatorDataFactory(ByteArray(16)))
+        val assertion = authenticator.getAssertion(request, credential, true)
+        val verifier = Signature.getInstance("SHA384withECDSA")
+        verifier.initVerify(pair.public)
+        verifier.update(assertion.authenticatorData + hash)
+        assertTrue(verifier.verify(assertion.signature))
     }
 
     @Test

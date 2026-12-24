@@ -1,12 +1,14 @@
-@file:Suppress("MagicNumber") // Fixed byte offsets and operation tags in ABI version 1.
+@file:Suppress("MagicNumber") // Fixed byte offsets and operation tags in ABI version 2.
 
 package com.artemchep.keyguard.util.yubikey
 
-internal const val YUBIKEY_ABI_VERSION = 1
+internal const val YUBIKEY_ABI_VERSION = 2
 
 internal fun encodeYubiKeyRequest(operation: YubiKeyOperation): ByteArray = when (operation) {
     is YubiKeyOperation.Inspect -> encodeRequest(1, operation.slot)
-    is YubiKeyOperation.ChallengeResponse -> encodeRequest(2, operation.slot, challenge = operation.challenge)
+    is YubiKeyOperation.ChallengeResponse -> encodeRequest(
+        2, operation.slot, flags = if (operation.requireTouchWait) 2 else 0, challenge = operation.challenge,
+    )
     is YubiKeyOperation.Provision -> {
         val flags = (if (operation.overwrite) 1 else 0) or (if (operation.requireTouch) 2 else 0)
         encodeRequest(3, operation.slot, flags, operation.challenge, operation.secret)

@@ -20,7 +20,10 @@ internal actual fun YubiKeyProvisionProbeEffect(flow: Flow<YubiKeyProvisionProbe
         if (prompt != null) {
             prompt.onComplete(result.mapCatching {
                 YubiKeyProvisionProbeResult(prompt.slot, (it as YubiKeyResult.SlotStatus).configured)
-            }.fold(onSuccess = { it.right() }, onFailure = { it.asYubiKeyAppException(prompt.slot).left() }))
+            }.fold(
+                onSuccess = { it.right() },
+                onFailure = { it.asYubiKeyAppException(YubiKeyOperation.Kind.Inspect).left() },
+            ))
         }
     }
     CollectedEffect(flow) { prompt ->
@@ -39,7 +42,7 @@ internal actual fun YubiKeyProvisionEffect(flow: Flow<YubiKeyProvisionPrompt>) {
             prompt.secret.fill(0)
             prompt.onComplete(result.mapCatching { (it as YubiKeyResult.Response).bytes }.fold(
                 onSuccess = { it.right() },
-                onFailure = { it.asYubiKeyAppException(prompt.slot, provisioning = true).left() },
+                onFailure = { it.asYubiKeyAppException(YubiKeyOperation.Kind.Provision).left() },
             ))
         }
     }

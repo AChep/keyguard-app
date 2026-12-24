@@ -48,6 +48,7 @@ class HybridTransport(
         var eidKeys = byteArrayOf()
         var tunnelId = byteArrayOf()
         try {
+            if (!qr.supportsDomain(relay.domainId)) return false
             eidKeys = derive(qr.secret, byteArrayOf(), 1, 64)
             tunnelId = derive(qr.secret, byteArrayOf(), 2, 16)
             withTimeout(120_000) {

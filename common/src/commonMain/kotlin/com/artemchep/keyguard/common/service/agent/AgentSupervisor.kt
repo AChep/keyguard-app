@@ -46,9 +46,8 @@ data class AgentRestartPolicy(
 }
 
 /** The agent stopped on its own; the [diagnostic] says how, if known. */
-class AgentStoppedException(
-    diagnostic: String?,
-) : IllegalStateException(diagnostic ?: "The agent stopped unexpectedly")
+class AgentStoppedException(diagnostic: String?) :
+    IllegalStateException(diagnostic ?: "The agent stopped unexpectedly")
 
 /**
  * Runs an agent while it is [enabled], restarts it after it fails, and
@@ -112,31 +111,52 @@ private suspend fun <T : Any> runAgent(
     start: suspend (CoroutineScope) -> T,
     join: suspend (T) -> String?,
     stop: suspend (T?) -> Unit,
-): Throwable {
-    return try {
+): Throwable =
+    try {
         coroutineScope {
             val runJob = coroutineContext.job
             var agent: T? = null
-            try {
+            val result = runCatching {
                 status(AgentStatus.Starting)
                 agent = start(this)
                 status(AgentStatus.Ready)
                 AgentStoppedException(join(agent))
-            } finally {
-                withContext(NonCancellable) {
-                    try {
-                        // Closing the process and transport unblocks native I/O
-                        // before this scope waits for its children to finish.
-                        stop(agent)
-                    } finally {
-                        runJob.cancelChildren()
-                    }
+            }
+            withContext(NonCancellable) {
+                try {
+                    // Closing the process and transport unblocks native I/O
+                    // before this scope waits for its children to finish.
+                    stop(agent)
+                } catch (cleanup: Throwable) {
+                    // When join returned normally, keep its exit diagnostic alongside the stop error.
+                    result.getOrNull()?.let(cleanup::addSuppressed)
+                    throw combineAgentFailures(result.exceptionOrNull(), cleanup)
+                } finally {
+                    runJob.cancelChildren()
                 }
             }
+            result.getOrThrow()
         }
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
         e
     }
+
+/** Keep the original diagnostic unless cleanup reports a fatal error or cancellation. */
+@PublishedApi
+internal fun combineAgentFailures(
+    first: Throwable?,
+    cleanup: Throwable,
+): Throwable {
+    if (first == null || first === cleanup) return cleanup
+    val primary = when {
+        first is Error -> first
+        cleanup is Error -> cleanup
+        first is CancellationException -> first
+        cleanup is CancellationException -> cleanup
+        else -> first
+    }
+    primary.addSuppressed(if (primary === first) cleanup else first)
+    return primary
 }

@@ -7,6 +7,7 @@
 //! content, device identities or keys.
 
 mod auth;
+mod cable;
 pub mod config;
 pub mod ice;
 mod limits;
@@ -55,7 +56,7 @@ use crate::limits::{
 use crate::mailbox::Mailbox;
 use crate::metrics::Endpoint;
 use crate::protocol::{ErrorCode, MAX_CLIENT_FRAME_HEADER};
-use crate::room::Rooms;
+use crate::room::{QueueBudget, Rooms};
 use crate::ticket::Tickets;
 
 /// The largest WebSocket message a client may send, in bytes. Part of the protocol, not a
@@ -68,6 +69,29 @@ pub const MAILBOX_MAX_STATE_BYTES: u64 = 1_048_576;
 /// The largest mailbox blob item, in bytes: a 16 MiB blob, sealed and padded. Part of
 /// the protocol, not a setting.
 pub const MAILBOX_MAX_BLOB_BYTES: u64 = 17_825_792;
+/// The largest mailbox queue item, in bytes. Part of the protocol, not a setting.
+pub const MAILBOX_MAX_QUEUE_BYTES: u64 = 262_144;
+/// The most items a queue slot holds. Part of the protocol, not a setting.
+pub const MAILBOX_QUEUE_SLOT_ITEMS: usize = 64;
+/// The most bytes a queue slot holds. Part of the protocol, not a setting.
+pub const MAILBOX_QUEUE_SLOT_BYTES: u64 = 4_194_304;
+/// The most slots one batch list names. Part of the protocol, not a setting.
+pub const MAILBOX_BATCH_SLOTS: usize = 128;
+/// The most items one batch delete names. Part of the protocol, not a setting.
+pub const MAILBOX_BATCH_ITEMS: usize = 256;
+/// The largest body of a batch request, in bytes. Part of the protocol, not a setting.
+pub const MAILBOX_BATCH_BODY_BYTES: u64 = 65_536;
+
+/// The slots a batch list can name per mailbox request unit.
+pub(crate) const MAILBOX_BATCH_SLOTS_PER_UNIT: usize = 32;
+/// The items a batch delete can name per mailbox request unit.
+pub(crate) const MAILBOX_BATCH_ITEMS_PER_UNIT: usize = 64;
+/// Enough request units in one burst for either maximum-sized batch.
+pub(crate) const MAILBOX_MIN_REQUESTS_PER_MINUTE: u32 = {
+    let list = MAILBOX_BATCH_SLOTS.div_ceil(MAILBOX_BATCH_SLOTS_PER_UNIT) as u32;
+    let delete = MAILBOX_BATCH_ITEMS.div_ceil(MAILBOX_BATCH_ITEMS_PER_UNIT) as u32;
+    if list > delete { list } else { delete }
+};
 
 /// The ICE endpoint reads a ticket at most. Mailbox uploads check their own size.
 pub(crate) const MAX_BODY_BYTES: usize = 4096;
@@ -79,6 +103,9 @@ pub(crate) struct AppState {
     pub(crate) started: Instant,
     pub(crate) metrics: metrics::Metrics,
     pub(crate) rooms: Arc<Rooms>,
+    pub(crate) cable: Option<cable::Cable>,
+    /// Bytes queued for all connections (`RELAY_QUEUED_BYTES_TOTAL`).
+    pub(crate) queue_budget: Arc<QueueBudget>,
     /// WebSockets, including upgrades still pending.
     pub(crate) connections: Arc<ConnectionLimiter>,
     /// HTTP connections, until they become WebSockets.
@@ -133,7 +160,11 @@ pub async fn serve<F>(
         .map(|mailbox| Mailbox::new(mailbox, now));
     let state = Arc::new(AppState {
         started: now,
+        cable: config
+            .cable_enabled
+            .then(|| cable::Cable::new(&config, now)),
         metrics: metrics::Metrics::default(),
+        queue_budget: QueueBudget::new(config.queued_bytes_total),
         rooms: Arc::new(Rooms::new(
             config.max_rooms,
             config.max_room_peers,
@@ -166,7 +197,7 @@ pub async fn serve<F>(
             now,
         ),
         turn_users: TurnUsers::new(),
-        tickets: Arc::new(Tickets::new(now)),
+        tickets: Arc::new(Tickets::new(now, config.timeouts.ticket_active)),
         auth_guard: AuthGuard::new(now),
         mailbox,
         next_connection_id: AtomicU64::new(0),
@@ -250,7 +281,7 @@ pub async fn serve<F>(
     _ = timeout_at(deadline, async {
         let drained = async {
             while connections.join_next().await.is_some() {}
-            state.connections.wait_until_empty().await;
+            drain_websockets(&state).await;
         };
         let maintained = async {
             if let Some(maintenance) = maintenance {
@@ -265,7 +296,14 @@ pub async fn serve<F>(
     connections.abort_all();
     while connections.join_next().await.is_some() {}
     // Upgraded sockets enforce the same deadline, including blocked writes.
+    drain_websockets(&state).await;
+}
+
+async fn drain_websockets(state: &AppState) {
     state.connections.wait_until_empty().await;
+    if let Some(cable) = &state.cable {
+        cable.connections.wait_until_empty().await;
+    }
 }
 
 /// Serves one connection from `peer`, metered to `read_bytes_per_sec`, until it closes
@@ -308,16 +346,24 @@ async fn serve_http(
 }
 
 fn router(state: Arc<AppState>) -> Router {
-    // Spans carry the method and path only: no query (it may hold the token) and no
-    // client address.
+    // Route templates keep tunnel IDs, tokens and unmatched paths out of spans.
     let trace = TraceLayer::new_for_http()
         .make_span_with(|request: &Request<Body>| {
-            tracing::debug_span!("http", method = %request.method(), path = %request.uri().path())
+            let route = request
+                .extensions()
+                .get::<axum::extract::MatchedPath>()
+                .map_or("unknown", |path| path.as_str());
+            tracing::debug_span!("http", method = %request.method(), path = route)
         })
         // Capacity and admission refusals return 503: expected under load.
         .on_failure(DefaultOnFailure::new().level(Level::DEBUG));
-    Router::new()
-        .route("/healthz", get(healthz))
+    let mut app = Router::new();
+    if state.cable.is_some() {
+        app = app
+            .route("/cable/new/{tunnel}", get(cable::upgrade))
+            .route("/cable/connect/{routing}/{tunnel}", get(cable::upgrade));
+    }
+    app.route("/healthz", get(healthz))
         .route("/v1/ws", get(ws::upgrade))
         .route("/v1/ice-servers", post(ice::ice_servers))
         .layer(RequestBodyLimitLayer::new(MAX_BODY_BYTES))
@@ -350,6 +396,10 @@ async fn admit_request(
 ) -> Response {
     let metered = match request.uri().path() {
         "/v1/ws" => Some((&state.ws_requests, Endpoint::WebSocket)),
+        path if path.starts_with("/cable/") => state
+            .cable
+            .as_ref()
+            .map(|cable| (&cable.requests, Endpoint::Cable)),
         "/v1/ice-servers" => Some((&state.ice_requests, Endpoint::Ice)),
         // Without storage, the mailbox answers `404` unmetered.
         path if path.starts_with(mailbox::PATH_PREFIX) => state

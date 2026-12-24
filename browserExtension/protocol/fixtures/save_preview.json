@@ -1,0 +1,16 @@
+{
+  "request": {
+    "id": 36,
+    "type": "save_preview",
+    "url": "https://login.example.com/",
+    "username": "alice"
+  },
+  "response": {
+    "id": 36,
+    "ok": true,
+    "icon": {
+      "predefined": "World",
+      "png": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGMQDJ35HwADeQH/CRbg0gAAAABJRU5ErkJggg=="
+    }
+  }
+}

@@ -117,8 +117,11 @@ kotlin {
             isIncludeAndroidResources = true
         }
     }
+    // Loading the Apple vault graph references the native driver even without opening a database.
+    targets.withType<KotlinNativeTarget>().configureEach {
+        binaries.getTest(NativeBuildType.DEBUG).linkerOpts("-lsqlite3")
+    }
     // Explicit integration binaries use the same SQLCipher artifact as the apps.
-    // Ordinary graph tests keep the system SQLite linker setup.
     targets.withType<KotlinNativeTargetWithTests<*>>().configureEach {
         val slice = when (name) {
             "macosArm64" -> "macos-arm64_x86_64"
@@ -212,11 +215,13 @@ kotlin {
                 api(project(":feature:agent-setup"))
                 implementation(project(":util:csv"))
                 implementation(project(":util:gzip"))
+                implementation(libs.squareup.okio)
                 implementation(project(":util:messagepack"))
                 implementation(project(":util:network-cost"))
                 api(project(":feature:cli"))
                 api(project(":feature:environments"))
                 api(project(":feature:browser-extension"))
+                implementation(project(":feature:vault-sharing"))
                 api(project(":util:dns"))
                 api(project(":util:googledrive"))
                 api(project(":util:s3"))
@@ -243,6 +248,7 @@ kotlin {
 
         // Shared by the JVM and Apple tests. Tests that need the JVM go to `jvmTest`.
         getByName("commonTest") {
+            kotlin.srcDir("src/commonTest/editorFixtures")
             dependencies {
                 implementation(libs.kotlinx.coroutines.test)
                 implementation(libs.ktor.ktor.client.mock)
@@ -256,6 +262,9 @@ kotlin {
         }
 
         sharedAppleMain()
+        // Both Compose desktop and Apple use Skia to decode imported icons.
+        getByName("appleMain").kotlin.srcDir("src/skiaMain/kotlin")
+        getByName("desktopMain").kotlin.srcDir("src/skiaMain/kotlin")
         getByName("appleMain").dependencies {
             api(libs.ionspin.bignum)
             api(libs.cash.sqldelight.native.driver)
@@ -266,6 +275,9 @@ kotlin {
         }
 
         sharedAppleTest()
+        // Android host tests have SDK stubs, so exercise bitmap decoding on the Skia targets.
+        getByName("appleTest").kotlin.srcDir("src/skiaTest/kotlin")
+        getByName("desktopTest").kotlin.srcDir("src/skiaTest/kotlin")
         getByName("appleTest").kotlin.srcDir("src/appleTestFixtures/kotlin")
         if (mtlsTests) {
             getByName("appleTest").kotlin.srcDirs("src/mtlsTest/kotlin", "src/mtlsAppleTest/kotlin")
@@ -323,6 +335,7 @@ kotlin {
                 implementation(libs.kotlinx.coroutines.swing)
                 implementation(libs.google.zxing.javase)
                 implementation(libs.harawata.appdirs)
+                implementation(libs.icu4j)
                 implementation(libs.directory.watcher)
                 implementation(libs.commons.lang3)
                 implementation(libs.java.jna)
@@ -426,6 +439,21 @@ kotlin.sourceSets.commonMain {
     kotlin.srcDir("build/generated/ksp/metadata/commonMain/kotlin")
 }
 
+registerJvmBenchmark(
+    "editorBenchmark",
+    "Measures editor latency, thread allocations, draft persistence and lifecycle retention.",
+    "com.artemchep.keyguard.feature.editor.benchmark.*",
+) {
+    forwardSystemProperties(
+        listOf("keyguard.editor.benchmark.warmup", "keyguard.editor.benchmark.samples"),
+    )
+    benchmarkReport(
+        "keyguard.editor.benchmark.output",
+        layout.buildDirectory.file("reports/editor/benchmark.csv"),
+        clearExisting = true,
+    )
+}
+
 val vaultSearchBenchmarkProperties = listOf(
     "keyguard.vault-search.benchmark.warmup-iterations",
     "keyguard.vault-search.benchmark.measurement-iterations",
@@ -481,6 +509,24 @@ val watchtowerBenchmarkProperties = listOf(
     "keyguard.watchtower.benchmark.warmup-iterations",
     "keyguard.watchtower.benchmark.measurement-iterations",
 )
+
+tasks.named<Test>("desktopTest") {
+    val stress = providers.environmentVariable("KEYGUARD_WATCHTOWER_STRESS").getOrElse("0")
+    inputs.property("KEYGUARD_WATCHTOWER_STRESS", stress)
+    environment("KEYGUARD_WATCHTOWER_STRESS", stress)
+
+    // The optional interop test also exercises a running relay and the TypeScript client.
+    val relayPort = providers.environmentVariable("KEYGUARD_TEST_RELAY_PORT").orNull
+    inputs.property("KEYGUARD_TEST_RELAY_PORT", relayPort.orEmpty())
+    if (relayPort != null) {
+        val receiver = providers.environmentVariable("KEYGUARD_TEST_RECEIVER_UI").getOrElse("")
+        inputs.property("KEYGUARD_TEST_RECEIVER_UI", receiver)
+        environment("KEYGUARD_TEST_RELAY_PORT", relayPort)
+        environment("KEYGUARD_TEST_RECEIVER_UI", receiver)
+        outputs.upToDateWhen { false }
+        outputs.doNotCacheIf("Uses a live relay") { true }
+    }
+}
 
 registerJvmBenchmark(
     "watchtowerBenchmark",

@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.feature.auth.bitwarden
 
+import com.artemchep.keyguard.feature.navigation.ExitGuard
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.model.AccountId
 import com.artemchep.keyguard.common.model.Loadable
@@ -13,6 +14,7 @@ import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
 import com.artemchep.keyguard.feature.navigation.state.TranslatorScope
 import com.artemchep.keyguard.platform.LeContext
 import com.artemchep.keyguard.provider.bitwarden.ServerEnv
+import com.artemchep.keyguard.provider.bitwarden.ServerHeader
 import com.artemchep.keyguard.provider.bitwarden.ServerTwoFactorToken
 import com.artemchep.keyguard.provider.bitwarden.model.ServerDiscoveryCandidate
 import com.artemchep.keyguard.provider.bitwarden.transport.FakeMutualTlsSystemStore
@@ -32,6 +34,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.job
@@ -128,6 +131,7 @@ class BitwardenLoginServerDiscoveryTest {
         runCurrent()
         val busy = states.login()
         assertTrue(busy.discovery().isLoading)
+        assertTrue(busy.items.none { it is LoginStateItem.Add })
         assertNull(busy.discovery().onClick, "A running lookup can not be started again")
         assertNull(busy.email.onChange, "The email can not change under the lookup")
 
@@ -274,6 +278,53 @@ class BitwardenLoginServerDiscoveryTest {
     }
 }
 
+class BitwardenLoginReadOnlyTest {
+    @Test
+    fun `custom server sign in with a frozen environment preserves headers without editing actions`() = runTest {
+        val env = ServerEnv(baseUrl = SERVER_URL, headers = listOf(ServerHeader("X-Test", "value")))
+        val args = BitwardenLoginRoute.Args(email = EMAIL, password = "password", env = env, envEditable = false)
+        val harness = Harness(this, emptyMap(), args = args)
+        val states = harness.states()
+        runCurrent()
+
+        val login = states.login()
+        assertTrue(login.showCustomEnv)
+        assertTrue(login.items.none { it is LoginStateItem.Add })
+        val header = login.items.filterIsInstance<LoginStateItem.HttpHeader>().single()
+        assertTrue(header.options.isEmpty())
+        assertNull(header.state.value.label.onChange)
+        assertNotNull(login.onLoginClick).invoke()
+        runCurrent()
+        assertEquals(env, harness.submittedEnvironments.single())
+    }
+}
+
+class BitwardenLoginExitTest {
+    @Test
+    fun `leaving an edited account setup waits for an explicit decision`() = runTest {
+        val harness = Harness(this, emptyMap())
+        val states = harness.states()
+        runCurrent()
+        val replies = mutableListOf<Boolean>()
+        harness.exit { replies += it }
+        assertEquals(listOf(true), replies)
+
+        states.login().typeEmail(EMAIL)
+        harness.exit { replies += it }
+        runCurrent()
+        assertEquals(listOf(true), replies)
+        assertNotNull(states.login().editor.answerExit)(false)
+        runCurrent()
+        assertEquals(listOf(true, false), replies)
+        assertTrue(states.login().editor.dirty)
+
+        harness.exit { replies += it }
+        runCurrent()
+        assertNotNull(states.login().editor.answerExit)(true)
+        assertEquals(listOf(true, false, true), replies)
+    }
+}
+
 /** SSO opens with the email and server of the login form. */
 class BitwardenLoginSsoTest {
     @Test
@@ -313,8 +364,7 @@ class BitwardenLoginCertificateTest {
     @Test
     fun `visible certificate reaches password and SSO sign in`() = runTest {
         val harness = Harness(this, emptyMap(), args = args, isSsoAvailable = true)
-        val states = harness.states()
-        runCurrent()
+        val states = awaitCertificate(harness)
         assertNotNull(states.login().certificate().certificateMetadata)
         val opened = mutableListOf<BitwardenSsoRoute.Args>()
         backgroundScope.launch { states.login().effects.onSsoFlow.collect { opened += it } }
@@ -332,8 +382,7 @@ class BitwardenLoginCertificateTest {
     @Test
     fun `certificate stays off official servers and returns when switching back to custom`() = runTest {
         val harness = Harness(this, emptyMap(), args = args)
-        val states = harness.states()
-        runCurrent()
+        val states = awaitCertificate(harness)
 
         assertNotNull(states.login().regionItems.single { it.key == ServerEnv.Region.EU.name }.onClick).invoke()
         runCurrent()
@@ -354,8 +403,7 @@ class BitwardenLoginCertificateTest {
     @Test
     fun `clearing the selected certificate removes it from sign in`() = runTest {
         val harness = Harness(this, emptyMap(), args = args)
-        val states = harness.states()
-        runCurrent()
+        val states = awaitCertificate(harness)
 
         assertNotNull(states.login().certificate().onClearFile).invoke()
         runCurrent()
@@ -374,8 +422,7 @@ class BitwardenLoginCertificateTest {
             isSsoAvailable = true,
             certificateReadable = false,
         )
-        val states = harness.states()
-        runCurrent()
+        val states = awaitCertificate(harness)
 
         assertNull(states.login().onLoginClick)
         assertNull(states.login().onSsoClick)
@@ -387,8 +434,7 @@ class BitwardenLoginCertificateTest {
         val chosen = ServerEnv.MutualTls.SystemStore("work laptop")
         val store = FakeMutualTlsSystemStore(chosen)
         val harness = Harness(this, emptyMap(), args = args, systemStore = store)
-        val states = harness.states()
-        runCurrent()
+        val states = awaitCertificate(harness)
         assertTrue(states.login().certificate().systemStore)
 
         assertNotNull(states.login().certificate().onChooseSystem).invoke()
@@ -407,8 +453,7 @@ class BitwardenLoginCertificateTest {
     @Test
     fun `dismissed chooser keeps the selected certificate and tells the user`() = runTest {
         val harness = Harness(this, emptyMap(), args = args, systemStore = FakeMutualTlsSystemStore())
-        val states = harness.states()
-        runCurrent()
+        val states = awaitCertificate(harness)
 
         assertNotNull(states.login().certificate().onChooseSystem).invoke()
         runCurrent()
@@ -421,16 +466,25 @@ class BitwardenLoginCertificateTest {
     @Test
     fun `system store is not offered where the platform has none`() = runTest {
         val harness = Harness(this, emptyMap(), args = args)
-        val states = harness.states()
-        runCurrent()
+        val states = awaitCertificate(harness)
 
         assertFalse(states.login().certificate().systemStore)
         assertNull(states.login().certificate().onChooseSystem)
     }
 
+    private suspend fun TestScope.awaitCertificate(harness: Harness): StateFlow<Loadable<LoginState>?> {
+        val states = harness.states()
+        runCurrent()
+        // Imported certificates are described on Dispatchers.Default, outside the test scheduler.
+        states.login().items.filterIsInstance<LoginStateItem.MutualTls>()
+            .single().state.first { it.certificate == identity }
+        runCurrent()
+        return states
+    }
+
     private fun LoginState.certificate() = items
         .filterIsInstance<LoginStateItem.MutualTls>()
-        .single().state.flow.value
+        .single().state.value
 }
 
 private fun custom(
@@ -460,10 +514,10 @@ private fun LoginState.checkedRegionKey(): String? = regionItems
     ?.key
 
 private fun LoginState.urlText(id: String): String =
-    urlItem(id).state.flow.value.text.state.text
+    urlItem(id).state.value.text.state.text
 
 private fun LoginState.typeUrl(id: String, text: String) {
-    assertNotNull(urlItem(id).state.flow.value.text.onChange, "The URL is editable").invoke(text)
+    assertNotNull(urlItem(id).state.value.text.onChange, "The URL is editable").invoke(text)
 }
 
 private fun LoginState.urlItem(id: String): LoginStateItem.Url = items
@@ -480,6 +534,7 @@ private class Harness(
     private val certificateReadable: Boolean = true,
     private val systemStore: MutualTlsSystemStore? = null,
 ) {
+    lateinit var exit: ExitGuard
     val queries = mutableListOf<String>()
     val messages = mutableListOf<ToastMessage>()
     val errors = mutableListOf<Throwable>()
@@ -572,6 +627,11 @@ private class Harness(
                 "getContext" -> LeContext()
                 "isStartedFlow" -> flowOf(false)
                 "loadDiskHandle" -> disk
+                "interceptExit" -> {
+                    @Suppress("UNCHECKED_CAST")
+                    exit = args.single() as ExitGuard
+                    Unit
+                }
                 "translate" -> "Test"
                 "screenExecutor" -> LoadingTask(translator = translator, scope = scope)
                 "message" -> {

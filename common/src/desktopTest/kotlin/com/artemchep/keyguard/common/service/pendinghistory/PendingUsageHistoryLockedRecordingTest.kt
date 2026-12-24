@@ -8,6 +8,7 @@ import com.artemchep.keyguard.common.model.MasterSession
 import com.artemchep.keyguard.common.model.SshAgentFilter
 import com.artemchep.keyguard.common.model.SshUsageHistoryRequestType
 import com.artemchep.keyguard.common.model.SshUsageHistoryResponseType
+import com.artemchep.keyguard.common.service.agent.AgentApprovalBroker
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentMessages
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentRequestProcessor.GpgAgentOperationResult
 import com.artemchep.keyguard.common.service.gpgagent.impl.GpgAgentRequestProcessorImpl
@@ -52,7 +53,7 @@ class PendingUsageHistoryLockedRecordingTest {
 
     @Test
     fun `locked GPG list-keys is recorded into the pending queue`() = runTest {
-        val processor = createGpgProcessor(approve = { true })
+        val processor = createGpgProcessor(approve = { AgentApprovalBroker.Result.Approved })
 
         processor.listKeys(caller = null)
 
@@ -68,7 +69,7 @@ class PendingUsageHistoryLockedRecordingTest {
 
     @Test
     fun `locked GPG signing denial is recorded into the pending queue`() = runTest {
-        val processor = createGpgProcessor(approve = { false })
+        val processor = createGpgProcessor(approve = { AgentApprovalBroker.Result.Denied })
 
         val result = processor.signHash(
             GpgAgentMessages.SignHashRequest(keygrip = KEYGRIP),
@@ -85,8 +86,22 @@ class PendingUsageHistoryLockedRecordingTest {
     }
 
     @Test
+    fun `locked GPG signing timeout is recorded as a denial`() = runTest {
+        val processor = createGpgProcessor(approve = { AgentApprovalBroker.Result.Expired })
+
+        val result = processor.signHash(
+            GpgAgentMessages.SignHashRequest(keygrip = KEYGRIP),
+        )
+
+        assertIs<GpgAgentOperationResult.ApprovalTimeout>(result)
+        val event = queue.items.single()
+        assertEquals(GpgUsageHistoryRequestType.AGENT_SIGN_HASH.name, event.requestType)
+        assertEquals(GpgUsageHistoryResponseType.USER_DENIED.name, event.responseType)
+    }
+
+    @Test
     fun `GPG approval that does not unlock the vault is recorded`() = runTest {
-        val processor = createGpgProcessor(approve = { true })
+        val processor = createGpgProcessor(approve = { AgentApprovalBroker.Result.Approved })
 
         val result = processor.signHash(
             GpgAgentMessages.SignHashRequest(keygrip = KEYGRIP),
@@ -150,7 +165,7 @@ class PendingUsageHistoryLockedRecordingTest {
     }
 
     private fun TestScope.createGpgProcessor(
-        approve: suspend () -> Boolean,
+        approve: suspend () -> AgentApprovalBroker.Result,
     ) = GpgAgentRequestProcessorImpl(
         sessionAccess = testDomainSessionAccess(),
         logRepository = LogRepositoryBridge(emptyList()),

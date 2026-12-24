@@ -93,6 +93,12 @@ sealed interface VaultViewItem {
         val trailing: (@Composable RowScope.() -> Unit)? = null,
         val badge: Badge? = null,
         /**
+         * A count shown next to the action, for the platforms
+         * that can not render the [leading], such as the native
+         * Apple apps.
+         */
+        val counter: Int? = null,
+        /**
          * List of the callable actions appended
          * to the item.
          */

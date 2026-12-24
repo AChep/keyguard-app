@@ -1,7 +1,10 @@
 package com.artemchep.keyguard.common.service.crypto
 
+import com.artemchep.keyguard.util.io.toSource
+import kotlinx.io.Buffer
 import kotlinx.io.Sink
 import kotlinx.io.Source
+import kotlinx.io.readByteArray
 import kotlin.time.Instant
 
 interface GpgOpenPgpVerifier {
@@ -29,6 +32,7 @@ interface GpgOpenPgpCertificationEvaluator {
     ): List<String> = emptyList()
 }
 
+@Suppress("TooManyFunctions") // One per OpenPGP operation.
 interface GpgOpenPgpService :
     GpgOpenPgpVerifier,
     GpgOpenPgpCertificationEvaluator {
@@ -50,6 +54,24 @@ interface GpgOpenPgpService :
     ): GpgOpenPgpDecryptTextResult
 
     /**
+     * Decrypts an OpenPGP message held in memory and returns its plaintext,
+     * which the caller owns. By default, it reads the message as a file.
+     */
+    fun decryptBytes(
+        request: GpgOpenPgpDecryptBytesRequest,
+    ): ByteArray {
+        val output = Buffer()
+        decryptFile(
+            GpgOpenPgpReadFileRequest(
+                input = request.content.toSource(),
+                output = output,
+                privateKeys = request.privateKeys,
+            ),
+        )
+        return output.readByteArray()
+    }
+
+    /**
      * Validates and exports exactly one OpenPGP public-key certificate.
      *
      * Implementations must parse the certificate before writing any output. When
@@ -62,7 +84,7 @@ interface GpgOpenPgpService :
 
     fun signFile(
         request: GpgOpenPgpSignFileRequest,
-    )
+    ): GpgOpenPgpSignFileResult
 
     fun clearSignFile(
         request: GpgOpenPgpClearSignFileRequest,
@@ -189,6 +211,12 @@ data class GpgOpenPgpDecryptTextRequest(
     val publicKeys: List<GpgOpenPgpPublicKey> = emptyList(),
 )
 
+data class GpgOpenPgpDecryptBytesRequest(
+    /** The complete OpenPGP message; read, never kept or erased. */
+    val content: ByteArray,
+    val privateKeys: List<GpgOpenPgpPrivateKey>,
+)
+
 data class GpgOpenPgpDecryptTextResult(
     val text: String,
     val verification: GpgOpenPgpVerification? = null,
@@ -207,6 +235,11 @@ data class GpgOpenPgpSignFileRequest(
     val privateKey: GpgOpenPgpPrivateKey,
     val candidateRevocationKeys: List<GpgOpenPgpPublicKey>,
     val armored: Boolean = true,
+)
+
+data class GpgOpenPgpSignFileResult(
+    /** OpenPGP hash algorithm ID from the signature written to the output. */
+    val hashAlgorithmId: Int,
 )
 
 data class GpgOpenPgpClearSignFileRequest(

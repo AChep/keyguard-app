@@ -10,9 +10,11 @@ import arrow.optics.optics
 import com.artemchep.keyguard.common.io.attempt
 import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.io.ioEffect
+import com.artemchep.keyguard.common.model.icon.EntryImage
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentKeyMetadata
 import com.artemchep.keyguard.common.usecase.GetTotpCode
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenService
+import com.artemchep.keyguard.core.store.bitwarden.ElementId
 import com.artemchep.keyguard.core.store.bitwarden.KeePassIcon
 import com.artemchep.keyguard.core.store.bitwarden.exists
 import com.artemchep.keyguard.feature.auth.common.util.REGEX_EMAIL
@@ -45,6 +47,7 @@ data class DSecret(
     // common
     val keyBase64: String? = null,
     val customIcon: KeePassIcon? = null,
+    val iconImage: EntryImage? = null,
     val name: String,
     val notes: String,
     val favorite: Boolean,
@@ -69,37 +72,7 @@ data class DSecret(
     val gpgKey: GpgKey? = null,
     val environment: EnvironmentPayload? = null,
 ) : HasAccountId, HasCipherId {
-    companion object {
-        private const val ignoreLength = 3
-
-        private val nameSeparatorRegex = "[\\.\\,\\[\\]\\!]".toRegex()
-
-        private val ignoreWords = setOf(
-            // popular domains
-            "com",
-            "tk",
-            "cn",
-            "de",
-            "net",
-            "uk",
-            "org",
-            "nl",
-            "icu",
-            "ru",
-            "eu",
-            // rising domains
-            "icu",
-            "top",
-            "xyz",
-            "site",
-            "online",
-            "club",
-            "wang",
-            "vip",
-            "shop",
-            "work",
-        )
-    }
+    companion object
 
     val hasError = service.error.exists(revisionDate)
 
@@ -129,66 +102,6 @@ data class DSecret(
                 url = it,
             )
         }
-    }
-
-    data class SearchToken(
-        val priority: Float,
-        val value: String,
-    )
-
-    val tokens = kotlin.run {
-        val out = mutableListOf<SearchToken>()
-        // Split the name into tokens
-        name.lowercase().replace(nameSeparatorRegex, " ")
-            .split(' ')
-            .forEach {
-                if (it.length <= ignoreLength || it in ignoreWords) {
-                    return@forEach
-                }
-                out += SearchToken(
-                    priority = 0.8f,
-                    value = it,
-                )
-            }
-        // Extract domain name from the username
-        // if that looks like an email.
-        if (login?.username != null) {
-            val tokens = login.username.split("@")
-            if (tokens.size == 2) { // this is an email
-                val domain = tokens[1]
-                domain
-                    .lowercase()
-                    .split('.')
-                    .forEach {
-                        if (it.length <= ignoreLength || it in ignoreWords) {
-                            return@forEach
-                        }
-                        out += SearchToken(
-                            priority = 1f,
-                            value = it,
-                        )
-                    }
-                // an email might contain extra info separated by the + sign
-                val username = tokens[0]
-                val extras = username.split('+')
-                if (extras.size == 2) {
-                    val extrasInfo = extras[1]
-                    extrasInfo
-                        .lowercase()
-                        .split('.')
-                        .forEach {
-                            if (it.length <= ignoreLength || it in ignoreWords) {
-                                return@forEach
-                            }
-                            out += SearchToken(
-                                priority = 0.8f,
-                                value = it,
-                            )
-                        }
-                }
-            }
-        }
-        out
     }
 
     override fun accountId(): String = accountId
@@ -241,6 +154,12 @@ data class DSecret(
         val value: String? = null,
         val linkedId: LinkedId? = null,
         val type: Type,
+        /**
+         * The id of the element in a native account, carried from the row to the
+         * create request; empty for every other account. It takes no part in
+         * equality, see [ElementId].
+         */
+        val elementId: ElementId = ElementId.Empty,
     ) {
         companion object;
 
@@ -293,6 +212,12 @@ data class DSecret(
         val uri: String,
         val match: MatchType? = null,
         val signatures: List<Signature> = emptyList(),
+        /**
+         * The id of the element in a native account, carried from the row to the
+         * create request; empty for every other account. It takes no part in
+         * equality, see [ElementId].
+         */
+        val elementId: ElementId = ElementId.Empty,
     ) : LinkInfo {
         companion object;
 
@@ -358,6 +283,12 @@ data class DSecret(
         data class PasswordHistory(
             val password: String,
             val lastUsedDate: Instant?,
+            /**
+             * The id of the element in a native account, carried from the row to the
+             * create request; empty for every other account. It takes no part in
+             * equality, see [ElementId].
+             */
+            val elementId: ElementId = ElementId.Empty,
         ) {
             companion object;
 
@@ -393,6 +324,12 @@ data class DSecret(
              * Exchange only: the WebAuthn PRF extension always uses [prfSecret].
              */
             val prfSecretWithoutUv: String? = null,
+            /**
+             * The id of the element in a native account, carried from the row to the
+             * create request; empty for every other account. It takes no part in
+             * equality, see [ElementId].
+             */
+            val elementId: ElementId = ElementId.Empty,
         )
     }
 

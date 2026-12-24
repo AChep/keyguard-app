@@ -1,0 +1,26 @@
+-- A new vault item has no cipher or Send yet. Preserve existing recovery leases.
+ALTER TABLE editorDraft RENAME TO editorDraftOld;
+
+CREATE TABLE editorDraft (
+  id TEXT NOT NULL PRIMARY KEY,
+  accountId TEXT NOT NULL,
+  cipherId TEXT,
+  sendId TEXT,
+  kind TEXT NOT NULL,
+  owner TEXT,
+  lease TEXT NOT NULL,
+  updatedAt INTEGER NOT NULL,
+  payload TEXT,
+  CHECK (cipherId IS NULL OR sendId IS NULL),
+  FOREIGN KEY (accountId) REFERENCES account(accountId) ON DELETE CASCADE,
+  FOREIGN KEY (cipherId) REFERENCES cipher(cipherId) ON DELETE CASCADE,
+  FOREIGN KEY (sendId) REFERENCES send(sendId) ON DELETE CASCADE
+);
+
+INSERT INTO editorDraft(id, accountId, cipherId, sendId, kind, owner, lease, updatedAt, payload)
+SELECT id, accountId, cipherId, sendId, kind, owner, lease, updatedAt, payload FROM editorDraftOld;
+
+DROP TABLE editorDraftOld;
+
+CREATE UNIQUE INDEX idx_editorDraft_newItem ON editorDraft(accountId, kind)
+WHERE cipherId IS NULL AND sendId IS NULL AND payload IS NOT NULL;

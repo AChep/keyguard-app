@@ -19,9 +19,12 @@ approval.
 
 ### Before you begin
 
-- An **SSH Key** item in your vault, holding an Ed25519 or RSA key. The
-  [Generator](/docs/generator/) creates one, and Keyguard imports OpenSSH and
-  PEM keys, with or without a passphrase. To import the keys in `~/.ssh`, see
+- An **SSH Key** item in your vault, holding an Ed25519, RSA, ECDSA or
+  ML-DSA-44 + Ed25519 key. ECDSA keys use the P-256, P-384 or P-521 curve.
+  The [Generator](/docs/generator/) creates one, and
+  Keyguard imports OpenSSH and PEM keys, with or without a passphrase.
+  ML-DSA-44 + Ed25519 keys import in OpenSSH format only. To
+  import the keys in `~/.ssh`, see
   [Find plaintext secrets](/docs/environments/#find-plaintext-secrets).
 - **SSH agent** turned on in **Settings > Developer > SSH agent**.
 
@@ -37,8 +40,10 @@ to review the file changes, then select **Apply changes**. The wizard checks
 the agent connection after applying. Open a new terminal and test remote
 authentication with your chosen key.
 
+:::platform[Flatpak]{linux}
 The Flatpak build can't edit host files, so the wizard shows a command instead.
 Run it in a host terminal. It shows the file changes and asks before applying them.
+:::
 
 Setup supports Bash, Zsh, Fish, PowerShell 7 and Windows PowerShell 5.1.
 It adds Keyguard's settings to the end of each file and leaves your lines unchanged.
@@ -76,20 +81,23 @@ For manual setup:
 3. Run `ssh-add -L`. It lists the public keys that Keyguard serves.
 
 Instead of `SSH_AUTH_SOCK`, you can set `IdentityAgent` in `~/.ssh/config`.
-In this file, write environment variables in braces, such as `${HOME}`. On
-macOS:
+In this file, write environment variables in braces, such as `${HOME}`.
 
+:::platform{macos}
 ```sshconfig
 Host *
   IdentityAgent "${HOME}/.keyguard/ssh-agent.sock"
 ```
+:::
 
-On Windows, use forward slashes in the SSH configuration:
+:::platform{windows}
+Use forward slashes in the SSH configuration:
 
 ```sshconfig
 Host *
   IdentityAgent "//./pipe/keyguard-ssh-agent"
 ```
+:::
 
 `ssh-add` reads `SSH_AUTH_SOCK`, not `IdentityAgent`. Select a terminal
 environment or set the variable explicitly before using `ssh-add -L`.
@@ -120,6 +128,7 @@ When `ssh` uses a key, Keyguard asks for your approval.
 
 Apps that support the OpenKeychain SSH Authentication API use Keyguard
 directly, without Termux. They see Keyguard only while **SSH agent** is on.
+The API supports Ed25519, RSA and ECDSA keys only.
 
 1. In the other app, select **Keyguard** as the SSH key provider. The
    setting's name depends on the app.
@@ -167,8 +176,10 @@ A pinned host gets only its own keys.
    off. Select **Run SSH client setup**, or add the line below yourself. Then
    turn the setting on again.
 
+:::platform[Flatpak]{linux}
 The Flatpak build can't read `~/.ssh/config`, so the setting turns on without
 this check. Then follow [Set up the agent on desktop](#set-up-the-agent-on-desktop) again.
+:::
 
 For manual setup, add this line to the top of `~/.ssh/config`, with your
 platform's directory:

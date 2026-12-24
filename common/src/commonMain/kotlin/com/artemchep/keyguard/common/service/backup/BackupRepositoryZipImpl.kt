@@ -6,6 +6,7 @@ import com.artemchep.keyguard.common.util.RetryPolicy
 import com.artemchep.keyguard.common.util.retryWithPolicy
 import com.artemchep.keyguard.crypto.PrivateTemporaryDirProvider
 import com.artemchep.keyguard.util.age.AgeSecret
+import com.artemchep.keyguard.util.io.SourceTooLargeException
 import com.artemchep.keyguard.util.zip.ZipEntry
 import com.artemchep.keyguard.util.zip.ZipEncryptionRequiredException
 import com.artemchep.keyguard.util.zip.ZipReader
@@ -16,7 +17,6 @@ import kotlin.time.Instant
 import kotlinx.io.Sink
 import kotlinx.io.Source
 import kotlinx.io.discardingSink
-import kotlinx.io.readString
 import kotlinx.serialization.json.Json
 
 class BackupRepositoryZipImpl(
@@ -32,12 +32,6 @@ class BackupRepositoryZipImpl(
         private const val MANIFEST_ENTRY = "manifest.json"
         private const val VAULT_ENTRY = "vault.json"
         private const val BLOB_ENTRY = "attachment.bin"
-
-        private val objectReadRetryPolicy = RetryPolicy(
-            maxAttempts = 2,
-            delayBeforeRetry = { 350.milliseconds },
-            shouldRetry = { it is BackupObjectStoreException.Transient },
-        )
 
         private val INDEX_GENERATION_FILE_REGEX = Regex("""(\d{20})-(.+)\.zip""")
     }
@@ -76,7 +70,7 @@ class BackupRepositoryZipImpl(
                 mode = BackupWriteMode.Create,
                 password = password,
                 entries = listOf(
-                    textEntry(
+                    metadataEntry(
                         name = BACKUP_REPO_ENTRY,
                         text = json.encodeToString(metadata),
                     ),
@@ -174,36 +168,34 @@ class BackupRepositoryZipImpl(
         return emptyList()
     }
 
-    override suspend fun writeIndex(
+    override fun prepareIndexWrite(
         store: BackupObjectStore,
         metadata: BackupRepositoryMetadata,
         password: Password?,
         index: BackupIndex,
-    ) {
+    ): BackupIndexWrite {
         require(index.generation >= 0L) {
             "Backup index generation must not be negative."
         }
         require(index.indexId.isNotBlank()) {
             "Backup index id must not be blank."
         }
-        requireNoPendingEncryptionUpgrade(store)
         val key = indexGenerationKey(index, metadata.isAge)
         val indexIdentity = metadata.indexIdentity
-        writeZip(
-            store = store,
-            key = key,
-            mode = BackupWriteMode.Create,
-            password = password,
-            ageSecret = indexIdentity,
-            entries = listOf(
-                textEntry(
-                    name = INDEX_ENTRY,
-                    text = json.encodeToString(index),
-                ),
-            ),
-        )
-        require(readIndexAtKey(store, password, indexIdentity, key) == index) {
-            "Failed to verify backup index '${key.value}' after writing."
+        val entry = metadataEntry(INDEX_ENTRY, json.encodeToString(index))
+        return BackupIndexWrite {
+            requireNoPendingEncryptionUpgrade(store)
+            writeZip(
+                store = store,
+                key = key,
+                mode = BackupWriteMode.Create,
+                password = password,
+                ageSecret = indexIdentity,
+                entries = listOf(entry),
+            )
+            require(readIndexAtKey(store, password, indexIdentity, key) == index) {
+                "Failed to verify backup index '${key.value}' after writing."
+            }
         }
     }
 
@@ -296,7 +288,7 @@ class BackupRepositoryZipImpl(
                 mode = BackupWriteMode.Create,
                 password = objectPassword,
                 entries = listOf(
-                    textEntry(
+                    metadataEntry(
                         name = MANIFEST_ENTRY,
                         text = json.encodeToString(manifest),
                     ),
@@ -357,7 +349,7 @@ class BackupRepositoryZipImpl(
         entries.forEach { entry ->
             when (entry.name) {
                 MANIFEST_ENTRY -> {
-                    manifest = json.decodeFromString(entry.source.readString())
+                    manifest = json.decodeFromString(entry.readMetadataText())
                 }
 
                 // The writer puts the manifest first, and an entry is only
@@ -378,20 +370,26 @@ class BackupRepositoryZipImpl(
         store: BackupObjectStore,
         objectPassword: Password?,
         blobPath: String,
+        allowReadReplay: Boolean,
         read: suspend (Source) -> T,
-    ): T? = readZipOrNull(
-        store = store,
-        key = objectKey(blobPath),
-        password = objectPassword,
-        // An import reads blobs by the hundred, so it learns that one is
-        // missing from the read alone, saving a request per blob.
-        stat = false,
-    ) { entries ->
-        val entry = entries
-            .firstOrNull { entry -> entry.name == BLOB_ENTRY }
-            ?: return@readZipOrNull null
-        entry.readToEnd { source ->
-            read(source)
+    ): T? {
+        var readStarted = false
+        return readZipOrNull(
+            store = store,
+            key = objectKey(blobPath),
+            password = objectPassword,
+            // An import reads blobs by the hundred, so it learns that one is
+            // missing from the read alone, saving a request per blob.
+            stat = false,
+            canRetry = { allowReadReplay || !readStarted },
+        ) { entries ->
+            val entry = entries
+                .firstOrNull { entry -> entry.name == BLOB_ENTRY }
+                ?: return@readZipOrNull null
+            entry.readToEnd { source ->
+                readStarted = true
+                read(source)
+            }
         }
     }
 
@@ -447,8 +445,7 @@ class BackupRepositoryZipImpl(
     ) { entries ->
         val text = entries
             .firstOrNull { entry -> entry.name == entryName }
-            ?.source
-            ?.readString()
+            ?.readMetadataText()
         check(text != null || !requireEntry) { "The backup metadata entry '$entryName' is missing." }
         text
     }
@@ -468,13 +465,14 @@ class BackupRepositoryZipImpl(
          * The lookup is not retried.
          */
         stat: Boolean = true,
+        canRetry: () -> Boolean = { true },
         block: suspend (Sequence<ZipReaderEntry>) -> T?,
     ): T? {
         if (stat && store.stat(key) == null) {
             return null
         }
 
-        return retryTransientObjectRead {
+        return retryTransientObjectRead(canRetry) {
             val source = try {
                 store.read(key)
             } catch (_: BackupObjectStoreException.NotFound) {
@@ -558,6 +556,9 @@ class BackupRepositoryZipImpl(
             ageSecret = ageSecret,
             entryName = entryName,
         )
+    } catch (e: SourceTooLargeException) {
+        // We cannot tell whether the skipped index was valid. Retention needs the complete catalog.
+        throw e
     } catch (e: ZipEncryptionRequiredException) {
         // An encryption downgrade must stop the backup before it can publish a
         // replacement catalog or apply retention using unauthenticated data.
@@ -635,11 +636,18 @@ class BackupRepositoryZipImpl(
         }
     }
 
-    // A streaming source cannot be replayed after exposing bytes. Reopen
-    // the object and restart the complete ZIP operation.
+    // A retry reopens the object and repeats the entire ZIP operation,
+    // including any callback that already consumed the entry.
     private suspend fun <T> retryTransientObjectRead(
+        canRetry: () -> Boolean = { true },
         block: suspend () -> T,
-    ): T = retryWithPolicy(objectReadRetryPolicy) { block() }
+    ): T = retryWithPolicy(
+        policy = RetryPolicy(
+            maxAttempts = 2,
+            delayBeforeRetry = { 350.milliseconds },
+            shouldRetry = { it is BackupObjectStoreException.Transient && canRetry() },
+        ),
+    ) { block() }
 
     private fun snapshotKey(
         snapshotId: String,
@@ -676,7 +684,7 @@ class BackupRepositoryZipImpl(
             val mode = if (replace) BackupWriteMode.CreateOrReplace else BackupWriteMode.Create
             try {
                 writeZip(store, objectKey(BACKUP_REPO_FILE), mode, null, listOf(
-                    textEntry(BACKUP_REPO_ENTRY, json.encodeToString(marker)),
+                    metadataEntry(BACKUP_REPO_ENTRY, json.encodeToString(marker)),
                 ))
             } catch (_: BackupObjectStoreException.AlreadyExists) {
                 // Verify a concurrent publication below.
@@ -816,18 +824,8 @@ private val CURRENT_REPOSITORY_FEATURES = setOf(
 
 private suspend fun BackupObjectStore.listAll(
     prefix: BackupObjectKeyPrefix,
-): List<BackupObjectInfo> {
-    val items = mutableListOf<BackupObjectInfo>()
-    var cursor: BackupListCursor? = null
-    do {
-        val page = list(
-            prefix = prefix,
-            cursor = cursor,
-        )
-        items += page.items
-        cursor = page.nextCursor
-    } while (cursor != null)
-    return items
+): List<BackupObjectInfo> = buildList {
+    forEachPage(prefix) { page -> addAll(page.items) }
 }
 
 private fun Password?.isNullOrEmpty(): Boolean = this?.value.isNullOrEmpty()

@@ -10,6 +10,8 @@ export interface TabInfo {
   incognito?: boolean;
   /** The selected tab of its window. */
   active?: boolean;
+  /** Its window. */
+  windowId?: number;
 }
 
 /** The parts of `runtime.MessageSender` the background reads. */
@@ -133,6 +135,24 @@ export function frameTarget(
 }
 
 /**
+ * Safari's form of a [frameTarget]: it rejects `frameId` beside `documentId`,
+ * and the document alone names the frame.
+ */
+export function safariFrameTarget(target: { frameId: number; documentId?: string }): {
+  frameId?: number;
+  documentId?: string;
+} {
+  return target.documentId !== undefined ? { documentId: target.documentId } : { frameId: target.frameId };
+}
+
+/** The schemes of extension pages: Chromium's, Firefox's and Safari's. */
+const EXTENSION_SCHEMES: ReadonlySet<string> = new Set([
+  "chrome-extension:",
+  "moz-extension:",
+  "safari-web-extension:",
+]);
+
+/**
  * Whether a port or message comes from one of the extension's own pages at
  * [path]: our extension, an extension URL (the host may be Chromium's dynamic
  * ID of `use_dynamic_url`), and that page.
@@ -140,9 +160,7 @@ export function frameTarget(
 export function isOwnPage(sender: MessageSenderLike | undefined, extensionId: string, path: string): boolean {
   if (sender?.id !== extensionId) return false;
   const url = parseUrl(sender.url);
-  return (
-    url !== null && (url.protocol === "chrome-extension:" || url.protocol === "moz-extension:") && url.pathname === path
-  );
+  return url !== null && EXTENSION_SCHEMES.has(url.protocol) && url.pathname === path;
 }
 
 /** The same frame of a tab, whatever document it shows. */
@@ -172,7 +190,7 @@ export function sameDocumentLoose(a: FrameRef, b: FrameRef): boolean {
  */
 export class TabWatch {
   private readonly watches = new Map<number, Set<{ origin: string | null; abort: AbortController }>>();
-  private count = 0;
+  private running = 0;
 
   /**
    * [watching] hears `true` when the first watch starts and `false` when the
@@ -182,7 +200,7 @@ export class TabWatch {
 
   /** Whether an action runs. */
   get busy(): boolean {
-    return this.count > 0;
+    return this.running > 0;
   }
 
   /**
@@ -190,18 +208,32 @@ export class TabWatch {
    * leaves the origin of [url], the URL of its top frame if known.
    */
   async run<T>(tabId: number, url: string | undefined, action: (signal: AbortSignal) => Promise<T>): Promise<T> {
+    const watch = this.watch(tabId, url);
+    this.running++;
+    try {
+      return await action(watch.signal);
+    } finally {
+      this.running--;
+      watch.stop();
+    }
+  }
+
+  /** A passive origin watch, for short-lived state that need not hold up an extension update. */
+  watch(tabId: number, url: string | undefined) {
     const watch = { origin: url === undefined ? null : originOf(url), abort: new AbortController() };
+    const first = this.watches.size === 0;
     let watches = this.watches.get(tabId);
     if (watches === undefined) this.watches.set(tabId, (watches = new Set()));
     watches.add(watch);
-    if (this.count++ === 0) this.watching(true);
-    try {
-      return await action(watch.abort.signal);
-    } finally {
-      watches.delete(watch);
-      if (watches.size === 0 && this.watches.get(tabId) === watches) this.watches.delete(tabId);
-      if (--this.count === 0) this.watching(false);
-    }
+    if (first) this.watching(true);
+    return {
+      signal: watch.abort.signal,
+      stop: () => {
+        if (!watches.delete(watch)) return;
+        if (watches.size === 0) this.watches.delete(tabId);
+        if (this.watches.size === 0) this.watching(false);
+      },
+    };
   }
 
   /** The top frame of a tab has a new URL, from `tabs.onUpdated`. */

@@ -3,7 +3,14 @@
 // as the menu page renders them.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ClickGate, MIN_VISIBLE_MS } from "../src/lib/ui/clickGate";
-import { MenuFocus, onDetailsKeydown, onMenuKeydown, onMenuKeyup, towardCard } from "../src/lib/ui/menuKeyboard";
+import {
+  MenuFocus,
+  onDetailsKeydown,
+  onMenuKeydown,
+  onMenuKeyup,
+  revealInPage,
+  towardCard,
+} from "../src/lib/ui/menuKeyboard";
 import type { DetailsSide } from "../src/lib/page/messages";
 import { byId, render } from "./support/dom";
 
@@ -59,18 +66,102 @@ function menu(rows: string, rtl = false, side: DetailsSide | null = null) {
   };
 }
 
+/**
+ * Every element below the page's fold: [revealInPage] scrolls the page for
+ * each it measures, the last of `measured`'s contexts.
+ */
+function belowFold() {
+  const measured = vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 2000, 10, 20));
+  const scrolled = vi.spyOn(window, "scrollBy").mockImplementation(() => {});
+  return { measured, scrolled };
+}
+
+describe("revealInPage", () => {
+  /** The page [height] tall, with [padding] at its bottom, and an element at [top] of [size]. */
+  function page(height: number, padding: string, top: number, size = 20) {
+    render(`<button id="a"></button>`);
+    vi.spyOn(document.documentElement, "clientHeight", "get").mockReturnValue(height);
+    document.documentElement.style.scrollPaddingBottom = padding;
+    vi.spyOn(byId("a"), "getBoundingClientRect").mockReturnValue(new DOMRect(0, top, 10, size));
+    return vi.spyOn(window, "scrollBy").mockImplementation(() => {});
+  }
+
+  afterEach(() => document.documentElement.style.removeProperty("scroll-padding-bottom"));
+
+  it("scrolls its own page the least for the element to show above the scroll padding", () => {
+    const scrolled = page(200, "50px", 160);
+    revealInPage(byId("a"));
+    expect(scrolled).toHaveBeenCalledWith(0, 30);
+  });
+
+  it("scrolls up to an element above the page's top, and not at all for one in view", () => {
+    let scrolled = page(200, "", -30);
+    revealInPage(byId("a"));
+    expect(scrolled).toHaveBeenCalledWith(0, -30);
+    vi.restoreAllMocks();
+    scrolled = page(200, "50px", 100);
+    revealInPage(byId("a"));
+    expect(scrolled).not.toHaveBeenCalled();
+  });
+
+  it("shows the top of an element taller than the room", () => {
+    const scrolled = page(100, "", 50, 300);
+    revealInPage(byId("a"));
+    expect(scrolled).toHaveBeenCalledWith(0, 50);
+  });
+});
+
 describe("menu keyboard", () => {
   it("moves between the enabled rows with the arrows, and scrolls the focused one into view", () => {
     const { press } = menu(`<button id="a"></button><button id="b" disabled></button><button id="c"></button>`);
-    const scrolled = vi.spyOn(Element.prototype, "scrollIntoView");
+    const { measured, scrolled } = belowFold();
     expect(press("ArrowUp").defaultPrevented).toBe(true);
     expect(document.activeElement).toBe(byId("c"));
-    expect(scrolled.mock.contexts.at(-1)).toBe(byId("c"));
+    expect(measured.mock.contexts.at(-1)).toBe(byId("c"));
     press("ArrowDown");
     expect(document.activeElement).toBe(byId("a"));
     press("ArrowDown");
     expect(document.activeElement).toBe(byId("c"));
-    expect(scrolled.mock.contexts.at(-1)).toBe(byId("c"));
+    expect(measured.mock.contexts.at(-1)).toBe(byId("c"));
+    expect(scrolled).toHaveBeenCalledTimes(3);
+  });
+
+  it("moves to the first row on Home and PageUp, the last on End and PageDown, and never scrolls the page by them", () => {
+    const { press } = menu(`<button id="a"></button><button id="b"></button><button id="c" disabled></button>`);
+    byId("a").focus();
+    for (const [name, row] of [
+      ["End", "b"],
+      ["Home", "a"],
+      ["PageDown", "b"],
+      ["PageUp", "a"],
+    ]) {
+      expect(press(name!).defaultPrevented).toBe(true);
+      expect(document.activeElement).toBe(byId(row!));
+    }
+    const empty = menu(`<p></p>`);
+    expect(empty.press("PageDown").defaultPrevented).toBe(true);
+  });
+
+  it("keeps Space off a button from scrolling, which could pass it on to the page", () => {
+    const { press } = menu(`<p id="note" tabindex="-1"></p><button id="a"></button>`);
+    (document.activeElement as HTMLElement | null)?.blur();
+    expect(press(" ").defaultPrevented).toBe(true);
+    byId("note").focus();
+    expect(press(" ").defaultPrevented).toBe(true);
+    byId("a").focus();
+    expect(press(" ").defaultPrevented).toBe(false);
+  });
+
+  it("scrolls no button of a pinned panel into view: it's in view, in the padding that keeps rows clear of it", () => {
+    const { press } = menu(`<button id="a"></button><div data-pinned><button id="b"></button></div>`);
+    const { measured, scrolled } = belowFold();
+    byId("a").focus();
+    press("End");
+    expect(document.activeElement).toBe(byId("b"));
+    expect(scrolled).not.toHaveBeenCalled();
+    press("Home");
+    expect(measured.mock.contexts.at(-1)).toBe(byId("a"));
+    expect(scrolled).toHaveBeenCalledTimes(1);
   });
 
   it("closes on Escape and on Tab, which would leave for the page", () => {

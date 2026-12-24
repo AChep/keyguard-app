@@ -43,22 +43,50 @@ suspend fun CipherBreachCheck.findBreachedCipherIds(
     getBreaches: GetBreaches,
     getAutofillDefaultMatchDetection: GetAutofillDefaultMatchDetection,
     equivalentDomainsBuilderFactory: EquivalentDomainsBuilderFactory,
-): Set<String> = ioEffect {
-    val candidateCiphers = ciphers.filter { cipher ->
-        cipher.login != null &&
-            cipher.uris.isNotEmpty()
-    }
-    if (candidateCiphers.isEmpty()) {
-        return@ioEffect emptySet()
-    }
+): Set<String> = newBreachedCipherFinder(
+    getBreaches,
+    getAutofillDefaultMatchDetection,
+    equivalentDomainsBuilderFactory,
+)(ciphers)
 
+/** Reuses the catalogue and matcher across serial batches of a single scan. */
+internal fun CipherBreachCheck.newBreachedCipherFinder(
+    getBreaches: GetBreaches,
+    getAutofillDefaultMatchDetection: GetAutofillDefaultMatchDetection,
+    equivalentDomainsBuilderFactory: EquivalentDomainsBuilderFactory,
+): suspend (List<DSecret>) -> Set<String> {
+    var matcher: (suspend (DSecret) -> Boolean)? = null
+    return { ciphers ->
+        ioEffect {
+            val candidates = ciphers.filter { it.login != null && it.uris.isNotEmpty() }
+            if (candidates.isEmpty()) return@ioEffect emptySet()
+
+            val matches = matcher ?: prepareBreachMatcher(
+                getBreaches,
+                getAutofillDefaultMatchDetection,
+                equivalentDomainsBuilderFactory,
+            ).also { matcher = it }
+            candidates.filter { matches(it) }.mapTo(mutableSetOf()) { it.id }
+        }
+            .measure { duration, _ ->
+                println("pwned accounts calculated in $duration")
+            }
+            .bind()
+    }
+}
+
+private suspend fun CipherBreachCheck.prepareBreachMatcher(
+    getBreaches: GetBreaches,
+    getAutofillDefaultMatchDetection: GetAutofillDefaultMatchDetection,
+    equivalentDomainsBuilderFactory: EquivalentDomainsBuilderFactory,
+): suspend (DSecret) -> Boolean {
     val breaches = getBreaches(false)
         .handleError {
             HibpBreachGroup(emptyList())
         }
         .bind()
     if (breaches.breaches.isEmpty()) {
-        return@ioEffect emptySet()
+        return { false }
     }
 
     val equivalentDomainsBuilder = equivalentDomainsBuilderFactory
@@ -68,20 +96,13 @@ suspend fun CipherBreachCheck.findBreachedCipherIds(
     val preparedCheck = prepare(breaches)
         .bind()
     val equivalentDomainsByAccount = mutableMapOf<String, EquivalentDomains>()
-    candidateCiphers
-        .filter { cipher ->
-            val equivalentDomains = equivalentDomainsByAccount[cipher.accountId]
-                ?: equivalentDomainsBuilder
-                    .getAndCache(cipher.accountId)
-                    .also { equivalentDomainsByAccount[cipher.accountId] = it }
-            preparedCheck(cipher, defaultMatchDetection, equivalentDomains)
-                .handleError { false }
-                .bind()
-        }
-        .map { cipher -> cipher.id }
-        .toSet()
-}
-    .measure { duration, _ ->
-        println("pwned accounts calculated in $duration")
+    return { cipher ->
+        val equivalentDomains = equivalentDomainsByAccount[cipher.accountId]
+            ?: equivalentDomainsBuilder
+                .getAndCache(cipher.accountId)
+                .also { equivalentDomainsByAccount[cipher.accountId] = it }
+        preparedCheck(cipher, defaultMatchDetection, equivalentDomains)
+            .handleError { false }
+            .bind()
     }
-    .bind()
+}

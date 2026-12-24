@@ -161,7 +161,7 @@ Some browsers share a manifest, so a command for one also changes the others:
   with `edge`.
 
 In Flatpak, Keyguard sees only the browsers' manifest folders that exist on
-the host, listed in [Flatpak](/docs/browser-extension/#flatpak). Only those
+the host, listed in [Set up the extension](/docs/browser-extension/#set-up-the-extension). Only those
 browsers can be set up. To add a browser, create its folder, then restart
 Keyguard. Keyguard doesn't find Firefox's forks there: set up `firefox`, whose
 manifest they read.

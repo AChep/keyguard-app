@@ -1,0 +1,12 @@
+{
+  "request": {
+    "id": 2,
+    "type": "authorize",
+    "token": "wMHCw8TFxsfIycrLzM3Oz9DR0tPU1dbX2Nna29zd3t8="
+  },
+  "response": {
+    "id": 2,
+    "ok": true,
+    "vault": "unlocked"
+  }
+}

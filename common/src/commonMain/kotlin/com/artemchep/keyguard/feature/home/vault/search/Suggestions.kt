@@ -2,7 +2,7 @@ package com.artemchep.keyguard.feature.home.vault.search
 
 import kotlin.math.sqrt
 
-private const val ignoreLength = 3
+internal const val MIN_SUGGESTION_WORD_LENGTH = 4
 
 private val ignoreWords = setOf(
     "www",
@@ -33,7 +33,7 @@ private val ignoreWords = setOf(
     "login",
     "signin",
     "auth",
-    // top 100 english words that are > ignoreLength
+    // top 100 english words that are at least four letters long
     "there",
     "some",
     "than",
@@ -83,6 +83,9 @@ private val ignoreWords = setOf(
     "part",
 )
 
+internal fun isCommonSuggestionWord(word: String): Boolean =
+    word in ignoreWords
+
 fun findAlike(
     source: Collection<String>,
     query: Collection<String>,
@@ -106,7 +109,10 @@ fun find(
     source.forEachIndexed { _, comp ->
         var max = 0f
         query.forEach { queryComp ->
-            if (ignoreCommonWords && (queryComp.length <= ignoreLength || queryComp in ignoreWords) || queryComp.length <= 1) {
+            if (queryComp.length <= 1) return@forEach
+            if (ignoreCommonWords &&
+                (queryComp.length < MIN_SUGGESTION_WORD_LENGTH || isCommonSuggestionWord(queryComp))
+            ) {
                 return@forEach
             }
             // Find the query in the target text

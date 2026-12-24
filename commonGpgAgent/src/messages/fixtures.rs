@@ -150,6 +150,14 @@ fn responses() -> Vec<(&'static str, IpcResponse)> {
                 code: ErrorCode::UserDenied.into(),
             }),
         ),
+        response(
+            "error_approval_timeout",
+            7,
+            ipc_response::Response::Error(ErrorResponse {
+                message: "Timed out".into(),
+                code: ErrorCode::ApprovalTimeout.into(),
+            }),
+        ),
     ]
 }
 

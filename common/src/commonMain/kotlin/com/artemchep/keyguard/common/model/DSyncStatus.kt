@@ -6,7 +6,8 @@ import kotlin.time.Instant
 
 /**
  * The sync status of the vault: one row per account and the problems
- * that need the user, each with its own fix.
+ * that need the user, each with its own fix. Also carries the suggestions
+ * the user should know about, such as a newer release of the app.
  *
  * @property lastSyncTimestamp the most recent sync of any account, or `null`
  *   if no account has synced yet.
@@ -135,6 +136,14 @@ data class DSyncStatus(
         ) : Issue {
             override val key: String get() = "failed_folders:${accountId.id}"
             override val problem: Boolean get() = true
+        }
+
+        /** A newer release of the app is out. */
+        data class AppUpdate(
+            val update: DAppUpdate,
+        ) : Issue {
+            override val key: String get() = "app_update"
+            override val problem: Boolean get() = false
         }
 
         /** A permission that sync or its alerts rely on is declined. */

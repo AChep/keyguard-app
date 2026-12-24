@@ -96,6 +96,7 @@ import com.artemchep.keyguard.common.usecase.GetPurchased
 import com.artemchep.keyguard.common.usecase.PutLocale
 import com.artemchep.keyguard.common.usecase.WatchtowerSyncer
 import com.artemchep.keyguard.util.yubikey.NativeYubiKeyClient
+import com.artemchep.keyguard.common.usecase.DesktopAutoUnlock
 import com.artemchep.keyguard.common.usecase.YubiKeyUnlockAvailability
 import com.artemchep.keyguard.common.usecase.impl.GetLocaleImpl
 import com.artemchep.keyguard.common.usecase.impl.GetPurchasedImpl
@@ -380,6 +381,9 @@ class PlatformApplicationModule {
         }
         single<YubiKeyUnlockAvailability> {
             YubiKeyUnlockAvailability { NativeYubiKeyClient().isSupported }
+        }
+        single<DesktopAutoUnlock> {
+            DesktopAutoUnlock(get(), NativeYubiKeyClient(), NativeFido2Client()::hasSingleUsbKey)
         }
         single<GetBarcodeImage> {
             GetBarcodeImageJvm()

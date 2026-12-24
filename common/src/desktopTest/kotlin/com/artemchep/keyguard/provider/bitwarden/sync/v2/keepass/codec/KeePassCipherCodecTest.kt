@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.codec
 
+import app.keemobile.kotpass.constants.PredefinedIcon
 import app.keemobile.kotpass.models.BinaryData
 import app.keemobile.kotpass.models.BinaryReference
 import app.keemobile.kotpass.cryptography.EncryptedValue
@@ -8,12 +9,14 @@ import app.keemobile.kotpass.models.XmlExtension
 import app.keemobile.kotpass.models.XmlExtensionContent
 import app.keemobile.kotpass.models.XmlNamespace
 import app.keemobile.kotpass.models.XmlQualifiedName
+import com.artemchep.keyguard.common.model.icon.EntryImage
 import com.artemchep.keyguard.common.service.cipherlink.CipherLinkFields
 import com.artemchep.keyguard.common.service.crypto.CryptoGenerator
 import com.artemchep.keyguard.common.service.crypto.GpgKeyMetadataResolver
 import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpPublicKey
 import com.artemchep.keyguard.common.usecase.GetPasswordStrength
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
+import com.artemchep.keyguard.core.store.bitwarden.KeePassIcon
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.UploadTestPasswordStrength
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.UploadTestUnusedFileService
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.buildEntry
@@ -37,10 +40,50 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.time.Instant
+import kotlin.uuid.Uuid
 
 @Suppress("FunctionNaming")
 class KeePassCipherCodecTest {
     private val codec = createCodec()
+
+    @Test
+    fun `unrelated edits keep the custom image but selecting a fallback or resetting replaces it`() = runTest {
+        val remote = buildEntry(title = "Entry").copy(
+            icon = PredefinedIcon.Warning,
+            customIconUuid = Uuid.random(),
+        )
+        val local = codec.decode(
+            accountId = "account",
+            folderId = null,
+            cipherId = "cipher",
+            remote = remote,
+            local = null,
+            revisionDate = REVISION_DATE,
+            binaries = emptyMap(),
+        ).copy(name = "Edited")
+        val unchanged = codec.encode(local, remote, emptyMap()).entry
+        assertEquals(remote.icon, unchanged.icon)
+        assertEquals(remote.customIconUuid, unchanged.customIconUuid)
+
+        for (choice in listOf(KeePassIcon.Warning, KeePassIcon.World, null)) {
+            val edited = local.copy(customIcon = choice, iconImage = EntryImage.None)
+            val entry = codec.encode(edited, remote, emptyMap()).entry
+            assertEquals(choice?.toPredefinedIcon() ?: PredefinedIcon.Key, entry.icon)
+            assertNull(entry.customIconUuid)
+            assertEquals(remote.customIconUuid, entry.history.last().customIconUuid)
+            val decoded = codec.decode(
+                accountId = local.accountId,
+                folderId = null,
+                cipherId = local.cipherId,
+                remote = entry,
+                local = edited,
+                revisionDate = REVISION_DATE,
+                binaries = emptyMap(),
+            )
+            assertEquals(choice, decoded.customIcon)
+            assertEquals(EntryImage.None, decoded.iconImage)
+        }
+    }
 
     @Test
     fun `decode calculates password strength once`() = runTest {

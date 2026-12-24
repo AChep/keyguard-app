@@ -73,7 +73,7 @@ internal class KeeperCsvImporter(
         extensions = listOf(IMPORT_EXTENSION_CSV),
     )
 
-    override fun parse(
+    override suspend fun parse(
         input: ImportInput,
         password: Password?,
         now: Instant,

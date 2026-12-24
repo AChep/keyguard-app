@@ -116,6 +116,7 @@ class VaultFilterEnablementGoldenTest {
         add(collectionChip(null))
 
         add(section(FilterSection.MISC.id))
+        add(miscListItem(DFilter.ByFavorite, "favorite"))
         add(miscListItem(DFilter.ByOtp, "otp"))
         add(miscListItem(DFilter.ByAttachments, "attachments"))
         add(miscListItem(DFilter.ByPasskeys, "passkeys"))

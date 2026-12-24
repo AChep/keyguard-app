@@ -44,6 +44,8 @@ data class ExportSnapshot(
     val formats: List<SettingOptionSnapshot>,
     val formatTitle: String,
     val formatNote: String,
+    val bitwardenCompatibility: Boolean,
+    val canToggleBitwardenCompatibility: Boolean,
     val passwordLabel: String,
     val passwordValue: String,
     val passwordRevision: Int,
@@ -77,6 +79,8 @@ data class ExportSnapshot(
             formats = emptyList(),
             formatTitle = "",
             formatNote = "",
+            bitwardenCompatibility = false,
+            canToggleBitwardenCompatibility = false,
             passwordLabel = "",
             passwordValue = "",
             passwordRevision = 0,
@@ -123,14 +127,11 @@ internal suspend fun ExportFormInput.toSnapshot(
             val optionTitle = translate(action.title)
             val id = formatKeys.keyFor(action, optionTitle)
             action.onClick?.let { handlers[id] = it }
-            SettingOptionSnapshot(
-                id = id,
-                title = optionTitle,
-                selected = action.selected,
-            )
+            SettingOptionSnapshot(id = id, title = optionTitle, selected = action.selected)
         }
     content.onExportClick?.let { handlers["export:run"] = it }
     attachments.onToggle?.let { handlers["export:atts:toggle"] = it }
+    format.onToggleBitwardenCompatibility?.let { handlers["export:bitwarden:toggle"] = it }
     filter.onClear?.let { handlers["export:filters:clear"] = it }
     filter.onSave?.let { handlers["export:filters:save"] = it }
     items.onView?.let { handlers["export:view:items"] = it }
@@ -149,6 +150,8 @@ internal suspend fun ExportFormInput.toSnapshot(
         formats = formatSnapshots,
         formatTitle = format.title,
         formatNote = format.note,
+        bitwardenCompatibility = format.bitwardenCompatibility,
+        canToggleBitwardenCompatibility = format.onToggleBitwardenCompatibility != null,
         passwordLabel = format.passwordLabel,
         passwordValue = passwordModel.text,
         passwordRevision = passwordModel.textRevision,

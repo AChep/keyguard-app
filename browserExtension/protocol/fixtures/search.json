@@ -3,7 +3,8 @@
     "id": 15,
     "type": "search",
     "query": "git",
-    "url": "https://login.example.com/sign-in"
+    "url": "https://login.example.com/sign-in",
+    "include_icons": true
   },
   "response": {
     "id": 15,
@@ -19,7 +20,18 @@
         "has_totp": false,
         "reprompt": false,
         "matched": true,
-        "password_hidden": true
+        "password_hidden": true,
+        "uris": [
+          "https://login.example.com",
+          "https://git.example.com",
+          "https://example.net",
+          "https://example.org",
+          "androidapp://com.example.git"
+        ],
+        "uri_count": 6,
+        "icon": {
+          "predefined": "World"
+        }
       },
       {
         "handle": "N3wq_7HbX0cLr2YtKp9sVm4Dg8eA1uZj",
@@ -30,7 +42,10 @@
         "has_totp": true,
         "reprompt": false,
         "matched": false,
-        "favorite": true
+        "favorite": true,
+        "uris": [
+          "https://github.com"
+        ]
       }
     ]
   }

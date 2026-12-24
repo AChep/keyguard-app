@@ -99,9 +99,9 @@ private fun browserApprovalDetails(
 
 /**
  * What Keyguard can't check about the browser of the [session]: over
- * WebSocket any local program may connect, and a Firefox origin names no
- * extension; over native messaging, an unverified connector may be another
- * program.
+ * WebSocket any local program may connect, and a Firefox or Safari origin
+ * names no extension; over native messaging, an unverified connector may be
+ * another program.
  */
 @Composable
 fun browserConnectionNotes(
@@ -110,7 +110,7 @@ fun browserConnectionNotes(
     BrowserTransport.WEBSOCKET -> listOfNotNull(
         stringResource(Res.string.browser_extension_approval_websocket),
         stringResource(Res.string.browser_extension_approval_unidentified_extension)
-            .takeIf { BrowserOrigin.isMozExtension(session.origin) },
+            .takeIf { BrowserOrigin.namesNoExtension(session.origin) },
     )
 
     BrowserTransport.NATIVE_MESSAGING -> listOfNotNull(

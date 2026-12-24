@@ -8,6 +8,9 @@
  */
 export const WEBSOCKET_PORTS = { release: 27584, dev: 27585 } as const;
 
+/** The only remote WebSocket origin. A phone session starts on an explicit user action. */
+export const PHONE_RELAY_ORIGIN = "wss://relay.keyguard.dev";
+
 function webSocketPort(mode: string): number {
   return mode === "development" ? WEBSOCKET_PORTS.dev : WEBSOCKET_PORTS.release;
 }

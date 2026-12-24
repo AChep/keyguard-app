@@ -46,7 +46,7 @@ class PatchSendByIdImpl(
                             ?.let(base64Service::encodeToString)
                         newPasswordBase64.let(BitwardenOptionalStringNullable::Some)
                     }
-                    .getOrElse { BitwardenOptionalStringNullable.None }
+                    .getOrElse { changes?.passwordBase64 ?: BitwardenOptionalStringNullable.None }
                 copy(
                     name = p.name.getOrElse { name },
                     hideEmail = p.hideEmail.getOrElse { hideEmail },

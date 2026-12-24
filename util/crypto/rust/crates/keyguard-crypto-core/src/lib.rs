@@ -5,8 +5,8 @@
 #![forbid(unsafe_code)]
 
 // Without the `full` feature, only the envelope, the session registry and
-// Noise compile; the dispatchers answer UNSUPPORTED_OPERATION for the rest,
-// and for KKhfs, whose ML-KEM needs `full`.
+// Noise with browser identity proofs compile; the dispatchers answer UNSUPPORTED_OPERATION for the rest,
+// including the device KKhfs pattern.
 #[cfg(feature = "full")]
 mod argon2_compat;
 #[cfg(feature = "full")]
@@ -20,7 +20,10 @@ pub mod fast;
 #[cfg(feature = "full")]
 mod hybrid;
 #[cfg(feature = "full")]
+mod labeled;
+#[cfg(feature = "full")]
 mod legacy_pem;
+mod ml_dsa;
 mod ml_kem;
 mod noise;
 #[cfg(feature = "full")]
@@ -30,6 +33,8 @@ mod padding;
 #[cfg(feature = "full")]
 mod passkeys;
 #[cfg(feature = "full")]
+mod password_wrap;
+#[cfg(feature = "full")]
 mod pem;
 #[cfg(feature = "full")]
 mod pkcs12;
@@ -37,13 +42,23 @@ mod pkcs12;
 mod pkcs8_pbes2;
 mod primitives;
 pub mod protocol;
+#[cfg(feature = "full")]
+mod public_key_check;
+#[cfg(feature = "full")]
+mod seal;
 mod sessions;
 #[cfg(feature = "full")]
 mod ssh_certificates;
 #[cfg(feature = "full")]
+mod ssh_ecdsa;
+#[cfg(feature = "full")]
 mod ssh_import;
 #[cfg(feature = "full")]
 mod ssh_keys;
+#[cfg(feature = "full")]
+mod ssh_mldsa44_ed25519;
+#[cfg(all(test, feature = "full"))]
+mod test_support;
 #[cfg(feature = "full")]
 mod x25519;
 #[cfg(feature = "full")]
@@ -104,9 +119,10 @@ pub const CAPABILITY_RSA_OAEP: u64 = 1 << 11;
 pub const CAPABILITY_RSA_KEY_FORMATS: u64 = 1 << 12;
 /// SSH-agent TCP ChaCha20-Poly1305 framing capability bit.
 pub const CAPABILITY_SSH_AGENT_TCP_CHACHA20_POLY1305: u64 = 1 << 13;
-/// RSA/Ed25519 SSH key generation, parsing, formatting, and fingerprint capability bit.
+/// RSA, Ed25519, ECDSA and `ssh-mldsa44-ed25519` SSH key generation, parsing,
+/// formatting, and fingerprint capability bit.
 pub const CAPABILITY_SSH_KEYS: u64 = 1 << 14;
-/// RSA/Ed25519 SSH-agent signing capability bit.
+/// RSA, Ed25519, ECDSA and `ssh-mldsa44-ed25519` SSH-agent signing capability bit.
 pub const CAPABILITY_SSH_AGENT_SIGNING: u64 = 1 << 15;
 /// OpenSSH, PEM, and PuTTY SSH private-key import capability bit.
 pub const CAPABILITY_SSH_PRIVATE_KEY_IMPORT: u64 = 1 << 16;
@@ -126,7 +142,7 @@ pub const CAPABILITY_AES_CBC_HMAC_SHA256_STREAMING: u64 = 1 << 22;
 pub const CAPABILITY_RANDOM_FAST_PATH: u64 = 1 << 23;
 /// P-256 passkey generation, PKCS#8 validation, and ES256 signing.
 pub const CAPABILITY_PASSKEYS: u64 = 1 << 24;
-/// Validated RSA/Ed25519 PKCS#8 export for Credential Exchange Format.
+/// Validated RSA, Ed25519 and ECDSA PKCS#8 export for Credential Exchange Format.
 pub const CAPABILITY_SSH_CXF_EXPORT: u64 = 1 << 25;
 /// OpenSSH public-key decoding into validated SubjectPublicKeyInfo DER.
 pub const CAPABILITY_SSH_PUBLIC_KEY_DECODE: u64 = 1 << 26;
@@ -155,9 +171,10 @@ pub const CAPABILITY_HYBRID: u64 = 1 << 37;
 pub const CAPABILITY_CTAP_PRF: u64 = 1 << 38;
 /// RFC 8032 Ed25519 key generation, signing, and strict verification.
 pub const CAPABILITY_ED25519: u64 = 1 << 39;
-/// Noise XX and XXpsk3 handshakes and transports over generation-tagged
+/// Noise XX, XXhfs, XXpsk3 and XXhfs+psk3 handshakes and transports over generation-tagged
 /// sessions. They open and close through the stream calls even without
-/// [`CAPABILITY_STREAMING`]. KKhfs also needs [`CAPABILITY_ML_KEM`].
+/// [`CAPABILITY_STREAMING`]. The device pattern KKhfs also
+/// needs [`CAPABILITY_ML_KEM`].
 pub const CAPABILITY_NOISE: u64 = 1 << 40;
 /// RFC 7748 X25519 key agreement that rejects low-order public keys.
 pub const CAPABILITY_X25519: u64 = 1 << 41;
@@ -174,9 +191,27 @@ pub const CAPABILITY_PEM_INSPECT: u64 = 1 << 45;
 pub const CAPABILITY_XCHACHA20_POLY1305: u64 = 1 << 46;
 /// Bitwarden account encryption v2: COSE EncStrings, DataEnvelopes and the signed account state.
 pub const CAPABILITY_BITWARDEN_V2: u64 = 1 << 47;
+/// The Ed25519 public key of a private key, the seed.
+pub const CAPABILITY_ED25519_PUBLIC_KEY: u64 = 1 << 48;
+/// ML-KEM-1024 key pairs from a 64-byte seed, FIPS 203 `KeyGen_internal`.
+pub const CAPABILITY_ML_KEM_SEED: u64 = 1 << 49;
+/// Checks of Ed25519, X25519 and ML-KEM-1024 public keys, and Ed25519
+/// verification that refuses a public key that is not encoded canonically.
+pub const CAPABILITY_PUBLIC_KEY_CHECK: u64 = 1 << 50;
+/// Sealing to an X25519 and ML-KEM-1024 public key, and opening, each in one call.
+pub const CAPABILITY_X25519_ML_KEM_SEAL: u64 = 1 << 51;
+/// Wrapping a secret under an app password with Argon2id, and opening it.
+pub const CAPABILITY_PASSWORD_WRAP: u64 = 1 << 52;
+/// ML-DSA-87 public keys and signatures by the key pair of a 32-byte seed,
+/// FIPS 204 `KeyGen_internal`, and verification.
+pub const CAPABILITY_ML_DSA: u64 = 1 << 53;
+/// P-384 passkey generation, PKCS#8 validation, and ES384 signing.
+pub const CAPABILITY_PASSKEYS_ES384: u64 = 1 << 54;
+/// ML-DSA-44 and ML-DSA-65 passkeys with RFC 9881 seed-only or combined keys.
+pub const CAPABILITY_PASSKEYS_ML_DSA: u64 = 1 << 55;
 
-// A build without the `full` feature runs Noise only, without ML-KEM. The
-// experimental Emscripten backend has no pthread/shared-memory runtime.
+// Noise-only builds include browser XXhfs but no standalone ML-KEM API.
+// The experimental Emscripten backend has no pthread/shared-memory runtime.
 const UNAVAILABLE_CAPABILITIES: u64 = if !cfg!(feature = "full") {
     !CAPABILITY_NOISE
 } else if cfg!(target_os = "emscripten") {
@@ -213,6 +248,8 @@ pub const CAPABILITIES: u64 = (CAPABILITY_HKDF_SHA256
     | CAPABILITY_AES_CBC_HMAC_SHA256_STREAMING
     | CAPABILITY_RANDOM_FAST_PATH
     | CAPABILITY_PASSKEYS
+    | CAPABILITY_PASSKEYS_ES384
+    | CAPABILITY_PASSKEYS_ML_DSA
     | CAPABILITY_SSH_CXF_EXPORT
     | CAPABILITY_SSH_PUBLIC_KEY_DECODE
     | CAPABILITY_OPENPGP_CLEAR_VERIFY
@@ -234,7 +271,13 @@ pub const CAPABILITIES: u64 = (CAPABILITY_HKDF_SHA256
     | CAPABILITY_OPENPGP_MESSAGE_STREAMING
     | CAPABILITY_PEM_INSPECT
     | CAPABILITY_XCHACHA20_POLY1305
-    | CAPABILITY_BITWARDEN_V2)
+    | CAPABILITY_BITWARDEN_V2
+    | CAPABILITY_ED25519_PUBLIC_KEY
+    | CAPABILITY_ML_KEM_SEED
+    | CAPABILITY_PUBLIC_KEY_CHECK
+    | CAPABILITY_X25519_ML_KEM_SEAL
+    | CAPABILITY_PASSWORD_WRAP
+    | CAPABILITY_ML_DSA)
     & !UNAVAILABLE_CAPABILITIES;
 
 static PANIC_HOOK: Once = Once::new();
@@ -299,7 +342,7 @@ pub fn stream_open(request_bytes: &[u8]) -> Vec<u8> {
         | native_stream_open_request::Operation::OpenPgpDecrypt(_) => {
             CAPABILITY_OPENPGP_MESSAGE_STREAMING
         }
-        // The `hfs` exchange runs ML-KEM.
+        // Only long-lived device sessions require the full build.
         native_stream_open_request::Operation::NoiseHandshake(request)
             if request.pattern == protocol::NoisePattern::KkHfs as i32 =>
         {
@@ -399,7 +442,20 @@ pub fn stream_open(request_bytes: &[u8]) -> Vec<u8> {
         native_stream_open_request::Operation::OpenPgpDetachedSign(request) => {
             stream_open_response(
                 operation_name,
-                sessions::open_openpgp(openpgp::adapter::OpenPgpSession::detached_sign(request)),
+                sessions::open_openpgp(openpgp::adapter::OpenPgpSession::detached_sign(
+                    request,
+                    openpgp::adapter::DetachedSignOutput::Signature,
+                )),
+            )
+        }
+        #[cfg(feature = "full")]
+        native_stream_open_request::Operation::OpenPgpDetachedSignWithMetadata(request) => {
+            stream_open_response(
+                operation_name,
+                sessions::open_openpgp(openpgp::adapter::OpenPgpSession::detached_sign(
+                    request,
+                    openpgp::adapter::DetachedSignOutput::WithMetadata,
+                )),
             )
         }
         #[cfg(feature = "full")]
@@ -701,10 +757,10 @@ fn execute_one_shot(
         )?,
         #[cfg(feature = "full")]
         native_request::Operation::Ed25519Verify(mut request) => ed25519::verify(
-            std::mem::take(&mut request.public_key),
+            &request.public_key,
             std::mem::take(&mut request.data),
-            std::mem::take(&mut request.signature),
-        )?,
+            &request.signature,
+        ),
         native_request::Operation::NoiseKeyPair(mut request) => {
             noise::key_pair(std::mem::take(&mut request.private_key))?
         }
@@ -756,6 +812,70 @@ fn execute_one_shot(
         #[cfg(feature = "full")]
         native_request::Operation::BitwardenAccountStateVerify(request) => {
             bitwarden::account_state_verify(request)?
+        }
+        #[cfg(feature = "full")]
+        native_request::Operation::Ed25519PublicKey(mut request) => {
+            ed25519::public_key_op(std::mem::take(&mut request.private_key))?
+        }
+        #[cfg(feature = "full")]
+        native_request::Operation::MlKemKeyFromSeed(mut request) => {
+            ml_kem::key_from_seed_op(std::mem::take(&mut request.seed))?
+        }
+        native_request::Operation::BrowserIdentitySign(mut request) => {
+            let message = ml_dsa::browser_proof(true, &request.message)?;
+            ml_dsa::sign_op(std::mem::take(&mut request.seed), &message)?
+        }
+        native_request::Operation::BrowserIdentityVerify(request) => {
+            let message = ml_dsa::browser_proof(false, &request.message)?;
+            ml_dsa::verify_op(&request.public_key, &message, &request.signature)
+        }
+        native_request::Operation::MlDsaPublicKeyFromSeed(mut request) => {
+            ml_dsa::public_key_from_seed_op(std::mem::take(&mut request.seed))?
+        }
+        #[cfg(feature = "full")]
+        native_request::Operation::MlDsaSign(mut request) => {
+            ml_dsa::sign_op(std::mem::take(&mut request.seed), &request.message)?
+        }
+        #[cfg(feature = "full")]
+        native_request::Operation::MlDsaVerify(request) => {
+            ml_dsa::verify_op(&request.public_key, &request.message, &request.signature)
+        }
+        #[cfg(feature = "full")]
+        native_request::Operation::PublicKeyCheck(request) => {
+            public_key_check::check(request.kind, &request.public_key)?
+        }
+        #[cfg(feature = "full")]
+        native_request::Operation::X25519MlKemSeal(mut request) => seal::seal(
+            &request.label_prefix,
+            &request.label,
+            &request.context,
+            &request.public_key,
+            std::mem::take(&mut request.plaintext),
+        )?,
+        #[cfg(feature = "full")]
+        native_request::Operation::X25519MlKemOpen(mut request) => seal::open(
+            &request.label_prefix,
+            &request.label,
+            &request.context,
+            std::mem::take(&mut request.x25519_private_key),
+            std::mem::take(&mut request.ml_kem_private_key),
+            &request.sealed,
+        )?,
+        #[cfg(feature = "full")]
+        native_request::Operation::PasswordWrap(mut request) => {
+            let password = std::mem::take(&mut request.password);
+            let secret = std::mem::take(&mut request.secret);
+            password_wrap::wrap_op(&(&request).into(), password, secret)?
+        }
+        #[cfg(feature = "full")]
+        native_request::Operation::PasswordUnwrap(mut request) => {
+            let password = std::mem::take(&mut request.password);
+            password_wrap::unwrap(
+                &(&request).into(),
+                &request.salt,
+                password,
+                &request.wrapped,
+            )?
         }
         #[cfg(feature = "full")]
         native_request::Operation::PasskeyKeyGenerate(request) => {
@@ -930,6 +1050,18 @@ fn one_shot_operation_name(operation: &native_request::Operation) -> &'static st
         native_request::Operation::BitwardenAccountStateVerify(_) => {
             "bitwarden_account_state_verify"
         }
+        native_request::Operation::Ed25519PublicKey(_) => "ed25519_public_key",
+        native_request::Operation::MlKemKeyFromSeed(_) => "ml_kem_key_from_seed",
+        native_request::Operation::BrowserIdentitySign(_) => "browser_identity_sign",
+        native_request::Operation::BrowserIdentityVerify(_) => "browser_identity_verify",
+        native_request::Operation::MlDsaPublicKeyFromSeed(_) => "ml_dsa_public_key_from_seed",
+        native_request::Operation::MlDsaSign(_) => "ml_dsa_sign",
+        native_request::Operation::MlDsaVerify(_) => "ml_dsa_verify",
+        native_request::Operation::PublicKeyCheck(_) => "public_key_check",
+        native_request::Operation::X25519MlKemSeal(_) => "x25519_ml_kem_seal",
+        native_request::Operation::X25519MlKemOpen(_) => "x25519_ml_kem_open",
+        native_request::Operation::PasswordWrap(_) => "password_wrap",
+        native_request::Operation::PasswordUnwrap(_) => "password_unwrap",
         native_request::Operation::PasskeyKeyGenerate(_) => "passkey_key_generate",
         native_request::Operation::PasskeyKeyInspect(_) => "passkey_key_inspect",
         native_request::Operation::PasskeySign(_) => "passkey_sign",
@@ -970,6 +1102,9 @@ fn stream_open_operation_name(operation: &native_stream_open_request::Operation)
         }
         native_stream_open_request::Operation::OpenPgpDetachedSign(_) => {
             "open_pgp_detached_sign.stream_open"
+        }
+        native_stream_open_request::Operation::OpenPgpDetachedSignWithMetadata(_) => {
+            "open_pgp_detached_sign_with_metadata.stream_open"
         }
         native_stream_open_request::Operation::OpenPgpClearSign(_) => {
             "open_pgp_clear_sign.stream_open"
@@ -1609,7 +1744,7 @@ mod tests {
     fn reports_stable_abi_and_capabilities() {
         assert_eq!(ABI_VERSION, 1);
         assert_eq!(PROTOCOL_VERSION, 3);
-        assert_eq!(CAPABILITIES, 0xffff7fffffff & !UNAVAILABLE_CAPABILITIES);
+        assert_eq!(CAPABILITIES, 0xffffff7fffffff & !UNAVAILABLE_CAPABILITIES);
         assert_eq!(CAPABILITIES & (1 << 31), 0, "bit 31 is retired");
         assert_eq!(CAPABILITY_PEM_INSPECT, 1 << 45);
         assert_eq!(CAPABILITY_OPENPGP_V6_GENERATION_MUTATION, 1 << 35);
@@ -1637,6 +1772,14 @@ mod tests {
         assert_eq!(CAPABILITY_ML_KEM, 1 << 42);
         assert_eq!(CAPABILITY_XCHACHA20_POLY1305, 1 << 46);
         assert_eq!(CAPABILITY_BITWARDEN_V2, 1 << 47);
+        assert_eq!(CAPABILITY_ED25519_PUBLIC_KEY, 1 << 48);
+        assert_eq!(CAPABILITY_ML_KEM_SEED, 1 << 49);
+        assert_eq!(CAPABILITY_PUBLIC_KEY_CHECK, 1 << 50);
+        assert_eq!(CAPABILITY_X25519_ML_KEM_SEAL, 1 << 51);
+        assert_eq!(CAPABILITY_PASSWORD_WRAP, 1 << 52);
+        assert_eq!(CAPABILITY_ML_DSA, 1 << 53);
+        assert_eq!(CAPABILITY_PASSKEYS_ES384, 1 << 54);
+        assert_eq!(CAPABILITY_PASSKEYS_ML_DSA, 1 << 55);
     }
 
     #[test]
@@ -2051,6 +2194,38 @@ mod tests {
                     .as_str()
             )
         );
+    }
+
+    #[test]
+    fn hkdf_with_an_empty_salt_runs_both_steps_of_rfc5869() {
+        // RFC 5869, appendix A.3 (test case 3): a salt and info of zero length.
+        let request = HkdfSha256Request {
+            seed: vec![0x0b; 22],
+            salt: Some(Vec::new()),
+            info: Some(Vec::new()),
+            length: 42,
+        };
+        // A present, empty salt is on the wire, so it is not read as absent.
+        let decoded =
+            HkdfSha256Request::decode(request.encode_to_vec().as_slice()).expect("request decodes");
+        assert_eq!(decoded.salt, Some(Vec::new()));
+        let expected = decode_hex(
+            "8da4e775a563c18f715f802a063c5a31\
+             b8a11f5c5ee1879ec3454e5f3c738d2d\
+             9d201395faa4b61a96c8",
+        );
+        assert_eq!(
+            response_bytes(invoke(native_request::Operation::HkdfSha256(request))),
+            expected,
+        );
+        // Without a salt the first step is skipped, which gives other bytes.
+        let skipped = invoke(native_request::Operation::HkdfSha256(HkdfSha256Request {
+            seed: vec![0x0b; 22],
+            salt: None,
+            info: Some(Vec::new()),
+            length: 42,
+        }));
+        assert_ne!(response_bytes(skipped), expected);
     }
 
     #[test]

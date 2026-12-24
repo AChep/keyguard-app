@@ -922,23 +922,27 @@ internal class UploadTestPendingUploadCoordinator(
     uploaded: Set<PendingUploadFile> = emptySet(),
     private val isUploadedFailure: Throwable? = null,
 ) : PendingUploadCoordinator by FailingPendingUploadCoordinator {
-    private val uploaded = uploaded.toMutableSet()
+    private val uploadedPaths = uploaded.mapTo(mutableSetOf()) { it.path }
     val markUploadedCalls = mutableListOf<PendingUploadFile>()
     val deleteCalls = mutableListOf<PendingUploadFile>()
 
     override suspend fun delete(pendingUpload: PendingUploadFile) {
-        uploaded -= pendingUpload
+        uploadedPaths -= pendingUpload.path
         deleteCalls += pendingUpload
     }
 
     override suspend fun markUploaded(pendingUpload: PendingUploadFile) {
-        uploaded += pendingUpload
+        uploadedPaths += pendingUpload.path
         markUploadedCalls += pendingUpload
+    }
+
+    override suspend fun clearUploadMarker(pendingUpload: PendingUploadFile) {
+        uploadedPaths -= pendingUpload.path
     }
 
     override suspend fun isUploaded(pendingUpload: PendingUploadFile): Boolean {
         isUploadedFailure?.let { throw it }
-        return pendingUpload in uploaded
+        return pendingUpload.path in uploadedPaths
     }
 
     override suspend fun sweepOrphans(
@@ -1377,9 +1381,7 @@ internal fun createUploadTestDatabase(
             updatedAtAdapter = InstantToLongAdapter,
             data_Adapter = ObjectToStringAdapter<HibpBreachGroup>(json),
         ),
-        watchtowerThreatAdapter = WatchtowerThreat.Adapter(
-            reportedAtAdapter = InstantToLongAdapter,
-        ),
+        watchtowerThreatAdapter = WatchtowerThreat.Adapter(InstantToLongAdapter),
         privilegedAppAdapter = PrivilegedApp.Adapter(
             createdAtAdapter = InstantToLongAdapter,
         ),

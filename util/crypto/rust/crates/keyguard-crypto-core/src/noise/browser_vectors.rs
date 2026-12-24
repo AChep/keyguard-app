@@ -76,6 +76,8 @@ mod cacophony {
 mod profile {
     /// Followed by the extension origin.
     pub(super) const PROLOGUE_PREFIX: &str = "keyguard-browser/v1\n";
+    /// Of the signed browser suite.
+    pub(super) const SIGNED_PROLOGUE_PREFIX: &str = "keyguard-browser/v3\n";
     pub(super) const ORIGIN: &str = "chrome-extension://abcdefghijklmnopabcdefghijklmnop/";
     /// Origins as the `Origin` header of a WebSocket upgrade writes them:
     /// without a trailing slash. Firefox's host is random per profile.
@@ -88,6 +90,10 @@ mod profile {
     /// Followed by the sorted static keys, the app's nonce and the
     /// extension's nonce.
     pub(super) const SAS_INFO: &str = "keyguard-browser-sas/v1";
+    /// The domains of the confirmation of a new run of a paired browser,
+    /// used as [`COMMIT_DOMAIN`] and [`SAS_INFO`] are.
+    pub(super) const AUTHORIZE_COMMIT_DOMAIN: &str = "keyguard-browser-authorize-commit/v1\n";
+    pub(super) const AUTHORIZE_SAS_INFO: &str = "keyguard-browser-authorize-sas/v1";
     pub(super) const SAS_BYTES: u32 = 4;
     pub(super) const SAS_MODULUS: u32 = 1_000_000;
     /// The flags byte of a message that fits one fragment.
@@ -265,6 +271,9 @@ struct KeyguardVector {
     handshake_hash: String,
     messages: Vec<KeyguardMessage>,
     pairing: Pairing,
+    /// The code of the confirmation of a new run, with the nonces and the
+    /// handshake of [`KeyguardVector::pairing`].
+    authorization: Pairing,
 }
 
 /// A handshake of a WebSocket origin, with the keys of [`KeyguardVector`].
@@ -450,28 +459,22 @@ fn keyguard_vector() -> KeyguardVector {
         &messages,
     );
 
-    let (first, second) = if init_public <= resp_public {
-        (init_public, resp_public)
-    } else {
-        (resp_public, init_public)
+    let code_of = |commit_domain: &str, info_domain: &str| {
+        code_vector(
+            commit_domain,
+            info_domain,
+            &transcript.handshake_hash,
+            (&init_public, &resp_public),
+            &app_nonce,
+            &extension_nonce,
+        )
     };
-    let sas_info = [
-        profile::SAS_INFO.as_bytes(),
-        &first,
-        &second,
-        &app_nonce,
-        &extension_nonce,
-    ]
-    .concat();
-    let sas_okm = primitives::hkdf_sha256(
-        Vec::new(),
-        Some(transcript.handshake_hash.clone()),
-        Some(sas_info.clone()),
-        profile::SAS_BYTES,
-    )
-    .expect("pairing code");
-    let code =
-        u32::from_be_bytes(sas_okm.as_slice().try_into().expect("4 bytes")) % profile::SAS_MODULUS;
+    let pairing = code_of(profile::COMMIT_DOMAIN, profile::SAS_INFO);
+    let authorization = code_of(
+        profile::AUTHORIZE_COMMIT_DOMAIN,
+        profile::AUTHORIZE_SAS_INFO,
+    );
+    assert_eq!(pairing.commit, to_hex(commit.as_ref()));
 
     let mut texts = texts.into_iter();
     let messages = transcript
@@ -498,14 +501,54 @@ fn keyguard_vector() -> KeyguardVector {
         resp_ephemeral: to_hex(&resp_ephemeral),
         handshake_hash: to_hex(&transcript.handshake_hash),
         messages,
-        pairing: Pairing {
-            extension_nonce: to_hex(&extension_nonce),
-            commit: to_hex(commit.as_ref()),
-            app_nonce: to_hex(&app_nonce),
-            sas_info: to_hex(&sas_info),
-            sas_okm: to_hex(&sas_okm),
-            code: format!("{code:06}"),
-        },
+        pairing,
+        authorization,
+    }
+}
+
+/// The commitment and the code of [`profile`]'s pairing derivation, with
+/// the domains [`commit_domain`] and [`info_domain`].
+fn code_vector(
+    commit_domain: &str,
+    info_domain: &str,
+    handshake_hash: &[u8],
+    (init_public, resp_public): (&[u8; KEY_BYTES], &[u8; KEY_BYTES]),
+    app_nonce: &[u8],
+    extension_nonce: &[u8],
+) -> Pairing {
+    let commit = digest(
+        &SHA256,
+        &[commit_domain.as_bytes(), extension_nonce].concat(),
+    );
+    let (first, second) = if init_public <= resp_public {
+        (init_public, resp_public)
+    } else {
+        (resp_public, init_public)
+    };
+    let sas_info = [
+        info_domain.as_bytes(),
+        first,
+        second,
+        app_nonce,
+        extension_nonce,
+    ]
+    .concat();
+    let sas_okm = primitives::hkdf_sha256(
+        Vec::new(),
+        Some(handshake_hash.to_vec()),
+        Some(sas_info.clone()),
+        profile::SAS_BYTES,
+    )
+    .expect("pairing code");
+    let code =
+        u32::from_be_bytes(sas_okm.as_slice().try_into().expect("4 bytes")) % profile::SAS_MODULUS;
+    Pairing {
+        extension_nonce: to_hex(extension_nonce),
+        commit: to_hex(commit.as_ref()),
+        app_nonce: to_hex(app_nonce),
+        sas_info: to_hex(&sas_info),
+        sas_okm: to_hex(&sas_okm),
+        code: format!("{code:06}"),
     }
 }
 
@@ -527,8 +570,92 @@ fn vectors() -> String {
     out
 }
 
+const HYBRID_PATH: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../../../../browserExtension/protocol/vectors/noise_xx_hfs.json"
+);
+
+/// XXhfs message 1 is two public keys. Use the NIST ACVP keyGen test 51
+/// encapsulation key. The responder uses fresh randomness in every build.
+fn hybrid_vector() -> String {
+    let ek = include_str!("../../tests/fixtures/ml_kem_1024_acvp.hex")
+        .lines()
+        .find_map(|line| line.strip_prefix("keygen_ek="))
+        .expect("ACVP public key");
+    let origin = profile::ORIGIN;
+    let prologue = format!("{}{origin}", profile::SIGNED_PROLOGUE_PREFIX);
+    let mut first = public_key(&counting(0)).to_vec();
+    first.extend(hex(ek));
+    assert_eq!(first.len(), 1600);
+    let name = super::protocol_name(crate::protocol::NoisePattern::XxHfs).unwrap();
+    let mut responder = builder(name, &counting(32), &[], None, prologue.as_bytes())
+        .unwrap()
+        .build_responder()
+        .unwrap();
+    let mut buffer = [0; 1680];
+    assert_eq!(responder.read_message(&first, &mut buffer).unwrap(), 0);
+    assert_eq!(responder.write_message(&[], &mut buffer).unwrap(), 1680);
+    let vector = serde_json::json!({
+        "protocol_name": name,
+        "origin": origin,
+        "suite": 6,
+        "prologue": to_hex(prologue.as_bytes()),
+        "message1": to_hex(&first),
+        "message2_length": buffer.len(),
+    });
+    serde_json::to_string_pretty(&vector).unwrap() + "\n"
+}
+
+#[test]
+fn browser_suite_registry_matches_the_native_patterns() {
+    use crate::protocol::NoisePattern;
+    let registry: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../../../../../browserExtension/protocol/vectors/suites.json"
+    ))
+    .unwrap();
+    let suites = registry["suites"].as_array().unwrap();
+    let patterns = [
+        (NoisePattern::XxHfs, profile::SIGNED_PROLOGUE_PREFIX),
+        (NoisePattern::Xx, profile::PROLOGUE_PREFIX),
+    ];
+    assert_eq!(suites.len(), patterns.len());
+    for (suite, (pattern, prefix)) in suites.iter().zip(patterns) {
+        assert_eq!(suite["pattern"], pattern as i32);
+        assert_eq!(
+            suite["protocol_name"],
+            super::protocol_name(pattern).unwrap()
+        );
+        assert_eq!(suite["prefix"], prefix);
+    }
+}
+
+#[test]
+fn browser_identity_proof_is_role_bound() {
+    let vector: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../../../../../browserExtension/protocol/vectors/identity.json"
+    ))
+    .unwrap();
+    let digest = hex(vector["transcript"].as_str().unwrap());
+    let signature = Base64::decode_vec(vector["app_signature"].as_str().unwrap()).unwrap();
+    let key = crate::ml_dsa::public_key_from_seed(&counting(32)).unwrap();
+    for extension in [false, true] {
+        let message = crate::ml_dsa::browser_proof(extension, &digest).unwrap();
+        assert_eq!(
+            crate::ml_dsa::is_valid(&key, &message, &signature),
+            !extension
+        );
+    }
+    assert!(crate::ml_dsa::browser_proof(false, &[0; 31]).is_err());
+}
+
 #[test]
 fn checked_in_vectors_are_current() {
+    assert_eq!(
+        std::fs::read_to_string(HYBRID_PATH)
+            .unwrap()
+            .replace("\r\n", "\n"),
+        hybrid_vector(),
+    );
     let checked_in = std::fs::read_to_string(PATH)
         .expect("the vectors file; write it with `-- --ignored write_browser_vectors`")
         .replace("\r\n", "\n");
@@ -541,5 +668,6 @@ fn checked_in_vectors_are_current() {
 #[test]
 #[ignore = "rewrites the checked-in vectors"]
 fn write_browser_vectors() {
+    std::fs::write(HYBRID_PATH, hybrid_vector()).expect("write the hybrid vector");
     std::fs::write(PATH, vectors()).expect("write the vectors file");
 }

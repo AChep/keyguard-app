@@ -5,12 +5,14 @@
     "handle": "vQ1MuxXJtcodkychWqEwy7mqD5by0FIV",
     "url": "https://login.example.com/sign-in?next=%2Faccount",
     "top_origin": "https://www.example.com",
-    "private_window": true
+    "private_window": true,
+    "totp": true
   },
   "response": {
     "id": 7,
     "ok": true,
     "username": "ann@example.com",
-    "password": "correct horse battery staple"
+    "password": "correct horse battery staple",
+    "totp": "492039"
   }
 }

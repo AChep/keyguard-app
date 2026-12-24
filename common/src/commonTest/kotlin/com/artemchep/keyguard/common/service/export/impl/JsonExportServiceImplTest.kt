@@ -1,6 +1,7 @@
 package com.artemchep.keyguard.common.service.export.impl
 
 import com.artemchep.keyguard.common.model.DSecret
+import com.artemchep.keyguard.common.service.export.model.JsonExportTarget
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentFields
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentKeyMetadata
 import com.artemchep.keyguard.test.createSecret
@@ -17,6 +18,66 @@ import kotlin.time.Instant
 class JsonExportServiceImplTest {
     private val json = Json
     private val service = JsonExportServiceImpl(json)
+
+    @Test
+    fun `Keyguard preserves login names and keeps native tags separate from custom fields`() {
+        for (name in listOf("", "  ", "--", "---")) {
+            val cipher = createSecret(
+                id = "cipher",
+                name = name,
+                login = DSecret.Login(username = "user"),
+                tags = listOf("work"),
+                fields = listOf(DSecret.Field(name = "Tag", value = "personal", type = DSecret.Field.Type.Text)),
+            )
+            val item = exportedItem(cipher)
+            assertEquals(name, item.getValue("name").jsonPrimitive.content)
+            assertEquals("work", item.getValue("tags").jsonArray.single().jsonPrimitive.content)
+            assertEquals(
+                ExportedField(type = 0, name = "Tag", value = "personal"),
+                item.getValue("fields").jsonArray.single().jsonObject.toExportedField(),
+            )
+        }
+    }
+
+    @Test
+    fun `exports three hyphens for an unnamed passwordless login even with a website`() {
+        val cipher = createSecret(
+            id = "cipher",
+            name = "  ",
+            login = DSecret.Login(username = "user", password = " \t"),
+            uris = listOf(DSecret.Uri("https://example.org")),
+        )
+
+        val item = exportedItem(cipher, JsonExportTarget.Bitwarden)
+        assertEquals("---", item.getValue("name").jsonPrimitive.content)
+        val login = item.getValue("login").jsonObject
+        assertEquals("user", login.getValue("username").jsonPrimitive.content)
+        assertEquals(" \t", login.getValue("password").jsonPrimitive.content)
+    }
+
+    @Test
+    fun `exports three hyphens for passwordless logins with blank or placeholder names`() {
+        val cipher = createSecret(id = "cipher", name = "", login = DSecret.Login(username = "user"))
+        val placeholder = cipher.copy(name = "--", login = null)
+        val whitespace = cipher.copy(name = "\uFEFF", login = DSecret.Login(password = " \uFEFF"))
+
+        for (login in listOf(cipher, placeholder, whitespace)) {
+            val item = exportedItem(login, JsonExportTarget.Bitwarden)
+            assertEquals("---", item.getValue("name").jsonPrimitive.content)
+        }
+    }
+
+    @Test
+    fun `preserves names that pass Bitwarden import validation`() {
+        val named = createSecret(id = "cipher", name = " Login ", login = DSecret.Login())
+        val withPassword = named.copy(name = "", login = DSecret.Login(password = "password"))
+        val note = createSecret(id = "note", name = "", type = DSecret.Type.SecureNote)
+
+        for (cipher in listOf(named, withPassword, note)) {
+            val item = exportedItem(cipher, JsonExportTarget.Bitwarden)
+            assertEquals(cipher.name, item.getValue("name").jsonPrimitive.content)
+        }
+    }
 
     @Test
     fun `exports gpg key fields before user and link fields`() {
@@ -141,6 +202,36 @@ class JsonExportServiceImplTest {
     }
 
     @Test
+    fun `only missing tags are appended as text fields`() {
+        val cipher = createSecret(
+            id = "cipher",
+            tags = listOf("work", "home", "dev", "home", " "),
+            fields = listOf(
+                DSecret.Field(name = "Tag", value = "work", type = DSecret.Field.Type.Text),
+                DSecret.Field(name = "Tag", value = "home", type = DSecret.Field.Type.Hidden),
+                DSecret.Field(
+                    name = "Tag",
+                    value = "dev",
+                    type = DSecret.Field.Type.Text,
+                    linkedId = DSecret.Field.LinkedId.Login_Username,
+                ),
+            ),
+        )
+
+        assertEquals(
+            listOf(
+                ExportedField(type = 0, name = "Tag", value = "work"),
+                ExportedField(type = 1, name = "Tag", value = "home"),
+                ExportedField(type = 0, name = "Tag", value = "dev"),
+                ExportedField(type = 0, name = "Tag", value = "home"),
+                ExportedField(type = 0, name = "Tag", value = "dev"),
+            ),
+            exportedItem(cipher, JsonExportTarget.Bitwarden).getValue("fields")
+                .jsonArray.map { it.jsonObject.toExportedField() },
+        )
+    }
+
+    @Test
     fun `appends canonical link fields after user fields`() {
         val cipher = createSecret(
             id = "cipher",
@@ -172,6 +263,84 @@ class JsonExportServiceImplTest {
                         obj.getValue("value").jsonPrimitive.content
             },
         )
+    }
+
+    @Test
+    fun `only Bitwarden exports incomplete SSH keys as secure notes`() {
+        val key = DSecret.SshKey(privateKey = "private", publicKey = "public", fingerprint = "fingerprint")
+        val cipher = createSecret(id = "ssh", type = DSecret.Type.SshKey, sshKey = key)
+        assertEquals(exportedItem(cipher), exportedItem(cipher, JsonExportTarget.Bitwarden))
+
+        val incompleteKeys = listOf(
+            null,
+            DSecret.SshKey(),
+            key.copy(privateKey = null),
+            key.copy(publicKey = " \t"),
+            key.copy(fingerprint = "\uFEFF"),
+        )
+        for (partial in incompleteKeys) {
+            val item = cipher.copy(sshKey = partial)
+            val native = exportedItem(item)
+            assertEquals("5", native.getValue("type").jsonPrimitive.content)
+            assertEquals(partial != null, "sshKey" in native)
+            assertEquals(null, native["secureNote"])
+            assertEquals(JsonNull, native["fields"])
+
+            val compatible = exportedItem(item, JsonExportTarget.Bitwarden)
+            assertEquals("2", compatible.getValue("type").jsonPrimitive.content)
+            assertEquals("0", compatible.getValue("secureNote").jsonObject.getValue("type").jsonPrimitive.content)
+            assertEquals(null, compatible["sshKey"])
+        }
+    }
+
+    @Test
+    fun `Bitwarden keeps SSH key data and existing fields on the fallback note`() {
+        val cipher = createSecret(
+            id = "ssh",
+            type = DSecret.Type.SshKey,
+            notes = "Keep this note",
+            tags = listOf("work"),
+            fields = listOf(DSecret.Field(name = "Private key", value = "user field", type = DSecret.Field.Type.Text)),
+            sshKey = DSecret.SshKey(
+                privateKey = "private\n",
+                publicKey = "public",
+                fingerprint = " ",
+                certificate = CERTIFICATE,
+                bookmarks = listOf(DSecret.SshKey.Bookmark(name = "GitHub", url = "ssh://git@github.com")),
+            ),
+        )
+
+        val item = exportedItem(cipher, JsonExportTarget.Bitwarden)
+        assertEquals(cipher.notes, item.getValue("notes").jsonPrimitive.content)
+        assertEquals(
+            listOf(
+                ExportedField(1, "Private key", "private\n"),
+                ExportedField(0, "Public key", "public"),
+                ExportedField(0, "Private key", "user field"),
+                ExportedField(0, "Tag", "work"),
+                ExportedField(0, "GitHub", "ssh://git@github.com"),
+                ExportedField(0, "keyguard.ssh.certificate", CERTIFICATE),
+            ),
+            item.getValue("fields").jsonArray.map { it.jsonObject.toExportedField() },
+        )
+    }
+
+    @Test
+    fun `Bitwarden splits long private keys into hidden fields on the fallback note`() {
+        val privateKey = "P".repeat(3_501)
+        val cipher = createSecret(
+            id = "ssh",
+            type = DSecret.Type.SshKey,
+            sshKey = DSecret.SshKey(privateKey = privateKey, fingerprint = "fingerprint"),
+        )
+        val item = exportedItem(cipher, JsonExportTarget.Bitwarden)
+        val fields = item.getValue("fields").jsonArray.map { it.jsonObject.toExportedField() }
+        assertEquals(
+            listOf("Private key.v1.part.1", "Private key.v1.part.2", "Private key.v1.sha256"),
+            fields.filter { it.type == 1 }.map { it.name },
+        )
+        assertEquals(privateKey, fields[0].value + fields[1].value)
+        assertEquals(ExportedField(0, "Fingerprint", "fingerprint"), fields.last())
     }
 
     @Test
@@ -439,13 +608,17 @@ class JsonExportServiceImplTest {
     private fun exportedFields(cipher: DSecret) = exportedItem(cipher)
         .getValue("fields")
 
-    private fun exportedItem(cipher: DSecret) = json
+    private fun exportedItem(
+        cipher: DSecret,
+        target: JsonExportTarget = JsonExportTarget.Keyguard,
+    ) = json
         .parseToJsonElement(
             service.export(
                 organizations = emptyList(),
                 collections = emptyList(),
                 folders = emptyList(),
                 ciphers = listOf(cipher),
+                target = target,
             ),
         )
         .jsonObject

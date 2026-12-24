@@ -3,8 +3,8 @@ package com.artemchep.keyguard.feature.environments.edit
 import androidx.compose.runtime.Immutable
 import com.artemchep.keyguard.common.model.GroupableShapeItem
 import com.artemchep.keyguard.common.model.ShapeState
-import com.artemchep.keyguard.feature.add.AddStateOwnership
 import com.artemchep.keyguard.feature.auth.common.TextFieldModel
+import com.artemchep.keyguard.feature.editor.model.EditorOwnership
 import com.artemchep.keyguard.feature.filepicker.FileDrop
 import com.artemchep.keyguard.feature.home.vault.model.VaultItemPresentation
 import com.artemchep.keyguard.ui.ContextItem
@@ -32,6 +32,9 @@ data class EnvironmentEditState(
     val fileDrop: FileDrop?,
     val busy: Boolean,
 ) {
+    internal val enabledSave: (() -> Unit)?
+        get() = onSave.takeUnless { busy }
+
     @Immutable
     data class Content(
         val create: Boolean,
@@ -40,7 +43,7 @@ data class EnvironmentEditState(
          * Where the environment is stored. An existing
          * environment can only move to another folder.
          */
-        val ownership: AddStateOwnership,
+        val ownership: EditorOwnership,
         val name: TextFieldModel,
         val description: TextFieldModel,
         val variables: ImmutableList<Variable>,

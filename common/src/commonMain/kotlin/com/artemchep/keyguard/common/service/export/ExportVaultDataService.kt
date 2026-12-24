@@ -6,6 +6,7 @@ import com.artemchep.keyguard.common.model.DFilter
 import com.artemchep.keyguard.common.model.DFolder
 import com.artemchep.keyguard.common.model.DOrganization
 import com.artemchep.keyguard.common.model.DSecret
+import com.artemchep.keyguard.common.service.export.model.JsonExportTarget
 import com.artemchep.keyguard.common.usecase.GetCiphers
 import com.artemchep.keyguard.common.usecase.GetCollections
 import com.artemchep.keyguard.common.usecase.GetFolders
@@ -27,6 +28,7 @@ interface ExportVaultDataService {
 
     fun exportJson(
         data: ExportVaultData,
+        target: JsonExportTarget,
     ): String
 }
 
@@ -91,10 +93,12 @@ class ExportVaultDataServiceImpl(
 
     override fun exportJson(
         data: ExportVaultData,
+        target: JsonExportTarget,
     ): String = jsonExportService.export(
         organizations = data.organizations,
         collections = data.collections,
         folders = data.folders,
         ciphers = data.ciphers,
+        target = target,
     )
 }

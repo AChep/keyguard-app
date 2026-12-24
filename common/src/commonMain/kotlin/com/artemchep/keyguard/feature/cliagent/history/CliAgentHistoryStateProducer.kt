@@ -372,14 +372,26 @@ private suspend fun TranslatorScope.title(request: CliAgentUsageHistoryRequestTy
     CliAgentUsageHistoryRequestType.BROWSER_PAIR ->
         translate(Res.string.cli_agent_history_request_browser_pair)
 
+    CliAgentUsageHistoryRequestType.BROWSER_AUTHORIZE ->
+        translate(Res.string.cli_agent_history_request_browser_authorize)
+
     CliAgentUsageHistoryRequestType.BROWSER_UNLOCK ->
         translate(Res.string.cli_agent_history_request_browser_unlock)
 
+    CliAgentUsageHistoryRequestType.BROWSER_FILL_CARD ->
+        translate(Res.string.cli_agent_history_request_browser_fill_card)
+    CliAgentUsageHistoryRequestType.BROWSER_FILL_IDENTITY ->
+        translate(Res.string.cli_agent_history_request_browser_fill_identity)
+    CliAgentUsageHistoryRequestType.BROWSER_FILL_KEY ->
+        translate(Res.string.cli_agent_history_request_browser_fill_key)
     CliAgentUsageHistoryRequestType.BROWSER_FILL ->
         translate(Res.string.cli_agent_history_request_browser_fill)
 
     CliAgentUsageHistoryRequestType.BROWSER_TOTP ->
         translate(Res.string.cli_agent_history_request_browser_totp)
+
+    CliAgentUsageHistoryRequestType.BROWSER_CREATE_EMAIL_ALIAS ->
+        translate(Res.string.browser_extension_alias_create)
 
     CliAgentUsageHistoryRequestType.BROWSER_SAVE ->
         translate(Res.string.cli_agent_history_request_browser_save)

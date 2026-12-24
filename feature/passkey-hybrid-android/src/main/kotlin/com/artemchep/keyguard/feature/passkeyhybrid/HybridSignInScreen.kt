@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -34,7 +35,9 @@ import com.artemchep.keyguard.feature.passkeyhybrid.presentation.HybridPhase
 import com.artemchep.keyguard.feature.passkeyhybrid.presentation.HybridSaveTarget
 import com.artemchep.keyguard.feature.passkeyhybrid.presentation.HybridSessionState
 import com.artemchep.keyguard.feature.qr.ScanQrRouteFactory
+import com.artemchep.keyguard.feature.qr.VaultQrScan
 import com.artemchep.keyguard.res.Res
+import com.artemchep.keyguard.res.continue_
 import com.artemchep.keyguard.res.passkey_hybrid_save
 import com.artemchep.keyguard.res.passkey_hybrid_scan_again
 import com.artemchep.keyguard.res.passkey_hybrid_title
@@ -43,12 +46,13 @@ import com.artemchep.keyguard.ui.DefaultFab
 import com.artemchep.keyguard.ui.FabScope
 import com.artemchep.keyguard.ui.FabState
 import com.artemchep.keyguard.ui.wizard.WizardScaffold
+import com.artemchep.keyguard.util.fidohybrid.HybridRelay
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.currentKoinScope
 import kotlin.uuid.Uuid
 
 @Composable
-internal fun HybridSignInScreen(state: HybridSessionState) {
+internal fun HybridSignInScreen(state: HybridSessionState, scan: VaultQrScan? = null) {
     if (state.phase == HybridPhase.PERMISSION) {
         HybridBluetoothPermission(state.onPermission)
     }
@@ -56,29 +60,35 @@ internal fun HybridSignInScreen(state: HybridSessionState) {
         // Both own the whole surface, as they do in the passkey provider flow.
         HybridPhase.SAVE -> HybridSavePicker(state)
         HybridPhase.VERIFY -> HybridVerification(state)
-        else -> HybridWizard(state)
+        else -> HybridWizard(state, scan)
     }
 }
 
 @Composable
-private fun HybridWizard(state: HybridSessionState) {
+private fun HybridWizard(state: HybridSessionState, scan: VaultQrScan?) {
+    val pending = scan?.pending == true && state.phase == HybridPhase.SCAN
+    val relay = rememberHybridRelay()
     WizardScaffold(
         title = stringResource(Res.string.passkey_hybrid_title),
         // The producer replaces the state on every transition,
         // so each one cross-fades to a page of its own.
         step = state,
         navigationIcon = { NavigationIcon() },
-        floatingActionState = rememberHybridFabState(state),
-        floatingActionButton = { HybridFab(state) },
+        floatingActionState = rememberHybridFabState(state, relay, scan),
+        floatingActionButton = { HybridFab(state, pending) },
     ) { page ->
-        HybridPage(page)
+        HybridPage(page, relay, pending)
     }
 }
 
 /** Only scanning is a FAB; the other pages act from their own content. */
 @Composable
-private fun rememberHybridFabState(state: HybridSessionState): State<FabState?> {
-    val scan = rememberHybridScanAction(state.onScan)
+private fun rememberHybridFabState(
+    state: HybridSessionState,
+    relay: State<HybridRelaySelection?>,
+    pending: VaultQrScan?,
+): State<FabState?> {
+    val scan = rememberHybridScanAction(state.onScan, relay, pending)
     val fabState =
         when (state.phase) {
             HybridPhase.SCAN,
@@ -91,14 +101,16 @@ private fun rememberHybridFabState(state: HybridSessionState): State<FabState?> 
 }
 
 @Composable
-private fun FabScope.HybridFab(state: HybridSessionState) {
+private fun FabScope.HybridFab(state: HybridSessionState, pending: Boolean) {
     DefaultFab(
         icon = {
             Icon(Icons.Outlined.QrCodeScanner, null)
         },
         text = {
             val res =
-                if (state.phase == HybridPhase.ERROR) {
+                if (pending) {
+                    Res.string.continue_
+                } else if (state.phase == HybridPhase.ERROR) {
                     Res.string.passkey_hybrid_scan_again
                 } else {
                     Res.string.scanqr_title
@@ -110,25 +122,36 @@ private fun FabScope.HybridFab(state: HybridSessionState) {
 
 /** Opens the QR scanner, or `null` while there is nothing to scan for or no scanner. */
 @Composable
-private fun rememberHybridScanAction(onScan: ((String) -> Unit)?): (() -> Unit)? {
+private fun rememberHybridScanAction(
+    onScan: ((String, HybridRelay) -> Unit)?,
+    relay: State<HybridRelaySelection?>,
+    pending: VaultQrScan?,
+): (() -> Unit)? {
     val controller = LocalNavigationController.current
     val koin = currentKoinScope()
     val scanner = remember(koin) { koin.getOrNull<ScanQrRouteFactory>() }
     val currentOnScan by rememberUpdatedState(onScan)
     val action =
-        remember(controller, scanner) {
+        remember(controller, scanner, relay, pending) {
             scanner?.let {
-                {
+                scan@{
+                    // Freeze the displayed choice before opening the scanner, including on retries.
+                    val selected = relay.value?.relay ?: return@scan
+                    pending?.take()?.let { value ->
+                        currentOnScan?.invoke(value, selected)
+                        return@scan
+                    }
                     val route =
                         registerRouteResultReceiver(it.create()) { raw ->
                             controller.queue(NavigationIntent.Pop)
-                            currentOnScan?.invoke(raw)
+                            currentOnScan?.invoke(raw, selected)
                         }
                     controller.queue(NavigationIntent.NavigateToRoute(route))
                 }
             }
         }
-    return action.takeIf { onScan != null }
+    val ready by remember(relay) { derivedStateOf { relay.value?.relay != null } }
+    return action.takeIf { onScan != null && ready }
 }
 
 @Composable

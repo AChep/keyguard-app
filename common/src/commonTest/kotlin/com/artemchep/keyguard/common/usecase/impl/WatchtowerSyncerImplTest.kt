@@ -5,17 +5,18 @@ import com.artemchep.keyguard.common.io.io
 import com.artemchep.keyguard.common.model.CheckPasswordSetLeakRequest
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.PasswordPwnage
+import com.artemchep.keyguard.common.model.PasswordStrength
 import com.artemchep.keyguard.common.usecase.CheckPasswordSetLeak
-import com.artemchep.keyguard.common.usecase.CipherSnapshot
-import com.artemchep.keyguard.common.usecase.CipherSnapshotKey
 import com.artemchep.keyguard.common.usecase.GetBreachesLatestDate
-import com.artemchep.keyguard.common.usecase.GetCheckPwnedPasswords
 import com.artemchep.keyguard.test.TEST_INSTANT
+import com.artemchep.keyguard.test.TestGetCheckPinPasswords
+import com.artemchep.keyguard.test.TestGetCheckPwnedPasswords
 import com.artemchep.keyguard.test.createSecret
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
@@ -25,6 +26,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class WatchtowerSyncerImplTest {
@@ -64,38 +66,6 @@ class WatchtowerSyncerImplTest {
     }
 
     @Test
-    fun `pending snapshots resolve the current shared payload by marker`() {
-        val snapshot = cipherSnapshot(
-            id = "cipher-1",
-            dataRevCounter = 3L,
-        )
-        val index = CipherSnapshotIndex(listOf(snapshot))
-        val pendingKey = WatchtowerPendingCipherKey(
-            cipherId = snapshot.key.cipherId,
-            dataRevCounter = snapshot.key.dataRevCounter,
-        )
-
-        assertEquals(
-            listOf(snapshot),
-            resolvePendingCipherSnapshots(listOf(pendingKey), index),
-        )
-        assertEquals(
-            emptyList(),
-            resolvePendingCipherSnapshots(
-                keys = listOf(pendingKey.copy(dataRevCounter = 4L)),
-                index = index,
-            ),
-        )
-        assertEquals(
-            emptyList(),
-            resolvePendingCipherSnapshots(
-                keys = listOf(pendingKey.copy(cipherId = "missing")),
-                index = index,
-            ),
-        )
-    }
-
-    @Test
     fun `pwned password processing flags every positive occurrence count`() = runTest {
         val ciphers = listOf(
             passwordSecret(id = "safe", password = "safe-password"),
@@ -112,6 +82,7 @@ class WatchtowerSyncerImplTest {
             ),
             getBreachesLatestDate = TestGetBreachesLatestDate,
             getCheckPwnedPasswords = TestGetCheckPwnedPasswords,
+            getCheckPinPasswords = TestGetCheckPinPasswords(true),
         )
 
         val result = client.process(ciphers)
@@ -124,6 +95,55 @@ class WatchtowerSyncerImplTest {
                 "pwned-twice" to true,
             ),
             result,
+        )
+    }
+
+    @Test
+    fun `weak pin passwords are threats only when pins are checked`() = runTest {
+        val ciphers = listOf(
+            passwordSecret(id = "weak-pin", password = "1234", strength = weakStrength),
+            passwordSecret(id = "weak-text", password = "abcd", strength = weakStrength),
+            passwordSecret(id = "strong-pin", password = "123456789012", strength = strongStrength),
+        )
+
+        suspend fun threats(checkPins: Boolean) = WatchtowerPasswordStrength(TestGetCheckPinPasswords(checkPins))
+            .process(ciphers)
+            .associate { it.cipher.id to it.threat }
+
+        assertEquals(
+            mapOf("weak-pin" to true, "weak-text" to true, "strong-pin" to false),
+            threats(checkPins = true),
+        )
+        assertEquals(
+            mapOf("weak-pin" to false, "weak-text" to true, "strong-pin" to false),
+            threats(checkPins = false),
+        )
+    }
+
+    @Test
+    fun `pin setting changes the password strength version`() = runTest {
+        fun client(checkPins: Boolean) = WatchtowerPasswordStrength(
+            getCheckPinPasswords = TestGetCheckPinPasswords(checkPins),
+        )
+
+        assertNotEquals(
+            client(checkPins = true).version().first(),
+            client(checkPins = false).version().first(),
+        )
+    }
+
+    @Test
+    fun `pin setting changes the pwned password version`() = runTest {
+        fun client(checkPins: Boolean) = WatchtowerPasswordPwned(
+            checkPasswordSetLeak = TestCheckPasswordSetLeak(occurrences = emptyMap()),
+            getBreachesLatestDate = TestGetBreachesLatestDate,
+            getCheckPwnedPasswords = TestGetCheckPwnedPasswords,
+            getCheckPinPasswords = TestGetCheckPinPasswords(checkPins),
+        )
+
+        assertNotEquals(
+            client(checkPins = true).version().first(),
+            client(checkPins = false).version().first(),
         )
     }
 
@@ -296,23 +316,26 @@ class WatchtowerSyncerImplTest {
     }
 }
 
-private fun cipherSnapshot(
-    id: String,
-    dataRevCounter: Long,
-): CipherSnapshot = CipherSnapshot(
-    cipher = createSecret(id = id),
-    key = CipherSnapshotKey(
-        cipherId = id,
-        dataRevCounter = dataRevCounter,
-    ),
+private val weakStrength = PasswordStrength(
+    crackTimeSeconds = 1L,
+    version = 1L,
+)
+
+private val strongStrength = PasswordStrength(
+    crackTimeSeconds = Long.MAX_VALUE,
+    version = 1L,
 )
 
 private fun passwordSecret(
     id: String,
     password: String,
+    strength: PasswordStrength? = null,
 ): DSecret = createSecret(
     id = id,
-    login = DSecret.Login(password = password),
+    login = DSecret.Login(
+        password = password,
+        passwordStrength = strength,
+    ),
 )
 
 private class TestCheckPasswordSetLeak(
@@ -329,8 +352,4 @@ private class TestCheckPasswordSetLeak(
 
 private object TestGetBreachesLatestDate : GetBreachesLatestDate {
     override fun invoke(): Flow<LocalDate?> = flowOf(null)
-}
-
-private object TestGetCheckPwnedPasswords : GetCheckPwnedPasswords {
-    override fun invoke(): Flow<Boolean> = flowOf(true)
 }

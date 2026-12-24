@@ -2,12 +2,14 @@
 //!
 //! Generated keys use AWS-LC entropy and route every RSA private operation
 //! through the sensitive-crypto boundary before encoding transferable material.
+//! RFC 9980 keys draw their seeds from AWS-LC; rPGP expands them, and their
+//! self-signatures are made by AWS-LC ML-DSA (see `crypto::pq`).
 
 use std::io::{Cursor, Write};
 
 use pgp::{
     armor::BlockType,
-    composed::{SignedKeyDetails, SignedSecretKey, SignedSecretSubKey},
+    composed::{KeyType, SignedKeyDetails, SignedSecretKey, SignedSecretSubKey},
     crypto::{
         aead::AeadAlgorithm, ecc_curve::ECCCurve, hash::HashAlgorithm,
         public_key::PublicKeyAlgorithm, sym::SymmetricKeyAlgorithm,
@@ -55,17 +57,6 @@ pub(in crate::openpgp) fn generate_key(
     }
     let created_at = Timestamp::from_secs(request.creation_time_epoch_seconds as u32);
     let certificate = match (request.kind, request.version) {
-        (KeyKind::LegacyEd25519X25519, KeyVersion::V4)
-        | (KeyKind::Ed25519X25519, KeyVersion::V6)
-            if request.rsa_bits == 0 =>
-        {
-            generate_modern_certificate(
-                user_id,
-                created_at,
-                request.expiration_seconds,
-                request.version,
-            )?
-        }
         (KeyKind::Rsa, KeyVersion::V4 | KeyVersion::V6) => generate_rsa_certificate(
             user_id,
             created_at,
@@ -73,61 +64,87 @@ pub(in crate::openpgp) fn generate_key(
             request.rsa_bits,
             request.version,
         )?,
-        _ => return Err(OpenPgpWriteError::InvalidArgument),
+        (kind, version) => {
+            let suite = match (kind, version) {
+                (KeyKind::LegacyEd25519X25519, KeyVersion::V4) => &LEGACY_CURVE25519,
+                (KeyKind::Ed25519X25519, KeyVersion::V6) => &CURVE25519,
+                (KeyKind::MlDsa65MlKem768, KeyVersion::V6) => &ML_DSA_65_ML_KEM_768,
+                _ => return Err(OpenPgpWriteError::InvalidArgument),
+            };
+            if request.rsa_bits != 0 {
+                return Err(OpenPgpWriteError::InvalidArgument);
+            }
+            generate_modern_certificate(
+                user_id,
+                created_at,
+                request.expiration_seconds,
+                version,
+                suite,
+            )?
+        }
     };
     encode_key_material(&certificate)
 }
+
+/// The key types of a generated non-RSA certificate.
+struct KeySuite {
+    signing_type: KeyType,
+    encryption_type: KeyType,
+}
+
+const LEGACY_CURVE25519: KeySuite = KeySuite {
+    signing_type: KeyType::Ed25519Legacy,
+    encryption_type: KeyType::ECDH(ECCCurve::Curve25519Legacy),
+};
+
+const CURVE25519: KeySuite = KeySuite {
+    signing_type: KeyType::Ed25519,
+    encryption_type: KeyType::X25519,
+};
+
+const ML_DSA_65_ML_KEM_768: KeySuite = KeySuite {
+    signing_type: KeyType::MlDsa65Ed25519,
+    encryption_type: KeyType::MlKem768X25519,
+};
 
 fn generate_modern_certificate(
     user_id: &str,
     created_at: Timestamp,
     expiration: Option<u32>,
     version: KeyVersion,
+    suite: &KeySuite,
 ) -> Result<SignedSecretKey, OpenPgpWriteError> {
     let rng = AwsLcRng;
-    let (signing_type, encryption_type, signing_algorithm, encryption_algorithm) =
-        if version == KeyVersion::V6 {
-            (
-                pgp::composed::KeyType::Ed25519,
-                pgp::composed::KeyType::X25519,
-                PublicKeyAlgorithm::Ed25519,
-                PublicKeyAlgorithm::X25519,
-            )
-        } else {
-            (
-                pgp::composed::KeyType::Ed25519Legacy,
-                pgp::composed::KeyType::ECDH(ECCCurve::Curve25519Legacy),
-                PublicKeyAlgorithm::EdDSALegacy,
-                PublicKeyAlgorithm::ECDH,
-            )
-        };
-    let (primary_public, primary_secret) = signing_type
+    let (primary_public, primary_secret) = suite
+        .signing_type
         .generate(rng)
         .map_err(|_| OpenPgpWriteError::CryptoFailure)?;
-    let (signing_public, signing_secret) = signing_type
+    let (signing_public, signing_secret) = suite
+        .signing_type
         .generate(rng)
         .map_err(|_| OpenPgpWriteError::CryptoFailure)?;
-    let (encryption_public, encryption_secret) = encryption_type
+    let (encryption_public, encryption_secret) = suite
+        .encryption_type
         .generate(rng)
         .map_err(|_| OpenPgpWriteError::CryptoFailure)?;
 
     let primary = secret_primary_from_params(
         version,
-        signing_algorithm,
+        suite.signing_type.to_alg(),
         created_at,
         primary_public,
         primary_secret,
     )?;
     let signing = secret_subkey_from_params(
         version,
-        signing_algorithm,
+        suite.signing_type.to_alg(),
         created_at,
         signing_public,
         signing_secret,
     )?;
     let encryption = secret_subkey_from_params(
         version,
-        encryption_algorithm,
+        suite.encryption_type.to_alg(),
         created_at,
         encryption_public,
         encryption_secret,
@@ -177,7 +194,7 @@ pub(crate) fn generate_rsa_certificate_for_test(
     compose_generated_certificate(primary, signing, encryption, user_id, created_at, None)
 }
 
-fn secret_primary_from_params(
+pub(in crate::openpgp) fn secret_primary_from_params(
     version: KeyVersion,
     algorithm: PublicKeyAlgorithm,
     created_at: Timestamp,
@@ -191,7 +208,7 @@ fn secret_primary_from_params(
     SecretKey::new(public, secret).map_err(|_| OpenPgpWriteError::Internal)
 }
 
-fn secret_subkey_from_params(
+pub(in crate::openpgp) fn secret_subkey_from_params(
     version: KeyVersion,
     algorithm: PublicKeyAlgorithm,
     created_at: Timestamp,

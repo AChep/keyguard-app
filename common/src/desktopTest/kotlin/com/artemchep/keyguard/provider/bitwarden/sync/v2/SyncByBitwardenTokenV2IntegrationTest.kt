@@ -1,5 +1,7 @@
 package com.artemchep.keyguard.provider.bitwarden.sync.v2
 
+import com.artemchep.keyguard.common.service.editor.DraftTarget
+import com.artemchep.keyguard.common.service.editor.EditorDraftStore
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenMeta
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenSend
@@ -774,6 +776,44 @@ class SyncByBitwardenTokenV2IntegrationTest {
                     message.contains("total_actions=0")
             },
         )
+    }
+
+    @Test
+    fun `pending Send edits refresh despite an unchanged account revision`() = runTest {
+        val server = UploadTestServer()
+        server.revisionDate = "stable"
+        val fixture = createFullSyncFixture(server)
+        server.profile = fixture.profile
+        val db = fixture.database
+        val store = EditorDraftStore(UploadTestVaultDatabaseManager(db))
+
+        suspend fun syncPaths(): List<String> {
+            server.requests.clear()
+            fixture.sync(fixture.user)()
+            return server.requests.map { it.path }
+        }
+
+        val full = listOf("/api/accounts/revision-date", "/api/sync")
+        val skipped = full.take(1)
+        assertEquals(full, syncPaths())
+        for (recovering in listOf(false, true)) {
+            // The server has deleted the Send without changing its revision endpoint.
+            val send = testSend("local", "remote", T0, T0, BitwardenSend.File(id = "file", fileName = "file"))
+            db.sendQueries.insert(accountId = ACCOUNT_ID, sendId = send.sendId, data = send)
+            val target = DraftTarget(ACCOUNT_ID, "File:file", sendId = send.sendId)
+            val empty = requireNotNull(store.open(target, null))
+            empty.release()
+            assertEquals(skipped, syncPaths())
+            val draft = requireNotNull(store.open(target, null))
+            if (recovering) {
+                draft.checkpoint("edited")
+                draft.release()
+            }
+            assertEquals(full, syncPaths())
+            assertNull(db.sendQueries.getBySendId(send.sendId).executeAsOneOrNull())
+            draft.discard()
+            assertEquals(skipped, syncPaths())
+        }
     }
 
     @Test

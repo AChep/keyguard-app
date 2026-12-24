@@ -56,7 +56,7 @@ class WebRtcTransportFactoryTest {
             val streamA = withTimeout(TIMEOUT) { connecting.await() }
             streamA.write(MESSAGE)
             assertContentEquals(MESSAGE, withTimeout(TIMEOUT) { streamB.read() })
-            assertEquals(TransportPath.HOST, withTimeout(TIMEOUT) { paths.first { it.isNotEmpty() } }.first())
+            withTimeout(TIMEOUT) { paths.first { it.isNotEmpty() } }.forEach(::assertLoopbackPath)
             // One runtime per session, started by its first connection.
             assertEquals(2, runtimes.load())
 

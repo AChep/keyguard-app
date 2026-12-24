@@ -1,6 +1,7 @@
 package com.artemchep.keyguard.provider.bitwarden.usecase
 
 import app.cash.sqldelight.coroutines.asFlow
+import com.artemchep.keyguard.common.model.icon.EntryImage
 import com.artemchep.keyguard.common.service.crypto.GpgKeyMetadataResolver
 import com.artemchep.keyguard.common.service.database.DatabaseDispatcher
 import com.artemchep.keyguard.common.service.database.vault.VaultDatabaseManager
@@ -17,10 +18,12 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.shareIn
+import kotlinx.coroutines.withContext
 
 /**
  * @author Artem Chepurnyi
@@ -50,6 +53,9 @@ internal class GetCipherSnapshotsImpl(
                 gpgKeyMetadataResolver = gpgKeyMetadataResolver,
                 logRepository = logRepository,
             )
+            val icons = db.entryIconQueries.previews(EntryImage::preview)
+                .asFlow()
+                .map { query -> withContext(dbDispatcher) { query.executeAsList().associateBy { it.reference } } }
             db.cipherQueries
                 .getCipherSnapshotKeys()
                 .asFlow()
@@ -60,6 +66,14 @@ internal class GetCipherSnapshotsImpl(
                     )
                     snapshotsByCipherId = result.snapshotsByCipherId
                     result.snapshots
+                }
+                .combine(icons) { snapshots, catalog ->
+                    if (catalog.isEmpty()) return@combine snapshots
+                    snapshots.map { snapshot ->
+                        val cipher = snapshot.cipher
+                        val resolved = cipher.iconImage?.localReference(cipher.accountId)?.let(catalog::get)
+                        if (resolved == null) snapshot else snapshot.copy(cipher = cipher.copy(iconImage = resolved))
+                    }
                 }
         }
         .withLogTimeOfFirstEvent(logRepository, TAG)

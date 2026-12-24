@@ -154,7 +154,7 @@ internal fun createCipherLinkPickerTargetsFlow(
         replay = 1,
     )
 
-private fun DSecret.matchesCipherLinkPickerQuery(query: String): Boolean =
+internal fun DSecret.matchesCipherLinkPickerQuery(query: String): Boolean =
     name.contains(query, ignoreCase = true) ||
             login?.username?.contains(query, ignoreCase = true) == true ||
             uris.any { it.uri.contains(query, ignoreCase = true) }

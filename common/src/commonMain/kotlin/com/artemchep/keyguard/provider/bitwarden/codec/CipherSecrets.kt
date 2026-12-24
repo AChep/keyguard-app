@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.provider.bitwarden.codec
 
+import com.artemchep.keyguard.common.model.icon.EntryImage
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.provider.bitwarden.codec.blob.CborValue
 import com.artemchep.keyguard.provider.bitwarden.codec.blob.CipherBlob
@@ -8,6 +9,7 @@ import com.artemchep.keyguard.provider.bitwarden.codec.transport.BitwardenTransp
 import com.artemchep.keyguard.provider.bitwarden.crypto.FieldCrypto
 import com.artemchep.keyguard.provider.bitwarden.crypto.transformKey
 import com.artemchep.keyguard.provider.bitwarden.crypto.transformString
+import com.artemchep.keyguard.util.webauthn.crypto.PasskeyKeyProfile
 import kotlin.jvm.JvmName
 
 /**
@@ -77,6 +79,7 @@ private fun BitwardenCipher.encodeTransportFields(): BitwardenCipher {
         fields = fields,
         payload = BitwardenTransportFields.Payload(
             customIcon = customIcon,
+            iconPng = iconImage?.png,
             tags = tags.map(BitwardenCipher.Tag::name),
             environment = environment,
             gpgKey = gpgKey,
@@ -96,6 +99,7 @@ private fun BitwardenCipher.encodeTransportFields(): BitwardenCipher {
     )
     return copy(
         fields = encoded.fields,
+        iconImage = null,
         // The Bitwarden SSH key has no bookmarks or certificate fields.
         sshKey = sshKey?.copy(
             bookmarks = if (encoded.bookmarks) emptyList() else sshKey.bookmarks,
@@ -129,6 +133,7 @@ internal fun BitwardenCipher.decodeTransportFields(): BitwardenCipher {
         fields = decoded.fields,
         links = decoded.links.map(BitwardenCipher::Link),
         tags = decoded.tags.map(BitwardenCipher::Tag),
+        iconImage = decoded.iconPng?.let { EntryImage(png = it) },
         customIcon = if (decoded.icon != null) decoded.customIcon else customIcon,
         environment = decoded.environment ?: environment,
         gpgKey = decoded.gpgKey ?: gpgKey,
@@ -140,10 +145,22 @@ internal fun BitwardenCipher.decodeTransportFields(): BitwardenCipher {
         } else {
             sshKey
         },
-        login = decoded.credentials
-            ?.let { credentials -> login?.copy(fido2Credentials = credentials) }
-            ?: login,
+        login = login?.withDecodedPasskeys(decoded.credentials),
     )
+}
+
+/** Apply the legacy curve default only after opening encrypted fields or a sealed item. */
+private fun BitwardenCipher.Login.withDecodedPasskeys(
+    decoded: List<BitwardenCipher.Login.Fido2Credentials>?,
+): BitwardenCipher.Login {
+    val credentials = decoded ?: fido2Credentials
+    fun BitwardenCipher.Login.Fido2Credentials.legacyCurve() =
+        PasskeyKeyProfile.legacyKeyCurve(keyAlgorithm, keyCurve)
+
+    if (credentials.all { it.legacyCurve() == it.keyCurve }) {
+        return if (decoded == null) this else copy(fido2Credentials = credentials)
+    }
+    return copy(fido2Credentials = credentials.map { it.copy(keyCurve = it.legacyCurve()) })
 }
 
 @JvmName("encryptListOfBitwardenCipherAttachment")

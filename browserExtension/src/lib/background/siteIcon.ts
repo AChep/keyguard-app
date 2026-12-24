@@ -24,6 +24,12 @@ export interface SiteIconPage {
   tabUrl?: string;
   /** The tab's `favIconUrl`, on Firefox. */
   favIconUrl?: string;
+  /**
+   * Whether the icon shows in the page, as in the inline menu or the save
+   * bar, where the site would see its icon loaded: that it showed would tell
+   * the site whether there are logins for it.
+   */
+  inPage?: boolean;
 }
 
 /** The size, in pixels, of the icon Chromium serves. */
@@ -46,7 +52,8 @@ export function siteIconSource(env: { firefox: boolean; permissions: readonly st
  * - Chromium: the favicon of the tab's URL from the browser's cache, which is
  *   a generic globe for a page it has no icon for.
  * - Firefox: the tab's `favIconUrl`, when it's `https:` or a `data:image/`
- *   URL. Anything else, as `http:` or the browser's own icons, isn't shown.
+ *   URL; only the latter [SiteIconPage.inPage], as it loads nothing. Anything
+ *   else, as `http:` or the browser's own icons, isn't shown.
  */
 export function siteIconUrl(page: SiteIconPage, env: SiteIconEnv): string | null {
   const tab = webUrl(page.tabUrl);
@@ -59,15 +66,16 @@ export function siteIconUrl(page: SiteIconPage, env: SiteIconEnv): string | null
       return icon.href;
     }
     case "firefox":
-      return firefoxIcon(page.favIconUrl);
+      return firefoxIcon(page.favIconUrl, page.inPage === true);
     case "none":
       return null;
   }
 }
 
-function firefoxIcon(href: string | undefined): string | null {
+function firefoxIcon(href: string | undefined, inPage: boolean): string | null {
   if (href === undefined) return null;
   if (DATA_IMAGE.test(href)) return href;
+  if (inPage) return null;
   const url = webUrl(href);
   return url?.protocol === "https:" ? url.href : null;
 }

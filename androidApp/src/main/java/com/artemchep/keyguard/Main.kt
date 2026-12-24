@@ -16,6 +16,8 @@ import com.artemchep.keyguard.android.CredentialProviderPlatformConfig
 import com.artemchep.keyguard.android.LegacyAndroidCapabilitiesModule
 import com.artemchep.keyguard.android.PasskeysModule
 import com.artemchep.keyguard.android.PhoneCredentialProviderPlatformConfig
+import com.artemchep.keyguard.android.autofill.AutofillIndex
+import com.artemchep.keyguard.android.autofillkeyboard.AutofillKeyboardModule
 import com.artemchep.keyguard.android.downloader.worker.AttachmentDownloadAllWorker
 import com.artemchep.keyguard.android.installVaultKeepAlive
 import com.artemchep.keyguard.android.installVaultLock
@@ -23,6 +25,7 @@ import com.artemchep.keyguard.android.installVaultPersistedSession
 import com.artemchep.keyguard.android.installWorkers
 import com.artemchep.keyguard.android.ipc.AndroidIpcModule
 import com.artemchep.keyguard.android.ipc.installAndroidIpcProviders
+import com.artemchep.keyguard.android.sharing.AndroidVaultShareModule
 import com.artemchep.keyguard.android.util.ShortcutIds
 import com.artemchep.keyguard.android.util.ShortcutInfo
 import com.artemchep.keyguard.android.worker.BackupWorker
@@ -93,6 +96,7 @@ internal fun createPhoneKoinApplication(
                 AndroidLocaleModule().module,
                 NavigationModule().module,
                 AndroidIpcModule().module,
+                AutofillKeyboardModule().module,
                 applicationModule.module,
                 images.module,
                 PasskeysModule().module,
@@ -110,6 +114,7 @@ internal fun createPhoneKoinApplication(
                 AndroidLocaleModule().module,
                 NavigationModule().module,
                 AndroidIpcModule().module,
+                AutofillKeyboardModule().module,
                 applicationModule.module,
                 images.module,
                 LegacyAndroidCapabilitiesModule().module,
@@ -122,6 +127,7 @@ private class PhoneApplicationModule(
     application: () -> android.app.Application,
 ) {
     val module = module {
+        includes(AndroidVaultShareModule().module)
         single<android.app.Application> { application() }
         single<android.content.Context> { get<android.app.Application>() }
         single<BillingManager> { BillingManagerImpl(application()) }
@@ -180,6 +186,7 @@ class Main : BaseApp() {
         installVaultLock()
 
         val processLifecycleOwner = ProcessLifecycleOwner.get()
+        koin.get<AutofillIndex>().launch(processLifecycleOwner.lifecycleScope)
         processLifecycleOwner.lifecycleScope.launch(Dispatchers.Default) {
             companionAuthBridge.sweepExpiredArtifacts()
         }

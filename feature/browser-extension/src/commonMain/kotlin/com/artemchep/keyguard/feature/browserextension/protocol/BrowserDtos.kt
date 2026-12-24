@@ -22,6 +22,7 @@ data class HelloRequest(
     /** The highest protocol version the extension speaks. */
     val protocol: Int,
     val capabilities: List<String>,
+    @SerialName("supported_suites") val supportedSuites: List<Int>? = null,
 )
 
 @Serializable
@@ -31,6 +32,8 @@ data class HelloResponse(
     val capabilities: List<String>,
     val paired: Boolean,
     val vault: BrowserVaultState,
+    @SerialName("supported_suites") val supportedSuites: List<Int>? = null,
+    @SerialName("selected_suite") val selectedSuite: Int? = null,
 )
 
 @Serializable
@@ -53,11 +56,40 @@ data class PairRevealRequest(
     val nonce: String,
 )
 
-/** The response to `pair_reveal` and `unlock`. */
+/** The response to `unlock` and `authorize`. */
 @Serializable
 data class VaultResponse(
     val vault: BrowserVaultState,
 )
+
+/** The response to `pair_reveal` and `authorize_reveal`: the session holds the new run token from then on. */
+@Serializable
+data class AuthorizedResponse(
+    val vault: BrowserVaultState,
+    /** Base64 of the 32-byte run token of the browser's run. */
+    val token: String,
+)
+
+@Serializable
+data class AuthorizeCommitRequest(
+    /** Base64 of the 32-byte commitment to the extension's nonce. */
+    val commit: String,
+)
+
+@Serializable
+data class AuthorizeRequest(
+    /** Base64 of the 32-byte run token. */
+    val token: String,
+)
+
+/** Only portable artwork. The desktop resolves any database-local reference. */
+@Serializable
+data class BrowserItemIcon(
+    val predefined: String? = null,
+    val png: String? = null,
+) {
+    override fun toString(): String = "BrowserItemIcon(redacted)"
+}
 
 @Serializable
 data class SuggestRequest(
@@ -69,6 +101,7 @@ data class SuggestRequest(
     /** `true` when the page is in a private window: the app stores no browsing data of it. README section 4. */
     @SerialName("private_window")
     val privateWindow: Boolean? = null,
+    @SerialName("include_icons") val includeIcons: Boolean? = null,
 )
 
 @Serializable
@@ -112,11 +145,15 @@ data class SuggestItem(
     /** How many URIs the item has in all, when more than [uris] lists; absent otherwise. */
     @SerialName("uri_count")
     val uriCount: Int? = null,
+    /** Indices in [uris] that are patterns, never destinations. */
+    @SerialName("regex_uris")
+    val regexUris: List<Int>? = null,
     /** The name of the item's folder; absent when it has none. */
     val folder: String? = null,
     /** When the item last changed, as an ISO-8601 instant. */
     @SerialName("revision_date")
     val revisionDate: String? = null,
+    val icon: BrowserItemIcon? = null,
 )
 
 @Serializable
@@ -128,6 +165,28 @@ data class SuggestPasskey(
     val userDisplayName: String? = null,
 )
 
+/** Without a query, lists favorites. With one, searches all visible logins. */
+@Serializable
+data class ListLinksRequest(
+    val query: String? = null,
+    val offset: Int = 0,
+    @SerialName("include_icons") val includeIcons: Boolean? = null,
+)
+
+@Serializable
+data class ListLinksResponse(
+    val items: List<BrowserLink>,
+    val truncated: Boolean,
+)
+
+/** Popup navigation only. No page, fill handle or credentials. */
+@Serializable
+data class BrowserLink(
+    val name: String,
+    val uris: List<String>,
+    val icon: BrowserItemIcon? = null,
+)
+
 @Serializable
 data class SearchRequest(
     /** 2 to 100 code points, once trimmed. */
@@ -137,6 +196,7 @@ data class SearchRequest(
     /** As for [SuggestRequest.privateWindow]. */
     @SerialName("private_window")
     val privateWindow: Boolean? = null,
+    @SerialName("include_icons") val includeIcons: Boolean? = null,
 )
 
 @Serializable
@@ -146,7 +206,7 @@ data class SearchResponse(
     val items: List<SearchItem>,
 )
 
-/** A [SuggestItem] without passkeys or `last_used`, and whether it matches the page. */
+/** A [SuggestItem] without passkeys, last use, folder or revision date. */
 @Serializable
 data class SearchItem(
     val handle: String,
@@ -165,9 +225,18 @@ data class SearchItem(
     val passwordHidden: Boolean? = null,
     /** As for [SuggestItem.favorite]. */
     val favorite: Boolean? = null,
+    /** As for [SuggestItem.uris]. */
+    val uris: List<String>? = null,
+    /** As for [SuggestItem.uriCount]. */
+    @SerialName("uri_count")
+    val uriCount: Int? = null,
+    /** Indices in [uris] that are patterns, never destinations. */
+    @SerialName("regex_uris")
+    val regexUris: List<Int>? = null,
+    val icon: BrowserItemIcon? = null,
 )
 
-/** The request of `fill` and of `totp`. */
+/** The request of `fill`, `totp` and `fill_key`. */
 @Serializable
 data class HandleRequest(
     val handle: String,
@@ -178,12 +247,23 @@ data class HandleRequest(
     /** As for [SuggestRequest.privateWindow]. */
     @SerialName("private_window")
     val privateWindow: Boolean? = null,
+    /**
+     * `fill` only: `true` asks for the item's current one-time password too,
+     * see [FillResponse.totp]. The `totp` and `fill_key` requests ignore it.
+     */
+    val totp: Boolean? = null,
 )
 
 @Serializable
 data class FillResponse(
     val username: String? = null,
     val password: String? = null,
+    /**
+     * The item's current one-time password, when the request asks for it, see
+     * [HandleRequest.totp], the item has a time-based one-time password and
+     * the user turned on auto-copy of one-time passwords; absent otherwise.
+     */
+    val totp: String? = null,
 )
 
 @Serializable
@@ -202,6 +282,50 @@ data class GenerateRequest(
 @Serializable
 data class GenerateResponse(
     val password: String,
+)
+
+@Serializable
+data class ListEmailAliasProvidersRequest(
+    val url: String,
+    @SerialName("private_window")
+    val privateWindow: Boolean? = null,
+)
+
+@Serializable
+data class BrowserEmailAliasProvider(
+    val handle: String,
+    val name: String,
+    val service: String,
+)
+
+@Serializable
+data class ListEmailAliasProvidersResponse(
+    val providers: List<BrowserEmailAliasProvider>,
+)
+
+@Serializable
+data class CreateEmailAliasRequest(
+    val url: String,
+    val handle: String,
+    @SerialName("private_window")
+    val privateWindow: Boolean? = null,
+)
+
+@Serializable
+data class CreateEmailAliasResponse(
+    val alias: String,
+)
+
+@Serializable
+data class SavePreviewRequest(
+    val url: String,
+    val username: String,
+    @SerialName("private_window") val privateWindow: Boolean? = null,
+)
+
+@Serializable
+data class SavePreviewResponse(
+    val icon: BrowserItemIcon? = null,
 )
 
 @Serializable
@@ -269,4 +393,103 @@ data class CancelRequest(
 @Serializable
 data class VaultEvent(
     val state: BrowserVaultState,
+)
+
+/** Each property names the HTTPS origin receiving this part of the card. */
+@Serializable
+data class BrowserCardTargets(
+    val number: String,
+    val name: String? = null,
+    val month: String? = null,
+    val year: String? = null,
+    val code: String? = null,
+    val brand: String? = null,
+)
+
+@Serializable
+data class SuggestCardsRequest(
+    val origin: String,
+    val targets: BrowserCardTargets,
+    val offset: Int = 0,
+    @SerialName("include_details") val includeDetails: Boolean? = null,
+    @SerialName("private_window") val privateWindow: Boolean? = null,
+    @SerialName("include_icons") val includeIcons: Boolean? = null,
+)
+
+@Serializable
+data class BrowserCardSuggestion(
+    val handle: String,
+    val brand: String? = null,
+    val last4: String,
+    val details: BrowserCardDetails? = null,
+    val icon: BrowserItemIcon? = null,
+)
+
+/** Vault labels for the toolbar popup. Payment values belong to fill_card. */
+@Serializable
+data class BrowserCardDetails(
+    val title: String,
+    val account: String,
+    val folder: String? = null,
+    @SerialName("revision_date") val revisionDate: String,
+)
+
+@Serializable
+data class SuggestCardsResponse(
+    val items: List<BrowserCardSuggestion>,
+    val truncated: Boolean,
+)
+
+@Serializable
+data class FillCardRequest(
+    val origin: String,
+    val targets: BrowserCardTargets,
+    val handle: String,
+    @SerialName("private_window") val privateWindow: Boolean? = null,
+)
+
+@Serializable
+class FillCardResponse(
+    val number: String,
+    val name: String? = null,
+    val month: String? = null,
+    val year: String? = null,
+    val code: String? = null,
+    val brand: String? = null,
+)
+
+@Serializable
+data class SuggestKeysRequest(
+    val url: String,
+    /** `"ssh"` or `"gpg"`: the key the field takes. */
+    val kind: String,
+    @SerialName("private_window") val privateWindow: Boolean? = null,
+    @SerialName("include_icons") val includeIcons: Boolean? = null,
+)
+
+@Serializable
+data class BrowserKeySuggestion(
+    val handle: String,
+    val name: String,
+    val account: String,
+    /** As the app shows it; absent when the key has none. */
+    val fingerprint: String? = null,
+    val reprompt: Boolean,
+    /** `true` when the item is a favorite; absent otherwise. */
+    val favorite: Boolean? = null,
+    val icon: BrowserItemIcon? = null,
+)
+
+@Serializable
+data class SuggestKeysResponse(
+    val blocked: Boolean,
+    val truncated: Boolean,
+    val items: List<BrowserKeySuggestion>,
+)
+
+@Serializable
+data class FillKeyResponse(
+    /** The OpenSSH public key line, or the ASCII-armored public key block. */
+    @SerialName("public_key") val publicKey: String,
+    val name: String,
 )

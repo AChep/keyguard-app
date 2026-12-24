@@ -45,6 +45,9 @@ class BrowserPairingConfirmationTest {
         assertEquals(true, hello.bool("paired"))
         assertEquals("locked", hello.string("vault"))
         assertEquals(FORGED_ID, fixture.service.state.value.sessions.single().pairingId)
+        // The outside record alone reaches nothing; the user confirms the run.
+        assertEquals("unauthorized", client.call("""{"id":3,"type":"generate"}""").string("error"))
+        confirmRun(fixture, client, first = 6) { fixture.service.respondToApproval(it.id, true) }
         assertNotNull(client.call("""{"id":3,"type":"generate"}""").string("password"))
 
         // Unlocked, the vault confirms nothing.
@@ -95,7 +98,7 @@ class BrowserPairingConfirmationTest {
             }
             assertNotNull(
                 BrowserPairingStore(fixture.pairingSettings, Json, fixture.log, past)
-                    .add(id = FORGED_ID, name = "Forged", publicKey = keyPair.publicKey, origin = CHROME_ORIGIN),
+                    .add(BrowserPairingIdentity(FORGED_ID, Base64.encode(keyPair.publicKey), CHROME_ORIGIN), "Forged"),
             )
             val forged = fixture.store.pairings().single()
 
@@ -126,6 +129,7 @@ class BrowserPairingConfirmationTest {
         val client = fixture.connect(original.keyPair, pinned = original.noise.remoteStatic)
         assertEquals(true, client.hello().bool("paired"))
         assertEquals(stored.id, fixture.service.state.value.sessions.last().pairingId)
+        assertEquals("unlocked", client.authorize(checkNotNull(original.runToken)).string("vault"))
         assertEquals("unlocked", client.call("""{"id":2,"type":"unlock"}""").string("vault"))
         assertEquals(listOf(stored), fixture.store.pairings())
         assertTrue(fixture.log.messages.any { it.startsWith("Failed to note the use of a pairing") })
@@ -140,6 +144,13 @@ class BrowserPairingConfirmationTest {
         fixture.lock()
         val client = fixture.connect(keyPair)
         assertEquals(true, client.hello().bool("paired"))
+        // The static key alone shows no prompt.
+        val passkeyGet = """{"id":5,"type":"passkey_get","origin":"https://example.com",""" +
+            """"options":{"challenge":"AAAA","rpId":"example.com"},""" +
+            """"mediation":"optional","same_origin_with_ancestors":true}"""
+        assertEquals("unauthorized", client.call(passkeyGet).string("error"))
+        assertTrue(fixture.service.approvals.value.isEmpty())
+        confirmRun(fixture, client) { fixture.service.respondToApproval(it.id, true) }
 
         client.send(
             """{"id":5,"type":"passkey_get","origin":"https://example.com",""" +
@@ -176,6 +187,22 @@ class BrowserPairingConfirmationTest {
 
         fixture.vaultPairings.update { listOf(record) }
         assertEquals(true, client.call(suggest(10)).bool("ok"))
+    }
+
+    @Test
+    fun `a restored vault with an older pairing id exposes a removable conflict`() = browserTest { scope ->
+        val fixture = BrowserFixture(scope)
+        val client = paired(fixture)
+        val pairing = fixture.store.pairings().single()
+        fixture.vaultPairings.update { listOf(it.single().copy(id = "older")) }
+        val conflict = fixture.service.state.first { state ->
+            state.pairings.singleOrNull()?.recovery == BrowserPairing.Recovery.CONFLICT
+        }.pairings.single()
+        assertEquals(pairing.id, conflict.id)
+        assertEquals(false, fixture.connect(client.keyPair).hello().bool("paired"))
+        fixture.service.removePairing(conflict.id)
+        assertTrue(fixture.store.pairings().isEmpty())
+        assertEquals(emptyList(), fixture.vaultPairings.records())
     }
 
     @Test
@@ -449,6 +476,8 @@ class BrowserPairingConfirmationTest {
         assertEquals("update_required", client.hello().string("error"))
         older.lock()
         assertEquals(true, client.hello(2).bool("paired"))
+        // The restarted app holds no run token.
+        confirmRun(older, client, first = 5) { older.service.respondToApproval(it.id, true) }
         client.send("""{"id":3,"type":"unlock"}""")
         older.service.approvals.first { it.isNotEmpty() }
         older.unlock()
@@ -484,13 +513,14 @@ private const val FORGED_ID = "forged"
 private const val KEY_APP_KEY = "app_static_key"
 private const val KEY_PAIRINGS = "pairings"
 private const val KEY_VAULT_PAIRINGS = "browser_extension.pairings"
-private const val NEWER = """{"schemaVersion":2,"pairings":[{"id":"x","keys":["a"]}]}"""
+private const val NEWER = """{"schemaVersion":4,"pairings":[{"id":"x","keys":["a"]}]}"""
 
 private fun suggest(id: Int) = """{"id":$id,"type":"suggest","url":"$PAGE"}"""
 
 /** Another process writes the extension's key into the pairings outside of the vault. */
 private suspend fun BrowserFixture.forge(publicKey: ByteArray) {
-    assertNotNull(store.add(id = FORGED_ID, name = "Forged", publicKey = publicKey, origin = CHROME_ORIGIN))
+    val identity = BrowserPairingIdentity(FORGED_ID, Base64.encode(publicKey), CHROME_ORIGIN)
+    assertNotNull(store.add(identity, "Forged"))
 }
 
 private suspend fun MemoryJsonStore.put(key: String, value: String) {

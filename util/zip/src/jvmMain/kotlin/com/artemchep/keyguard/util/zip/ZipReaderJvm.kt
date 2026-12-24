@@ -55,7 +55,7 @@ private class ZipReaderJvm(
         val entryStream = ZipEntryInputStream(zipStream)
         currentEntry = entryStream
         return ZipReaderEntry(
-            name = header.fileName,
+            name = header.decodedFileName(),
             source = entryStream.asSource().buffered(),
         )
     }
@@ -75,17 +75,43 @@ private class ZipReaderJvm(
     }
 }
 
+/**
+ * The entry's name. The stream reads every name as [NAME_CHARSET], so its
+ * bytes come back intact. Without the UTF-8 flag the ZIP format says a name
+ * is CP437, but tools such as the `zip` of macOS write UTF-8 names without
+ * the flag. Like the reader of the Apple platforms, this one reads such a
+ * name as UTF-8 when its bytes are valid UTF-8.
+ */
+private fun LocalFileHeader.decodedFileName(): String {
+    val bytes = fileName.toByteArray(NAME_CHARSET)
+    return if (isFileNameUTF8Encoded) {
+        // As zip4j decodes a flagged name: invalid bytes become U+FFFD.
+        bytes.decodeToString()
+    } else {
+        decodeUtf8OrNull(bytes) ?: decodeCp437(bytes)
+    }
+}
+
+private fun decodeUtf8OrNull(
+    bytes: ByteArray,
+): String? = try {
+    bytes.decodeToString(throwOnInvalidSequence = true)
+} catch (_: CharacterCodingException) {
+    null
+}
+
+/** Maps every byte to the character of the same value, and back. */
+private val NAME_CHARSET = Charsets.ISO_8859_1
+
 private fun createZipStream(
     inputStream: InputStream,
     password: String?,
-): ZipInputStream {
-    val chars = password?.toCharArray()
-    return if (chars != null) {
-        ZipInputStream(inputStream, chars)
-    } else {
-        ZipInputStream(inputStream)
-    }
-}
+): ZipInputStream = ZipInputStream(
+    inputStream,
+    password?.toCharArray(),
+    // zip4j decodes only names with it; passwords stay UTF-8.
+    NAME_CHARSET,
+)
 
 /**
  * The bytes of the archive's current entry. `close` is a no-op so closing an

@@ -1,5 +1,7 @@
 package com.artemchep.keyguard.feature.p2psync.transport
 
+import kotlinx.coroutines.flow.StateFlow
+
 /** How long a Noise handshake over a [ByteStream] may take: 20 seconds. */
 const val NOISE_HANDSHAKE_TIMEOUT_MS: Long = 20_000L
 
@@ -19,6 +21,15 @@ interface ByteStream {
 
     /** Closes the stream; pending reads return `null`. */
     suspend fun close()
+}
+
+/**
+ * A [ByteStream] that knows the path its own connection settled on, such as a WebRTC data
+ * channel: directly, or through a TURN server.
+ */
+interface PathReportingStream : ByteStream {
+    /** The path the connection settled on, `null` before it did. It may change as the connection runs. */
+    val path: StateFlow<TransportPath?>
 }
 
 /** How a [ByteStream] reaches the peer. */

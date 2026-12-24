@@ -5,6 +5,7 @@ import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.KEEPASS_FILE_UPLOAD_MAX_BYTES
 import com.artemchep.keyguard.common.model.Password
 import com.artemchep.keyguard.common.model.create.CreateRequest
+import com.artemchep.keyguard.common.model.icon.EntryImage
 import com.artemchep.keyguard.common.service.crypto.CipherEncryptor
 import com.artemchep.keyguard.common.service.crypto.CryptoGenerator
 import com.artemchep.keyguard.common.service.crypto.SshKeyImportService
@@ -40,6 +41,7 @@ import com.artemchep.keyguard.provider.bitwarden.entity.LinkedIdTypeEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.UriMatchTypeEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.domain
 import com.artemchep.keyguard.provider.bitwarden.mapper.toDomain
+import com.artemchep.keyguard.util.webauthn.crypto.PasskeyKeyProfile
 import kotlin.time.Instant
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.serialization.Serializable
@@ -80,7 +82,7 @@ internal class BitwardenJsonImporter(
     private val cipherEncryptor: CipherEncryptor,
     private val sshKeyImportService: SshKeyImportService,
 ) : Importer {
-    override fun parse(
+    override suspend fun parse(
         input: ImportInput,
         password: Password?,
         now: Instant,
@@ -308,6 +310,7 @@ internal class BitwardenJsonImporter(
         ) {
             copy(
                 customIcon = transport.customIcon,
+                iconImage = transport.iconPng?.let { EntryImage(png = it) },
                 fido2Credentials = credentials.map { it.toDomain() }.toPersistentList(),
                 login = importedLogin(
                     username = item.login?.username,
@@ -570,11 +573,12 @@ private fun BitwardenJsonPasskey.toStoredOrNull(
     if (credentialId == null || keyValue == null || rpId == null) {
         return null
     }
+    val algorithm = keyAlgorithm.orNullIfBlank() ?: "ECDSA"
     return BitwardenCipher.Login.Fido2Credentials(
         credentialId = credentialId,
         keyType = keyType.orNullIfBlank() ?: "public-key",
-        keyAlgorithm = keyAlgorithm.orNullIfBlank() ?: "ECDSA",
-        keyCurve = keyCurve.orNullIfBlank() ?: "P-256",
+        keyAlgorithm = algorithm,
+        keyCurve = PasskeyKeyProfile.legacyKeyCurve(algorithm, keyCurve.orNullIfBlank().orEmpty()),
         keyValue = keyValue,
         rpId = rpId,
         rpName = rpName,

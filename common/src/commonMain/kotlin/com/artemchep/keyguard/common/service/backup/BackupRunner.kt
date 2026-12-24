@@ -12,6 +12,7 @@ import com.artemchep.keyguard.common.service.download.DownloadProgress
 import com.artemchep.keyguard.common.service.download.DownloadWriter
 import com.artemchep.keyguard.common.service.download.awaitCompleteResult
 import com.artemchep.keyguard.common.service.export.ExportVaultDataService
+import com.artemchep.keyguard.common.service.export.model.JsonExportTarget
 import com.artemchep.keyguard.common.service.logging.LogRepository
 import com.artemchep.keyguard.common.service.text.Base64Service
 import com.artemchep.keyguard.common.usecase.DateFormatter
@@ -44,6 +45,7 @@ class BackupRunner(
     private val downloadSourceLoader: DownloadAttachmentSourceLoader,
     private val downloadAttachmentMetadata: DownloadAttachmentMetadata,
     private val diagnostics: BackupDiagnostics = BackupDiagnostics.NoOp,
+    private val clock: Clock = Clock.System,
 ) {
     private val mutex = Mutex()
 
@@ -89,7 +91,7 @@ class BackupRunner(
             val password = config.password
                 ?.takeIf { it.value.isNotEmpty() }
 
-            val now = Clock.System.now()
+            val now = clock.now()
             val store = backupObjectStoreFactory.open(config.store)
 
             val newlyWrittenBlobPaths = LinkedHashSet<String>()
@@ -123,7 +125,7 @@ class BackupRunner(
 
                 progress?.report(BackupStep.ExportingVault)
                 val data = exportVaultDataService.create(config.filter)
-                val vaultJson = exportVaultDataService.exportJson(data)
+                val vaultJson = exportVaultDataService.exportJson(data, JsonExportTarget.Keyguard)
                 val vaultSize = vaultJson.encodeToByteArray().size.toLong()
                 diagnostics.backupExportCreated(
                     cipherCount = data.ciphers.size,
@@ -192,6 +194,12 @@ class BackupRunner(
                     updatedAt = now,
                     snapshots = attachmentResult.index.snapshots + (snapshotId to snapshotIndex),
                 )
+                val indexWrite = backupRepository.prepareIndexWrite(
+                    store = store,
+                    metadata = repository,
+                    password = password,
+                    index = updatedIndex,
+                )
                 progress?.report(BackupStep.WritingSnapshot)
                 backupRepository.writeSnapshot(
                     store = store,
@@ -207,12 +215,7 @@ class BackupRunner(
                 )
                 progress?.report(BackupStep.WritingIndex)
                 indexWriteStarted = true
-                backupRepository.writeIndex(
-                    store = store,
-                    metadata = repository,
-                    password = password,
-                    index = updatedIndex,
-                )
+                indexWrite.publish()
                 indexWriteCompleted = true
                 diagnostics.backupIndexWritten(
                     generation = updatedIndex.generation,
@@ -226,6 +229,7 @@ class BackupRunner(
                     password = password,
                     retention = config.retention,
                     index = updatedIndex,
+                    writtenSnapshotId = snapshotId,
                     now = now,
                 )
 
@@ -520,14 +524,14 @@ class BackupRunner(
         blobPaths: Set<String>,
         startedIndexMetadata: BackupRepositoryMetadata?,
     ) {
-        if (blobPaths.isEmpty()) {
+        // A cancelled write may already have published the index. A stale
+        // listing cannot prove that the new blobs are safe to delete.
+        val uncertainPublication = startedIndexMetadata != null && !store.capabilities.strongListAfterWrite
+        if (blobPaths.isEmpty() || uncertainPublication) {
             return
         }
 
         val indexedBlobPaths = if (startedIndexMetadata != null) {
-            // We do not know if the index was actually written to the store
-            // or not, therefore we have to fetch the latest index and check
-            // that it doesn't contain the newly downloaded blobs.
             try {
                 readIndex(
                     store = store,
@@ -701,6 +705,7 @@ class BackupRunner(
         password: Password?,
         retention: BackupRetention,
         index: BackupIndex,
+        writtenSnapshotId: String,
         now: Instant,
     ) {
         val maxSnapshots = retention.maxSnapshots
@@ -731,6 +736,7 @@ class BackupRunner(
         )
         val retainedSnapshotIds = selectRetainedSnapshotIds(
             snapshotsByNewest = snapshotsByNewest,
+            writtenSnapshotId = writtenSnapshotId,
             maxSnapshots = maxSnapshots,
             now = now,
         )
@@ -739,6 +745,7 @@ class BackupRunner(
             .filter { it !in retainedSnapshotIds }
         val retainedSnapshots = index.snapshots
             .filterKeys { it in retainedSnapshotIds }
+        check(writtenSnapshotId in retainedSnapshots) { "Backup retention excluded the snapshot just written." }
         val retainedBlobIds = retainedSnapshots
             .values
             .flatMap { it.blobIds }
@@ -801,6 +808,7 @@ class BackupRunner(
 
     private fun selectRetainedSnapshotIds(
         snapshotsByNewest: List<Map.Entry<String, BackupIndexSnapshot>>,
+        writtenSnapshotId: String,
         maxSnapshots: Int,
         now: Instant,
     ): Set<String> {
@@ -808,13 +816,11 @@ class BackupRunner(
             return emptySet()
         }
 
-        val newestSnapshot = snapshotsByNewest.first()
         val retentionWindowStart = now - BackupRetentionMaxAge
         val eligibleSnapshots = snapshotsByNewest
-            .filter { (snapshotId, snapshot) ->
-                snapshotId == newestSnapshot.key || snapshot.createdAt >= retentionWindowStart
-            }
-        val retainedSnapshotIds = LinkedHashSet<String>()
+            .filter { it.value.createdAt >= retentionWindowStart }
+        // A clock change or timestamp tie can put an earlier backup first.
+        val retainedSnapshotIds = linkedSetOf(writtenSnapshotId)
 
         fun retain(snapshotId: String) {
             if (retainedSnapshotIds.size < maxSnapshots) {
@@ -822,7 +828,6 @@ class BackupRunner(
             }
         }
 
-        retain(newestSnapshot.key)
         BackupRetentionSparseBuckets
             .mapNotNull { bucket ->
                 eligibleSnapshots.firstOrNull { (_, snapshot) ->

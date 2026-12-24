@@ -17,6 +17,7 @@ const ERR_NO_SECKEY: u32 = 17;
 const ERR_NOT_FOUND: u32 = 27;
 const ERR_NO_DATA: u32 = 58;
 const ERR_NOT_SUPPORTED: u32 = 60;
+const ERR_TIMEOUT: u32 = 62;
 const ERR_TRUNCATED: u32 = 74;
 const ERR_INV_DATA: u32 = 79;
 const ERR_INV_SEXP: u32 = 83;
@@ -612,6 +613,12 @@ fn assuan_error_for_ipc_error(error: &IpcError, fallback_message: &'static str) 
             code: ERR_CANCELED,
             message: "canceled",
         },
+        // Pinentry reports its own timeout with this code too, so gpg
+        // prints "Timeout" instead of "Operation cancelled".
+        ErrorCode::ApprovalTimeout => AssuanError {
+            code: ERR_TIMEOUT,
+            message: "timeout",
+        },
         ErrorCode::KeyNotFound => AssuanError {
             code: ERR_NO_SECKEY,
             message: "no secret key",
@@ -677,6 +684,13 @@ mod tests {
                 AssuanError {
                     code: ERR_CANCELED,
                     message: "canceled",
+                },
+            ),
+            (
+                ErrorCode::ApprovalTimeout,
+                AssuanError {
+                    code: ERR_TIMEOUT,
+                    message: "timeout",
                 },
             ),
             (

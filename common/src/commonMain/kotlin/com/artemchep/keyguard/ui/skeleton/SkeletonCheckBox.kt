@@ -37,7 +37,7 @@ fun SkeletonCheckbox(
         contentAlignment = Alignment.Center,
     ) {
         Box(
-            modifier
+            Modifier
                 .shimmer()
                 .size(24.dp)
                 .clip(MaterialTheme.shapes.small)

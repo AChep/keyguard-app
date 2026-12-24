@@ -1,3 +1,4 @@
+use super::ecdsa;
 use super::*;
 use ssh_encoding::{Decode, Encode};
 use ssh_key::{certificate, private::KeypairData, Certificate, PrivateKey, PublicKey};
@@ -5,11 +6,26 @@ use ssh_key::{certificate, private::KeypairData, Certificate, PrivateKey, Public
 const SESSION_ID: &[u8] = b"certificate-authentication";
 const HOST_SEED: u8 = 45;
 const ED25519_CERT: &str = "ssh-ed25519-cert-v01@openssh.com";
-const CASES: [(&str, &str, u32); 4] = [
+const CASES: [(&str, &str, u32); 7] = [
     (ED25519_CERT, "ssh-ed25519", 0),
     ("ssh-rsa-cert-v01@openssh.com", "ssh-rsa", 0),
     ("rsa-sha2-256-cert-v01@openssh.com", "rsa-sha2-256", 2),
     ("rsa-sha2-512-cert-v01@openssh.com", "rsa-sha2-512", 4),
+    (
+        "ecdsa-sha2-nistp256-cert-v01@openssh.com",
+        "ecdsa-sha2-nistp256",
+        0,
+    ),
+    (
+        "ecdsa-sha2-nistp384-cert-v01@openssh.com",
+        "ecdsa-sha2-nistp384",
+        0,
+    ),
+    (
+        "ecdsa-sha2-nistp521-cert-v01@openssh.com",
+        "ecdsa-sha2-nistp521",
+        0,
+    ),
 ];
 
 const FOREVER_ED25519_CERT: &str = include_str!(concat!(
@@ -176,6 +192,9 @@ async fn certificate_userauth_accepts_openssh_forever_certificates() {
     for (algorithm, signature_algorithm, flags) in CASES {
         let text = if signature_algorithm == "ssh-ed25519" {
             FOREVER_ED25519_CERT
+        } else if let Some(curve) = ecdsa::curve(signature_algorithm) {
+            // `ssh-keygen` certifies forever unless given a validity interval.
+            curve.user_cert
         } else {
             FOREVER_RSA_CERT
         };
@@ -192,14 +211,7 @@ async fn certificate_userauth_accepts_openssh_forever_certificates() {
                 fingerprint: String::new(),
             }])
             .with_sign_result(SignDataResponse {
-                signature: vec![
-                    42;
-                    if signature_algorithm == "ssh-ed25519" {
-                        64
-                    } else {
-                        384
-                    }
-                ],
+                signature: signature_bytes(signature_algorithm),
                 algorithm: signature_algorithm.to_owned(),
             });
             let mut agent = bound_agent(provider.clone(), forwarded).await;
@@ -311,6 +323,8 @@ async fn session_bind_accepts_forever_host_certificate_and_requires_exact_destin
 fn user_key(signature_algorithm: &str) -> PublicKey {
     let text = if signature_algorithm == "ssh-ed25519" {
         TEST_ED25519_PUBKEY
+    } else if let Some(curve) = ecdsa::curve(signature_algorithm) {
+        curve.user_key
     } else {
         include_str!(concat!(
             env!("CARGO_MANIFEST_DIR"),
@@ -318,6 +332,17 @@ fn user_key(signature_algorithm: &str) -> PublicKey {
         ))
     };
     PublicKey::from_openssh(text).unwrap()
+}
+
+/// A well-formed signature for `signature_algorithm`.
+fn signature_bytes(signature_algorithm: &str) -> Vec<u8> {
+    if signature_algorithm == "ssh-ed25519" {
+        vec![42; 64]
+    } else if let Some(curve) = ecdsa::curve(signature_algorithm) {
+        curve.signature()
+    } else {
+        vec![42; 384]
+    }
 }
 
 fn certificate(key: &KeyData, cert_type: certificate::CertType) -> Certificate {
@@ -370,14 +395,7 @@ async fn certificate_userauth_preserves_payload_and_signing_flags() {
         let public_key = key.to_openssh().unwrap();
         let cert = certificate(key.key_data(), certificate::CertType::User);
         let cert_blob = cert.to_bytes().unwrap();
-        let signature = vec![
-            42;
-            if signature_algorithm == "ssh-ed25519" {
-                64
-            } else {
-                384
-            }
-        ];
+        let signature = signature_bytes(signature_algorithm);
         for (forwarded, hostbound) in [(false, false), (false, true), (true, true)] {
             let provider = FakeKeyProvider::new(vec![SshKey {
                 name: "certificate backing key".to_owned(),

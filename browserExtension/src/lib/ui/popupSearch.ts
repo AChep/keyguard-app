@@ -29,6 +29,12 @@ export class PopupSearch {
   private query: string | null = null;
   /** Counts queries: answers to older ones are dropped. */
   private generation = 0;
+  private answered = 0;
+
+  /** The previous results stay visible while the next search runs. */
+  get pending(): boolean {
+    return this.query !== null && this.answered !== this.generation;
+  }
   private timer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(private readonly deps: PopupSearchDeps) {}
@@ -85,7 +91,10 @@ export class PopupSearch {
       // A newer query cancels this one in the background too; its failure is dropped below.
       view = { kind: "results", result: null, error: callErrorCode(failure) };
     }
-    if (generation === this.generation) this.show(view);
+    if (generation === this.generation) {
+      this.answered = generation;
+      this.show(view);
+    }
   }
 
   private show(view: SearchView) {

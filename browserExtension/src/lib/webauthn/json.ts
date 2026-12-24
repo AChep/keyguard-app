@@ -275,12 +275,24 @@ function copyJson(value: unknown): unknown {
  * An object of the browser class [type], or a plain object without it, whose
  * members are own properties: the class's getters would reject an object the
  * browser didn't make.
+ *
+ * The methods are writable, as the browser's are: a page may assign its own,
+ * as `@github/webauthn-json` assigns `toJSON`, and in strict code assigning a
+ * read-only property throws. The attributes stay read-only, as the browser's
+ * getters without a setter are.
  */
 function make(type: { prototype: object } | undefined, members: Json): Json {
   const object = create(type?.prototype ?? Object.prototype) as Json;
   const names = keys(members);
   for (let i = 0; i < names.length; i++) {
-    defineProperty(object, names[i]!, { value: members[names[i]!], enumerable: true, configurable: true });
+    const name = names[i]!;
+    const value = members[name];
+    defineProperty(object, name, {
+      value,
+      writable: typeof value === "function",
+      enumerable: true,
+      configurable: true,
+    });
   }
   return object;
 }

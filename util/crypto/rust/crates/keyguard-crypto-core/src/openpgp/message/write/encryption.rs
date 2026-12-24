@@ -3,6 +3,8 @@
 //! Recipient selection, literal/signature composition, protection-mode choice,
 //! and concrete packet encryption share one incremental execution path.
 
+use std::borrow::Cow;
+
 use super::*;
 
 /// Encrypts bounded content for all policy-valid recipients, preferring RFC
@@ -110,13 +112,14 @@ pub(super) fn select_recipients(
                     fingerprint_hex(component.key),
                 )
             });
+        let pq_certificate = certificate_has_pq_key(&policy);
         let selected = if let Some(component) = selected_subkey {
             let component = component.policy();
-            protection_support.intersect(component);
+            protection_support.intersect(component, pq_certificate);
             PublicComponent::Subkey(component.key.clone())
         } else if policy.primary_component().encryption_usable() {
             let component = policy.primary_component();
-            protection_support.intersect(component.policy());
+            protection_support.intersect(component.policy(), pq_certificate);
             PublicComponent::Primary(component.policy().key.clone())
         } else {
             return Err(OpenPgpWriteError::MissingKey);
@@ -174,14 +177,25 @@ impl RecipientProtectionSupport {
         }
     }
 
-    fn intersect<K: KeyDetails>(&mut self, policy: &ComponentPolicy<'_, K>) {
+    /// `pq_certificate`: the recipient certificate has an RFC 9980 key, which
+    /// implicitly lists AES-256 and AES-256/OCB last (RFC 9980 section 7.1).
+    fn intersect<K: KeyDetails>(&mut self, policy: &ComponentPolicy<'_, K>, pq_certificate: bool) {
         self.all_allow_seipd_v2 &= component_allows_seipd_v2(policy);
         self.all_allow_gnupg_ocb &= component_allows_gnupg_ocb(policy);
-        self.intersect_preferences(
+        let aes256 = u8::from(SymmetricKeyAlgorithm::AES256);
+        let preferred_symmetric = with_implicit_tail(
             policy.preferred_symmetric.as_deref(),
+            pq_certificate.then_some(aes256),
+        );
+        let preferred_aead = with_implicit_tail(
+            policy.preferred_aead.as_deref(),
+            pq_certificate.then_some((aes256, u8::from(AeadAlgorithm::Ocb))),
+        );
+        self.intersect_preferences(
+            preferred_symmetric.as_deref(),
             policy.preferred_compression.as_deref(),
         );
-        self.intersect_aead_preferences(policy.preferred_aead.as_deref());
+        self.intersect_aead_preferences(preferred_aead.as_deref());
     }
 
     pub(super) fn intersect_preferences(
@@ -238,6 +252,34 @@ pub(super) fn select_message_algorithms(
         symmetric,
         compression,
     })
+}
+
+/// RFC 9980 section 7.1, counting only components the certificate's owner
+/// authenticated: anyone can append an unbound subkey.
+fn certificate_has_pq_key(policy: &ValidatedCertificate<'_>) -> bool {
+    authenticated_pq_component(policy.primary_component().policy())
+        || policy
+            .subkey_components()
+            .any(|component| authenticated_pq_component(component.policy()))
+}
+
+fn authenticated_pq_component<K: KeyDetails>(component: &ComponentPolicy<'_, K>) -> bool {
+    component.authenticated && is_pq_algorithm(component.key.algorithm())
+}
+
+/// A preference list with `implicit` appended when it is not already listed.
+fn with_implicit_tail<T: Copy + PartialEq>(
+    preferences: Option<&[T]>,
+    implicit: Option<T>,
+) -> Option<Cow<'_, [T]>> {
+    match implicit {
+        Some(value) if !preferences.is_some_and(|values| values.contains(&value)) => {
+            let mut values = preferences.map(<[T]>::to_vec).unwrap_or_default();
+            values.push(value);
+            Some(Cow::Owned(values))
+        }
+        _ => preferences.map(Cow::Borrowed),
+    }
 }
 
 fn recipient_accepts_seipd_v2_ciphersuite(

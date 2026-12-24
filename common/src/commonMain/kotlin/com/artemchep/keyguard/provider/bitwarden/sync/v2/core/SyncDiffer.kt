@@ -2,6 +2,7 @@ package com.artemchep.keyguard.provider.bitwarden.sync.v2.core
 
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenService
 import kotlin.math.roundToLong
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 
 data class SyncDiffResult(
@@ -41,6 +42,21 @@ object SyncDiffer {
             .toDouble()
             .div(100.0)
             .roundToLong()
+
+    /**
+     * A save in the same decisecond as the last pull would otherwise look clean
+     * and could be replaced by the server snapshot. Advance only the local edit
+     * timestamp. The server revision remains the precondition for the upload.
+     */
+    internal fun localEditRevision(
+        now: Instant,
+        previous: Instant?,
+        lastSynced: Instant?,
+    ): Instant {
+        val next = if (previous != null && now <= previous) previous + 1.milliseconds else now
+        if (lastSynced == null || roundToDeciseconds(next) > roundToDeciseconds(lastSynced)) return next
+        return lastSynced + 100.milliseconds
+    }
 
     /**
      * Returns the later of [revisionDate] and [deletedDate], treating

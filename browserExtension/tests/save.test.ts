@@ -6,6 +6,7 @@ import { detectFormOf, type DetectOptions } from "../src/lib/content/detect";
 import { fillLogin, type LoginValues } from "../src/lib/content/fill";
 import { isSubmitButton, REPORT_TTL_MS, saveCandidateOf, SaveTracker, SUBMIT_GRACE_MS } from "../src/lib/content/save";
 import { SUBMIT_DELAY_MS, submitAfterFill } from "../src/lib/content/submit";
+import { PAGE_SCAN_MS, PageWatcher } from "../src/lib/content/watch";
 import type { SaveCandidate } from "../src/lib/page/messages";
 import { byId, detectOptions, render, submitSetup } from "./support/dom";
 
@@ -334,17 +335,36 @@ describe("save tracker", () => {
     expect(usernames).toEqual([]);
   });
 
-  it("forgets typed fields that left the page", () => {
+  it.each([
+    { action: "forgets", detachedMs: PAGE_SCAN_MS, expected: [] },
+    { action: "keeps", detachedMs: PAGE_SCAN_MS - 1, expected: [{ password: "pw1" }] },
+  ])("$action a typed password when its form is detached for $detachedMs ms", async ({ detachedMs, expected }) => {
     const { tracker, reports } = setup();
     render(`<form id="f"><input id="u" name="email"><input id="p" type="password"></form>`);
     const form = byId<HTMLFormElement>("f");
-    type(byId("p"), "pw1");
-    form.remove();
-    tracker.prune();
-    // Back on the page, it's as if nobody typed in it.
-    document.body.append(form);
-    tracker.flush();
-    expect(reports).toEqual([]);
+    const watcher = new PageWatcher({
+      shadowRootOf: (element) => element.shadowRoot,
+      found: (root) => tracker.listen(root, abort.signal),
+      changed: () => tracker.prune(),
+      debounceMs: PAGE_SCAN_MS,
+    });
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      watcher.start(document);
+      type(byId("p"), "pw1");
+      form.remove();
+      await vi.advanceTimersByTimeAsync(detachedMs);
+      document.body.append(form);
+      await vi.advanceTimersByTimeAsync(PAGE_SCAN_MS);
+
+      // Submit without typing again. Flush any report waiting for its digest.
+      form.dispatchEvent(new Event("submit", { bubbles: true }));
+      tracker.flush();
+      expect(reports).toEqual(expected);
+    } finally {
+      watcher.stop();
+      vi.useRealTimers();
+    }
   });
 
   it("listens in shadow roots it's given", async () => {

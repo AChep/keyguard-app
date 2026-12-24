@@ -42,7 +42,7 @@ internal fun mapImportCredentialId(
 
 /**
  * Validates a base64url PKCS#8 private key and returns the native service's
- * canonical P-256 form in the padded standard-base64 representation Keyguard
+ * canonical PKCS#8 form in the padded standard-base64 representation Keyguard
  * stores. The alphabet stays strict so corrupted or unsupported key material
  * becomes a counted skip instead of an unusable passkey in the vault.
  */
@@ -61,7 +61,7 @@ internal fun mapImportKey(
 private fun decodeImportKeyDer(
     key: String,
 ): ByteArray? = key
-    .takeIf { it.length <= MAX_ENCODED_PASSKEY_KEY_CHARS }
+    .takeIf { it.length <= PasskeyBase64.MAX_ENCODED_KEY_CHARS }
     ?.let { value -> runCatchingNonFatal { cxfUrlSafeBase64.decode(value) }.getOrNull() }
     ?.takeIf { it.isNotEmpty() }
 

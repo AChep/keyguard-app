@@ -29,6 +29,7 @@ pub(in crate::openpgp) fn generate(
         Ok(OpenPgpKeyKind::LegacyEd25519X25519) => KeyKind::LegacyEd25519X25519,
         Ok(OpenPgpKeyKind::Rsa) => KeyKind::Rsa,
         Ok(OpenPgpKeyKind::Ed25519X25519) => KeyKind::Ed25519X25519,
+        Ok(OpenPgpKeyKind::MlDsa65MlKem768) => KeyKind::MlDsa65MlKem768,
     };
     let version = match OpenPgpKeyVersion::try_from(request.version) {
         Ok(OpenPgpKeyVersion::Unspecified | OpenPgpKeyVersion::V4) => pgp::types::KeyVersion::V4,

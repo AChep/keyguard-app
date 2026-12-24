@@ -18,6 +18,9 @@ import com.artemchep.keyguard.common.service.crypto.GpgPublicKeyParseError
 import com.artemchep.keyguard.common.service.crypto.GpgPublicKeyParseResult
 import com.artemchep.keyguard.common.service.crypto.GpgPublicKeyParser
 import com.artemchep.keyguard.common.service.crypto.GpgPublicSubKeyInfo
+import com.artemchep.keyguard.common.service.gpgagent.GpgAgentCertificateMetadata
+import com.artemchep.keyguard.common.service.gpgagent.GpgAgentKeyComponentMetadata
+import com.artemchep.keyguard.common.service.gpgagent.GpgAgentKeyComponentRole
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentKeyMetadata
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentKeyMetadataKey
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentAuthorizationSnapshot
@@ -131,6 +134,54 @@ class WatchtowerGpgKeyTest {
         )
 
         assertTrue("missing_agent_metadata" in result?.unusableIssues.orEmpty())
+    }
+
+    @Test
+    fun `private key without a stored secret component is unusable`() = runTest {
+        val policy = GpgWatchtowerPolicy(
+            parser = WatchtowerGpgFakeParser(keyInfo()),
+        )
+
+        val result = policy.assess(
+            cipher = gpgSecret(
+                metadata = gpgMetadata(metadataKey(), storedSecretMaterial = false),
+            ),
+            now = now,
+        )
+
+        assertTrue("missing_agent_key" in result?.unusableIssues.orEmpty())
+    }
+
+    @Test
+    fun `private key the agent cannot route is usable`() = runTest {
+        // RFC 9980 components have no keygrip and no agent operations.
+        val policy = GpgWatchtowerPolicy(
+            parser = WatchtowerGpgFakeParser(keyInfo(algorithm = "ML-DSA-65+ED25519")),
+        )
+
+        val result = policy.assess(
+            cipher = gpgSecret(
+                metadata = GpgAgentKeyMetadata(
+                    certificates = listOf(
+                        GpgAgentCertificateMetadata(
+                            primaryFingerprint = primaryFingerprint,
+                            components = listOf(
+                                GpgAgentKeyComponentMetadata(
+                                    fingerprint = primaryFingerprint,
+                                    role = GpgAgentKeyComponentRole.PRIMARY,
+                                    publicKeyAlgorithmId = 30,
+                                    algorithm = "ML-DSA-65+ED25519",
+                                    storedSecretMaterial = true,
+                                ),
+                            ),
+                        ),
+                    ),
+                ),
+            ),
+            now = now,
+        )
+
+        assertEquals(emptyList(), result?.unusableIssues)
     }
 
     @Test

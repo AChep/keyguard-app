@@ -28,7 +28,8 @@ internal typealias KeyguardBlobExchangeStep = suspend (BlobExchange.() -> List<S
  * away from the session lock.
  *
  * A blob is small enough to stay in memory: a pulled one is kept by the session until it
- * is complete, and the one being served is kept between its windows.
+ * is complete. The one being served stays between windows until its last window,
+ * a window timeout without another request, or a refresh that no longer lists it.
  *
  * What the peer sends waits in slots that hold its newest one only: the window it asked for
  * last, as an honest peer asks for one at a time, and the blobs it said it holds last. So a
@@ -37,14 +38,16 @@ internal typealias KeyguardBlobExchangeStep = suspend (BlobExchange.() -> List<S
  * order; it pulls one blob at a time, so only a few ever do.
  *
  * @param changes emits whenever the local records of the group may have changed.
+ * @param clock a monotonic clock in milliseconds.
  */
 internal class KeyguardPeerBlobs(
     private val peerId: String,
     private val blobs: P2pGroupBlobs,
     private val changes: Flow<Unit>,
+    private val clock: () -> Long,
 ) {
     companion object {
-        /** How often an idle session looks for a blob to pull, so a passed-over blob is tried again. */
+        /** How often an idle session releases stale data and looks for a blob to pull. */
         private const val RECHECK_MS = 5_000L
 
         /** The most results of this device's own transfers that wait; it pulls one blob at a time. */
@@ -54,6 +57,7 @@ internal class KeyguardPeerBlobs(
     private class ServedBlob(
         val hash: String,
         val bytes: ByteArray,
+        val servedAtMs: Long,
     )
 
     /** Wakes [run] once for any number of changes below. */
@@ -144,15 +148,19 @@ internal class KeyguardPeerBlobs(
             attempt { handle(result) }
         }
         peerBlobs.getAndUpdate { null }?.let { effect -> attempt { blobs.onPeerBlobs(peerId, effect.hashes) } }
-        request.getAndUpdate { null }?.let { effect -> attempt { serve(effect, step) } }
+        // Take the request before sampling the clock. A later request wakes the next drain.
+        val pending = request.getAndUpdate { null }
+        served = served?.takeIf { clock() - it.servedAtMs < blobs.config.windowTimeoutMs }
+        if (pending != null) attempt { serve(pending, step) }
         if (refresh.getAndUpdate { false }) attempt { advertiseHeld(step) }
         if (current == null) attempt { pullNext(step) }
     }
 
-    /** Tells the peer which blobs are here, if that changed since it was last told. */
+    /** Releases a blob no longer shared and tells the peer if the set of held blobs changed. */
     private suspend fun advertiseHeld(step: KeyguardBlobExchangeStep) {
         val held = attempt { blobs.held() }
             ?: return
+        served = served?.takeIf { it.hash in held }
         if (held == advertised) return
         advertised = held
         step { advertise(held) }
@@ -176,7 +184,11 @@ internal class KeyguardPeerBlobs(
             ?.takeIf { offset in 0L..it.size.toLong() }
         val end = blob?.let { minOf(it.size.toLong(), offset + effect.maxLength).toInt() }
         // Only a blob the peer is still pulling stays here, see [read]: the last window lets it go.
-        served = if (blob != null && end != null && end < blob.size) ServedBlob(effect.hash, blob) else null
+        served = if (blob != null && end != null && end < blob.size) {
+            ServedBlob(effect.hash, blob, clock())
+        } else {
+            null
+        }
         step {
             if (blob == null || end == null) {
                 onBlobMissing(effect.hash)

@@ -1,0 +1,12 @@
+---
+import type { DownloadPlatform } from '../../consts';
+import PlatformLogo from './PlatformLogo.astro';
+
+interface Props {
+  platform: DownloadPlatform;
+}
+const { platform } = Astro.props;
+---
+
+<PlatformLogo id={platform.id} class={platform.id === 'browser' ? 'size-5' : 'hidden size-5 md:block'} />
+{platform.id === 'browser' ? <span class="max-md:sr-only">Browser</span> : platform.name}

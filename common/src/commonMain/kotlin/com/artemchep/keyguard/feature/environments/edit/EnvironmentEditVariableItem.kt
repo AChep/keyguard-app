@@ -23,8 +23,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
-import com.artemchep.keyguard.feature.add.AddButton
 import com.artemchep.keyguard.feature.auth.common.VisibilityToggle
+import com.artemchep.keyguard.feature.editor.ui.AddButton
 import com.artemchep.keyguard.feature.home.vault.component.VaultItemReference
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.environments_add_variable

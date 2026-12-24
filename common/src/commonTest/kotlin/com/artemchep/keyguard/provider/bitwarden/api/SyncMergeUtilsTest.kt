@@ -8,6 +8,7 @@ import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenProfile
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenService
 import com.artemchep.keyguard.core.store.bitwarden.reconcilePendingLocalAttachments
+import com.artemchep.keyguard.provider.bitwarden.mapper.toDomain
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadFile
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -16,6 +17,20 @@ import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
 
 class SyncMergeUtilsTest {
+    @Test
+    fun `sync retains account creation and organization premium separately from personal premium`() = runTest {
+        val date = Instant.fromEpochSeconds(10)
+        val remote = createProfile(hidden = false).copy(
+            creationDate = date,
+            premium = false,
+            premiumFromOrganization = true,
+        )
+        val profile = merge(remote, createProfile(hidden = true)).toDomain("example.com")
+        assertEquals(date, profile.creationDate)
+        assertEquals(true, profile.premiumFromOrganization)
+        assertEquals(false, profile.premium)
+    }
+
     @Test
     fun `merge keeps local profile hidden flag`() = runTest {
         val remote = createProfile(hidden = false)

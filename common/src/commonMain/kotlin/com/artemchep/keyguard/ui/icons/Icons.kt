@@ -172,6 +172,10 @@ val Icons.Outlined.KeyguardScreenshot: ImageVector
 val Icons.Outlined.KeyguardStoredKey: ImageVector
     get() = KeyguardVectors.StoredKey
 
+/** The padlock of the app icon as a monochrome glyph: Keyguard's own mark. */
+val Icons.Outlined.KeyguardLogo: ImageVector
+    get() = KeyguardVectors.Logo
+
 val Icons.Outlined.KeyguardUnusableGpgKey: ImageVector
     get() = KeyguardVectors.UnusableGpgKey
 

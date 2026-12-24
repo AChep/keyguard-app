@@ -15,7 +15,7 @@ Global shortcuts work in any app while Keyguard is running. On Linux, they need 
 In **Settings > Behavior** enable **Launch Keyguard at login** to start the app when you sign in.
 **Start in background at login** keeps the main window closed. You can also pass
 `--background` to the desktop launcher. Open Keyguard normally to reveal the window.
-On Linux without a system tray, the window opens after 10 seconds.
+On Linux without a StatusNotifierItem tray, the window opens after 10 seconds.
 
 | Linux and Windows | macOS | Action |
 | :---------------- | :---- | :----- |
@@ -55,6 +55,8 @@ Auto-type types into the app you used before opening Quick search. See
 | Esc | Esc | Close a popup, clear the search field, or go back |
 | Ctrl+Alt+F | Cmd+Option+F | Clear and focus the search field |
 | Ctrl+N | Cmd+N | Create an item in the vault list, or a send in the send list |
+| Ctrl+S or Ctrl+Enter | Cmd+S or Cmd+Return | Save the item, environment or send you're creating or editing |
+| Ctrl+1 to Ctrl+9 | Cmd+1 to Cmd+9 | Open the navigation item with that number. Hold Ctrl or Cmd to show the numbers. |
 
 ## Item view
 

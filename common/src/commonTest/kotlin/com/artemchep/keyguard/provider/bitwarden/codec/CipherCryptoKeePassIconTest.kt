@@ -1,9 +1,12 @@
 package com.artemchep.keyguard.provider.bitwarden.codec
 
+import com.artemchep.keyguard.common.model.icon.EntryImage
+import com.artemchep.keyguard.common.model.icon.encodeIcon
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentFields
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentKeyMetadata
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentKeyMetadataKey
 import com.artemchep.keyguard.test.gpgMetadata
+import kotlin.io.encoding.Base64
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenService
 import com.artemchep.keyguard.core.store.bitwarden.KeePassIcon
@@ -18,13 +21,28 @@ import kotlin.time.Instant
 
 class CipherCryptoKeePassIconTest {
     @Test
+    fun `encrypted field transport preserves both the preview and its fallback`() {
+        val png = Base64.encode(requireNotNull(encodeIcon(intArrayOf(-1), 1, 1)))
+        val original = cipher(keepassIcon = KeePassIcon.Warning).copy(iconImage = EntryImage(png))
+        val encrypted = original.encryptForTest()
+        assertNull(encrypted.iconImage)
+        val field = encrypted.fields.single { it.name == "keyguard.icon.png" }
+        assertEquals(BitwardenCipher.Field.Type.Hidden, field.type)
+        assertEquals(png, field.value)
+        val restored = encrypted.decryptForTest()
+        assertEquals(original.iconImage, restored.iconImage)
+        assertEquals(original.customIcon, restored.customIcon)
+        assertTrue(restored.fields.isEmpty())
+    }
+
+    @Test
     fun `encrypt adds custom icon name field for keepass icon`() {
         val encrypted = cipher(keepassIcon = KeePassIcon.Warning)
             .encryptForTest()
 
         assertEquals(
             BitwardenCipher.Field(
-                name = "Custom Icon Name",
+                name = "keyguard.icon",
                 value = "Warning",
                 type = BitwardenCipher.Field.Type.Text,
             ),
@@ -43,6 +61,39 @@ class CipherCryptoKeePassIconTest {
     }
 
     @Test
+    fun `legacy icon migrates on the next write`() {
+        val legacy = customIconField("World").copy(name = "Custom Icon Name")
+        val decrypted = cipher(fields = listOf(legacy)).decryptForTest()
+
+        assertEquals(KeePassIcon.World, decrypted.customIcon)
+        assertTrue(decrypted.fields.isEmpty())
+        assertEquals(listOf(customIconField("World")), decrypted.encryptForTest().fields)
+    }
+
+    @Test
+    fun `current icon wins in either order and clearing it removes both names`() {
+        val legacy = customIconField("World").copy(name = "Custom Icon Name")
+        val current = customIconField("Warning")
+        for (fields in listOf(listOf(legacy, current), listOf(current, legacy))) {
+            val decrypted = cipher(fields = fields).decryptForTest()
+
+            assertEquals(KeePassIcon.Warning, decrypted.customIcon)
+            assertEquals(listOf(current), decrypted.encryptForTest().fields)
+            assertTrue(decrypted.copy(customIcon = null).encryptForTest().fields.isEmpty())
+        }
+    }
+
+    @Test
+    fun `unrecognized icon stays a user field and allows legacy fallback`() {
+        val unknown = customIconField("FutureIcon")
+        val legacy = customIconField("World").copy(name = "Custom Icon Name")
+        val decrypted = cipher(fields = listOf(unknown, legacy)).decryptForTest()
+
+        assertEquals(KeePassIcon.World, decrypted.customIcon)
+        assertEquals(listOf(unknown), decrypted.fields)
+    }
+
+    @Test
     fun `decrypt leaves invalid custom icon name field as regular custom field`() {
         val field = customIconField("NotAnIcon")
 
@@ -56,12 +107,12 @@ class CipherCryptoKeePassIconTest {
     @Test
     fun `decrypt ignores non-text or linked custom icon name fields`() {
         val hidden = BitwardenCipher.Field(
-            name = "Custom Icon Name",
+            name = "keyguard.icon",
             value = "Warning",
             type = BitwardenCipher.Field.Type.Hidden,
         )
         val linked = BitwardenCipher.Field(
-            name = "Custom Icon Name",
+            name = "keyguard.icon",
             value = "Warning",
             type = BitwardenCipher.Field.Type.Text,
             linkedId = BitwardenCipher.Field.LinkedId.Login_Username,
@@ -87,7 +138,7 @@ class CipherCryptoKeePassIconTest {
 
     @Test
     fun `decrypt consumes only the first valid custom icon field`() {
-        val secondIconField = customIconField("Question")
+        val secondIconField = customIconField("Home")
         val decrypted = cipher(
             fields = listOf(
                 customIconField("Warning"),
@@ -108,8 +159,8 @@ class CipherCryptoKeePassIconTest {
 
         assertEquals(
             listOf(
-                "Custom Icon Name" to "Warning",
-                "Custom Icon Name #1" to "user value",
+                "keyguard.icon" to "Warning",
+                "keyguard.icon #1" to "user value",
             ),
             encrypted.fields.map { it.name to it.value },
         )
@@ -122,7 +173,7 @@ class CipherCryptoKeePassIconTest {
             fields = listOf(
                 customIconField("user value"),
                 BitwardenCipher.Field(
-                    name = "Custom Icon Name #1",
+                    name = "keyguard.icon #1",
                     value = "existing numbered value",
                     type = BitwardenCipher.Field.Type.Text,
                 ),
@@ -131,9 +182,9 @@ class CipherCryptoKeePassIconTest {
 
         assertEquals(
             listOf(
-                "Custom Icon Name" to "Warning",
-                "Custom Icon Name #2" to "user value",
-                "Custom Icon Name #1" to "existing numbered value",
+                "keyguard.icon" to "Warning",
+                "keyguard.icon #2" to "user value",
+                "keyguard.icon #1" to "existing numbered value",
             ),
             encrypted.fields.map { it.name to it.value },
         )
@@ -152,7 +203,7 @@ class CipherCryptoKeePassIconTest {
         assertEquals(
             listOf(
                 BitwardenCipher.Field(
-                    name = "Custom Icon Name #1",
+                    name = "keyguard.icon #1",
                     value = "user value",
                     type = BitwardenCipher.Field.Type.Text,
                 ),
@@ -300,7 +351,7 @@ class CipherCryptoKeePassIconTest {
 private fun customIconField(
     value: String,
 ) = BitwardenCipher.Field(
-    name = "Custom Icon Name",
+    name = "keyguard.icon",
     value = value,
     type = BitwardenCipher.Field.Type.Text,
 )

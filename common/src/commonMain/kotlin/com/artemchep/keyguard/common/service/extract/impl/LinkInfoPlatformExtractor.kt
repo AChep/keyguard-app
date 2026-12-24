@@ -8,7 +8,10 @@ import com.artemchep.keyguard.common.model.LinkInfoPlatform
 import com.artemchep.keyguard.common.service.extract.LinkInfoExtractor
 import com.artemchep.keyguard.common.util.PROTOCOL_ANDROID_APP
 import com.artemchep.keyguard.common.util.PROTOCOL_IOS_APP
+import com.artemchep.keyguard.feature.auth.common.util.HTTP_URL_SCHEMES
 import com.artemchep.keyguard.feature.auth.common.util.REGEX_IPV4
+import com.artemchep.keyguard.feature.auth.common.util.isValidHost
+import com.artemchep.keyguard.feature.auth.common.util.urlSchemeOf
 import io.ktor.http.URLBuilder
 import io.ktor.http.Url
 import io.ktor.http.encodedPath
@@ -43,6 +46,7 @@ class LinkInfoPlatformExtractor : LinkInfoExtractor<DSecret.Uri, LinkInfoPlatfor
             else -> {
                 val result = classifyInput(uri)
                 when (result) {
+                    ClassifyInputResult.HOST_PORT -> createWebPlatform(HTTPS_SCHEME_PREFIX + url.trim())
                     ClassifyInputResult.URL -> createWebPlatform(url)
                     ClassifyInputResult.SEARCH -> LinkInfoPlatform.Other
                 }
@@ -66,26 +70,26 @@ class LinkInfoPlatformExtractor : LinkInfoExtractor<DSecret.Uri, LinkInfoPlatfor
         )
     }
 
-    private fun createWebPlatform(rawUrl: String): LinkInfoPlatform {
-        val normalizedUrl = normalizeWebUrl(rawUrl)
-        val parsedUri = Either
-            .catch {
-                Url(normalizedUrl)
-            }
-            .getOrNull()
-        // failed to parse the url, probably we can not open it
-            ?: return LinkInfoPlatform.Other
-
-        val frontPageUrl = URLBuilder(parsedUri).apply {
-            parameters.clear()
-            fragment = ""
-            encodedPath = ""
-        }.build()
-        return LinkInfoPlatform.Web(
+    private fun createWebPlatform(rawUrl: String): LinkInfoPlatform = Either.catch {
+        val url = normalizeWebUrl(rawUrl)
+        if (!hasValidHttpPort(url)) return@catch LinkInfoPlatform.Other
+        val parsedUri = Url(url)
+        // A mailto URI has no front page. Rebuilding it with URLBuilder can truncate the recipient.
+        val frontPageUrl = if (parsedUri.protocol.name == "mailto") {
+            parsedUri
+        } else {
+            URLBuilder(parsedUri).apply {
+                parameters.clear()
+                trailingQuery = false
+                fragment = ""
+                encodedPath = ""
+            }.build()
+        }
+        LinkInfoPlatform.Web(
             url = parsedUri,
             frontPageUrl = frontPageUrl,
         )
-    }
+    }.getOrNull() ?: LinkInfoPlatform.Other
 
     override fun handles(uri: DSecret.Uri): Boolean = true
 }
@@ -108,15 +112,54 @@ private fun normalizeWebUrl(
 private fun String.hasExplicitScheme(): Boolean =
     EXPLICIT_SCHEME_REGEX.matches(this)
 
+private const val MAX_PORT = 65535
+
+private val HOST_PORT_REGEX =
+    """^([\p{L}\p{M}\p{N}_.+-]+|\[[a-fA-F0-9:.]+\]):(?!//)([^/?#]*)(?:[/?#].*)?$""".toRegex()
+
+private val IPV4_SHAPE_REGEX = """[0-9]+(?:\.[0-9]+){3}\.?""".toRegex()
+
 private val EXPLICIT_SCHEME_REGEX =
     "^[a-zA-Z][a-zA-Z0-9+.-]*:.*".toRegex()
 
 private val URL_SCHEME_REGEX =
-    "^[a-zA-Z]+://.*|^mailto:.*".toRegex()
+    "^(?:[a-z][a-z0-9+.-]*://|mailto:|file:/|tel:[^/?#]).*".toRegex(RegexOption.IGNORE_CASE)
 
 private enum class ClassifyInputResult {
+    HOST_PORT,
     URL,
     SEARCH
+}
+
+private fun isValidPort(port: String): Boolean =
+    port.all { it in '0'..'9' } && port.toIntOrNull() in 1..MAX_PORT
+
+// Ktor normalizes a zero or empty port away. Check the original authority first.
+private fun hasValidHttpPort(url: String): Boolean {
+    if (urlSchemeOf(url) !in HTTP_URL_SCHEMES) return true
+    val hostAndPort = url.substringAfter("://")
+        .takeWhile { it !in "/?#" }
+        .substringAfterLast('@')
+    val separator = hostAndPort.indexOf(':', startIndex = hostAndPort.lastIndexOf(']') + 1)
+    return separator < 0 || isValidPort(hostAndPort.substring(separator + 1))
+}
+
+// A bare host such as nas:5001 also looks like a URI scheme. Reject
+// malformed ports on recognizable hosts before the path fallback.
+private fun classifyHostPort(input: String): ClassifyInputResult? {
+    val (host, port) = HOST_PORT_REGEX.matchEntire(input)?.destructured ?: return null
+    return when (host.lowercase()) {
+        // Leave calling URIs to the OS and don't treat malformed web or file schemes as hosts.
+        "sms", "sip", "sips", "callto", "facetime", "facetime-audio", "http", "https", "file" ->
+            ClassifyInputResult.SEARCH
+
+        else -> when {
+            '+' in host || !isValidHost(host) -> ClassifyInputResult.SEARCH
+            IPV4_SHAPE_REGEX.matches(host) && !REGEX_IPV4.matches(host) -> ClassifyInputResult.SEARCH
+            isValidPort(port) -> ClassifyInputResult.HOST_PORT
+            else -> ClassifyInputResult.SEARCH
+        }
+    }
 }
 
 private fun classifyInput(
@@ -171,26 +214,18 @@ private fun classifyInput(
         return ClassifyInputResult.URL
     }
 
-    // 6. IPv6 Address
-    // Matches bracketed hex formats, optional port, optional path
-    val ipv6Regex = "^\\[[a-fA-F0-9:]+\\](?::[0-9]{1,5})?(?:/.*)?$".toRegex()
-    if (ipv6Regex.matches(input)) {
-        return ClassifyInputResult.URL
+    // 6. Explicit port numbers, including bracketed IPv6 addresses.
+    classifyHostPort(input)?.let { return it }
+
+    // 7. Bracketed addresses without ports must also pass validation.
+    if (input.startsWith('[')) {
+        val host = input.takeWhile { it !in "/?#" }
+        return if (isValidHost(host)) ClassifyInputResult.URL else ClassifyInputResult.SEARCH
     }
 
-    // 7. Localhost Special Case
+    // 8. Localhost Special Case
     // Browsers statically recognize localhost as a navigation target
-    if (
-        input == "localhost" ||
-        input.startsWith("localhost:") ||
-        input.startsWith("localhost/")
-    ) {
-        return ClassifyInputResult.URL
-    }
-
-    // 8. Explicit Port Numbers
-    val portRegex = "^[a-zA-Z0-9.-]+:[0-9]{1,5}(?:/.*)?$".toRegex()
-    if (portRegex.matches(input)) {
+    if (input == "localhost" || input.startsWith("localhost/")) {
         return ClassifyInputResult.URL
     }
 

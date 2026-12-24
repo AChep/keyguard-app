@@ -2,8 +2,8 @@
 // flags byte, then up to 65,518 bytes of a UTF-8 JSON object of at most 1 MiB,
 // split over at most 32 fragments, whose arrays and objects nest at most 64
 // deep.
-import { MAX_TRANSPORT_PAYLOAD_SIZE } from "../crypto/noise";
-import { concatBytes } from "../util/bytes";
+import { MAX_TRANSPORT_PAYLOAD_SIZE } from "@keyguard/browser-shared/noise";
+import { concatBytes } from "@keyguard/browser-shared/bytes";
 import { isObject } from "../util/json";
 
 /** Bit 0 of the flags byte: more fragments of this message follow. */

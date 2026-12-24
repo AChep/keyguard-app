@@ -25,8 +25,19 @@ class CipherSshKeyWeakCheckTest {
         keyPairGenerator = keyPairGenerator,
     )
 
+    // The generator no longer makes RSA-1024 keys, so this one comes from
+    // the SSH import corpus.
     private val rsa1024 by lazy {
-        generateKeyPair(KeyPairGenerator.RsaLength.B1024)
+        val publicKey = readCorpus("public-key-goldens.tsv")
+            .lineSequence()
+            .map { it.split('\t') }
+            .single { it.first() == "pem-pkcs1-rsa-1024" }[2]
+        keyPairGenerator.populate(
+            keyPairGenerator.parse(
+                privateKey = readCorpus("pem/pkcs1-rsa-none.pem"),
+                publicKey = publicKey,
+            ),
+        )
     }
     private val rsa2048 by lazy {
         generateKeyPair(KeyPairGenerator.RsaLength.B2048)
@@ -211,6 +222,10 @@ class CipherSshKeyWeakCheckTest {
     ): KeyPair = keyPairGenerator.populate(
         keyPairGenerator.rsa(length = length),
     )
+
+    private fun readCorpus(path: String): String = checkNotNull(
+        javaClass.classLoader.getResourceAsStream("ssh-import-corpus/$path"),
+    ) { "Missing SSH import corpus resource: $path" }.use { it.readBytes().decodeToString() }
 
     private fun createSshSecret(
         id: String,

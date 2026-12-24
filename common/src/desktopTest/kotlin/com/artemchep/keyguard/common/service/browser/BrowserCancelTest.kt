@@ -145,6 +145,31 @@ class BrowserCancelTest {
     }
 
     @Test
+    fun `cancelling a queued resume leaves the connection unauthorized`() = browserTest { scope ->
+        val fixture = BrowserFixture(scope)
+        val original = paired(fixture)
+        val token = checkNotNull(original.runToken)
+        val client = fixture.connect(original.keyPair, pinned = original.noise.remoteStatic)
+        client.hello()
+        val gate = CompletableDeferred<Unit>()
+        client.pipe.writeGate = gate
+        try {
+            // A malformed resume holds the writer while the valid one waits behind it.
+            client.send("""{"id":10,"type":"authorize","token":"!"}""")
+            delay(500)
+            client.send("""{"id":11,"type":"authorize","token":"$token"}""")
+            delay(500)
+            client.send(cancel(12, target = 11))
+            delay(500)
+        } finally {
+            gate.complete(Unit)
+        }
+        assertEquals("cancelled", client.responses(10, 11, 12).getValue(11).string("error"))
+        assertEquals("unauthorized", client.call("""{"id":13,"type":"unlock"}""").string("error"))
+        assertEquals("unlocked", client.authorize(token, id = 14).string("vault"))
+    }
+
+    @Test
     fun `revoking the pairing stops the requests before its event is written`() = browserTest { scope ->
         val fixture = BrowserFixture(scope)
         assertEndStopsRequests(fixture, event = "revoked") {

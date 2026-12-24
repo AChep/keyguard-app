@@ -27,14 +27,17 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.artemchep.keyguard.common.model.NavAnimation
+import com.artemchep.keyguard.common.service.download.FixedUuidCryptoGenerator
 import com.artemchep.keyguard.common.service.keyboard.KeyboardShortcutsServiceHost
+import com.artemchep.keyguard.common.service.keyboard.KeyboardShortcutsServiceImpl
 import com.artemchep.keyguard.common.service.keyvalue.impl.JsonKeyValueStore
 import com.artemchep.keyguard.common.usecase.GetAllowTwoPanelLayoutInLandscape
 import com.artemchep.keyguard.common.usecase.GetAllowTwoPanelLayoutInPortrait
 import com.artemchep.keyguard.common.usecase.GetNavAnimation
 import com.artemchep.keyguard.feature.home.ResponsiveLayout
-import com.artemchep.keyguard.feature.navigation.keyboard.KeyPress
+import com.artemchep.keyguard.feature.navigation.keyboard.toKeyPress
 import com.artemchep.keyguard.feature.twopane.TwoPaneNavigationContent
+import com.artemchep.keyguard.platform.LocalWindowId
 import com.artemchep.keyguard.platform.WindowId
 import com.artemchep.keyguard.ui.inputMode
 import com.artemchep.keyguard.ui.keyboardScene
@@ -142,8 +145,17 @@ internal class NavigationComposeHarness(
     /** The transition animation setting. */
     val navAnimation = MutableStateFlow(navAnimation)
 
+    private val windowId = WindowId.create()
+
+    /** Gets the key presses that nothing consumed, like in a desktop window. */
+    private val keyboardShortcutsService = KeyboardShortcutsServiceImpl(FixedUuidCryptoGenerator())
+
     private val koin = Koin().apply {
-        val navigationModule = NavigationComposeTestModule(scope, this@NavigationComposeHarness.navAnimation)
+        val navigationModule = NavigationComposeTestModule(
+            scope = scope,
+            navAnimation = this@NavigationComposeHarness.navAnimation,
+            keyboardShortcutsService = keyboardShortcutsService,
+        )
         loadModules(listOf(navigationModule.module) + modules)
     }
     val host = NavigationHost()
@@ -188,6 +200,11 @@ internal class NavigationComposeHarness(
             width = width,
             height = height,
             layoutDirection = layoutDirection,
+            // Like the onKeyEvent of the desktop main window.
+            onKeyEvent = { event ->
+                val keyPress = event.toKeyPress()
+                keyPress != null && keyboardShortcutsService.handle(windowId, keyPress)
+            },
         ) {
             Content()
         }
@@ -260,6 +277,7 @@ internal class NavigationComposeHarness(
         KoinContext(koin) {
             CompositionLocalProvider(
                 LocalNavigationStore provides store,
+                LocalWindowId provides windowId,
             ) {
                 NavigationHost(host) {
                     NavigationController(scope = scope, canPop = rootCanPop, handle = rootHandle) {
@@ -384,8 +402,13 @@ internal fun NavigationComposeHarness.twoPaneHost(
  * navigation to settle and a list to wait for its layout. An Escape
  * that nothing consumed goes Back.
  */
-internal fun NavigationComposeHarness.press(key: Key, shift: Boolean = false) {
-    scene.sendKeyPress(key, shift)
+internal fun NavigationComposeHarness.press(
+    key: Key,
+    shift: Boolean = false,
+    ctrl: Boolean = false,
+    meta: Boolean = false,
+) {
+    scene.sendKeyPress(key, shift = shift, ctrl = ctrl, meta = meta)
     repeat(2) { frame() }
 }
 
@@ -404,6 +427,7 @@ private fun SemanticsNode.hasText(text: String): Boolean {
 private class NavigationComposeTestModule(
     scope: CoroutineScope,
     navAnimation: StateFlow<NavAnimation>,
+    keyboardShortcutsService: KeyboardShortcutsServiceHost,
 ) {
     private val allowTwoPanelLayout: StateFlow<Boolean> = MutableStateFlow(true)
 
@@ -412,9 +436,7 @@ private class NavigationComposeTestModule(
             NavigationRestoreRepository(NavigationStackPersistence(JsonKeyValueStore(), Json), scope)
         }
         single<KeyboardShortcutsServiceHost> {
-            object : KeyboardShortcutsServiceHost {
-                override fun register(windowId: WindowId, block: (KeyPress) -> Boolean): () -> Unit = {}
-            }
+            keyboardShortcutsService
         }
         single<GetNavAnimation> {
             object : GetNavAnimation {

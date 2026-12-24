@@ -209,11 +209,14 @@ private fun decodeName(bytes: ByteArray, utf8: Boolean): String = if (utf8) {
         throw ZipArchiveException(ZipArchiveError.Invalid, e)
     }
 } else {
-    buildString(bytes.size) {
-        bytes.forEach { byte ->
-            val value = byte.toInt() and 0xff
-            append(if (value < 128) value.toChar() else CP437[value - 128])
-        }
+    decodeCp437(bytes)
+}
+
+/** CP437, the charset of the entry names without the UTF-8 flag. */
+internal fun decodeCp437(bytes: ByteArray): String = buildString(bytes.size) {
+    bytes.forEach { byte ->
+        val value = byte.toInt() and 0xff
+        append(if (value < 128) value.toChar() else CP437[value - 128])
     }
 }
 

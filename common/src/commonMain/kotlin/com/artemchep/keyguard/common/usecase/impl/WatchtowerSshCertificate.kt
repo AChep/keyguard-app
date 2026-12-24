@@ -3,6 +3,7 @@ package com.artemchep.keyguard.common.usecase.impl
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.DWatchtowerAlertType
 import com.artemchep.keyguard.common.model.ignores
+import com.artemchep.keyguard.common.model.isWatchtowerEligible
 import com.artemchep.keyguard.common.service.crypto.SshCertificateParser
 import com.artemchep.keyguard.common.service.crypto.SshCertificateProblem
 import com.artemchep.keyguard.common.service.crypto.problemAt
@@ -28,6 +29,10 @@ class WatchtowerSshCertificateUnusable(
         val days = Clock.System.now().epochSeconds / SECONDS_IN_DAY
         emit("$SSH_CERTIFICATES_VERSION|$days")
     }
+
+    override fun appliesTo(cipher: DSecret): Boolean =
+        cipher.isWatchtowerEligible && !cipher.ignores(DWatchtowerAlertType.SSH_CERTIFICATE_UNUSABLE) &&
+                !cipher.sshKey?.certificate.isNullOrBlank()
 
     override suspend fun process(
         ciphers: List<DSecret>,

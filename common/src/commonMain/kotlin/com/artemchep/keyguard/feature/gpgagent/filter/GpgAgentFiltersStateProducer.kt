@@ -7,7 +7,7 @@ import com.artemchep.keyguard.common.model.CipherFilterContext
 import com.artemchep.keyguard.common.model.GpgAgentFilter
 import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.common.service.filter.GetCipherFilters
-import com.artemchep.keyguard.common.service.gpgagent.isEligibleForGpgAgent
+import com.artemchep.keyguard.common.service.gpgagent.GpgPublicKeyCatalog
 import com.artemchep.keyguard.common.usecase.GetAccounts
 import com.artemchep.keyguard.common.usecase.GetCiphers
 import com.artemchep.keyguard.common.usecase.GetCollections
@@ -165,9 +165,10 @@ suspend fun RememberStateFlowScope.gpgAgentFiltersStateProducer(
         onSave = { _ -> },
     )
 
+    val catalog = GpgPublicKeyCatalog.current
     val allGpgKeysFlow = getCiphers()
         .map { ciphers ->
-            ciphers.filter { it.isEligibleForGpgAgent() }
+            ciphers.filter { catalog.secretOrNull(it) != null }
         }
         .distinctUntilChanged()
 

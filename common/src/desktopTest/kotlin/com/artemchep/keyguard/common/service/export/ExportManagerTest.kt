@@ -11,10 +11,12 @@ import com.artemchep.keyguard.common.service.download.DownloadAttachmentSourceLo
 import com.artemchep.keyguard.common.service.download.DownloadProgress
 import com.artemchep.keyguard.common.service.download.DownloadWriter
 import com.artemchep.keyguard.common.service.download.awaitCompleteResult
+import com.artemchep.keyguard.common.service.download.awaitNotificationResult
 import com.artemchep.keyguard.common.service.download.writeBytes
 import com.artemchep.keyguard.common.service.export.impl.ExportManagerBase
 import com.artemchep.keyguard.common.service.export.model.ExportFormat
 import com.artemchep.keyguard.common.service.export.model.ExportRequest
+import com.artemchep.keyguard.common.service.export.model.JsonExportTarget
 import com.artemchep.keyguard.common.service.session.VaultSessionLocker
 import com.artemchep.keyguard.common.usecase.DateFormatter
 import com.artemchep.keyguard.common.usecase.WindowCoroutineScope
@@ -44,13 +46,13 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.flow.toSet
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.yield
 import kotlinx.io.Buffer
 import kotlinx.io.Sink
 import kotlinx.io.readByteArray
@@ -94,7 +96,7 @@ class ExportManagerTest {
                 }
             }
             withTimeout(5000) { windowJob.children.filter { it !in existingJobs }.toList().forEach { it.join() } }
-            assertNull(manager.getProgressFlowByExportId(result.exportId).first())
+            assertNull(manager.getNotificationProgress(result.exportId))
             // A late subscriber still sees completion after the pool entry is removed.
             assertEquals("file:///export.zip", result.flow.awaitCompleteResult().getOrNull())
         } finally {
@@ -116,10 +118,14 @@ class ExportManagerTest {
                 write(output)
                 "file:///export.zip.age"
             }
-        }) { receivedFilter = it }
+        }, expectedTarget = JsonExportTarget.Bitwarden) { receivedFilter = it }
         val existingJobs = windowJob.children.toSet()
         try {
-            val request = ExportRequest(DFilter.All, "secret", true, format = ExportFormat.ZipAge)
+            val request = ExportRequest(
+                DFilter.All, "secret", true,
+                format = ExportFormat.ZipAge,
+                jsonTarget = JsonExportTarget.Bitwarden,
+            )
             val result = manager.queue(request)
             assertEquals("file:///export.zip.age", withTimeout(30000) { result.flow.awaitCompleteResult() }.getOrNull())
             assertEquals(request.filter, receivedFilter)
@@ -139,7 +145,7 @@ class ExportManagerTest {
                 }
             }
             withTimeout(30000) { windowJob.children.filter { it !in existingJobs }.toList().forEach { it.join() } }
-            assertNull(manager.getProgressFlowByExportId(result.exportId).first())
+            assertNull(manager.getNotificationProgress(result.exportId))
             // A late subscriber still sees completion after the pool entry is removed.
             assertEquals("file:///export.zip.age", result.flow.awaitCompleteResult().getOrNull())
         } finally {
@@ -235,16 +241,19 @@ class ExportManagerTest {
                     cleaned = true
                 }
             }
-        }) {}
+        }, onLaunch = {}) {}
         val existingJobs = windowJob.children.toSet()
         try {
             val result = manager.queue(ExportRequest(DFilter.All, "secret", false))
             withTimeout(5000) { started.await() }
+            val observer = assertNotNull(manager.getNotificationProgress(result.exportId))
             manager.cancel(result.exportId)
             val complete = withTimeout(5000) { result.flow.awaitCompleteResult() }
             assertTrue(complete.leftOrNull() is CancellationException)
             assertTrue(cleaned)
             withTimeout(5000) { windowJob.children.filter { it !in existingJobs }.toList().forEach { it.join() } }
+            assertNull(manager.getNotificationProgress(result.exportId))
+            assertNull(withTimeout(5000) { observer.awaitNotificationResult() })
         } finally {
             windowJob.cancelAndJoin()
         }
@@ -275,6 +284,35 @@ class ExportManagerTest {
     }
 
     @Test
+    fun lateNotificationObserverReceivesWriteFailureAfterScopeCleanup() = runBlocking {
+        val windowJob = Job()
+        val window = object : WindowCoroutineScope {
+            override val coroutineContext = windowJob + Dispatchers.Default
+        }
+        val manager = manager(window, object : DirsService {
+            override fun saveToDownloads(fileName: String, write: suspend (Sink) -> Unit) = ioEffect<String?> {
+                error("disk full")
+            }
+        }, onLaunch = {}) {}
+        val existingJobs = windowJob.children.toSet()
+        try {
+            val result = manager.queue(ExportRequest(DFilter.All, "secret", false))
+            withTimeout(5000) { windowJob.children.filter { it !in existingJobs }.toList().forEach { it.join() } }
+
+            val direct = withTimeout(5000) { result.flow.awaitCompleteResult().leftOrNull() }
+            assertEquals("disk full", direct?.message)
+            val progress = assertNotNull(manager.getNotificationProgress(result.exportId))
+            // Looking up the flow alone must not consume the pending result.
+            assertNotNull(manager.getNotificationProgress(result.exportId))
+            val failure = withTimeout(5000) { progress.awaitNotificationResult()?.leftOrNull() }
+            assertEquals("disk full", failure?.message)
+            assertNull(manager.getNotificationProgress(result.exportId))
+        } finally {
+            windowJob.cancelAndJoin()
+        }
+    }
+
+    @Test
     fun fatalWriteFailureCompletesProgressAndIsRethrown() = runBlocking {
         val windowJob = Job()
         val handled = CompletableDeferred<Throwable>()
@@ -298,7 +336,7 @@ class ExportManagerTest {
             assertIs<OutOfMemoryError>(uncaught)
             assertEquals(failure.message, uncaught.message)
             withTimeout(5000) { windowJob.children.filter { it !in existingJobs }.toList().forEach { it.join() } }
-            assertNull(manager.getProgressFlowByExportId(result.exportId).first())
+            assertNull(manager.getNotificationProgress(result.exportId))
             // Completion remains available after the failed producer has been removed.
             assertSame(reported, withTimeout(5000) { result.flow.awaitCompleteResult() }.leftOrNull())
         } finally {
@@ -322,7 +360,12 @@ class ExportManagerTest {
             val result = manager.queue(ExportRequest(DFilter.All, "secret", false))
             val reported = withTimeout(5000) { result.flow.awaitCompleteResult() }.leftOrNull()
             assertIs<CancellationException>(reported)
-            withTimeout(5000) { manager.getProgressFlowByExportId(result.exportId).first { it == null } }
+            // The writer publishes cancellation before its finally block removes the entry.
+            withTimeout(5000) {
+                while (manager.getNotificationProgress(result.exportId) != null) {
+                    yield()
+                }
+            }
             assertTrue(windowJob.children.none())
         } finally {
             windowJob.cancelAndJoin()
@@ -333,6 +376,8 @@ class ExportManagerTest {
         window: WindowCoroutineScope,
         dirs: DirsService,
         kdbx: KdbxExportService = stub { error("Must not export a KDBX file") },
+        expectedTarget: JsonExportTarget = JsonExportTarget.Keyguard,
+        onLaunch: (ExportManager.(String) -> Unit)? = null,
         onFilter: (DFilter) -> Unit,
     ): ExportManagerBase {
         val lockerScope = CoroutineScope(window.coroutineContext)
@@ -355,7 +400,10 @@ class ExportManagerTest {
                     )
                     return ExportVaultData(listOf(cipher), emptyList(), emptyList(), emptyList())
                 }
-                override fun exportJson(data: ExportVaultData) = "{\"items\":[]}"
+                override fun exportJson(data: ExportVaultData, target: JsonExportTarget): String {
+                    assertEquals(expectedTarget, target)
+                    return "{\"items\":[]}"
+                }
             },
             kdbxExportService = kdbx,
             dirsService = dirs,
@@ -382,7 +430,7 @@ class ExportManagerTest {
                 clearVaultSession = stub { error("Must not lock during export") },
                 scope = lockerScope,
             ),
-            onLaunch = {},
+            onLaunch = onLaunch,
         )
     }
 

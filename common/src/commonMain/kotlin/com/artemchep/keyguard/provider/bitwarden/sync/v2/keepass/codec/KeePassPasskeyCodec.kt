@@ -88,7 +88,7 @@ internal class KeePassPasskeyCodec(
         if (credentials.isEmpty()) {
             return EncodedPasskeys(
                 writes = emptyList(),
-                encodedCredentialIds = emptySet(),
+                encodedCount = 0,
                 sourceData = sourceData.rebuildKeepass(
                     stripPaths = setOf(CipherSourceCanonicalPaths.LOGIN_FIDO2_CREDENTIALS),
                     newBindings = emptyList(),
@@ -115,9 +115,7 @@ internal class KeePassPasskeyCodec(
         return if (encoded != null) {
             EncodedPasskeys(
                 writes = encoded.writes,
-                encodedCredentialIds = credential.credentialId
-                    ?.let(::setOf)
-                    ?: emptySet(),
+                encodedCount = 1,
                 sourceData = sourceData.rebuildKeepass(
                     stripPaths = setOf(CipherSourceCanonicalPaths.LOGIN_FIDO2_CREDENTIALS),
                     newBindings = listOf(encoded.binding),
@@ -126,7 +124,7 @@ internal class KeePassPasskeyCodec(
         } else {
             EncodedPasskeys(
                 writes = emptyList(),
-                encodedCredentialIds = emptySet(),
+                encodedCount = 0,
                 sourceData = sourceData.rebuildKeepass(
                     stripPaths = setOf(CipherSourceCanonicalPaths.LOGIN_FIDO2_CREDENTIALS),
                     newBindings = emptyList(),
@@ -503,7 +501,8 @@ internal class KeePassPasskeyCodec(
 
     data class EncodedPasskeys(
         val writes: List<KeePassFieldWrite>,
-        val encodedCredentialIds: Set<String>,
+        /** Number of leading credentials stored in KPEX fields, either zero or one. */
+        val encodedCount: Int,
         val sourceData: CipherSourceData?,
     )
 

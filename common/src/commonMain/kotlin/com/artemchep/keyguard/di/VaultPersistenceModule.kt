@@ -40,6 +40,7 @@ import com.artemchep.keyguard.provider.bitwarden.repository.BitwardenSendReposit
 import com.artemchep.keyguard.provider.bitwarden.repository.BitwardenTokenRepository
 import com.artemchep.keyguard.provider.bitwarden.repository.ServiceTokenRepository
 import com.artemchep.keyguard.provider.bitwarden.usecase.util.ModifyDatabase
+import com.artemchep.keyguard.common.service.editor.EditorDraftStore
 import org.koin.dsl.bind
 import org.koin.dsl.module
 import org.koin.plugin.module.dsl.scoped
@@ -60,6 +61,7 @@ internal class VaultPersistenceModule {
             scoped<HibpRepositoryImpl>() bind HibpRepository::class
 
             scoped<ModifyDatabase>()
+            scoped<EditorDraftStore>()
 
             scoped<GpgKeyserverStateRepository> {
                 GpgKeyserverStateRepositoryImpl(

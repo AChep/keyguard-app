@@ -32,6 +32,7 @@ async fn the_relay_welcomes_each_connection_with_its_own_peer_id() {
                 "roomsPerConnection": 8,
                 "peersPerRoom": 3,
                 "queuedFrames": 128,
+                "queuedBytes": 1_048_576,
                 "idleSeconds": 45,
             },
         })

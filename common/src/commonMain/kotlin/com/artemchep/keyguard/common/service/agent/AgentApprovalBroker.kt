@@ -12,7 +12,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
-/** How long an approval prompt waits for the user before it is denied, by default. */
+/** How long an approval prompt waits for the user before it expires, by default. */
 val AGENT_APPROVAL_PROMPT_TIMEOUT: Duration = 60.seconds
 
 /**
@@ -54,7 +54,7 @@ class AgentApprovalBroker<P : Any>(
 
     /**
      * Shows the prompt that [build] creates and waits for the user's
-     * decision. The prompt receives the [deadline] it is denied at, and
+     * decision. The prompt receives the [deadline] it expires at, and
      * must show it as its expiry.
      */
     suspend fun request(
@@ -71,7 +71,12 @@ class AgentApprovalBroker<P : Any>(
         try {
             val approved = withTimeoutOrNull(deadline - clock.now()) {
                 response.await()
-            } ?: return Result.Expired
+            } ?: run {
+                // The timeout can cancel the wait after [respond] accepted an
+                // answer but before this coroutine resumed; that answer counts.
+                if (!response.isCompleted) return Result.Expired
+                response.await()
+            }
             return if (approved) Result.Approved else Result.Denied
         } finally {
             responses.update { it - id }

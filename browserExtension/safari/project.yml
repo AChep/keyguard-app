@@ -1,0 +1,108 @@
+# The Safari web extension, packaged as the app extension that Safari loads it
+# from. The release embeds the appex in the JVM app, Keyguard.app/Contents/PlugIns,
+# see build-appex.sh and desktopApp/build.gradle.kts. The stub host app exists for
+# local runs from Xcode only.
+#
+# Generate the project with xcode/scripts/generate-projects.sh; it is not committed.
+
+name: KeyguardSafari
+
+options:
+  bundleIdPrefix: com.artemchep.keyguard
+  createIntermediateGroups: true
+
+# The marketing version and the bundle ID prefix of the Apple apps.
+# build-appex.sh --version overrides the version.
+configFiles:
+  Debug: ../../xcode/Base.xcconfig
+  Release: ../../xcode/Base.xcconfig
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    # Safari 18.4, the first to run Developer ID-signed extensions, runs on
+    # macOS 13; the shared xcconfig targets 14 for the Apple apps.
+    MACOSX_DEPLOYMENT_TARGET: "13.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    # The copy phase below reads the web extension from outside the project.
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+    # A notarization requirement for nested code.
+    ENABLE_HARDENED_RUNTIME: YES
+    # Signed to run locally. build-appex.sh signs the release appex itself.
+    CODE_SIGN_STYLE: Manual
+    CODE_SIGN_IDENTITY: "-"
+    DEVELOPMENT_TEAM: ""
+    # The appex is `<host app bundle ID>.safari`. The default is the stub host's,
+    # so that a local run never collides with an installed Keyguard.app.
+    # build-appex.sh sets the real app's bundle ID.
+    KEYGUARD_SAFARI_HOST_BUNDLE_ID: $(KEYGUARD_BUNDLE_ID).safarihost
+    # The WXT output the appex carries. build-appex.sh --web-extension overrides it.
+    KEYGUARD_SAFARI_WEB_EXTENSION: $(SRCROOT)/../.output/safari-mv3
+
+schemes:
+  KeyguardSafariHost:
+    build:
+      targets:
+        KeyguardSafariHost: all
+    run:
+      config: Debug
+    archive:
+      config: Release
+
+targets:
+  KeyguardSafari:
+    type: app-extension
+    platform: macOS
+    sources:
+      - path: KeyguardSafari
+        excludes: [Info.plist, "*.entitlements"]
+    dependencies:
+      - sdk: SafariServices.framework
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(KEYGUARD_SAFARI_HOST_BUNDLE_ID).safari
+        PRODUCT_NAME: KeyguardSafari
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: KeyguardSafari/Info.plist
+        CODE_SIGN_ENTITLEMENTS: KeyguardSafari/KeyguardSafari.entitlements
+        # Universal, whichever Mac builds the app around it.
+        ARCHS: $(ARCHS_STANDARD)
+        ONLY_ACTIVE_ARCH: NO
+    postBuildScripts:
+      # Safari reads manifest.json and the rest from the root of Resources.
+      - name: Copy web extension
+        basedOnDependencyAnalysis: false
+        # Declared, so that Xcode signs the appex again after the copy changes it.
+        inputFiles:
+          - $(KEYGUARD_SAFARI_WEB_EXTENSION)
+        outputFiles:
+          - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)
+        script: |
+          set -eu
+          SRC="$KEYGUARD_SAFARI_WEB_EXTENSION"
+          if [ ! -f "$SRC/manifest.json" ]; then
+            echo "error: $SRC/manifest.json is missing. Build it first: cd browserExtension && pnpm build:safari" >&2
+            exit 1
+          fi
+          DEST="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH"
+          mkdir -p "$DEST"
+          # --delete: an incremental build drops what WXT no longer writes.
+          rsync -a --delete "$SRC/" "$DEST/"
+
+  KeyguardSafariHost:
+    type: application
+    platform: macOS
+    sources:
+      - path: Host
+    dependencies:
+      - target: KeyguardSafari
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(KEYGUARD_SAFARI_HOST_BUNDLE_ID)
+        PRODUCT_NAME: KeyguardSafariHost
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_LSUIElement: YES
+        # An app extension's CFBundleVersion must match its host's.
+        CURRENT_PROJECT_VERSION: $(MARKETING_VERSION)
+        ARCHS: $(ARCHS_STANDARD)
+        ONLY_ACTIVE_ARCH: NO

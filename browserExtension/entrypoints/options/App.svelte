@@ -1,8 +1,9 @@
 <!--
-  The options page, in the look of the app's settings: the switches in the
-  untitled segmented groups of the app's Autofill settings (general, save,
-  other), with a note on where "Never for this site" goes under the save group,
-  then the connection to the app.
+  The options page uses the untitled segmented groups of the app's Autofill
+  settings. The popup has its own group between autofill and saving.
+  Safari has neither the browser's saving switch (no `privacy` API) nor the
+  choice of connection (WebSocket only); a note under the general group says
+  how to hide Safari's own AutoFill list, which no API turns off.
   Chromium embeds it in the dialog of chrome://extensions, about 400px wide;
   Firefox, in the add-on's page of about:addons. Opened in a tab, it's a
   centered column.
@@ -36,6 +37,9 @@
 
   const storage = browser.storage.local as unknown as ObservableStorageArea;
   const store = new OptionsStore(storage);
+  // Safari: WebSocket only, and no `privacy` permission for the browser's saving (wxt.config.ts).
+  const safari = import.meta.env.SAFARI;
+  const browserSavingSupported = browser.runtime.getManifest().optional_permissions?.includes("privacy") ?? false;
 
   let options = $state<ExtensionOptions>({ ...DEFAULT_OPTIONS });
 
@@ -53,15 +57,43 @@
   // the row doesn't show a wrong text.
   let allSites = $state<boolean | undefined>();
 
-  type Toggle = { key: keyof ExtensionOptions; icon: IconName; title: I18nKey; text: I18nKey };
+  // A row's text only where the title alone doesn't say what the switch does.
+  type Toggle = {
+    key: keyof ExtensionOptions;
+    icon: IconName;
+    title: I18nKey;
+    text?: I18nKey;
+    requires?: keyof ExtensionOptions;
+  };
 
-  // Each switch sits in the group of its counterpart in the app's Autofill settings.
   const generalToggles: Toggle[] = [
     {
       key: "inlineMenu",
+      icon: "lock",
+      title: "browser_extension_options_inline_menu_title",
+    },
+    {
+      key: "autoShowInlineMenu",
       icon: "list",
-      title: "pref_item_autofill_inline_suggestions_title",
-      text: "browser_extension_options_inline_menu_text",
+      title: "browser_extension_options_auto_menu_title",
+      requires: "inlineMenu",
+    },
+    {
+      key: "filterInlineMenu",
+      icon: "filter_list",
+      title: "browser_extension_options_filter_menu_title",
+      requires: "inlineMenu",
+    },
+    {
+      key: "cards",
+      icon: "credit_card",
+      title: "browser_extension_cards",
+    },
+    {
+      key: "identities",
+      icon: "person_outline",
+      title: "browser_extension_identities",
+      text: "browser_extension_identities_text",
     },
     {
       key: "fillPasswordStep",
@@ -70,30 +102,37 @@
       text: "browser_extension_options_password_step_text",
     },
     {
+      key: "fillTotpStep",
+      icon: "two_fa",
+      title: "browser_extension_options_totp_step_title",
+      text: "browser_extension_options_totp_step_text",
+    },
+    {
       key: "submitAfterFill",
       icon: "keyboard_return",
       title: "browser_extension_options_submit_title",
-      text: "browser_extension_options_submit_text",
     },
   ];
 
-  const saveToggles: Toggle[] = [
-    {
-      key: "savePrompts",
-      icon: "save",
-      title: "pref_item_autofill_save_request_title",
-      text: "browser_extension_options_save_text",
-    },
-  ];
+  const favoritesRow: Toggle = {
+    key: "showFavoritesRow",
+    icon: "star",
+    title: "browser_extension_options_favorites_row_title",
+    text: "browser_extension_options_favorites_row_text",
+  };
 
-  const otherToggles: Toggle[] = [
-    {
-      key: "passkeys",
-      icon: "key",
-      title: "pref_item_autofill_passkeys_enabled_title",
-      text: "browser_extension_options_passkeys_text",
-    },
-  ];
+  const savePrompts: Toggle = {
+    key: "savePrompts",
+    icon: "save",
+    title: "browser_extension_options_save_title",
+    text: "browser_extension_options_save_text",
+  };
+
+  const passkeys: Toggle = {
+    key: "passkeys",
+    icon: "key",
+    title: "pref_item_autofill_passkeys_enabled_title",
+  };
 
   // How the extension reaches the app, protocol/README.md §1: one transport at a time.
   const connections: { kind: TransportKind; title: I18nKey; text: I18nKey }[] = [
@@ -111,9 +150,12 @@
   const connection = $derived(connections.find((it) => it.kind === transportOf(options))!);
 
   $effect(() => watchOptions(storage, (next) => (options = next)));
-  // A grant from the button comes back through `permissions.onAdded`.
+  // A grant from the button comes back through `permissions.onAdded`, and
+  // from the request itself, where Safari lacks the event.
   $effect(() => observeSiteAccess(browser, undefined, (granted) => (allSites = granted)));
-  onMount(() => void loadBrowserSaving());
+  onMount(() => {
+    if (browserSavingSupported) void loadBrowserSaving();
+  });
 
   async function loadBrowserSaving() {
     browserSaving = await browserSavingState(privacy).catch(() => "error" as const);
@@ -152,16 +194,20 @@
 </script>
 
 {#snippet toggleRow(toggle: Toggle)}
-  <label class="row setting">
+  {@const disabled = toggle.requires !== undefined && !options[toggle.requires]}
+  <label class={["row setting", { disabled }]}>
     <span class="leading"><Icon name={toggle.icon} /></span>
     <span class="row-content">
       <span class="body-large">{t(toggle.title)}</span>
-      <span class="body-medium medium">{t(toggle.text)}</span>
+      {#if toggle.text}
+        <span class="body-medium medium">{t(toggle.text)}</span>
+      {/if}
     </span>
     <input
       class="switch"
       type="checkbox"
       role="switch"
+      {disabled}
       checked={options[toggle.key]}
       onchange={(event) => onToggleChange(event.currentTarget, toggle.key)}
     />
@@ -178,65 +224,80 @@
   </header>
 
   <div class="groups">
-    <div class="group">
-      <!-- Without it the content script doesn't run, so the inline menu and save prompts depend on it. -->
-      <div class="row setting" aria-busy={allSites === undefined}>
-        <span class="leading"><Icon name="public" /></span>
-        <span class="row-content">
-          <span class="body-large">{t("browser_extension_site_access_title")}</span>
-          <!-- Announced as a grant changes it: the focused button goes away. -->
-          <span class="body-medium medium" role="status">
-            {#if allSites}
-              {t("browser_extension_site_access_all_text")}
-            {:else if allSites === false}
-              {t("browser_extension_site_access_missing_text")}
+    <!-- In Safari, a note under the group, as under the save group. -->
+    <div>
+      <div class="group">
+        <!-- Without it the content script doesn't run, so the inline menu and save prompts depend on it. -->
+        <div class="row setting" aria-busy={allSites === undefined}>
+          <span class="leading"><Icon name="public" /></span>
+          <span class="row-content">
+            <span class="body-large">{t("browser_extension_site_access_title")}</span>
+            <!-- Announced as a grant changes it: the focused button goes away. -->
+            <span class="body-medium medium" role="status">
+              {#if allSites}
+                {t("browser_extension_site_access_all_text")}
+              {:else if allSites === false}
+                {t("browser_extension_site_access_missing_text")}
+              {/if}
+            </span>
+            {#if allSites === false}
+              <span class="note body-small">{t("browser_extension_site_access_guide")}</span>
+              <span class="row-actions">
+                <!-- The request starts in the click itself: it needs the user's gesture. -->
+                <button
+                  class="btn btn-filled btn-xs"
+                  type="button"
+                  onclick={() =>
+                    void requestAllSites(browser).then(
+                      (ok) => {
+                        if (ok) allSites = true;
+                      },
+                      () => {},
+                    )}
+                >
+                  {t("browser_extension_site_access_allow_all_button")}
+                </button>
+              </span>
             {/if}
           </span>
-          {#if allSites === false}
-            <span class="note body-small">{t("browser_extension_site_access_guide")}</span>
-            <span class="row-actions">
-              <!-- The request starts in the click itself: it needs the user's gesture. -->
-              <button
-                class="btn btn-filled btn-xs"
-                type="button"
-                onclick={() => void requestAllSites(browser).catch(() => {})}
-              >
-                {t("browser_extension_site_access_allow_all_button")}
-              </button>
-            </span>
-          {/if}
-        </span>
+        </div>
+        {#each generalToggles as toggle (toggle.key)}
+          {@render toggleRow(toggle)}
+        {/each}
       </div>
-      {#each generalToggles as toggle (toggle.key)}
-        {@render toggleRow(toggle)}
-      {/each}
+      {#if safari}
+        <p class="footnote body-medium medium">{t("browser_extension_options_safari_autofill_text")}</p>
+      {/if}
+    </div>
+
+    <div class="group">
+      {@render toggleRow(favoritesRow)}
     </div>
 
     <div>
       <div class="group">
-        {#each saveToggles as toggle (toggle.key)}
-          {@render toggleRow(toggle)}
-        {/each}
-        <!-- A note explains when someone else controls the setting. -->
-        <label class={["row setting", { disabled: browserSavingUnavailable }]}>
-          <span class="leading"><Icon name="password" /></span>
-          <span class="row-content">
-            <span class="body-large">{t("browser_extension_options_browser_saving_title")}</span>
-            <span class="body-medium medium">{t("browser_extension_options_browser_saving_text")}</span>
-            {#if browserSavingNoteKey}
-              <span class="note body-small">{t(browserSavingNoteKey)}</span>
-            {/if}
-          </span>
-          <input
-            class="switch"
-            type="checkbox"
-            role="switch"
-            checked={browserSaving === "on"}
-            disabled={browserSavingBusy || browserSavingUnavailable}
-            aria-busy={browserSavingBusy || browserSaving === "loading"}
-            onchange={(event) => void onBrowserSavingChange(event.currentTarget)}
-          />
-        </label>
+        {@render toggleRow(savePrompts)}
+        {#if browserSavingSupported}
+          <!-- A note explains when someone else controls the setting. -->
+          <label class={["row setting", { disabled: browserSavingUnavailable }]}>
+            <span class="leading"><Icon name="password" /></span>
+            <span class="row-content">
+              <span class="body-large">{t("browser_extension_options_browser_saving_title")}</span>
+              {#if browserSavingNoteKey}
+                <span class="note body-small">{t(browserSavingNoteKey)}</span>
+              {/if}
+            </span>
+            <input
+              class="switch"
+              type="checkbox"
+              role="switch"
+              checked={browserSaving === "on"}
+              disabled={browserSavingBusy || browserSavingUnavailable}
+              aria-busy={browserSavingBusy || browserSaving === "loading"}
+              onchange={(event) => void onBrowserSavingChange(event.currentTarget)}
+            />
+          </label>
+        {/if}
       </div>
 
       {#if browserSaving === "error"}
@@ -254,36 +315,36 @@
     </div>
 
     <div class="group">
-      {#each otherToggles as toggle (toggle.key)}
-        {@render toggleRow(toggle)}
-      {/each}
+      {@render toggleRow(passkeys)}
     </div>
 
-    <div class="group">
-      <!-- Not a label: a click on the row would only focus the dropdown, not open it. -->
-      <div class="row setting">
-        <span class="leading"><Icon name="link" /></span>
-        <span class="row-content">
-          <span class="body-large" id="connection-title">{t("browser_extension_options_connection_title")}</span>
-          <span class="body-medium medium">{t(connection.text)}</span>
-          <!-- Under the text, so that the text keeps its width in the narrow dialog of chrome://extensions. -->
-          <span class="row-actions">
-            <span class="choice">
-              <select
-                aria-labelledby="connection-title"
-                value={connection.kind}
-                onchange={(event) => onConnectionChange(event.currentTarget)}
-              >
-                {#each connections as choice (choice.kind)}
-                  <option value={choice.kind}>{t(choice.title)}</option>
-                {/each}
-              </select>
-              <Icon name="expand_more" class="chevron" />
+    {#if !safari}
+      <div class="group">
+        <!-- Not a label: a click on the row would only focus the dropdown, not open it. -->
+        <div class="row setting">
+          <span class="leading"><Icon name="link" /></span>
+          <span class="row-content">
+            <span class="body-large" id="connection-title">{t("browser_extension_options_connection_title")}</span>
+            <span class="body-medium medium">{t(connection.text)}</span>
+            <!-- Under the text, so that the text keeps its width in the narrow dialog of chrome://extensions. -->
+            <span class="row-actions">
+              <span class="choice">
+                <select
+                  aria-labelledby="connection-title"
+                  value={connection.kind}
+                  onchange={(event) => onConnectionChange(event.currentTarget)}
+                >
+                  {#each connections as choice (choice.kind)}
+                    <option value={choice.kind}>{t(choice.title)}</option>
+                  {/each}
+                </select>
+                <Icon name="expand_more" class="chevron" />
+              </span>
             </span>
           </span>
-        </span>
+        </div>
       </div>
-    </div>
+    {/if}
   </div>
 
   <!-- The licenses of the bundled third-party code, see scripts/third-party-notices.ts. -->

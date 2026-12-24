@@ -41,6 +41,8 @@ import com.artemchep.keyguard.provider.bitwarden.sync.v2.core.EntityTypeOutcome
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.core.SyncResult
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.codec.KeePassCipherCodec
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.codec.KeePassFolderCodec
+import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.codec.readRecycleBinUuid
+import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.codec.readRevisionDate
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.codec.readSoftDeletedDate
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.entity.KeePassCipher
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.entity.KeePassFolder
@@ -165,7 +167,7 @@ class KeePassSyncCoordinator internal constructor(
 
         // The .kdbx file is the source of truth and is
         // saved to storage once.
-        publishKdbxIfNeeded(
+        val metadata = publishKdbxIfNeeded(
             token = token,
             metadataBefore = metadataBefore,
             mutator = mutator,
@@ -180,7 +182,7 @@ class KeePassSyncCoordinator internal constructor(
         )
 
         updateProfile(keePassDb, token)
-        updateMetadata(token, pipeline.syncResult, now = now)
+        updateMetadata(token, pipeline.syncResult, metadata, now = now)
 
         diagnostics.syncResult(pipeline.syncResult)
         diagnostics.syncPipelineCompleted()
@@ -269,13 +271,13 @@ class KeePassSyncCoordinator internal constructor(
                     // their NEW group in this same sync, instead of a stale
                     // snapshot that still places them under a removed group.
                     val remoteCiphers = extractCiphers(mutator.database, now = now)
+                    val byId = remoteCiphers.associateBy { it.id }
                     KeePassTreeSyncExecutor.CipherInputs(
-                        localCiphers = localCiphers,
+                        localCiphers = writeBackBuffer.backfillImages(localCiphers, byId),
                         remoteCiphers = remoteCiphers,
                         strategy = KeePassCipherSyncStrategy(
                             remoteFolderIdToLocalId = folderIdMappings.remoteToLocalFolders::get,
-                            remoteItemsById = remoteCiphers
-                                .associateBy { it.id },
+                            remoteItemsById = byId,
                         ),
                         ops = KeePassCipherSyncOps(
                             accountId = token.id,
@@ -290,7 +292,13 @@ class KeePassSyncCoordinator internal constructor(
                         ),
                     )
                 },
-            )
+            ).also {
+                writeBackBuffer.images = KeePassImageChanges(
+                    localDb,
+                    token.id,
+                    mutator.database.content.meta.customIcons,
+                )
+            }
         }.bind()
 
         return PipelineResult(
@@ -312,10 +320,10 @@ class KeePassSyncCoordinator internal constructor(
         metadataBefore: KeePassDatabaseMetadata?,
         mutator: KeePassDbMutator,
         diagnostics: KeePassSyncDiagnostics,
-    ) {
+    ): KeePassDatabaseMetadata? {
         if (!mutator.hasMutations) {
             diagnostics.noMutationsToFlush()
-            return
+            return metadataBefore
         }
 
         val metadataAfter = getDatabaseMetadata(token)
@@ -351,7 +359,7 @@ class KeePassSyncCoordinator internal constructor(
         // binary blobs behind.
         mutator.cleanupHistory()
         mutator.cleanupUnusedBinaries()
-        try {
+        val published = try {
             saveKeePassDatabase(
                 fileService = fileService,
                 token = token,
@@ -371,6 +379,7 @@ class KeePassSyncCoordinator internal constructor(
             throw e
         }
         diagnostics.databaseFlushed(mutator.mutationCount)
+        return published
     }
 
     /**
@@ -449,6 +458,7 @@ class KeePassSyncCoordinator internal constructor(
     private suspend fun updateMetadata(
         token: KeePassToken,
         syncResult: SyncResult,
+        metadata: KeePassDatabaseMetadata?,
         now: Instant,
     ) {
         // A whole entity type that threw is a hard sync failure. A per-action
@@ -469,6 +479,9 @@ class KeePassSyncCoordinator internal constructor(
                 accountId = token.id,
                 lastSyncTimestamp = now,
                 lastSyncResult = BitwardenMeta.LastSyncResult.Success,
+                providerData = BitwardenMeta.ProviderData.KeePass(
+                    databaseSizeBytes = metadata?.size?.takeIf { it > 0 },
+                ),
             )
             it.metaQueries.insert(accountId = token.id, data = meta)
         }.bind()
@@ -476,7 +489,7 @@ class KeePassSyncCoordinator internal constructor(
 
     /**
      * Persists a [BitwardenMeta.LastSyncResult.Failure] for the account while
-     * preserving the previous successful [BitwardenMeta.lastSyncTimestamp].
+     * preserving the timestamp and provider data of the last successful sync.
      * Shared by [updateMetadata] (an entity type threw inside a completed
      * pipeline) and [sync]'s catch (an abort threw out of the pipeline before
      * any metadata was written), so a failed sync never leaves a stale Success.
@@ -491,12 +504,9 @@ class KeePassSyncCoordinator internal constructor(
             val dao = it.metaQueries
             val existingMeta = dao
                 .getByAccountId(accountId = token.id)
-                .executeAsList()
-                .firstOrNull()
+                .executeAsOneOrNull()
                 ?.data_
-            val meta = BitwardenMeta(
-                accountId = token.id,
-                lastSyncTimestamp = existingMeta?.lastSyncTimestamp,
+            val meta = (existingMeta ?: BitwardenMeta(accountId = token.id)).copy(
                 lastSyncResult = BitwardenMeta.LastSyncResult.Failure(
                     timestamp = now,
                     reason = reason,
@@ -522,10 +532,6 @@ class KeePassSyncCoordinator internal constructor(
     private fun KeePassDatabaseMetadata.formatForLog(): String =
         "etag=$etag, lastModified=$lastModified, size=$size"
 
-    private fun getRecycleBinUuid(keePassDb: KeePassDatabase): Uuid? =
-        keePassDb.content.meta.recycleBinUuid
-            ?.takeIf { keePassDb.content.meta.recycleBinEnabled }
-
     private fun collectRecycleBinGroupUuids(
         rootGroup: Group,
         recycleBinUuid: Uuid,
@@ -545,7 +551,7 @@ class KeePassSyncCoordinator internal constructor(
         keePassDb: KeePassDatabase,
         now: Instant,
     ): List<KeePassFolder> {
-        val recycleBinUuid = getRecycleBinUuid(keePassDb)
+        val recycleBinUuid = readRecycleBinUuid(keePassDb)
 
         fun getRevisionDate(group: Group): Instant =
             group.times?.lastModificationTime
@@ -576,17 +582,11 @@ class KeePassSyncCoordinator internal constructor(
         keePassDb: KeePassDatabase,
         now: Instant,
     ): List<KeePassCipher> {
-        val recycleBinUuid = getRecycleBinUuid(keePassDb)
+        val recycleBinUuid = readRecycleBinUuid(keePassDb)
         val excludedGroupUuids = if (recycleBinUuid != null) {
             collectRecycleBinGroupUuids(keePassDb.content.group, recycleBinUuid)
         } else {
             emptySet()
-        }
-
-        fun getRevisionDate(entry: app.keemobile.kotpass.models.Entry): Instant {
-            val revDate = entry.times?.lastModificationTime
-                ?: entry.times?.creationTime
-            return revDate?.takeIf { it.toEpochMilliseconds() != 0L } ?: now
         }
 
         return keePassDb.getEntries { true }
@@ -596,7 +596,7 @@ class KeePassSyncCoordinator internal constructor(
                     KeePassCipher(
                         group = group,
                         cipher = entry,
-                        revisionDate = getRevisionDate(entry),
+                        revisionDate = readRevisionDate(entry, now),
                         deletedDate = readSoftDeletedDate(entry),
                     )
                 }

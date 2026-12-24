@@ -1,16 +1,42 @@
 package com.artemchep.keyguard.common.service.tld.impl
 
 import com.artemchep.keyguard.common.io.bind
-import com.artemchep.keyguard.util.io.toSource
+import com.artemchep.keyguard.common.model.DSecret
+import com.artemchep.keyguard.common.model.EquivalentDomains
 import com.artemchep.keyguard.common.model.FileResource
 import com.artemchep.keyguard.common.service.logging.LogRepositoryBridge
 import com.artemchep.keyguard.common.service.text.TextService
+import com.artemchep.keyguard.provider.bitwarden.usecase.CipherUrlCheckImpl
+import com.artemchep.keyguard.util.io.toSource
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.Source
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class TldServiceImplTest {
+    @Test
+    fun domainMatchingRespectsPrivateSuffixesAndLocalHosts() = runTest {
+        val check = CipherUrlCheckImpl(createService("com\nio\ngithub.io\ns3.amazonaws.com"))
+        suspend fun matches(saved: String, target: String) = check(
+            DSecret.Uri("https://$saved"),
+            "https://$target",
+            DSecret.Uri.MatchType.Domain,
+            EquivalentDomains(emptyMap()),
+        ).bind()
+
+        assertFalse(matches("a.github.io", "github.io"))
+        assertFalse(matches("a.github.io", "b.github.io"))
+        assertFalse(matches("bucket.s3.amazonaws.com", "s3.amazonaws.com"))
+        assertFalse(matches("bucket.s3.amazonaws.com", "amazonaws.com"))
+        assertFalse(matches("app.localhost", "localhost"))
+        assertTrue(matches("localhost", "localhost"))
+        assertTrue(matches("login.a.github.io", "a.github.io"))
+        assertTrue(matches("login.example.com", "www.example.com"))
+    }
+
     @Test
     fun `getDomainName ignores comments blanks and wildcard rules`() = runTest {
         val service = createService(
@@ -118,6 +144,22 @@ class TldServiceImplTest {
         val service = createService("com")
 
         assertEquals("example.com", service.getDomainName("\u0130.WWW.EXAMPLE.COM").bind())
+    }
+
+    @Test
+    fun `getDomainNameOrNull is null only when no public suffix matches`() = runTest {
+        val service = createService(
+            """
+            com
+            co.uk
+            """.trimIndent(),
+        )
+
+        assertEquals("example.com", service.getDomainNameOrNull("  WWW.Example.COM\t").bind())
+        assertEquals("example.co.uk", service.getDomainNameOrNull("login.example.co.uk").bind())
+        assertNull(service.getDomainNameOrNull("www.example.keyguard-invalid").bind())
+        assertNull(service.getDomainNameOrNull("backup-box").bind())
+        assertNull(service.getDomainNameOrNull("").bind())
     }
 
     private fun createService(

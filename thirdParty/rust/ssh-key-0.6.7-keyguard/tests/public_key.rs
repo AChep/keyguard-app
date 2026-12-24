@@ -52,6 +52,10 @@ const OPENSSH_SK_ED25519_EXAMPLE: &str = include_str!("examples/id_sk_ed25519.pu
 #[cfg(feature = "alloc")]
 const OPENSSH_OPAQUE_EXAMPLE: &str = include_str!("examples/id_opaque.pub");
 
+/// Keyguard: ML-DSA-44 + Ed25519 OpenSSH public key, opaque to this crate.
+#[cfg(feature = "alloc")]
+const OPENSSH_MLDSA44_ED25519_EXAMPLE: &str = include_str!("examples/id_mldsa44_ed25519.pub");
+
 /// Get a path into the `tests/scratch` directory.
 #[cfg(feature = "std")]
 pub fn scratch_path(filename: &str) -> PathBuf {
@@ -452,4 +456,24 @@ fn write_openssh_file() {
     let path = scratch_path(&fingerprint);
     key.write_openssh_file(&path).unwrap();
     assert_eq!(example_key, fs::read_to_string(&path).unwrap());
+}
+
+#[cfg(feature = "alloc")]
+#[test]
+fn decode_mldsa44_ed25519_openssh() {
+    let key = PublicKey::from_openssh(OPENSSH_MLDSA44_ED25519_EXAMPLE).unwrap();
+    assert!(
+        matches!(key.algorithm(), Algorithm::Other(name) if name.as_str() == "ssh-mldsa44-ed25519")
+    );
+    assert_eq!(1312 + 32, key.key_data().other().unwrap().as_ref().len());
+    assert_eq!("keyguard-mldsa44-ed25519", key.comment());
+    // `ssh-keygen -l` prints the same fingerprint.
+    assert_eq!(
+        "SHA256:jQ0CfGMIfRZ2mMB+7+CZEfZZnopZsiB6MrXQk1quaF4",
+        &key.fingerprint(Default::default()).to_string(),
+    );
+    assert_eq!(
+        OPENSSH_MLDSA44_ED25519_EXAMPLE.trim_end(),
+        key.to_openssh().unwrap()
+    );
 }

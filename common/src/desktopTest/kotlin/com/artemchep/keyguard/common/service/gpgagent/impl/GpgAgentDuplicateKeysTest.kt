@@ -1,6 +1,8 @@
 package com.artemchep.keyguard.common.service.gpgagent.impl
 
 import com.artemchep.keyguard.common.model.DSecret
+import com.artemchep.keyguard.common.service.agent.AgentApprovalBroker.Result.Approved
+import com.artemchep.keyguard.common.service.agent.AgentApprovalBroker.Result.Denied
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentKeyInfoRow
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentKeyMetadataKey
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentOperation
@@ -65,7 +67,7 @@ class GpgAgentDuplicateKeysTest {
                         val unlock = fixture.lock()
                         fixture.onApproval = {
                             unlock()
-                            true
+                            Approved
                         }
                     }
                     fixture.succeed(operation, caller(connection = 1))
@@ -89,7 +91,7 @@ class GpgAgentDuplicateKeysTest {
             fixture.onApproval = {
                 fixture.ciphers.value = listOf(duplicateCipher("a"), approved)
                 unlock()
-                true
+                Approved
             }
 
             fixture.succeed(operation, caller(connection = 1))
@@ -132,9 +134,9 @@ class GpgAgentDuplicateKeysTest {
                         if (fixture.approvals == 1) {
                             fixture.mutate()
                             unlock()
-                            true
+                            Approved
                         } else {
-                            approveAgain
+                            if (approveAgain) Approved else Denied
                         }
                     }
 
@@ -162,7 +164,7 @@ class GpgAgentDuplicateKeysTest {
             for (deny in listOf(false, true)) {
                 val fixture = Fixture(this)
                 fixture.ciphers.value = listOf(duplicateCipher("a"), duplicateCipher("b"))
-                fixture.onApproval = { !deny }
+                fixture.onApproval = { if (deny) Denied else Approved }
                 fixture.crypto.fail = true
 
                 val result = fixture.request(operation, caller(connection = 1))

@@ -5,6 +5,7 @@ import com.artemchep.keyguard.apple.add.AddItemController
 import com.artemchep.keyguard.apple.auth.AuthController
 import com.artemchep.keyguard.apple.auth.AuthPromptHost
 import com.artemchep.keyguard.apple.auth.MessagesController
+import com.artemchep.keyguard.apple.authrequest.AuthRequestsController
 import com.artemchep.keyguard.apple.billing.SubscriptionsController
 import com.artemchep.keyguard.apple.cli.CliAgentController
 import com.artemchep.keyguard.apple.dialog.DialogController
@@ -91,7 +92,9 @@ internal class CoreControllers(runtime: KeyguardRuntime, initialScenePhase: Keyg
 
     val fido2PromptHost by lazy { com.artemchep.keyguard.apple.auth.Fido2PromptController(context) }
 
-    val authController by lazy { AuthController(context, authPromptHost, fido2PromptHost) }
+    val authController by lazy {
+        AuthController(context, authPromptHost, fido2PromptHost, appLifecycleController.lifecycleStateFlow)
+    }
 
     val recentsController by lazy { RecentsController(context) }
 
@@ -191,13 +194,17 @@ internal class CoreControllers(runtime: KeyguardRuntime, initialScenePhase: Keyg
 
     val accountsController by lazy { AccountsController(context, dialogController) }
 
+    val authRequestsController by lazy { AuthRequestsController(context, dialogController) }
+
     init {
         if (context.runtime == KeyguardRuntime.APP) {
-            // Late-bind here (a second init block) because accountsController is declared
+            // Late-bind here (a second init block) because these controllers are declared
             // after the navigation stack.
-            accountsController.navigationInterceptorProvider = { sessionKoin ->
+            val provider: (Scope) -> ((NavigationIntent) -> Boolean) = { sessionKoin ->
                 navigationStackController.interceptor(sessionKoin)
             }
+            accountsController.navigationInterceptorProvider = provider
+            authRequestsController.navigationInterceptorProvider = provider
         }
     }
 

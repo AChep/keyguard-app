@@ -1,12 +1,15 @@
 package com.artemchep.keyguard.common.service.crypto
 
 import com.artemchep.keyguard.common.model.GpgKeyConfig
+import com.artemchep.keyguard.common.model.GeneratedGpgKey
 import com.artemchep.keyguard.common.model.GpgKeyExpiry
+import com.artemchep.keyguard.common.model.GpgKeyVersion
 import com.artemchep.keyguard.crypto.BcGpgKeyGeneratorTestOracle
 import com.artemchep.keyguard.crypto.NativeGpgKeyGenerator
 import com.artemchep.keyguard.crypto.NativeGpgKeyMetadataResolver
 import com.artemchep.keyguard.crypto.NativeGpgOpenPgpService
 import com.artemchep.keyguard.crypto.NativeGpgPublicKeyParser
+import com.artemchep.keyguard.common.service.gpgagent.GpgAgentMetadataResolution
 import com.artemchep.keyguard.common.service.gpgagent.authorizedAgentKeys
 import com.artemchep.keyguard.common.service.gpgagent.routableAgentKeys
 import org.bouncycastle.jce.provider.BouncyCastleProvider
@@ -54,6 +57,24 @@ class GpgKeyGeneratorJvmTest {
                 userId = "Keyguard Test <rsa-gpg@test.invalid>",
                 length = GpgKeyConfig.RsaLength.B3072,
             ),
+        )
+    }
+
+    @Test
+    fun `post-quantum key generates a v6 certificate that works outside the agent`() {
+        val generated = assertGeneratedKeyWorks(
+            config = GpgKeyConfig.MlDsa65MlKem768(
+                userId = "Keyguard Test <post-quantum-gpg@test.invalid>",
+            ),
+            agentKeys = false,
+        )
+        assertEquals(GpgKeyConfig.Type.ML_DSA_65_ML_KEM_768.title, generated.typeLabel)
+        val parsed = parser.parse(generated.publicKeyArmored)
+        assertTrue(parsed is GpgPublicKeyParseResult.Success, "expected Success, got $parsed")
+        val key = parsed.keys.single()
+        assertEquals(
+            listOf("ML-DSA-65+ED25519", "ML-DSA-65+ED25519", "ML-KEM-768+X25519"),
+            listOf(key.algorithm) + key.subKeys.map { it.algorithm },
         )
     }
 
@@ -259,51 +280,16 @@ class GpgKeyGeneratorJvmTest {
         return result
     }
 
+    /**
+     * @param agentKeys whether the key's components reach the GPG agent; RFC 9980
+     * keys have no keygrip and never do.
+     */
     private fun assertGeneratedKeyWorks(
         config: GpgKeyConfig,
-    ) {
+        agentKeys: Boolean = true,
+    ): GeneratedGpgKey {
         val generated = generator.generate(config)
-        val metadata = assertNotNull(generated.metadata)
-        val authorization = assertNotNull(
-            NativeGpgKeyMetadataResolver.resolve(
-                privateKeyArmored = generated.privateKeyArmored,
-                publicKeyArmored = generated.publicKeyArmored,
-                fingerprint = generated.fingerprint,
-            ),
-        )
-
-        assertTrue(
-            "BEGIN PGP PRIVATE KEY BLOCK" in generated.privateKeyArmored,
-            "private key should be ASCII-armored",
-        )
-        assertTrue(
-            "BEGIN PGP PUBLIC KEY BLOCK" in generated.publicKeyArmored,
-            "public key should be ASCII-armored",
-        )
-        assertTrue(
-            Regex("[0-9A-F]{40}").matches(generated.fingerprint),
-            "fingerprint should be uppercase SHA-1 hex",
-        )
-        assertTrue(
-            metadata.routableAgentKeys.any { it.fingerprint == generated.fingerprint },
-            "metadata should contain the primary fingerprint",
-        )
-        assertTrue(
-            metadata.routableAgentKeys.all { it.keygrip.matches(Regex("[0-9A-F]{40}")) },
-            "all generated keygrips should be nonblank uppercase SHA-1 hex",
-        )
-        assertTrue(
-            metadata.routableAgentKeys.isNotEmpty(),
-            "metadata should expose at least one routable component",
-        )
-        assertTrue(
-            authorization.authorizedAgentKeys.any { it.canSign },
-            "metadata should include a signing-capable key",
-        )
-        assertTrue(
-            authorization.authorizedAgentKeys.any { it.canDecrypt },
-            "metadata should include a decrypt-capable key",
-        )
+        val authorization = assertGeneratedMetadata(generated, config.version, agentKeys)
 
         val parsed = parser.parse(generated.publicKeyArmored)
         assertTrue(parsed is GpgPublicKeyParseResult.Success, "expected Success, got $parsed")
@@ -334,8 +320,9 @@ class GpgKeyGeneratorJvmTest {
             ),
         )
         assertEquals(GpgOpenPgpVerificationStatus.VALID, verification.status)
+        assertSignedBy(parsedKey, verification.fingerprint)
         assertTrue(
-            authorization.authorizedAgentKeys.any { key ->
+            !agentKeys || authorization.authorizedAgentKeys.any { key ->
                 key.canSign && key.fingerprint == verification.fingerprint
             },
             "verification should identify an authenticated signing component",
@@ -355,5 +342,73 @@ class GpgKeyGeneratorJvmTest {
             ),
         )
         assertEquals(message, decrypted.text)
+        return generated
+    }
+
+    private fun assertSignedBy(
+        key: GpgPublicKeyInfo,
+        signerFingerprint: String?,
+    ) {
+        val signingFingerprints = key.subKeys
+            .filter { it.canSign }
+            .map { it.fingerprint }
+            .plus(listOfNotNull(key.fingerprint.takeIf { key.primaryCanSign }))
+        assertTrue(
+            signerFingerprint in signingFingerprints,
+            "verification should identify a signing component of the generated key",
+        )
+    }
+
+    private fun assertGeneratedMetadata(
+        generated: GeneratedGpgKey,
+        version: GpgKeyVersion,
+        agentKeys: Boolean,
+    ): GpgAgentMetadataResolution {
+        val metadata = assertNotNull(generated.metadata)
+        val authorization = assertNotNull(
+            NativeGpgKeyMetadataResolver.resolve(
+                privateKeyArmored = generated.privateKeyArmored,
+                publicKeyArmored = generated.publicKeyArmored,
+                fingerprint = generated.fingerprint,
+            ),
+        )
+        assertTrue(
+            "BEGIN PGP PRIVATE KEY BLOCK" in generated.privateKeyArmored,
+            "private key should be ASCII-armored",
+        )
+        assertTrue(
+            "BEGIN PGP PUBLIC KEY BLOCK" in generated.publicKeyArmored,
+            "public key should be ASCII-armored",
+        )
+        val fingerprintLength = when (version) {
+            GpgKeyVersion.V4 -> 40
+            GpgKeyVersion.V6 -> 64
+        }
+        assertTrue(
+            Regex("[0-9A-F]{$fingerprintLength}").matches(generated.fingerprint),
+            "fingerprint should be uppercase $version hex",
+        )
+        assertTrue(
+            metadata.routableAgentKeys.all { it.keygrip.matches(Regex("[0-9A-F]{40}")) },
+            "all generated keygrips should be nonblank uppercase SHA-1 hex",
+        )
+        if (!agentKeys) {
+            assertTrue(metadata.routableAgentKeys.isEmpty(), "no component should reach the agent")
+            assertTrue(authorization.authorizedAgentKeys.isEmpty(), "no component should reach the agent")
+            return authorization
+        }
+        assertTrue(
+            metadata.routableAgentKeys.any { it.fingerprint == generated.fingerprint },
+            "metadata should contain the primary fingerprint",
+        )
+        assertTrue(
+            authorization.authorizedAgentKeys.any { it.canSign },
+            "metadata should include a signing-capable key",
+        )
+        assertTrue(
+            authorization.authorizedAgentKeys.any { it.canDecrypt },
+            "metadata should include a decrypt-capable key",
+        )
+        return authorization
     }
 }

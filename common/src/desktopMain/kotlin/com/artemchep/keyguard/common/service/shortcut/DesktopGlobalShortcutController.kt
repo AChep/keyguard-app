@@ -107,8 +107,6 @@ class DesktopGlobalShortcutController(
             }
         }
 
-    // Persistence failures keep the working binding for every non-fatal exception.
-    @Suppress("TooGenericExceptionCaught")
     override suspend fun update(
         action: GlobalShortcutAction,
         transform: (GlobalShortcutConfig) -> GlobalShortcutConfig,
@@ -133,29 +131,37 @@ class DesktopGlobalShortcutController(
                     null
                 }
             try {
-                persist(action, config)
-            } catch (e: Throwable) {
-                e.throwIfFatalOrCancellation()
-                candidate?.let(::close)
-                return@mutate if (e is GlobalShortcutPersistenceRollbackException) {
-                    GlobalShortcutError.PersistenceRestoration
-                } else {
-                    GlobalShortcutError.Persistence
-                }
-            }
-            configuration = configurations.first()
-            if (candidate != null) {
-                if (recorders > 0) {
-                    close(candidate)
-                } else {
+                save(action, config)?.let { return@mutate it }
+                configuration = configurations.first()
+                if (candidate != null && recorders == 0) {
                     registrations.remove(action)?.let(::close)
                     activate(action, candidate)
                 }
+            } finally {
+                // Only an activated replacement belongs to the controller.
+                if (candidate != null && registrations[action] !== candidate) close(candidate)
             }
             // Dependencies between actions can change even when only one is edited.
             reconcile()
             null
         }
+
+    // Any non-fatal write failure must leave the working shortcut in place.
+    @Suppress("TooGenericExceptionCaught")
+    private suspend fun save(
+        action: GlobalShortcutAction,
+        config: GlobalShortcutConfig,
+    ): GlobalShortcutError? = try {
+        persist(action, config)
+        null
+    } catch (e: Throwable) {
+        e.throwIfFatalOrCancellation()
+        if (e is GlobalShortcutPersistenceRollbackException) {
+            GlobalShortcutError.PersistenceRestoration
+        } else {
+            GlobalShortcutError.Persistence
+        }
+    }
 
     override suspend fun suspendRecording(): GlobalShortcutRecording =
         mutate {

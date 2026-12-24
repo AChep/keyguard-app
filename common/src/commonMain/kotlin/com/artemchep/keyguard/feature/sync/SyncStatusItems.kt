@@ -7,6 +7,7 @@ import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Key
 import androidx.compose.material.icons.outlined.Lan
+import androidx.compose.material.icons.outlined.NewReleases
 import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material3.Icon
@@ -87,6 +88,13 @@ private fun syncStatusIssueText(
         )
 
         SyncStatusState.Issue.Kind.PERMISSION -> syncStatusPermissionText(issue.permission)
+
+        SyncStatusState.Issue.Kind.APP_UPDATE -> SyncStatusIssueText(
+            icon = Icons.Outlined.NewReleases,
+            title = stringResource(Res.string.update_available_title),
+            text = stringResource(Res.string.update_available_version_text, issue.version.orEmpty()),
+            action = stringResource(Res.string.syncstatus_action_update),
+        )
     }
 }
 
@@ -126,6 +134,7 @@ internal fun SyncStatusIssueItem(
     modifier: Modifier = Modifier,
 ) {
     val text = syncStatusIssueText(issue)
+    val onClick = issue.onClick
     FlatItemLayoutExpressive(
         modifier = modifier,
         shapeState = shapeState,
@@ -163,14 +172,19 @@ internal fun SyncStatusIssueItem(
                 },
             )
         },
-        trailing = {
-            TextButton(
-                onClick = issue.onClick,
-            ) {
-                Text(
-                    text = text.action,
-                )
+        trailing = if (onClick != null) {
+            // composable
+            {
+                TextButton(
+                    onClick = onClick,
+                ) {
+                    Text(
+                        text = text.action,
+                    )
+                }
             }
+        } else {
+            null
         },
     )
 }

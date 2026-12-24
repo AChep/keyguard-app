@@ -1,6 +1,6 @@
 ---
 title: Custom field conventions
-description: "Custom-field names that Keyguard reads as Wi-Fi credentials, tags, item links, GPG keys, SSH certificates and environments."
+description: "Custom-field names that Keyguard reads as Wi-Fi credentials, tags, item icons, item links, GPG keys, SSH certificates and environments."
 section: reference
 type: reference
 order: 40
@@ -35,6 +35,24 @@ fields.
 A key longer than 3,500 bytes is split into numbered fields, such as
 `keyguard.gpg.public_key.armored.v1.part.1`, plus a
 `keyguard.gpg.public_key.armored.v1.sha256` checksum field.
+
+## Item icons
+
+In the item editor, select **More actions > Choose icon** to pick a predefined
+icon or an image. **Automatic** clears both. KeePass databases store images in
+their shared icon catalog. Bitwarden items use these custom fields.
+
+| Field | Type | Value |
+| --- | --- | --- |
+| `keyguard.icon` | Text | A predefined KeePass icon name, such as `World`, used as a fallback |
+| `keyguard.icon.png` | Hidden | A Base64-encoded static PNG, up to 64 × 64 pixels and 2 KiB before encoding |
+
+Other clients can read and edit the hidden field. If the image field is invalid
+or appears more than once, Keyguard keeps the fields and uses the fallback.
+
+Keyguard also reads the older `Custom Icon Name` field and replaces it on the
+next save. If both fields contain valid icon names, `keyguard.icon` takes
+precedence. Unrecognized values stay in regular custom fields.
 
 ## Item links
 

@@ -37,8 +37,8 @@ Locks the vault now. See [Lock the vault](/docs/lock-and-unlock/#lock-the-vault)
 
 ### Automatically clear clipboard
 
-Clears a copied value after 10, 20 or 30 seconds, or 1, 2 or 5 minutes. The
-default is **Never**.
+Clears a copied value after 1 minute by default. You can also choose 10, 20 or
+30 seconds, 2 or 5 minutes, or **Never**.
 
 ### Auto-refresh one-time password notification duration
 
@@ -102,6 +102,14 @@ Unlocks the vault with a YubiKey. See
 
 Unlocks the vault with a FIDO2 security key. See
 [Unlock methods](/docs/lock-and-unlock/#unlock-methods).
+
+On desktop, **Automatically prompt for** appears when you enable biometric
+unlock or either type of security key. Choose one method or select **None**
+to unlock manually. This setting applies only to this device.
+
+**Fall back to biometric unlock** appears when you select a hardware method
+and have biometric unlock enabled. It’s on by default. See
+[Turn on an unlock method](/docs/lock-and-unlock/#turn-on-an-unlock-method).
 
 ## App password
 

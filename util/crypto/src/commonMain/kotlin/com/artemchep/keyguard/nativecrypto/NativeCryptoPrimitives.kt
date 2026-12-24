@@ -61,6 +61,65 @@ public class NativeMlKemEncapsulation(
     val sharedSecret: ByteArray,
 )
 
+/** A kind of public key that [NativeCryptoPrimitives.isUsablePublicKey] checks. */
+public enum class NativePublicKeyKind {
+    /** Usable if it is the canonical encoding of a curve point that is not of small order. */
+    ED25519,
+
+    /**
+     * Usable if it is the canonical encoding of u, its top bit clear and u below p, and not of
+     * small order on the curve or its twist.
+     */
+    X25519,
+
+    /** Usable if it passes the encapsulation key check of FIPS 203, section 7.2. */
+    ML_KEM_1024,
+}
+
+/**
+ * The Argon2id cost of a secret wrapped under the app password. A new wrapping takes no less than
+ * [MIN_MEMORY_KIB] KiB, [MIN_ITERATIONS] passes and [MIN_PARALLELISM] lanes; opening does not
+ * check that floor, so that it may rise. Both refuse more than [MAX_MEMORY_KIB] KiB,
+ * [MAX_ITERATIONS] passes or [MAX_PARALLELISM] lanes, or memory times passes above [MAX_COST],
+ * before Argon2id runs.
+ */
+public class NativePasswordWrapCost(
+    val memoryKib: Int = MIN_MEMORY_KIB,
+    val iterations: Int = MIN_ITERATIONS,
+    val parallelism: Int = MIN_PARALLELISM,
+) {
+    public companion object {
+        public const val MIN_MEMORY_KIB: Int = 64 * 1024
+        public const val MIN_ITERATIONS: Int = 3
+        public const val MIN_PARALLELISM: Int = 4
+        public const val MAX_MEMORY_KIB: Int = 1024 * 1024
+        public const val MAX_ITERATIONS: Int = 10_000
+        public const val MAX_PARALLELISM: Int = 64
+
+        /** 16 times the least cost, in KiB times passes. */
+        public const val MAX_COST: Long = 16L * MIN_MEMORY_KIB * MIN_ITERATIONS
+    }
+}
+
+/**
+ * What is stored beside a secret wrapped under the app password: the 16-byte [salt] the wrapping
+ * drew, and its [cost].
+ */
+public class NativePasswordWrapParameters(
+    val salt: ByteArray,
+    val cost: NativePasswordWrapCost,
+) {
+    public companion object {
+        public const val SALT_BYTES: Int = 16
+    }
+}
+
+/** A secret wrapped under the app password: [wrapped], and the [parameters] to store beside it. */
+public class NativePasswordWrapping(
+    val parameters: NativePasswordWrapParameters,
+    val wrapped: ByteArray,
+)
+
 public interface NativeAesCbcPkcs7HmacSha256EncryptSession : AutoCloseable {
     /** Encrypts and authenticates the next plaintext chunk. */
     public fun update(
@@ -670,17 +729,20 @@ public object NativeCryptoPrimitives {
     /**
      * Verifies an RFC 8032 Ed25519 [signature] of [data] under a 32-byte public key.
      *
-     * Verification is strict: small-order public keys and non-canonical signatures
-     * do not verify. Returns `false` for any signature that does not verify,
-     * including one that is not 64 bytes long.
+     * Verification is strict: S must be below the group order, the public key and R
+     * must each be the canonical encoding of a point that is not of small order, and
+     * the equation must hold without the cofactor. Returns `false` for any signature
+     * that does not verify, including a [publicKey] that is not 32 bytes long or a
+     * [signature] that is not 64: a failed decoding, as RFC 8032 has it.
      */
     public fun ed25519Verify(
         publicKey: ByteArray,
         data: ByteArray,
         signature: ByteArray,
     ): Boolean {
-        require(publicKey.size == ED25519_PUBLIC_KEY_BYTES) {
-            "Ed25519 public key must contain $ED25519_PUBLIC_KEY_BYTES bytes"
+        // Answered here, so that bytes of any size never reach the native envelope's limit.
+        if (publicKey.size != ED25519_PUBLIC_KEY_BYTES || signature.size != ED25519_SIGNATURE_BYTES) {
+            return false
         }
         val payload = NativeCrypto.call(
             operationName = ED25519_VERIFY_OPERATION,
@@ -833,6 +895,285 @@ public object NativeCryptoPrimitives {
         XCHACHA20_POLY1305_OPERATION,
         ciphertext.size - CHACHA20_POLY1305_TAG_BYTES,
     )
+
+    /** Returns the 32-byte RFC 8032 Ed25519 public key of a private key, the 32-byte seed. */
+    public fun ed25519PublicKey(privateKey: ByteArray): ByteArray {
+        val payload = NativeCrypto.call(
+            operationName = ED25519_PUBLIC_KEY_OPERATION,
+            operation = Ed25519PublicKeyOperationProto(Ed25519PublicKeyRequestProto(privateKey)),
+        ).requireBytes(ED25519_PUBLIC_KEY_OPERATION)
+        return decodeNativeCryptoPayload<Ed25519PublicKeyResultProto>(ED25519_PUBLIC_KEY_OPERATION, payload)
+            .publicKey
+            .requireNativeCryptoOutputSize(ED25519_PUBLIC_KEY_OPERATION, ED25519_PUBLIC_KEY_BYTES)
+    }
+
+    /**
+     * Derives the ML-KEM-1024 key pair of a 64-byte [seed] by FIPS 203 `KeyGen_internal(d, z)`:
+     * its first 32 bytes are `d`, its last 32 are `z`.
+     */
+    public fun mlKemKeyPairFromSeed(seed: ByteArray): NativeMlKemKeyPair {
+        val payload = NativeCrypto.call(
+            operationName = ML_KEM_KEY_FROM_SEED_OPERATION,
+            operation = MlKemKeyFromSeedOperationProto(MlKemKeyFromSeedRequestProto(seed)),
+        ).requireBytes(ML_KEM_KEY_FROM_SEED_OPERATION)
+        val result = decodeNativeCryptoPayload<MlKemKeyGenerateResultProto>(
+            operation = ML_KEM_KEY_FROM_SEED_OPERATION,
+            payload = payload,
+        )
+        requireNativeCryptoKeyPairSizes(
+            operation = ML_KEM_KEY_FROM_SEED_OPERATION,
+            privateKey = result.privateKey,
+            privateKeySize = ML_KEM_PRIVATE_KEY_BYTES,
+            publicKey = result.publicKey,
+            publicKeySize = ML_KEM_PUBLIC_KEY_BYTES,
+        )
+        return NativeMlKemKeyPair(
+            privateKey = result.privateKey,
+            publicKey = result.publicKey,
+        )
+    }
+
+    /**
+     * The ML-DSA-87 public key that FIPS 204 `KeyGen_internal(xi)` makes of a 32-byte [seed],
+     * `xi`. The private key never leaves the native library.
+     */
+    public fun mlDsa87PublicKeyFromSeed(seed: ByteArray): ByteArray {
+        val payload = NativeCrypto.call(
+            operationName = ML_DSA_PUBLIC_KEY_FROM_SEED_OPERATION,
+            operation = MlDsaPublicKeyFromSeedOperationProto(MlDsaPublicKeyFromSeedRequestProto(seed)),
+        ).requireBytes(ML_DSA_PUBLIC_KEY_FROM_SEED_OPERATION)
+        return decodeNativeCryptoPayload<MlDsaPublicKeyFromSeedResultProto>(
+            operation = ML_DSA_PUBLIC_KEY_FROM_SEED_OPERATION,
+            payload = payload,
+        ).publicKey
+            .requireNativeCryptoOutputSize(ML_DSA_PUBLIC_KEY_FROM_SEED_OPERATION, ML_DSA_87_PUBLIC_KEY_BYTES)
+    }
+
+    /**
+     * The ML-DSA-87 signature, 4,627 bytes, of [message] by the key pair FIPS 204
+     * `KeyGen_internal(xi)` makes of a 32-byte [seed], `xi`: pure ML-DSA with an empty context,
+     * hedged, so two signatures of one message differ. The private key never leaves the native
+     * library.
+     */
+    public fun mlDsa87Sign(
+        seed: ByteArray,
+        message: ByteArray,
+    ): ByteArray {
+        val payload = NativeCrypto.call(
+            operationName = ML_DSA_SIGN_OPERATION,
+            operation = MlDsaSignOperationProto(MlDsaSignRequestProto(seed = seed, message = message)),
+        ).requireBytes(ML_DSA_SIGN_OPERATION)
+        return decodeNativeCryptoPayload<MlDsaSignResultProto>(ML_DSA_SIGN_OPERATION, payload)
+            .signature
+            .requireNativeCryptoOutputSize(ML_DSA_SIGN_OPERATION, ML_DSA_87_SIGNATURE_BYTES)
+    }
+
+    /**
+     * `true` if [signature] is a valid ML-DSA-87 signature of [message], with an empty context,
+     * under a 2,592-byte [publicKey]; `false` for one that does not verify, including a key or a
+     * signature of another size, as [ed25519Verify] does.
+     */
+    public fun mlDsa87Verify(
+        publicKey: ByteArray,
+        message: ByteArray,
+        signature: ByteArray,
+    ): Boolean {
+        // Answered here, so that bytes of any size never reach the native envelope's limit.
+        if (publicKey.size != ML_DSA_87_PUBLIC_KEY_BYTES || signature.size != ML_DSA_87_SIGNATURE_BYTES) {
+            return false
+        }
+        val payload = NativeCrypto.call(
+            operationName = ML_DSA_VERIFY_OPERATION,
+            operation = MlDsaVerifyOperationProto(
+                MlDsaVerifyRequestProto(publicKey = publicKey, message = message, signature = signature),
+            ),
+        ).requireBytes(ML_DSA_VERIFY_OPERATION)
+        return decodeNativeCryptoPayload<MlDsaVerifyResultProto>(ML_DSA_VERIFY_OPERATION, payload).valid
+    }
+
+    /** Whether [publicKey] is a usable key of the [kind]; a key of the wrong size is not. */
+    public fun isUsablePublicKey(
+        kind: NativePublicKeyKind,
+        publicKey: ByteArray,
+    ): Boolean {
+        val size = when (kind) {
+            NativePublicKeyKind.ED25519 -> ED25519_PUBLIC_KEY_BYTES
+            NativePublicKeyKind.X25519 -> X25519_PUBLIC_KEY_BYTES
+            NativePublicKeyKind.ML_KEM_1024 -> ML_KEM_PUBLIC_KEY_BYTES
+        }
+        // Answered here, so that bytes of any size never reach the native envelope's limit.
+        if (publicKey.size != size) return false
+        val payload = NativeCrypto.call(
+            operationName = PUBLIC_KEY_CHECK_OPERATION,
+            operation = PublicKeyCheckOperationProto(
+                PublicKeyCheckRequestProto(
+                    kind = when (kind) {
+                        NativePublicKeyKind.ED25519 -> PublicKeyKindProto.ED25519
+                        NativePublicKeyKind.X25519 -> PublicKeyKindProto.X25519
+                        NativePublicKeyKind.ML_KEM_1024 -> PublicKeyKindProto.ML_KEM_1024
+                    },
+                    publicKey = publicKey,
+                ),
+            ),
+        ).requireBytes(PUBLIC_KEY_CHECK_OPERATION)
+        return decodeNativeCryptoPayload<PublicKeyCheckResultProto>(PUBLIC_KEY_CHECK_OPERATION, payload)
+            .usable
+    }
+
+    /**
+     * Seals [plaintext], at most 1 MiB, to the 1600-byte [publicKey]: an X25519 public key and
+     * an ML-KEM-1024 encapsulation key. [label] is the full label of the use, and
+     * [labelPrefix] the prefix of the library's own labels `seal` and `seal/keys`; both are
+     * ASCII without a zero byte. The shared secrets stay in the native library.
+     *
+     * Throws [NativeCryptoException] with [NativeCryptoErrorCode.INVALID_ARGUMENT] for a
+     * public key of the wrong size, an X25519 key that is not encoded canonically or is of small
+     * order, or an ML-KEM key that fails the FIPS 203 check.
+     */
+    public fun x25519MlKemSeal(
+        labelPrefix: String,
+        label: String,
+        context: ByteArray,
+        publicKey: ByteArray,
+        plaintext: ByteArray,
+    ): ByteArray = NativeCrypto.call(
+        operationName = X25519_ML_KEM_SEAL_OPERATION,
+        operation = X25519MlKemSealOperationProto(
+            X25519MlKemSealRequestProto(
+                labelPrefix = labelPrefix.encodeToByteArray(),
+                label = label.encodeToByteArray(),
+                context = context,
+                publicKey = publicKey,
+                plaintext = plaintext,
+            ),
+        ),
+    ).requireBytes(X25519_ML_KEM_SEAL_OPERATION)
+        .requireNativeCryptoOutputSize(
+            X25519_ML_KEM_SEAL_OPERATION,
+            plaintext.size + X25519_ML_KEM_SEAL_OVERHEAD_BYTES,
+        )
+
+    /**
+     * Opens what [x25519MlKemSeal] sealed, with the receiver's 32-byte X25519 private key and
+     * 3168-byte ML-KEM-1024 decapsulation key, and returns the plaintext.
+     *
+     * Throws [NativeCryptoException] with [NativeCryptoErrorCode.AUTHENTICATION_FAILED] when
+     * well-formed sealed bytes do not open under these keys, [label] and [context]. A key of the
+     * wrong size or a malformed label is [NativeCryptoErrorCode.INVALID_ARGUMENT], and a context or
+     * sealed bytes above their limit are [NativeCryptoErrorCode.RESOURCE_LIMIT].
+     */
+    @Suppress("LongParameterList") // The labels, the context and both private keys are distinct.
+    public fun x25519MlKemOpen(
+        labelPrefix: String,
+        label: String,
+        context: ByteArray,
+        x25519PrivateKey: ByteArray,
+        mlKemPrivateKey: ByteArray,
+        sealed: ByteArray,
+    ): ByteArray = NativeCrypto.call(
+        operationName = X25519_ML_KEM_OPEN_OPERATION,
+        operation = X25519MlKemOpenOperationProto(
+            X25519MlKemOpenRequestProto(
+                labelPrefix = labelPrefix.encodeToByteArray(),
+                label = label.encodeToByteArray(),
+                context = context,
+                x25519PrivateKey = x25519PrivateKey,
+                mlKemPrivateKey = mlKemPrivateKey,
+                sealed = sealed,
+            ),
+        ),
+    ).requireBytes(X25519_ML_KEM_OPEN_OPERATION)
+        .requireNativeCryptoOutputSize(
+            X25519_ML_KEM_OPEN_OPERATION,
+            sealed.size - X25519_ML_KEM_SEAL_OVERHEAD_BYTES,
+        )
+
+    /**
+     * Wraps [secret], at most 1 MiB, under the app [password]: Argon2id of the password at the
+     * [cost] with a salt the native library draws, then HKDF-SHA256 of it joined with [hw], 32
+     * bytes or empty, then XChaCha20-Poly1305 under a random nonce. The label `wrap` follows
+     * [labelPrefix]; [context] binds the wrapping to its use. Returns the nonce, the ciphertext
+     * and the tag, with the salt and the cost to store beside them. The keys stay in the native
+     * library.
+     *
+     * Throws [NativeCryptoException] with [NativeCryptoErrorCode.INVALID_ARGUMENT] for a [cost]
+     * below its floor, and [NativeCryptoErrorCode.RESOURCE_LIMIT] for one above its ceiling.
+     */
+    @Suppress("LongParameterList") // Each input of the wrapping is its own secret or binding.
+    public fun passwordWrap(
+        labelPrefix: String,
+        password: ByteArray,
+        hw: ByteArray,
+        context: ByteArray,
+        cost: NativePasswordWrapCost = NativePasswordWrapCost(),
+        secret: ByteArray,
+    ): NativePasswordWrapping {
+        val payload = NativeCrypto.call(
+            operationName = PASSWORD_WRAP_OPERATION,
+            operation = PasswordWrapOperationProto(
+                PasswordWrapRequestProto(
+                    labelPrefix = labelPrefix.encodeToByteArray(),
+                    password = password,
+                    hw = hw,
+                    context = context,
+                    memoryKib = cost.memoryKib,
+                    iterations = cost.iterations,
+                    parallelism = cost.parallelism,
+                    secret = secret,
+                ),
+            ),
+        ).requireBytes(PASSWORD_WRAP_OPERATION)
+        val result = decodeNativeCryptoPayload<PasswordWrapResultProto>(PASSWORD_WRAP_OPERATION, payload)
+        return NativePasswordWrapping(
+            parameters = NativePasswordWrapParameters(
+                salt = result.salt.requireNativeCryptoOutputSize(
+                    PASSWORD_WRAP_OPERATION,
+                    NativePasswordWrapParameters.SALT_BYTES,
+                ),
+                cost = cost,
+            ),
+            wrapped = result.wrapped.requireNativeCryptoOutputSize(
+                PASSWORD_WRAP_OPERATION,
+                secret.size + PASSWORD_WRAP_OVERHEAD_BYTES,
+            ),
+        )
+    }
+
+    /**
+     * Opens what [passwordWrap] wrapped, with the [parameters] stored beside it, and returns
+     * the secret.
+     *
+     * Throws [NativeCryptoException] with [NativeCryptoErrorCode.AUTHENTICATION_FAILED] for a
+     * wrong password, [hw], [context] or [parameters], or wrapped bytes that do not open,
+     * [NativeCryptoErrorCode.INVALID_ARGUMENT] for a salt that is not 16 bytes or a cost Argon2id
+     * refuses, such as memory below 8 KiB per lane, and [NativeCryptoErrorCode.RESOURCE_LIMIT]
+     * for a cost above its ceiling.
+     */
+    @Suppress("LongParameterList") // Each input of the wrapping is its own secret or binding.
+    public fun passwordUnwrap(
+        labelPrefix: String,
+        password: ByteArray,
+        hw: ByteArray,
+        context: ByteArray,
+        parameters: NativePasswordWrapParameters,
+        wrapped: ByteArray,
+    ): ByteArray = NativeCrypto.call(
+        operationName = PASSWORD_UNWRAP_OPERATION,
+        operation = PasswordUnwrapOperationProto(
+            PasswordUnwrapRequestProto(
+                labelPrefix = labelPrefix.encodeToByteArray(),
+                password = password,
+                salt = parameters.salt,
+                hw = hw,
+                context = context,
+                memoryKib = parameters.cost.memoryKib,
+                iterations = parameters.cost.iterations,
+                parallelism = parameters.cost.parallelism,
+                wrapped = wrapped,
+            ),
+        ),
+    ).requireBytes(PASSWORD_UNWRAP_OPERATION)
+        .requireNativeCryptoOutputSize(PASSWORD_UNWRAP_OPERATION, wrapped.size - PASSWORD_WRAP_OVERHEAD_BYTES)
 
     public fun sshAgentTcpChaCha20Poly1305Encrypt(
         key: ByteArray,
@@ -1250,8 +1591,11 @@ public object NativeCryptoPrimitives {
     private const val ED25519_PUBLIC_KEY_BYTES: Int = 32
     private const val ED25519_SIGNATURE_BYTES: Int = 64
     private const val X25519_SHARED_SECRET_BYTES: Int = 32
+    private const val X25519_PUBLIC_KEY_BYTES: Int = 32
     private const val ML_KEM_PRIVATE_KEY_BYTES: Int = 3168
     private const val ML_KEM_PUBLIC_KEY_BYTES: Int = 1568
+    private const val ML_DSA_87_PUBLIC_KEY_BYTES: Int = 2592
+    private const val ML_DSA_87_SIGNATURE_BYTES: Int = 4627
     private const val ML_KEM_CIPHERTEXT_BYTES: Int = 1568
     private const val ML_KEM_SHARED_SECRET_BYTES: Int = 32
     private const val CHACHA20_POLY1305_KEY_BYTES: Int = 32
@@ -1279,6 +1623,22 @@ public object NativeCryptoPrimitives {
     private const val ML_KEM_ENCAPSULATE_OPERATION: String = "ml_kem_encapsulate"
     private const val ML_KEM_DECAPSULATE_OPERATION: String = "ml_kem_decapsulate"
     private const val XCHACHA20_POLY1305_OPERATION: String = "xchacha20_poly1305"
+    private const val ED25519_PUBLIC_KEY_OPERATION: String = "ed25519_public_key"
+    private const val ML_KEM_KEY_FROM_SEED_OPERATION: String = "ml_kem_key_from_seed"
+    private const val ML_DSA_PUBLIC_KEY_FROM_SEED_OPERATION: String = "ml_dsa_public_key_from_seed"
+    private const val ML_DSA_SIGN_OPERATION: String = "ml_dsa_sign"
+    private const val ML_DSA_VERIFY_OPERATION: String = "ml_dsa_verify"
+    private const val PUBLIC_KEY_CHECK_OPERATION: String = "public_key_check"
+    private const val X25519_ML_KEM_SEAL_OPERATION: String = "x25519_ml_kem_seal"
+    private const val X25519_ML_KEM_OPEN_OPERATION: String = "x25519_ml_kem_open"
+    private const val PASSWORD_WRAP_OPERATION: String = "password_wrap"
+    private const val PASSWORD_UNWRAP_OPERATION: String = "password_unwrap"
+
+    /** E, C and the tag: 32 + 1568 + 16 bytes. */
+    private const val X25519_ML_KEM_SEAL_OVERHEAD_BYTES: Int = 1616
+
+    /** The 24-byte nonce and the 16-byte tag. */
+    private const val PASSWORD_WRAP_OVERHEAD_BYTES: Int = 40
 
     private class NativeAesCbcPkcs7HmacSha256EncryptSessionImpl(
         private val delegate: NativeCryptoSession,

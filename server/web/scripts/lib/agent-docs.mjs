@@ -7,6 +7,7 @@ import remarkStringify from 'remark-stringify';
 import { unified } from 'unified';
 import { visit } from 'unist-util-visit';
 import { stringify } from 'yaml';
+import { joinPlatformNames } from '../../src/consts.ts';
 
 export const htmlParser = unified().use(rehypeParse);
 
@@ -55,7 +56,7 @@ export function readDoc(path) {
 
 export function docMarkdown(doc) {
   const article = structuredClone(doc.article);
-  visit(article, (node) => {
+  visit(article, (node, _index, parent) => {
     if (node.children) {
       node.children = node.children.filter((child) => child.type !== 'comment' &&
         !(child.type === 'element' && ('dataAgentIgnore' in child.properties || 'dataDocMeta' in child.properties)));
@@ -64,9 +65,21 @@ export function docMarkdown(doc) {
     // Preserve warnings as blockquotes and expand collapsed lists into plain text.
     if (node.tagName === 'aside') node.tagName = 'blockquote';
     if (node.tagName === 'details') node.tagName = 'div';
+    // A summary becomes its title in bold, then its description, if any. A
+    // platform block whose label replaced the platform names keeps them after
+    // the title: "**Flatpak** (Linux)".
     if (node.tagName === 'summary') {
-      node.tagName = 'p';
-      node.children = [{ type: 'element', tagName: 'strong', properties: {}, children: node.children }];
+      const hasClass = (child, name) => child.type === 'element' && child.properties.className?.includes(name);
+      const isDescription = (child) => hasClass(child, 'details-description');
+      const title = node.children.filter((child) => !isDescription(child) && !hasClass(child, 'details-current'));
+      const strong = { type: 'element', tagName: 'strong', properties: {}, children: title };
+      const platforms = joinPlatformNames(String(parent?.properties?.dataPlatforms ?? '').split(' '));
+      const suffix = platforms && nodeText(strong).trim() !== platforms ? [{ type: 'text', value: ` (${platforms})` }] : [];
+      node.tagName = 'div';
+      node.children = [
+        { type: 'element', tagName: 'p', properties: {}, children: [strong, ...suffix] },
+        ...node.children.filter(isDescription).map((child) => ({ ...child, tagName: 'p' })),
+      ];
     }
     // Shiki stores the fence language on the pre, rather than the code element.
     if (node.tagName === 'pre' && node.properties.dataLanguage) {

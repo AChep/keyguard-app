@@ -38,6 +38,8 @@ data class KeePassLoginSnapshot(
     val password: TextFieldSnapshot,
     val canSubmit: Boolean,
     val isLoading: Boolean,
+    val hasUnsavedChanges: Boolean = false,
+    val exitId: String? = null,
 ) {
     companion object {
         val empty = KeePassLoginSnapshot(

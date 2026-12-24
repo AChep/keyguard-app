@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.android.ipc
 
+import android.os.Binder
 import android.os.Handler
 import android.os.Looper
 import android.os.ParcelFileDescriptor
@@ -46,32 +47,16 @@ internal class OpenPgpOutputPipeRegistry : Closeable {
         handler.postDelayed(sweep, SWEEP_INTERVAL_MS)
     }
 
-    fun take(
-        caller: AndroidIpcCaller,
+    fun <R> withRequestPipes(
+        input: ParcelFileDescriptor?,
         pipeId: Int,
-    ): ParcelFileDescriptor? = store.take(
-        uid = caller.uid,
-        pid = caller.pid,
+        block: (ParcelFileDescriptor?) -> R,
+    ): R = store.withRequestPipes(
+        uid = Binder.getCallingUid(),
+        pid = Binder.getCallingPid(),
         pipeId = pipeId,
-    )
-
-    fun discard(
-        caller: AndroidIpcCaller,
-        pipeId: Int,
-    ) = discard(
-        uid = caller.uid,
-        pid = caller.pid,
-        pipeId = pipeId,
-    )
-
-    fun discard(
-        uid: Int,
-        pid: Int,
-        pipeId: Int,
-    ) = store.discard(
-        uid = uid,
-        pid = pid,
-        pipeId = pipeId,
+        input = input,
+        block = block,
     )
 
     override fun close() {
@@ -138,17 +123,25 @@ internal class OpenPgpOutputPipeStore<T : Closeable>(
             ?.writeSide
     }
 
-    @Synchronized
-    fun discard(
+    // Claim the writer by Binder identity before package lookup. Close that
+    // writer directly, since a later request may already have reused its ID.
+    fun <R> withRequestPipes(
         uid: Int,
         pid: Int,
         pipeId: Int,
-    ) {
-        sweepLocked()
-        entries
-            .remove(Key(uid, pid, pipeId))
-            ?.writeSide
-            ?.closeQuietly()
+        input: T?,
+        block: (T?) -> R,
+    ): R {
+        var output: T? = null
+        return try {
+            if (pipeId > 0) {
+                output = take(uid, pid, pipeId)
+            }
+            block(output)
+        } finally {
+            input.closeQuietly()
+            output.closeQuietly()
+        }
     }
 
     @Synchronized

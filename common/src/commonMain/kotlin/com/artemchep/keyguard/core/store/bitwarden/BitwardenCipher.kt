@@ -6,6 +6,7 @@ import com.artemchep.keyguard.feature.environments.EnvironmentMerge
 import arrow.optics.Getter
 import arrow.optics.Lens
 import arrow.optics.optics
+import com.artemchep.keyguard.common.model.icon.EntryImage
 import com.artemchep.keyguard.common.service.crypto.CryptoGenerator
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentKeyMetadata
 import com.artemchep.keyguard.common.service.patch.ModelDiffUtil.Companion.isSameDiffValueAs
@@ -18,6 +19,9 @@ import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher.Login.Passwor
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadFile
 import kotlin.time.Clock
 import kotlin.time.Instant
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.KeepGeneratedSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlin.time.Duration.Companion.days
@@ -72,6 +76,7 @@ data class BitwardenCipher(
      * default icon and falls through to the regular icon-resolution behavior.
      */
     val customIcon: KeePassIcon? = null,
+    val iconImage: EntryImage? = null,
     val reprompt: RepromptType,
     // types
     val type: Type,
@@ -158,13 +163,23 @@ data class BitwardenCipher(
         companion object
     }
 
-    @Serializable
+    @OptIn(ExperimentalSerializationApi::class)
+    @KeepGeneratedSerializer
+    @Serializable(with = Field.Serializer::class)
     data class Field(
         val name: String? = null,
         val value: String? = null,
         val linkedId: LinkedId? = null,
         val type: Type,
+        /**
+         * The id of the element in a native account, empty for every
+         * other account. It takes no part in equality, see [ElementId].
+         */
+        @EncodeDefault(EncodeDefault.Mode.ALWAYS)
+        val elementId: ElementId = ElementId.Empty,
     ) {
+        object Serializer : ElementIdOmittingSerializer<Field>(generatedSerializer())
+
         @Serializable
         enum class Type {
             Text,
@@ -280,11 +295,22 @@ data class BitwardenCipher(
     ) {
         companion object;
 
-        @Serializable
+        @OptIn(ExperimentalSerializationApi::class)
+        @KeepGeneratedSerializer
+        @Serializable(with = PasswordHistory.Serializer::class)
         data class PasswordHistory(
             val password: String,
             val lastUsedDate: Instant? = null,
+            /**
+             * The id of the element in a native account, empty for every
+             * other account. It takes no part in equality, see [ElementId].
+             */
+            @EncodeDefault(EncodeDefault.Mode.ALWAYS)
+            val elementId: ElementId = ElementId.Empty,
         ) {
+            object Serializer : ElementIdOmittingSerializer<PasswordHistory>(generatedSerializer())
+
+            /** A key worked out from the password and its date, never the element's id. */
             val id = kotlin.run {
                 val timestamp = lastUsedDate
                     ?.takeUnless { it.epochSeconds == 0L }
@@ -300,14 +326,24 @@ data class BitwardenCipher(
         )
 
         @optics
-        @Serializable
+        @OptIn(ExperimentalSerializationApi::class)
+        @KeepGeneratedSerializer
+        @Serializable(with = Uri.Serializer::class)
         data class Uri(
             val uri: String? = null,
             val uriChecksumBase64: String? = null,
             val match: MatchType? = null,
             val signatures: List<Signature> = emptyList(),
+            /**
+             * The id of the element in a native account, empty for every
+             * other account. It takes no part in equality, see [ElementId].
+             */
+            @EncodeDefault(EncodeDefault.Mode.ALWAYS)
+            val elementId: ElementId = ElementId.Empty,
         ) {
             companion object;
+
+            object Serializer : ElementIdOmittingSerializer<Uri>(generatedSerializer())
 
             @Serializable
             data class Signature(
@@ -327,7 +363,9 @@ data class BitwardenCipher(
             }
         }
 
-        @Serializable
+        @OptIn(ExperimentalSerializationApi::class)
+        @KeepGeneratedSerializer
+        @Serializable(with = Fido2Credentials.Serializer::class)
         data class Fido2Credentials(
             val credentialId: String? = null,
             val keyType: String,
@@ -346,7 +384,15 @@ data class BitwardenCipher(
             val prfSecret: String? = null,
             /** See [DSecret.Login.Fido2Credentials.prfSecretWithoutUv]. */
             val prfSecretWithoutUv: String? = null,
-        )
+            /**
+             * The id of the element in a native account, empty for every
+             * other account. It takes no part in equality, see [ElementId].
+             */
+            @EncodeDefault(EncodeDefault.Mode.ALWAYS)
+            val elementId: ElementId = ElementId.Empty,
+        ) {
+            object Serializer : ElementIdOmittingSerializer<Fido2Credentials>(generatedSerializer())
+        }
     }
 
     @optics
@@ -529,6 +575,7 @@ fun BitwardenCipher.Companion.getMergeRules() = kotlin.run {
             DiffFinderNode.Leaf(BitwardenCipher.name),
             DiffFinderNode.Leaf(BitwardenCipher.notes),
             DiffFinderNode.Leaf(BitwardenCipher.favorite),
+            DiffFinderNode.Leaf(cipherIcon),
             DiffFinderNode.Leaf(BitwardenCipher.reprompt),
             DiffFinderNode.Leaf(
                 lens = BitwardenCipher.fields,
@@ -758,6 +805,12 @@ private object DiffApplierByLoginUriList : DiffFinder<List<BitwardenCipher.Login
             match = match,
         )
 }
+
+// Merge the selection and its intent together, including an explicit reset.
+private val cipherIcon: Lens<BitwardenCipher, Pair<KeePassIcon?, EntryImage?>> = Lens(
+    get = { it.customIcon to it.iconImage },
+    set = { cipher, (icon, image) -> cipher.copy(customIcon = icon, iconImage = image) },
+)
 
 private data class LoginPasswordRevision(
     val password: String?,

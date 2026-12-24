@@ -108,4 +108,5 @@ private fun ImportError.manifestName(): String = when (this) {
     ImportError.PasswordRequired -> "PASSWORD_REQUIRED"
     ImportError.WrongPassword -> "WRONG_PASSWORD"
     ImportError.UnsupportedEncryption -> "UNSUPPORTED_ENCRYPTION"
+    is ImportError.GpgKeyRequired -> "GPG_KEY_REQUIRED"
 }

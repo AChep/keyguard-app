@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.android.ipc
 
+import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpDetachedSignature
 import org.openintents.openpgp.util.OpenPgpApi
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -10,6 +11,28 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class OpenPgpContractTest {
+    @Test
+    fun `detached signature MIC algorithms match the OpenPGP hash IDs`() {
+        assertEquals("pgp-sha256", openPgpSignatureMicAlg(8))
+        assertEquals("pgp-sha384", openPgpSignatureMicAlg(9))
+        assertEquals("pgp-sha512", openPgpSignatureMicAlg(10))
+        assertEquals("pgp-sha224", openPgpSignatureMicAlg(11))
+        assertEquals("pgp-sha3-256", openPgpSignatureMicAlg(12))
+        assertEquals("pgp-sha3-512", openPgpSignatureMicAlg(14))
+        for (unsupported in listOf(0, 1, 2, 13, 255)) {
+            assertNull(openPgpSignatureMicAlg(unsupported))
+        }
+    }
+
+    @Test
+    fun `unknown detached signature hash produces no success result or usage record`() {
+        val signature = GpgOpenPgpDetachedSignature(bytes = byteArrayOf(1), hashAlgorithmId = 255)
+        val result = openPgpDetachedSignSuccessOrNull(signature, primaryKeyId = 42L) {
+            error("An unsupported hash must not record successful usage")
+        }
+        assertNull(result)
+    }
+
     @Test
     fun `API versions seven through twelve are accepted`() {
         (7..12).forEach {

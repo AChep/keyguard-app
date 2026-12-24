@@ -17,15 +17,18 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuOpen
 import androidx.compose.material.icons.filled.Menu
@@ -95,6 +98,7 @@ import com.artemchep.keyguard.feature.home.navigation.homeVaultRoute
 import com.artemchep.keyguard.feature.home.navigation.resolveHomeNavigationItems
 import com.artemchep.keyguard.feature.home.navigation.splitHomeNavigationItemsByMinSize
 import com.artemchep.keyguard.feature.localization.textResource
+import com.artemchep.keyguard.feature.home.vault.screen.VaultShareResumeEffect
 import com.artemchep.keyguard.feature.navigation.LocalNavigationBackGesture
 import com.artemchep.keyguard.feature.navigation.LocalNavigationController
 import com.artemchep.keyguard.feature.navigation.LocalNavigationNodeVisualStack
@@ -114,6 +118,7 @@ import com.artemchep.keyguard.platform.leStatusBars
 import com.artemchep.keyguard.platform.leSystemBars
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.res.Res
+import com.artemchep.keyguard.ui.AnimatedBadgeVisibility
 import com.artemchep.keyguard.ui.AnimatedNewCounterBadge
 import com.artemchep.keyguard.ui.DropdownMenuItemFlat
 import com.artemchep.keyguard.ui.ExpandedIfNotEmpty
@@ -191,6 +196,7 @@ fun HomeScreen(
         // The tab of the default route switches to the initial stack.
         initialStackId = defaultStackId,
     ) { backStack ->
+        if (navBarVisible) VaultShareResumeEffect(deeplinkService, backStack.lastOrNull()?.route)
         HomeScreenContent(
             backStack = backStack,
             routes = navRoutes,
@@ -210,6 +216,16 @@ fun HomeScreenContent(
     // layout gets both of them in the same recomposition.
     val back = LocalNavigationBackGesture.current
     HomeNavigationDynamicRootEffect(
+        backStack = backStack,
+        routes = routes,
+    )
+    if (navBarVisible) {
+        HomeNavigationShortcutsEffect(
+            backStack = backStack,
+            routes = routes,
+        )
+    }
+    val shortcutHint = rememberHomeNavigationShortcutHint(
         backStack = backStack,
         routes = routes,
     )
@@ -337,6 +353,7 @@ fun HomeScreenContent(
                                     item = r,
                                     expanded = railState.currentValue == WideNavigationRailValue.Expanded,
                                     count = counterState.value,
+                                    shortcutHint = shortcutHint,
                                     label = if (navLabelState.value) {
                                         // composable
                                         {
@@ -356,6 +373,7 @@ fun HomeScreenContent(
                             RailNavigationOverflowItem(
                                 backStack = backStack,
                                 items = routesSplit.overflow,
+                                shortcutHint = shortcutHint,
                                 expanded = railState.currentValue == WideNavigationRailValue.Expanded,
                                 label = if (navLabelState.value) {
                                     {
@@ -558,6 +576,7 @@ fun HomeScreenContent(
                                         item = r,
                                         iconPosition = iconPosition,
                                         count = counterState.value,
+                                        shortcutHint = shortcutHint,
                                         label = if (navLabelState.value) {
                                             // composable
                                             {
@@ -580,6 +599,7 @@ fun HomeScreenContent(
                                 BottomNavigationOverflowItem(
                                     backStack = backStack,
                                     items = routesSplit.overflow,
+                                    shortcutHint = shortcutHint,
                                     iconPosition = iconPosition,
                                     label = if (navLabelState.value) {
                                         {
@@ -661,6 +681,7 @@ private fun RailNavigationControllerItem(
     item: HomeNavigationItem,
     expanded: Boolean,
     count: Int?,
+    shortcutHint: (HomeNavigationItem) -> String?,
     label: @Composable (() -> Unit)? = null,
 ) {
     val controller = LocalNavigationController.current
@@ -673,6 +694,8 @@ private fun RailNavigationControllerItem(
                 icon = item.icon,
                 iconSelected = item.iconSelected,
                 count = count,
+                // Read in the icon, so the hints recompose only the icons.
+                shortcutHint = shortcutHint(item),
             )
         },
         label = label,
@@ -693,6 +716,7 @@ private fun BottomNavigationControllerItem(
     item: HomeNavigationItem,
     iconPosition: NavigationItemIconPosition,
     count: Int?,
+    shortcutHint: (HomeNavigationItem) -> String?,
     label: @Composable (() -> Unit)? = null,
 ) {
     val controller = LocalNavigationController.current
@@ -705,6 +729,8 @@ private fun BottomNavigationControllerItem(
                 icon = item.icon,
                 iconSelected = item.iconSelected,
                 count = count,
+                // Read in the icon, so the hints recompose only the icons.
+                shortcutHint = shortcutHint(item),
             )
         },
         label = label,
@@ -723,10 +749,12 @@ private fun RailNavigationOverflowItem(
     backStack: ImmutableList<NavigationEntry>,
     items: List<HomeNavigationItem>,
     expanded: Boolean,
+    shortcutHint: (HomeNavigationItem) -> String?,
     label: @Composable (() -> Unit)? = null,
 ) {
     val controller = LocalNavigationController.current
-    var menuExpanded by remember {
+    // Any navigation closes the menu, a shortcut opens an item past it too.
+    var menuExpanded by remember(backStack) {
         mutableStateOf(false)
     }
     val selected = items.any { item ->
@@ -758,6 +786,7 @@ private fun RailNavigationOverflowItem(
             },
             items = items,
             backStack = backStack,
+            shortcutHint = shortcutHint,
             onItemClick = { item ->
                 menuExpanded = false
                 navigateOnClick(controller, item)
@@ -772,11 +801,13 @@ private fun BottomNavigationOverflowItem(
     backStack: ImmutableList<NavigationEntry>,
     items: List<HomeNavigationItem>,
     iconPosition: NavigationItemIconPosition,
+    shortcutHint: (HomeNavigationItem) -> String?,
     label: @Composable (() -> Unit)? = null,
 ) {
     val updatedController by rememberUpdatedState(LocalNavigationController.current)
 
-    var menuExpanded by remember {
+    // Any navigation closes the menu, a shortcut opens an item past it too.
+    var menuExpanded by remember(backStack) {
         mutableStateOf(false)
     }
     val selected = items.any { item ->
@@ -808,6 +839,7 @@ private fun BottomNavigationOverflowItem(
             },
             items = items,
             backStack = backStack,
+            shortcutHint = shortcutHint,
             onItemClick = { item ->
                 menuExpanded = false
                 navigateOnClick(updatedController, item)
@@ -822,6 +854,7 @@ private fun HomeNavigationOverflowMenu(
     onDismissRequest: () -> Unit,
     items: List<HomeNavigationItem>,
     backStack: ImmutableList<NavigationEntry>,
+    shortcutHint: (HomeNavigationItem) -> String?,
     onItemClick: (HomeNavigationItem) -> Unit,
 ) {
     KeyguardDropdownMenu(
@@ -829,6 +862,7 @@ private fun HomeNavigationOverflowMenu(
         onDismissRequest = onDismissRequest,
     ) {
         val updatedOnClick by rememberUpdatedState(onItemClick)
+        val updatedShortcutHint by rememberUpdatedState(shortcutHint)
         val actions = remember(items, backStack) {
             items
                 .map { item ->
@@ -836,6 +870,11 @@ private fun HomeNavigationOverflowMenu(
                     FlatItemAction(
                         id = item.key,
                         icon = if (selected) item.iconSelected else item.icon,
+                        trailing = {
+                            NavigationShortcutHint(
+                                hint = updatedShortcutHint(item),
+                            )
+                        },
                         selected = selected,
                         title = item.label,
                         onClick = {
@@ -896,6 +935,7 @@ private fun NavigationIcon(
     icon: ImageVector,
     iconSelected: ImageVector,
     count: Int?,
+    shortcutHint: String? = null,
 ) {
     BadgedBox(
         badge = {
@@ -904,18 +944,64 @@ private fun NavigationIcon(
             )
         },
     ) {
-        Crossfade(targetState = selected) {
-            val vector = if (it) {
-                iconSelected
-            } else {
-                icon
+        Box {
+            Crossfade(targetState = selected) {
+                val vector = if (it) {
+                    iconSelected
+                } else {
+                    icon
+                }
+                Icon(vector, null)
             }
-            Icon(vector, null)
+            // Matches the size of the icon, so the hint never
+            // moves the item. It covers the bottom end corner.
+            NavigationShortcutHint(
+                modifier = Modifier
+                    .matchParentSize()
+                    .wrapContentSize(
+                        align = Alignment.BottomEnd,
+                        unbounded = true,
+                    )
+                    .offset(x = 4.dp, y = 4.dp),
+                hint = shortcutHint,
+            )
         }
     }
 }
 
-private fun navigateOnClick(
+/** The key of the shortcut of a navigation item, drawn like a key cap. */
+@Composable
+private fun NavigationShortcutHint(
+    hint: String?,
+    modifier: Modifier = Modifier,
+) {
+    AnimatedBadgeVisibility(
+        valueOrNull = hint,
+        modifier = modifier,
+    ) { text ->
+        Box(
+            modifier = Modifier
+                .defaultMinSize(
+                    minWidth = 16.dp,
+                    minHeight = 16.dp,
+                )
+                .background(
+                    color = MaterialTheme.colorScheme.inverseSurface,
+                    shape = MaterialTheme.shapes.extraSmall,
+                )
+                .padding(horizontal = 4.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = text,
+                color = MaterialTheme.colorScheme.inverseOnSurface,
+                style = MaterialTheme.typography.labelSmall,
+            )
+        }
+    }
+}
+
+internal fun navigateOnClick(
     controller: NavigationController,
     item: HomeNavigationItem,
 ) {

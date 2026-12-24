@@ -1,7 +1,8 @@
 //! Concrete secret-key and entropy adapters used by OpenPGP operations.
 //!
-//! RSA signing and decryption always cross `keyguard-crypto-sensitive`; rPGP
-//! only supplies packet access and the traits implemented by these adapters.
+//! RSA signing and decryption always cross `keyguard-crypto-sensitive`, and
+//! RFC 9980 keys cross AWS-LC through [`super::pq`]; rPGP only supplies packet
+//! access and the traits implemented by these adapters.
 
 use aws_lc_rs::rand as aws_lc_rand;
 use pgp::{
@@ -23,7 +24,10 @@ use keyguard_crypto_sensitive::{
 
 use crate::openpgp::packet::take_mpi;
 
-use super::signer::SigningKeyRef;
+use super::{
+    pq::{AwsLcPqSecretKey, is_ml_dsa_algorithm, is_pq_algorithm},
+    signer::SigningKeyRef,
+};
 
 /// Failure classes produced while constructing a concrete secret-key adapter.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -222,27 +226,54 @@ impl<'a> AwsLcRsaSecretKey<'a> {
     }
 }
 
+/// Whether [`OpenPgpSecretSigner`] can sign with a secret key of
+/// `algorithm`. Of the RFC 9980 algorithms, only ML-DSA signs.
+pub(crate) fn secret_signing_supported(algorithm: PublicKeyAlgorithm) -> bool {
+    !is_pq_algorithm(algorithm) || is_ml_dsa_algorithm(algorithm)
+}
+
 /// Shared secret-key signer acquisition used by certificate generation,
-/// mutations and message signing. RSA is always routed through AWS-LC; other
-/// supported algorithms use rPGP's packet implementation.
+/// mutations and message signing. RSA and ML-DSA are always routed through
+/// AWS-LC; other supported algorithms use rPGP's packet implementation.
+/// Other RFC 9980 keys, SLH-DSA among them, cannot sign here.
 pub(crate) struct OpenPgpSecretSigner<'a> {
     fallback: &'a dyn SigningKey,
     rsa: Option<AwsLcRsaSecretKey<'a>>,
+    pq: Option<AwsLcPqSecretKey<'a>>,
 }
 
 impl<'a> OpenPgpSecretSigner<'a> {
     pub(crate) fn for_packet(packet: SecretPacketRef<'a>) -> Result<Self, SecretKeyAdapterError> {
-        let rsa = is_rsa_private_algorithm(packet.algorithm())
+        let algorithm = packet.algorithm();
+        if !secret_signing_supported(algorithm) {
+            return Err(SecretKeyAdapterError::InvalidArgument);
+        }
+        let rsa = is_rsa_private_algorithm(algorithm)
             .then(|| AwsLcRsaSecretKey::new(packet))
+            .transpose()?;
+        let pq = is_ml_dsa_algorithm(algorithm)
+            .then(|| AwsLcPqSecretKey::new(packet))
             .transpose()?;
         Ok(Self {
             fallback: packet.signing_key(),
             rsa,
+            pq,
         })
     }
 
     pub(crate) fn as_ref(&self) -> SigningKeyRef<'_> {
+        if let Some(pq) = &self.pq {
+            return SigningKeyRef(pq);
+        }
         SigningKeyRef(self.rsa.as_ref().map_or(self.fallback, |key| key))
+    }
+
+    /// Whether [`Self::as_ref`] signs through AWS-LC's ML-DSA adapter.
+    #[cfg(test)]
+    pub(crate) fn signs_with_aws_lc_ml_dsa(&self) -> bool {
+        self.pq
+            .as_ref()
+            .is_some_and(|pq| std::ptr::addr_eq(self.as_ref().0, pq))
     }
 }
 

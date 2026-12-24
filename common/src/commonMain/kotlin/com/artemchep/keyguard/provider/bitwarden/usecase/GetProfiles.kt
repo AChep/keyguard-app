@@ -59,7 +59,7 @@ class GetProfilesImpl(
             .sorted()
     }
         .flowOn(dispatcher)
-        .shareIn(windowCoroutineScope, SharingStarted.WhileSubscribed(5000L), replay = 1)
+        .shareIn(windowCoroutineScope, SharingStarted.WhileSubscribed(5000L, replayExpirationMillis = 0), replay = 1)
 
     override fun invoke(): Flow<List<DProfile>> = sharedFlow
 }

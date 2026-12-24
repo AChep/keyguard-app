@@ -10,31 +10,41 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Archive
 import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Save
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.common.model.create.CreateRequest
 import com.artemchep.keyguard.common.model.fold
 import com.artemchep.keyguard.common.model.getOrNull
-import com.artemchep.keyguard.feature.add.AddScreenItems
-import com.artemchep.keyguard.feature.add.AddScreenScope
-import com.artemchep.keyguard.feature.add.AnyField
-import com.artemchep.keyguard.feature.add.ToolbarContent
-import com.artemchep.keyguard.feature.add.ToolbarContentItemErrSkeleton
-import com.artemchep.keyguard.feature.add.getAnyFieldShapeState
+import com.artemchep.keyguard.feature.editor.ui.EditorItemContent
+import com.artemchep.keyguard.feature.editor.ui.EditorOwnershipToolbar
+import com.artemchep.keyguard.feature.editor.ui.EditorReviewMarker
+import com.artemchep.keyguard.feature.editor.ui.EditorSaveFab
+import com.artemchep.keyguard.feature.editor.ui.EditorScreenScope
+import com.artemchep.keyguard.feature.editor.ui.OWNERSHIP_ACCOUNT_WEIGHT
+import com.artemchep.keyguard.feature.editor.ui.OwnershipRowSkeleton
+import com.artemchep.keyguard.feature.editor.ui.asFlatAction
+import com.artemchep.keyguard.feature.editor.ui.editorItemShapeState
+import com.artemchep.keyguard.feature.editor.ui.editorNotice
+import com.artemchep.keyguard.feature.editor.ui.editorSkeletonItems
+import com.artemchep.keyguard.feature.editor.ui.rememberEditorListState
+import com.artemchep.keyguard.feature.editor.ui.rememberSaveFabState
+import com.artemchep.keyguard.feature.editor.ui.validationFocus
+import com.artemchep.keyguard.feature.entryicon.EntryImageView
 import com.artemchep.keyguard.feature.filepicker.FileDropPlaceholder
 import com.artemchep.keyguard.feature.filepicker.FilePickerEffect
 import com.artemchep.keyguard.feature.filepicker.filesDropTarget
@@ -42,11 +52,9 @@ import com.artemchep.keyguard.feature.home.vault.component.FlatDropdownSimpleExp
 import com.artemchep.keyguard.feature.home.vault.component.Section
 import com.artemchep.keyguard.feature.localization.TextHolder
 import com.artemchep.keyguard.feature.navigation.NavigationIcon
-import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
-import com.artemchep.keyguard.ui.DefaultFab
+import com.artemchep.keyguard.ui.DropdownMenuItemFlat
 import com.artemchep.keyguard.ui.ExpandedIfNotEmpty
-import com.artemchep.keyguard.ui.FabState
 import com.artemchep.keyguard.ui.FlatItemAction
 import com.artemchep.keyguard.ui.FlatItemTextContent
 import com.artemchep.keyguard.ui.FlatSimpleNote
@@ -56,6 +64,7 @@ import com.artemchep.keyguard.ui.button.FavouriteToggleButton
 import com.artemchep.keyguard.ui.icons.DropdownIcon
 import com.artemchep.keyguard.ui.icons.Stub
 import com.artemchep.keyguard.ui.icons.icon
+import com.artemchep.keyguard.ui.icons.presentation
 import com.artemchep.keyguard.ui.shimmer.shimmer
 import com.artemchep.keyguard.ui.skeleton.SkeletonText
 import com.artemchep.keyguard.ui.toolbar.LargeToolbar
@@ -80,7 +89,7 @@ fun AddScreen(
 
     val addScreenScope = remember {
         val addScreenBehavior = args.behavior
-        AddScreenScope(
+        EditorScreenScope(
             initialFocusRequested = !addScreenBehavior.autoShowKeyboard,
         )
     }
@@ -96,18 +105,41 @@ fun AddScreen(
     )
 }
 
+@Composable
+internal fun EntryOptionsButton(
+    actions: List<FlatItemAction>,
+    iconPicker: AddState.IconPicker,
+) {
+    OptionsButton(contentDescription = stringResource(Res.string.more_actions)) {
+        actions.forEach { DropdownMenuItemFlat(action = it) }
+        val current = iconPicker.selected.presentation()
+        DropdownMenuItemFlat(
+            action = FlatItemAction(
+                title = TextHolder.Res(Res.string.entry_icon_choose),
+                text = if (iconPicker.image?.png == null) TextHolder.Res(current.label) else null,
+                leading = iconPicker.image?.png?.let { png ->
+                    { EntryImageView(png, Modifier.size(24.dp).clip(CircleShape)) }
+                } ?: icon(current.vector()),
+                onClick = iconPicker.onOpen,
+            ),
+        )
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AddScreenContent(
-    addScreenScope: AddScreenScope,
+    addScreenScope: EditorScreenScope,
     loadableState: Loadable<AddState>,
 ) {
+    val listState = addScreenScope.rememberEditorListState(loadableState.getOrNull()?.editor)
     val scrollBehavior = ToolbarBehavior.behavior()
     val fileDrag = loadableState.getOrNull()?.fileDrag
     var fileDragActive by remember(fileDrag) {
         mutableStateOf(false)
     }
     ScaffoldLazyColumn(
+        listState = listState,
         modifier = Modifier
             .filesDropTarget(
                 onDragActiveChange = { isActive ->
@@ -135,7 +167,8 @@ private fun AddScreenContent(
                     NavigationIcon()
                 },
                 actions = {
-                    val fav = loadableState.getOrNull()?.favourite
+                    val state = loadableState.getOrNull()
+                    val fav = state?.favourite
 
                     val checked = fav?.checked == true
                     val onChange = fav?.onChange
@@ -156,41 +189,15 @@ private fun AddScreenContent(
                         onChange = onChange,
                     )
 
-                    val actions = loadableState.getOrNull()?.actions.orEmpty()
-                    OptionsButton(
-                        actions = actions,
-                    )
+                    state?.iconPicker?.let { picker ->
+                        EntryOptionsButton(state.actions.map { it.asFlatAction() }, picker)
+                    }
                 },
                 scrollBehavior = scrollBehavior,
             )
         },
-        floatingActionState = run {
-            val fabOnClick = loadableState.getOrNull()?.onSave
-            val fabState = if (fabOnClick != null) {
-                FabState(
-                    onClick = fabOnClick,
-                    model = null,
-                )
-            } else {
-                null
-            }
-            rememberUpdatedState(newValue = fabState)
-        },
-        floatingActionButton = {
-            DefaultFab(
-                icon = {
-                    Icon(
-                        imageVector = Icons.Outlined.Save,
-                        contentDescription = null,
-                    )
-                },
-                text = {
-                    Text(
-                        text = stringResource(Res.string.save),
-                    )
-                },
-            )
-        },
+        floatingActionState = rememberSaveFabState(loadableState.getOrNull()?.onSave),
+        floatingActionButton = { EditorSaveFab(loadableState.getOrNull()?.editor) },
         listVerticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         populateItems(
@@ -202,7 +209,7 @@ private fun AddScreenContent(
 }
 
 private fun LazyListScope.populateItems(
-    addScreenScope: AddScreenScope,
+    addScreenScope: EditorScreenScope,
     loadableState: Loadable<AddState>,
     fileDragActive: Boolean,
 ) = loadableState.fold(
@@ -221,7 +228,7 @@ private fun LazyListScope.populateItems(
 )
 
 private fun LazyListScope.populateItemsSkeleton(
-    addScreenScope: AddScreenScope,
+    addScreenScope: EditorScreenScope,
 ) {
     item("ownership") {
         AddScreenToolbarSkeletonItem()
@@ -236,15 +243,17 @@ private fun LazyListScope.populateItemsSkeleton(
         )
     }
     with(addScreenScope) {
-        AddScreenItems()
+        editorSkeletonItems()
     }
 }
 
 private fun LazyListScope.populateItemsContent(
-    addScreenScope: AddScreenScope,
+    addScreenScope: EditorScreenScope,
     state: AddState,
     fileDragActive: Boolean,
 ) {
+    editorNotice(state.editor)
+    if (state.editor.unavailable || state.editor.retry != null || state.editor.checking) return
     item("ownership") {
         AddScreenToolbarItem(
             state = state,
@@ -287,13 +296,15 @@ private fun LazyListScope.populateItemsContent(
         }
         item(item.id) {
             with(addScreenScope) {
-                val shapeState = getAnyFieldShapeState(
+                EditorReviewMarker(state.editor, item.id)
+                val shapeState = editorItemShapeState(
                     list = items,
                     index = index,
                 )
-                AnyField(
+                EditorItemContent(
                     modifier = Modifier
-                        .animateItem(),
+                        .animateItem()
+                        .then(validationFocus(item.id)),
                     item = item,
                     shapeState = shapeState,
                 )
@@ -307,7 +318,7 @@ private fun AddScreenToolbarItem(
     modifier: Modifier = Modifier,
     state: AddState,
 ) {
-    ToolbarContent(
+    EditorOwnershipToolbar(
         modifier = modifier,
         account = state.ownership.ui.account,
         organization = state.ownership.ui.organization,
@@ -337,20 +348,20 @@ private fun AddScreenToolbarSkeletonItem(
                 .padding(end = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            ToolbarContentItemErrSkeleton(
+            OwnershipRowSkeleton(
                 modifier = Modifier
-                    .weight(1.5f),
+                    .weight(OWNERSHIP_ACCOUNT_WEIGHT),
                 fraction = 0.5f,
             )
             Spacer(modifier = Modifier.width(8.dp))
-            ToolbarContentItemErrSkeleton(
+            OwnershipRowSkeleton(
                 modifier = Modifier
                     .weight(1f)
                     .padding(end = 8.dp),
                 fraction = 0.75f,
             )
         }
-        ToolbarContentItemErrSkeleton(
+        OwnershipRowSkeleton(
             modifier = Modifier
                 .padding(end = 8.dp),
             fraction = 0.35f,
@@ -384,15 +395,12 @@ private fun AddScreenMergeItem(
             .takeIf { it !== Icons.Stub }
     }
     val postActionTitleStringRes = remember(state.postAction) {
-        state.postAction.titleStringRes()
+        state.postAction.mergeActionTitle()
     }
     val postActionDropdown = remember {
-        sequence {
-            yield(null)
-            yieldAll(CreateRequest.Merge.PostAction.entries)
-        }
+        mergePostActions
             .map { postAction ->
-                val titleRes = postAction.titleStringRes()
+                val titleRes = postAction.mergeActionTitle()
                 val icon = postAction.iconImageVector()
                 FlatItemAction(
                     icon = icon,
@@ -424,12 +432,6 @@ private fun AddScreenMergeItem(
             DropdownIcon()
         },
     )
-}
-
-private fun CreateRequest.Merge.PostAction?.titleStringRes() = when (this) {
-    null -> Res.string.additem_merge_keep_origin_ciphers_title
-    CreateRequest.Merge.PostAction.TRASH -> Res.string.additem_merge_remove_origin_ciphers_title
-    CreateRequest.Merge.PostAction.ARCHIVE -> Res.string.additem_merge_archive_origin_ciphers_title
 }
 
 private fun CreateRequest.Merge.PostAction?.iconImageVector() = when (this) {

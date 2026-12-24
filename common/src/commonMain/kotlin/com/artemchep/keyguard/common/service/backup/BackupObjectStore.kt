@@ -2,6 +2,7 @@ package com.artemchep.keyguard.common.service.backup
 
 import com.artemchep.keyguard.common.exception.Readable
 import com.artemchep.keyguard.common.model.NoAnalytics
+import com.artemchep.keyguard.common.service.deleteProbeQuietly
 import com.artemchep.keyguard.feature.localization.TextHolder
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.error_backup_storage_full
@@ -184,6 +185,18 @@ sealed class BackupObjectStoreException(
         retryable = false,
         message = "Backup object '${key.value}' does not contain requested range " +
             "${range.offset}:${range.length ?: "end"}.",
+        cause = cause,
+    )
+
+    class InvalidListing(
+        operation: BackupObjectStoreOperation = BackupObjectStoreOperation.List,
+        key: BackupObjectKey? = null,
+        cause: Throwable? = null,
+    ) : BackupObjectStoreException(
+        operation = operation,
+        key = key,
+        retryable = false,
+        message = "Backup object store returned an invalid listing.",
         cause = cause,
     )
 
@@ -399,7 +412,8 @@ interface BackupObjectStore {
      *
      * Results should be returned in stable key-ascending order. When the result
      * is paginated, callers pass [BackupObjectListPage.nextCursor] back as
-     * [cursor] until a page returns `nextCursor = null`.
+     * [cursor] until a page returns `nextCursor = null`. Each non-null cursor
+     * must be unique within the listing.
      *
      * Expected store failures should be reported as [BackupObjectStoreException].
      */
@@ -435,7 +449,7 @@ interface BackupObjectStore {
     suspend fun test(): BackupObjectStoreTestResult {
         val probeKey = createBackupObjectStoreTestKey()
         val payload = BACKUP_OBJECT_STORE_TEST_PAYLOAD
-        var writeCompleted = false
+        var needsCleanup = false
 
         try {
             val writtenInfo = write(
@@ -444,7 +458,7 @@ interface BackupObjectStore {
             ) { sink ->
                 sink.write(payload)
             }
-            writeCompleted = true
+            needsCleanup = true
             writtenInfo.requireAtomicCleanupComplete()
             verifyBackupObjectStoreSize(
                 key = probeKey,
@@ -503,35 +517,26 @@ interface BackupObjectStore {
             }
 
             delete(probeKey)
-            val deleted = if (capabilities.strongReadAfterWrite) {
-                val absent = isBackupObjectStoreTestProbeAbsent(probeKey)
-                if (!absent) {
-                    throw BackupObjectStoreException.VerificationFailed(
-                        key = probeKey,
-                        reason = "probe object is still visible after delete",
-                    )
-                }
-                true
-            } else {
-                true
+            if (capabilities.strongReadAfterWrite && !isBackupObjectStoreTestProbeAbsent(probeKey)) {
+                throw BackupObjectStoreException.VerificationFailed(
+                    key = probeKey,
+                    reason = "probe object is still visible after delete",
+                )
             }
+            needsCleanup = false
 
             return BackupObjectStoreTestResult(
                 probeKey = probeKey,
                 bytesWritten = payload.size.toLong(),
                 bytesRead = readBytes.size.toLong(),
                 listed = listed,
-                deleted = deleted,
+                deleted = true,
                 rangeRead = rangeRead,
                 capabilities = capabilities,
             )
         } finally {
-            if (writeCompleted) {
-                try {
-                    delete(probeKey)
-                } catch (_: Exception) {
-                    // Best-effort cleanup must not hide the primary probe failure.
-                }
+            if (needsCleanup) {
+                deleteProbeQuietly { delete(probeKey) }
             }
         }
     }
@@ -592,6 +597,9 @@ internal fun createBackupObjectStoreTestKey(): BackupObjectKey {
     return BackupObjectKey("$BACKUP_OBJECT_STORE_TEST_PREFIX_VALUE$timestamp-$nonce.probe")
 }
 
+internal val BackupObjectKey.isTestProbe: Boolean
+    get() = value.startsWith(BACKUP_OBJECT_STORE_TEST_PREFIX_VALUE) && value.endsWith(".probe")
+
 private fun verifyBackupObjectStoreSize(
     key: BackupObjectKey,
     label: String,
@@ -606,20 +614,31 @@ private fun verifyBackupObjectStoreSize(
     }
 }
 
+/** Follow every page, failing on a cycle instead of returning a partial listing. */
+internal suspend inline fun BackupObjectStore.forEachPage(
+    prefix: BackupObjectKeyPrefix,
+    action: (BackupObjectListPage) -> Unit,
+) {
+    val seen = hashSetOf<BackupListCursor>()
+    var cursor: BackupListCursor? = null
+    do {
+        val page = list(prefix = prefix, cursor = cursor)
+        cursor = page.nextCursor
+        if (cursor != null && !seen.add(cursor)) {
+            throw BackupObjectStoreException.InvalidListing()
+        }
+        action(page)
+    } while (cursor != null)
+}
+
 private suspend fun BackupObjectStore.containsBackupObjectStoreTestProbe(
     key: BackupObjectKey,
 ): Boolean {
-    var cursor: BackupListCursor? = null
-    do {
-        val page = list(
-            prefix = BACKUP_OBJECT_STORE_TEST_PREFIX,
-            cursor = cursor,
-        )
+    forEachPage(BACKUP_OBJECT_STORE_TEST_PREFIX) { page ->
         if (page.items.any { it.key == key }) {
             return true
         }
-        cursor = page.nextCursor
-    } while (cursor != null)
+    }
     return false
 }
 

@@ -25,6 +25,7 @@ import com.artemchep.keyguard.apple.model.vaultItemFingerprint
 import com.artemchep.keyguard.apple.throttleLatest
 import com.artemchep.keyguard.ui.FlatItemAction
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collect
@@ -34,6 +35,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import org.koin.core.scope.Scope
 
 class DuplicatesSession internal constructor(
@@ -51,8 +53,7 @@ class DuplicatesSession internal constructor(
     /** `null` while the vault is locked (or after [close]). */
     private val activeState = MutableStateFlow<Active?>(null)
 
-    /** Every not-yet-cancelled channel, so [close] tears the whole session down. */
-    private val channels = mutableListOf<KeyguardCancellable>()
+    private val observerScope = ctx.newObserverScope()
 
     private val framePublisher = VaultListFramePublisher()
 
@@ -98,8 +99,8 @@ class DuplicatesSession internal constructor(
     @OptIn(ExperimentalCoroutinesApi::class)
     fun observeListDelta(
         onChange: (VaultListDelta) -> Unit,
-    ): KeyguardCancellable = track(
-        ctx.launchObserver {
+    ): KeyguardCancellable = KeyguardCancellable(
+        observerScope.launch {
             var revisionCounter = 0L
             val frames: Flow<AppleVaultListState?> = activeState.flatMapLatest { active ->
                 if (active == null) {
@@ -136,8 +137,8 @@ class DuplicatesSession internal constructor(
     @OptIn(ExperimentalCoroutinesApi::class)
     fun observeSelection(
         onChange: (VaultSessionSelectionSnapshot) -> Unit,
-    ): KeyguardCancellable = track(
-        ctx.launchObserver {
+    ): KeyguardCancellable = KeyguardCancellable(
+        observerScope.launch {
             activeState.collectLatest { active ->
                 if (active == null) {
                     ctx.publishOnMain { onChange(VaultSessionSelectionSnapshot.empty) }
@@ -230,8 +231,7 @@ class DuplicatesSession internal constructor(
     /** Tears down the headless producer and every channel handed out by `observe*`. Idempotent. */
     fun close() {
         master.cancel()
-        channels.forEach { it.cancel() }
-        channels.clear()
+        observerScope.cancel()
         activeState.value = null
     }
 
@@ -247,10 +247,5 @@ class DuplicatesSession internal constructor(
         if (selectable.selecting) flags = flags or AppleVaultRowContent.FLAG_SELECTING
         if (selectable.selected) flags = flags or AppleVaultRowContent.FLAG_SELECTED
         return flags
-    }
-
-    private fun track(cancellable: KeyguardCancellable): KeyguardCancellable {
-        channels += cancellable
-        return cancellable
     }
 }

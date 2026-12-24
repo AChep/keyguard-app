@@ -21,14 +21,58 @@ import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.ui.DropdownMenuItemFlat
 import com.artemchep.keyguard.ui.FlatItemAction
 import com.artemchep.keyguard.ui.KeyguardDropdownMenu
+import com.artemchep.keyguard.ui.ContextItem
 import com.artemchep.keyguard.ui.buildContextItems
 import com.artemchep.keyguard.ui.icons.icon
+import kotlinx.collections.immutable.PersistentList
 import org.koin.compose.currentKoinScope
 
 @Composable
 fun ScanQrButton(
     onValueChange: ((String) -> Unit)? = null,
 ) {
+    val actions = rememberScanQrActions(
+        onValueChange = onValueChange,
+    )
+
+    var isContentDropdownExpanded by remember { mutableStateOf(false) }
+    IconButton(
+        enabled = onValueChange != null,
+        onClick = {
+            isContentDropdownExpanded = !isContentDropdownExpanded
+        },
+    ) {
+        Icon(
+            imageVector = Icons.Outlined.QrCodeScanner,
+            contentDescription = null,
+        )
+
+        // Inject the dropdown popup to the bottom of the
+        // content.
+        val onDismissRequest = {
+            isContentDropdownExpanded = false
+        }
+        KeyguardDropdownMenu(
+            expanded = isContentDropdownExpanded,
+            onDismissRequest = onDismissRequest,
+        ) {
+            actions.forEach { action ->
+                DropdownMenuItemFlat(
+                    action = action,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * The ways to read a QR code on this platform: from an image
+ * file and with the camera. Each read value goes to [onValueChange].
+ */
+@Composable
+fun rememberScanQrActions(
+    onValueChange: ((String) -> Unit)?,
+): PersistentList<ContextItem> {
     // A lambda to call to load the QR code
     // from a file.
     val onSelectFile = run {
@@ -57,7 +101,7 @@ fun ScanQrButton(
         }
     }
 
-    val actions = remember(onSelectFile, onScan) {
+    return remember(onSelectFile, onScan) {
         buildContextItems {
             if (onSelectFile != null) {
                 this += FlatItemAction(
@@ -71,35 +115,6 @@ fun ScanQrButton(
                     leading = icon(Icons.Outlined.Camera),
                     title = Res.string.scanqr_title.wrap(),
                     onClick = onScan,
-                )
-            }
-        }
-    }
-
-    var isContentDropdownExpanded by remember { mutableStateOf(false) }
-    IconButton(
-        enabled = onValueChange != null,
-        onClick = {
-            isContentDropdownExpanded = !isContentDropdownExpanded
-        },
-    ) {
-        Icon(
-            imageVector = Icons.Outlined.QrCodeScanner,
-            contentDescription = null,
-        )
-
-        // Inject the dropdown popup to the bottom of the
-        // content.
-        val onDismissRequest = {
-            isContentDropdownExpanded = false
-        }
-        KeyguardDropdownMenu(
-            expanded = isContentDropdownExpanded,
-            onDismissRequest = onDismissRequest,
-        ) {
-            actions.forEach { action ->
-                DropdownMenuItemFlat(
-                    action = action,
                 )
             }
         }

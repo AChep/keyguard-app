@@ -4,6 +4,8 @@ import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.io.ioEffect
 import com.artemchep.keyguard.common.io.map
+import com.artemchep.keyguard.common.io.runCatchingNonFatal
+import com.artemchep.keyguard.common.io.runCatchingUnlessCancelled
 import com.artemchep.keyguard.common.io.toIO
 import com.artemchep.keyguard.common.model.AccountId
 import com.artemchep.keyguard.common.model.DownloadAttachmentRequest
@@ -148,8 +150,7 @@ class DownloadAttachmentMetadataBitwardenImpl(
             ?.let(crypto::decryptor)
         val attachmentCryptos = listOfNotNull(itemCrypto, globalCrypto)
 
-        //
-        kotlin.runCatching {
+        runCatchingUnlessCancelled {
             val entity = withRefreshableAccessToken(
                 base64Service = base64Service,
                 httpClient = httpClientProvider.client(token.env.back()),
@@ -208,7 +209,7 @@ internal fun BitwardenCipher.Attachment.Companion.decryptMetadata(
 ): BitwardenCipher.Attachment.Remote {
     var lastError: Throwable? = null
     cryptoCandidates.forEach { crypto ->
-        runCatching {
+        runCatchingNonFatal {
             return attachment.transform(crypto = crypto)
         }.onFailure { e ->
             lastError = e

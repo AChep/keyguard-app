@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import plistlib
 import subprocess
 import sys
 import uuid
@@ -232,6 +233,58 @@ def inspect_desktop(root: Path, target_platform: str, arch: str) -> None:
         print(f"OK {path} (helper architecture and executable permissions)")
 
 
+# The Safari web extension's app extension, which macOS packages embed.
+SAFARI_APPEX = "Contents/PlugIns/KeyguardSafari.appex"
+SAFARI_EXTENSION_POINT = "com.apple.Safari.web-extension"
+MACOS_ARCH = {"aarch64": "arm64", "x86_64": "x86_64"}
+
+
+def inspect_safari_extension(root: Path, arch: str, required: bool) -> None:
+    """The appex must be signed on its own, sandboxed, `<app>.safari`, and carry the web extension.
+
+    The app is signed again around it, so its signature is checked too.
+    """
+    # Keyguard.app/Contents/app/resources, as inspect_desktop finds it: the root may be the app itself.
+    app = find_resources(root, "macos").parents[2]
+    appex = app / SAFARI_APPEX
+    if not appex.is_dir():
+        if required:
+            raise InspectionError(f"{app}: missing the Safari extension {SAFARI_APPEX}")
+        print(f"SKIP {appex} (no Safari extension)")
+        return
+    try:
+        app_info = plistlib.loads((app / "Contents/Info.plist").read_bytes())
+        info = plistlib.loads((appex / "Contents/Info.plist").read_bytes())
+        expected_id = app_info["CFBundleIdentifier"] + ".safari"
+        if info.get("CFBundleIdentifier") != expected_id:
+            raise ValueError(f"bundle ID {info.get('CFBundleIdentifier')!r}, expected {expected_id!r}")
+        if info.get("NSExtension", {}).get("NSExtensionPointIdentifier") != SAFARI_EXTENSION_POINT:
+            raise ValueError(f"not a {SAFARI_EXTENSION_POINT} extension")
+        manifest = json.loads((appex / "Contents/Resources/manifest.json").read_text(encoding="utf-8"))
+        if manifest.get("manifest_version") != 3:
+            raise ValueError("manifest.json is not Manifest V3")
+        # The Safari build of WXT, not the Chromium one: a background page, and Safari's settings.
+        if "safari" not in manifest.get("browser_specific_settings", {}) or "scripts" not in manifest.get("background", {}):
+            raise ValueError("manifest.json is not the Safari build")
+        executable = appex / "Contents/MacOS" / info["CFBundleExecutable"]
+        subprocess.run(["lipo", str(executable), "-verify_arch", MACOS_ARCH[arch]],
+                       check=True, capture_output=True, timeout=60)
+        for bundle in (appex, app):
+            subprocess.run(["codesign", "--verify", "--strict", "--verbose=2", str(bundle)],
+                           check=True, capture_output=True, timeout=120)
+        signed = subprocess.run(["codesign", "-d", "--entitlements", "-", "--xml", str(appex)],
+                                check=True, capture_output=True, timeout=60)
+        entitlements = plistlib.loads(signed.stdout) if signed.stdout.strip() else {}
+        if entitlements.get("com.apple.security.app-sandbox") is not True:
+            raise ValueError("the signature has no app sandbox entitlement")
+    except subprocess.CalledProcessError as error:
+        output = (error.stderr or error.stdout or b"").decode("utf-8", "replace").strip()
+        raise InspectionError(f"{appex}: {' '.join(map(str, error.cmd))} failed: {output}") from error
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, plistlib.InvalidFileException) as error:
+        raise InspectionError(f"{appex}: invalid Safari extension: {error}") from error
+    print(f"OK {appex} (bundle ID, manifest, architecture, signatures and sandbox)")
+
+
 def inspect_msix_startup(root: Path) -> None:
     """The packaged task must remain opt-in and deliver the automatic launch intent."""
     try:
@@ -449,6 +502,8 @@ def parse_arguments(argv: Sequence[str]) -> argparse.Namespace:
     launch = desktop.add_mutually_exclusive_group()
     launch.add_argument("--launcher", type=Path)
     launch.add_argument("--flatpak-app-id")
+    desktop.add_argument("--require-safari-extension", action="store_true",
+                         help="require the Safari app extension in a macOS package")
     for mode, description in (("android", "phone"), ("wear", "Wear OS")):
         mobile = modes.add_parser(mode, help=f"inspect each final {description} package independently")
         mobile.add_argument("artifacts", type=Path, nargs="+")
@@ -466,6 +521,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         if args.mode == "desktop":
             inspect_desktop(args.root, args.platform, args.arch)
+            if args.platform == "macos":
+                inspect_safari_extension(args.root, args.arch, args.require_safari_extension)
             inspect_dependency_policy([args.root])
             run_smoke(args.root, args.platform, args.launcher, args.flatpak_app_id)
         elif args.mode in {"android", "wear"}:

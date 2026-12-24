@@ -11,12 +11,16 @@ use pgp::{
     },
 };
 
+use super::pq::ml_dsa_signature_canonical;
+
 /// Adapts rPGP verification without changing the retained signature packets.
 ///
 /// GnuPG accepts both ECDSA S representatives. rPGP 0.21 forwards secp256k1
 /// signatures to k256, which accepts only low-S. Normalize a temporary copy
 /// at the public-key operation boundary, leaving hashing, issuer checks,
 /// certificate policy, and wire preservation to their existing owners.
+/// Composite ML-DSA signatures with a non-canonical hint are rejected at the
+/// same boundary; see [`ml_dsa_signature_canonical`].
 #[derive(Debug)]
 pub(crate) struct OpenPgpVerifier<'a, K: ?Sized>(pub(crate) &'a K);
 
@@ -67,6 +71,11 @@ impl<K: VerifyingKey + ?Sized> VerifyingKey for OpenPgpVerifier<'_, K> {
         digest: &[u8],
         signature: &SignatureBytes,
     ) -> pgp::errors::Result<()> {
+        if let SignatureBytes::Native(bytes) = signature
+            && !ml_dsa_signature_canonical(self.algorithm(), bytes)
+        {
+            return Err("non-canonical ML-DSA signature".to_owned().into());
+        }
         let signature = if matches!(
             (self.algorithm(), self.public_params()),
             (

@@ -10,13 +10,18 @@ import app.keemobile.kotpass.models.BinaryReference
 import app.keemobile.kotpass.models.DatabaseContent
 import app.keemobile.kotpass.models.Entry
 import app.keemobile.kotpass.models.Meta
+import app.keemobile.kotpass.models.XmlContext
+import app.keemobile.kotpass.xml.DefaultXmlContentParser
+import app.keemobile.kotpass.xml.XmlContentParser
 import kotlinx.io.Buffer
 import kotlinx.io.Source
+import okio.BufferedSink
 import okio.ByteString.Companion.toByteString
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNotNull
 import kotlin.uuid.Uuid
 
 class KeePassDatabaseWriterTest {
@@ -53,21 +58,56 @@ class KeePassDatabaseWriterTest {
     }
 
     @Test
-    fun binaryWithTheSameHashIsWrittenOnce() {
-        val binary = BinaryData.Uncompressed(memoryProtection = false, rawContent = content)
+    fun duplicateDoesNotConsumeAReferenceNumber() {
+        val binary = BinaryData.Streamed.create(memoryProtection = false) { content.toSource() }
         val copy = BinaryData.Uncompressed(memoryProtection = false, rawContent = content.copyOf())
+        val next = BinaryData.Uncompressed(memoryProtection = false, rawContent = byteArrayOf(42))
         val database = databaseVer4x()
 
         val encoded = Buffer()
         database.openWriter(encoded).use { writer ->
             writer.writeBinary(binary)
             writer.writeBinary(copy)
-            writer.finish(database.contentWith(binary, copy))
+            writer.writeBinary(next)
+            writer.finish(database.contentWith(binary, next, copy))
         }
 
         val decoded = KeePassDatabase.decode(encoded, credentials)
-        assertEquals(1, decoded.binaries.size)
-        assertEquals(2, decoded.content.group.entries.single().binaries.size)
+        assertEquals(listOf(binary.hash, next.hash), decoded.binaries.keys.toList())
+        assertEquals(next.hash, BinaryIndex(decoded.binaries).hashByRef(1))
+        assertEquals(
+            listOf(binary.hash, next.hash, binary.hash),
+            decoded.content.group.entries.single().binaries.map { it.hash },
+        )
+    }
+
+    @Test
+    fun customParserCanAccessWrittenBinariesInReferenceOrder() {
+        val first = BinaryData.Streamed.create(memoryProtection = false) { content.toSource() }
+        val second = BinaryData.Uncompressed(memoryProtection = false, rawContent = byteArrayOf(42))
+        val database = databaseVer4x()
+        var captured: XmlContext.Encode? = null
+        val parser = object : XmlContentParser by DefaultXmlContentParser {
+            override fun marshalContentTo(
+                context: XmlContext.Encode,
+                content: DatabaseContent,
+                sink: BufferedSink,
+                pretty: Boolean,
+            ) {
+                captured = context
+                DefaultXmlContentParser.marshalContentTo(context, content, sink, pretty)
+            }
+        }
+
+        database.openWriter(Buffer(), contentParser = parser).use { writer ->
+            writer.writeBinary(first)
+            writer.writeBinary(second)
+            writer.writeBinary(BinaryData.Uncompressed(memoryProtection = false, rawContent = content))
+            writer.finish(database.contentWith(first, second))
+        }
+        val context = assertNotNull(captured)
+        assertEquals(listOf(first, second), context.binaries.values.toList())
+        assertEquals(second, context.binaryIndex.getByRef(1)?.data)
     }
 
     @Test

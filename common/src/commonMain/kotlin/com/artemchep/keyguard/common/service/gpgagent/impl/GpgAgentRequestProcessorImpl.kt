@@ -9,6 +9,7 @@ import com.artemchep.keyguard.common.model.GpgUsageHistoryResponseType
 import com.artemchep.keyguard.common.model.MasterSession
 import com.artemchep.keyguard.common.model.filterCiphers
 import com.artemchep.keyguard.common.service.agent.AGENT_APPROVAL_PROMPT_TIMEOUT
+import com.artemchep.keyguard.common.service.agent.AgentApprovalBroker
 import com.artemchep.keyguard.common.service.agent.CallerIdentity
 import com.artemchep.keyguard.common.service.agent.isEligibleForAgent
 import com.artemchep.keyguard.common.service.crypto.GpgKeyMetadataResolver
@@ -79,7 +80,8 @@ class GpgAgentRequestProcessorImpl(
     private val pendingUsageHistoryQueue: PendingUsageHistoryQueue? = null,
     private val sessionId: String = "",
     private val json: Json = Json,
-    private val onApprovalRequest: suspend (GpgAgentApprovalPrompt) -> Boolean = { true },
+    private val onApprovalRequest: suspend (GpgAgentApprovalPrompt) -> AgentApprovalBroker.Result =
+        { AgentApprovalBroker.Result.Approved },
     /** How long a request's approval prompts wait for the user. */
     private val approvalTimeout: suspend () -> Duration = { AGENT_APPROVAL_PROMPT_TIMEOUT },
 ) : GpgAgentRequestProcessor {
@@ -195,7 +197,7 @@ class GpgAgentRequestProcessorImpl(
         val cachedKey = if (wasVaultLocked) getCachedGpgKey(normalizedKeygrip, operation) else null
 
         if (wasVaultLocked) {
-            val approved = requestApproval(
+            val approval = requestApproval(
                 GpgAgentApprovalPrompt(
                     operation = operation,
                     caller = caller,
@@ -207,8 +209,8 @@ class GpgAgentRequestProcessorImpl(
                     expiresAt = approvalExpiresAt,
                 ),
             )
-            if (!approved) {
-                logRepository.post(TAG, "User denied the GPG $logNoun request while vault was locked", LogLevel.INFO)
+            approval.toRejection()?.let { rejection ->
+                logRepository.post(TAG, "GPG $logNoun request ended as $approval while vault was locked", LogLevel.INFO)
                 recordPendingGpgUsage(
                     cipherId = cachedKey?.cipherId,
                     caller = caller,
@@ -217,7 +219,7 @@ class GpgAgentRequestProcessorImpl(
                     fingerprint = cachedKey?.fingerprint,
                     keygrip = normalizedKeygrip,
                 )
-                return GpgAgentOperationResult.UserDenied
+                return rejection
             }
             approvalGranted = true
 
@@ -313,7 +315,7 @@ class GpgAgentRequestProcessorImpl(
                     caller = caller,
                 )
             }
-            val approved = requestApproval(
+            val approval = requestApproval(
                 GpgAgentApprovalPrompt(
                     operation = operation,
                     caller = caller,
@@ -325,10 +327,10 @@ class GpgAgentRequestProcessorImpl(
                     expiresAt = approvalExpiresAt,
                 ),
             )
-            if (!approved) {
-                logRepository.post(TAG, "User denied the GPG $logNoun request", LogLevel.INFO)
+            approval.toRejection()?.let { rejection ->
+                logRepository.post(TAG, "GPG $logNoun request ended as $approval", LogLevel.INFO)
                 recordGpgUsageForOperation(GpgUsageHistoryResponseType.USER_DENIED)
-                return GpgAgentOperationResult.UserDenied
+                return rejection
             }
             approvalGranted = true
         }
@@ -519,15 +521,22 @@ class GpgAgentRequestProcessorImpl(
         }.getOrNull()
     }
 
-    // The approval broker denies the prompt at its deadline.
+    // The approval broker expires the prompt at its deadline.
     private suspend fun requestApproval(
         prompt: GpgAgentApprovalPrompt,
-    ): Boolean = try {
+    ): AgentApprovalBroker.Result = try {
         onApprovalRequest(prompt)
     } catch (e: Exception) {
         if (e is CancellationException) throw e
         logRepository.post(TAG, "GPG approval request failed: ${e.message}", LogLevel.ERROR)
-        false
+        AgentApprovalBroker.Result.Denied
+    }
+
+    /** The answer for gpg to a prompt that ended with this result; `null` if approved. */
+    private fun AgentApprovalBroker.Result.toRejection(): GpgAgentOperationResult<Nothing>? = when (this) {
+        AgentApprovalBroker.Result.Approved -> null
+        AgentApprovalBroker.Result.Denied -> GpgAgentOperationResult.UserDenied
+        AgentApprovalBroker.Result.Expired -> GpgAgentOperationResult.ApprovalTimeout
     }
 
     private fun GpgVaultContext.findKey(

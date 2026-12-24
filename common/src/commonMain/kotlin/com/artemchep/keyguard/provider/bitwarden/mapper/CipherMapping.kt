@@ -43,6 +43,7 @@ suspend fun BitwardenCipher.toDomain(
         // common
         keyBase64 = keyBase64,
         customIcon = customIcon,
+        iconImage = iconImage,
         name = name.orEmpty(),
         notes = notes.orEmpty(),
         favorite = favorite,
@@ -125,11 +126,37 @@ fun EnvironmentPayload.toTransportFields(): List<DSecret.Field> =
     BitwardenEnvironmentFieldCodec.encode(BitwardenCipher.Environment.of(this))
         .map(BitwardenCipher.Field::toDomain)
 
+private fun DSecret.tagsWithoutFields(): List<String> {
+    if (tags.isEmpty()) return emptyList()
+
+    val missing = tags.filterTo(linkedSetOf(), String::isNotBlank)
+    for (field in fields) {
+        if (field.name == BitwardenTransportFields.TAG_FIELD_NAME &&
+            field.type == DSecret.Field.Type.Text && field.linkedId == null
+        ) {
+            missing.remove(field.value)
+        }
+    }
+    return missing.toList()
+}
+
 /** Keyguard's own data of the item, as it travels in custom fields. */
-internal fun DSecret.toTransportPayload() = BitwardenTransportFields.Payload(
+internal fun DSecret.toTransportPayload(
+    includeTagFields: Boolean,
+) = BitwardenTransportFields.Payload(
     customIcon = customIcon,
+    iconPng = iconImage?.png,
+    // Bitwarden ignores the JSON tags array. Keep any existing Tag fields in place.
+    tags = if (includeTagFields) tagsWithoutFields() else emptyList(),
     environment = environment?.let(BitwardenCipher.Environment::of),
-    gpgKey = gpgKey?.let(BitwardenCipher.GpgKey::of),
+    // Local metadata alone must not cause the encoder to replace user fields.
+    gpgKey = gpgKey?.let { key ->
+        BitwardenCipher.GpgKey(
+            privateKeyArmored = key.privateKeyArmored,
+            publicKeyArmored = key.publicKeyArmored,
+            fingerprint = key.fingerprint,
+        )
+    },
     bookmarks = sshKey?.bookmarks.orEmpty().map { bookmark ->
         BitwardenCipher.SshKey.Bookmark(name = bookmark.name, url = bookmark.url)
     },
@@ -144,15 +171,6 @@ internal fun DSecret.toTransportPayload() = BitwardenTransportFields.Payload(
             )
         },
     links = links.map(DSecret.Link::remoteCipherId),
-)
-
-internal fun BitwardenCipher.GpgKey.Companion.of(
-    gpgKey: DSecret.GpgKey,
-) = BitwardenCipher.GpgKey(
-    privateKeyArmored = gpgKey.privateKeyArmored,
-    publicKeyArmored = gpgKey.publicKeyArmored,
-    fingerprint = gpgKey.fingerprint,
-    metadata = gpgKey.metadata,
 )
 
 internal fun DSecret.Type.toBitwardenTypeOrNull(): BitwardenCipher.Type? = when (this) {
@@ -173,6 +191,7 @@ fun BitwardenCipher.Login.Uri.toDomain() = DSecret.Uri(
     uri = uri.orEmpty(),
     match = match?.toDomain(),
     signatures = signatures.map(BitwardenCipher.Login.Uri.Signature::toDomain),
+    elementId = elementId,
 )
 
 fun BitwardenCipher.Login.Uri.Signature.toDomain() = DSecret.Uri.Signature(
@@ -215,6 +234,7 @@ fun BitwardenCipher.Field.toDomain() = DSecret.Field(
     value = value,
     type = type.toDomain(),
     linkedId = linkedId?.toDomain(),
+    elementId = elementId,
 )
 
 fun BitwardenCipher.Field.Type.toDomain() = when (this) {
@@ -377,6 +397,7 @@ fun BitwardenCipher.Login.Fido2Credentials.toDomain() = kotlin.run {
         creationDate = creationDate,
         prfSecret = prfSecret,
         prfSecretWithoutUv = prfSecretWithoutUv,
+        elementId = elementId,
     )
 }
 
@@ -387,6 +408,7 @@ fun BitwardenCipher.Login.PasswordHistory.toDomain() = DSecret.Login.PasswordHis
     // null will end up converted to the zero Unix timestamp.
     lastUsedDate = lastUsedDate
         ?.takeUnless { it.epochSeconds == 0L },
+    elementId = elementId,
 )
 
 fun BitwardenCipher.Login.PasswordStrength.toDomain() = PasswordStrength(

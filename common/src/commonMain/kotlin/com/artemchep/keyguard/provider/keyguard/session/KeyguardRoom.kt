@@ -63,13 +63,13 @@ class KeyguardRoom(
     /**
      * Connects to the device [peerId] of the room over the transports both devices support,
      * see [TransportSelector.connect]. The stream names the ICE servers its connection was
-     * given, if any: a connection relayed through TURN lasts only as long as their
-     * credentials.
+     * given, if any, and the path that connection settled on: a connection relayed through
+     * TURN lasts only as long as their credentials.
      */
     suspend fun connect(peerId: String, role: ConnectRole): SelectedStream {
         val given = IceServersGiven()
         val selected = withContext(given) { selector.connect(peerId, role, signaling.transportsOf(peerId)) }
-        return SelectedStream(selected.kind, selected.stream, iceServers = given.grant)
+        return SelectedStream(selected.kind, selected.stream, selected.path, iceServers = given.grant)
     }
 }
 

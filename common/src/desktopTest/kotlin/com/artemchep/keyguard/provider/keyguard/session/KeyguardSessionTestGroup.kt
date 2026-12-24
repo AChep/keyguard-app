@@ -22,19 +22,27 @@ import com.artemchep.keyguard.feature.p2psync.merge.EntryBudget
 import com.artemchep.keyguard.feature.p2psync.merge.EntrySigner
 import com.artemchep.keyguard.feature.p2psync.merge.LocalEditPublisher
 import com.artemchep.keyguard.feature.p2psync.model.DeviceCaps
+import com.artemchep.keyguard.feature.p2psync.model.Envelope
 import com.artemchep.keyguard.feature.p2psync.model.EntryKind
+import com.artemchep.keyguard.feature.p2psync.model.LocalEnvelope
 import com.artemchep.keyguard.feature.p2psync.model.ObjectKey
 import com.artemchep.keyguard.feature.p2psync.model.Roster
+import com.artemchep.keyguard.feature.p2psync.model.SyncScope
 import com.artemchep.keyguard.feature.p2psync.roster.RosterSigner
 import com.artemchep.keyguard.feature.p2psync.roster.RosterValidator
 import com.artemchep.keyguard.feature.p2psync.roster.derivedGroupId
 import com.artemchep.keyguard.feature.p2psync.session.SyncSessionConfig
+import com.artemchep.keyguard.feature.p2psync.session.SyncSessionStateMachine
 import com.artemchep.keyguard.feature.p2psync.session.SyncSessionTimings
+import com.artemchep.keyguard.feature.p2psync.transport.ByteStream
 import com.artemchep.keyguard.nativecrypto.NativeCryptoNoise
 import com.artemchep.keyguard.nativecrypto.NativeCryptoPrimitives
 import com.artemchep.keyguard.provider.bitwarden.usecase.RevokeKeyguardDeviceImpl
 import com.artemchep.keyguard.provider.keyguard.KeyguardAuthorityKey
 import com.artemchep.keyguard.provider.keyguard.KeyguardAuthorityKeys
+import com.artemchep.keyguard.provider.keyguard.P2pGroupBlobs
+import com.artemchep.keyguard.provider.keyguard.P2pGroupHost
+import com.artemchep.keyguard.provider.keyguard.P2pGroupHosts
 import com.artemchep.keyguard.provider.keyguard.applink.AppLinkBlobs
 import com.artemchep.keyguard.provider.keyguard.applink.AppLinkSync
 import com.artemchep.keyguard.provider.keyguard.applink.AppLinkTestDevice
@@ -45,6 +53,7 @@ import com.artemchep.keyguard.provider.keyguard.crypto.NativeP2pCrypto
 import com.artemchep.keyguard.provider.keyguard.founderRecord
 import com.artemchep.keyguard.provider.keyguard.signPrivateKey
 import com.artemchep.keyguard.provider.keyguard.sync.KeyguardSyncStore
+import com.artemchep.keyguard.provider.keyguard.transport.GzipCompressor
 import com.artemchep.keyguard.provider.keyguard.transport.KeyguardIceServers
 import com.artemchep.keyguard.provider.keyguard.transport.KeyguardRelayConnector
 import com.artemchep.keyguard.provider.keyguard.transport.KeyguardRelayMailboxes
@@ -90,7 +99,7 @@ internal val SLOW_DEATH = SyncSessionTimings(
 /** How long a session test waits for something to happen. */
 internal val SESSION_TIMEOUT = 40.seconds
 
-private const val POLL_MS = 100L
+internal const val POLL_MS = 100L
 
 /** No ICE servers: the tests connect over loopback, or relay forwarding. */
 private val testHttpClient: HttpClient by lazy {
@@ -259,6 +268,29 @@ internal class KeyguardSessionTestGroup(
         revoke(P2pGroupId.AppLink, setOf(device.deviceId), TEST_MASTER_PASSWORD).bind()
     }
 
+    /** The local envelope of the [roster], with no entries. */
+    fun emptyEnvelope() = LocalEnvelope(roster, Envelope(entries = emptyList()), crypto::sha256)
+
+    /** A bare session of [self] with [peer] over [stream], that ignores what it receives. */
+    fun peerSession(
+        self: SessionTestDevice,
+        peer: SessionTestDevice,
+        stream: ByteStream,
+        clock: () -> Long,
+    ) = KeyguardPeerSession(
+        peerId = peer.deviceId,
+        stream = stream,
+        machine = SyncSessionStateMachine(
+            SyncSessionConfig(self.deviceId, peer.deviceId, peer.membership.device.noisePublicKeyBase64, groupId),
+            roster, crypto, GzipCompressor,
+        ),
+        listener = object : KeyguardPeerListener {
+            override fun onEnvelope(envelope: Envelope, hash: String) = Unit
+            override fun onRoster(roster: Roster) = Unit
+        },
+        clock = clock,
+    )
+
     override fun close() {
         devices.forEach { it.close() }
     }
@@ -346,13 +378,45 @@ internal class SessionTestDevice(
      * Runs a session no one leases, as a killed app's: cancelling the job drops the
      * connection without a word, and what arrives meanwhile waits in the inbox.
      */
-    fun startBareSession(): Job = scope.launch {
+    fun startBareSession(
+        dependencies: KeyguardSessionDependencies = app.components.sessionDependencies,
+    ): Job = scope.launch {
         KeyguardSessionManager(
             groupId = P2pGroupId.APP_LINK_ID,
             membership = membership,
-            dependencies = app.components.sessionDependencies,
+            dependencies = dependencies,
             live = MutableStateFlow(false),
         ).run()
+    }
+
+    /**
+     * The session dependencies of this device, with blobs that can be read only while
+     * [readable] says so: a session that starts while they can not fails as it starts.
+     */
+    fun withBlobs(readable: () -> Boolean): KeyguardSessionDependencies {
+        val dependencies = app.components.sessionDependencies
+        val appLink = app.components.hosts.forScope(SyncScope.APP)
+        val host = object : P2pGroupHost by appLink {
+            override fun blobs(groupId: P2pGroupId): P2pGroupBlobs? {
+                check(readable()) { "The blobs can not be read" }
+                return appLink.blobs(groupId)
+            }
+        }
+        return KeyguardSessionDependencies(
+            roomConnector = dependencies.roomConnector,
+            store = KeyguardSessionStore(dbManager, P2pGroupHosts(dbManager, listOf(host))),
+            compressor = dependencies.compressor,
+            crypto = dependencies.crypto,
+            inbox = dependencies.inbox,
+            queueSync = dependencies.queueSync,
+            timings = dependencies.timings,
+            maxEnvelopeSize = dependencies.maxEnvelopeSize,
+            now = dependencies.now,
+            relayMailboxes = dependencies.relayMailboxes,
+            mailboxTimings = dependencies.mailboxTimings,
+            relayStorageUse = dependencies.relayStorageUse,
+            objectDownloads = dependencies.objectDownloads,
+        )
     }
 
     /** The status of the link, or `null` while no session runs. */

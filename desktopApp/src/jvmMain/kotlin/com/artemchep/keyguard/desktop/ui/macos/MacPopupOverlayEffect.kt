@@ -8,7 +8,6 @@ import androidx.compose.ui.awt.ComposeDialog
 import androidx.compose.ui.window.DialogWindowScope
 import com.artemchep.jna.macos.macPopupOverlayManager
 import com.artemchep.keyguard.desktop.util.requestFocusWithRetry
-import com.artemchep.keyguard.platform.recordLogDebug
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
 import java.awt.EventQueue
@@ -21,33 +20,32 @@ internal fun DialogWindowScope.MacPopupOverlayEffect(
     tag: String,
     requestId: Any?,
     onFocusAcquired: () -> Unit,
+    onProblem: (String) -> Unit,
 ) {
     val updatedOnFocusAcquired by rememberUpdatedState(onFocusAcquired)
+    val updatedOnProblem by rememberUpdatedState(onProblem)
 
     LaunchedEffect(window, visible, focusRequestKey) {
         if (!visible) return@LaunchedEffect
 
-        // Wait till the native window handle becomes
-        // available, skip if we failed to obtain it.
+        // Wait till the native window handle becomes available.
         val windowHandle = window.awaitMacPopupWindowHandle()
-            .takeUnless { it == 0L }
-            ?: return@LaunchedEffect
+        if (windowHandle == 0L) {
+            updatedOnProblem("Failed to get the native window to apply the macOS overlay to")
+            return@LaunchedEffect
+        }
 
         val applied = macPopupOverlayManager.applyOverlayAndWait(
             windowHandle = windowHandle,
             makeKeyWindow = true,
         )
         if (applied == null) {
-            recordLogDebug {
-                "[MacPopupOverlayEffect] failed to apply macOS popup overlay."
-            }
+            updatedOnProblem("Failed to apply the macOS overlay")
             return@LaunchedEffect
         }
 
         if (!applied) {
-            recordLogDebug {
-                "[MacPopupOverlayEffect] applied macOS popup overlay, but the window could not become key."
-            }
+            updatedOnProblem("Applied the macOS overlay, but the window could not become key")
         }
 
         // The overlay already activated the application and ordered the native

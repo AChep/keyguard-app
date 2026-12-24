@@ -4,18 +4,19 @@
 // ArrowUp move the selection and Enter fills; anywhere in the popup, Mod+C
 // copies the username, Mod+Shift+C the password and Mod+Alt+C the one-time
 // password. Mod is ⌘ on macOS and Ctrl elsewhere. Escape is PopupSearch's.
+import { firstDestination, type LinkedItem } from "./links";
 import { copiesPassword } from "../protocol/messages";
 
-export type PopupAction = "fill" | "copy_username" | "copy_password" | "copy_totp";
+export type PopupAction = "fill" | "open" | "copy_username" | "copy_password" | "copy_totp";
 
 /** The actions in the order the popup shows them, as quickSearchActionTypes. */
-export const POPUP_ACTIONS: readonly PopupAction[] = ["fill", "copy_username", "copy_password", "copy_totp"];
+export const POPUP_ACTIONS: readonly PopupAction[] = ["fill", "open", "copy_username", "copy_password", "copy_totp"];
 
 /** The actions that copy a field, which the detail pane and the card beside the inline menu offer too. */
-export type CopyAction = Exclude<PopupAction, "fill">;
+export type CopyAction = Exclude<PopupAction, "fill" | "open">;
 
 export function isCopyAction(value: unknown): value is CopyAction {
-  return value !== "fill" && POPUP_ACTIONS.includes(value as PopupAction);
+  return value !== "fill" && value !== "open" && POPUP_ACTIONS.includes(value as PopupAction);
 }
 
 export interface Shortcut {
@@ -29,13 +30,14 @@ export interface Shortcut {
 
 export const SHORTCUTS: Readonly<Record<PopupAction, Shortcut>> = {
   fill: { key: "Enter" },
+  open: { key: "Enter", shift: true },
   copy_username: { key: "C", mod: true },
   copy_password: { key: "C", mod: true, shift: true },
   copy_totp: { key: "C", mod: true, alt: true },
 };
 
 /** What an item offers: the fields of SuggestItem and SearchItem it needs. */
-export interface ActionItem {
+export interface ActionItem extends LinkedItem {
   username?: string;
   has_password: boolean;
   has_totp: boolean;
@@ -46,6 +48,8 @@ export interface ActionItem {
 export function popupActions(item: ActionItem): PopupAction[] {
   return POPUP_ACTIONS.filter((action) => {
     switch (action) {
+      case "open":
+        return firstDestination(item) !== undefined;
       case "fill":
         return item.has_password || !!item.username;
       case "copy_username":
@@ -112,7 +116,8 @@ export function popupKey(input: KeyInput, context: KeyContext): PopupKey | null 
     if (input.altKey) return { kind: "action", action: "copy_totp" };
     return context.hasSelection ? null : { kind: "action", action: "copy_username" };
   }
-  if (!context.inField || input.ctrlKey || input.metaKey || input.altKey || input.shiftKey) return null;
+  if (!context.inField || input.ctrlKey || input.metaKey || input.altKey) return null;
+  if (input.shiftKey) return input.key === "Enter" ? { kind: "action", action: "open" } : null;
   switch (input.key) {
     case "ArrowDown":
       return { kind: "move", step: 1 };

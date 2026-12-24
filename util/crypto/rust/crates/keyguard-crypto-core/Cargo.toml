@@ -12,8 +12,8 @@ publish = false
 default = ["full"]
 # Every operation. Without it, the crate holds the envelope, the session
 # registry and Noise only, for the browser extension's Wasm: the other
-# operations, the data-plane calls of `fast` and the KKhfs pattern, whose
-# ML-KEM needs this feature, answer UNSUPPORTED_OPERATION.
+# operations, the data-plane calls of `fast` and the KKhfs
+# pattern answer UNSUPPORTED_OPERATION. Browser XXhfs is always available.
 full = [
     "dep:aes",
     "dep:argon2",
@@ -25,6 +25,7 @@ full = [
     "dep:ciborium-ll",
     "dep:cipher",
     "dep:coset",
+    "dep:cx448",
     "dep:des",
     "dep:digest",
     "dep:ed25519-dalek",
@@ -60,6 +61,7 @@ ciborium-io = { workspace = true, optional = true }
 ciborium-ll = { workspace = true, optional = true }
 cipher = { workspace = true, optional = true }
 coset = { workspace = true, optional = true }
+cx448 = { workspace = true, optional = true }
 des = { workspace = true, optional = true }
 digest = { workspace = true, optional = true }
 ed25519-dalek = { workspace = true, optional = true }
@@ -92,8 +94,8 @@ zeroize.workspace = true
 base64ct = { version = "=1.8.3", features = ["alloc"] }
 criterion = { version = "=0.8.2", default-features = false }
 proptest = "=1.12.0"
-serde = { version = "=1.0.229", features = ["derive"] }
-serde_json = "=1.0.154"
+serde = { version = "=1.0.230", features = ["derive"] }
+serde_json = "=1.0.157"
 syn = { version = "=2.0.119", features = ["full", "visit"] }
 
 [lints]

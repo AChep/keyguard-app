@@ -122,9 +122,11 @@ fun NavigationRouter(
     val host = LocalNavigationHost.current
     // The host saves the piles of its routers when the vault locks,
     // so an outgoing router stays attached too.
-    DisposableEffect(host, f) {
+    DisposableEffect(host, f, navPile) {
+        navPile.exitPrompt = host.exitPrompt
         val detach = host.attachRouter(f)
         onDispose {
+            navPile.exitPrompt = null
             detach()
         }
     }
@@ -484,6 +486,11 @@ class NavigationPile internal constructor(
         return if (intercepted) null else reduceAndCommit(old, intent)
     }
 
+    internal var exitPrompt: ExitPrompt? = null
+
+    internal val exitGuards: List<ExitGuard>
+        get() = _state.value.entries.values.toList().asReversed().flatMap { it.exitGuards() }
+
     private fun reduceAndCommit(
         old: Committed,
         intent: NavigationIntent,
@@ -495,7 +502,14 @@ class NavigationPile internal constructor(
         )
         return when (reduction) {
             is NavigationReduction.Handled -> {
-                commit(old, reduction.pile)
+                // Inspect the final pile, so a composite operation never partially commits.
+                val retained = reduction.pile.stacks.flatMap { it.entries }.toSet()
+                val removed = old.entries.filterKeys { it !in retained }.values.toList().asReversed()
+                val guards = removed.flatMap { it.exitGuards() }
+                guards.requestExit(exitPrompt, valid = {
+                    _state.value === old && removed.none { it.isDestroyed } &&
+                        guards == removed.flatMap { it.exitGuards() }
+                }) { commit(old, reduction.pile) }
                 // We have handled the navigation intent.
                 null
             }

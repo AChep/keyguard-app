@@ -142,6 +142,8 @@ fun DownloadInfoEntity.toStoredDownloadProgress(
                 description = error.message,
             ).left(),
         )
+        // A one-time source cannot restart after its writer has gone.
+        urlIsOneTime -> DownloadProgress.None
         else -> DownloadProgress.Loading()
     }
 }

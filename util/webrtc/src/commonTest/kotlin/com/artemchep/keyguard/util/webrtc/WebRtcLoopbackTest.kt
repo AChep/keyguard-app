@@ -46,10 +46,12 @@ class WebRtcLoopbackTest {
                 messages.zip(received).forEachIndexed { index, (expected, actual) ->
                     assertContentEquals(expected, actual, "message $index")
                 }
-                assertEquals(
-                    WebRtcSelectedPair("host", "host", "udp"),
-                    withTimeout(TIMEOUT) { link.offererPair.await() },
-                )
+                // A connectivity check can arrive before the trickled host
+                // candidate, and ICE then learns the remote as peer-reflexive.
+                val pair = withTimeout(TIMEOUT) { link.offererPair.await() }
+                assertEquals("host", pair.localType)
+                assertEquals("udp", pair.protocol)
+                assertTrue(pair.remoteType in setOf("host", "prflx"), "remote ${pair.remoteType}")
                 assertTrue(offerer.bufferedAmount() in 0L..SEND_BUFFER_LIMIT)
                 withTimeout(TIMEOUT) { offerer.awaitBufferedAtMost(0L) }
                 assertEquals(0L, offerer.bufferedAmount())

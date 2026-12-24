@@ -96,34 +96,33 @@ class WearDependencyCheckPluginTest {
     }
 
     @Test
-    fun rejectsAndroidIpcProjectsPulledTransitively() {
+    fun rejectsPhoneOnlyFeatureProjectsPulledTransitively() {
+        val modules = listOf(
+            "android-ipc-android",
+            "android-ipc-presentation",
+            "autofill-keyboard-android",
+            "autofill-keyboard-presentation",
+        )
         val root = fixture("add('noneDebugRuntimeClasspath', project(':common'))")
         root.resolve("settings.gradle").appendText(
-            "\ninclude ':common', ':feature:android-ipc-android', ':feature:android-ipc-presentation'\n",
+            "\ninclude ':common', " + modules.joinToString { "':feature:$it'" } + "\n",
         )
+        val dependencies = modules.joinToString("\n") { "api project(':feature:$it')" }
         root.resolve("common").apply { mkdirs() }.resolve("build.gradle").writeText(
-            """
-            plugins { id 'java-library' }
-            dependencies {
-                api project(':feature:android-ipc-android')
-                api project(':feature:android-ipc-presentation')
-            }
-            """.trimIndent(),
+            "plugins { id 'java-library' }\ndependencies {\n$dependencies\n}\n",
         )
-        listOf("android-ipc-android", "android-ipc-presentation").forEach { module ->
+        modules.forEach { module ->
             root.resolve("feature/$module").apply { mkdirs() }.resolve("build.gradle")
                 .writeText("plugins { id 'java-library' }\n")
         }
 
         val result = fixtureGradleRunner(root, checkTask).buildAndFail()
-        assertTrue(
-            result.output,
-            result.output.contains("noneDebugRuntimeClasspath -> project :feature:android-ipc-android"),
-        )
-        assertTrue(
-            result.output,
-            result.output.contains("noneDebugRuntimeClasspath -> project :feature:android-ipc-presentation"),
-        )
+        modules.forEach { module ->
+            assertTrue(
+                result.output,
+                result.output.contains("noneDebugRuntimeClasspath -> project :feature:$module"),
+            )
+        }
     }
 
     @Test

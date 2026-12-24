@@ -22,6 +22,8 @@ import com.artemchep.keyguard.feature.browserextension.ui.BrowserExtensionSettin
 import com.artemchep.keyguard.feature.home.settings.LocalSettingItemShape
 import com.artemchep.keyguard.feature.home.settings.LocalSettingPaneComponents
 import com.artemchep.keyguard.feature.home.settings.browser.LocalBrowserExtensionSettingsState
+import com.artemchep.keyguard.platform.CurrentPlatform
+import com.artemchep.keyguard.platform.Platform
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.browser_extension_connector_all_browsers
 import com.artemchep.keyguard.res.browser_extension_connector_error_browser_absent
@@ -38,6 +40,7 @@ import com.artemchep.keyguard.res.browser_extension_connector_not_installed
 import com.artemchep.keyguard.res.browser_extension_connectors_flatpak_note
 import com.artemchep.keyguard.res.browser_extension_connectors_note
 import com.artemchep.keyguard.res.browser_extension_connectors_windows_note
+import com.artemchep.keyguard.res.browser_extension_safari_note
 import com.artemchep.keyguard.res.browser_name_brave
 import com.artemchep.keyguard.res.browser_name_brave_beta
 import com.artemchep.keyguard.res.browser_name_brave_nightly
@@ -84,8 +87,8 @@ fun settingBrowserExtensionConnectorsProvider(
 
 /**
  * A switch per browser that keeps its connector installed, on the browser
- * extension settings screen only. Not searchable: the screen reads the
- * connectors' report.
+ * extension settings screen only, then on macOS how Safari connects. Not
+ * searchable: the screen reads the connectors' report.
  */
 fun settingBrowserExtensionConnectorsProvider(): SettingComponent = flowOf(
     SettingIi(
@@ -143,6 +146,13 @@ private fun SettingBrowserExtensionConnectors() {
                 } else {
                     null
                 },
+            )
+        }
+        // The desktop app ships the Safari extension on macOS. It needs no
+        // connector: it connects over WebSocket, the switch below.
+        if (CurrentPlatform is Platform.Desktop.MacOS.Jvm) {
+            SettingBrowserExtensionText(
+                text = stringResource(Res.string.browser_extension_safari_note),
             )
         }
     }

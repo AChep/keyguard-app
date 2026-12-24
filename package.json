@@ -1,0 +1,9 @@
+{
+  "name": "keyguard-browser-workspace",
+  "private": true,
+  "packageManager": "pnpm@12.18.0",
+  "engines": {
+    "node": ">=24.16.0",
+    "pnpm": ">=12"
+  }
+}

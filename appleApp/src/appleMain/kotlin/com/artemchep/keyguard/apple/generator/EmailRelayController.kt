@@ -51,7 +51,8 @@ internal class EmailRelayController(private val ctx: CoreContext) {
                 title = textResource(s.title, leContext),
                 hint = s.hint?.let { textResource(it, leContext) },
                 fieldDescription = s.description?.let { textResource(it, leContext) },
-                secret = s.type == ConfirmationRoute.Args.Item.StringItem.Type.Password,
+                secret = s.type == ConfirmationRoute.Args.Item.StringItem.Type.Password ||
+                        s.type == ConfirmationRoute.Args.Item.StringItem.Type.Token,
                 canBeEmpty = s.canBeEmpty,
                 value = entity?.data?.get(key).orEmpty(),
             )

@@ -4,7 +4,7 @@ description: Link Keyguard on your devices to sync app settings, such as email f
 section: accounts
 type: feature
 order: 70
-platforms: [android, linux, macos, windows]
+platforms: [android, ios, linux, macos, windows]
 premium: true
 stage: beta
 related: [blocked-uris, email-relays, generator, premium, security, url-overrides]
@@ -74,6 +74,9 @@ On a linked device, select **Link another device** instead. The new device
 joins the link of the linked one. If both devices are linked to other devices,
 unlink one of them first.
 
+On Android and iPhone, you can also start step 2 with **Scan QR code** in
+the vault. After scanning, enter your app password and continue with step 4.
+
 A code works once, for 3 minutes. **New code** makes another. Anyone who scans
 the code can ask to join, so show it only to your own devices.
 
@@ -108,9 +111,8 @@ it, link your devices again.
 
 ## Use your own relay
 
-To host the relay and a TURN server in Docker, follow the
-[relay's self-hosting guide](https://github.com/AChep/keyguard-app/blob/master/server/relay/README.md).
-Then, on every linked device:
+For Docker setup instructions, see [Self-host a relay server](/docs/self-host-relay/).
+Once the relay is running, configure each device.
 
 1. In **Settings > Linked devices**, under **This device**, select
    **Relay server**.
@@ -126,9 +128,6 @@ the relay.
 A pairing code carries the relay URLs, but not the access token, which Keyguard
 sends only to the relay it was saved for. On the device you add, set the
 same relay URL and the token in **Relay server** before you scan a code.
-
-Compose keeps relay storage in a `/data` volume. Set `RELAY_MAILBOX_DIR` empty
-to turn it off.
 
 ## Connections
 

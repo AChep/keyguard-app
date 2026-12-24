@@ -67,3 +67,25 @@ struct DetailAlertRow: View {
         .accessibilityValue(appearance.accessibilityLabel)
     }
 }
+
+/// A notice without actions: its severity shows in the icon and is spoken.
+struct DetailNoteRow: View {
+    let text: String
+    let severity: VaultAlertSeverity
+
+    var body: some View {
+        let appearance = DetailAlertAppearance(severity: severity)
+        Label {
+            Text(text)
+                .font(.subheadline)
+                .fixedSize(horizontal: false, vertical: true)
+        } icon: {
+            Image(systemName: appearance.symbol)
+                .foregroundStyle(appearance.color)
+        }
+        .accessibilityValue(appearance.accessibilityLabel)
+        #if os(iOS)
+        .listRowBackground(appearance.color.opacity(0.10))
+        #endif
+    }
+}

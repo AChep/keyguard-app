@@ -11,6 +11,9 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.pm.PackageManager
 import androidx.core.content.getSystemService
+import com.artemchep.keyguard.android.autofill.AutofillFillContextStore
+import com.artemchep.keyguard.android.autofill.AutofillIndex
+import com.artemchep.keyguard.android.autofill.AutofillUrlBlockCheck
 import com.artemchep.keyguard.android.companion.CompanionBitwardenLoginDependencies
 import com.artemchep.keyguard.android.credentialexchange.CredentialExchangeImportTransportAndroid
 import com.artemchep.keyguard.android.downloader.journal.DownloadRepositoryImpl
@@ -24,6 +27,7 @@ import com.artemchep.keyguard.common.io.ioUnit
 import com.artemchep.keyguard.common.service.Files
 import com.artemchep.keyguard.common.service.androidipc.AndroidIpcRegistrationService
 import com.artemchep.keyguard.common.service.androidipc.AndroidIpcRegistrationServiceNone
+import com.artemchep.keyguard.common.service.autofill.AutofillIndexRepository
 import com.artemchep.keyguard.common.service.autofill.AutofillService
 import com.artemchep.keyguard.common.service.backup.AndroidTreeBackupObjectStoreFactory
 import com.artemchep.keyguard.common.service.backup.BackupLocalObjectStoreFactoryTag
@@ -127,6 +131,7 @@ import org.koin.core.qualifier.named
 import org.koin.dsl.binds
 import org.koin.dsl.module
 import org.koin.plugin.module.dsl.factory
+import org.koin.plugin.module.dsl.single
 
 class CacheDirProviderAndroid(
     private val context: Context,
@@ -192,7 +197,10 @@ class PlatformApplicationModule {
             )
         }
         single<BiometricStatusUseCase> {
-            BiometricStatusUseCaseImpl(get())
+            BiometricStatusUseCaseImpl(
+                application = get(),
+                logRepository = get(),
+            )
         }
         single<BiometricKeyRepository> {
             BiometricKeyRepositoryAndroid()
@@ -418,6 +426,11 @@ class PlatformApplicationModule {
                 showMessage = get(),
             )
         }
+        // The autofill service writes it and the fill keyboard reads it.
+        single<AutofillFillContextStore>()
+        factory<AutofillUrlBlockCheck>()
+        single<AutofillIndexRepository>()
+        single<AutofillIndex>()
         single<SubscriptionServiceAndroid> {
             SubscriptionServiceAndroid(
                 context = get(),

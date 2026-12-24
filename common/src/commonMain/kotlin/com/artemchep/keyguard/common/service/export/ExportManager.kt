@@ -6,10 +6,10 @@ import kotlinx.coroutines.flow.Flow
 
 interface ExportManager {
     /**
-     * Returns currently a progress flow for a given [exportId],
-     * returns `null` if the export is not active.
+     * Looks up an active export or a pending result for the platform notifier.
+     * Collecting completion consumes the result. Collecting [QueueResult.flow] leaves it available.
      */
-    fun getProgressFlowByExportId(exportId: String): Flow<Flow<DownloadProgress>?>
+    fun getNotificationProgress(exportId: String): Flow<DownloadProgress>?
 
     fun cancel(exportId: String)
 

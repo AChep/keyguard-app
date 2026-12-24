@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { pairingCode, pairingCodeInfo, pairingCommit } from "../src/lib/pairing/code";
-import { fromBase64, fromHex, toHex } from "../src/lib/util/bytes";
+import { pairingCode, pairingCodeInfo, pairingCommit } from "@keyguard/browser-shared/pairing";
+import { fromBase64, fromHex, toHex } from "@keyguard/browser-shared/bytes";
 import { nodePairingCode } from "./support/fakeApp";
 import { vectors } from "./support/vectors";
 
@@ -29,6 +29,19 @@ describe("pairing code", () => {
     const { code, okm } = await pairingCode(input);
     expect(toHex(okm)).toBe(pairing.sas_okm);
     expect(code).toBe(pairing.code);
+  });
+
+  it("derives the commitment and code of a run confirmation as in the vectors", async () => {
+    const authorization = vector.authorization;
+    const nonce = fromHex(authorization.extension_nonce);
+    expect(toHex(await pairingCommit(nonce, "authorize"))).toBe(authorization.commit);
+    // A pairing commitment is not a confirmation's.
+    expect(toHex(await pairingCommit(nonce))).not.toBe(authorization.commit);
+    const confirm = { ...input, appNonce: fromHex(authorization.app_nonce), purpose: "authorize" as const };
+    expect(toHex(pairingCodeInfo(confirm))).toBe(authorization.sas_info);
+    const { code, okm } = await pairingCode(confirm);
+    expect(toHex(okm)).toBe(authorization.sas_okm);
+    expect(code).toBe(authorization.code);
   });
 
   it("sorts the static keys, so the roles don't change the code", async () => {

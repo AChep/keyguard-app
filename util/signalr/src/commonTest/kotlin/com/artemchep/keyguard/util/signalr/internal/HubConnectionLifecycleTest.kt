@@ -17,6 +17,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.ReceiveChannel
@@ -24,6 +25,7 @@ import kotlinx.coroutines.channels.SendChannel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -33,8 +35,10 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -42,6 +46,160 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 class HubConnectionCleanupTest {
+    @Test
+    fun `disconnect logger failure preserves transport cleanup and close reason`() = runTest {
+        val transport = RecordingTransport()
+        val states = mutableListOf<HubConnectionEvent.StateChanged>()
+        var logged = false
+        val logger = Logger { severity, _, _ ->
+            if (severity == Logger.Severity.INFO && !logged) {
+                logged = true
+                error("Log failed")
+            }
+        }
+
+        backgroundScope.runClosingController(transport, logger) { states += it }
+
+        assertTrue(logged)
+        assertEquals(1, transport.stopCalls)
+        assertEquals(
+            listOf(
+                HubConnectionState.CONNECTING,
+                HubConnectionState.CONNECTED,
+                HubConnectionState.DISCONNECTING,
+                HubConnectionState.DISCONNECTED,
+            ),
+            states.map { it.state },
+        )
+        assertEquals(HubConnectionCloseReason.TransportClosed, states[2].reason)
+        assertEquals(HubConnectionCloseReason.TransportClosed, states[3].reason)
+    }
+
+    @Test
+    fun `failures logging and formatting a controller error preserve the original failure`() = runTest {
+        val transport = RecordingTransport()
+        val failure = object : Exception() {
+            override val message: String get() = error("Cannot format failure")
+        }
+        var logged: Throwable? = null
+        var disconnected: HubConnectionCloseReason? = null
+        val logger = Logger { severity, _, cause ->
+            if (severity == Logger.Severity.ERROR) {
+                logged = cause
+                error("Log failed")
+            }
+        }
+
+        backgroundScope.runClosingController(transport, logger) { event ->
+            if (event.state == HubConnectionState.CONNECTED) throw failure
+            if (event.state == HubConnectionState.DISCONNECTED) disconnected = event.reason
+        }
+
+        assertEquals(1, transport.stopCalls)
+        assertSame(failure, logged)
+        assertSame(failure, assertIs<HubConnectionCloseReason.Failed>(disconnected).cause)
+    }
+
+    @Test
+    fun `controller logger cancellation propagates after transport cleanup`() = runTest {
+        for (level in listOf(Logger.Severity.INFO, Logger.Severity.ERROR)) {
+            val transport = RecordingTransport()
+            val cancellation = CancellationException("Logging cancelled at $level")
+            val logger = Logger { severity, _, _ ->
+                if (severity == level) throw cancellation
+            }
+
+            val thrown = assertFailsWith<CancellationException> {
+                backgroundScope.runClosingController(transport, logger) { event ->
+                    if (level == Logger.Severity.ERROR && event.state == HubConnectionState.CONNECTED) {
+                        error("Failed to deliver CONNECTED")
+                    }
+                }
+            }
+
+            assertEquals(cancellation.message, thrown.message)
+            assertEquals(1, transport.stopCalls)
+        }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `controller rejects a transport already closed by the connector`() = runTest {
+        val transport = RecordingTransport()
+        val states = mutableListOf<HubConnectionState>()
+        val job = launch {
+            runClosingController(
+                transport = transport,
+                logger = Logger.Empty,
+                // The buffered send can still succeed, but the connector cannot wait for acceptance.
+                beforeHandoff = { currentCoroutineContext().cancel() },
+            ) { states += it.state }
+        }
+        runCurrent()
+        job.cancelAndJoin()
+
+        assertEquals(listOf(HubConnectionState.CONNECTING), states)
+        assertEquals(1, transport.stopCalls)
+    }
+
+    @Test
+    fun `cancelling during connected delivery with a failing logger stops the transport once`() = runTest {
+        var closed = false
+        val transport = RecordingTransport {
+            delay(1.milliseconds)
+            closed = true
+        }
+        var logged = false
+        val logger = Logger { _, _, _ ->
+            logged = true
+            throw CancellationException("Logging cancelled during shutdown")
+        }
+        val job = launch {
+            runClosingController(transport, logger) { event ->
+                if (event.state == HubConnectionState.CONNECTED) cancel()
+            }
+        }
+
+        withTimeout(5.seconds) { job.join() }
+
+        assertTrue(job.isCancelled)
+        assertTrue(logged)
+        assertEquals(1, transport.stopCalls)
+        assertTrue(closed)
+    }
+
+    private suspend fun CoroutineScope.runClosingController(
+        transport: Transport,
+        logger: Logger,
+        beforeHandoff: suspend () -> Unit = {},
+        onState: (HubConnectionEvent.StateChanged) -> Unit = {},
+    ) {
+        val client = testHttpClient()
+        val session = FakeWebSocketSession()
+        val closingTransport = object : Transport by transport {
+            override fun receive(): Flow<ByteArray> = emptyFlow()
+        }
+        val events = object : SendChannel<HubConnectionEvent> by Channel<HubConnectionEvent>() {
+            override suspend fun send(element: HubConnectionEvent) {
+                onState(assertIs<HubConnectionEvent.StateChanged>(element))
+            }
+        }
+        try {
+            runHubConnectionController(
+                scope = this,
+                events = events,
+                options = testOptions(client, session, logger = logger),
+                connectConnection = {
+                    beforeHandoff()
+                    EstablishedConnection(closingTransport, "test-connection", null)
+                },
+            )
+        } finally {
+            events.close()
+            close(client, session)
+        }
+    }
+
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
     fun `cancelling while disconnecting event is blocked completes transport cleanup`() = runTest {

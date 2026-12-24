@@ -1,10 +1,14 @@
 #!/bin/bash
 set -euo pipefail
 
-# Match the committed Xcode package locks. Keep the vendor artifact checksum
+# Match the committed app and Swift test package locks. Keep the vendor artifact checksum
 # pinned so CI never substitutes system SQLite for the encryption tests.
 repo_root="$(cd "$(dirname "$0")/../.." && pwd)"
-version=4.16.0
+version=$(sed -nE 's/^sqlcipherApple *= *"([0-9]+\.[0-9]+\.[0-9]+)".*/\1/p' "$repo_root/gradle/libs.versions.toml")
+if [[ -z "$version" ]]; then
+    echo "Missing or invalid sqlcipherApple in gradle/libs.versions.toml" >&2
+    exit 1
+fi
 checksum=510fd00fa51fb017909a159bb1cc233b012e8ce18dc9c2f09014fe47f557c1a6
 destination="${1:-$repo_root/build/sqlcipher-tests}"
 python3 - "$repo_root" "$version" <<'PY'
@@ -13,11 +17,19 @@ from pathlib import Path
 import sys
 
 root, expected = Path(sys.argv[1]), sys.argv[2]
-for project in ("iosApp/iosApp.xcodeproj", "macosApp/Keyguard.xcodeproj"):
-    lock = root / project / "project.xcworkspace/xcshareddata/swiftpm/Package.resolved"
-    package = next(pin for pin in json.loads(lock.read_text())["pins"] if pin["identity"] == "sqlcipher.swift")
-    if package["state"]["version"] != expected:
-        raise SystemExit("Update the SQLCipher test artifact and checksum to match " + str(lock))
+workspace_lock = "project.xcworkspace/xcshareddata/swiftpm/Package.resolved"
+for lock in (
+    root / "iosApp/iosApp.xcodeproj" / workspace_lock,
+    root / "macosApp/Keyguard.xcodeproj" / workspace_lock,
+    root / "appleUi/Package.resolved",
+):
+    pins = json.loads(lock.read_text())["pins"]
+    package = next((pin for pin in pins if pin["identity"] == "sqlcipher.swift"), None)
+    if not package or package["state"].get("version") != expected:
+        raise SystemExit(
+            f"Expected SQLCipher {expected} in {lock}. "
+            "Run ./gradlew generateAppleConfiguration and refresh the lock."
+        )
 PY
 mkdir -p "$destination"
 archive="$destination/SQLCipher-$version.zip"

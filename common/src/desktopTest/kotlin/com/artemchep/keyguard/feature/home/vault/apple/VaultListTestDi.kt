@@ -184,8 +184,9 @@ private fun vaultListTestModule(
     recordingWriteUseCases(recorders)
     servicesAndRouteFactories(clipboardService)
 
-    // Declares the vault scope so the harness can open one; its fakes are root definitions.
-    scope<VaultSessionScope> { }
+    scope<VaultSessionScope> {
+        scoped { AppleVaultListStore() }
+    }
 
     overrides()
 }

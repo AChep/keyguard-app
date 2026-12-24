@@ -1,6 +1,6 @@
 ---
 title: Browser extension
-description: "Fill logins, one-time passwords and passkeys from the Keyguard desktop app in Chrome, Edge, Firefox and other browsers."
+description: "Fill logins from your phone or Keyguard desktop in Chrome, Edge, Firefox and Safari. Use desktop for codes, cards, identities, passkeys and public keys."
 section: autofill
 type: feature
 order: 70
@@ -8,99 +8,143 @@ platforms: [linux, macos, windows]
 related: [agent-approvals, url-matching, blocked-uris, passkeys, cli]
 ---
 
-The Keyguard extension fills logins, one-time passwords and passkeys in your
-browser from the Keyguard desktop app. A connector bundled with Keyguard
-relays the extension's end-to-end encrypted traffic to the running app.
+Fills are end-to-end encrypted. **Use phone** connects through Keyguard’s
+relay without desktop pairing.
 
-A paired browser gets matching logins and their secrets while the vault is
-unlocked. Keyguard still asks for items with **Auth re-prompt**, logins that
-don't match the site, and fills in another site's frame.
-[Agent approvals](/docs/agent-approvals/#approval-window) covers how to make
-Keyguard ask.
+Confirmed browsers fill matching logins from unlocked Keyguard desktop.
+**Auth re-prompt** items, unmatched logins and cross-site frames need
+approval. See [Agent approvals](/docs/agent-approvals/#approval-window).
+
+At HTTPS checkout, focus an empty card field or search by name, brand or
+last four digits. Choose **Fill** for a valid card with a saved expiry date.
+Check destinations, including the security code, before approving. Submit
+payment yourself.
+
+On HTTPS, choose an identity for visible, empty contact or address fields
+outside frames. Approve each fill, including shipping and billing separately.
 
 ### Before you begin
 
-- Keyguard running on desktop, from a build that supports the extension. See
-  [Limitations](#limitations).
-- Google Chrome, Chromium, Microsoft Edge, Brave, Brave Origin or Vivaldi,
-  based on Chromium 130 or later; or Firefox, LibreWolf, Waterfox, Zen Browser
-  or Floorp, based on Firefox 140 or later. The Beta, Dev, Canary and Nightly
-  channels of Chrome, Edge and Brave work too.
+- For desktop pairing, see [Limitations](#limitations).
+- Chromium 130+ (Chrome, Edge, Brave, Brave Origin, Vivaldi) or Firefox 140+
+  (including LibreWolf, Waterfox, Zen Browser and Floorp). Chrome, Edge and
+  Brave pre-release channels work too.
+- Safari 18.4+ on macOS.
 
 ## Set up the extension
 
-1. In Keyguard, open **Settings > Autofill > Browser extension**.
-2. While **Enable browser extension** is on, the default, Keyguard installs
-   a connector for each browser found, or for every supported browser on
-   Windows.
-3. Install the Keyguard extension from the store link on this screen.
-4. In the browser, select the Keyguard icon in the toolbar, then select
-   **Pair**. The popup shows a 6-digit code.
-5. Compare it with the code in Keyguard's **Pair a browser** prompt. If the
-   codes differ, select **Deny**.
-6. To use another name, change **Browser name**.
-7. Select **Approve**. The popup lists the logins for the current page.
+Select **Use phone**, then **Show QR code** if prompted. Use **Scan QR code**
+on your phone to scan a trusted computer’s extension tab. Enter the six
+digits there and confirm on your phone.
 
-Pairing needs an unlocked vault. After you reset or replace the vault, pair
-each browser again.
+1. On desktop, open **Settings > Autofill > Browser extension**.
+2. Keep **Enable browser extension** on. Keyguard installs connectors for
+   detected browsers (all supported browsers on Windows).
+3. Install the [extension](/download/#browser).
+4. Unlock Keyguard. In the browser toolbar, select **Keyguard**, then **Pair**.
+5. Compare the 6-digit codes. If they differ, select **Deny**. Otherwise,
+   select **Keyguard shows this code** when prompted.
+6. Check **Browser name** and select **Approve** in Keyguard.
 
-### Flatpak
+Pair again after resetting or replacing the vault. Remove pairings after
+resetting a key.
 
-Inside Flatpak, Keyguard finds a browser only if its connector folder exists
-on the host. For Firefox, that's `~/.mozilla/native-messaging-hosts`; for
-other browsers, `NativeMessagingHosts` in their `~/.config` folder, such as
-`~/.config/google-chrome/NativeMessagingHosts`. Flathub browsers keep theirs
-in `~/.var/app/<app ID>`, such as
-`~/.var/app/org.mozilla.firefox/.mozilla/native-messaging-hosts`. To
-add a browser, create its folder, then restart Keyguard. LibreWolf, Waterfox,
-Zen Browser and Floorp use Firefox's folder and show as Firefox.
+After restarts, select **Confirm** even while locked.
+Approve **Confirm a browser** only for matching codes.
 
-The sandbox hides the connector's process from Keyguard. Prompts show
-"Unverified connector: Keyguard couldn’t check the program that connected."
+For post-quantum verification, unlock Keyguard, select **Verify** and
+compare codes once per method. For WebSocket, select **Pair over WebSocket** first.
+Check the tooltip for **ML-DSA-87**.
+
+Extension downgrades can disable both methods before verification. App
+downgrades after verification can disconnect all browsers. Update both.
+
+:::platform[Flatpak]{linux #flatpak}
+Flatpak detects only existing host connector folders. Create the folder
+and restart Keyguard if needed. Use `~/.mozilla/native-messaging-hosts` for
+Firefox, LibreWolf, Waterfox, Zen Browser and Floorp. Other browsers use
+`NativeMessagingHosts` under `~/.config/<browser>`. For Flathub browsers,
+replace `~` with `~/.var/app/<app ID>`, as in
+`~/.var/app/org.mozilla.firefox/.mozilla/native-messaging-hosts`.
+
+The sandbox hides the connector process. Prompts show "Unverified connector:
+Keyguard couldn’t check the program that connected."
+:::
+
+:::platform[Safari]{macos #safari}
+1. Enable **Keyguard** under **Settings > Extensions**.
+2. For desktop pairing, turn on **Enable browser extension** and
+   **Connect over WebSocket** in Keyguard.
+3. Select **Pair over WebSocket** and complete steps 4–6 within 5 minutes.
+4. To prevent overlapping menus, turn off **Settings > AutoFill > User names
+   and passwords** in Safari.
+:::
 
 ## Fill a login
 
-1. On a sign-in page, select the Keyguard icon in the username or password
-   field.
-2. Select a login.
-3. If Keyguard asks, select **Approve**.
+Choose **Fill from phone** on an HTTPS form. Your phone receives the full
+address, including query and fragment. Check it and any warning before
+approving. See [URL matching](/docs/url-matching/).
+
+Choose **Fill once** or allow requests for five minutes. Approve each fill.
+For **Auth re-prompt** logins, confirm separately with your app password or biometrics.
+
+**End access** cannot erase filled passwords.
+
+On desktop, focus a login field or select its Keyguard icon. Choose a
+login and **Approve** if prompted. Typing filters by username, then name.
+**Show all items** restores loaded suggestions until you edit the username.
+
+Down Arrow opens or enters suggestions. Screen readers announce the shortcut.
+Escape dismisses them.
 
 ![The inline menu under an email field, with the selected login's details beside it](../../assets/screenshots/browser-extension-inline-menu.png)
 
-You can also select a login in the popup, then **Fill**. Or press
-Ctrl+Shift+L (Cmd+Shift+L on macOS). The browser's shortcut settings change
-the key.
+In the popup, select a login, then **Fill**. Or press Ctrl+Shift+L
+(Cmd+Shift+L on macOS). Customize shortcuts in your browser.
 
 ![The popup with the site's logins, the selected login's details and its actions](../../assets/screenshots/browser-extension-popup.png)
 
-Matching logins come first, then **Suggested** ones, whose name or username
-looks like the site. **Last used** marks the login filled in this tab and
-origin within 5 minutes, or else on this device. The shortcut fills it,
-preferring matches.
+**Open** (Shift+Enter) opens the first linked website in a new tab without
+filling. For another address, select its open icon under **Linked URIs**.
 
-Logins match as in [URL matching](/docs/url-matching/); on an `http` page,
-only `http://` URLs match. Sites in [Blocked URIs](/docs/blocked-uris/) get
-no logins, unless their rule is **Saving only**. Only **Fill the password
-step** fills on its own. The extension skips hidden or transparent fields.
+**Favorites** opens on new tabs and sites without suggestions. Select a
+favorite or link count for more addresses. **Favorites on sign-in pages**
+shows favorites above logins.
 
-If the vault is locked, select **Unlock** in the popup, or
-**Unlock Keyguard** in the inline menu.
+Matches precede **Suggested** logins whose name or username resembles the site.
+**Last used** marks the login filled in this tab and origin within
+5 minutes, else on this device. The shortcut prefers **Last used**
+among matches. Without matches, it opens the menu.
+
+HTTP pages match only HTTP logins ([URL matching](/docs/url-matching/)).
+[Blocked URIs](/docs/blocked-uris/) prevent filling unless set to **Saving only**.
+Keyguard skips hidden or transparent fields.
+
+Select **Unlock** (popup) or **Unlock Keyguard** (inline menu).
+
+Set up an email alias provider in the [Generator](/docs/generator/#email-aliases).
+On an HTTPS sign-up form, select **Create email alias** in an empty email field.
+For 5 minutes, **Use this alias again** confirms it in the same tab and
+origin. For other forms, select **Create email alias** in the popup.
 
 ## Fill a one-time password
 
-For 2 minutes after a login fill, a one-time password field in the same tab
-and origin offers **Fill one-time password** in its inline menu. The shortcut
-fills the code too. In the popup, **Copy one-time password** copies it.
+For 2 minutes, **Fill one-time password** and the shortcut reuse the login
+filled in this tab and origin. Otherwise, the shortcut fills a single
+matching code or opens the menu. Some sites submit immediately.
+
+The popup offers **Copy one-time password**.
 
 ## Save a login
 
-After you sign in or sign up, the extension asks "Save this login in
+After a sign-in or sign-up, the extension asks "Save this login in
 Keyguard?".
 
 ![The save bar on a page after sign-up, with Never for this site, Not now and Save](../../assets/screenshots/browser-extension-save-bar.png)
 
-1. Select **Save**, or **New login** in the popup or inline menu. The **Save
-   login** window shows a new login, or the matching one with the new password.
+1. Select **Save**, or **New login** in the popup or inline menu. **Save login**
+   shows a new login, or the matching one with the new password.
 2. Check the fields, then select **Save**.
 
 **Never for this site** adds the site to [Blocked URIs](/docs/blocked-uris/)
@@ -108,68 +152,58 @@ as **Saving only**.
 
 ## Use passkeys
 
-To sign in with a passkey, select it in Keyguard's prompt. To create one, pick
-the item to save it to in Keyguard's window. Confirm your identity, unless the
-site doesn't need it or you unlocked the vault for this request. On a field that
-offers passkey autofill, the inline menu also lists the site's passkeys.
+Select a passkey in Keyguard's prompt or inline menu where supported.
+To create one, choose a vault item. Confirm your identity unless the site
+doesn't require it or you unlocked the vault for this request.
 
 The browser handles a request itself when Keyguard isn't connected, the tab
-is in the background, or the request is for **Use another device**, a security
+is in the background, or it's for **Use another device**, a security
 key or another site's frame.
 
 ## Manage paired browsers
 
-**Paired browsers**, in **Settings > Autofill > Browser extension**, lists each
-browser with its last use; an open connection shows **Connected**.
-
-Select a browser, then select **Rename** or **Remove**. A removed browser
-disconnects and must pair again.
-
-## Install connectors from the command line
-
-[Browser connectors](/docs/cli/#browser-connectors) lists the `keyguard`
-commands that install the same connectors.
+**Settings > Autofill > Browser extension > Paired browsers** shows last use
+and connection status. Select a browser to **Rename** or **Remove** it.
+Removed browsers must pair again. Retry interrupted verification in the same browser.
 
 ## Review request history
 
-In **Settings > Autofill > Browser extension**, select **Request log**. It
-lists each request with its browser and result. Requests from private windows
-aren't logged and don't change the item's usage history.
+**Settings > Autofill > Browser extension > Request log** lists requests,
+browsers and results. Private windows leave no request or item usage history.
 
 ## Extension options
 
-Open these in the extension's options page.
-
 | Option | What it does | Default |
 | --- | --- | --- |
-| **Inline suggestions** | Shows matching logins next to login fields | On |
-| **Fill the password step** | Fills the password on the page after a username fill, once, within 2 minutes | On |
-| **Sign in after filling** | Selects the sign-in or next button after a login fill | Off |
-| **Ask to save data** | Offers to save a login after you sign in or sign up | On |
-| **Turn off browser password saving** | Stops the browser from offering to save passwords, with the `privacy` permission | Off |
-| **Passkeys support** | Lets Keyguard answer the passkey requests of websites | On |
+| **Show the Keyguard icon in form fields** | Enables the inline menu | On |
+| **Show autofill suggestions when a form field is in focus** | Shows matches in empty fields while unlocked | On for new installs, off on upgrade |
+| **Filter suggestions as you type** | Filters by username at a fixed size | On |
+| **Payment cards** | Lists cards in the menu and popup | On |
+| **Identities** | Fills contact details and addresses | On |
+| **Fill the password step** | Fills the password within 2 minutes of filling a username | On |
+| **Fill the one-time password step** | Autofills one authenticator code on HTTPS | On |
+| **Sign in after filling** | Selects sign-in or next after filling | Off |
+| **Offer to save data** | Prompts after sign-in, sign-up or password changes | On |
+| **Turn off browser password saving** | Suppresses browser save prompts with the `privacy` permission | Off |
+| **Passkeys support** | Answers websites' passkey requests | On |
 | **Connection** | **Browser connector** or **WebSocket** | Browser connector |
 
 ## Connector statuses
-
-Each browser under **Browser connectors** has a switch and shows one of these.
 
 | Status | Meaning | Fix |
 | --- | --- | --- |
 | **Installed** | The browser starts this copy of Keyguard's connector. | None |
 | **Not installed** | The browser has no connector. | Turn the switch on. |
-| **Needs repair** | The connector points at another copy of Keyguard, or differs from the one Keyguard writes. | Follow the error under the list, then select **Retry**. |
+| **Needs repair** | The connector changed or points to another Keyguard installation. | Follow the instructions and select **Retry**. |
 
 While **Enable browser extension** is on, Keyguard repairs connectors at
-startup and when you open its settings, skipping browsers you turned off and
-files it didn't write.
+startup and in its settings. It skips browsers you turned off and files it
+didn't write.
 
 Browsers that read one connector share a switch, such as Chrome and Brave on
 macOS. On Windows, one switch covers every browser.
 
 ## Connection statuses
-
-When the extension can't use Keyguard, the popup shows one of these.
 
 | Message | Cause | Fix |
 | --- | --- | --- |
@@ -179,28 +213,34 @@ When the extension can't use Keyguard, the popup shows one of these.
 | "Connector needs an update" | The app or its connector is out of date. | Update Keyguard, then open it. |
 | "Update the Keyguard extension" | The app no longer supports this extension. | Update the extension. |
 | "Update the Keyguard app" | The app can't read its browser pairings. | Update the app, then select **Retry**. |
+| "Browser pairing conflict" | Saved identities disagree. | Remove the pairing under [Manage paired browsers](#manage-paired-browsers), then **Retry** and pair again. |
 | "Connector not verified" | Keyguard refused a connector it didn't bundle. | Restart Keyguard, which repairs its connectors. |
 | "Too many browsers connected" | Keyguard serves at most 8 connector and 4 WebSocket connections. | Close another connection of the same kind, then select **Retry**. |
 | "WebAssembly is blocked" | The browser blocks WebAssembly, which the extension needs for encryption. | In Chromium browsers, allow **JavaScript optimization** for the extension in site settings. In Firefox, set `javascript.options.wasm` to `true` in `about:config`. Then restart the browser. |
 
 ## Limitations
 
+The menu extends beyond embedded frames, including scaled and rotated
+frames. If it doesn’t fit, use the toolbar popup, except for public keys.
+
+For explicitly marked fields, Keyguard can fill expiry on the merchant
+page and the security code on a payment provider’s subdomain.
+
 | Build or platform | Limitation |
 | --- | --- |
 | Mac App Store, native macOS app | No browser extension. Use the DMG build. |
 | Microsoft Store, MSIX | Keep the `keyguard-browser-host.exe` app execution alias on. |
-| Linux | Snap browsers, such as Firefox on Ubuntu, can't start the connector. Use WebSocket: turn on **Connect over WebSocket** in Keyguard, set the extension's **Connection** to **WebSocket**, select **Pair over WebSocket** in Keyguard, then pair within 5 minutes. |
-| macOS | No Safari extension |
+| Linux | Snap browsers can't start the connector. Turn on **Connect over WebSocket**, set the extension's **Connection** to **WebSocket**, then pair as in the Safari steps of [Set up the extension](#set-up-the-extension). |
+| Safari | No **Connection** or **Turn off browser password saving** option. |
 
 ## Troubleshooting
 
 ### "Keyguard’s key changed"
 
-The app that answered isn't the copy of Keyguard this browser paired with, as
-after a reinstall or when another copy runs.
+Check which copy of Keyguard is running before selecting **Retry**.
 
-If you know the cause, select **Pair again** and compare the codes. Otherwise,
-don't pair: another program may be posing as Keyguard.
+After reinstalling Keyguard, select **Pair again** and compare codes.
+Never pair after an unexplained key change.
 
 ### The popup still shows "Connector not installed" while the connector is on
 

@@ -286,6 +286,8 @@ data class NormalizedStructureV2(
      * while traversing each subtree.
      */
     val webViewMetadata: Map<Int, WebViewInfo> = emptyMap(),
+    /** HTML or a web rendering view was present even if no origin was reported. */
+    val hasWebContent: Boolean = false,
 )
 
 /**

@@ -58,9 +58,10 @@ public struct MainView: View {
 }
 
 /// The sync status at the bottom of the sidebar. Opens the sync status as a
-/// popover on macOS and as a sheet on iPhone.
+/// popover on macOS and as a sheet on iPhone. Also tells about a newer release.
 struct SyncStatusFooterButton: View {
     @Environment(AccountsModel.self) private var accountsModel
+    @Environment(AppInformationModel.self) private var appInformationModel
     @Environment(NavigationModel.self) private var navigationModel
 
     @State private var presented = false
@@ -73,11 +74,16 @@ struct SyncStatusFooterButton: View {
         Button {
             presented = true
         } label: {
-            SyncStatusFooter(status: accountsModel.syncStatus)
-                .contentShape(Rectangle())
+            SyncStatusFooter(
+                status: accountsModel.syncStatus,
+                update: appInformationModel.appUpdate
+            )
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(L10n.syncstatusHeaderTitle)
+        .onAppear { appInformationModel.startAppUpdateObservation() }
+        .onDisappear { appInformationModel.stopAppUpdateObservation() }
         .syncStatusZoomSource(id: Self.zoomId, in: zoomNamespace)
         #if os(macOS)
         .popover(isPresented: $presented, arrowEdge: .trailing) {
@@ -107,6 +113,7 @@ struct SyncStatusFooterButton: View {
     private var content: some View {
         SyncStatusView(
             status: accountsModel.syncStatus,
+            update: appInformationModel.appUpdate,
             onSyncAll: { accountsModel.syncVault() },
             onSyncAccount: { accountsModel.syncAccount(id: $0) },
             onOpenAccount: { accountId in
@@ -119,6 +126,8 @@ struct SyncStatusFooterButton: View {
 
 struct SyncStatusFooter: View {
     let status: SyncStatusSnapshot
+    /// A newer release; shown while nothing else needs the user.
+    var update: AppUpdateSnapshot?
 
     var body: some View {
         if status.loaded {
@@ -131,6 +140,10 @@ struct SyncStatusFooter: View {
                         Text(L10n.syncstatusProblemsPlural(Int(status.errorCount)))
                             .font(.caption2)
                             .foregroundStyle(.tertiary)
+                    } else if !status.syncing, update != nil {
+                        Text(L10n.updateAvailableTitle)
+                            .font(.caption2)
+                            .foregroundStyle(.tint)
                     } else if !status.syncing, let date = SyncStatusText.date(status.lastSyncTimestampMs) {
                         Text(date, style: .relative)
                             .font(.caption2)

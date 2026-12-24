@@ -63,7 +63,7 @@ export const EXTENSION_ORIGINS = [
 
 export function setup(
   options: {
-    arrowDownPressed?: (ui: ContentUi, field: HTMLInputElement) => boolean;
+    arrowDownPressed?: (ui: ContentUi, field: HTMLInputElement | HTMLTextAreaElement) => boolean;
     direction?: "ltr" | "rtl";
   } = {},
 ) {
@@ -105,6 +105,7 @@ export function setup(
     // The about:blank frames stand in for the extension's pages.
     EXTENSION_ORIGINS,
     "Keyguard",
+    "Autofill available",
     options.direction,
   );
   const shadow = attach.mock.results[0]!.value as ShadowRoot;

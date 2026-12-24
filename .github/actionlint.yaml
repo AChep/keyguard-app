@@ -1,3 +1,8 @@
 self-hosted-runner:
   labels:
     - native-crypto-benchmark
+paths:
+  .github/workflows/**/*.{yml,yaml}:
+    ignore:
+      # actionlint 1.7.12 predates the workflow-level cache-mode key.
+      - 'unexpected key "cache-mode" for "workflow" section'

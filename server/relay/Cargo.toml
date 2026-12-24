@@ -14,7 +14,7 @@ description = "Signaling relay and TURN credential service for Keyguard device-t
 publish = false
 
 [dependencies]
-axum = { version = "0.8.9", default-features = false, features = ["http1", "json", "tokio", "ws"] }
+axum = { version = "0.8.9", default-features = false, features = ["http1", "json", "matched-path", "tokio", "ws"] }
 base64 = "0.22.1"
 bytes = "1.12.1"
 hmac = "0.12.1"
@@ -24,8 +24,8 @@ rand = "0.9.5"
 # statvfs for the free-space probe. Its Linux backend makes raw syscalls, so the static
 # musl build stays free of C code.
 rustix = { version = "1.1.6", features = ["fs"] }
-serde = { version = "1.0.229", features = ["derive"] }
-serde_json = "1.0.154"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
 sha1 = "0.10.7"
 sha2 = "0.10.9"
 tokio = { version = "1.54.1", features = ["fs", "io-util", "macros", "net", "rt-multi-thread", "signal", "sync", "time"] }

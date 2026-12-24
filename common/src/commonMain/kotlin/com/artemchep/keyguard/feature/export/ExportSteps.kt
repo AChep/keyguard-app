@@ -12,6 +12,7 @@ import androidx.compose.material.icons.outlined.Clear
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Save
 import androidx.compose.material.icons.outlined.Storage
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -34,6 +35,8 @@ import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.common.model.ShapeState
 import com.artemchep.keyguard.common.model.getShapeState
 import com.artemchep.keyguard.common.service.permission.PermissionState
+import com.artemchep.keyguard.feature.home.settings.KgSwitch
+import com.artemchep.keyguard.feature.home.settings.LocalSettingPaneComponents
 import com.artemchep.keyguard.feature.home.vault.component.FlatItemLayoutExpressive
 import com.artemchep.keyguard.feature.home.vault.component.FlatItemSimpleExpressive
 import com.artemchep.keyguard.feature.localization.textResource
@@ -87,6 +90,14 @@ internal fun ExportFormatStep(state: ExportState) {
     ExportNote(
         text = format.note,
     )
+    format.onToggleBitwardenCompatibility?.let { onToggle ->
+        LocalSettingPaneComponents.current.KgSwitch(
+            title = stringResource(Res.string.exportaccount_bitwarden_compatibility),
+            text = stringResource(Res.string.exportaccount_bitwarden_compatibility_note),
+            checked = format.bitwardenCompatibility,
+            onCheckedChange = { onToggle() },
+        )
+    }
 }
 
 @Composable
@@ -294,6 +305,13 @@ internal fun ExportReviewStep(state: ExportState) {
             title = stringResource(Res.string.exportaccount_format_title),
             value = format.title,
         )
+        if (format.onToggleBitwardenCompatibility != null) {
+            WizardSummaryRow(
+                icon = Icons.Outlined.Tune,
+                title = stringResource(Res.string.exportaccount_bitwarden_compatibility),
+                value = stringResource(if (format.bitwardenCompatibility) Res.string.enabled else Res.string.disabled),
+            )
+        }
         WizardSummaryRow(
             icon = Icons.Outlined.KeyguardCipher,
             title = stringResource(Res.string.items),

@@ -61,6 +61,27 @@ class ExportSnapshotTest {
     }
 
     @Test
+    fun bitwardenCompatibilityFollowsTheFormat() = runTest {
+        var toggled = false
+        val form = input()
+        val zip = form.copy(
+            format = form.format.copy(
+                bitwardenCompatibility = true,
+                onToggleBitwardenCompatibility = { toggled = true },
+            ),
+        )
+        val (snapshot, actions) = zip.toSnapshot("Export") { (it as TextHolder.Value).data }
+        assertTrue(snapshot.canToggleBitwardenCompatibility)
+        assertTrue(snapshot.bitwardenCompatibility)
+        actions.getValue("export:bitwarden:toggle").invoke()
+        assertTrue(toggled)
+
+        val (disabled, disabledActions) = form.toSnapshot("Export") { (it as TextHolder.Value).data }
+        assertFalse(disabled.canToggleBitwardenCompatibility)
+        assertFalse("export:bitwarden:toggle" in disabledActions)
+    }
+
+    @Test
     fun aRunningExportShowsProgressAndCanNotStartAgain() {
         val snapshot = ExportSnapshot.empty
             .copy(canExport = true)
@@ -103,6 +124,8 @@ class ExportSnapshotTest {
         format = ExportState.Format(
             title = "ZIP archive",
             note = "Note",
+            bitwardenCompatibility = false,
+            onToggleBitwardenCompatibility = null,
             attachmentsNote = "Attachments note",
             passwordLabel = "Archive password",
             confirmPasswordLabel = "Confirm archive password",

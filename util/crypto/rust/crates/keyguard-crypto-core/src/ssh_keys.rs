@@ -3,6 +3,7 @@
 //! OpenSSH structures are handled by the reviewed vendored `ssh-key` crate.
 //! Private RSA operations are delegated to the AWS-LC-only sensitive backend;
 //! the RustCrypto RSA implementation is never enabled in this production graph.
+//! Ed25519 and ECDSA private operations use AWS-LC as well.
 
 use aws_lc_rs::{
     rand::{SecureRandom, SystemRandom},
@@ -24,19 +25,22 @@ use pkcs8::{
 };
 use prost::Message;
 use ssh_key::{
-    Mpint, PrivateKey, PublicKey,
-    private::{Ed25519Keypair, Ed25519PrivateKey, KeypairData, RsaKeypair},
-    public::{Ed25519PublicKey, KeyData, RsaPublicKey},
+    Algorithm, Mpint, PrivateKey, PublicKey,
+    private::{Ed25519Keypair, Ed25519PrivateKey, KeypairData, OpaqueKeypair, RsaKeypair},
+    public::{Ed25519PublicKey, KeyData, OpaquePublicKey, RsaPublicKey},
 };
 use zeroize::{Zeroize, Zeroizing};
 
 use crate::{
     MAX_CONTROL_ENVELOPE_BYTES,
+    pem::public_key::OID_EC_PUBLIC_KEY,
     primitives::PrimitiveError,
     protocol::{
         SshKeyDescription, SshKeyExportCxfResult, SshKeyMaterial, SshKeyType,
         SshPublicKeyDecodeResult, SshSignature,
     },
+    ssh_ecdsa,
+    ssh_mldsa44_ed25519::{self, Keypair as Mldsa44Ed25519Keypair},
 };
 
 const MAX_KEY_BYTES: usize = 64 * 1024;
@@ -46,13 +50,26 @@ const MAX_RSA_PUBLIC_MODULUS_BITS: u32 = 16_384;
 const MAX_RSA_PUBLIC_EXPONENT_BYTES: usize = 8;
 const RSA_ENCRYPTION_OID: ObjectIdentifier = ObjectIdentifier::new_unwrap("1.2.840.113549.1.1.1");
 const ED25519_OID: ObjectIdentifier = ObjectIdentifier::new_unwrap("1.3.101.112");
-const OPENSSH_AUTH_MAGIC: &[u8] = b"openssh-key-v1\0";
+pub(crate) const OPENSSH_AUTH_MAGIC: &[u8] = b"openssh-key-v1\0";
 
 pub(crate) fn generate(key_type: SshKeyType, rsa_bits: u32) -> Result<Vec<u8>, PrimitiveError> {
     let material = match key_type {
         SshKeyType::Rsa => generate_rsa(rsa_bits)?,
         SshKeyType::Ed25519 if rsa_bits == 0 => generate_ed25519()?,
-        SshKeyType::Ed25519 | SshKeyType::Unspecified => {
+        SshKeyType::Mldsa44Ed25519 if rsa_bits == 0 => {
+            encode_mldsa44_ed25519_material(&Mldsa44Ed25519Keypair::generate()?, random_u32()?)?
+        }
+        SshKeyType::EcdsaP256 | SshKeyType::EcdsaP384 | SshKeyType::EcdsaP521 if rsa_bits == 0 => {
+            let curve =
+                ssh_ecdsa::Curve::from_key_type(key_type).ok_or(PrimitiveError::Internal)?;
+            ssh_ecdsa::encode_material(&ssh_ecdsa::Keypair::generate(curve)?, random_u32()?)?
+        }
+        SshKeyType::Ed25519
+        | SshKeyType::Mldsa44Ed25519
+        | SshKeyType::EcdsaP256
+        | SshKeyType::EcdsaP384
+        | SshKeyType::EcdsaP521
+        | SshKeyType::Unspecified => {
             return Err(PrimitiveError::InvalidArgument);
         }
     };
@@ -72,7 +89,7 @@ pub(crate) fn parse(
 
     let parsed_public = PublicKey::from_openssh(&public_key_openssh)
         .map_err(|_| PrimitiveError::InvalidArgument)?;
-    let key_type = validate_key_pair(&private_key, &parsed_public)?;
+    let (key_type, _) = validate_key_pair(&private_key, &parsed_public)?;
     let public_key = parsed_public
         .to_bytes()
         .map_err(|_| PrimitiveError::InvalidArgument)?;
@@ -157,6 +174,11 @@ pub(crate) fn sign(
     let signature = match decode_private_key(&private_key)? {
         DecodedPrivateKey::Ed25519(key) => sign_ed25519(&key, parsed_public.as_ref(), &data)?,
         DecodedPrivateKey::Rsa(parts) => sign_rsa(parts, parsed_public.as_ref(), &data, flags)?,
+        DecodedPrivateKey::Mldsa44Ed25519(key) => {
+            sign_mldsa44_ed25519(&key, parsed_public.as_ref(), &data)?
+        }
+        // The curve fixes the hash, so the agent flags do not apply.
+        DecodedPrivateKey::Ecdsa(key) => sign_ecdsa(&key, parsed_public.as_ref(), &data)?,
     };
     Ok(signature.encode_to_vec())
 }
@@ -167,7 +189,10 @@ pub(crate) fn sign(
 /// components in the sensitive backend. The stored public key is mandatory: it
 /// binds the exported algorithm and public identity to the private material
 /// before any secret leaves the native boundary. Output is canonical for CXF:
-/// Ed25519 uses RFC 8410 PKCS#8 v1 and RSA uses explicit NULL parameters.
+/// Ed25519 uses RFC 8410 PKCS#8 v1, RSA uses explicit NULL parameters, and
+/// ECDSA uses PKCS#8 v1 as `openssl pkcs8 -topk8 -nocrypt` writes it (see
+/// [`ssh_ecdsa::encode_pkcs8`]). Keyguard does not support PKCS#8 forms for
+/// `ssh-mldsa44-ed25519`, so it is refused.
 pub(crate) fn export_cxf(
     private_key_pem: String,
     public_key_openssh: String,
@@ -178,12 +203,17 @@ pub(crate) fn export_cxf(
     let decoded = decode_private_pem(&private_key_pem)?;
     let public_key = PublicKey::from_openssh(&public_key_openssh)
         .map_err(|_| PrimitiveError::InvalidArgument)?;
-    let key_type = validate_key_pair(&decoded, &public_key)?;
+    let (key_type, key) = validate_key_pair(&decoded, &public_key)?;
 
-    let mut der = if let Ok(key) = PrivateKey::from_bytes(&decoded) {
+    // The other types are read again below, as CXF needs them.
+    let mut der = if let DecodedPrivateKey::Ecdsa(key) = key {
+        // OpenSSH, PKCS#8 and SEC1 records alike.
+        ssh_ecdsa::encode_pkcs8(&key)?
+    } else if let Ok(key) = PrivateKey::from_bytes(&decoded) {
         match key.key_data() {
             KeypairData::Ed25519(keypair) => ed25519_openssh_to_pkcs8(keypair)?,
             KeypairData::Rsa(keypair) => crate::ssh_import::rsa_openssh_to_pkcs8(keypair)?.to_vec(),
+            // Including `ssh-mldsa44-ed25519`: Keyguard does not support its PKCS#8 form.
             _ => return Err(PrimitiveError::InvalidArgument),
         }
     } else if let Ok(info) = PrivateKeyInfo::from_der(&decoded) {
@@ -228,6 +258,13 @@ pub(crate) fn public_key_decode(public_key_openssh: String) -> Result<Vec<u8>, P
     let (key_type, spki_der) = match public_key.key_data() {
         KeyData::Rsa(rsa) => (SshKeyType::Rsa, encode_rsa_spki(rsa)?),
         KeyData::Ed25519(ed25519) => (SshKeyType::Ed25519, encode_ed25519_spki(ed25519)?),
+        KeyData::Ecdsa(ecdsa) => {
+            let curve = ssh_ecdsa::Curve::from_ssh(ecdsa.curve());
+            (
+                curve.key_type(),
+                ssh_ecdsa::encode_spki(curve, ecdsa.as_sec1_bytes())?,
+            )
+        }
         _ => return Err(PrimitiveError::InvalidArgument),
     };
     if spki_der.len() > MAX_KEY_BYTES {
@@ -279,7 +316,7 @@ fn encode_ed25519_spki(public_key: &Ed25519PublicKey) -> Result<Vec<u8>, Primiti
     )
 }
 
-fn encode_spki(
+pub(crate) fn encode_spki(
     algorithm: AlgorithmIdentifierRef<'_>,
     subject_public_key: &[u8],
 ) -> Result<Vec<u8>, PrimitiveError> {
@@ -376,7 +413,7 @@ fn encode_rsa_pkcs8(pkcs1_der: &[u8]) -> Result<Vec<u8>, PrimitiveError> {
 }
 
 fn generate_rsa(bits: u32) -> Result<SshKeyMaterial, PrimitiveError> {
-    if !matches!(bits, 1024 | 2048 | 3072 | 4096) {
+    if !matches!(bits, 2048 | 3072 | 4096) {
         return Err(PrimitiveError::InvalidArgument);
     }
     let private_key = generate_rsa_pkcs1_der(bits).map_err(sensitive_rsa_error)?;
@@ -445,6 +482,67 @@ fn sign_ed25519(
     Ok(SshSignature {
         algorithm: "ssh-ed25519".to_owned(),
         signature: signature.as_ref().to_vec(),
+    })
+}
+
+/// Stores a composite key pair in an openssh-key-v1 record, the only
+/// container OpenSSH defines for it.
+pub(super) fn encode_mldsa44_ed25519_material(
+    keypair: &Mldsa44Ed25519Keypair,
+    checkint: u32,
+) -> Result<SshKeyMaterial, PrimitiveError> {
+    let public = OpaquePublicKey::new(keypair.public_key().to_vec(), mldsa44_ed25519_algorithm()?);
+    // `OpaqueKeypair` zeroizes the private key on drop.
+    let mut private_key = keypair.private_key();
+    let keypair_data = KeypairData::Other(OpaqueKeypair::new(
+        std::mem::take(&mut *private_key),
+        public,
+    ));
+    let private = PrivateKey::new_with_checkint(keypair_data, "", checkint)
+        .map_err(|_| PrimitiveError::CryptoFailure)?;
+    let public_key = private
+        .public_key()
+        .to_bytes()
+        .map_err(|_| PrimitiveError::CryptoFailure)?;
+    let private_key = private
+        .to_bytes()
+        .map_err(|_| PrimitiveError::CryptoFailure)?;
+    Ok(SshKeyMaterial {
+        r#type: SshKeyType::Mldsa44Ed25519 as i32,
+        private_key: private_key.to_vec(),
+        public_key,
+    })
+}
+
+fn mldsa44_ed25519_algorithm() -> Result<Algorithm, PrimitiveError> {
+    Algorithm::new(ssh_mldsa44_ed25519::ALGORITHM).map_err(|_| PrimitiveError::Internal)
+}
+
+fn sign_mldsa44_ed25519(
+    key: &Mldsa44Ed25519Keypair,
+    public_key: Option<&PublicKey>,
+    data: &[u8],
+) -> Result<SshSignature, PrimitiveError> {
+    if let Some(public_key) = public_key {
+        validate_mldsa44_ed25519_public(key, public_key)?;
+    }
+    Ok(SshSignature {
+        algorithm: ssh_mldsa44_ed25519::ALGORITHM.to_owned(),
+        signature: key.sign(data)?,
+    })
+}
+
+fn sign_ecdsa(
+    key: &ssh_ecdsa::Keypair,
+    public_key: Option<&PublicKey>,
+    data: &[u8],
+) -> Result<SshSignature, PrimitiveError> {
+    if let Some(public_key) = public_key {
+        validate_ecdsa_public(key, public_key)?;
+    }
+    Ok(SshSignature {
+        algorithm: key.curve().algorithm().to_owned(),
+        signature: key.sign(data)?,
     })
 }
 
@@ -549,28 +647,42 @@ fn rsa_private_components(mut parts: RsaParts) -> RsaPrivateComponents {
     )
 }
 
+/// Checks that the private key is the public key's, and returns its type and
+/// the decoded private key.
 fn validate_key_pair(
     private_key: &[u8],
     public_key: &PublicKey,
-) -> Result<SshKeyType, PrimitiveError> {
-    match decode_private_key(private_key)? {
-        DecodedPrivateKey::Rsa(mut parts) => {
-            resolve_rsa_public(&mut parts, Some(public_key))?;
-            Ok(SshKeyType::Rsa)
+) -> Result<(SshKeyType, DecodedPrivateKey), PrimitiveError> {
+    let mut key = decode_private_key(private_key)?;
+    let key_type = match &mut key {
+        DecodedPrivateKey::Rsa(parts) => {
+            resolve_rsa_public(parts, Some(public_key))?;
+            SshKeyType::Rsa
         }
         DecodedPrivateKey::Ed25519(key) => {
-            validate_ed25519_public(&key, public_key)?;
-            Ok(SshKeyType::Ed25519)
+            validate_ed25519_public(key, public_key)?;
+            SshKeyType::Ed25519
         }
-    }
+        DecodedPrivateKey::Mldsa44Ed25519(key) => {
+            validate_mldsa44_ed25519_public(key, public_key)?;
+            SshKeyType::Mldsa44Ed25519
+        }
+        DecodedPrivateKey::Ecdsa(key) => {
+            validate_ecdsa_public(key, public_key)?;
+            key.curve().key_type()
+        }
+    };
+    Ok((key_type, key))
 }
 
 enum DecodedPrivateKey {
     Rsa(RsaParts),
     Ed25519(Ed25519KeyPair),
+    Mldsa44Ed25519(Mldsa44Ed25519Keypair),
+    Ecdsa(ssh_ecdsa::Keypair),
 }
 
-/// Decodes an OpenSSH, PKCS#8, or PKCS#1 private key into its signing
+/// Decodes an OpenSSH, PKCS#8, PKCS#1 or SEC1 private key into its signing
 /// material, verifying any public identity embedded in the document itself.
 fn decode_private_key(private_key: &[u8]) -> Result<DecodedPrivateKey, PrimitiveError> {
     if let Ok(key) = PrivateKey::from_bytes(private_key) {
@@ -586,6 +698,12 @@ fn decode_private_key(private_key: &[u8]) -> Result<DecodedPrivateKey, Primitive
                 .map_err(|_| PrimitiveError::InvalidArgument)?;
                 Ok(DecodedPrivateKey::Ed25519(key))
             }
+            KeypairData::Other(keypair) => {
+                mldsa44_ed25519_keypair(keypair).map(DecodedPrivateKey::Mldsa44Ed25519)
+            }
+            KeypairData::Ecdsa(keypair) => {
+                ssh_ecdsa::Keypair::from_openssh(keypair).map(DecodedPrivateKey::Ecdsa)
+            }
             _ => Err(PrimitiveError::InvalidArgument),
         };
     }
@@ -594,16 +712,51 @@ fn decode_private_key(private_key: &[u8]) -> Result<DecodedPrivateKey, Primitive
         return Ok(DecodedPrivateKey::Rsa(parts));
     }
 
-    let parsed = parse_ed25519_pkcs8(private_key).ok_or(PrimitiveError::InvalidArgument)?;
-    let key = Ed25519KeyPair::from_seed_unchecked(parsed.seed)
+    if let Some(parsed) = parse_ed25519_pkcs8(private_key) {
+        let key = Ed25519KeyPair::from_seed_unchecked(parsed.seed)
+            .map_err(|_| PrimitiveError::InvalidArgument)?;
+        if parsed
+            .public_key
+            .is_some_and(|embedded| embedded != key.public_key().as_ref())
+        {
+            return Err(PrimitiveError::InvalidArgument);
+        }
+        return Ok(DecodedPrivateKey::Ed25519(key));
+    }
+
+    // EC PKCS#8 or SEC1, with a named curve or its explicit parameters.
+    let parts = ssh_ecdsa::parse_private_key_der(private_key)
         .map_err(|_| PrimitiveError::InvalidArgument)?;
-    if parsed
-        .public_key
-        .is_some_and(|embedded| embedded != key.public_key().as_ref())
-    {
+    ssh_ecdsa::Keypair::from_parts(&parts).map(DecodedPrivateKey::Ecdsa)
+}
+
+/// Validates an opaque `ssh-mldsa44-ed25519` record: its algorithm, exact
+/// lengths, and that both seeds derive the stored public key.
+pub(super) fn mldsa44_ed25519_keypair(
+    keypair: &OpaqueKeypair,
+) -> Result<Mldsa44Ed25519Keypair, PrimitiveError> {
+    if keypair.algorithm().as_str() != ssh_mldsa44_ed25519::ALGORITHM {
         return Err(PrimitiveError::InvalidArgument);
     }
-    Ok(DecodedPrivateKey::Ed25519(key))
+    Mldsa44Ed25519Keypair::from_private_and_public(
+        keypair.private.as_ref(),
+        keypair.public.as_ref(),
+    )
+}
+
+fn validate_mldsa44_ed25519_public(
+    key: &Mldsa44Ed25519Keypair,
+    public_key: &PublicKey,
+) -> Result<(), PrimitiveError> {
+    match public_key.key_data() {
+        KeyData::Other(supplied)
+            if supplied.algorithm().as_str() == ssh_mldsa44_ed25519::ALGORITHM
+                && supplied.as_ref() == key.public_key() =>
+        {
+            Ok(())
+        }
+        _ => Err(PrimitiveError::InvalidArgument),
+    }
 }
 
 fn validate_ed25519_public(
@@ -615,6 +768,16 @@ fn validate_ed25519_public(
         .ed25519()
         .ok_or(PrimitiveError::InvalidArgument)?;
     if supplied.as_ref() != key.public_key().as_ref() {
+        return Err(PrimitiveError::InvalidArgument);
+    }
+    Ok(())
+}
+
+fn validate_ecdsa_public(
+    key: &ssh_ecdsa::Keypair,
+    public_key: &PublicKey,
+) -> Result<(), PrimitiveError> {
+    if !key.matches(public_key.key_data()) {
         return Err(PrimitiveError::InvalidArgument);
     }
     Ok(())
@@ -744,6 +907,7 @@ fn is_supported_pkcs8(private_key: &[u8]) -> bool {
     match info.algorithm.oid {
         RSA_ENCRYPTION_OID => rsa_parts_from_pkcs1(info.private_key).is_some(),
         ED25519_OID => is_ed25519_pkcs8(private_key),
+        OID_EC_PUBLIC_KEY => ssh_ecdsa::parse_pkcs8(&info).is_ok(),
         _ => false,
     }
 }
@@ -809,6 +973,8 @@ fn private_key_armor(private_key: &[u8]) -> Result<(&'static str, usize), Primit
         Ok(("PRIVATE KEY", 64))
     } else if rsa_parts_from_pkcs1(private_key).is_some() {
         Ok(("RSA PRIVATE KEY", 64))
+    } else if ssh_ecdsa::parse_sec1(private_key).is_ok() {
+        Ok(("EC PRIVATE KEY", 64))
     } else {
         Err(PrimitiveError::InvalidArgument)
     }
@@ -867,6 +1033,12 @@ fn format_public_key_text(
     let prefix = match key_type {
         SshKeyType::Rsa => "ssh-rsa",
         SshKeyType::Ed25519 => "ssh-ed25519",
+        SshKeyType::Mldsa44Ed25519 => ssh_mldsa44_ed25519::ALGORITHM,
+        SshKeyType::EcdsaP256 | SshKeyType::EcdsaP384 | SshKeyType::EcdsaP521 => {
+            ssh_ecdsa::Curve::from_key_type(key_type)
+                .ok_or(PrimitiveError::Internal)?
+                .algorithm()
+        }
         SshKeyType::Unspecified => return Err(PrimitiveError::InvalidArgument),
     };
     Ok(format!("{prefix} {}", Base64::encode_string(public_key)))
@@ -881,7 +1053,7 @@ fn fingerprint(value: &[u8]) -> String {
 
 fn decode_private_pem(value: &str) -> Result<Zeroizing<Vec<u8>>, PrimitiveError> {
     let encoded = join_secret_lines(
-        value
+        ssh_ecdsa::skip_ec_parameters(value)
             .lines()
             .map(str::trim)
             .filter(|line| !line.is_empty() && !is_private_key_boundary(line)),
@@ -921,6 +1093,8 @@ fn is_private_key_boundary(line: &str) -> bool {
             | "END RSA PRIVATE KEY"
             | "BEGIN OPENSSH PRIVATE KEY"
             | "END OPENSSH PRIVATE KEY"
+            | "BEGIN EC PRIVATE KEY"
+            | "END EC PRIVATE KEY"
     )
 }
 
@@ -941,7 +1115,7 @@ fn modulus_bits(modulus: &[u8]) -> Option<u32> {
         .checked_add(8_u32.checked_sub(first.leading_zeros())?)
 }
 
-fn strip_leading_zeroes(mut value: &[u8]) -> &[u8] {
+pub(crate) fn strip_leading_zeroes(mut value: &[u8]) -> &[u8] {
     while value.first() == Some(&0) {
         value = &value[1..];
     }
@@ -1036,7 +1210,7 @@ mod tests {
         // PKCS#1 key covers the 64-column PEM width.
         let mut openssh = OPENSSH_AUTH_MAGIC.to_vec();
         openssh.resize(4096, 0x5a);
-        let rsa = material(generate(SshKeyType::Rsa, 1024).expect("RSA generation"))
+        let rsa = material(generate(SshKeyType::Rsa, 2048).expect("RSA generation"))
             .private_key
             .clone();
         for private_key in [openssh, rsa] {
@@ -1181,9 +1355,21 @@ mod tests {
     }
 
     #[test]
-    fn generated_rsa_1024_retains_exponent_size_and_flag_precedence() {
-        let material = material(generate(SshKeyType::Rsa, 1024).expect("RSA-1024 generation"));
-        assert_eq!(private_key_rsa_bits(material.private_key.clone()), 1024);
+    fn rsa_generation_refuses_unsupported_sizes() {
+        // RSA-1024 keys can still be imported and used, but not generated.
+        for bits in [0, 1024, 1536, 8192] {
+            assert_eq!(
+                generate(SshKeyType::Rsa, bits).err(),
+                Some(PrimitiveError::InvalidArgument),
+                "{bits}-bit RSA generation",
+            );
+        }
+    }
+
+    #[test]
+    fn generated_rsa_retains_exponent_size_and_flag_precedence() {
+        let material = material(generate(SshKeyType::Rsa, 2048).expect("RSA-2048 generation"));
+        assert_eq!(private_key_rsa_bits(material.private_key.clone()), 2048);
         let public = PublicKey::from_bytes(&material.public_key).expect("RSA public key");
         let rsa = public.key_data().rsa().expect("RSA public components");
         assert_eq!(rsa.e.as_positive_bytes(), Some(&[0x01, 0x00, 0x01][..]));
@@ -1224,7 +1410,7 @@ mod tests {
                 sign(pem.clone(), None, b"ssh-key-rsa".to_vec(), flags).expect("RSA signing"),
             );
             assert_eq!(signed.algorithm, algorithm);
-            assert_eq!(signed.signature.len(), 128);
+            assert_eq!(signed.signature.len(), 256);
             verifier
                 .verify(parameters, b"ssh-key-rsa", &signed.signature)
                 .expect("AWS-LC must independently verify the signature");
@@ -1233,7 +1419,7 @@ mod tests {
 
     #[test]
     fn incomplete_pkcs8_rsa_recovers_the_public_exponent_before_sensitive_operations() {
-        let complete = material(generate(SshKeyType::Rsa, 1024).expect("RSA generation"));
+        let complete = material(generate(SshKeyType::Rsa, 2048).expect("RSA generation"));
         let incomplete = incomplete_pkcs8_rsa(&complete.private_key);
         let info = PrivateKeyInfo::from_der(&incomplete).expect("incomplete PKCS#8 parses");
         assert!(
@@ -1246,7 +1432,7 @@ mod tests {
             format_public_key_text(SshKeyType::Rsa, &complete.public_key).expect("RSA public text");
 
         assert!(pem.starts_with("-----BEGIN PRIVATE KEY-----\n"));
-        assert_eq!(private_key_rsa_bits(incomplete.clone()), 1024);
+        assert_eq!(private_key_rsa_bits(incomplete.clone()), 2048);
         assert!(parse(pem.clone(), public_text.clone()).is_ok());
         assert_eq!(
             sign(pem.clone(), None, b"incomplete-rsa".to_vec(), 0x02),
@@ -1275,7 +1461,7 @@ mod tests {
         )
         .expect("reconstructed key signature must verify");
 
-        let other = material(generate(SshKeyType::Rsa, 1024).expect("other RSA generation"));
+        let other = material(generate(SshKeyType::Rsa, 2048).expect("other RSA generation"));
         let other_public = format_public_key_text(SshKeyType::Rsa, &other.public_key)
             .expect("other RSA public text");
         assert_eq!(
@@ -1392,8 +1578,8 @@ mod tests {
 
     #[test]
     fn persisted_parse_and_signing_reject_mismatched_complete_rsa_identity() {
-        let first = material(generate(SshKeyType::Rsa, 1024).expect("first RSA key"));
-        let second = material(generate(SshKeyType::Rsa, 1024).expect("second RSA key"));
+        let first = material(generate(SshKeyType::Rsa, 2048).expect("first RSA key"));
+        let second = material(generate(SshKeyType::Rsa, 2048).expect("second RSA key"));
         let private_pem = format_private_key_text(&first.private_key).expect("private PEM");
         let matching_public =
             format_public_key_text(SshKeyType::Rsa, &first.public_key).expect("public text");
@@ -1472,7 +1658,7 @@ mod tests {
             Err(PrimitiveError::InvalidArgument),
         );
 
-        let rsa = material(generate(SshKeyType::Rsa, 1024).expect("RSA generation"));
+        let rsa = material(generate(SshKeyType::Rsa, 2048).expect("RSA generation"));
         let mut trailing_der = rsa.private_key.clone();
         trailing_der.push(0);
         assert_eq!(private_key_rsa_bits(trailing_der.clone()), 0);
@@ -1533,7 +1719,7 @@ mod tests {
 
     #[test]
     fn cxf_export_completes_legacy_rsa_using_the_matching_public_key() {
-        let rsa = material(generate(SshKeyType::Rsa, 1024).expect("RSA generation"));
+        let rsa = material(generate(SshKeyType::Rsa, 2048).expect("RSA generation"));
         let expected = rsa_parts_from_pkcs1(&rsa.private_key).expect("complete PKCS#1 parts");
         let incomplete = incomplete_pkcs8_rsa(&rsa.private_key);
         let private_pem = format_private_key_text(&incomplete).expect("incomplete PKCS#8 PEM");
@@ -1730,7 +1916,7 @@ mod tests {
 
     #[test]
     fn cxf_export_canonicalizes_all_accepted_rsa_encryption_parameters() {
-        let rsa = material(generate(SshKeyType::Rsa, 1024).expect("RSA generation"));
+        let rsa = material(generate(SshKeyType::Rsa, 2048).expect("RSA generation"));
         let expected = rsa_parts_from_pkcs1(&rsa.private_key).expect("source PKCS#1 parts");
         let public_key =
             format_public_key_text(SshKeyType::Rsa, &rsa.public_key).expect("OpenSSH public key");
@@ -1773,7 +1959,7 @@ mod tests {
 
     #[test]
     fn cxf_rsa_pkcs8_v2_validates_its_public_key_and_normalizes_to_v1() {
-        let rsa = material(generate(SshKeyType::Rsa, 1024).expect("RSA generation"));
+        let rsa = material(generate(SshKeyType::Rsa, 2048).expect("RSA generation"));
         let private = RsaPrivateKey::from_der(&rsa.private_key).expect("complete PKCS#1 key");
         let embedded_public = Pkcs1RsaPublicKey {
             modulus: private.modulus,
@@ -1800,8 +1986,8 @@ mod tests {
 
     #[test]
     fn cxf_rsa_pkcs8_v2_rejects_a_mismatched_public_key() {
-        let rsa = material(generate(SshKeyType::Rsa, 1024).expect("RSA generation"));
-        let other = material(generate(SshKeyType::Rsa, 1024).expect("other RSA generation"));
+        let rsa = material(generate(SshKeyType::Rsa, 2048).expect("RSA generation"));
+        let other = material(generate(SshKeyType::Rsa, 2048).expect("other RSA generation"));
         let private = RsaPrivateKey::from_der(&rsa.private_key).expect("complete PKCS#1 key");
         let other_private =
             RsaPrivateKey::from_der(&other.private_key).expect("other complete PKCS#1 key");
@@ -1835,7 +2021,7 @@ mod tests {
 
     #[test]
     fn cxf_rsa_pkcs8_v2_rejects_a_non_pkcs1_public_key() {
-        let rsa = material(generate(SshKeyType::Rsa, 1024).expect("RSA generation"));
+        let rsa = material(generate(SshKeyType::Rsa, 2048).expect("RSA generation"));
         let public_key =
             format_public_key_text(SshKeyType::Rsa, &rsa.public_key).expect("OpenSSH public key");
 
@@ -1851,7 +2037,7 @@ mod tests {
 
     #[test]
     fn cxf_export_rejects_rsa_with_a_mutated_crt_coefficient() {
-        let rsa = material(generate(SshKeyType::Rsa, 1024).expect("RSA generation"));
+        let rsa = material(generate(SshKeyType::Rsa, 2048).expect("RSA generation"));
         let private = RsaPrivateKey::from_der(&rsa.private_key).expect("complete PKCS#1 key");
         let mut coefficient = private.coefficient.as_bytes().to_vec();
         *coefficient.last_mut().expect("non-empty coefficient") ^= 1;
@@ -1997,7 +2183,8 @@ mod tests {
 
     #[test]
     fn public_key_decode_rejects_unsupported_and_malformed_inputs() {
-        let unsupported_ecdsa = concat!(
+        // A well-formed blob whose point is not on P-256.
+        let off_curve_ecdsa = concat!(
             "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBAAA",
             "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
         )
@@ -2009,7 +2196,7 @@ mod tests {
         )
         .to_owned();
         for line in [
-            unsupported_ecdsa,
+            off_curve_ecdsa,
             declared_type_mismatch,
             trailing_wire_data,
             "ssh-ed25519".to_owned(),

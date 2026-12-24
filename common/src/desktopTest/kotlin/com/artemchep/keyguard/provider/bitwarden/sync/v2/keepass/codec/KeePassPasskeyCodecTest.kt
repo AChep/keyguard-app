@@ -93,8 +93,14 @@ class KeePassPasskeyCodecTest {
     }
 
     @Test
-    fun `the blob fallback preserves the PRF secret`() = runTest {
+    fun `the blob fallback preserves PRF secrets and passkeys sharing an ID across sites`() = runTest {
         val cipherCodec = createTestCipherCodec()
+        val otherSite = passkey().copy(rpId = "example.org", keyCurve = "P-384", keyValue = "BAUG")
+        val mlDsa = passkey(credentialId = "BwgJ").copy(keyAlgorithm = "ML-DSA-65", keyCurve = "")
+        assertEquals(0, codec.encode(listOf(mlDsa), sourceData = null).encodedCount)
+        val sole = codec.encode(listOf(otherSite), sourceData = null)
+        assertEquals(0, sole.encodedCount)
+        assertTrue(sole.writes.isEmpty())
         val local = testBitwardenCipher(cipherId = "b0eebc99-9c0b-4ef8-bb6d-6bb9bd380a12").copy(
             type = BitwardenCipher.Type.Login,
             secureNote = null,
@@ -103,6 +109,8 @@ class KeePassPasskeyCodecTest {
                 fido2Credentials = listOf(
                     passkey(),
                     passkey(credentialId = "BAUG", prfSecret = "c2Vjb25k"),
+                    mlDsa,
+                    otherSite,
                 ),
             ),
         )
@@ -122,10 +130,11 @@ class KeePassPasskeyCodecTest {
             binaries = encoded.binaryAdditions,
         )
 
-        assertEquals(
-            listOf(SECRET, "c2Vjb25k"),
-            decoded.login?.fido2Credentials?.map { it.prfSecret },
-        )
+        val credentials = assertNotNull(decoded.login).fido2Credentials
+        assertEquals(listOf(SECRET, "c2Vjb25k", SECRET, SECRET), credentials.map { it.prfSecret })
+        assertEquals(mlDsa, credentials[2])
+        assertEquals(otherSite, credentials.last())
+        assertTrue(encoded.entry.fields["FIDO2 Credentials Blob #1"] is EntryValue.Encrypted)
         assertTrue(decoded.fields.isEmpty())
     }
 

@@ -8,14 +8,12 @@ import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.attempt
 import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.io.flatMap
-import com.artemchep.keyguard.common.io.flatTap
 import com.artemchep.keyguard.common.io.ioEffect
 import com.artemchep.keyguard.common.io.map
 import com.artemchep.keyguard.common.model.AccountId
 import com.artemchep.keyguard.common.model.DSecret
-import com.artemchep.keyguard.common.model.canDelete
-import com.artemchep.keyguard.common.model.canEdit
 import com.artemchep.keyguard.common.model.create.CreateRequest
+import com.artemchep.keyguard.common.model.icon.EntryImage
 import com.artemchep.keyguard.common.service.sshagent.bookmarks.withSshBookmarkFields
 import com.artemchep.keyguard.common.service.cipherlink.canonicalizeCipherLinkIds
 import com.artemchep.keyguard.common.service.crypto.CryptoGenerator
@@ -24,22 +22,22 @@ import com.artemchep.keyguard.common.service.text.Base64Service
 import com.artemchep.keyguard.common.usecase.AddCipher
 import com.artemchep.keyguard.common.usecase.AddFolder
 import com.artemchep.keyguard.common.usecase.AddFolderRequest
-import com.artemchep.keyguard.common.usecase.ArchiveCipherById
 import com.artemchep.keyguard.common.usecase.GetPasswordStrength
 import com.artemchep.keyguard.common.usecase.ResolveFolderHierarchyMode
-import com.artemchep.keyguard.common.usecase.TrashCipherById
 import com.artemchep.keyguard.common.util.useAndClear
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.core.store.bitwarden.KeePassIcon
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenService
 import com.artemchep.keyguard.core.store.bitwarden.CipherSourceDataReconciler
 import com.artemchep.keyguard.core.store.bitwarden.getUrlChecksumBase64
+import com.artemchep.keyguard.core.store.bitwarden.withoutElementIds
 import com.artemchep.keyguard.feature.confirmation.organization.FolderInfo
 import com.artemchep.keyguard.provider.bitwarden.crypto.keyBase64OrGenerate
 import com.artemchep.keyguard.provider.bitwarden.crypto.makeCipherAttachmentCryptoKeyMaterial
 import com.artemchep.keyguard.provider.bitwarden.mapper.of
 import com.artemchep.keyguard.provider.bitwarden.mapper.toBitwardenTypeOrNull
 import com.artemchep.keyguard.provider.bitwarden.mapper.toDomain
+import com.artemchep.keyguard.provider.bitwarden.sync.v2.core.SyncDiffer
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadCoordinator
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadFile
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadTarget
@@ -58,8 +56,6 @@ class AddCipherImpl(
     private val modifyDatabase: ModifyDatabase,
     private val addFolder: AddFolder,
     private val resolveFolderHierarchyMode: ResolveFolderHierarchyMode,
-    private val archiveCipherById: ArchiveCipherById,
-    private val trashCipherById: TrashCipherById,
     private val cryptoGenerator: CryptoGenerator,
     private val getPasswordStrength: GetPasswordStrength,
     private val gpgKeyMetadataResolver: GpgKeyMetadataResolver?,
@@ -140,6 +136,16 @@ class AddCipherImpl(
                 }
                 .associateBy { it.cipherId }
 
+            map.forEach { (cipherId, request) ->
+                database.verifyDeletedCopy(cipherId, request)
+                request.expectedVersion?.let { expected ->
+                    val row = oldCiphersMap[cipherId]
+                    database.verifyEdit(expected, row?.data_, row?.dataRevCounter, request.ownership?.accountId)
+                }
+            }
+
+            val merges = map.values.mapNotNull { it.merge }
+            database.verifyMergeSources(merges, map.keys)
             val models = map
                 .map { (cipherId, request) ->
                     val old = oldCiphersMap[cipherId]?.data_
@@ -174,14 +180,23 @@ class AddCipherImpl(
                 .flatMap { it.removedPendingUploads }
             // From here on, persist deletes the files if the write fails.
             unsaved.handOver()
-            pendingUploadCoordinator.persist(
+            val originalAccounts = pendingUploadCoordinator.persist(
                 createdPendingUploads = createdPendingUploads,
                 removedPendingUploads = removedPendingUploads,
             ) {
                 // Preparing uploads may suspend after the database lock. Check the
                 // original caller again at the last boundary before persistence.
                 requestContext.checkEnvironmentOperation()
-                dao.transaction {
+                dao.transactionWithResult {
+                    map.forEach { (cipherId, request) ->
+                        database.verifyDeletedCopy(cipherId, request)
+                        request.expectedVersion?.let { expected ->
+                            val row = cipherId?.let { dao.getByCipherId(it).executeAsOneOrNull() }
+                            database.verifyEdit(expected, row?.data_, row?.dataRevCounter, request.ownership?.accountId)
+                        }
+                        request.draftLease?.let { database.editorDraftQueries.remove(it) }
+                    }
+                    val changed = database.applyMergeActions(merges, map.keys, now)
                     models.forEach { prepared ->
                         val cipher = prepared.cipher
                         dao.insert(
@@ -192,58 +207,18 @@ class AddCipherImpl(
                             updatedAt = cipher.revisionDate,
                         )
                     }
+                    changed
                 }
             }
 
             val changedAccountIds = models
                 .map { AccountId(it.cipher.accountId) }
-                .toSet()
+                .toSet() + originalAccounts
             ModifyDatabase.Result(
                 changedAccountIds = changedAccountIds,
                 value = models
                     .map { it.cipher.cipherId },
             )
-        }
-    }.flatTap {
-        val ciphersIdsToTrash = mutableSetOf<String>()
-        val ciphersIdsToArchive = mutableSetOf<String>()
-
-        cipherIdsToRequests.values.forEach {
-            val ciphers = it.merge?.ciphers
-                ?: return@forEach
-
-            val postAction = it.merge.postAction
-                ?: return@forEach
-            when (postAction) {
-                CreateRequest.Merge.PostAction.TRASH -> {
-                    ciphers.forEach { cipher ->
-                        val allow = cipher.canDelete() &&
-                                !cipher.deleted
-                        if (!allow) return@forEach
-                        ciphersIdsToTrash += cipher.id
-                    }
-                }
-
-                CreateRequest.Merge.PostAction.ARCHIVE -> {
-                    ciphers.forEach { cipher ->
-                        val allow = cipher.canEdit() &&
-                                !cipher.archived
-                        if (!allow) return@forEach
-                        ciphersIdsToArchive += cipher.id
-                    }
-                }
-            }
-        }
-
-        ioEffect {
-            if (ciphersIdsToArchive.isNotEmpty()) {
-                archiveCipherById(ciphersIdsToArchive)
-                    .bind()
-            }
-            if (ciphersIdsToTrash.isNotEmpty()) {
-                trashCipherById(ciphersIdsToTrash)
-                    .bind()
-            }
         }
     }
 }
@@ -416,7 +391,7 @@ private suspend fun BitwardenCipher.Companion.of(
     // We may want to preserve the metadata of the origin ciphers
     // during the merge process -- for example merging the password
     // history.
-    val originCiphers = request.merge?.ciphers.orEmpty()
+    val originCiphers = request.merge?.sources.orEmpty().map { it.value }
 
     val favourite = request.favorite!!
     val reprompt = when (request.reprompt!!) {
@@ -559,6 +534,7 @@ private suspend fun BitwardenCipher.Companion.of(
                         fieldType == BitwardenCipher.Field.Type.Linked
                     }
                     ?.let(BitwardenCipher.Field.LinkedId::of),
+                elementId = field.elementId,
             )
         }
 
@@ -761,10 +737,11 @@ private suspend fun BitwardenCipher.Companion.of(
         folderId = folderId,
         organizationId = organizationId,
         collectionIds = collectionIds,
-        revisionDate = now,
+        revisionDate = SyncDiffer.localEditRevision(now, old?.revisionDate, old?.service?.remote?.revisionDate),
         createdDate = createdDate,
         deletedDate = deletedDate,
         archivedDate = archivedDate,
+        expiredDate = old?.expiredDate,
         keyBase64 = keyBase64,
         // service fields
         service = BitwardenService(
@@ -777,6 +754,11 @@ private suspend fun BitwardenCipher.Companion.of(
         name = request.title,
         notes = request.note?.takeIf { it.isNotEmpty() },
         customIcon = customIcon,
+        iconImage = when {
+            request.iconImage != null -> request.iconImage.forAccount(accountId)
+            request.customIcon != null -> EntryImage.None
+            else -> old?.iconImage
+        },
         favorite = favourite,
         ignoredAlerts = old?.ignoredAlerts.orEmpty(),
         fields = fields,
@@ -807,12 +789,14 @@ private suspend fun BitwardenCipher.Companion.of(
         environment = decodedEnvironment.environment,
         fields = decodedEnvironment.remainingFields,
     ) else cipher
-    return finalCipher.copy(
+    val result = finalCipher.copy(
         sourceData = CipherSourceDataReconciler.onEdit(
             old = old,
             new = finalCipher,
         ),
     )
+    // A new item (including a merge) owns a new set of elements.
+    return if (old == null || request.merge != null) result.withoutElementIds() else result
 }
 
 private suspend fun BitwardenCipher.Login.Companion.of(
@@ -919,6 +903,7 @@ internal suspend fun BitwardenCipher.Login.Companion.of(
                         certFingerprintSha256 = signature.certFingerprintSha256,
                     )
                 },
+                elementId = uri.elementId,
             )
         }
     val fido2Credentials = _fido2Credentials
@@ -940,6 +925,7 @@ internal suspend fun BitwardenCipher.Login.Companion.of(
                 creationDate = it.creationDate,
                 prfSecret = it.prfSecret,
                 prfSecretWithoutUv = it.prfSecretWithoutUv,
+                elementId = it.elementId,
             )
         }
 

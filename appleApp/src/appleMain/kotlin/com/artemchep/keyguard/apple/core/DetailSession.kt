@@ -57,6 +57,16 @@ internal class DetailSession<Snapshot, Actions>(
         if (!isClosed) actions?.let(block)
     }
 
+    /** Root SSO and a loading form have no editable controls to guard. */
+    fun requestExit(
+        onApproved: () -> Unit,
+        guard: (Actions, () -> Unit) -> Unit,
+    ) {
+        if (isClosed) return
+        val current = actions
+        if (current == null) onApproved() else guard(current, onApproved)
+    }
+
     fun close() {
         if (isClosed) return
         isClosed = true

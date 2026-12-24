@@ -1,13 +1,19 @@
 package com.artemchep.keyguard.android.autofill
 
+import android.os.Build
+import android.text.InputType
+import com.artemchep.keyguard.android.autofill.v2.model.FieldNode
+import com.artemchep.keyguard.android.autofill.v2.model.NormalizedStructureV2
 import com.artemchep.keyguard.android.autofill.v2.model.ParseResultV2
 import com.artemchep.keyguard.android.autofill.v2.model.SemanticType
+import com.artemchep.keyguard.common.model.AutofillFormKind
 import com.artemchep.keyguard.common.model.AutofillHint
 import com.artemchep.keyguard.common.util.Browsers
 import com.artemchep.keyguard.feature.auth.common.util.REGEX_IPV4
 import okhttp3.HttpUrl
 
 internal fun ParseResultV2.toAutofillStructure2(): AutofillStructure2 {
+    val form = AutofillFormClassifier(structure)
     val fieldValuesById = structure.fields.associate { it.id to it.value }
     val items = structure.fields
         .asSequence()
@@ -16,6 +22,12 @@ internal fun ParseResultV2.toAutofillStructure2(): AutofillStructure2 {
             fieldTypes[field.id]
                 ?.toAutofillHint()
                 ?.let { hint ->
+                    form.recordEditor(
+                        isNative = field.isNative && !field.isVirtual(),
+                        idPackage = field.idPackage,
+                        idEntry = field.idEntry,
+                        className = field.className,
+                    )
                     AutofillStructure2.Item(
                         id = field.id,
                         hint = hint,
@@ -36,8 +48,50 @@ internal fun ParseResultV2.toAutofillStructure2(): AutofillStructure2 {
         webScheme = structure.webScheme.takeUnless { suppressWebOrigin },
         webView = structure.webView,
         items = items,
+        formKind = form.kind,
     )
 }
+
+/** Web evidence anywhere in the request takes precedence over native-looking inputs. */
+internal class AutofillFormClassifier(structure: NormalizedStructureV2) {
+    private val packageName = structure.applicationId
+    private val hasOrigin = structure.webView || structure.webDomain != null || structure.webScheme != null
+    private val web = hasOrigin || structure.hasWebContent || structure.fields.any { it.hasWebEvidence() }
+    private var hasEditor = false
+    private var allNative = true
+
+    val kind: AutofillFormKind
+        get() = when {
+            web -> AutofillFormKind.Web
+            hasEditor && allNative -> AutofillFormKind.Native
+            else -> AutofillFormKind.Unknown
+        }
+
+    /** Require positive evidence for every field that would receive a value. */
+    fun recordEditor(
+        isNative: Boolean,
+        idPackage: String?,
+        idEntry: String?,
+        className: String?,
+    ) {
+        val owned = !packageName.isNullOrBlank() && idPackage == packageName && !idEntry.isNullOrBlank()
+        val editor = className?.endsWith("EditText") == true || className?.endsWith("AutoCompleteTextView") == true
+        hasEditor = true
+        if (!isNative || !owned || !editor) allNative = false
+    }
+}
+
+private fun FieldNode.hasWebEvidence(): Boolean {
+    val variation = inputType and InputType.TYPE_MASK_VARIATION
+    val webVariation = variation == InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS ||
+            variation == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD ||
+            variation == InputType.TYPE_TEXT_VARIATION_WEB_EDIT_TEXT
+    val webInput = inputType and InputType.TYPE_MASK_CLASS == InputType.TYPE_CLASS_TEXT && webVariation
+    return htmlTag != null || parentWebViewNodeId != null || webInput
+}
+
+private fun FieldNode.isVirtual(): Boolean =
+    Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA && id.isVirtual
 
 private fun String.isLoopbackHost(): Boolean {
     // Canonicalize literal hosts (including expanded/bracketed IPv6) without DNS.

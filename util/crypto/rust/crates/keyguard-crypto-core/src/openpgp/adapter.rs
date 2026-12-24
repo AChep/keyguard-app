@@ -74,6 +74,11 @@ fn write_error(error: OpenPgpWriteError) -> PrimitiveError {
     }
 }
 
+pub(crate) enum DetachedSignOutput {
+    Signature,
+    WithMetadata,
+}
+
 /// An active OpenPGP streaming workflow.
 ///
 /// Finalization consumes this value, so a finalized workflow cannot be
@@ -82,7 +87,7 @@ fn write_error(error: OpenPgpWriteError) -> PrimitiveError {
 pub(crate) enum OpenPgpSession {
     DetachedVerify(Box<message::DetachedVerificationSession>),
     ClearVerify(Box<message::ClearVerificationSession>),
-    DetachedSign(Box<message::DetachedSigningSession>),
+    DetachedSign(Box<message::DetachedSigningSession>, DetachedSignOutput),
     ClearSign(Box<message::ClearSigningSession>),
     Encrypt(Box<message::OpenPgpEncryptionSession>),
     Decrypt(Box<message::OpenPgpDecryptionSession>),
@@ -107,9 +112,10 @@ impl OpenPgpSession {
 
     pub(crate) fn detached_sign(
         request: OpenPgpDetachedSignStreamOpenRequest,
+        output: DetachedSignOutput,
     ) -> Result<Self, PrimitiveError> {
         message::DetachedSigningSession::open(write::detached_sign_input(request))
-            .map(|session| Self::DetachedSign(Box::new(session)))
+            .map(|session| Self::DetachedSign(Box::new(session), output))
             .map_err(write_error)
     }
 
@@ -144,7 +150,7 @@ impl OpenPgpSession {
                 Ok(Vec::new())
             }
             Self::ClearVerify(session) => session.update(data).map_err(stream_read_error),
-            Self::DetachedSign(session) => {
+            Self::DetachedSign(session, _) => {
                 session.update(data).map_err(write_error)?;
                 Ok(Vec::new())
             }
@@ -171,7 +177,13 @@ impl OpenPgpSession {
                 .finish()
                 .map(read::encode_clear_verification)
                 .map_err(stream_read_error),
-            Self::DetachedSign(session) => (*session).finish().map_err(write_error),
+            Self::DetachedSign(session, output) => {
+                let result = (*session).finish().map_err(write_error)?;
+                Ok(match output {
+                    DetachedSignOutput::Signature => result.signature,
+                    DetachedSignOutput::WithMetadata => write::encode_detached_sign_final(result),
+                })
+            }
             Self::ClearSign(session) => (*session).finish().map_err(write_error),
             Self::Encrypt(session) => (*session)
                 .finish()

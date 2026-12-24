@@ -38,6 +38,7 @@ class NativeCryptoOpenPgpValidationTest {
         for ((kind, version) in listOf(
             NativeOpenPgpKeyKind.LEGACY_ED25519_X25519 to NativeOpenPgpKeyVersion.V6,
             NativeOpenPgpKeyKind.ED25519_X25519 to NativeOpenPgpKeyVersion.V4,
+            NativeOpenPgpKeyKind.ML_DSA_65_ML_KEM_768 to NativeOpenPgpKeyVersion.V4,
         )) {
             assertInvalidInput {
                 NativeCrypto.openPgp.generateKey(
@@ -532,6 +533,21 @@ class NativeCryptoOpenPgpVerificationValidationTest {
             ),
         )
         assertMalformed(validVerification().copy(warnings = listOf(99)))
+    }
+
+    @Test
+    fun rejectsIncompleteDetachedSignaturesAndClearsInvalidOutput() {
+        for (response in listOf(
+            OpenPgpDetachedSignFinalProto(hashAlgorithmId = 8),
+            OpenPgpDetachedSignFinalProto(signature = byteArrayOf(1)),
+            OpenPgpDetachedSignFinalProto(signature = byteArrayOf(2), hashAlgorithmId = 256),
+        )) {
+            val failure = assertFailsWith<NativeCryptoException> {
+                response.toPublicDetachedSignFinal("test")
+            }
+            assertEquals(NativeCryptoErrorCode.MALFORMED_RESPONSE, failure.code)
+            assertTrue(response.signature.all { it == 0.toByte() })
+        }
     }
 
     @Test

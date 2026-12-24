@@ -3,6 +3,7 @@
 package com.artemchep.keyguard.common.service.browser
 
 import arrow.core.Either
+import arrow.core.left
 import arrow.core.right
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.bind
@@ -14,9 +15,12 @@ import com.artemchep.keyguard.common.model.AddCredentialCipherRequest
 import com.artemchep.keyguard.common.model.AddCredentialCipherRequestPasskeyData
 import com.artemchep.keyguard.common.model.AddUriCipherRequest
 import com.artemchep.keyguard.common.model.CliAgentUsageDetails
+import com.artemchep.keyguard.common.model.CliAgentUsageHistoryRequestType
 import com.artemchep.keyguard.common.model.DCollection
 import com.artemchep.keyguard.common.model.DEquivalentDomains
 import com.artemchep.keyguard.common.model.DFolder
+import com.artemchep.keyguard.common.model.DGeneratorEmailRelay
+import com.artemchep.keyguard.common.model.DGeneratorHistory
 import com.artemchep.keyguard.common.model.DGlobalUrlBlock
 import com.artemchep.keyguard.common.model.DProfile
 import com.artemchep.keyguard.common.model.DSecret
@@ -29,6 +33,7 @@ import com.artemchep.keyguard.common.model.MasterSession
 import com.artemchep.keyguard.common.model.PasswordGeneratorConfig
 import com.artemchep.keyguard.common.model.TotpCode
 import com.artemchep.keyguard.common.model.TotpToken
+import com.artemchep.keyguard.common.service.agent.AgentApprovalCacheConfigProvider
 import com.artemchep.keyguard.common.service.agent.AgentApprovalCachePolicy
 import com.artemchep.keyguard.common.service.agent.AgentDuplexChannel
 import com.artemchep.keyguard.common.service.agent.CallerIdentity
@@ -43,6 +48,8 @@ import com.artemchep.keyguard.common.service.passkey.toAddCredentialCipherReques
 import com.artemchep.keyguard.common.service.pendinghistory.PendingUsageHistory
 import com.artemchep.keyguard.common.service.pendinghistory.PendingUsageHistoryQueue
 import com.artemchep.keyguard.common.service.pendinghistory.SealedPendingUsageHistory
+import com.artemchep.keyguard.common.service.relays.EmailRelayRegistry
+import com.artemchep.keyguard.common.service.relays.api.EmailRelay
 import com.artemchep.keyguard.common.service.session.BrowserExtensionSessionAccess
 import com.artemchep.keyguard.common.service.session.BrowserExtensionSessionDependencies
 import com.artemchep.keyguard.common.service.session.CliAgentSessionAccess
@@ -53,9 +60,11 @@ import com.artemchep.keyguard.common.usecase.AddCipherUsedAutofillHistory
 import com.artemchep.keyguard.common.usecase.AddCipherUsedPasskeyHistory
 import com.artemchep.keyguard.common.usecase.AddCliAgentUsageHistory
 import com.artemchep.keyguard.common.usecase.AddCredentialCipher
+import com.artemchep.keyguard.common.usecase.AddGeneratorHistory
 import com.artemchep.keyguard.common.usecase.AddUriCipher
 import com.artemchep.keyguard.common.usecase.AddUrlBlock
 import com.artemchep.keyguard.common.usecase.CipherUrlCheck
+import com.artemchep.keyguard.common.usecase.GetAutofillCopyTotp
 import com.artemchep.keyguard.common.usecase.GetAutofillDefaultMatchDetection
 import com.artemchep.keyguard.common.usecase.GetBrowserExtensionEnabled
 import com.artemchep.keyguard.common.usecase.GetBrowserExtensionRemovedConnectors
@@ -64,6 +73,7 @@ import com.artemchep.keyguard.common.usecase.GetCanWrite
 import com.artemchep.keyguard.common.usecase.GetCipherLastUsed
 import com.artemchep.keyguard.common.usecase.GetCiphers
 import com.artemchep.keyguard.common.usecase.GetCollections
+import com.artemchep.keyguard.common.usecase.GetEmailRelays
 import com.artemchep.keyguard.common.usecase.GetEquivalentDomains
 import com.artemchep.keyguard.common.usecase.GetFolders
 import com.artemchep.keyguard.common.usecase.GetPassword
@@ -78,8 +88,10 @@ import com.artemchep.keyguard.common.usecase.PutBrowserExtensionWebSocket
 import com.artemchep.keyguard.common.usecase.impl.GetSuggestionsImpl
 import com.artemchep.keyguard.crypto.NativeCryptoGenerator
 import com.artemchep.keyguard.feature.browserextension.protocol.BrowserFragments
+import com.artemchep.keyguard.feature.browserextension.protocol.BrowserOrigin
 import com.artemchep.keyguard.feature.browserextension.protocol.BrowserProtocol
 import com.artemchep.keyguard.feature.browserextension.protocol.BrowserReassembler
+import com.artemchep.keyguard.feature.browserextension.protocol.BrowserSuite
 import com.artemchep.keyguard.feature.browserextension.protocol.BrowserVaultState
 import com.artemchep.keyguard.feature.generator.PasswordGeneratorConfigReader
 import com.artemchep.keyguard.feature.p2psync.transport.ByteStream
@@ -117,21 +129,26 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlin.time.TimeSource
+import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
@@ -147,6 +164,9 @@ internal const val FIREFOX_ORIGIN = "keyguard@artemchep.com"
 /** The Chrome Web Store extension over WebSocket, which the production channel allows. */
 internal const val CHROME_WS_ORIGIN = "chrome-extension://pbgoonibllaljhcpadklliddccmhdehh"
 internal const val FIREFOX_WS_ORIGIN = "moz-extension://0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0"
+
+/** Any Safari extension over WebSocket, as the agent passes it to the app. */
+internal const val SAFARI_WS_ORIGIN = BrowserOrigin.SAFARI_WEBSOCKET
 internal const val TIMEOUT = 10_000L
 internal const val ACCOUNT_ID = "account"
 
@@ -177,6 +197,9 @@ internal class BrowserFixture(
     approvalTimeout: Duration = 1.minutes,
     /** The clock of the approval windows, the pairing attempts and the WebSocket pairing window. */
     timeSource: TimeSource = TimeSource.Monotonic,
+    approvalCacheConfig: AgentApprovalCacheConfigProvider<AgentApprovalCachePolicy> =
+        fixedAgentApprovalCacheConfig(approvalWindow, AgentApprovalCachePolicy.Default),
+    tldService: TldService = LastTwoLabelsTldService,
 ) {
     /** The items of the vault. */
     val ciphers = MutableStateFlow<List<DSecret>>(emptyList())
@@ -214,11 +237,24 @@ internal class BrowserFixture(
     @Volatile
     var addUrlBlockFails = false
 
+    /** Fails the generation of each one-time password. */
+    @Volatile
+    var totpCodeFails = false
+
+    /** Code and time until rollover at the instant the app requests a code. */
+    @Volatile
+    var totpAt: (Instant) -> Pair<String, Duration> = { "123456" to 20.seconds }
+
     /** Whether the user may write to the vault. */
     val canWrite = MutableStateFlow(true)
 
+    /** Whether the user turned on auto-copy of one-time passwords. */
+    val copyTotp = MutableStateFlow(true)
+
     /** The collections of the accounts. */
     val collections = MutableStateFlow<List<DCollection>>(emptyList())
+
+    var beforeCollectionsRead: () -> Unit = {}
 
     /** The folders of the accounts. */
     val folders = MutableStateFlow<List<DFolder>>(emptyList())
@@ -268,7 +304,7 @@ internal class BrowserFixture(
         override fun invoke(): Flow<List<DGlobalUrlBlock>> = urlBlocks
     }
 
-    private val cipherUrlCheck: CipherUrlCheck = CipherUrlCheckImpl(tldService = LastTwoLabelsTldService)
+    private val cipherUrlCheck: CipherUrlCheck = CipherUrlCheckImpl(tldService = tldService)
 
     private var unlocks = 0
 
@@ -296,55 +332,97 @@ internal class BrowserFixture(
         override val valueOrNull: MasterSession get() = session.value
         override fun invoke(): Flow<MasterSession> = session
     }
+    @Volatile
+    var beforeVaultSettingRead: suspend () -> Unit = {}
+
+    val aliasProviders = MutableStateFlow<List<DGeneratorEmailRelay>>(emptyList())
+    val generatorHistory = mutableListOf<DGeneratorHistory>()
+    var createAlias: suspend () -> String = { "alias@example.net" }
+
     private val dependencies = BrowserExtensionSessionDependencies(
+        emailAliases = BrowserEmailAliases(
+            getEmailRelays = object : GetEmailRelays {
+                override fun invoke() = aliasProviders
+            },
+            registry = EmailRelayRegistry(listOf(object : EmailRelay {
+                override val type = "test"
+                override val name = "Test Provider"
+                override val iconRes = null
+
+                override fun generate(context: GeneratorContext, config: ImmutableMap<String, String>) =
+                    ioEffect { createAlias() }
+            })),
+            getPassword = object : GetPassword {
+                override fun invoke(context: GeneratorContext, config: PasswordGeneratorConfig) = ioEffect {
+                    generated += context to config
+                    val relay = config as PasswordGeneratorConfig.EmailRelay
+                    GetPasswordResult.Value(relay.emailRelay.generate(context, relay.config.data).bind())
+                }
+            },
+            addHistory = object : AddGeneratorHistory {
+                override fun invoke(model: DGeneratorHistory) = ioEffect { generatorHistory += model }
+            },
+        ),
         getCiphers = object : GetCiphers {
             override fun invoke(): Flow<List<DSecret>> = ciphers
         },
         getProfiles = object : GetProfiles {
             override fun invoke(): Flow<List<DProfile>> = profiles
         },
-        getSuggestions = GetSuggestionsImpl(
-            getAutofillDefaultMatchDetection = defaultMatchDetection,
+        loginMatcher = BrowserLoginMatcher(
+            getSuggestions = GetSuggestionsImpl(
+                getAutofillDefaultMatchDetection = defaultMatchDetection,
+                getUrlBlocks = getUrlBlocks,
+                cipherUrlCheck = cipherUrlCheck,
+            ),
+            equivalentDomainsBuilderFactory = EquivalentDomainsBuilderFactory(
+                logRepository = RecordingLogRepository(),
+                getEquivalentDomains = object : GetEquivalentDomains {
+                    override fun invoke(): Flow<List<DEquivalentDomains>> = equivalentDomains
+                },
+            ),
             getUrlBlocks = getUrlBlocks,
+            blockedUrlCheck = BlockedUrlCheckImpl(cipherUrlCheck),
             cipherUrlCheck = cipherUrlCheck,
-        ),
-        equivalentDomainsBuilderFactory = EquivalentDomainsBuilderFactory(
-            logRepository = RecordingLogRepository(),
-            getEquivalentDomains = object : GetEquivalentDomains {
-                override fun invoke(): Flow<List<DEquivalentDomains>> = equivalentDomains
+            getAutofillDefaultMatchDetection = defaultMatchDetection,
+            // The last of the uses that autofill and the passkeys recorded.
+            getCipherLastUsed = object : GetCipherLastUsed {
+                override fun invoke(cipherIds: Set<String>): IO<Map<String, Instant>> = ioEffect {
+                    if (lastUsedFails) throw IOException("The read failed")
+                    val autofill = synchronized(autofillHistory) { autofillHistory.map { it.cipherId to it.instant } }
+                    val passkey = synchronized(passkeyHistory) { passkeyHistory.map { it.cipherId to it.instant } }
+                    (autofill + passkey)
+                        .filter { (cipherId, _) -> cipherId in cipherIds }
+                        .groupBy({ it.first }, { it.second })
+                        .mapValues { (_, instants) -> instants.max() }
+                }
             },
+            logRepository = log,
         ),
-        getUrlBlocks = getUrlBlocks,
-        blockedUrlCheck = BlockedUrlCheckImpl(cipherUrlCheck),
-        cipherUrlCheck = cipherUrlCheck,
-        getAutofillDefaultMatchDetection = defaultMatchDetection,
+        getAutofillCopyTotp = object : GetAutofillCopyTotp {
+            override fun invoke(): Flow<Boolean> = copyTotp
+        },
         getTotpCode = object : GetTotpCode {
             override fun invoke(token: TotpToken): Flow<Either<Throwable, TotpCode>> = flowOf(
-                TotpCode(
-                    code = "123456",
-                    counter = TotpCode.TimeBasedCounter(
-                        timestamp = Clock.System.now(),
-                        expiration = Clock.System.now() + 20.seconds,
-                        duration = 30.seconds,
-                    ),
-                ).right(),
+                if (totpCodeFails) {
+                    IllegalStateException("The code can't be generated").left()
+                } else {
+                    val now = Clock.System.now()
+                    val (code, remaining) = totpAt(now)
+                    TotpCode(
+                        code = code,
+                        counter = TotpCode.TimeBasedCounter(
+                            timestamp = now,
+                            expiration = now + remaining,
+                            duration = 30.seconds,
+                        ),
+                    ).right()
+                },
             )
         },
         addCipherUsedAutofillHistory = object : AddCipherUsedAutofillHistory {
             override fun invoke(request: AddCipherOpenedHistoryRequest): IO<Unit> = ioEffect {
                 synchronized(autofillHistory) { autofillHistory += request }
-            }
-        },
-        // The last of the uses that autofill and the passkeys recorded.
-        getCipherLastUsed = object : GetCipherLastUsed {
-            override fun invoke(cipherIds: Set<String>): IO<Map<String, Instant>> = ioEffect {
-                if (lastUsedFails) throw IOException("The read failed")
-                val autofill = synchronized(autofillHistory) { autofillHistory.map { it.cipherId to it.instant } }
-                val passkey = synchronized(passkeyHistory) { passkeyHistory.map { it.cipherId to it.instant } }
-                (autofill + passkey)
-                    .filter { (cipherId, _) -> cipherId in cipherIds }
-                    .groupBy({ it.first }, { it.second })
-                    .mapValues { (_, instants) -> instants.max() }
             }
         },
         addUriCipher = object : AddUriCipher {
@@ -364,7 +442,10 @@ internal class BrowserFixture(
             override fun invoke(): Flow<Boolean> = canWrite
         },
         getCollections = object : GetCollections {
-            override fun invoke(): Flow<List<DCollection>> = collections
+            override fun invoke(): Flow<List<DCollection>> {
+                beforeCollectionsRead()
+                return collections
+            }
         },
         getFolders = object : GetFolders {
             override fun invoke(): Flow<List<DFolder>> = folders
@@ -386,17 +467,25 @@ internal class BrowserFixture(
                 synchronized(passkeyHistory) { passkeyHistory += request }
             }
         },
-        vaultSettings = object : VaultSettingsKeyValueStore, KeyValueStore by JsonKeyValueStore(vaultStorage) {},
+        vaultSettings = object : VaultSettingsKeyValueStore, KeyValueStore by JsonKeyValueStore(vaultStorage) {
+            override fun getByKey(key: String): IO<Any?> = ioEffect {
+                beforeVaultSettingRead()
+                getAll().bind()[key]
+            }
+        },
     )
 
+    val vaultSettings get() = dependencies.vaultSettings
     /** The vault's record of the pairings. */
-    val vaultPairings get() = BrowserVaultPairingStore(dependencies.vaultSettings)
+    val vaultPairings get() = BrowserVaultPairingStore(vaultSettings)
     private val sessionAccess = BrowserExtensionSessionAccess { key ->
         dependencies.takeIf { key.session.active.value }
     }
 
+    val vaultAccess = BrowserVaultAccess(getVaultSession, sessionAccess)
+
     /** The state of the vault, as the extensions see it. */
-    val vault: Flow<BrowserVaultState> = BrowserVaultAccess(getVaultSession, sessionAccess).state
+    val vault: Flow<BrowserVaultState> = vaultAccess.state
 
     val enabled = MutableStateFlow(true)
 
@@ -412,7 +501,7 @@ internal class BrowserFixture(
     /** What the passkey requests need beyond the vault, with their pickers. */
     val passkeys = BrowserPasskeys(
         rpIdValidator = WebAuthnRpIdValidator(
-            domainLookup = { host -> LastTwoLabelsTldService.getDomainName(host).bind() },
+            domainLookup = { host -> tldService.getDomainName(host).bind() },
             httpClient = relatedOrigins,
         ),
         authenticator = authenticator,
@@ -443,7 +532,7 @@ internal class BrowserFixture(
         },
         cryptoGenerator = crypto,
         store = store,
-        tldService = LastTwoLabelsTldService,
+        tldService = tldService,
         passkeys = passkeys,
         logRepository = log,
         passwordGenerator = PasswordGeneratorConfigReader(
@@ -479,7 +568,7 @@ internal class BrowserFixture(
             json = Json,
             logRepository = RecordingLogRepository(),
         ),
-        approvalCacheConfig = fixedAgentApprovalCacheConfig(approvalWindow, AgentApprovalCachePolicy.Default),
+        approvalCacheConfig = approvalCacheConfig,
         approvalTimeout = {
             beforePrompt()
             approvalTimeout
@@ -530,8 +619,16 @@ internal class BrowserFixture(
 
     /** Locks the vault, which retires its session. */
     fun lock() {
-        (session.value as? MasterSession.Key)?.session?.retire()
+        retire()
         session.value = MasterSession.Empty()
+    }
+
+    /**
+     * Ends the vault session in place: the session stays the same, so the
+     * prompts aren't denied, and the checks after them refuse.
+     */
+    fun retire() {
+        (session.value as? MasterSession.Key)?.session?.retire()
     }
 
     /**
@@ -630,17 +727,34 @@ internal class BrowserFixture(
         origin: String = CHROME_ORIGIN,
         pinned: ByteArray? = null,
         request: CliAgentMessages.BrowserOpenRequest = openRequest(origin),
+        suite: BrowserSuite = BrowserSuite.XX,
+        binding: ByteArray = byteArrayOf(),
     ): BrowserClient {
         val pipe = open(request = request)
+        val frame = if (binding.isEmpty()) byteArrayOf(suite.id.toByte()) else binding
         val noise = NoiseByteStream.handshake(
-            stream = pipe.client,
-            suite = NoiseSuite.XX,
+            stream = object : ByteStream by pipe.client {
+                var first = true
+                override suspend fun write(bytes: ByteArray) {
+                    pipe.client.write(if (first) frame else bytes)
+                    first = false
+                }
+            },
+            suite = NoiseSuite.entries.single { it.id.toInt() == suite.pattern },
             initiator = true,
             localPrivateKey = keyPair.privateKey,
             pinnedRemoteStatic = pinned,
-            prologue = BrowserProtocol.prologue(request.origin),
+            prologue = suite.prologue(request.origin, binding),
             timeoutMs = TIMEOUT,
         )
+        // The app closes its own end. Register the extension's cleanup before returning it.
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            try {
+                awaitCancellation()
+            } finally {
+                noise.close()
+            }
+        }
         return BrowserClient(pipe, noise, keyPair, request.origin)
     }
 }
@@ -701,6 +815,9 @@ internal class BrowserClient(
 ) {
     private val reassembler = BrowserReassembler()
 
+    /** The run token the app gave the extension last, which it keeps for the browser's run. */
+    var runToken: String? = null
+
     /** Sends [text], split into fragments of at most [maxData] bytes. */
     suspend fun send(text: String, maxData: Int = BrowserFragments.MAX_FRAGMENT_DATA) {
         BrowserFragments.split(text.encodeToByteArray(), maxData).forEach { noise.write(it) }
@@ -725,8 +842,17 @@ internal class BrowserClient(
         return checkNotNull(receive()) { "The session ended" }
     }
 
-    suspend fun hello(id: Int = 1): JsonObject =
-        call("""{"id":$id,"type":"hello","protocol":1,"capabilities":["passkeys","save"]}""")
+    suspend fun hello(id: Int = 1, protocol: Int = BrowserProtocol.VERSIONS.last): JsonObject =
+        call(
+            """{"id":$id,"type":"hello","protocol":$protocol,
+                "capabilities":[
+                    "passkeys","save","email_aliases","links","cards","identities","keys","totp_step","save_preview"
+                ]}""",
+        )
+
+    /** Presents the run [token], as an extension does after `hello` in the same run of the browser. */
+    suspend fun authorize(token: String, id: Int = 2): JsonObject =
+        call("""{"id":$id,"type":"authorize","token":"$token"}""")
 
     /** Waits until the app ends the session, skipping what it sends meanwhile. */
     suspend fun awaitEnd() {
@@ -804,18 +930,40 @@ internal suspend fun pair(
     client.send(reveal(3, nonce))
     val prompt = fixture.service.approvals.first { it.isNotEmpty() }.single()
     // The user compares the code with the one the extension shows.
-    val code = BrowserPairingCode.code(
-        handshakeHash = client.noise.handshakeHash,
-        appStatic = client.noise.remoteStatic,
-        extensionStatic = client.keyPair.publicKey,
-        appNonce = appNonce,
-        extensionNonce = nonce,
-        crypto = fixture.crypto,
-    )
+    val code = extensionCode(fixture, client, appNonce, nonce, BrowserPairingCode.Purpose.PAIR)
     assertEquals(code, (prompt.operation as BrowserOperation.Pair).code)
     assertEquals(client.origin, prompt.session.origin)
     answer(prompt)
-    return prompt to checkNotNull(client.receive())
+    val response = checkNotNull(client.receive())
+    response.string("token")?.let { client.runToken = it }
+    return prompt to response
+}
+
+/** Hold the writer until the release has finished, then replace its vault before the response. */
+internal suspend fun BrowserFixture.queuedRelease(
+    client: BrowserClient,
+    request: String,
+    approve: Boolean? = true,
+): JsonObject {
+    val sent = CompletableDeferred<Unit>()
+    client.pipe.sentGate = sent
+    try {
+        client.call("""{"id":9,"type":"unlock"}""")
+        client.send(request)
+        if (approve != null) {
+            val prompt = service.approvals.first { it.isNotEmpty() }.single()
+            service.respondToApproval(prompt.id, approved = approve)
+        }
+        withTimeout(TIMEOUT) {
+            val alias = CliAgentUsageHistoryRequestType.BROWSER_CREATE_EMAIL_ALIAS
+            while (recorded().none { it.cipherId != null || it.request == alias }) delay(10)
+        }
+        lock()
+        unlock()
+    } finally {
+        sent.complete(Unit)
+    }
+    return client.receiveResponse(11)
 }
 
 internal suspend fun paired(fixture: BrowserFixture): BrowserClient {
@@ -824,6 +972,58 @@ internal suspend fun paired(fixture: BrowserFixture): BrowserClient {
     pair(fixture, client) { fixture.service.respondToApproval(it.id, true) }
     return client
 }
+
+/**
+ * Confirms a new run of the paired [client] through a prompt that [answer]
+ * answers, with requests [first] and `first + 1`; returns the prompt and the
+ * response.
+ */
+internal suspend fun confirmRun(
+    fixture: BrowserFixture,
+    client: BrowserClient,
+    first: Int = 2,
+    answer: (BrowserApprovalRequest) -> Unit,
+): Pair<BrowserApprovalRequest, JsonObject> {
+    val nonce = ByteArray(32) { (it + 0x40).toByte() }
+    val commit = client.call(authorizeCommit(first, nonce))
+    val appNonce = Base64.decode(checkNotNull(commit.string("nonce")) { "$commit" })
+    client.send(authorizeReveal(first + 1, nonce))
+    val prompt = fixture.service.approvals
+        .first { requests -> requests.any { it.operation is BrowserOperation.Authorize } }
+        .single { it.operation is BrowserOperation.Authorize }
+    // The user compares the code with the one the extension shows.
+    val code = extensionCode(fixture, client, appNonce, nonce, BrowserPairingCode.Purpose.AUTHORIZE)
+    assertEquals(code, (prompt.operation as BrowserOperation.Authorize).code)
+    answer(prompt)
+    val response = checkNotNull(client.receive())
+    response.string("token")?.let { client.runToken = it }
+    return prompt to response
+}
+
+/** The code of [purpose] that the extension of [client] shows. */
+private fun extensionCode(
+    fixture: BrowserFixture,
+    client: BrowserClient,
+    appNonce: ByteArray,
+    extensionNonce: ByteArray,
+    purpose: BrowserPairingCode.Purpose,
+) = BrowserPairingCode.code(
+    handshakeHash = client.noise.handshakeHash,
+    appStatic = client.noise.remoteStatic,
+    extensionStatic = client.keyPair.publicKey,
+    appNonce = appNonce,
+    extensionNonce = extensionNonce,
+    crypto = fixture.crypto,
+    purpose = purpose,
+)
+
+internal fun authorizeCommit(id: Int, nonce: ByteArray): String {
+    val commit = BrowserPairingCode.commit(nonce, NativeCryptoGenerator(), BrowserPairingCode.Purpose.AUTHORIZE)
+    return """{"id":$id,"type":"authorize_commit","commit":"${Base64.encode(commit)}"}"""
+}
+
+internal fun authorizeReveal(id: Int, nonce: ByteArray) =
+    """{"id":$id,"type":"authorize_reveal","nonce":"${Base64.encode(nonce)}"}"""
 
 /** The paired extensions outside of the vault, oldest first. */
 internal suspend fun BrowserPairingStore.pairings(): List<BrowserPairing> =
@@ -851,7 +1051,7 @@ internal fun browserTest(block: suspend CoroutineScope.(scope: CoroutineScope) -
     try {
         block(scope)
     } finally {
-        scope.cancel()
+        scope.coroutineContext.job.cancelAndJoin()
     }
 }
 

@@ -105,6 +105,14 @@ final class KeePassLoginModel: SnapshotObserving {
         source.setKeePassPassword(text: text)
     }
 
+    func requestLoginExit(onApproved: @escaping () -> Void) {
+        source.requestLoginExit(onApproved: onApproved)
+    }
+
+    func answerLoginExit(id: String, discard: Bool) {
+        source.answerLoginExit(id: id, discard: discard)
+    }
+
     func submitKeePassLogin() {
         source.submitKeePassLogin()
     }

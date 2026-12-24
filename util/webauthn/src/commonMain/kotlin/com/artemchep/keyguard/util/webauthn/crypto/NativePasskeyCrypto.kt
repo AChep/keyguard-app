@@ -10,7 +10,7 @@ import com.artemchep.keyguard.nativecrypto.NativePasskeySignResult
 
 object NativePasskeyCrypto : PasskeyCrypto {
     override val supportedAlgorithms: Set<PasskeySignatureAlgorithm> =
-        setOf(PasskeySignatureAlgorithm.ES256)
+        PasskeySignatureAlgorithm.entries.toSet()
 
     override fun generate(
         algorithm: PasskeySignatureAlgorithm,
@@ -42,7 +42,7 @@ object NativePasskeyCrypto : PasskeyCrypto {
         )
     ) {
         is NativePasskeySignResult.Success ->
-            PasskeySignResult.Success(result.signatureDer)
+            PasskeySignResult.Success(result.signature)
 
         is NativePasskeySignResult.Error ->
             PasskeySignResult.Error(result.reason.toDomain())
@@ -51,20 +51,23 @@ object NativePasskeyCrypto : PasskeyCrypto {
 
 private fun PasskeySignatureAlgorithm.toNative(): NativePasskeyAlgorithm = when (this) {
     PasskeySignatureAlgorithm.ES256 -> NativePasskeyAlgorithm.ES256
+    PasskeySignatureAlgorithm.ES384 -> NativePasskeyAlgorithm.ES384
+    PasskeySignatureAlgorithm.ML_DSA_44 -> NativePasskeyAlgorithm.ML_DSA_44
+    PasskeySignatureAlgorithm.ML_DSA_65 -> NativePasskeyAlgorithm.ML_DSA_65
 }
 
 private fun NativePasskeyKeyMaterial.toDomain(): PasskeyKeyMaterial {
-    val domainProfile = when (profile) {
-        NativePasskeyKeyProfile.EC_P256 -> PasskeyKeyProfile.EC_P256
+    val publicKey = when (profile) {
+        NativePasskeyKeyProfile.EC_P256 -> PasskeyPublicKey.EcP256(publicKeyX, publicKeyY, publicKeySpki)
+        NativePasskeyKeyProfile.EC_P384 -> PasskeyPublicKey.EcP384(publicKeyX, publicKeyY, publicKeySpki)
+        NativePasskeyKeyProfile.ML_DSA_44 ->
+            PasskeyPublicKey.MlDsa(PasskeyKeyProfile.ML_DSA_44, publicKeyRaw, publicKeySpki)
+        NativePasskeyKeyProfile.ML_DSA_65 ->
+            PasskeyPublicKey.MlDsa(PasskeyKeyProfile.ML_DSA_65, publicKeyRaw, publicKeySpki)
     }
     return PasskeyKeyMaterial(
-        profile = domainProfile,
         privateKeyPkcs8 = privateKeyPkcs8,
-        publicKey = PasskeyPublicKey.EcP256(
-            x = publicKeyX,
-            y = publicKeyY,
-            spki = publicKeySpki,
-        ),
+        publicKey = publicKey,
     )
 }
 

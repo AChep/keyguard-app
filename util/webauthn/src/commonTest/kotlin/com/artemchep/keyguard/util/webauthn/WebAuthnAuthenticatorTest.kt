@@ -44,6 +44,37 @@ class WebAuthnAuthenticatorTest {
     }
 
     @Test
+    fun `ES384 registration honors the creation flag before generating any key`() {
+        val fixture = Fixture()
+        val request = creationOptions().toRegistrationRequest(caller.rpId).copy(
+            pubKeyCredParams = listOf(CreatePasskeyPubKeyCredParams(-35.0, "public-key")),
+        )
+        if (!ENABLE_ES384_PASSKEY_CREATION) {
+            assertFailsWith<WebAuthnNotSupportedException> {
+                fixture.authenticator.createCredential(request, true)
+            }
+            assertEquals(0, fixture.crypto.generateCalls)
+        }
+        val mixed = request.copy(
+            pubKeyCredParams = request.pubKeyCredParams + CreatePasskeyPubKeyCredParams(-7.0, "public-key"),
+        )
+        val result = fixture.authenticator.createCredential(mixed, true)
+        if (!ENABLE_ES384_PASSKEY_CREATION) {
+            assertEquals(-7, result.publicKeyAlgorithm)
+            assertEquals("P-256", result.credential.keyCurve)
+            return
+        }
+        assertEquals(-35, result.publicKeyAlgorithm)
+        assertEquals("P-384", result.credential.keyCurve)
+        val expected = "a501020338222002215830" + "11".repeat(48) + "225830" + "22".repeat(48)
+        val authData = result.authenticatorData
+        assertContentEquals(expected.hexToByteArray(), authData.copyOfRange(71, authData.size))
+        val publicKey = fixture.crypto.generated.publicKey as PasskeyPublicKey.EcP384
+        assertTrue(publicKey.x.all { it == 0.toByte() } && publicKey.y.all { it == 0.toByte() })
+        assertTrue(fixture.crypto.generated.privateKeyPkcs8.all { it == 0.toByte() })
+    }
+
+    @Test
     fun `binary registration rejects unsupported algorithms and excluded credentials before generation`() {
         val fixture = Fixture()
         val request = creationOptions().toRegistrationRequest(caller.rpId)
@@ -281,8 +312,8 @@ class WebAuthnAuthenticatorTest {
     @Test
     fun `key size and profile are checked before storage decoding`() {
         val unsupported = listOf(
-            credential().copy(keyValue = "x".repeat(5_465)),
-            credential().copy(keyCurve = "P-384"),
+            credential().copy(keyValue = "x".repeat(PasskeyBase64.MAX_ENCODED_KEY_CHARS + 1)),
+            credential().copy(keyCurve = "P-521"),
         )
         for (credential in unsupported) {
             val fixture = Fixture()
@@ -311,6 +342,22 @@ class WebAuthnAuthenticatorTest {
     }
 
     @Test
+    fun `Bitwarden exchange passkeys answer with the original credential ID`() {
+        val wireId = "6NiHiekW4ZY8vYHa-ucbvA"
+        val stored = credential().copy(credentialId = "b64.$wireId")
+        val explicit = WebAuthnAllowedCredentialDescriptors.fromCredentialIds(
+            listOf(PasskeyBase64.decode(wireId)),
+        )
+        for (allowed in listOf(WebAuthnAllowedCredentialDescriptors.NONE, explicit)) {
+            assertTrue(stored.canAnswer(caller.rpId, allowed))
+            val assertion = Fixture().assertion(stored, allowed = allowed)
+            val body = Json.parseToJsonElement(assertion).jsonObject
+            assertEquals(wireId, body.getValue("id").jsonPrimitive.content)
+            assertEquals(wireId, body.getValue("rawId").jsonPrimitive.content)
+        }
+    }
+
+    @Test
     fun `canAnswer agrees with every check before the key is read`() {
         val explicit = WebAuthnAllowedCredentialDescriptors.fromCredentialIds(
             listOf(PasskeyCredentialId.encode(credentialId)),
@@ -322,8 +369,12 @@ class WebAuthnAuthenticatorTest {
             credential().copy(discoverable = false),
             credential().copy(userHandle = null),
             credential().copy(keyCurve = "P-384"),
+            credential().copy(keyCurve = "P-521"),
+            credential().copy(keyAlgorithm = "ML-DSA-44", keyCurve = ""),
+            credential().copy(keyAlgorithm = "ML-DSA-65", keyCurve = ""),
+            credential().copy(keyAlgorithm = "ML-DSA-44", keyCurve = "P-256"),
             credential().copy(keyValue = ""),
-            credential().copy(keyValue = "x".repeat(5_465)),
+            credential().copy(keyValue = "x".repeat(PasskeyBase64.MAX_ENCODED_KEY_CHARS + 1)),
             credential().copy(credentialId = "%%%"),
             credential().copy(credentialId = ""),
         )
@@ -335,6 +386,10 @@ class WebAuthnAuthenticatorTest {
                     .isSuccess
                 assertEquals(signed, credential.canAnswer(caller.rpId, allowed), "$credential, $allowed")
                 if (!signed) assertEquals(0, fixture.decodeCalls)
+                if (signed) {
+                    val profile = PasskeyKeyProfile.fromStored(credential.keyAlgorithm, credential.keyCurve)
+                    assertEquals(profile?.signatureAlgorithm, fixture.crypto.signedAlgorithm)
+                }
             }
         }
     }
@@ -404,9 +459,10 @@ class WebAuthnAuthenticatorTest {
     }
 
     private class RecordingCrypto : PasskeyCrypto {
-        override val supportedAlgorithms = setOf(PasskeySignatureAlgorithm.ES256)
+        override val supportedAlgorithms = PasskeySignatureAlgorithm.entries.toSet()
         var generateCalls = 0
         var signCalls = 0
+        var signedAlgorithm: PasskeySignatureAlgorithm? = null
         var failSigning = false
         var throwSigning = false
         lateinit var generated: PasskeyKeyMaterial
@@ -418,11 +474,18 @@ class WebAuthnAuthenticatorTest {
 
         override fun generate(algorithm: PasskeySignatureAlgorithm): PasskeyKeyMaterial {
             generateCalls++
-            return PasskeyKeyMaterial(
-                PasskeyKeyProfile.EC_P256,
-                byteArrayOf(1, 2, 3),
-                PasskeyPublicKey.EcP256(ByteArray(32) { 0x11 }, ByteArray(32) { 0x22 }, byteArrayOf(4, 5, 6)),
-            ).also { generated = it }
+            val spki = byteArrayOf(4, 5, 6)
+            val key = when (algorithm) {
+                PasskeySignatureAlgorithm.ES256 ->
+                    PasskeyPublicKey.EcP256(ByteArray(32) { 0x11 }, ByteArray(32) { 0x22 }, spki)
+                PasskeySignatureAlgorithm.ES384 ->
+                    PasskeyPublicKey.EcP384(ByteArray(48) { 0x11 }, ByteArray(48) { 0x22 }, spki)
+                PasskeySignatureAlgorithm.ML_DSA_44 ->
+                    PasskeyPublicKey.MlDsa(PasskeyKeyProfile.ML_DSA_44, ByteArray(1312), spki)
+                PasskeySignatureAlgorithm.ML_DSA_65 ->
+                    PasskeyPublicKey.MlDsa(PasskeyKeyProfile.ML_DSA_65, ByteArray(1952), spki)
+            }
+            return PasskeyKeyMaterial(byteArrayOf(1, 2, 3), key).also { generated = it }
         }
 
         override fun inspect(privateKeyPkcs8: ByteArray): PasskeyKeyInspectionResult = error("Unused")
@@ -433,6 +496,7 @@ class WebAuthnAuthenticatorTest {
             data: ByteArray,
         ): PasskeySignResult {
             signCalls++
+            signedAlgorithm = algorithm
             signedKey = privateKeyPkcs8
             signedData = data
             signedKeyCopy = privateKeyPkcs8.copyOf()

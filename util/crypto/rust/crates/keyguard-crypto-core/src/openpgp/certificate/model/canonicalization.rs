@@ -400,15 +400,8 @@ impl PublicCertificatePacketSet {
             let subkey = parse_public_subkey(&component.packet)?;
             let is_bound = component.attached.entries().any(|(_, entry)| {
                 entry.signature().is_some_and(|signature| {
-                    signature.typ() == Some(SignatureType::SubkeyBinding)
-                        && signature_verification_compatible(signature, &primary)
-                        && signature_ignoring_unhashed_issuer_hints(signature).is_some_and(
-                            |signature| {
-                                signature
-                                    .verify_subkey_binding(&OpenPgpVerifier(&primary), &subkey)
-                                    .is_ok()
-                            },
-                        )
+                    subkey_binding_acceptable(signature, &primary, &subkey)
+                        && verifies_primary_subkey_binding(signature, &primary, &subkey)
                 })
             });
             if !is_bound {

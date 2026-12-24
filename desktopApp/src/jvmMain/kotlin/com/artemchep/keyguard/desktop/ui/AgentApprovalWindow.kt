@@ -1,6 +1,7 @@
 package com.artemchep.keyguard.desktop.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -17,6 +18,8 @@ import com.artemchep.keyguard.common.service.browser.BrowserOperation
 import com.artemchep.keyguard.common.service.cli.CliService
 import com.artemchep.keyguard.common.service.environment.EnvironmentAccess
 import com.artemchep.keyguard.common.service.environment.EnvironmentRepository
+import com.artemchep.keyguard.common.service.logging.LogLevel
+import com.artemchep.keyguard.common.service.logging.LogRepository
 import com.artemchep.keyguard.common.service.passkey.PasskeyApprovals
 import com.artemchep.keyguard.feature.agent.rememberAgentRequestUiState
 import com.artemchep.keyguard.feature.gpgagent.GpgAgentApprovalContent
@@ -35,6 +38,8 @@ import com.artemchep.keyguard.res.protocol_ssh
 import com.artemchep.keyguard.res.ssh_client_request
 import org.jetbrains.compose.resources.stringResource
 
+private const val TAG = "AgentApprovalWindow"
+
 /**
  * The one window that shows the approval prompts of every agent, one at
  * a time, so concurrent prompts never cover each other.
@@ -49,6 +54,7 @@ internal fun ApplicationScope.AgentApprovalWindow(
     cli: CliService,
     browser: BrowserExtensionService,
     passkeys: PasskeyApprovals,
+    logRepository: LogRepository,
 ) {
     val suspended by center.suspended.collectAsState()
     val requestUiState = rememberAgentRequestUiState(
@@ -71,13 +77,19 @@ internal fun ApplicationScope.AgentApprovalWindow(
     // must not be covered by, or lose focus to, this always-on-top window.
     // The queue above keeps running.
     if (named == null || suspended) return
+    // A trace of each prompt the window takes up, so the logs tell a prompt
+    // that never got here from a window that could not show it.
+    LaunchedEffect(shown?.id) {
+        val prompt = shown ?: return@LaunchedEffect
+        logRepository.post(TAG, "Showing a ${prompt::class.simpleName} approval prompt [${prompt.id}]", LogLevel.INFO)
+    }
     val chrome = agentPromptChrome(named)
     AgentRequestWindow(
         processLifecycleProvider = processLifecycleProvider,
         requestUiState = requestUiState,
         title = chrome.title,
         authReason = chrome.authReason,
-        focusTag = "AgentApprovalWindow",
+        focusTag = TAG,
     ) { prompt, onDecision ->
         AgentPromptContent(
             prompt = prompt,

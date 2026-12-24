@@ -1,10 +1,12 @@
 package com.artemchep.keyguard.feature.export
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.state.ToggleableState
 import com.artemchep.keyguard.common.service.export.model.ExportFormat
 import com.artemchep.keyguard.ui.wizard.renderScene
 import javax.swing.SwingUtilities
@@ -51,6 +53,32 @@ class ExportWizardScreenTest {
                         assertTrue(bounds.width > 0 && bounds.height > 0, "$name: action has visible bounds")
                         assertTrue(bounds.left >= 0 && bounds.right <= variant.width, "$name: action fits horizontally")
                         assertTrue(bounds.top >= 0 && bounds.bottom <= variant.height, "$name: action fits vertically")
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `Bitwarden compatibility is available only for JSON archives`() {
+        SwingUtilities.invokeAndWait {
+            val variant = Variant("phone", 390, 844)
+            for (format in ExportFormat.entries) {
+                for (step in listOf(ExportStep.Format, ExportStep.Review)) {
+                    val data = ExportPreviewData.review().copy(
+                        step = step,
+                        format = format,
+                        bitwardenCompatibility = true,
+                    )
+                    renderWizard(variant, data, "compatibility-$format-$step") { nodes ->
+                        val option = nodes.singleOrNull { it.hasText("Bitwarden compatibility") }
+                        assertEquals(format != ExportFormat.Kdbx, option != null)
+                        if (step == ExportStep.Format && option != null) {
+                            assertEquals(Role.Switch, option.config.getOrNull(SemanticsProperties.Role))
+                            val state = option.config.getOrNull(SemanticsProperties.ToggleableState)
+                            assertEquals(ToggleableState.On, state)
+                            assertTrue(option.config.getOrNull(SemanticsActions.OnClick)?.action != null)
+                        }
                     }
                 }
             }
@@ -127,12 +155,6 @@ class ExportWizardScreenTest {
         }
     }
 
-    private fun isDisabled(node: SemanticsNode): Boolean = generateSequence(node) { it.parent }
-        .any { it.config.getOrNull(SemanticsProperties.Disabled) != null }
-
-    private fun SemanticsNode.hasText(text: String): Boolean =
-        config.getOrNull(SemanticsProperties.Text)?.any { it.text == text } == true
-
     private fun previews(): List<Pair<String, @Composable () -> Unit>> = listOf(
         "format" to { ExportFormatPreview() },
         "format-kdbx" to { ExportFormatKdbxPreview() },
@@ -155,3 +177,9 @@ class ExportWizardScreenTest {
         val rtl: Boolean = false,
     )
 }
+
+private fun isDisabled(node: SemanticsNode): Boolean = generateSequence(node) { it.parent }
+    .any { it.config.getOrNull(SemanticsProperties.Disabled) != null }
+
+private fun SemanticsNode.hasText(text: String): Boolean =
+    config.getOrNull(SemanticsProperties.Text)?.any { it.text == text } == true

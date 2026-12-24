@@ -193,6 +193,17 @@ describe("site access", () => {
     expect(onRemoved.listeners.size).toBe(0);
   });
 
+  it("observes the access now without the permission events, as on Safari", async () => {
+    const { api } = fakePermissions({ origins: ["https://example.com/*"] });
+    delete api.permissions.onAdded;
+    delete api.permissions.onRemoved;
+    const answers: boolean[] = [];
+    const unsubscribe = observeSiteAccess(api, "https://example.com/login", (granted) => answers.push(granted));
+    await settle();
+    expect(answers).toEqual([true]);
+    unsubscribe();
+  });
+
   it("drops the answers of older checks and those after the unsubscribe", async () => {
     const pending: ((granted: boolean) => void)[] = [];
     const { api, onAdded } = fakePermissions();

@@ -2,6 +2,9 @@ import SwiftUI
 import KeyguardShared
 
 struct CipherDetailView: View {
+    #if os(iOS) && DEBUG
+    @State private var sendingToWeb = false
+    #endif
     let detail: VaultDetailSnapshot
     var showsNavigationTitle = false
     let invoke: (String) -> Void
@@ -20,6 +23,9 @@ struct CipherDetailView: View {
         detailContent
             .navigationTitle("")
             .navigationBarTitleDisplayMode(.inline)
+            #if DEBUG
+        .sheet(isPresented: $sendingToWeb) { WebShareView(itemId: detail.cipherId) }
+            #endif
         #endif
     }
 
@@ -44,7 +50,7 @@ struct CipherDetailView: View {
                 FaviconView(
                     iconKey: detail.iconKey,
                     placeholder: detail.iconPlaceholder,
-                    fallbackSymbol: typeSymbol(detail.typeIcon),
+                    fallbackSymbol: vaultItemTypeSymbol(detail.typeIcon),
                     size: size
                 )
             }
@@ -90,6 +96,9 @@ struct CipherDetailView: View {
         if !detail.actions.isEmpty {
             ToolbarItem(id: "vault.item.more", placement: actionPlacement) {
                 Menu(L10n.moreActions, systemImage: "ellipsis") {
+                    #if os(iOS) && DEBUG
+                    Button(L10n.webShareTitle, systemImage: "paperplane") { sendingToWeb = true }
+                    #endif
                     listActionMenuItems(actions: detail.actions) { invoke($0) }
                 }
                 .help(L10n.moreActions)
@@ -100,20 +109,20 @@ struct CipherDetailView: View {
     private var favoriteTitle: String {
         detail.favorite ? L10n.ciphersActionRemoveFromFavoritesTitle : L10n.ciphersActionAddToFavoritesTitle
     }
+}
 
-    private func typeSymbol(_ icon: String) -> String {
-        switch icon {
-        case "Login": return "person.badge.key"
-        case "Card": return "creditcard"
-        case "Identity": return "person.text.rectangle"
-        case "SecureNote": return "note.text"
-        case "SshKey": return "terminal"
-        case "BankAccount": return "building.columns"
-        case "DriversLicense": return "car"
-        case "Passport": return "globe"
-        case "GpgKey": return "key.horizontal"
-        case "Environment": return "terminal"
-        default: return "key"
-        }
+func vaultItemTypeSymbol(_ icon: String) -> String {
+    switch icon {
+    case "Login": return "person.badge.key"
+    case "Card": return "creditcard"
+    case "Identity": return "person.text.rectangle"
+    case "SecureNote": return "note.text"
+    case "SshKey": return "terminal"
+    case "BankAccount": return "building.columns"
+    case "DriversLicense": return "car"
+    case "Passport": return "globe"
+    case "GpgKey": return "key.horizontal"
+    case "Environment": return "terminal"
+    default: return "key"
     }
 }

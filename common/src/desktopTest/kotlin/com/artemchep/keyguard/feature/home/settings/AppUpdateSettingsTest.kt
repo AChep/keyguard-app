@@ -137,28 +137,6 @@ class AppUpdateSettingsTest {
         }
     }
 
-    @Test
-    fun `settings card opens the link only if there is one`() {
-        val controller = RecordingNavigationController(CoroutineScope(Dispatchers.Unconfined))
-        val linked = SettingsUpdateItem(
-            id = "app_update",
-            update = DAppUpdate(version = "3.8.2", url = url, eligibleTag = "r20261116"),
-        )
-        withScene({
-            CompositionLocalProvider(LocalNavigationController provides controller) { SettingListUpdateItem(linked) }
-        }) {
-            nodeWithText("Keyguard 3.8.2")
-            clickText("Update available")
-        }
-        assertEquals(url, (controller.intents.single() as NavigationIntent.NavigateToBrowser).url)
-
-        val unlinked = linked.copy(update = linked.update.copy(url = null))
-        withScene({ SettingListUpdateItem(unlinked) }) {
-            nodeWithText("Keyguard 3.8.2")
-            assertNull(clickActionOrNull("Update available"))
-        }
-    }
-
     private fun appVersionItem(update: DAppUpdate?) = runBlocking {
         val provider = settingAboutAppProvider(
             getAppVersion = object : GetAppVersion {

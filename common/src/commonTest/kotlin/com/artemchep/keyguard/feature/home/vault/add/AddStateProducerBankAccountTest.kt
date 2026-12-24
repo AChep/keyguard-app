@@ -2,11 +2,9 @@ package com.artemchep.keyguard.feature.home.vault.add
 
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.create.CreateRequest
-import com.artemchep.keyguard.feature.add.AddStateItem
-import com.artemchep.keyguard.feature.localization.TextHolder
+import com.artemchep.keyguard.feature.editor.model.EditorItem
 import com.artemchep.keyguard.provider.bitwarden.usecase.CipherMergeImpl
 import com.artemchep.keyguard.test.createSecret
-import com.artemchep.keyguard.ui.FlatItemAction
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -65,7 +63,7 @@ class AddStateProducerBankAccountTest {
                 ),
             ),
         )
-        val accountType = holder.accountType.state.flow
+        val accountType = holder.accountType.state
 
         assertEquals("Business checking", accountType.value.value)
         assertEquals(
@@ -80,13 +78,13 @@ class AddStateProducerBankAccountTest {
                 "bank_account_type_other",
                 "Business checking",
             ),
-            actual = holder.accountTypeOptions().map { it.title.text() },
+            actual = holder.accountTypeOptions().map { it.title },
         )
         assertEquals(
             expected = listOf("Business checking"),
             actual = holder.accountTypeOptions()
                 .filter { it.selected }
-                .map { it.title.text() },
+                .map { it.title },
         )
         assertEquals("Business checking", holder.save().bankAccount.accountType)
 
@@ -96,7 +94,7 @@ class AddStateProducerBankAccountTest {
         assertEquals("", accountType.value.value)
         assertNull(holder.save().bankAccount.accountType)
         // The custom type can still be picked again.
-        assertEquals("Business checking", holder.accountTypeOptions().last().title.text())
+        assertEquals("Business checking", holder.accountTypeOptions().last().title)
 
         holder.selectAccountType("bank_account_type_savings")
         runCurrent()
@@ -123,7 +121,7 @@ class AddStateProducerBankAccountTest {
         )
 
         assertEquals(bankAccountA.toRequest(), holder.save().bankAccount)
-        assertEquals("bank_account_type_checking", holder.accountType.state.flow.value.value)
+        assertEquals("bank_account_type_checking", holder.accountType.state.value.value)
         // Each field that differs is followed by the values to pick from;
         // the bank name is the same, so it offers none.
         assertEquals(
@@ -223,30 +221,25 @@ private fun DSecret.BankAccount.toRequest() = CreateRequest.BankAccount(
  */
 private suspend fun TestScope.produce(
     args: AddRoute.Args,
-) = produceSection("bankAccount") {
-    produceBankAccountState(args).items
+) = produceSection("bankAccount", args) { form ->
+    produceBankAccountSection(form, args)
 }
 
-private fun AddStateItem.labelAndValue(): Pair<String?, String> = when (this) {
-    is AddStateItem.Text<*> -> state.flow.value.let { it.label to it.value.text }
-    is AddStateItem.Enum<*> -> label to state.flow.value.value
+private fun EditorItem.labelAndValue(): Pair<String?, String> = when (this) {
+    is EditorItem.Text -> state.value.let { it.label to it.value.text }
+    is EditorItem.Enum -> label to state.value.value
     else -> fail("Unexpected item $id")
 }
 
 private val AddStateTestSection.accountType
     get() = items
-        .filterIsInstance<AddStateItem.Enum<*>>()
+        .filterIsInstance<EditorItem.Enum>()
         .first { it.id == "$prefix.accountType" }
 
-private fun AddStateTestSection.accountTypeOptions() = accountType.state.flow.value.dropdown
-    .filterIsInstance<FlatItemAction>()
+private fun AddStateTestSection.accountTypeOptions() = accountType.state.value.dropdown
+
 
 private fun AddStateTestSection.selectAccountType(title: String) {
-    val option = accountTypeOptions().first { it.title.text() == title }
+    val option = accountTypeOptions().first { it.title == title }
     assertNotNull(option.onClick).invoke()
-}
-
-private fun TextHolder.text() = when (this) {
-    is TextHolder.Res -> data.key
-    is TextHolder.Value -> data
 }

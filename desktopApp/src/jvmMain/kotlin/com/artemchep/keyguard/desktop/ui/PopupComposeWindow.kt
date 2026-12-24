@@ -55,6 +55,9 @@ internal fun PopupComposeWindow(
     onKeyEvent: (KeyEvent) -> Boolean = { false },
     content: @Composable DialogWindowScope.() -> Unit,
 ) {
+    // Transparent windows stay black with the NVIDIA driver under
+    // XWayland (#1454), so popups are opaque in Linux Wayland sessions.
+    val effectiveTransparent = transparent && !isLinuxWaylandSession
     if (CurrentPlatform is Platform.Desktop.MacOS) {
         MacOwnerlessPopupComposeWindow(
             onCloseRequest = onCloseRequest,
@@ -62,7 +65,7 @@ internal fun PopupComposeWindow(
             visible = true,
             title = title,
             decoration = decoration,
-            transparent = transparent,
+            transparent = effectiveTransparent,
             resizable = resizable,
             enabled = enabled,
             focusable = focusable,
@@ -88,7 +91,7 @@ internal fun PopupComposeWindow(
         title = title,
         icon = icon,
         decoration = decoration,
-        transparent = transparent,
+        transparent = effectiveTransparent,
         resizable = resizable,
         enabled = enabled,
         focusable = focusable,
@@ -99,7 +102,7 @@ internal fun PopupComposeWindow(
         init = { dialog ->
             dialog.initPopupComposeDialog(
                 decoration = decoration,
-                transparent = transparent,
+                transparent = effectiveTransparent,
                 resizable = resizable,
                 enabled = enabled,
                 focusable = focusable,

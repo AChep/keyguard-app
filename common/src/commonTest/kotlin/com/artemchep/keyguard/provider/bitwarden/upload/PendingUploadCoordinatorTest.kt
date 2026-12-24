@@ -183,6 +183,10 @@ class PendingUploadCoordinatorTest {
         coordinator.markUploaded(pendingUpload)
 
         assertTrue(coordinator.isUploaded(pendingUpload))
+
+        coordinator.clearUploadMarker(pendingUpload)
+        assertFalse(coordinator.isUploaded(pendingUpload))
+        assertTrue(encryptedService.deletedUploads.isEmpty())
     }
 
     @Test
@@ -282,6 +286,10 @@ private class FakeEncryptedFilePendingUploadService(
         pendingUpload: PendingUploadFile,
     ) {
         uploadedPaths += pendingUpload.path
+    }
+
+    override suspend fun clearUploadMarker(pendingUpload: PendingUploadFile) {
+        uploadedPaths -= pendingUpload.path
     }
 
     override suspend fun isUploaded(

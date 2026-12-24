@@ -7,11 +7,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import com.artemchep.keyguard.URL_JUST_GET_MY_DATA
 import com.artemchep.keyguard.common.model.Loadable
+import com.artemchep.keyguard.common.service.justgetmydata.JustGetMyDataServiceInfo
 import com.artemchep.keyguard.feature.EmptySearchView
 import com.artemchep.keyguard.feature.home.vault.component.FlatItemSimpleExpressive
 import com.artemchep.keyguard.feature.justgetdata.AhDifficulty
 import com.artemchep.keyguard.feature.navigation.navigationNextEntryOrNull
+import com.artemchep.keyguard.feature.servicedirectory.ServiceDirectoryFaviconIcon
+import com.artemchep.keyguard.feature.servicedirectory.ServiceDirectoryItem
 import com.artemchep.keyguard.feature.servicedirectory.ServiceDirectoryListScaffold
+import com.artemchep.keyguard.feature.servicedirectory.ServiceDirectoryListState
 import com.artemchep.keyguard.feature.twopane.LocalHasDetailPane
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.justgetmydata_empty_label
@@ -31,7 +35,7 @@ fun JustGetMyDataListScreen(
 
 @Composable
 fun JustGetMyDataListScreen(
-    loadableState: Loadable<JustGetMyDataListState>,
+    loadableState: Loadable<ServiceDirectoryListState<JustGetMyDataServiceInfo>>,
 ) {
     ServiceDirectoryListScaffold(
         loadableState = loadableState,
@@ -39,24 +43,8 @@ fun JustGetMyDataListScreen(
         url = URL_JUST_GET_MY_DATA,
         searchPlaceholder = stringResource(Res.string.justgetmydata_search_placeholder),
         errorText = "Failed to load just-get-my-data list!",
-        filter = JustGetMyDataListState::filter,
-        content = JustGetMyDataListState::content,
-        filterRevision = JustGetMyDataListState.Filter::revision,
-        filterQuery = JustGetMyDataListState.Filter::query,
-        contentRevision = JustGetMyDataListState.Content::revision,
-        contentItems = JustGetMyDataListState.Content::items,
-        itemKey = { it.key },
-        itemContentType = { it.contentType },
-        sectionNameOrNull = { item ->
-            (item as? JustGetMyDataListState.Item.Section)?.name
-        },
-        contentItemOrNull = { item ->
-            item as? JustGetMyDataListState.Item.Content
-        },
-        noItems = { modifier ->
-            NoItemsPlaceholder(
-                modifier = modifier,
-            )
+        noItems = {
+            NoItemsPlaceholder()
         },
         contentItem = { modifier, item ->
             AppItem(
@@ -68,11 +56,8 @@ fun JustGetMyDataListScreen(
 }
 
 @Composable
-private fun NoItemsPlaceholder(
-    modifier: Modifier = Modifier,
-) {
+private fun NoItemsPlaceholder() {
     EmptySearchView(
-        modifier = modifier,
         text = {
             Text(
                 text = stringResource(Res.string.justgetmydata_empty_label),
@@ -84,7 +69,7 @@ private fun NoItemsPlaceholder(
 @Composable
 private fun AppItem(
     modifier: Modifier,
-    item: JustGetMyDataListState.Item.Content,
+    item: ServiceDirectoryItem.Content<JustGetMyDataServiceInfo>,
 ) {
     val backgroundColor = run {
         if (LocalHasDetailPane.current) {
@@ -104,7 +89,7 @@ private fun AppItem(
         backgroundColor = backgroundColor,
         shapeState = item.shapeState,
         leading = {
-            item.icon()
+            ServiceDirectoryFaviconIcon(item.favicon)
         },
         title = {
             Text(item.name)

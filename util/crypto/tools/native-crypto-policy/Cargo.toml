@@ -11,7 +11,7 @@ publish = false
 
 [dependencies]
 anyhow = "=1.0.104"
-serde = { version = "=1.0.229", features = ["derive"] }
+serde = { version = "=1.0.230", features = ["derive"] }
 time = "=0.3.55"
 toml = "=1.1.8"
 

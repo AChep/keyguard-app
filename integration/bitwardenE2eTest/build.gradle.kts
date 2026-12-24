@@ -1,6 +1,7 @@
 import com.artemchep.keyguard.buildplugins.cargo.NativeLibraryPathArgumentProvider
 import com.artemchep.keyguard.buildplugins.testing.E2eToolchain
 import com.artemchep.keyguard.buildplugins.testing.forwardSystemProperties
+import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 plugins {
     id("keyguard.quality")
@@ -14,6 +15,7 @@ keyguardE2e {
 
 dependencies {
     bitwardenE2eTestImplementation(project(":common"))
+    bitwardenE2eTestImplementation(project(":standard:presentation"))
     bitwardenE2eTestImplementation(libs.testcontainers)
     bitwardenE2eTestImplementation(libs.ktor.ktor.client.cio)
     bitwardenE2eTestImplementation(libs.ktor.ktor.client.content.negotiation)
@@ -21,6 +23,23 @@ dependencies {
     bitwardenE2eTestImplementation(libs.ktor.ktor.serialization.kotlinx)
     bitwardenE2eTestImplementation(libs.kotlinx.coroutines.core)
     bitwardenE2eTestImplementation(libs.kotlinx.serialization.json)
+}
+
+// Exercise the same internal editor and headless screen fixture as :common tests.
+kotlin.sourceSets.named("bitwardenE2eTest") {
+    kotlin.srcDir(isolated.rootProject.projectDirectory.dir("common/src/commonTest/editorFixtures"))
+}
+val commonClasses = configurations.named("bitwardenE2eTestCompileClasspath").map { classpath ->
+    classpath.incoming
+        .artifactView {
+            componentFilter { id ->
+                id is ProjectComponentIdentifier && id.projectPath == ":common"
+            }
+        }
+        .files
+}
+tasks.named<KotlinCompile>("compileBitwardenE2eTestKotlin") {
+    friendPaths.from(commonClasses)
 }
 
 tasks.named<Test>("bitwardenE2eTest") {

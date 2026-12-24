@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.artemchep.keyguard.URL_DOCS_GENERATOR_CUSTOM_WORDLISTS
 import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.common.model.flatMap
 import com.artemchep.keyguard.common.model.getOrNull
@@ -129,7 +130,7 @@ fun WordlistListScreen(
                     IconButton(
                         onClick = {
                             val intent = NavigationIntent.NavigateToBrowser(
-                                url = "https://keyguard.dev/docs/generator/#custom-wordlists",
+                                url = URL_DOCS_GENERATOR_CUSTOM_WORDLISTS,
                             )
                             navigationController.queue(intent)
                         },

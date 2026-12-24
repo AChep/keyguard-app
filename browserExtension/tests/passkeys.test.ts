@@ -8,8 +8,8 @@ import { BackgroundController } from "../src/lib/background/controller";
 import type { FrameRef, MessageSenderLike } from "../src/lib/background/frames";
 import type { AppAccess, PagePort } from "../src/lib/background/pages";
 import { PasskeyController, rpIdOf } from "../src/lib/background/passkeys";
-import type { NativeCryptoNoise } from "../src/lib/crypto/noise";
-import { loadNoise } from "../src/lib/crypto/wasm";
+import type { NativeCryptoNoise } from "@keyguard/browser-shared/noise";
+import { loadNoise } from "@keyguard/browser-shared/wasm";
 import { OptionsStore, type ExtensionOptions, type OptionsArea } from "../src/lib/options/store";
 import type { JsonObject } from "../src/lib/protocol/framing";
 import { ProtocolError, SessionClosed } from "../src/lib/protocol/session";
@@ -125,6 +125,7 @@ function setup(options: { status?: ExtensionStatus; capabilities?: string[] } = 
     signals: [] as (AbortSignal | undefined)[],
   };
   const app: AppAccess = {
+    vaultGuard: () => () => state.status.kind === "unlocked",
     get snapshot() {
       return state.status;
     },
@@ -337,6 +338,7 @@ describe("passkey requests", () => {
   it("maps the app's errors as protocol §5 lists", async () => {
     const cases: [unknown, WebAuthnResult][] = [
       [new ProtocolError("not_supported"), { kind: "fallback" }],
+      [new ProtocolError("unauthorized"), { kind: "fallback" }],
       [new ProtocolError("invalid_state"), { kind: "error", name: "InvalidStateError" }],
       [new ProtocolError("security"), { kind: "error", name: "SecurityError" }],
       [new ProtocolError("user_denied"), { kind: "error", name: "NotAllowedError" }],
@@ -359,6 +361,12 @@ describe("passkey requests", () => {
       context.state.app = () => answer;
       expect((await context.send(getRequest())).posted, JSON.stringify(expected)).toEqual([expected]);
     }
+  });
+
+  it("hands creation to the browser when the app reports that the run has ended", async () => {
+    const context = setup();
+    context.state.app = () => new ProtocolError("unauthorized");
+    expect((await context.send(createRequest())).posted).toEqual([{ kind: "fallback" }]);
   });
 
   it("cancels the request when the page aborts, and drops a late answer", async () => {
@@ -612,6 +620,7 @@ describe("with the app session", () => {
     const hosts: FakeHost[] = [];
     const options = new OptionsStore(fakeBrowser.storage.local);
     const controller = new BackgroundController({
+      sessionStorage: null,
       connectNative: () => {
         const port = new FakeNativePort();
         hosts.push(

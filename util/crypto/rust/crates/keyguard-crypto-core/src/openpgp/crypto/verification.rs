@@ -9,12 +9,20 @@ use std::{borrow::Cow, cmp::Ordering};
 use pgp::{
     crypto::{ecc_curve::ECCCurve, public_key::PublicKeyAlgorithm},
     packet::{
-        Signature, SignatureConfig, SignatureType, SignatureVersion, SignatureVersionSpecific,
-        SubpacketData,
+        PublicKey, PublicSubkey, Signature, SignatureConfig, SignatureType, SignatureVersion,
+        SignatureVersionSpecific, SubpacketData,
     },
     types::{
         EcdsaPublicParams, Fingerprint, KeyDetails, KeyId, KeyVersion, PublicParams, SignatureBytes,
     },
+};
+
+use super::{
+    pq::{
+        is_pq_algorithm, pq_key_version_acceptable, pq_signature_hash_acceptable,
+        pq_subkey_binding_hash_acceptable,
+    },
+    verifier::OpenPgpVerifier,
 };
 
 const MIN_RSA_SIGNATURE_VERIFICATION_BITS: u16 = 2_048;
@@ -46,6 +54,34 @@ pub(crate) fn signature_algorithm_acceptable(algorithm: PublicKeyAlgorithm) -> b
             algorithm,
             PublicKeyAlgorithm::DSA | PublicKeyAlgorithm::Elgamal
         )
+}
+
+/// The structural requirements for accepting a primary-issued subkey
+/// binding as valid: the signature type, RFC 9980 section 7.2's hash rule for
+/// PQ subkeys, and compatibility with the primary key. Callers add their own
+/// issuer matching and verification budget. Packet attachment does not use it.
+pub(crate) fn subkey_binding_acceptable(
+    signature: &Signature,
+    primary: &PublicKey,
+    subkey: &PublicSubkey,
+) -> bool {
+    signature.typ() == Some(SignatureType::SubkeyBinding)
+        && pq_subkey_binding_hash_acceptable(subkey.algorithm(), signature.hash_alg())
+        && signature_verification_compatible(signature, primary)
+}
+
+/// Verifies a primary-issued binding or revocation over `subkey`, ignoring
+/// unhashed issuer hints.
+pub(crate) fn verifies_primary_subkey_binding(
+    signature: &Signature,
+    primary: &PublicKey,
+    subkey: &PublicSubkey,
+) -> bool {
+    signature_ignoring_unhashed_issuer_hints(signature).is_some_and(|signature| {
+        signature
+            .verify_subkey_binding(&OpenPgpVerifier(primary), subkey)
+            .is_ok()
+    })
 }
 
 pub(crate) fn signature_matches_signer<V: KeyDetails>(signature: &Signature, signer: &V) -> bool {
@@ -130,6 +166,13 @@ pub(crate) fn signature_verification_compatible<V: KeyDetails>(
     // RFC 9580 section 5.2.3.3.1 limits Ed25519Legacy to V4 signatures.
     if algorithm == PublicKeyAlgorithm::EdDSALegacy && signature.version() != SignatureVersion::V4 {
         return false;
+    }
+    // RFC 9980 sections 5.3 and 6.2 limit ML-DSA and SLH-DSA to V6 keys and
+    // signatures, with a digest of at least 256 bits.
+    if is_pq_algorithm(algorithm) {
+        return pq_key_version_acceptable(algorithm, signer.version())
+            && signature.version() == SignatureVersion::V6
+            && pq_signature_hash_acceptable(config.hash_alg);
     }
 
     let minimum_digest_bytes = match (algorithm, signer.public_params()) {

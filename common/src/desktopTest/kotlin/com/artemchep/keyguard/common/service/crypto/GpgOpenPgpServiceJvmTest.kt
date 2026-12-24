@@ -17,6 +17,7 @@ import kotlinx.io.Buffer
 import kotlinx.io.readByteArray
 import org.bouncycastle.bcpg.ArmoredOutputStream
 import org.bouncycastle.bcpg.HashAlgorithmTags
+import org.bouncycastle.bcpg.PublicKeyPacket
 import org.bouncycastle.bcpg.SymmetricKeyAlgorithmTags
 import org.bouncycastle.jce.provider.BouncyCastleProvider
 import org.bouncycastle.openpgp.PGPEncryptedDataGenerator
@@ -26,11 +27,13 @@ import org.bouncycastle.openpgp.PGPLiteralDataGenerator
 import org.bouncycastle.openpgp.PGPPublicKey
 import org.bouncycastle.openpgp.PGPPublicKeyEncryptedData
 import org.bouncycastle.openpgp.PGPPublicKeyRing
+import org.bouncycastle.openpgp.PGPSecretKeyRing
 import org.bouncycastle.openpgp.PGPSecretKeyRingCollection
 import org.bouncycastle.openpgp.PGPSignature
 import org.bouncycastle.openpgp.PGPSignatureGenerator
 import org.bouncycastle.openpgp.PGPSignatureList
 import org.bouncycastle.openpgp.PGPUtil
+import org.bouncycastle.openpgp.api.bc.BcOpenPGPKeyGenerator
 import org.bouncycastle.openpgp.jcajce.JcaPGPObjectFactory
 import org.bouncycastle.openpgp.operator.jcajce.JcaKeyFingerprintCalculator
 import org.bouncycastle.openpgp.operator.jcajce.JcaPGPContentSignerBuilder
@@ -51,6 +54,7 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -112,6 +116,64 @@ class GpgOpenPgpServiceJvmTest {
         )
 
         assertTrue("BEGIN PGP SIGNED MESSAGE" in signed)
+    }
+
+    @Test
+    fun `text and file encryption reject oversized recipient lists before processing input`() {
+        val recipients = List(NativeCryptoOpenPgp.MAX_KEY_DOCUMENTS_PER_REQUEST + 1) { index ->
+            GpgOpenPgpPublicKey(publicKey.armored + "\n".repeat(index))
+        }
+        val textFailure = assertFailsWith<NativeCryptoException> {
+            service.encryptText(
+                GpgOpenPgpEncryptTextRequest(
+                    text = "message",
+                    publicKeys = recipients,
+                    candidateRevocationKeys = emptyList(),
+                ),
+            )
+        }
+        assertEquals(NativeCryptoErrorCode.RESOURCE_LIMIT, textFailure.code)
+
+        val input = Buffer().apply { write(byteArrayOf(1, 2, 3)) }
+        val output = Buffer()
+        val fileFailure = assertFailsWith<NativeCryptoException> {
+            service.encryptFile(
+                GpgOpenPgpEncryptFileRequest(
+                    input = input,
+                    output = output,
+                    publicKeys = recipients,
+                    candidateRevocationKeys = emptyList(),
+                    signingPrivateKey = privateKey,
+                    fileName = GpgOpenPgpLiteralFileName.fromUntrusted("message.bin"),
+                ),
+            )
+        }
+        assertEquals(NativeCryptoErrorCode.RESOURCE_LIMIT, fileFailure.code)
+        assertEquals(3L, input.size)
+        assertEquals(0L, output.size)
+    }
+
+    @Test
+    fun `the final recipient at the limit can decrypt and verify with a larger vault`() {
+        val rsaKey = GpgOpenPgpPublicKey(publicKeyArmoredOf(GpgTestKeyFixtures.RSA))
+        val recipients = List(NativeCryptoOpenPgp.MAX_KEY_DOCUMENTS_PER_REQUEST - 1) { rsaKey } + publicKey
+        val encrypted = service.encryptText(
+            GpgOpenPgpEncryptTextRequest(
+                text = "last recipient",
+                publicKeys = recipients,
+                candidateRevocationKeys = emptyList(),
+                signingPrivateKey = privateKey,
+            ),
+        )
+        val decrypted = service.decryptText(
+            GpgOpenPgpDecryptTextRequest(
+                encryptedText = encrypted,
+                privateKeys = listOf(privateKey),
+                publicKeys = recipients + rsaKey,
+            ),
+        )
+        assertEquals("last recipient", decrypted.text)
+        assertEquals(GpgOpenPgpVerificationStatus.VALID, decrypted.verification?.status)
     }
 
     @Test
@@ -225,6 +287,33 @@ class GpgOpenPgpServiceJvmTest {
                 publicKeys = listOf(publicKey),
             ))
             assertEquals(GpgOpenPgpVerificationStatus.VALID, result.status)
+        }
+    }
+
+    @Test
+    fun `detached signature metadata matches the Ed448 packet in both encodings`() {
+        // Ed448 requires a 512-bit digest, so a fixed SHA-256 result cannot pass.
+        val key = BcOpenPGPKeyGenerator(PublicKeyPacket.VERSION_6)
+            .ed448x448Key("Signer <ed448@test.invalid>")
+            .build()
+            .getPGPSecretKeyRing()
+        val signer = GpgOpenPgpPrivateKey(armored = key.armored())
+        for (armored in listOf(false, true)) {
+            val output = Buffer()
+            val signed = service.signFile(
+                GpgOpenPgpSignFileRequest(
+                    input = "file payload".encodeToByteArray().toSource(),
+                    signatureOutput = output,
+                    privateKey = signer,
+                    candidateRevocationKeys = emptyList(),
+                    armored = armored,
+                ),
+            )
+            PGPUtil.getDecoderStream(output.readByteArray().inputStream()).use { input ->
+                val signatures = assertIs<PGPSignatureList>(JcaPGPObjectFactory(input).nextObject())
+                assertEquals(1, signatures.size())
+                assertEquals(signatures[0].hashAlgorithm, signed.hashAlgorithmId)
+            }
         }
     }
 
@@ -1272,7 +1361,14 @@ class GpgOpenPgpServiceJvmTest {
     }
 
     @Test
-    fun `revoked primary invalidates an otherwise usable encryption subkey`() {
+    fun `revoked primary blocks new encryption but preserves historical decryption`() {
+        val ciphertext = service.encryptText(
+            GpgOpenPgpEncryptTextRequest(
+                text = "before revocation",
+                publicKeys = listOf(publicKey),
+                candidateRevocationKeys = emptyList(),
+            ),
+        )
         val secretCollection = PGPSecretKeyRingCollection(
             PGPUtil.getDecoderStream(ByteArrayInputStream(GpgTestKeyFixtures.CV25519.encodeToByteArray())),
             JcaKeyFingerprintCalculator(),
@@ -1294,19 +1390,30 @@ class GpgOpenPgpServiceJvmTest {
             certificate,
             PGPPublicKey.addCertification(primary, revocation),
         )
-        val out = ByteArrayOutputStream()
-        ArmoredOutputStream(out).use { armoredOut ->
-            revokedCertificate.encode(armoredOut)
-        }
+        val revokedPublicKey = revokedCertificate.armored()
+        val revokedPrivateKey = PGPSecretKeyRing.replacePublicKeys(secretRing, revokedCertificate).armored()
+        val resolution = assertNotNull(
+            NativeGpgKeyMetadataResolver.resolve(revokedPrivateKey, revokedPublicKey, primary.fingerprintHex()),
+        )
+        assertTrue(resolution.authorization.signingFingerprints.isEmpty())
+        assertEquals(
+            setOf(encryptionPublicKeyOf(revokedPrivateKey).fingerprintHex()),
+            resolution.authorization.decryptionFingerprints,
+        )
+        val decrypted = service.decryptText(
+            GpgOpenPgpDecryptTextRequest(
+                encryptedText = ciphertext,
+                privateKeys = listOf(GpgOpenPgpPrivateKey(revokedPrivateKey)),
+            ),
+        )
+        assertEquals("before revocation", decrypted.text)
 
         assertFailsWith<IllegalStateException> {
             service.encryptText(
                 GpgOpenPgpEncryptTextRequest(
                     candidateRevocationKeys = emptyList(),
                     text = "do not encrypt",
-                    publicKeys = listOf(
-                        GpgOpenPgpPublicKey(out.toString(Charsets.UTF_8)),
-                    ),
+                    publicKeys = listOf(GpgOpenPgpPublicKey(revokedPublicKey)),
                 ),
             )
         }

@@ -12,6 +12,8 @@ import androidx.compose.ui.semantics.getOrNull
 import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.feature.auth.common.TextFieldModel
 import com.artemchep.keyguard.common.model.BiometricPurpose
+import com.artemchep.keyguard.common.service.session.VaultSessionLocker
+import com.artemchep.keyguard.common.service.session.testVaultSessionLocker
 import com.artemchep.keyguard.feature.biometric.BiometricPromptHost
 import com.artemchep.keyguard.feature.biometric.BiometricPromptRequest
 import com.artemchep.keyguard.platform.LeBiometricCipher
@@ -110,6 +112,8 @@ class AgentApprovalConfirmAccessTest {
                 listOf(
                     module {
                         single<BiometricPromptHost> { NoBiometricPromptHost }
+                        // The biometric prompt keeps the vault session while it is up.
+                        single<VaultSessionLocker> { testVaultSessionLocker(scope) {} }
                     },
                 ),
             )

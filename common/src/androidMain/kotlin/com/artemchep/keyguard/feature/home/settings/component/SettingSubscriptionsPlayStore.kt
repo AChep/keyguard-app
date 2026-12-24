@@ -10,6 +10,8 @@ import com.artemchep.keyguard.feature.home.settings.KgAction
 import com.artemchep.keyguard.feature.home.settings.LocalSettingPaneComponents
 import com.artemchep.keyguard.feature.navigation.LocalNavigationController
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
+import com.artemchep.keyguard.platform.CurrentPlatform
+import com.artemchep.keyguard.platform.util.hasSubscription
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.ui.icons.ChevronIcon
@@ -19,7 +21,11 @@ import org.koin.core.scope.Scope
 
 actual fun settingSubscriptionsPlayStoreProvider(
     koinScope: Scope,
-): SettingComponent = settingSubscriptionsPlayStoreProvider()
+): SettingComponent = if (CurrentPlatform.hasSubscription(koinScope.get())) {
+    settingSubscriptionsPlayStoreProvider()
+} else {
+    flowOf(null)
+}
 
 fun settingSubscriptionsPlayStoreProvider(): SettingComponent = kotlin.run {
     val item = SettingIi {

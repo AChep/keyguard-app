@@ -1,7 +1,10 @@
 package com.artemchep.keyguard.feature.webdav
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshots.Snapshot
 import com.artemchep.keyguard.common.io.effectTap
 import com.artemchep.keyguard.common.model.ToastMessage
 import com.artemchep.keyguard.common.model.WebDavCredentials
@@ -46,17 +49,20 @@ fun produceWebDavSettingsState(
     checkWebDavConnection: CheckWebDavConnection,
 ): WebDavSettingsState = produceScreenState(
     key = "webdav_settings",
-    initial = WebDavSettingsState(
-        url = mutableStateOf(route.args.url),
-        username = mutableStateOf(route.args.username),
-        password = mutableStateOf(route.args.password),
-        error = null,
-        isTestingConnection = false,
-        onUrlChange = {},
-        onBrowse = {},
-        onSave = {},
-        onTestConnection = {},
-    ),
+    initial = remember(route) {
+        WebDavSettingsState(
+            url = mutableStateOf(route.args.url),
+            urlRevision = mutableIntStateOf(0),
+            username = mutableStateOf(route.args.username),
+            password = mutableStateOf(route.args.password),
+            error = null,
+            isTestingConnection = false,
+            onUrlChange = {},
+            onBrowse = {},
+            onSave = {},
+            onTestConnection = {},
+        )
+    },
     args = arrayOf(
         route,
         checkWebDavConnection,
@@ -77,6 +83,7 @@ suspend fun RememberStateFlowScope.webDavSettingsStateProducer(
     val testExecutor = screenExecutor()
     val errorSink = MutableStateFlow<WebDavSettingsState.Error?>(null)
     val urlState = mutableStateOf(route.args.url)
+    val urlRevision = mutableIntStateOf(0)
     val usernameState = mutableStateOf(route.args.username)
     val passwordState = mutableStateOf(route.args.password)
     var browseRootUrl: String? = null
@@ -160,7 +167,10 @@ suspend fun RememberStateFlowScope.webDavSettingsStateProducer(
                         args = browseResult.args,
                     ),
                 ) { pickerResult ->
-                    urlState.value = pickerResult.url
+                    Snapshot.withMutableSnapshot {
+                        urlState.value = pickerResult.url
+                        urlRevision.intValue++
+                    }
                     errorSink.value = null
                 }
                 navigate(
@@ -176,6 +186,7 @@ suspend fun RememberStateFlowScope.webDavSettingsStateProducer(
     ) { error, isTestingConnection ->
         WebDavSettingsState(
             url = urlState,
+            urlRevision = urlRevision,
             username = usernameState,
             password = passwordState,
             error = error,

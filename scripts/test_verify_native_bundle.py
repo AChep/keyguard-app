@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import json
 import os
+import plistlib
 import struct
+import subprocess
 import tempfile
 import unittest
 import zipfile
@@ -12,6 +15,13 @@ from unittest.mock import patch
 
 from scripts import verify_native_bundle as verify
 from scripts import native_bundle_android as android
+
+# The parts of WXT's Safari manifest that the verifier checks.
+SAFARI_MANIFEST = {
+    "manifest_version": 3,
+    "background": {"scripts": ["background.js"], "persistent": False},
+    "browser_specific_settings": {"safari": {"strict_min_version": "18.4"}},
+}
 
 
 class MsixPasskeyProviderTest(unittest.TestCase):
@@ -414,6 +424,77 @@ class NativeBundleTest(unittest.TestCase):
                     (root / "keyguard-gpg-agent").chmod(0o644)
                     with self.assertRaisesRegex(verify.InspectionError, "not executable"):
                         verify.inspect_desktop(root, "macos", "aarch64")
+
+    def test_macos_safari_extension_is_checked_and_required_on_request(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            # Resolved, as the launcher is: macOS's temporary directory is behind a symlink.
+            root = Path(tmp).resolve()
+            app = root / "Keyguard.app"
+            (app / "Contents/app/resources").mkdir(parents=True)
+            (app / "Contents/app/resources" / verify.library_filename("crypto", "macos")).write_bytes(b"")
+            (app / "Contents/Info.plist").write_bytes(plistlib.dumps({"CFBundleIdentifier": "com.artemchep.keyguard"}))
+
+            # A package without the appex passes unless it is required, whether
+            # the root holds the app or is the app.
+            verify.inspect_safari_extension(root, "aarch64", required=False)
+            verify.inspect_safari_extension(app, "aarch64", required=False)
+            with self.assertRaisesRegex(verify.InspectionError, "missing the Safari extension"):
+                verify.inspect_safari_extension(root, "aarch64", required=True)
+
+            appex = app / verify.SAFARI_APPEX
+            (appex / "Contents/Resources").mkdir(parents=True)
+            info = {
+                "CFBundleIdentifier": "com.artemchep.keyguard.safari",
+                "CFBundleExecutable": "KeyguardSafari",
+                "NSExtension": {"NSExtensionPointIdentifier": verify.SAFARI_EXTENSION_POINT},
+            }
+            (appex / "Contents/Info.plist").write_bytes(plistlib.dumps(info))
+            manifest = appex / "Contents/Resources/manifest.json"
+            manifest.write_text(json.dumps(SAFARI_MANIFEST), encoding="utf-8")
+            sandboxed = plistlib.dumps({"com.apple.security.app-sandbox": True})
+
+            def tools(command, **_kwargs):
+                return subprocess.CompletedProcess(command, 0, stdout=sandboxed if "-d" in command else b"", stderr=b"")
+
+            with patch.object(verify.subprocess, "run", side_effect=tools) as run:
+                verify.inspect_safari_extension(root, "aarch64", required=True)
+                commands = [call.args[0] for call in run.call_args_list]
+                self.assertIn(["codesign", "--verify", "--strict", "--verbose=2", str(appex)], commands)
+                self.assertIn(["codesign", "--verify", "--strict", "--verbose=2", str(app)], commands)
+                self.assertIn([
+                    "lipo", str(appex / "Contents/MacOS/KeyguardSafari"), "-verify_arch", "arm64",
+                ], commands)
+
+                sandboxed = plistlib.dumps({})
+                with self.assertRaisesRegex(verify.InspectionError, "no app sandbox"):
+                    verify.inspect_safari_extension(root, "aarch64", required=True)
+                sandboxed = plistlib.dumps({"com.apple.security.app-sandbox": True})
+
+                (appex / "Contents/Info.plist").write_bytes(plistlib.dumps({**info, "CFBundleIdentifier": "other.safari"}))
+                with self.assertRaisesRegex(verify.InspectionError, "bundle ID"):
+                    verify.inspect_safari_extension(root, "aarch64", required=True)
+                (appex / "Contents/Info.plist").write_bytes(plistlib.dumps(info))
+
+                # Chromium's build, packaged by mistake.
+                manifest.write_text(json.dumps({"manifest_version": 3, "background": {"service_worker": "background.js"}}),
+                                    encoding="utf-8")
+                with self.assertRaisesRegex(verify.InspectionError, "not the Safari build"):
+                    verify.inspect_safari_extension(root, "aarch64", required=True)
+
+                manifest.unlink()
+                with self.assertRaisesRegex(verify.InspectionError, "invalid Safari extension"):
+                    verify.inspect_safari_extension(root, "aarch64", required=True)
+
+            # The signature check fails; the other tools pass.
+            def broken_signature(command, **kwargs):
+                if command[:2] == ["codesign", "--verify"]:
+                    raise subprocess.CalledProcessError(1, command, stderr=b"a sealed resource is missing or invalid")
+                return tools(command, **kwargs)
+
+            manifest.write_text(json.dumps(SAFARI_MANIFEST), encoding="utf-8")
+            with patch.object(verify.subprocess, "run", side_effect=broken_signature), \
+                    self.assertRaisesRegex(verify.InspectionError, "sealed resource"):
+                verify.inspect_safari_extension(root, "aarch64", required=True)
 
     def test_only_windows_desktop_requires_the_passkey_provider(self) -> None:
         self.assertNotIn("windows_passkeys", verify.DESKTOP_MODULES)

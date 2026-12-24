@@ -31,15 +31,19 @@ appears in the navigation once your vault has a **GPG Key** item.
 5. Select **Run**. The result shows the encrypted message, ready to copy or
    save.
 
-Every recipient needs a key that can encrypt.
+Choose up to 64 recipient keys in total, including any you paste. Every
+recipient needs a key that can encrypt.
 
 ## Decrypt a message
 
 1. Open **GPG tools** and select **Decrypt**.
 2. Paste the message into **Encrypted message**, or select **File** and choose
    the input file.
-3. Select **Run**. Keyguard tries the private keys in your vault and shows the
-   decrypted result.
+3. Select **Run**. Keyguard shows the decrypted result.
+
+Keyguard tries your stored private keys automatically and skips keys it
+identifies as signing-only. Expired and revoked private keys can still
+decrypt old messages.
 
 ## Sign a message
 

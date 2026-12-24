@@ -22,7 +22,7 @@
     <string name="listing_description_highlight_search">搜尋：使用片語、排除條件和欄位限定條件尋找項目，並儲存常用的篩選條件。</string>
     <!-- Desktop only. A list item that starts with the name of the feature -->
     <string name="listing_description_highlight_quick_search_desktop">快速搜尋：在任何應用程式中使用全域快速鍵尋找項目，並複製其欄位值。</string>
-    <string name="listing_description_highlight_watchtower">瞭望塔：找出外洩、重複使用及強度不足的密碼、遭入侵的帳號、未啟用雙因素驗證的項目、不安全的網站，以及重複或即將到期的項目。</string>
+    <string name="listing_description_highlight_watchtower">Watchtower：找出已外洩、重複使用及強度不足的密碼、受資料外洩影響的帳號、未啟用雙因素驗證的項目、不安全的網站，以及重複或即將到期的項目。</string>
     <!-- A list item that starts with the name of the feature. The app password is the password that unlocks Keyguard -->
     <string name="listing_description_highlight_unlock">解鎖：使用應用程式密碼，或透過生物辨識、YubiKey、安全金鑰等更快速的方式解鎖。</string>
     <string name="listing_description_highlight_ssh_agent">SSH 代理程式：使用保險庫中的 SSH 金鑰向伺服器和 Git 代管服務驗證身分，金鑰始終留在保險庫內。</string>
@@ -63,5 +63,5 @@
     <!-- A content description shown below the Generator screenshot, made with the default settings -->
     <string name="listing_screenshot_generator_default">生成器畫面</string>
     <!-- A content description shown below the Watchtower screenshot, made with the default settings -->
-    <string name="listing_screenshot_watchtower_default">瞭望塔畫面</string>
+    <string name="listing_screenshot_watchtower_default">Watchtower 畫面</string>
 </resources>

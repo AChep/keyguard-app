@@ -10,6 +10,7 @@ data class WatchtowerSettingsSnapshot(
     val checkPwnedServices: Boolean = false,
     val checkTwoFa: Boolean = false,
     val checkPasskeys: Boolean = false,
+    val checkPinPasswords: Boolean = false,
     val hibpApiToken: String? = null,
     val hibpCheckState: String? = null,
 ) {

@@ -3,11 +3,13 @@
 The relay helps Keyguard devices sync with each other:
 
 - Puts linked devices in WebSocket rooms, so they can find each other and exchange WebRTC offers, answers and ICE candidates.
-- Forwards encrypted frames between two devices when WebRTC can't connect them.
+- Forwards encrypted frames between devices, including when forwarding opens before WebRTC.
 - Hands out STUN URLs and short-lived TURN credentials for a TURN server such as coturn.
-- Optionally stores sealed items that one device leaves for another, so devices that are never online at the same time still sync. See [Storage](#storage).
+- Optionally stores sealed items for a device to collect before they expire. See [Storage](#storage).
 
 Rooms live in memory. A restart drops them, and devices reconnect. Stored items live on disk and survive restarts.
+
+Native account pairing uses forwarding. For a live session, devices that both support WebRTC try it first. Forwarding starts after 2.5 seconds or sooner if WebRTC fails. The first stream to open carries the session, including file transfers. WebRTC can use TURN. Disabling mailbox storage leaves live sessions available.
 
 The same binary can also relay QR-initiated passkey requests between Android and a nearby browser. This is off by default.
 
@@ -259,6 +261,8 @@ Relay metrics have the `keyguard_relay_` prefix:
 
 Counters reset on restart. Prometheus retains history and handles resets with `rate()` and `increase()`. For example, `rate(keyguard_relay_websocket_sent_bytes_total[5m])` gives outgoing message bytes per second by format. These are application message bytes, without WebSocket, TLS or network overhead, and successful writes do not prove delivery to the peer. Direct WebRTC traffic bypasses the relay; measure TURN traffic with coturn. Labels never include addresses, room ids, peer ids, item ids, tickets, credentials or device names. Leave coturn's username labels disabled.
 
+For operating costs, compare host egress with WebSocket message bytes, HTTP mailbox response bytes at the reverse proxy and TURN traffic at coturn. `mailbox_bytes` measures stored data. `mailbox_requests_total` counts requests. Neither measures download volume. Host totals also include protocol overhead and any other services on the host.
+
 The metrics listener has a separate cap of 4 HTTP connections per client address and 16 total. It shares HTTP header deadlines and the shutdown grace period with the public listener. Monitoring connections do not consume public relay slots.
 
 ## coturn
@@ -299,7 +303,9 @@ coturn 4.18 keeps its admin CLI, DTLS and RFC 5780 NAT discovery off by default.
 
 ## Storage
 
-With `RELAY_MAILBOX_DIR` set, devices leave sealed items on the relay for each other: the latest state of a device, blobs, and queues of small items. A device that comes online later collects them. Without it, the relay forwards live only.
+With `RELAY_MAILBOX_DIR` set, devices can leave sealed state, blobs and queues of small items. Without it, the relay forwards live only.
+
+Native accounts use queue items for changes, removal notices and statement requests. Delivery needs a known slot, space to write and a fetch before expiry. Native file transfers and requests for missing headers or payloads need a live session. When storage is full or unavailable, the app reports mailbox trouble separately from the session result. As the queue fills, the relay shortens the maximum lifetime for new items. The relay does not evict existing queue items to make room.
 
 - Items are sealed between two devices. The relay can't read or change them.
 - Each item is a file in `items/`, named by the SHA-256 of its id. An upload goes to `tmp/` first, then replaces the item in one rename. The disk holds no item ids and no client addresses.
@@ -324,6 +330,12 @@ If the directory can't be created, listed or written for any reason but a full v
 Compose mounts the named volume `mailbox` at `/data`, which the image's non-root user owns. The rest of the container stays read-only. `docker compose down -v` deletes the volume and its items.
 
 ## Limits
+
+With `RELAY_TOKEN` unset, the relay accepts public traffic. Its operator pays for traffic from all clients, with no monthly spending cap.
+
+- **Forwarding.** `RELAY_EGRESS_BYTES_PER_SEC` covers forwarded WebSocket messages and binary frames across the relay (50 MiB/s by default).
+- **Mailbox.** Storage and upload limits do not cap download bytes. Downloads count toward HTTP request budgets (120 mailbox units per minute per address and 12,000 relay-wide by default). Individual object sizes and the download timeout still apply.
+- **TURN.** coturn applies its own limits. The default `TURN_MAX_BPS` is 2,500,000 bytes/s per allocation. `TURN_BPS_CAPACITY=0` leaves aggregate bandwidth reservations unlimited. Allocation counts still apply.
 
 | Limit | Result |
 |---|---|

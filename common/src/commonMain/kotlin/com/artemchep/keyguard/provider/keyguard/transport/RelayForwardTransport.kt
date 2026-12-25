@@ -16,12 +16,10 @@ import kotlinx.coroutines.channels.ChannelResult
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlin.math.min
 
 /** A [ByteStream] could not be opened or was used after it closed. */
 class TransportException(message: String, cause: Throwable? = null) : Exception(message, cause)
@@ -31,31 +29,41 @@ class TransportException(message: String, cause: Throwable? = null) : Exception(
  * every room on it: how many `DATA` frames their peers may send to this device before it
  * reads them. While this device does not read, the relay queues those frames for the
  * connection, and closes it once [RelayLimits.queuedFrames], or [RelayLimits.queuedBytes],
- * wait; [total] stays under both, with a quarter left for the other frames of the connection.
+ * wait; [total] stays under both, each frame counted as the largest forwarded `DATA`
+ * message this end takes, with a quarter left for the other frames of the connection.
  *
- * Each stream aims to hold an equal [share], and takes credit only from what is free: all
- * the streams of the connection together never hold more than [total]. A stream that
- * holds more than its share since others opened gives back what it does not need as it
- * reads.
+ * All the streams of the connection together never hold more than [total]: what each
+ * granted its peer, or was handed, and has not read yet. A peer keeps the credit it was
+ * granted until it uses it, so a stream takes credit only as it reads. Its first credit
+ * comes from whatever is free. More comes only from the spare: what is free beyond one
+ * credit for each other stream that waits for its first, and beyond one for each peer in
+ * the rooms with no stream yet, or [lateStreams] for streams that open later, whichever
+ * is more. A stream takes no more of it than an even share among the busy streams: those
+ * that took or read credit within [RelayForwardTransport.BUSY_GAP_MS]. Credit that a
+ * stream reads goes first to the streams that wait, in the order they began to, and only
+ * then back to the free credit.
  */
 class RelayForwardCredit(
     /** The `DATA` frames the streams may hold together. */
     val total: Int,
 ) {
     companion object {
-        private const val MIN_STREAM_SHARES = 4
-
         /** A quarter of the queue is left for the other frames. */
         private const val RESERVE_DIVISOR = 4
 
+        /** The most credit kept back for streams that open later. */
+        private const val MAX_LATE_STREAMS = 8
+
         /**
          * The credit of a connection to a relay with [limits]: within its queue of frames
-         * and, if it counts them, of bytes, each frame as large as the relay allows.
+         * and, if it counts them, of bytes, each frame as large as the relay charges for the
+         * largest `DATA` message this end takes.
          */
         fun of(limits: RelayLimits): RelayForwardCredit {
             val byFrames = limits.queuedFrames - limits.queuedFrames / RESERVE_DIVISOR
+            val frameBytes = minOf(limits.maxMessageBytes, RelayForwardTransport.MIN_RELAY_MESSAGE_BYTES)
             val byBytes = limits.queuedBytes
-                ?.let { bytes -> (bytes - bytes / RESERVE_DIVISOR) / limits.maxMessageBytes }
+                ?.let { bytes -> (bytes - bytes / RESERVE_DIVISOR) / frameBytes }
                 ?.coerceAtMost(Int.MAX_VALUE.toLong())
                 ?.toInt()
                 ?: byFrames
@@ -63,41 +71,142 @@ class RelayForwardCredit(
         }
     }
 
-    private val lock = SynchronizedObject()
+    /** The credit of one stream of the room `room`. */
+    class Holding internal constructor(internal val room: Any) {
+        /** Granted to the peer, or handed to the stream, and not read yet. */
+        internal var held = 0
 
-    private var streams = 0
+        /** Handed to the stream while it waited; the stream has not taken it yet. */
+        internal var handed = 0
 
-    private var free = total
+        /** When the stream last took or read credit, by the clock its stream passes. */
+        internal var activeMs: Long? = null
 
-    fun register() {
-        synchronized(lock) { streams += 1 }
+        internal var open = true
     }
 
-    /** A stream closed; [held] is the credit it held. */
-    fun unregister(held: Int) {
+    /** The peers in a room, and the streams open in it. */
+    private class RoomCount {
+        var peers = 0
+        var streams = 0
+    }
+
+    private val lock = SynchronizedObject()
+
+    private var freeCredit = total
+
+    /** The open streams. */
+    private val holdings = LinkedHashSet<Holding>()
+
+    /** The open streams that hold none and asked for credit, in the order they asked. */
+    private val waiting = LinkedHashSet<Holding>()
+
+    private val rooms = HashMap<Any, RoomCount>()
+
+    /**
+     * Credit kept back for streams that open later: what a lone stream at
+     * [RelayForwardTransport.MAX_WINDOW] leaves, but a quarter at least, and at most
+     * [MAX_LATE_STREAMS]. The streams that hold all the rest may wait a long time before
+     * they read and free any.
+     */
+    private val lateStreams = maxOf(total - RelayForwardTransport.MAX_WINDOW, total / RESERVE_DIVISOR)
+        .coerceIn(0, MAX_LATE_STREAMS)
+
+    /** The credit no stream holds. */
+    val free: Int get() = synchronized(lock) { freeCredit }
+
+    /** Opens the credit of a stream of the room [room], with none yet. */
+    fun open(room: Any): Holding = synchronized(lock) {
+        rooms.getOrPut(room, ::RoomCount).streams += 1
+        Holding(room).also { holdings += it }
+    }
+
+    /** The stream of [holding] closed: all it held goes back. */
+    fun close(holding: Holding) {
         synchronized(lock) {
-            streams -= 1
-            free += held
+            if (!holding.open) return@synchronized
+            holding.open = false
+            holdings -= holding
+            waiting -= holding
+            rooms[holding.room]?.let { count ->
+                count.streams -= 1
+                if (count.streams == 0 && count.peers == 0) rooms -= holding.room
+            }
+            val held = holding.held
+            holding.held = 0
+            holding.handed = 0
+            give(held)
+        }
+    }
+
+    /** The room [room] has [peers] other peers now; credit is kept for each that has no stream. */
+    fun present(room: Any, peers: Int) {
+        synchronized(lock) {
+            val count = rooms.getOrPut(room, ::RoomCount)
+            count.peers = peers
+            if (count.streams == 0 && count.peers == 0) rooms -= room
         }
     }
 
     /**
-     * The credit each stream aims to hold. Share [total] among at least four streams so
-     * idle streams leave room for new ones, with a minimum of one and a maximum of
-     * [RelayForwardTransport.MAX_WINDOW].
+     * Takes up to [wanted] credit for [holding], at [nowMs], what was handed to it included;
+     * returns how much. A stream that holds none gets one whenever any is free; when none
+     * is, it waits for the next that a stream reads.
      */
-    fun share(): Int = synchronized(lock) {
-        (total / streams.coerceAtLeast(MIN_STREAM_SHARES)).coerceIn(1, RelayForwardTransport.MAX_WINDOW)
+    fun take(holding: Holding, wanted: Int, nowMs: Long): Int = synchronized(lock) {
+        if (!holding.open) return@synchronized 0
+        holding.activeMs = nowMs
+        var granted = holding.handed
+        holding.handed = 0
+        if (holding.held == 0) {
+            if (freeCredit == 0) {
+                waiting += holding
+                return@synchronized 0
+            }
+            freeCredit -= 1
+            holding.held += 1
+            granted += 1
+            waiting -= holding
+        }
+        val unopened = rooms.values.sumOf { (it.peers - it.streams).coerceAtLeast(0) }
+        val reserve = maxOf(unopened, lateStreams)
+        val spare = freeCredit - waiting.size - reserve
+        // An even share of what the reserves leave, among the streams that are busy now.
+        val busy = holdings.count { other ->
+            other.activeMs?.let { nowMs - it < RelayForwardTransport.BUSY_GAP_MS } == true
+        }
+        val share = ((total - reserve) / busy.coerceAtLeast(1)).coerceAtLeast(1)
+        val extra = minOf(wanted - granted, spare, share - holding.held).coerceAtLeast(0)
+        freeCredit -= extra
+        holding.held += extra
+        granted + extra
     }
 
-    /** Takes up to [wanted] of the free credit; returns how much it took. */
-    fun take(wanted: Int): Int = synchronized(lock) {
-        min(wanted, free).coerceAtLeast(0).also { free -= it }
+    /**
+     * The stream of [holding] read [count] frames at [nowMs]: their credit goes to the
+     * streams that wait first.
+     */
+    fun release(holding: Holding, count: Int, nowMs: Long) {
+        synchronized(lock) {
+            if (!holding.open) return@synchronized
+            holding.activeMs = nowMs
+            holding.held -= count
+            give(count)
+        }
     }
 
-    /** Gives back [count] credit, of frames a stream read. */
-    fun release(count: Int) {
-        synchronized(lock) { free += count }
+    /** Under the lock. */
+    private fun give(count: Int) {
+        repeat(count) {
+            val next = waiting.firstOrNull()
+            if (next == null) {
+                freeCredit += 1
+            } else {
+                waiting -= next
+                next.held += 1
+                next.handed += 1
+            }
+        }
     }
 }
 
@@ -114,12 +223,19 @@ class RelayForwardCredit(
  * `OPEN` and `ACCEPT` carry the first credit (`data` = `u32` count), and a reader gives
  * more with `CREDIT` (`data` = `u32` count) as it takes them. A reader takes its credit
  * from the [RelayForwardCredit] of its relay connection, so the relay never queues more
- * for a slow reader than it allows, and doesn't close its connection as a slow consumer. A
- * peer that sends past its credit breaks the stream.
+ * for a slow reader than it allows, and doesn't close its connection as a slow consumer.
+ * A reader aims to give four credits at first. Its window grows by one with each message it
+ * reads soon after the last, up to [MAX_WINDOW], and halves after a pause: a stream that
+ * carries only a heartbeat now and then holds little. A peer that sends past its credit, or a
+ * message larger than [MAX_MESSAGE_SIZE], breaks the stream.
  *
- * Streams live as long as the relay connection: a reconnect gives every peer a new relay
- * id, so [run] closes them. A [RelayError.RateLimited] means the relay dropped a frame,
- * which a reliable stream can not hide, so it closes them too.
+ * Streams live as long as the join of the room: a reconnect gives every peer a new relay
+ * id, so [run] closes them, and a frame of a stream goes out only in its join. A
+ * [RelayError.RateLimited] means the relay dropped a frame,
+ * which a reliable stream can not hide, so it closes those of its join too. [run] takes
+ * the events of the room in the order they happened, see [RelayClient.forwardEvents]. A
+ * departure or an error closes only the streams that began before it: an initiator's as it
+ * registered, a responder's with its `OPEN`.
  */
 class RelayForwardTransport(
     private val client: RelayClient,
@@ -127,7 +243,7 @@ class RelayForwardTransport(
     private val resolveRelayPeer: (deviceId: String) -> String?,
     /** Random bytes for stream ids, such as `CryptoGenerator.seed`. */
     private val randomBytes: (Int) -> ByteArray,
-    /** How long [connect] waits for the other device. */
+    /** How long [connect] waits in all: an initiator for [run] to see the room's join, then for the other device. */
     private val connectTimeoutMs: Long = CONNECT_TIMEOUT_MS,
 ) : Transport {
     companion object {
@@ -140,15 +256,28 @@ class RelayForwardTransport(
         /** A responder takes only an `OPEN` this fresh, so not one of a dead attempt. */
         private const val OPEN_FRESH_MS: Long = 2 * OPEN_RESEND_MS
 
-        /** The largest message of a stream. */
-        const val MAX_MESSAGE_SIZE: Int = RelayCodec.MAX_FORWARD_PAYLOAD - HEADER_SIZE
+        /**
+         * The largest message of a stream: a whole session frame with its Noise tag. Every
+         * build writes none larger; this end refuses one, so that it can count its credit
+         * in messages of this size.
+         */
+        const val MAX_MESSAGE_SIZE: Int = FrameCodec.MAX_FRAME_SIZE + NoiseByteStream.TAG_SIZE
 
-        /** The smallest `maxMessageBytes` of a relay that forwards a whole session frame. */
-        const val MIN_RELAY_MESSAGE_BYTES: Int =
-            FrameCodec.MAX_FRAME_SIZE + NoiseByteStream.TAG_SIZE + HEADER_SIZE + RelayCodec.FORWARD_HEADER_SIZE
+        /**
+         * The largest forwarded `DATA` message, as the relay counts it in its queue, so the
+         * smallest `maxMessageBytes` of a relay that forwards a whole session frame.
+         */
+        const val MIN_RELAY_MESSAGE_BYTES: Int = MAX_MESSAGE_SIZE + HEADER_SIZE + RelayCodec.FORWARD_HEADER_SIZE
 
         /** The most `DATA` frames a stream may have unread at the other end. */
         const val MAX_WINDOW: Int = 16
+
+        /**
+         * The window a stream opens with. A short session, such as a handshake, then needs a
+         * `CREDIT` for about every second message it reads, as with a fixed window of three:
+         * each `CREDIT` uses up the pace of the relay connection too.
+         */
+        private const val INITIAL_WINDOW = 4
 
         /** [RelayForwardStream.credit] of a closed stream. */
         private const val CLOSED = -1
@@ -156,8 +285,17 @@ class RelayForwardTransport(
         /** How often a reader whose peer holds no credit asks the connection for some again. */
         private const val STARVED_RETRY_MS: Long = 100L
 
-        /** How long a `CLOSE` of an attempt that was given up may wait to leave. */
-        private const val CLOSE_TIMEOUT_MS: Long = 1_000L
+        /**
+         * A reader that takes a message this soon after the last is busy, and its window
+         * grows. After a longer pause, such as between the heartbeats of a session, it halves.
+         */
+        internal const val BUSY_GAP_MS: Long = 2_000L
+
+        /**
+         * How long a best-effort frame may wait to leave: a `CLOSE`, or an answer of [run], which
+         * holds up the events of the room meanwhile.
+         */
+        private const val BEST_EFFORT_TIMEOUT_MS: Long = 1_000L
     }
 
     override val kind: TransportKind = TransportKind.RELAY
@@ -169,48 +307,84 @@ class RelayForwardTransport(
 
     private val nowMs = monotonicMs()
 
+    /**
+     * Held by [register] as it checks the join, claims an `OPEN` and adds the stream, and by [run]
+     * as it changes the join, or the streams and `OPEN`s of a departure or a `CLOSE`: each sees
+     * what the other did.
+     */
+    private val joinLock = SynchronizedObject()
+
+    /**
+     * The join of the room as [run] saw it last, by instance: a stream or an `OPEN` of another
+     * join leads nowhere. Written by [run], under [joinLock].
+     */
+    private val seenJoin = MutableStateFlow<RelayState.Joined?>(null)
+
+    /** The other peers of [seenJoin], as [run] saw them last; touched by [run] only. */
+    private var seenPeers: Set<String> = emptySet()
+
     private data class StreamKey(val relayPeer: String, val id: Long)
 
-    /** An `OPEN` with the [window] of credit it gives the responder. */
-    private class PendingOpen(val id: Long, val window: Int, val receivedAt: Long)
+    /** An `OPEN` with the [window] of credit it gives the responder, taken in the join [joined]. */
+    private class PendingOpen(val id: Long, val window: Int, val receivedAt: Long, val joined: RelayState.Joined)
 
     /** Routes forwarded frames to their streams until cancelled: run it while the client runs. */
     suspend fun run() {
-        merge(
-            client.forwarded.map { Event.Frame(it) },
-            client.presence.map { Event.Presence(it) },
-            client.state.map { Event.State(it) },
-            client.errors.map { Event.Error(it) },
-        ).collect { event ->
-            when (event) {
-                is Event.Frame -> onFrame(event.frame)
-                is Event.Presence -> {
-                    closeWhere { it.relayPeer !in event.peers }
-                    opens.update { map -> map.filterKeys { it in event.peers } }
+        try {
+            client.forwardEvents.collect { event ->
+                when (event) {
+                    is RelayForwardEvent.State -> onJoin(event.joined)
+                    is RelayForwardEvent.Presence -> if (event.joined === seenJoin.value) {
+                        // The streams and `OPEN`s of peers that left lead nowhere. A stream to a
+                        // peer not seen here yet stays. The `OPEN`s go first: a responder that
+                        // claims one later finds it gone, and the stream of one claimed before closes.
+                        val left = seenPeers - event.peers
+                        seenPeers = event.peers
+                        opens.update { map -> map.filterKeys { it in event.peers } }
+                        // A stream that began after the departure is to the peer that came back.
+                        closeWhere { it.key.relayPeer in left && it.since < event.revision }
+                        tellPeers(event.peers)
+                    }
+
+                    is RelayForwardEvent.Error -> if (event.error == RelayError.RateLimited) {
+                        closeWhere { it.joined === event.joined && it.since < event.revision }
+                    }
+
+                    is RelayForwardEvent.Forwarded -> if (event.joined === seenJoin.value) {
+                        onFrame(event.frame, event.joined)
+                    }
                 }
-
-                is Event.State -> onState(event.state)
-
-                is Event.Error -> if (event.error == RelayError.RateLimited) closeWhere { true }
             }
+        } finally {
+            toldCredit?.present(this, 0)
         }
     }
 
-    /** This device's relay id as [run] last saw it; touched by [run] only. */
-    private var joinedAs: String? = null
+    /** The credit of the connection [tellPeers] last told about this room; touched by [run] only. */
+    private var toldCredit: RelayForwardCredit? = null
 
-    private var seenState = false
+    /** Tells the credit of the connection how many peers this room has, so it keeps credit for their streams. */
+    private fun tellPeers(peers: Set<String>) {
+        val credit = client.forwardCredit
+        if (credit !== toldCredit) toldCredit?.present(this, 0)
+        credit?.present(this, peers.size)
+        toldCredit = credit
+    }
 
-    private fun onState(state: RelayState) {
-        // A new connection, even one that replaced the old one unseen, gave this device
-        // a new relay id: the old streams lead nowhere.
-        val self = (state as? RelayState.Joined)?.self
-        if (self == null || seenState && self != joinedAs) {
-            closeWhere { true }
-            opens.value = emptyMap()
+    /**
+     * The room joined as [now], or left its join. A new connection gave this device a new relay
+     * id: the streams and `OPEN`s of another join lead nowhere. A stream that [register]s after
+     * this checks the join itself.
+     */
+    private fun onJoin(now: RelayState.Joined?) {
+        synchronized(joinLock) {
+            seenJoin.value = now
+            opens.update { map -> map.filterValues { it.joined === now } }
         }
-        seenState = true
-        joinedAs = self
+        closeWhere { it.joined !== now }
+        // The peers of a join follow it.
+        seenPeers = emptySet()
+        tellPeers(seenPeers)
     }
 
     /**
@@ -220,104 +394,156 @@ class RelayForwardTransport(
      * @throws TransportException when the device is not in the room or does not answer.
      */
     override suspend fun connect(peerId: String, role: ConnectRole): ByteStream {
+        // A device that is not in the room fails at once.
         val relayPeer = resolveRelayPeer(peerId)
             ?: throw TransportException("The device is not in the relay room")
         return when (role) {
-            ConnectRole.INITIATOR -> initiate(relayPeer)
+            ConnectRole.INITIATOR -> initiate(peerId)
             ConnectRole.RESPONDER -> respond(relayPeer)
         }
     }
 
-    private suspend fun initiate(relayPeer: String): ByteStream {
+    private suspend fun initiate(peerId: String): ByteStream {
         val id = randomBytes(STREAM_ID_BYTES).readBigEndian(0, STREAM_ID_BYTES)
-        val stream = register(StreamKey(relayPeer, id))
-        val open = streamFrame(TYPE_OPEN, id, countBytes(stream.openWindow()))
+        var stream: RelayForwardStream? = null
         var accepted = false
         try {
+            // One deadline for all of it, the wait for the join too.
             accepted = withTimeoutOrNull(connectTimeoutMs) {
-                while (!stream.accepted.isCompleted) {
-                    client.forward(relayPeer, open)
-                    withTimeoutOrNull(OPEN_RESEND_MS) { stream.accepted.await() }
+                // [run] may not have seen the room's join yet, or its reconnect: a stream of the
+                // join [run] saw last would end with it.
+                val joined = seenJoin.filterNotNull().first { it === client.state.value }
+                // The device's relay id now: it may have a new one since [connect] began.
+                val relayPeer = resolveRelayPeer(peerId)
+                    ?: throw TransportException("The device left the relay room")
+                val opened = register(StreamKey(relayPeer, id), joined) ?: return@withTimeoutOrNull false
+                stream = opened
+                val open = streamFrame(TYPE_OPEN, id, countBytes(opened.initialWindow))
+                while (!opened.accepted.isCompleted) {
+                    client.forward(relayPeer, open, joined)
+                    withTimeoutOrNull(OPEN_RESEND_MS) { opened.accepted.await() }
                 }
                 // Throws if the relay connection ended instead.
-                stream.accepted.await()
+                opened.accepted.await()
                 true
             } ?: false
         } finally {
-            if (!accepted) {
-                drop(stream)
+            val opened = stream
+            if (!accepted && opened != null) {
+                drop(opened)
                 // The responder may have accepted it already, or may still find the open.
                 withContext(NonCancellable) {
-                    withTimeoutOrNull(CLOSE_TIMEOUT_MS) { forwardQuietly(relayPeer, streamFrame(TYPE_CLOSE, id)) }
+                    withTimeoutOrNull(BEST_EFFORT_TIMEOUT_MS) { forwardQuietly(opened, streamFrame(TYPE_CLOSE, id)) }
                 }
             }
         }
-        if (!accepted) throw TransportException("The device did not accept the relay stream")
-        return stream
+        return stream?.takeIf { accepted } ?: throw TransportException(
+            if (stream == null) "Not connected to the relay" else "The device did not accept the relay stream",
+        )
     }
 
     private suspend fun respond(relayPeer: String): ByteStream {
-        val open = withTimeoutOrNull(connectTimeoutMs) {
-            opens
-                .map { map -> map[relayPeer]?.takeIf { nowMs() - it.receivedAt <= OPEN_FRESH_MS } }
-                .filterNotNull()
-                .first()
-        } ?: throw TransportException("The device did not open a relay stream")
-        opens.update { it - relayPeer }
-        val stream = register(StreamKey(relayPeer, open.id))
-        stream.grant(open.window.toLong())
-        stream.accepted.complete(Unit)
-        var sent = false
+        // The stream registered here, until returned. Any other way out drops it, cancellation
+        // too: no [run] may be left to close it.
+        var stream: RelayForwardStream? = null
         try {
-            client.forward(relayPeer, streamFrame(TYPE_ACCEPT, open.id, countBytes(stream.openWindow())))
-            sent = true
+            var sent = false
+            // One deadline for the `OPEN` and the `ACCEPT`: the queue of the connection may be full.
+            withTimeoutOrNull(connectTimeoutMs) {
+                // Claims the open it saw as it registers the stream. One that went meanwhile, to a
+                // departure, a `CLOSE` or a newer attempt, is not taken; the next is.
+                val accepting = opens
+                    .mapNotNull { map -> map[relayPeer]?.takeIf { nowMs() - it.receivedAt <= OPEN_FRESH_MS } }
+                    .mapNotNull { open ->
+                        register(StreamKey(relayPeer, open.id), open.joined, open)?.also { stream = it }
+                    }
+                    .first()
+                val accept = streamFrame(TYPE_ACCEPT, accepting.key.id, countBytes(accepting.initialWindow))
+                client.forward(relayPeer, accept, accepting.joined)
+                sent = true
+            }
+            // A stream registered just as the deadline came is answered too, if its `ACCEPT` went out.
+            val accepted = stream ?: throw TransportException("The device did not open a relay stream")
+            if (!sent) throw TransportException("The relay stream could not be accepted in time")
+            stream = null
+            return accepted
         } finally {
-            if (!sent) drop(stream)
+            stream?.let(::drop)
         }
-        return stream
     }
 
-    private suspend fun onFrame(frame: RelayForwardFrame) {
+    /** Handles [frame] of the join [joined], the one [run] saw last. */
+    private suspend fun onFrame(frame: RelayForwardFrame, joined: RelayState.Joined) {
         val payload = frame.payload
         if (payload.size < HEADER_SIZE) return
+        val type = payload[0]
         val key = StreamKey(frame.from, payload.readBigEndian(1, STREAM_ID_BYTES))
         val data = payload.copyOfRange(HEADER_SIZE, payload.size)
-        val stream = streams.value[key]
-        when (payload[0]) {
-            TYPE_OPEN -> if (stream == null) {
-                val open = PendingOpen(key.id, window = data.readCount(), receivedAt = nowMs())
-                opens.update { it + (frame.from to open) }
-            } else {
-                // The accept crossed a repeated open, or was dropped.
-                forwardQuietly(frame.from, streamFrame(TYPE_ACCEPT, key.id, countBytes(stream.initialWindow)))
-            }
-
-            TYPE_ACCEPT -> stream?.accept(data.readCount())
-            TYPE_DATA -> stream?.let {
-                if (!it.deliver(data)) {
-                    // Sent past its credit: break the stream rather than hold up the
-                    // relay connection for it.
-                    drop(it)
-                    forwardQuietly(frame.from, streamFrame(TYPE_CLOSE, key.id))
+        // Under the lock of [register]: a responder that claims an `OPEN` sees what an `OPEN` or a
+        // `CLOSE` did before, and one after sees its stream.
+        val stream = synchronized(joinLock) {
+            val known = streams.value[key]
+            when {
+                known != null -> if (type == TYPE_CLOSE) streams.update { it - key }
+                type == TYPE_OPEN -> {
+                    val open = PendingOpen(key.id, window = data.readCount(), receivedAt = nowMs(), joined = joined)
+                    opens.update { it + (frame.from to open) }
+                }
+                // An attempt the initiator gave up on before it was accepted.
+                type == TYPE_CLOSE -> opens.update { map ->
+                    map.filterNot { (peer, open) -> peer == key.relayPeer && open.id == key.id }
                 }
             }
-
-            TYPE_CREDIT -> stream?.grant(data.readCount().toLong())
-            TYPE_CLOSE -> if (stream != null) {
-                drop(stream)
-            } else {
-                // An attempt the initiator gave up on before it was accepted.
-                opens.update { map -> map.filterNot { (peer, open) -> peer == key.relayPeer && open.id == key.id } }
+            known
+        } ?: return
+        when (type) {
+            // The accept crossed a repeated open, or was dropped. Best effort: the events of the
+            // room wait meanwhile.
+            TYPE_OPEN -> withTimeoutOrNull(BEST_EFFORT_TIMEOUT_MS) {
+                forwardQuietly(stream, streamFrame(TYPE_ACCEPT, key.id, countBytes(stream.initialWindow)))
             }
+
+            TYPE_ACCEPT -> stream.accept(data.readCount())
+            TYPE_DATA -> if (!stream.deliver(data)) {
+                // Sent past its credit, or more than a message: break the stream rather than hold
+                // up the relay connection for it.
+                drop(stream)
+                withTimeoutOrNull(BEST_EFFORT_TIMEOUT_MS) { forwardQuietly(stream, streamFrame(TYPE_CLOSE, key.id)) }
+            }
+
+            TYPE_CREDIT -> stream.grant(data.readCount().toLong())
+            TYPE_CLOSE -> stream.finish()
         }
     }
 
-    private fun register(key: StreamKey): RelayForwardStream {
-        val pool = client.forwardCredit
-            ?: throw TransportException("Not connected to the relay")
-        val stream = RelayForwardStream(key, pool)
-        streams.update { it + (key to stream) }
-        return stream
+    /**
+     * Registers the stream [key] in the join [joined], with the credit of the connection and its
+     * first window, taken before [run] can see the stream. A responder's stream is accepted with
+     * the credit of its [open], which it claims as it registers. Returns `null`, before anything
+     * of the stream goes out, where the room is not joined, [run] saw another join since, or the
+     * [open] went meanwhile.
+     */
+    private fun register(key: StreamKey, joined: RelayState.Joined, open: PendingOpen? = null): RelayForwardStream? {
+        val pool = client.forwardCredit ?: return null
+        // A responder's stream began with its `OPEN`, which [run] took before: all [run] takes later is newer.
+        val since = if (open == null) client.forwardRevision else 0L
+        val stream = RelayForwardStream(key, joined, since, pool, pool.open(this))
+        // A repeated `OPEN` is answered with this window.
+        stream.openWindow()
+        open?.let { stream.accept(it.window) }
+        // Under the lock of [onJoin], and of the departures and `CLOSE`s of [run]: what it handles
+        // after this sees the stream.
+        val registered = synchronized(joinLock) {
+            val claimed = open == null || opens.value[key.relayPeer] === open
+            (seenJoin.value === joined && claimed).also { current ->
+                if (current) {
+                    if (open != null) opens.update { it - key.relayPeer }
+                    streams.update { it + (key to stream) }
+                }
+            }
+        }
+        if (!registered) stream.finish()
+        return stream.takeIf { registered }
     }
 
     /** Forgets the [stream], then [RelayForwardStream.finish]es it. */
@@ -326,24 +552,34 @@ class RelayForwardTransport(
         stream.finish()
     }
 
-    private fun closeWhere(predicate: (StreamKey) -> Boolean) {
-        val closing = streams.value.filterKeys(predicate)
-        streams.update { it - closing.keys }
-        closing.values.forEach { it.finish() }
+    private fun closeWhere(predicate: (RelayForwardStream) -> Boolean) {
+        // Under the lock of [register]: a stream it adds meanwhile is seen here.
+        val closing = synchronized(joinLock) {
+            streams.value.values.filterTo(mutableSetOf(), predicate)
+                .also { closing -> streams.update { map -> map.filterValues { it !in closing } } }
+        }
+        closing.forEach { it.finish() }
     }
 
-    private suspend fun forwardQuietly(relayPeer: String, payload: ByteArray) {
+    /** Forwards [payload] of [stream], in the stream's join only. */
+    private suspend fun forwardQuietly(stream: RelayForwardStream, payload: ByteArray) {
         try {
-            client.forward(relayPeer, payload)
+            client.forward(stream.key.relayPeer, payload, stream.joined)
         } catch (expected: RelayException) {
-            // The relay connection is gone, and with it the stream.
+            // The relay connection or the join is gone, and with it the stream.
         }
     }
 
-    /** One end of a relay-forwarded stream; it holds credit of [pool] until it finishes. */
+    /**
+     * One end of a relay-forwarded stream, opened in the join [joined] (by identity) after the
+     * revision [since] of the room's events; it holds credit of [pool] in [holding] until it finishes.
+     */
     private inner class RelayForwardStream(
         val key: StreamKey,
+        val joined: RelayState.Joined,
+        val since: Long,
         private val pool: RelayForwardCredit,
+        private val holding: RelayForwardCredit.Holding,
     ) : ByteStream {
         val accepted = CompletableDeferred<Unit>()
 
@@ -362,22 +598,25 @@ class RelayForwardTransport(
         /** `DATA` frames that arrived and the reader has not taken. */
         private var unread = 0
 
+        /** The credit this end aims to give the peer, see [read]. */
+        private var window = INITIAL_WINDOW
+
+        /** When the reader last took a message, by [nowMs]; at first, when the stream opened. */
+        private var lastReadMs: Long = nowMs()
+
         private var finished = false
 
         /** The first credit this end gave the peer, in its `OPEN` or `ACCEPT`. */
         var initialWindow = 0
             private set
 
-        init {
-            pool.register()
-        }
-
-        /** Takes the first credit for the peer from the pool; returns it, to name in `OPEN` or `ACCEPT`. */
-        fun openWindow(): Int = synchronized(lock) {
-            val grant = if (finished) 0 else pool.take(pool.share())
-            peerCredit += grant
-            initialWindow = grant
-            grant
+        /** Takes the first credit for the peer from the pool: the [initialWindow], to name in `OPEN` or `ACCEPT`. */
+        fun openWindow() {
+            synchronized(lock) {
+                val grant = if (finished) 0 else pool.take(holding, window, nowMs())
+                peerCredit += grant
+                initialWindow = grant
+            }
         }
 
         /** The peer accepted the stream, with [window] credit for this end. */
@@ -385,11 +624,13 @@ class RelayForwardTransport(
             if (accepted.complete(Unit)) grant(window.toLong())
         }
 
-        /** Takes a message from the peer; `false` when it sent past its credit. */
+        /** Takes a message from the peer; `false` when it sent past its credit, or more than a message. */
         fun deliver(bytes: ByteArray): Boolean = synchronized(lock) {
             when {
                 // What arrives after this end closed is dropped.
                 finished -> true
+                // The credit counts each message as at most this large.
+                bytes.size > MAX_MESSAGE_SIZE -> false
                 peerCredit == 0 -> false
                 else -> {
                     peerCredit -= 1
@@ -410,12 +651,12 @@ class RelayForwardTransport(
 
         /** Gives the credit of this end back to the pool; once. */
         fun finish() {
-            val held = synchronized(lock) {
-                if (finished) return@synchronized null
+            val first = synchronized(lock) {
+                val first = !finished
                 finished = true
-                peerCredit + unread
+                first
             }
-            held?.let(pool::unregister)
+            if (first) pool.close(holding)
             credit.value = CLOSED
             accepted.completeExceptionally(TransportException("The relay stream closed"))
             inbox.close()
@@ -426,14 +667,22 @@ class RelayForwardTransport(
             synchronized(lock) {
                 if (!finished) {
                     unread -= 1
-                    pool.release(1)
+                    // One more while the reader is busy; half after a pause.
+                    val now = nowMs()
+                    pool.release(holding, 1, now)
+                    val busy = now - lastReadMs < BUSY_GAP_MS
+                    window = if (busy) (window + 1).coerceAtMost(MAX_WINDOW) else (window / 2).coerceAtLeast(1)
+                    lastReadMs = now
                 }
             }
             topUp()
             return bytes
         }
 
-        /** Waits for the next message; while the peer holds no credit, asks the pool for some again. */
+        /**
+         * Waits for the next message; while the peer holds no credit, asks the pool for some
+         * again, and takes what the pool handed this stream meanwhile.
+         */
         private suspend fun receive(): ChannelResult<ByteArray> {
             while (true) {
                 topUp()
@@ -443,18 +692,17 @@ class RelayForwardTransport(
             }
         }
 
-        /** Gives the peer credit up to the share of this stream, once it holds half of it or less. */
+        /** Gives the peer credit up to the window of this stream, once it holds half of it or less. */
         private suspend fun topUp() {
             val grant = synchronized(lock) {
-                val share = pool.share()
                 val held = peerCredit + unread
-                if (finished || held > share / 2) {
+                if (finished || held > window / 2) {
                     0
                 } else {
-                    pool.take(share - held).also { peerCredit += it }
+                    pool.take(holding, window - held, nowMs()).also { peerCredit += it }
                 }
             }
-            if (grant > 0) forwardQuietly(key.relayPeer, streamFrame(TYPE_CREDIT, key.id, countBytes(grant)))
+            if (grant > 0) forwardQuietly(this, streamFrame(TYPE_CREDIT, key.id, countBytes(grant)))
         }
 
         override suspend fun write(bytes: ByteArray) {
@@ -467,7 +715,7 @@ class RelayForwardTransport(
                 }
             } while (!credit.compareAndSet(current, current - 1))
             try {
-                client.forward(key.relayPeer, streamFrame(TYPE_DATA, key.id, bytes))
+                client.forward(key.relayPeer, streamFrame(TYPE_DATA, key.id, bytes), joined)
             } catch (e: RelayException) {
                 throw TransportException("The relay stream is closed", e)
             }
@@ -482,20 +730,11 @@ class RelayForwardTransport(
         override suspend fun close() {
             if (key !in streams.value) return
             drop(this)
+            val close = streamFrame(TYPE_CLOSE, key.id)
             // Best effort: a queue that never drains, such as of a lost connection, holds no
             // close for good; the peer's stream times out then.
-            withTimeoutOrNull(CLOSE_TIMEOUT_MS) { forwardQuietly(key.relayPeer, streamFrame(TYPE_CLOSE, key.id)) }
+            withTimeoutOrNull(BEST_EFFORT_TIMEOUT_MS) { forwardQuietly(this@RelayForwardStream, close) }
         }
-    }
-
-    private sealed interface Event {
-        class Frame(val frame: RelayForwardFrame) : Event
-
-        class Presence(val peers: Set<String>) : Event
-
-        class State(val state: RelayState) : Event
-
-        class Error(val error: RelayError) : Event
     }
 }
 

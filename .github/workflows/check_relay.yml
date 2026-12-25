@@ -50,7 +50,9 @@ jobs:
           cache-key: relay
       - uses: ./.github/actions/prefetch_native
         with:
-          manifests: server/relay/Cargo.toml
+          manifests: |
+            server/relay/Cargo.toml
+            server/relay/bench/loadgen/Cargo.toml
       - name: "Check formatting"
         run: cargo fmt --all -- --check
       - name: "Run Clippy"
@@ -82,6 +84,36 @@ jobs:
           done
           echo "The relay did not answer /healthz within 30 seconds." >&2
           exit 1
+      # The load generator (bench/) is its own workspace. Its smoke scenario runs every
+      # path the load tests use against the image, so a generator that drifted from the
+      # protocol fails here before anyone trusts its numbers.
+      - name: "Check load generator"
+        working-directory: server/relay/bench/loadgen
+        run: |
+          cargo fmt --all -- --check
+          cargo clippy --all-targets --locked --offline -- -D warnings
+          cargo test --locked --offline
+          cargo build --release --locked --offline
+      - name: "Load generator smoke test"
+        run: |
+          docker run --detach --name keyguard-relay-storage \
+            --publish 127.0.0.1:7410:7400 \
+            --publish 127.0.0.1:7411:7401 \
+            --env RELAY_METRICS_BIND=0.0.0.0:7401 \
+            --env RELAY_MAILBOX_DIR=/data \
+            --env RELAY_MAILBOX_MIN_FREE_BYTES=0 \
+            --env TRUST_PROXY=172.16.0.0/12 \
+            --volume keyguard-relay-smoke:/data \
+            keyguard-relay:ci
+          for _ in $(seq 30); do
+            curl --silent --fail http://127.0.0.1:7410/healthz >/dev/null && break
+            sleep 1
+          done
+          bench/loadgen/target/release/keyguard-relay-loadgen \
+            --relay http://127.0.0.1:7410 --metrics http://127.0.0.1:7411/metrics \
+            --out "$RUNNER_TEMP/loadgen-smoke" smoke
       - name: "Print relay logs"
         if: failure()
-        run: docker logs keyguard-relay || true
+        run: |
+          docker logs keyguard-relay || true
+          docker logs keyguard-relay-storage || true

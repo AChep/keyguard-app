@@ -134,7 +134,7 @@ class RelayMailboxQueueClientTest {
     fun `an item over the cap never goes out`() = runBlocking<Unit> {
         val queue = client { status(HttpStatusCode.NoContent) }
         assertEquals(
-            RelayQueueResult.TooLarge,
+            RelayQueueResult.TooLarge(),
             queue.add(ref, ByteArray(RelayMailboxQueueLimits.MAX_ITEM_BYTES + 1)),
         )
         assertTrue(requests.isEmpty())
@@ -322,6 +322,23 @@ class RelayMailboxQueueClientTest {
         assertEquals(RelayQueueResult.Failed(RelayMailboxError.BAD_RESPONSE), streamed.list(ref))
     }
 
+    /**
+     * An entry names its item: a listing that names one twice breaks the protocol, as one slot
+     * of a batch listing does. A caller that deletes what it listed would name an item twice.
+     */
+    @Test
+    fun `a listing that names an entry twice is a bad response`() = runBlocking<Unit> {
+        val item = """{"entry":"$entry","length":3,"expires":10}"""
+        val twice = client { respond("""{"items":[$item,$item]}""", HttpStatusCode.OK) }
+        assertEquals(RelayQueueResult.Failed(RelayMailboxError.BAD_RESPONSE), twice.list(ref))
+        val other = RelayQueueRef(ticket, "ef".repeat(32))
+        val many = client { respond("""{"slots":[{"items":[$item]},{"items":[$item,$item]}]}""", HttpStatusCode.OK) }
+        assertEquals(RelayQueueResult.Failed(RelayMailboxError.BAD_RESPONSE), many.listMany(listOf(ref, other)))
+        // The same entry in two slots is two items.
+        val apart = client { respond("""{"slots":[{"items":[$item]},{"items":[$item]}]}""", HttpStatusCode.OK) }
+        assertIs<RelayQueueResult.Done<List<List<RelayQueueEntry>>>>(apart.listMany(listOf(ref, other)))
+    }
+
     @Test
     fun `a fetch names the entry in the path and checks the body against it`() = runBlocking<Unit> {
         val queue = client {
@@ -480,7 +497,7 @@ class RelayMailboxQueueClientTest {
             Triple(HttpStatusCode.NotFound, "not_found", RelayQueueResult.Unsupported),
             Triple(HttpStatusCode.MethodNotAllowed, "", RelayQueueResult.Unsupported),
             Triple(HttpStatusCode.RequestTimeout, "timeout", RelayQueueResult.Failed(RelayMailboxError.TIMEOUT)),
-            Triple(HttpStatusCode.PayloadTooLarge, "item_too_big", RelayQueueResult.TooLarge),
+            Triple(HttpStatusCode.PayloadTooLarge, "item_too_big", RelayQueueResult.TooLarge(7)),
             Triple(
                 HttpStatusCode.TooManyRequests,
                 "rate_limited",

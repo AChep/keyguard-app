@@ -9,6 +9,7 @@ import io.ktor.client.plugins.websocket.DefaultClientWebSocketSession
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.header
 import io.ktor.client.request.prepareRequest
+import io.ktor.client.statement.HttpResponse
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
@@ -16,9 +17,11 @@ import io.ktor.http.takeFrom
 import io.ktor.websocket.CloseReason
 import io.ktor.websocket.Frame
 import io.ktor.websocket.close
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.ReceiveChannel
+import kotlinx.coroutines.job
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -32,33 +35,50 @@ internal class KtorRelayDialer(
     private val httpClient: HttpClient,
     private val endpoint: RelayEndpoint,
 ) : RelayDialer {
-    override suspend fun dial(session: suspend (RelayWire) -> RelayError?): RelayError? = httpClient
-        .prepareRequest {
-            method = HttpMethod.Get
-            url.takeFrom(endpoint.webSocketUrl)
-            relayRequest(endpoint.token)
+    override suspend fun dial(session: suspend (RelayWire) -> RelayError?): RelayError? {
+        var request: Job? = null
+        var returned = false
+        try {
+            return httpClient
+                .prepareRequest {
+                    method = HttpMethod.Get
+                    url.takeFrom(endpoint.webSocketUrl)
+                    relayRequest(endpoint.token)
+                }
+                .execute { response ->
+                    request = response.coroutineContext.job
+                    answer(response, session)
+                }
+                .also { returned = true }
+        } finally {
+            // A dial cut short, at the drain bound too, ends the request itself: the engine's
+            // cleanup waits for it, and on Darwin the session it hands out is a wrapper of it.
+            if (!returned) request?.cancel()
         }
-        .execute { response ->
-            when (response.status) {
-                HttpStatusCode.SwitchingProtocols -> {
-                    val webSocket = response.body<DefaultClientWebSocketSession>()
-                    try {
-                        session(KtorRelayWire(webSocket))
-                    } finally {
-                        withContext(NonCancellable) {
-                            withTimeoutOrNull(CLOSE_TIMEOUT_MS) {
-                                runCatchingUnlessCancelled { webSocket.close(NORMAL_CLOSURE) }
-                            }
-                        }
-                        webSocket.cancel()
+    }
+
+    private suspend fun answer(
+        response: HttpResponse,
+        session: suspend (RelayWire) -> RelayError?,
+    ): RelayError? = when (response.status) {
+        HttpStatusCode.SwitchingProtocols -> {
+            val webSocket = response.body<DefaultClientWebSocketSession>()
+            try {
+                session(KtorRelayWire(webSocket))
+            } finally {
+                withContext(NonCancellable) {
+                    withTimeoutOrNull(RelayHub.CLOSE_TIMEOUT_MS) {
+                        runCatchingUnlessCancelled { webSocket.close(NORMAL_CLOSURE) }
                     }
                 }
-
-                HttpStatusCode.Unauthorized -> RelayError.Unauthorized
-                HttpStatusCode.TooManyRequests -> RelayError.TooManyConnections
-                else -> RelayError.Http(response.status.value)
+                webSocket.cancel()
             }
         }
+
+        HttpStatusCode.Unauthorized -> RelayError.Unauthorized
+        HttpStatusCode.TooManyRequests -> RelayError.TooManyConnections
+        else -> RelayError.Http(response.status.value)
+    }
 }
 
 /**
@@ -70,9 +90,6 @@ internal fun HttpRequestBuilder.relayRequest(token: String?) {
     retry { noRetry() }
     token?.let { header(HttpHeaders.Authorization, "Bearer $it") }
 }
-
-/** How long the close frame of a WebSocket may take to leave. */
-private const val CLOSE_TIMEOUT_MS = 1_000L
 
 private val NORMAL_CLOSURE = CloseReason(CloseReason.Codes.NORMAL, "")
 

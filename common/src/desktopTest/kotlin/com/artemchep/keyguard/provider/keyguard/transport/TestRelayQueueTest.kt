@@ -101,7 +101,7 @@ class TestRelayQueueTest {
         added(queue.add(big, bytes("y")))
 
         assertEquals(
-            RelayQueueResult.TooLarge,
+            RelayQueueResult.TooLarge(),
             queue.add(ref(slot = 4, ticket = ref.ticket), ByteArray(RelayMailboxQueueLimits.MAX_ITEM_BYTES + 1)),
         )
     }

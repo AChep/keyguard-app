@@ -311,6 +311,9 @@ kotlin {
                 implementation(libs.lingala.zip4j)
                 // Keyboard scene tests route Escape to Back, as a desktop window does.
                 implementation(libs.androidx.navigationevent.compose)
+                // The relay tests run a real WebSocket against a local server.
+                implementation(project.dependencies.platform(libs.squareup.okhttp.bom))
+                implementation(libs.squareup.mockwebserver)
             }
         }
 

@@ -1,24 +1,35 @@
 package com.artemchep.keyguard.provider.keyguard.transport
 
+import com.artemchep.keyguard.feature.p2psync.transport.ConnectRole
 import io.ktor.websocket.CloseReason
 import io.ktor.websocket.Frame
 import io.ktor.websocket.readBytes
 import io.ktor.websocket.readText
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.ReceiveChannel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlin.io.encoding.Base64
+import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -358,13 +369,14 @@ class RelayHubTest {
         assertEquals(RelayState.Joined(wire.peer, TICKET, expected), a.client.state.value)
         // A quarter of the queue stays free for the other frames.
         assertEquals(30, a.client.forwardCredit?.total)
-        assertEquals(7, a.client.forwardCredit?.share())
-        // Within the bytes the relay queues too, at the largest message each.
-        assertEquals(15, RelayForwardCredit.of(expected.copy(queuedBytes = 800_000)).total)
+        // Within the bytes the relay queues too, at the largest forwarded message of a stream each.
+        assertEquals(18, RelayForwardCredit.of(expected.copy(queuedBytes = 800_000)).total)
         assertEquals(30, RelayForwardCredit.of(expected.copy(queuedBytes = 1L shl 40)).total)
-        val minimum = RelayForwardCredit.of(expected.copy(queuedBytes = 1))
-        assertEquals(1, minimum.total)
-        assertEquals(1, minimum.share())
+        assertEquals(1, RelayForwardCredit.of(expected.copy(queuedBytes = 1)).total)
+        // The production relay: 23 messages of 32,842 bytes in three quarters of 1 MiB.
+        assertEquals(23, RelayForwardCredit.of(RelayLimits(queuedBytes = 1L shl 20)).total)
+        // A relay whose messages are smaller than a stream's counts each at its own size.
+        assertEquals(20, RelayForwardCredit.of(RelayLimits(maxMessageBytes = 30_000, queuedBytes = 800_000)).total)
 
         // The relay's message size, not the protocol's.
         val tooBig = assertFailsWith<RelayException> { a.client.forward(X, ByteArray(40_000)) }
@@ -441,6 +453,44 @@ class RelayHubTest {
     }
 
     @Test
+    fun `a room that comes back behind its own leave has the whole join timeout from when its join went`() = runTest {
+        val dialer = FakeDialer()
+        val hub = hub(dialer)
+        val a = hub.open(ROOM_A)
+        val b = hub.open(ROOM_B)
+        val aJob = start(a)
+        start(b)
+        runCurrent()
+        val wire = dialer.wires.receive()
+        wire.nextJoin(ROOM_A)
+        wire.nextJoin(ROOM_B)
+        wire.text(joined(ROOM_A, X))
+        wire.text(joined(ROOM_B, Y))
+        runCurrent()
+        // A's tail takes 1.5 s to leave; A comes back at once.
+        val gate = CompletableDeferred<Unit>()
+        wire.gate = gate
+        repeat(FEW) { i -> a.client.forward(X, byteArrayOf(i.toByte())) }
+        aJob.cancel()
+        val again = hub.open(ROOM_A)
+        start(again)
+        runCurrent()
+        advanceTimeBy(SLOW_TAIL_MS)
+        gate.complete(Unit)
+        runCurrent()
+        assertEquals(List(FEW) { "frame" } + "leave" + "join", wire.taken().map(::kind))
+
+        // The relay answers 14 s after the join went.
+        advanceTimeBy(RelayHub.JOIN_TIMEOUT_MS - 1_000L)
+        runCurrent()
+        wire.text(joined(ROOM_A, X))
+        runCurrent()
+        assertFalse(wire.closed.isCompleted, "The connection ended before the answer.")
+        assertEquals(RelayState.Joined(wire.peer, TICKET), again.client.state.value)
+        assertEquals(RelayState.Joined(wire.peer, TICKET), b.client.state.value)
+    }
+
+    @Test
     fun `pings keep the connection, silence ends it`() = runTest {
         val dialer = FakeDialer()
         val hub = hub(dialer)
@@ -468,6 +518,42 @@ class RelayHubTest {
         runCurrent()
         assertTrue(wire.closed.isCompleted)
         assertEquals(RelayState.Disconnected(RelayError.Timeout), a.client.state.value)
+    }
+
+    @Test
+    fun `silence ends a connection whose writer is held and whose outbox is full, for every room of it`() = runTest {
+        val dialer = FakeDialer()
+        val hub = hub(dialer)
+        val a = hub.open(ROOM_A)
+        val b = hub.open(ROOM_B)
+        val aJob = start(a)
+        start(b)
+        runCurrent()
+        val wire = dialer.wires.receive()
+        wire.nextJoin(ROOM_A)
+        wire.nextJoin(ROOM_B)
+        wire.text(joined(ROOM_A, X))
+        wire.text(joined(ROOM_B, Y))
+        runCurrent()
+        // The writer is held on A's first frame; 30 more wait in the outbox.
+        wire.gate = CompletableDeferred()
+        repeat(OUTBOX_CAPACITY - 1) { i -> a.client.forward(X, byteArrayOf(i.toByte())) }
+        runCurrent()
+        // A stops: its barrier takes the next place, and the ping at 20 s the last one.
+        aJob.cancel()
+        runCurrent()
+
+        // Nothing comes from the relay: the check at 60 s is the first past its 50 s of silence.
+        val checkAt = 3 * RelayHub.PING_INTERVAL_MS
+        assertTrue(checkAt > RelayHub.silenceTimeoutMs(RelayHub.PING_INTERVAL_MS))
+        advanceTimeBy(checkAt - testScheduler.currentTime - 1)
+        runCurrent()
+        assertFalse(wire.closed.isCompleted)
+        assertEquals(RelayState.Joined(wire.peer, TICKET), b.client.state.value)
+        advanceTimeBy(2)
+        runCurrent()
+        assertTrue(wire.closed.isCompleted, "The connection outlived its silence bound.")
+        assertEquals(RelayState.Disconnected(RelayError.Timeout), b.client.state.value)
     }
 
     @Test
@@ -635,6 +721,154 @@ class RelayHubTest {
     }
 
     @Test
+    fun `the forward events of a room come in the order the relay sent them, each in its join`() = runTest {
+        val dialer = FakeDialer()
+        val hub = hub(dialer)
+        val a = hub.open(ROOM_A)
+        start(a)
+        val events = collect(a.client.forwardEvents)
+        runCurrent()
+        val wire = dialer.wires.receive()
+        wire.nextJoin(ROOM_A)
+        wire.text(joined(ROOM_A, X, Y))
+        wire.binary(ROOM_A, X, byteArrayOf(1))
+        wire.text(presence(ROOM_A, X, "leave"))
+        wire.text(err("rate_limited"))
+        runCurrent()
+        val first = assertIs<RelayState.Joined>(a.client.state.value)
+
+        // The connection drops. The next one's join is refused once, then joins.
+        wire.close(code = 1013)
+        runCurrent()
+        advanceTimeBy(MAX_FIRST_BACKOFF_MS)
+        runCurrent()
+        val next = dialer.wires.receive()
+        next.nextJoin(ROOM_A)
+        next.text(err("rate_limited", ROOM_A))
+        runCurrent()
+        advanceTimeBy(MAX_FIRST_BACKOFF_MS)
+        runCurrent()
+        next.nextJoin(ROOM_A)
+        next.text(joined(ROOM_A, Y))
+        next.binary(ROOM_A, Y, byteArrayOf(2))
+        runCurrent()
+        val second = assertIs<RelayState.Joined>(a.client.state.value)
+
+        val joins = listOf(first, second)
+        assertEquals(
+            listOf(
+                "none: Connecting",
+                "#1: joined",
+                "#1: peers ${listOf(X, Y).sorted()}",
+                "#1: frame from $X, 1",
+                "#1: peers [$Y]",
+                "#1: error RateLimited",
+                "none: Disconnected(error=SlowConsumer)",
+                "none: Connecting",
+                // A refused join is no join.
+                "none: error RateLimited",
+                "none: Disconnected(error=RateLimited)",
+                "none: Connecting",
+                "#2: joined",
+                "#2: peers [$Y]",
+                "#2: frame from $Y, 2",
+            ),
+            events.map { event -> describe(event, joins) },
+        )
+    }
+
+    @Test
+    fun `frames past the bound hold up the reader, and the other events of the room never wait`() = runTest {
+        val dialer = FakeDialer()
+        val hub = hub(dialer)
+        val a = hub.open(ROOM_A)
+        val b = hub.open(ROOM_B)
+        val aJob = start(a)
+        start(b)
+        runCurrent()
+        val wire = dialer.wires.receive()
+        wire.nextJoin(ROOM_A)
+        wire.nextJoin(ROOM_B)
+        wire.text(joined(ROOM_A, X))
+        wire.text(joined(ROOM_B, Y))
+        val bMessages = collect(b.client.messages)
+        runCurrent()
+
+        // Nobody collects room A yet: its frames fill the bound, and the reader waits.
+        repeat(INBOUND_CAPACITY + 1) { i -> wire.binary(ROOM_A, X, byteArrayOf(i.toByte())) }
+        wire.text(msg(ROOM_B, Y, byteArrayOf(2)))
+        runCurrent()
+        assertEquals(emptyList(), bMessages)
+
+        // Room A stops: its leave goes in at once, behind its frames, and the frame that waited is dropped.
+        aJob.cancel()
+        runCurrent()
+        assertEquals(listOf(Y), bMessages.map { it.from })
+        val events = collect(a.client.forwardEvents)
+        runCurrent()
+        val frames = events.filterIsInstance<RelayForwardEvent.Forwarded>().map { it.frame.payload.single().toInt() }
+        assertEquals(List(INBOUND_CAPACITY) { it }, frames)
+        assertEquals(RelayState.Disconnected(null), assertIs<RelayForwardEvent.State>(events.last()).state)
+    }
+
+    @Test
+    fun `a reader cancelled as a slot frees for its frame takes no slot with it`() = runTest {
+        val dialer = FakeDialer()
+        val hub = hub(dialer)
+        val a = hub.open(ROOM_A)
+        val b = hub.open(ROOM_B)
+        start(a)
+        start(b)
+        runCurrent()
+        val wire = dialer.wires.receive()
+        wire.nextJoin(ROOM_A)
+        wire.nextJoin(ROOM_B)
+        wire.text(joined(ROOM_A, X))
+        wire.text(joined(ROOM_B, Y))
+        runCurrent()
+        // Nobody collects room A yet: its frames take every slot, and the reader waits with one more.
+        repeat(INBOUND_CAPACITY + 1) { i -> wire.binary(ROOM_A, X, byteArrayOf(i.toByte())) }
+        runCurrent()
+
+        // A frame is taken, which frees a slot for the reader. The connection ends before the
+        // reader resumes, as when its writer fails.
+        a.client.forwardEvents.first { it is RelayForwardEvent.Forwarded }
+        assertNotNull(wire.session).cancel()
+        runCurrent()
+        // The rest of the old connection's frames are taken.
+        val drain = backgroundScope.launch { a.client.forwardEvents.collect {} }
+        runCurrent()
+        drain.cancel()
+
+        // The next connection queues as many frames as the first before its reader waits.
+        advanceTimeBy(MAX_FIRST_BACKOFF_MS)
+        runCurrent()
+        val next = dialer.wires.receive()
+        next.nextJoin(ROOM_A)
+        next.nextJoin(ROOM_B)
+        next.text(joined(ROOM_A, X))
+        next.text(joined(ROOM_B, Y))
+        val bMessages = collect(b.client.messages)
+        runCurrent()
+        repeat(INBOUND_CAPACITY) { i -> next.binary(ROOM_A, X, byteArrayOf(i.toByte())) }
+        next.text(msg(ROOM_B, Y, byteArrayOf(2)))
+        runCurrent()
+        assertEquals(listOf(Y), bMessages.map { it.from }, "The reader that was cancelled kept a slot.")
+    }
+
+    /** [event] in a line, its join named by its place in [joins]. */
+    private fun describe(event: RelayForwardEvent, joins: List<RelayState.Joined>): String {
+        val join = event.joined?.let { joined -> "#" + (joins.indexOfFirst { it === joined } + 1) } ?: "none"
+        val what = when (event) {
+            is RelayForwardEvent.State -> if (event.joined != null) "joined" else "${event.state}"
+            is RelayForwardEvent.Presence -> "peers ${event.peers.sorted()}"
+            is RelayForwardEvent.Error -> "error ${event.error}"
+            is RelayForwardEvent.Forwarded -> "frame from ${event.frame.from}, ${event.frame.payload.single()}"
+        }
+        return "$join: $what"
+    }
+
+    @Test
     fun `a room that comes back skips the answer to its old join`() = runTest {
         val dialer = FakeDialer()
         val hub = hub(dialer)
@@ -685,6 +919,79 @@ class RelayHubTest {
         val wire = dialer.wires.receive()
         wire.nextJoin(ROOM_A)
         wire.nextJoin(ROOM_B)
+    }
+
+    @Test
+    fun `a wake ends one wait between two dials, and the back-off goes on from there`() = runTest {
+        val dialer = FakeDialer()
+        repeat(6) { dialer.refusals += RelayError.TooManyConnections }
+        val hub = hub(dialer)
+        val a = hub.open(ROOM_A)
+        val hold = hub.hold()
+        start(a)
+        backgroundScope.launch { hold.run() }
+        runCurrent()
+        // Four refused: the next wait takes about 8 s.
+        while (dialer.dials < 4) {
+            advanceTimeBy(100)
+            runCurrent()
+        }
+        assertEquals(RelayHoldState.Disconnected(RelayError.TooManyConnections), hold.state.value)
+
+        repeat(3) { hub.wake() }
+        // Told at once: who asks for the relay next does not see the failure before the wake.
+        assertEquals(RelayHoldState.Connecting, hold.state.value)
+        assertEquals(RelayState.Connecting, a.client.state.value)
+        runCurrent()
+        assertEquals(5, dialer.dials)
+        assertEquals(RelayHoldState.Disconnected(RelayError.TooManyConnections), hold.state.value)
+
+        // The next wait is the fifth, about 16 s: not the first again, and not cut short too.
+        advanceTimeBy(12_000)
+        runCurrent()
+        assertEquals(5, dialer.dials)
+        advanceTimeBy(8_000)
+        runCurrent()
+        assertEquals(6, dialer.dials)
+    }
+
+    @Test
+    fun `a wake leaves a dial under way and an open connection alone, and opens none of its own`() = runTest {
+        val dialer = FakeDialer(greeting = { peer -> queueWelcome(peer) })
+        val hub = hub(dialer)
+        hub.wake()
+        runCurrent()
+        assertEquals(0, dialer.dials)
+
+        // Open, and then dropped: the wake does not wait for the drop to dial.
+        backgroundScope.launch { hub.hold().run() }
+        runCurrent()
+        val wire = dialer.wires.receive()
+        hub.wake()
+        wire.close(code = 1000)
+        runCurrent()
+        assertEquals(1, dialer.dials)
+
+        // The same for a dial that fails after the wake.
+        var dials = 0
+        val answer = CompletableDeferred<Unit>()
+        val slow = RelayHub(
+            dialer = {
+                dials += 1
+                answer.await()
+                RelayError.Network
+            },
+            scope = backgroundScope,
+            nowMs = { testScheduler.currentTime },
+        )
+        val hold = slow.hold()
+        backgroundScope.launch { hold.run() }
+        runCurrent()
+        slow.wake()
+        answer.complete(Unit)
+        runCurrent()
+        assertEquals(RelayHoldState.Disconnected(RelayError.Network), hold.state.value)
+        assertEquals(1, dials)
     }
 
     @Test
@@ -833,6 +1140,718 @@ class RelayHubTest {
         assertEquals(5, dialer.dials)
     }
 
+    @Test
+    fun `a room's leave follows the frames queued before it, on a WebSocket that stays open for the others`() =
+        runTest {
+            val dialer = FakeDialer()
+            val hub = hub(dialer)
+            val a = hub.open(ROOM_A)
+            val aJob = start(a)
+            start(hub.open(ROOM_B))
+            runCurrent()
+            val wire = dialer.wires.receive()
+            wire.nextJoin(ROOM_A)
+            wire.nextJoin(ROOM_B)
+            wire.text(joined(ROOM_A, X))
+            wire.text(joined(ROOM_B, Y))
+            runCurrent()
+
+            // The relay drops a frame of a room the connection left: the leave goes last.
+            repeat(PAST_BURST) { i -> a.client.forward(X, byteArrayOf(i.toByte())) }
+            aJob.cancel()
+            runCurrent()
+            advanceTimeBy(PACE_WAIT_MS)
+            runCurrent()
+            val sent = wire.taken()
+            assertEquals(PAST_BURST + 1, sent.size)
+            sent.dropLast(1).forEachIndexed { i, frame ->
+                val forward = RelayCodec.forward(ROOM_A, X, byteArrayOf(i.toByte()))
+                assertContentEquals(forward, assertIs<Frame.Binary>(frame).readBytes())
+            }
+            val leave = sent.last().json()
+            assertEquals("leave", leave.field("t"))
+            assertEquals(ROOM_A, leave.field("room"))
+            assertFalse(wire.closed.isCompleted)
+        }
+
+    @Test
+    fun `a room that comes back while its leave waits joins right behind that leave, on the same WebSocket`() =
+        runTest {
+            // As a relay that allows one WebSocket an address, or a room of two peers: on another
+            // WebSocket the old seat would make the room full.
+            val dialer = FakeDialer(maxOpen = 1)
+            val hub = hub(dialer)
+            val a = hub.open(ROOM_A)
+            val aJob = start(a)
+            start(hub.open(ROOM_B))
+            runCurrent()
+            val wire = dialer.wires.receive()
+            wire.nextJoin(ROOM_A)
+            wire.nextJoin(ROOM_B)
+            wire.text(joined(ROOM_A, X))
+            wire.text(joined(ROOM_B, Y))
+            runCurrent()
+            repeat(PAST_BURST) { i -> a.client.forward(X, byteArrayOf(i.toByte())) }
+            aJob.cancel()
+            runCurrent()
+
+            val again = hub.open(ROOM_A)
+            start(again)
+            runCurrent()
+            assertEquals(1, dialer.dials, "Room A dialed a second WebSocket.")
+            advanceTimeBy(PACE_WAIT_MS)
+            runCurrent()
+            val sent = wire.taken()
+            assertEquals(PAST_BURST, sent.count { it is Frame.Binary })
+            val texts = sent.filterIsInstance<Frame.Text>().map { it.json() }
+            assertEquals(listOf("leave" to ROOM_A, "join" to ROOM_A), texts.map { it.field("t") to it.field("room") })
+            assertIs<Frame.Text>(sent[sent.size - 2], "The join of room A did not follow its leave.")
+            wire.text(joined(ROOM_A, X))
+            runCurrent()
+            assertIs<RelayState.Joined>(again.client.state.value)
+        }
+
+    @Test
+    fun `a room that comes back behind its own leave joins the next connection when this one ends first`() =
+        runTest {
+            val dialer = FakeDialer(maxOpen = 1)
+            val hub = hub(dialer)
+            val a = hub.open(ROOM_A)
+            val aJob = start(a)
+            start(hub.open(ROOM_B))
+            runCurrent()
+            val first = dialer.wires.receive()
+            first.nextJoin(ROOM_A)
+            first.nextJoin(ROOM_B)
+            first.text(joined(ROOM_A, X))
+            first.text(joined(ROOM_B, Y))
+            runCurrent()
+            // The relay stops reading: the frames of A, and its leave, stay queued.
+            first.reading = false
+            repeat(3) { i -> a.client.forward(X, byteArrayOf(i.toByte())) }
+            aJob.cancel()
+            val again = hub.open(ROOM_A)
+            start(again)
+            runCurrent()
+            assertEquals(1, dialer.dials, "Room A dialed a second WebSocket.")
+
+            // The connection drops before the leave is out: A joins the next one, with B.
+            first.close(code = 1013)
+            runCurrent()
+            assertTrue(first.fromClient.isEmpty, "A frame reached the relay that stopped reading.")
+            advanceTimeBy(MAX_FIRST_BACKOFF_MS)
+            runCurrent()
+            val next = dialer.wires.receive()
+            val joins = listOf(next.next(), next.next()).map { it.field("t") to it.field("room") }
+            assertEquals(setOf("join" to ROOM_A, "join" to ROOM_B), joins.toSet())
+            next.text(joined(ROOM_A, X))
+            runCurrent()
+            assertEquals(RelayState.Joined(next.peer, TICKET), again.client.state.value)
+        }
+
+    @Test
+    fun `a WebSocket that no room keeps writes what was queued on it, then closes`() = runTest {
+        val dialer = FakeDialer()
+        val hub = hub(dialer)
+        val a = hub.open(ROOM_A)
+        val aJob = start(a)
+        runCurrent()
+        val wire = dialer.wires.receive()
+        wire.nextJoin(ROOM_A)
+        wire.text(joined(ROOM_A, X))
+        runCurrent()
+        repeat(PAST_BURST) { i -> a.client.forward(X, byteArrayOf(i.toByte())) }
+        aJob.cancel()
+        runCurrent()
+        assertFalse(wire.closed.isCompleted, "The WebSocket closed with frames queued.")
+        val drained = backgroundScope.async { hub.awaitDrained() }
+        runCurrent()
+        assertTrue(drained.isActive)
+
+        advanceTimeBy(PACE_WAIT_MS)
+        runCurrent()
+        val sent = wire.taken()
+        assertEquals(List(PAST_BURST) { "frame" } + listOf("leave", "close"), sent.map(::kind))
+        assertTrue(wire.closed.isCompleted)
+        assertTrue(drained.isCompleted)
+
+        // The next room opens a new one.
+        start(hub.open(ROOM_B))
+        runCurrent()
+        assertEquals(2, dialer.dials)
+        dialer.wires.receive().nextJoin(ROOM_B)
+    }
+
+    @Test
+    fun `a WebSocket whose relay stops reading still closes within the drain bound`() = runTest {
+        val dialer = FakeDialer()
+        val hub = hub(dialer)
+        val a = hub.open(ROOM_A)
+        val aJob = start(a)
+        runCurrent()
+        val wire = dialer.wires.receive()
+        wire.nextJoin(ROOM_A)
+        wire.text(joined(ROOM_A, X))
+        runCurrent()
+        wire.reading = false
+        repeat(3) { i -> a.client.forward(X, byteArrayOf(i.toByte())) }
+        aJob.cancel()
+        runCurrent()
+        advanceTimeBy(RelayHub.DRAIN_TIMEOUT_MS - 1)
+        runCurrent()
+        assertFalse(wire.closed.isCompleted, "The WebSocket closed with frames queued.")
+        advanceTimeBy(2)
+        runCurrent()
+        assertTrue(wire.closed.isCompleted)
+    }
+
+    @Test
+    fun `cancelling the scope of the hub cuts a WebSocket that drains at once`() = runTest {
+        val dialer = FakeDialer()
+        // As a closed connector, or a locked vault, cancels it.
+        val scope = CoroutineScope(backgroundScope.coroutineContext + Job(backgroundScope.coroutineContext.job))
+        val hub = RelayHub(dialer = dialer, scope = scope, nowMs = { testScheduler.currentTime })
+        val a = hub.open(ROOM_A)
+        val aJob = start(a)
+        runCurrent()
+        val wire = dialer.wires.receive()
+        wire.nextJoin(ROOM_A)
+        wire.text(joined(ROOM_A, X))
+        runCurrent()
+        repeat(PAST_BURST) { i -> a.client.forward(X, byteArrayOf(i.toByte())) }
+        aJob.cancel()
+        runCurrent()
+        assertFalse(wire.closed.isCompleted, "The WebSocket closed with frames queued.")
+
+        scope.cancel()
+        runCurrent()
+        assertTrue(wire.closed.isCompleted)
+        assertTrue(wire.taken().count { it is Frame.Binary } < PAST_BURST)
+    }
+
+    @Test
+    fun `cutting the drains closes a WebSocket that drains at once, and one that would drain later`() = runTest {
+        val dialer = FakeDialer()
+        val hub = hub(dialer)
+        val a = hub.open(ROOM_A)
+        val aJob = start(a)
+        runCurrent()
+        val wire = dialer.wires.receive()
+        wire.nextJoin(ROOM_A)
+        wire.text(joined(ROOM_A, X))
+        runCurrent()
+        wire.reading = false
+        repeat(3) { i -> a.client.forward(X, byteArrayOf(i.toByte())) }
+        aJob.cancel()
+        runCurrent()
+        assertFalse(wire.closed.isCompleted, "The WebSocket closed with frames queued.")
+
+        hub.cutDrains()
+        runCurrent()
+        assertTrue(wire.closed.isCompleted, "The WebSocket waited out its drain after the cut.")
+        val b = hub.open(ROOM_B)
+        val bJob = start(b)
+        runCurrent()
+        val next = dialer.wires.receive()
+        next.nextJoin(ROOM_B)
+        next.text(joined(ROOM_B, Y))
+        runCurrent()
+        next.reading = false
+        b.client.forward(Y, byteArrayOf(1))
+        bJob.cancel()
+        runCurrent()
+        assertTrue(next.closed.isCompleted, "A WebSocket that went idle after the cut drained.")
+        val drained = backgroundScope.async { hub.awaitDrained() }
+        runCurrent()
+        assertTrue(drained.isCompleted)
+    }
+
+    @Test
+    fun `cutting the drains lets the seat of a stopped room leave at once, on a WebSocket a hold keeps`() = runTest {
+        val dialer = FakeDialer()
+        val hub = hub(dialer)
+        val a = hub.open(ROOM_A)
+        val aJob = start(a)
+        runCurrent()
+        val wire = dialer.wires.receive()
+        wire.nextJoin(ROOM_A)
+        wire.text(joined(ROOM_A, X))
+        runCurrent()
+        val hold = hub.hold()
+        backgroundScope.launch { hold.run() }
+        runCurrent()
+        // The writer holds the first frame of the room: the rest wait in the outbox.
+        val gate = CompletableDeferred<Unit>()
+        wire.gate = gate
+        repeat(PAST_BURST) { i -> a.client.forward(X, byteArrayOf(i.toByte())) }
+        aJob.cancel()
+        runCurrent()
+
+        hub.cutDrains()
+        runCurrent()
+        gate.complete(Unit)
+        runCurrent()
+        advanceTimeBy(PACE_WAIT_MS)
+        runCurrent()
+        assertEquals(listOf("frame", "leave"), wire.taken().map(::kind), "The seat flushed after the cut.")
+        assertFalse(wire.closed.isCompleted)
+        assertIs<RelayHoldState.Open>(hold.state.value)
+    }
+
+    @Test
+    fun `a frame whose pace the writer works out as its WebSocket is cut does not go out`() = runTest {
+        val dialer = FakeDialer()
+        // As a closed connector, or a locked vault, cancels it.
+        val scope = CoroutineScope(backgroundScope.coroutineContext + Job(backgroundScope.coroutineContext.job))
+        var cutInPace = false
+        val hub = RelayHub(
+            dialer = dialer,
+            scope = scope,
+            nowMs = {
+                // The cut lands as the writer works out the pace of its next frame, with a token
+                // free, as from another thread: the pace does not wait, so it notices no cancel.
+                if (cutInPace && Thread.currentThread().stackTrace.any { it.className.endsWith(".TokenBucket") }) {
+                    cutInPace = false
+                    scope.cancel()
+                }
+                testScheduler.currentTime
+            },
+        )
+        val a = hub.open(ROOM_A)
+        val aJob = start(a)
+        runCurrent()
+        val wire = dialer.wires.receive()
+        wire.nextJoin(ROOM_A)
+        wire.text(joined(ROOM_A, X))
+        runCurrent()
+        a.client.forward(X, byteArrayOf(1))
+        aJob.cancel()
+        cutInPace = true
+        runCurrent()
+
+        assertFalse(cutInPace, "The writer did not pace the frame.")
+        assertTrue(wire.closed.isCompleted)
+        assertEquals(emptyList(), wire.taken().map(::kind), "A frame went out after its WebSocket was cut.")
+    }
+
+    @Test
+    fun `a responder whose accept waits behind a full outbox gives up at its deadline`() = runTest {
+        val dialer = FakeDialer()
+        val hub = hub(dialer)
+        val a = hub.open(ROOM_A)
+        start(a)
+        runCurrent()
+        val wire = dialer.wires.receive()
+        wire.nextJoin(ROOM_A)
+        wire.text(joined(ROOM_A, X))
+        runCurrent()
+        val connectMs = 1_000L
+        val transport = RelayForwardTransport(a.client, { X }, Random(1)::nextBytes, connectTimeoutMs = connectMs)
+        backgroundScope.launch { transport.run() }
+        runCurrent()
+        val credit = checkNotNull(a.client.forwardCredit)
+
+        // The writer holds a frame, and the outbox behind it is full. Then X opens a stream.
+        wire.gate = CompletableDeferred()
+        repeat(OUTBOX_CAPACITY + 1) { i -> a.client.forward(X, byteArrayOf(i.toByte())) }
+        val started = testScheduler.currentTime
+        val answering = backgroundScope.async { runCatching { transport.connect("device-x", ConnectRole.RESPONDER) } }
+        // `OPEN` of the stream 7…7, with a credit of one.
+        wire.binary(ROOM_A, X, byteArrayOf(1) + ByteArray(8) { 7 } + byteArrayOf(0, 0, 0, 1))
+        runCurrent()
+
+        val answer = withTimeoutOrNull(2 * connectMs) { answering.await() }
+        assertNotNull(answer, "The responder waited for good for room in the outbox.")
+        assertTrue(answer.isFailure, "The responder took a stream whose accept never left: $answer")
+        val took = testScheduler.currentTime - started
+        assertTrue(took <= connectMs, "The responder took $took ms of $connectMs.")
+        assertEquals(credit.total, credit.free, "The responder that gave up kept its stream's credit.")
+    }
+
+    @Test
+    fun `a leave waits for the frames of its room, though sends queued behind them were cancelled`() = runTest {
+        val dialer = FakeDialer()
+        val hub = hub(dialer)
+        val a = hub.open(ROOM_A)
+        val aJob = start(a)
+        val b = hub.open(ROOM_B)
+        start(b)
+        runCurrent()
+        val wire = dialer.wires.receive()
+        wire.nextJoin(ROOM_A)
+        wire.nextJoin(ROOM_B)
+        wire.text(joined(ROOM_A, X))
+        wire.text(joined(ROOM_B, Y))
+        runCurrent()
+
+        // The writer holds the first frame of A; the rest of A fills the outbox.
+        val gate = CompletableDeferred<Unit>()
+        wire.gate = gate
+        repeat(OUTBOX_CAPACITY + 1) { i -> a.client.forward(X, byteArrayOf(i.toByte())) }
+        aJob.cancel()
+        runCurrent()
+        // More sends than the outbox holds wait for room behind A's frames, and give up.
+        val blocked = List(OUTBOX_CAPACITY + 1) { backgroundScope.launch { b.client.forward(Y, byteArrayOf(-1)) } }
+        runCurrent()
+        blocked.forEach { it.cancel() }
+        runCurrent()
+
+        gate.complete(Unit)
+        advanceTimeBy(PACE_WAIT_MS)
+        runCurrent()
+        val sent = wire.taken()
+        assertEquals(OUTBOX_CAPACITY + 2, sent.size, "Not every frame of A, then its leave.")
+        sent.dropLast(1).forEachIndexed { i, frame ->
+            val forward = RelayCodec.forward(ROOM_A, X, byteArrayOf(i.toByte()))
+            assertContentEquals(forward, assertIs<Frame.Binary>(frame).readBytes(), "Frame $i")
+        }
+        val leave = sent.last().json()
+        assertEquals("leave" to ROOM_A, leave.field("t") to leave.field("room"))
+    }
+
+    @Test
+    fun `a WebSocket that no room keeps closes once its library wrote what was queued, its close last`() = runTest {
+        // A library whose send only queues the frame: its own writer sends it later.
+        val dialer = FakeDialer(lagMs = WIRE_LAG_MS)
+        val hub = hub(dialer)
+        val a = hub.open(ROOM_A)
+        val aJob = start(a)
+        runCurrent()
+        val wire = dialer.wires.receive()
+        advanceTimeBy(WIRE_LAG_MS * 2)
+        runCurrent()
+        wire.nextJoin(ROOM_A)
+        wire.text(joined(ROOM_A, X))
+        runCurrent()
+        repeat(FEW) { i -> a.client.forward(X, byteArrayOf(i.toByte())) }
+        runCurrent()
+        // The hub wrote them all: they wait in the library.
+        assertTrue(wire.taken().isEmpty())
+        aJob.cancel()
+        runCurrent()
+
+        advanceTimeBy(WIRE_LAG_MS * (FEW + 2))
+        runCurrent()
+        val sent = wire.taken()
+        assertEquals(FEW, sent.count { it is Frame.Binary }, "The library lost the tail.")
+        assertIs<Frame.Close>(sent.last(), "The WebSocket did not end with its close.")
+        assertTrue(wire.closed.isCompleted)
+    }
+
+    @Test
+    fun `a sender that waits for room in the outbox returns once the connection drops while it drains`() = runTest {
+        val dialer = FakeDialer()
+        val hub = hub(dialer)
+        val a = hub.open(ROOM_A)
+        val aJob = start(a)
+        runCurrent()
+        val wire = dialer.wires.receive()
+        wire.nextJoin(ROOM_A)
+        wire.text(joined(ROOM_A, X))
+        runCurrent()
+        wire.gate = CompletableDeferred()
+        repeat(OUTBOX_CAPACITY + 1) { i -> a.client.forward(X, byteArrayOf(i.toByte())) }
+        // Outside the job of the room, as a transport of its own scope.
+        val sender = backgroundScope.async { runCatching { a.client.forward(X, byteArrayOf(-1)) } }
+        runCurrent()
+        assertTrue(sender.isActive)
+        aJob.cancel()
+        runCurrent()
+        assertFalse(wire.closed.isCompleted, "The WebSocket closed with frames queued.")
+        assertTrue(sender.isActive)
+
+        wire.close(code = 1013)
+        runCurrent()
+        assertTrue(wire.closed.isCompleted)
+        assertTrue(sender.isCompleted, "The sender still waits for room.")
+        val e = assertIs<RelayException>(sender.await().exceptionOrNull())
+        assertEquals(RelayError.NotConnected, e.error)
+    }
+
+    @Test
+    fun `a room or a hold opened while the last room's seat flushes takes its WebSocket, which stays open`() =
+        runTest {
+            val rooms = tightAddress()
+            val dialer = FakeDialer(maxOpen = 1, rooms = rooms)
+            val hub = hub(dialer)
+            val a = hub.open(ROOM_A)
+            val aJob = start(a)
+            runCurrent()
+            val wire = dialer.wires.receive()
+            assertIs<RelayState.Joined>(a.client.state.value)
+            repeat(PAST_BURST) { i -> a.client.forward(X, byteArrayOf(i.toByte())) }
+            aJob.cancel()
+            runCurrent()
+            val drained = backgroundScope.async { hub.awaitDrained() }
+
+            val c = hub.open(ROOM_C)
+            start(c)
+            val hold = hub.hold()
+            backgroundScope.launch { hold.run() }
+            runCurrent()
+            assertEquals(1, dialer.dials, "A WebSocket was dialed beside the one whose seat flushes.")
+            assertEquals(wire.peer, assertIs<RelayHoldState.Open>(hold.state.value).self)
+            assertTrue(drained.isActive)
+
+            // The join of C waits its turn at the send rate, among the frames of A.
+            advanceTimeBy(RelayHub.DRAIN_TIMEOUT_MS * 2)
+            runCurrent()
+            assertEquals(RelayState.Joined(wire.peer, TICKET), c.client.state.value)
+            val sent = wire.taken()
+            assertEquals(PAST_BURST, sent.count { it is Frame.Binary })
+            val texts = sent.filterIsInstance<Frame.Text>().map { it.json() }
+            val joinsAndLeaves = listOf("join" to ROOM_A, "join" to ROOM_C, "leave" to ROOM_A)
+            assertEquals(joinsAndLeaves, texts.map { it.field("t") to it.field("room") })
+            assertEquals("leave", kind(sent.last()))
+            assertTrue(drained.isCompleted)
+            assertFalse(wire.closed.isCompleted, "The WebSocket of C and the hold closed.")
+            assertEquals(1 to 0, dialer.dials to dialer.tooMany)
+            assertEquals(emptyList(), rooms.refused)
+        }
+
+    @Test
+    fun `a WebSocket that ends at its own close while its library still cleans up is cut at the drain bound`() =
+        runTest {
+            // As on Darwin: the session ends once its close is queued, the engine's cleanup waits on.
+            val dialer = FakeDialer(stallsCleanup = true)
+            val hub = hub(dialer)
+            val a = hub.open(ROOM_A)
+            val aJob = start(a)
+            runCurrent()
+            val first = dialer.wires.receive()
+            first.nextJoin(ROOM_A)
+            first.text(joined(ROOM_A, X))
+            runCurrent()
+            aJob.cancel()
+            runCurrent()
+            assertEquals(listOf("leave", "close"), first.taken().map(::kind))
+            val drained = backgroundScope.async { hub.awaitDrained() }
+            // A room opened during that close dials a new WebSocket, as with no drain.
+            start(hub.open(ROOM_C))
+            runCurrent()
+            assertEquals(2, dialer.dials)
+            dialer.wires.receive().nextJoin(ROOM_C)
+
+            advanceTimeBy(RelayHub.DRAIN_TIMEOUT_MS - 1)
+            runCurrent()
+            assertTrue(drained.isActive)
+            assertFalse(dialer.cleanupCut.isCompleted)
+            advanceTimeBy(2)
+            runCurrent()
+            assertTrue(dialer.cleanupCut.isCompleted, "The cleanup still waits.")
+            assertTrue(drained.isCompleted)
+        }
+
+    @Test
+    fun `a WebSocket the relay drops while its last seat flushes takes no new room, and the drain waits for it`() =
+        runTest {
+            // As on Darwin: the session ends, the engine's cleanup waits on.
+            val dialer = FakeDialer(stallsCleanup = true)
+            val hub = hub(dialer)
+            val a = hub.open(ROOM_A)
+            val aJob = start(a)
+            runCurrent()
+            val first = dialer.wires.receive()
+            first.nextJoin(ROOM_A)
+            first.text(joined(ROOM_A, X))
+            runCurrent()
+            // The writer is held: A's tail, and the barrier behind it, wait.
+            first.gate = CompletableDeferred()
+            repeat(FEW) { i -> a.client.forward(X, byteArrayOf(i.toByte())) }
+            aJob.cancel()
+            runCurrent()
+            // The relay drops the WebSocket before the writer reached A's barrier.
+            first.close(code = 1013)
+            runCurrent()
+            val drained = backgroundScope.async { hub.awaitDrained() }
+            runCurrent()
+            assertTrue(drained.isActive, "The drain returned while the dropped WebSocket still cleans up.")
+
+            // A room opened now dials a WebSocket of its own.
+            val b = hub.open(ROOM_B)
+            start(b)
+            runCurrent()
+            assertEquals(2, dialer.dials, "A room took the WebSocket the relay dropped.")
+            val second = dialer.wires.receive()
+            second.nextJoin(ROOM_B)
+            second.text(joined(ROOM_B, Y))
+            runCurrent()
+            assertEquals(RelayState.Joined(second.peer, TICKET), b.client.state.value)
+
+            // The bound that started as A stopped cuts the cleanup.
+            advanceTimeBy(RelayHub.DRAIN_TIMEOUT_MS - 1)
+            runCurrent()
+            assertTrue(drained.isActive)
+            assertFalse(dialer.cleanupCut.isCompleted)
+            advanceTimeBy(2)
+            runCurrent()
+            assertTrue(dialer.cleanupCut.isCompleted, "The cleanup still waits.")
+            assertTrue(drained.isCompleted)
+            assertFalse(second.closed.isCompleted, "The WebSocket of B closed.")
+        }
+
+    @Test
+    fun `a room that leaves and comes back writes its queued frames before its leave, while the leave waits`() =
+        runTest {
+            val sent = leaveAndReturn(releaseMs = RelayHub.DRAIN_TIMEOUT_MS / 2)
+            assertEquals(listOf("frame 1", "frame 2", "leave A", "join A"), sent)
+        }
+
+    @Test
+    fun `a room that leaves and comes back drops the frames its leave gave up on, not after its join`() = runTest {
+        val sent = leaveAndReturn(releaseMs = RelayHub.DRAIN_TIMEOUT_MS + 100)
+        // The first frame was on its way; the relay would drop the second, of a room left.
+        assertEquals(listOf("frame 1", "leave A", "join A"), sent)
+    }
+
+    @Test
+    fun `a room opened while another room's seat flushes joins its WebSocket at once, if it has a free seat`() =
+        runTest {
+            val dialer = FakeDialer()
+            val hub = hub(dialer)
+            val a = hub.open(ROOM_A)
+            val aJob = start(a)
+            start(hub.open(ROOM_B))
+            runCurrent()
+            val wire = dialer.wires.receive()
+            wire.nextJoin(ROOM_A)
+            wire.nextJoin(ROOM_B)
+            wire.text(joined(ROOM_A, X))
+            wire.text(joined(ROOM_B, Y))
+            runCurrent()
+            repeat(PAST_BURST) { i -> a.client.forward(X, byteArrayOf(i.toByte())) }
+            aJob.cancel()
+            val c = hub.open(ROOM_C)
+            start(c)
+            runCurrent()
+
+            // C's join does not wait for A's leave: the WebSocket has seats to spare.
+            advanceTimeBy(PACE_WAIT_MS)
+            runCurrent()
+            val texts = wire.taken().filterIsInstance<Frame.Text>().map { it.json() }
+            assertEquals(listOf("join" to ROOM_C, "leave" to ROOM_A), texts.map { it.field("t") to it.field("room") })
+            wire.text(joined(ROOM_C, Z))
+            runCurrent()
+            assertEquals(RelayState.Joined(wire.peer, TICKET), c.client.state.value)
+            assertEquals(1, dialer.dials)
+        }
+
+    @Test
+    fun `a room that comes back while its seat flushes joins right after its own leave, never twice at the relay`() =
+        runTest {
+            val rooms = tightAddress()
+            val dialer = FakeDialer(maxOpen = 1, rooms = rooms)
+            val hub = hub(dialer)
+            val a = hub.open(ROOM_A)
+            val aJob = start(a)
+            runCurrent()
+            val wire = dialer.wires.receive()
+            assertIs<RelayState.Joined>(a.client.state.value)
+            repeat(PAST_BURST) { i -> a.client.forward(X, byteArrayOf(i.toByte())) }
+            aJob.cancel()
+            // The last room of the WebSocket: it comes back before its seat flushed.
+            val again = hub.open(ROOM_A)
+            start(again)
+            runCurrent()
+            assertEquals(RelayState.Connecting, again.client.state.value)
+
+            advanceTimeBy(PACE_WAIT_MS)
+            runCurrent()
+            val sent = wire.taken().map(::kind)
+            assertEquals(listOf("join") + List(PAST_BURST) { "frame" } + listOf("leave", "join"), sent)
+            assertEquals(emptyList(), rooms.twice, "The relay saw this device twice in the room.")
+            assertEquals(RelayState.Joined(wire.peer, TICKET), again.client.state.value)
+            assertFalse(wire.closed.isCompleted)
+            assertEquals(1 to 0, dialer.dials to dialer.tooMany)
+        }
+
+    @Test
+    fun `a seat that flushes counts against the rooms of its WebSocket, so no more joins go to it than it allows`() =
+        runTest {
+            val rooms = AddressRooms(perAddress = RelayHub.MAX_ROOMS_PER_SOCKET, perConnection = 2)
+            val dialer = FakeDialer(
+                greeting = { peer -> welcome(peer, limits = """{"roomsPerConnection":2}""") },
+                rooms = rooms,
+            )
+            val hub = hub(dialer)
+            val a = hub.open(ROOM_A)
+            val aJob = start(a)
+            start(hub.open(ROOM_B))
+            runCurrent()
+            val first = dialer.wires.receive()
+            repeat(PAST_BURST) { i -> a.client.forward(X, byteArrayOf(i.toByte())) }
+            aJob.cancel()
+            val c = hub.open(ROOM_C)
+            start(c)
+            runCurrent()
+
+            // A still holds its seat: C goes to a second WebSocket.
+            assertEquals(2, dialer.dials)
+            val second = dialer.wires.receive()
+            val limits = RelayLimits(roomsPerConnection = 2)
+            assertEquals(RelayState.Joined(second.peer, TICKET, limits), c.client.state.value)
+            advanceTimeBy(PACE_WAIT_MS)
+            runCurrent()
+            val texts = first.taken().filterIsInstance<Frame.Text>().map { it.json() }
+            val joinsAndLeaves = listOf("join" to ROOM_A, "join" to ROOM_B, "leave" to ROOM_A)
+            assertEquals(joinsAndLeaves, texts.map { it.field("t") to it.field("room") })
+
+            // Once A's leave is out, its seat is free again.
+            start(hub.open(ROOM_D))
+            runCurrent()
+            first.nextJoin(ROOM_D)
+            assertEquals(emptyList(), rooms.refused)
+            assertEquals(2, dialer.dials)
+        }
+
+    /**
+     * Holds the writer on the first of two frames of room A, beside room B, removes A and opens it
+     * again, then releases the writer after [releaseMs]: returns what the relay got from then on.
+     */
+    private suspend fun TestScope.leaveAndReturn(releaseMs: Long): List<String> {
+        val dialer = FakeDialer()
+        val hub = hub(dialer)
+        val a = hub.open(ROOM_A)
+        val aJob = start(a)
+        start(hub.open(ROOM_B))
+        runCurrent()
+        val wire = dialer.wires.receive()
+        wire.nextJoin(ROOM_A)
+        wire.nextJoin(ROOM_B)
+        wire.text(joined(ROOM_A, X))
+        wire.text(joined(ROOM_B, Y))
+        runCurrent()
+        val gate = CompletableDeferred<Unit>()
+        wire.gate = gate
+        a.client.forward(X, byteArrayOf(1))
+        a.client.forward(X, byteArrayOf(2))
+        runCurrent()
+        aJob.cancel()
+        start(hub.open(ROOM_A))
+        runCurrent()
+
+        advanceTimeBy(releaseMs)
+        runCurrent()
+        gate.complete(Unit)
+        runCurrent()
+        return wire.taken().map { frame ->
+            when (frame) {
+                is Frame.Binary -> "frame ${RelayCodec.decodeBinary(frame.readBytes())?.payload?.single()}"
+                else -> frame.json().let { "${it.field("t")} ${if (it.field("room") == ROOM_A) "A" else "?"}" }
+            }
+        }
+    }
+
+    /** What [frame] is: a forwarded frame, a close, or the type of a text frame. */
+    private fun kind(frame: Frame): String = when (frame) {
+        is Frame.Binary -> "frame"
+        is Frame.Close -> "close"
+        else -> frame.json().field("t")
+    }
+
+    /** As `server/relay` with `RELAY_MAX_CONNS_PER_IP=1`: two rooms an address, 16 a WebSocket. */
+    private fun tightAddress() = AddressRooms(perAddress = 2, perConnection = RelayHub.MAX_ROOMS_PER_SOCKET)
+
     private fun TestScope.hub(dialer: FakeDialer): RelayHub = RelayHub(
         dialer = dialer,
         scope = backgroundScope,
@@ -853,18 +1872,61 @@ class RelayHubTest {
         assertEquals(RelayError.NotConnected, e.error)
     }
 
-    /** The relay side of a WebSocket, whose connection the relay named [peer]. */
-    private class FakeWire(val peer: String) : RelayWire {
+    /**
+     * The relay side of a WebSocket, whose connection the relay named [peer]. The relay answers
+     * a close with its own. With [lagMs], a frame reaches the relay that long after the one
+     * before it, as through a library whose `send` queues it for a writer of its own: [carry]
+     * moves them, and what it has not moved yet is lost once it stops.
+     */
+    private class FakeWire(
+        val peer: String,
+        private val lagMs: Long = 0L,
+        /** Answers the joins, where set; else the test does. */
+        private val rooms: AddressRooms? = null,
+    ) : RelayWire {
         val toClient = Channel<Frame>(Channel.UNLIMITED)
         val fromClient = Channel<Frame>(Channel.UNLIMITED)
         val closed = CompletableDeferred<Unit>()
+
+        /** `false` for a relay that stops reading: a send never returns. */
+        var reading = true
+
+        /** While set and not complete, a send waits for it: the writer is held. */
+        var gate: CompletableDeferred<Unit>? = null
+
+        /** The scope of the session on this WebSocket; cancelling it ends the connection, as a failed writer does. */
+        var session: Job? = null
+
+        /** What the client sent and the relay did not get yet, see [lagMs]. */
+        private val network = Channel<Frame>(Channel.UNLIMITED)
 
         private var reason: CloseReason? = null
 
         override val incoming: ReceiveChannel<Frame> get() = toClient
 
         override suspend fun send(frame: Frame) {
-            fromClient.send(frame)
+            gate?.await()
+            if (!reading) awaitCancellation()
+            if (lagMs > 0L) network.send(frame) else arrive(frame)
+        }
+
+        /** Moves what the client sent to the relay, [lagMs] apart, until cancelled. */
+        suspend fun carry() {
+            for (frame in network) {
+                delay(lagMs)
+                arrive(frame)
+            }
+        }
+
+        private fun arrive(frame: Frame) {
+            fromClient.trySend(frame)
+            rooms?.arrive(this, frame)
+            if (frame is Frame.Close) close(code = CloseReason.Codes.NORMAL.code)
+        }
+
+        /** Takes every frame the client sent so far, in order. */
+        fun taken(): List<Frame> = buildList {
+            while (true) add(fromClient.tryReceive().getOrNull() ?: break)
         }
 
         override suspend fun closeReason(): CloseReason? = reason
@@ -904,23 +1966,115 @@ class RelayHubTest {
      */
     private class FakeDialer(
         private val greeting: (peer: String) -> String? = { peer -> welcome(peer) },
+        /** The WebSockets the relay lets this address hold at once; it refuses one more as too many. */
+        private val maxOpen: Int = Int.MAX_VALUE,
+        /** See [FakeWire]. */
+        private val lagMs: Long = 0L,
+        /** See [FakeWire]. */
+        private val rooms: AddressRooms? = null,
+        /**
+         * Whether the library's cleanup waits on once the session returned, until cancelled, as
+         * an engine whose socket still sends may: the WebSocket stays open meanwhile.
+         */
+        private val stallsCleanup: Boolean = false,
     ) : RelayDialer {
         val wires = Channel<FakeWire>(Channel.UNLIMITED)
         val refusals = ArrayDeque<RelayError>()
         var dials = 0
 
+        /** The dials refused because the address held as many WebSockets as it may. */
+        var tooMany = 0
+            private set
+
+        /** Completes once a cleanup that waited on was cancelled. */
+        val cleanupCut = CompletableDeferred<Unit>()
+
+        /** The WebSockets open now. */
+        var open = 0
+            private set
+
         override suspend fun dial(session: suspend (RelayWire) -> RelayError?): RelayError? {
             dials += 1
             val refusal = refusals.removeFirstOrNull()
+                // HTTP 429, as `server/relay` answers past the connections of an address.
+                ?: RelayError.TooManyConnections.takeIf { open >= maxOpen }?.also { tooMany += 1 }
             if (refusal != null) return refusal
-            val wire = FakeWire(peer = (0x10 + dials).toString(16).repeat(16))
+            val wire = FakeWire(peer = (0x10 + dials).toString(16).repeat(16), lagMs = lagMs, rooms = rooms)
             greeting(wire.peer)?.let(wire::text)
             wires.send(wire)
-            try {
-                return session(wire)
-            } finally {
-                wire.closed.complete(Unit)
+            open += 1
+            return coroutineScope {
+                wire.session = coroutineContext.job
+                val carrier = if (lagMs > 0L) launch { wire.carry() } else null
+                try {
+                    session(wire).also { if (stallsCleanup) stall() }
+                } finally {
+                    carrier?.cancel()
+                    rooms?.closed(wire)
+                    open -= 1
+                    wire.closed.complete(Unit)
+                }
             }
+        }
+
+        private suspend fun stall() {
+            try {
+                awaitCancellation()
+            } finally {
+                cleanupCut.complete(Unit)
+            }
+        }
+    }
+
+    /**
+     * The room limits `server/relay` keeps for one client address: [perAddress] rooms in all, a
+     * room counted once however many WebSockets are in it, and [perConnection] on each WebSocket.
+     * It answers every join as the relay does, and counts a room until its leave, or until its
+     * WebSocket closes. Its refusals are kept in [refused].
+     */
+    private class AddressRooms(
+        private val perAddress: Int,
+        private val perConnection: Int,
+    ) {
+        private val seats = mutableMapOf<FakeWire, MutableSet<String>>()
+
+        /** Each refused join, as its error code and room. */
+        val refused = mutableListOf<Pair<String, String>>()
+
+        /** Each room joined while this address was in it already, on any WebSocket. */
+        val twice = mutableListOf<String>()
+
+        fun arrive(
+            wire: FakeWire,
+            frame: Frame,
+        ) {
+            val json = (frame as? Frame.Text)?.json() ?: return
+            val room = json["room"]?.jsonPrimitive?.content ?: return
+            val own = seats.getOrPut(wire) { mutableSetOf() }
+            when (json.field("t")) {
+                "join" -> {
+                    val all = seats.values.flatten().toSet()
+                    if (room in all) twice += room
+                    val refusal = when {
+                        own.size >= perConnection -> "too_many_rooms"
+                        room !in all && all.size >= perAddress -> "rate_limited"
+                        else -> null
+                    }
+                    if (refusal == null) {
+                        own += room
+                        wire.text(joined(room))
+                    } else {
+                        refused += refusal to room
+                        wire.text(err(refusal, room))
+                    }
+                }
+
+                "leave" -> own -= room
+            }
+        }
+
+        fun closed(wire: FakeWire) {
+            seats -= wire
         }
     }
 
@@ -938,6 +2092,24 @@ class RelayHubTest {
         val TICKET = "e1".repeat(16)
 
         const val INBOUND_CAPACITY = 64
+
+        /** More frames than the burst of the default pace, 20: the rest wait in the outbox. */
+        const val PAST_BURST = 25
+
+        /** Ample time for [PAST_BURST] frames at the default pace of 40 a second. */
+        const val PACE_WAIT_MS = 1_000L
+
+        /** The frames of one connection that wait for the writer at most. */
+        const val OUTBOX_CAPACITY = 32
+
+        /** A few frames, well within the burst of the pace. */
+        const val FEW = 5
+
+        /** How long the tail of a room takes to leave, well within the drain bound. */
+        const val SLOW_TAIL_MS = 1_500L
+
+        /** How long after the one before a frame reaches the relay, see [FakeWire]. */
+        const val WIRE_LAG_MS = 50L
 
         /** The first backoff: 1 s with a 20 % jitter. */
         const val MAX_FIRST_BACKOFF_MS = 1_201L
@@ -974,5 +2146,7 @@ class RelayHubTest {
             if (room == null) """{"t":"err","code":"$code"}""" else """{"t":"err","code":"$code","room":"$room"}"""
 
         fun JsonObject.field(name: String): String = getValue(name).jsonPrimitive.content
+
+        fun Frame.json(): JsonObject = Json.parseToJsonElement(assertIs<Frame.Text>(this).readText()).jsonObject
     }
 }

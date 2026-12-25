@@ -286,7 +286,7 @@ class TestRelayMailbox(
         body: ByteArray,
         ttlSeconds: Long?,
     ): RelayQueueResult<RelayQueueAdded> = serveQueue("PUT", ref.ticket) {
-        if (body.size > RelayMailboxQueueLimits.MAX_ITEM_BYTES) return@serveQueue RelayQueueResult.TooLarge
+        if (body.size > RelayMailboxQueueLimits.MAX_ITEM_BYTES) return@serveQueue RelayQueueResult.TooLarge()
         if (ttlSeconds != null && ttlSeconds < 0L) {
             return@serveQueue RelayQueueResult.Failed(RelayMailboxError.BAD_REQUEST)
         }

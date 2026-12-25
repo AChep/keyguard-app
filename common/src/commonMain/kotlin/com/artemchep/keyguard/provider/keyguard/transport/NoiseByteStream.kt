@@ -109,6 +109,24 @@ class NoiseByteStream private constructor(
             open(suite, false, localPrivateKey, null, null, prologue)
         }
 
+        /** Native account sessions require the expected peer key even when dispatching on the suite byte. */
+        internal suspend fun nativeSession(
+            stream: ByteStream,
+            initiator: Boolean,
+            localPrivateKey: ByteArray,
+            remotePublicKey: ByteArray,
+            select: (Int?) -> Pair<NoiseSuite, ByteArray>,
+        ): NoiseByteStream = establish(stream, initiator, null, NOISE_HANDSHAKE_TIMEOUT_MS, MAX_SEND_NONCE) {
+            val named = if (initiator) null else readSuiteId(stream).toUByte().toInt()
+            val (suite, prologue) = select(named)
+            if (initiator) {
+                stream.write(byteArrayOf(suite.id))
+            } else if (suite.id.toUByte().toInt() != named) {
+                throw NoiseSuiteException()
+            }
+            open(suite, initiator, localPrivateKey, remotePublicKey, null, prologue)
+        }
+
         private suspend fun establish(
             stream: ByteStream,
             initiator: Boolean,

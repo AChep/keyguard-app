@@ -14,6 +14,12 @@ sealed interface TextHolder {
     value class Res(
         val data: StringResource,
     ) : TextHolder
+
+    /** Resolve the argument in the same locale as the surrounding message. */
+    data class Formatted(
+        val format: StringResource,
+        val argument: TextHolder,
+    ) : TextHolder
 }
 
 @Suppress("NOTHING_TO_INLINE")

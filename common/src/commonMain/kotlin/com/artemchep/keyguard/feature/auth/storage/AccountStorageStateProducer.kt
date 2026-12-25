@@ -108,7 +108,7 @@ private fun RememberStateFlowScope.storageDetails(
     sendRoutes: SendRouteFactory,
 ): Flow<AccountStorageState> {
     val names: Flow<Map<String, String>> = when (route.type) {
-        AccountType.KEEPASS -> flowOf(emptyMap())
+        AccountType.KEEPASS, AccountType.NATIVE -> flowOf(emptyMap())
         AccountType.BITWARDEN -> getOrganizations().map { list ->
             list.filter { it.accountId == route.accountId }.associate { it.id to it.name }
         }.distinctUntilChanged()

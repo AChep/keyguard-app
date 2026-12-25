@@ -39,6 +39,8 @@ private fun recovery(
     cause == SyncFailureCause.UNTRUSTED_PROFILE ->
         SyncRecovery.REVIEW
     cause == SyncFailureCause.DRIVE_UNAVAILABLE -> SyncRecovery.REVIEW
+    cause == SyncFailureCause.VAULT_FORMAT || cause == SyncFailureCause.VAULT_TOO_NEW -> SyncRecovery.REVIEW
+    cause == SyncFailureCause.DEVICE_REMOVED -> SyncRecovery.REVIEW
     cause == SyncFailureCause.UNKNOWN -> SyncRecovery.REVIEW
     failure.needsSignIn -> SyncRecovery.SIGN_IN
     cause == SyncFailureCause.FILE_DENIED || cause == SyncFailureCause.FILE_MISSING ->
@@ -49,6 +51,8 @@ private fun recovery(
 }
 
 private fun SyncFailureCause?.repairAction(): SyncRecovery? = when (this) {
+    // Another try meets the same relay.
+    SyncFailureCause.RELAY_INCOMPATIBLE -> SyncRecovery.REVIEW
     SyncFailureCause.CERTIFICATE_MISSING -> SyncRecovery.REPLACE_CERTIFICATE
     SyncFailureCause.DRIVE_AUTHORIZATION -> SyncRecovery.RECONNECT_DRIVE
     SyncFailureCause.DATABASE_CREDENTIALS -> SyncRecovery.UPDATE_DATABASE_CREDENTIALS

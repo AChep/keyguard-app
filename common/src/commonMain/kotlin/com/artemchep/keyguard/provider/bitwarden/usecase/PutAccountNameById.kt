@@ -65,6 +65,11 @@ class PutAccountNameByIdImpl internal constructor(
                 profile = profile,
             )
         },
+        putNative = { accountName, _, profile ->
+            // Local to the profile row: nothing is sent anywhere.
+            val newProfile = profile.copy(name = accountName, useNativePersonName = false)
+            profileRepository.put(newProfile)
+        },
     )
 
     override fun invoke(

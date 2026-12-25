@@ -169,6 +169,29 @@ class DFilterCipherPresenceTest {
     }
 
     @Test
+    fun `a private vault item in only its hidden collection matches no collection`() = runTest {
+        // A private native vault's item has no organization; its one
+        // collection is hidden.
+        val privateItem = createSecret(
+            id = "p",
+            accountId = "acc-3",
+            organizationId = null,
+            collectionIds = setOf("hidden-1"),
+        )
+        val ciphers = listOf(privateItem, cipherA)
+        val presence = DFilterCipherPresence.of(ciphers) { it }
+        val none = DFilter.ById(null, DFilter.ById.What.COLLECTION)
+        assertEquals(listOf(privateItem), ciphers.filter(none.prepare(filterContext, ciphers)))
+        assertEquals(true, none.existsIn(presence))
+        assertEquivalent(none, ciphers, presence)
+        // A filter that names the hidden collection still matches its item.
+        assertEquivalent(DFilter.ById("hidden-1", DFilter.ById.What.COLLECTION), ciphers, presence)
+        // An item of an organization is in its collection, as before.
+        assertEquals(setOf("col-1"), cipherA.shownCollectionIds)
+        assertEquals(emptySet(), privateItem.shownCollectionIds)
+    }
+
+    @Test
     fun `empty cipher list yields false for indexable and null for non-indexable`() = runTest {
         val empty = DFilterCipherPresence.of(emptyList<DSecret>()) { it }
 

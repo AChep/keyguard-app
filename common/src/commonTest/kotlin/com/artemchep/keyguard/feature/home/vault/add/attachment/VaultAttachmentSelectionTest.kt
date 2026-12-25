@@ -6,10 +6,13 @@ import com.artemchep.keyguard.feature.filepicker.FilePickerResult
 import com.artemchep.keyguard.feature.filepicker.humanReadableByteCountSI
 import com.artemchep.keyguard.feature.fileupload.BITWARDEN_FILE_UPLOAD_MAX_BYTES
 import com.artemchep.keyguard.feature.home.settings.accounts.model.AccountType
+import com.artemchep.keyguard.feature.home.vault.add.withinUploadLimit
 import com.artemchep.keyguard.platform.leParseUri
+import com.artemchep.keyguard.provider.nativeaccount.blob.NATIVE_FILE_MAX_BYTES
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -42,6 +45,22 @@ class VaultAttachmentSelectionTest {
         assertOversizedAttachmentRejected(
             accountType = AccountType.KEEPASS,
             size = KEEPASS_FILE_UPLOAD_MAX_BYTES + 1L,
+        )
+    }
+
+    @Test
+    fun `a file accepted before choosing the account is checked against its final owner`() {
+        val file = filePickerResult(NATIVE_FILE_MAX_BYTES + 1L).toVaultAttachmentSelectionResult(null)
+        val files = listOf(assertIs<VaultAttachmentSelectionResult.Success>(file).attachment.toRequest())
+        assertTrue(files.withinUploadLimit(AccountType.BITWARDEN))
+        assertFalse(files.withinUploadLimit(AccountType.NATIVE))
+    }
+
+    @Test
+    fun `oversized native account attachment shows error and is not added`() = runTest {
+        assertOversizedAttachmentRejected(
+            accountType = AccountType.NATIVE,
+            size = NATIVE_FILE_MAX_BYTES + 1L,
         )
     }
 
@@ -97,6 +116,7 @@ class VaultAttachmentSelectionTest {
         val expectedMaximumBytes = when (accountType) {
             AccountType.BITWARDEN -> BITWARDEN_FILE_UPLOAD_MAX_BYTES
             AccountType.KEEPASS -> KEEPASS_FILE_UPLOAD_MAX_BYTES
+            AccountType.NATIVE -> NATIVE_FILE_MAX_BYTES
         }
         val result = filePickerResult(size)
             .toVaultAttachmentSelectionResult(accountType)
@@ -122,7 +142,10 @@ class VaultAttachmentSelectionTest {
         assertEquals(expectedMaximumBytes, resolvedMaximumBytes)
         assertEquals(1, messages.size)
         assertEquals(ToastMessage.Type.ERROR, messages.single().type)
-        assertEquals(UPLOAD_LIMIT_ERROR, messages.single().title)
+        assertEquals(
+            "File must be ${humanReadableByteCountSI(expectedMaximumBytes)} or smaller",
+            messages.single().title,
+        )
     }
 
     private fun filePickerResult(

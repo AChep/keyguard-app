@@ -16,11 +16,17 @@ internal suspend fun RememberStateFlowScope.showClosedScreenCommitResult(
         is Step.Done -> ToastMessage(
             type = ToastMessage.Type.SUCCESS,
             title = translate(Res.string.import_success_title),
-            text = translate(
-                Res.plurals.import_success_text,
-                step.itemCount,
-                step.itemCount,
-            ),
+            text = listOfNotNull(
+                translate(
+                    Res.plurals.import_success_text,
+                    step.itemCount,
+                    step.itemCount,
+                ),
+                step.skipped?.let { skipped ->
+                    val line = skippedCountLine(skipped)
+                    translate(line.res, line.count, line.count)
+                },
+            ).joinToString(separator = "\n"),
         )
 
         is Step.Error -> ToastMessage(

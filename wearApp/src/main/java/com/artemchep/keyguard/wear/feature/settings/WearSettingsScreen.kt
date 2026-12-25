@@ -50,9 +50,9 @@ fun WearSettingsScreen() {
     )
     val accountListState = remember(accountListStateWrapper) {
         accountListStateWrapper.unwrap(
-            onAddAccount = { accountType ->
+            onAddAccount = { option ->
                 val route = registerRouteResultReceiver(
-                    WearLoginMethodRoute(accountType),
+                    WearLoginMethodRoute(option.accountType),
                 ) {
                     controller.queue(NavigationIntent.Pop)
                 }

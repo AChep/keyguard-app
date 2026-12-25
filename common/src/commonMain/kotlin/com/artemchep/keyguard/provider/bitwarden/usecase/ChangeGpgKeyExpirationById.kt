@@ -21,6 +21,8 @@ import com.artemchep.keyguard.common.usecase.ChangeGpgKeyExpirationByIdResult
 import com.artemchep.keyguard.common.usecase.GetCiphers
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.provider.bitwarden.usecase.util.ModifyCipherById
+import com.artemchep.keyguard.provider.bitwarden.usecase.util.CipherPart
+import com.artemchep.keyguard.provider.bitwarden.usecase.util.CipherParts
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.first
@@ -121,6 +123,7 @@ private fun ModifyCipherById.asGpgKeyExpirationCommitter(): GpgKeyExpirationComm
     GpgKeyExpirationCommitter { cipherId, sourceKey, updatedKey ->
         invoke(
             cipherIds = setOf(cipherId),
+            parts = CipherParts.Of(CipherPart.GpgKey),
         ) { model ->
             val storedKey = model.data_.gpgKey
             if (storedKey?.toGpgKeyMaterial() != sourceKey) {

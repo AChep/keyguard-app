@@ -9,6 +9,7 @@ import com.artemchep.keyguard.core.store.bitwarden.FileLocation
 import com.artemchep.keyguard.core.store.bitwarden.KeePassToken
 import com.artemchep.keyguard.core.store.bitwarden.OAuthAccount
 import com.artemchep.keyguard.core.store.bitwarden.OAuthGrant
+import com.artemchep.keyguard.test.createNativeAccountToken
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -65,6 +66,13 @@ class GetLocalNetworkAccessHintTest {
         endpoints.forEach { endpoint ->
             assertTrue(bitwardenToken(BitwardenToken.Environment(baseUrl = endpoint)).mayAccessLocalNetwork())
         }
+    }
+
+    @Test
+    fun `native account needs no local network and no network to sync`() {
+        val token = createNativeAccountToken(id = "native")
+        assertFalse(token.mayAccessLocalNetwork())
+        assertFalse(token.syncRequiresNetwork())
     }
 
     @Test

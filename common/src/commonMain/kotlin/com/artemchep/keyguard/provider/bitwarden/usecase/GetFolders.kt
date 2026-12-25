@@ -5,7 +5,6 @@ import com.artemchep.keyguard.common.service.logging.LogRepository
 import com.artemchep.keyguard.common.usecase.GetFolders
 import com.artemchep.keyguard.common.usecase.WindowCoroutineScope
 import com.artemchep.keyguard.common.util.withLogTimeOfFirstEvent
-import com.artemchep.keyguard.core.store.bitwarden.BitwardenFolder
 import com.artemchep.keyguard.provider.bitwarden.mapper.toDomain
 import com.artemchep.keyguard.provider.bitwarden.repository.BitwardenFolderRepository
 import kotlin.coroutines.CoroutineContext
@@ -30,11 +29,11 @@ class GetFoldersImpl(
     }
 
     private val sharedFlow = folderRepository
-        .get()
+        .getWithRevisions()
         .map { list ->
             list
-                .distinctBy { it.folderId to it.accountId }
-                .map(BitwardenFolder::toDomain)
+                .distinctBy { (folder, _) -> folder.folderId to folder.accountId }
+                .map { (folder, revision) -> folder.toDomain(revision) }
         }
         .withLogTimeOfFirstEvent(logRepository, TAG)
         .flowOn(dispatcher)

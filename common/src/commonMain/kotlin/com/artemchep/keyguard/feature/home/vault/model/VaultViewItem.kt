@@ -103,6 +103,7 @@ sealed interface VaultViewItem {
          * to the item.
          */
         val onClick: (() -> Unit)? = null,
+        val danger: Boolean = false,
     ) : VaultViewItem, Groupable<Action> {
         companion object;
 

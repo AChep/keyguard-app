@@ -105,6 +105,7 @@ import com.artemchep.keyguard.common.usecase.RemovePrivilegedAppById
 import com.artemchep.keyguard.common.usecase.RemoveSendById
 import com.artemchep.keyguard.common.usecase.RemoveUrlBlockById
 import com.artemchep.keyguard.common.usecase.RemoveUrlOverrideById
+import com.artemchep.keyguard.common.usecase.RenameCollection
 import com.artemchep.keyguard.common.usecase.RenameFolderById
 import com.artemchep.keyguard.common.usecase.ResolveFolderHierarchyMode
 import com.artemchep.keyguard.common.usecase.RestoreCipherById
@@ -244,6 +245,12 @@ import com.artemchep.keyguard.provider.bitwarden.usecase.UnarchiveCipherByIdImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.internal.AddAccount
 import com.artemchep.keyguard.provider.bitwarden.usecase.internal.AddAccountImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.internal.AddKeePassAccount
+import com.artemchep.keyguard.provider.nativeaccount.people.NativeDevicePresence
+import com.artemchep.keyguard.provider.nativeaccount.sync.NativeSyncFailures
+import com.artemchep.keyguard.provider.nativeaccount.usecase.AddNativeAccountImpl
+import com.artemchep.keyguard.provider.nativeaccount.usecase.RenameCollectionImpl
+import kotlin.time.Clock
+import com.artemchep.keyguard.common.usecase.AddNativeAccount
 import com.artemchep.keyguard.provider.bitwarden.usecase.internal.AddKeePassAccountImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.internal.BitwardenSsoService
 import com.artemchep.keyguard.provider.bitwarden.usecase.internal.ImportCompanionBitwardenAccount
@@ -352,10 +359,25 @@ internal class VaultOperationsModule {
             scoped<GetAccountsImpl> {
                 GetAccountsImpl(
                     tokenRepository = get(),
+                    context = get(),
                 )
             } bind GetAccounts::class
 
-            scoped<GetSyncStatusImpl>() bind GetSyncStatus::class
+            scoped<GetSyncStatusImpl> {
+                GetSyncStatusImpl(
+                    permissionService = get(),
+                    getAccounts = get(),
+                    getProfiles = get(),
+                    getMetas = get(),
+                    getCiphers = get(),
+                    getFolders = get(),
+                    getSends = get(),
+                    syncSupervisor = get(),
+                    getLocalNetworkAccessHint = get(),
+                    getAppUpdate = get(),
+                    presence = get<NativeDevicePresence>()::presence,
+                )
+            } bind GetSyncStatus::class
 
             scoped<GetLocalNetworkAccessHint> {
                 GetLocalNetworkAccessHintImpl(
@@ -376,6 +398,7 @@ internal class VaultOperationsModule {
                     windowCoroutineScope = get(),
                     dbDispatcher = databaseDispatcher(),
                     gpgKeyMetadataResolver = get(),
+                    nativeAccountSave = get(),
                 )
             }
 
@@ -565,6 +588,7 @@ internal class VaultOperationsModule {
                     tokenRepository = get(),
                     profileRepository = get(),
                     windowCoroutineScope = get(),
+                    context = get(),
                 )
             } bind GetProfiles::class
 
@@ -572,6 +596,7 @@ internal class VaultOperationsModule {
                 GetMetasImpl(
                     metaRepository = get(),
                     driveAvailable = get<GoogleDriveAuthService>().isAvailable,
+                    failures = get<NativeSyncFailures>().byAccount,
                     windowCoroutineScope = get(),
                 )
             } bind GetMetas::class
@@ -598,6 +623,21 @@ internal class VaultOperationsModule {
                     googleDriveClientFactory = get(),
                     stagingSpoolFactory = get(),
                     db = get(),
+                )
+            }
+
+            scoped<AddNativeAccount> {
+                AddNativeAccountImpl(
+                    getPurchased = get(),
+                    getAccounts = get(),
+                    confirmAccessByPassword = get(),
+                    db = get(),
+                    factory = get(),
+                    cleanup = get(),
+                    markBackupAsDirty = get(),
+                    clock = Clock.System,
+                    getNetworkSettings = get(),
+                    getAppLinkThisDevice = get(),
                 )
             }
 
@@ -760,6 +800,8 @@ internal class VaultOperationsModule {
 
             scoped<RenameFolderByIdImpl>() bind RenameFolderById::class
 
+            scoped<RenameCollectionImpl>() bind RenameCollection::class
+
             scoped<AddFolderImpl>() bind AddFolder::class
 
             scoped<ResolveFolderHierarchyModeImpl>() bind ResolveFolderHierarchyMode::class
@@ -794,6 +836,9 @@ internal class VaultOperationsModule {
                     gpgKeyMetadataResolver = getOrNull(),
                     base64Service = get(),
                     pendingUploadCoordinator = get(),
+                    nativeSave = get(),
+                    nativeBlobs = get(),
+                    fileService = get(),
                 )
             }
 

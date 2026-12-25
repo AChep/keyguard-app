@@ -1,15 +1,17 @@
 package com.artemchep.keyguard.ui.time
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.structuralEqualityPolicy
 import com.artemchep.keyguard.common.util.flowOfTime
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
-import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlin.time.Clock
 import kotlin.time.Instant
 import org.jetbrains.compose.resources.StringResource
@@ -35,21 +37,22 @@ fun rememberLocalizedRelativeTime(
     is RelativeTime.Ago -> stringResource(format, localizedRelativeTime(value))
 }
 
+private val LocalRelativeClock = staticCompositionLocalOf<State<Instant>?> { null }
+
 @Composable
-private fun rememberRelativeTime(
-    instant: Instant,
-): RelativeTime {
-    val relativeTimeState = remember(instant) {
-        flowOfTime()
-            .map { now ->
-                RelativeTime.ofNow(
-                    instant = instant,
-                    now = now,
-                )
-            }
-            .distinctUntilChanged()
-    }.collectAsState(initial = RelativeTime.ofNow(instant))
-    return relativeTimeState.value
+internal fun SharedRelativeTimeClock(content: @Composable () -> Unit) {
+    val now = remember { flowOfTime() }.collectAsState(initial = Clock.System.now())
+    CompositionLocalProvider(LocalRelativeClock provides now, content = content)
+}
+
+@Composable
+private fun rememberRelativeTime(instant: Instant): RelativeTime {
+    val now = LocalRelativeClock.current ?: remember { flowOfTime() }.collectAsState(initial = Clock.System.now())
+    return remember(instant, now) {
+        derivedStateOf(structuralEqualityPolicy()) {
+            RelativeTime.ofNow(instant = instant, now = now.value)
+        }
+    }.value
 }
 
 @Composable

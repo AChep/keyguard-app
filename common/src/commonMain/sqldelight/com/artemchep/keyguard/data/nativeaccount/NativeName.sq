@@ -1,0 +1,26 @@
+-- A name record, by its id. The statements say whose
+-- name it is.
+CREATE TABLE nativeName (
+  accountId TEXT NOT NULL,
+  nameId BLOB NOT NULL,
+  bytes BLOB NOT NULL,
+  PRIMARY KEY (accountId, nameId),
+  FOREIGN KEY (accountId) REFERENCES account(accountId) ON DELETE CASCADE
+);
+
+insert:
+INSERT OR IGNORE INTO nativeName(accountId, nameId, bytes)
+VALUES (:accountId, :nameId, :bytes);
+
+getByNameId:
+SELECT *
+FROM nativeName
+WHERE
+    accountId == :accountId AND
+    nameId == :nameId;
+
+countByAccountId:
+SELECT COUNT(*)
+FROM nativeName
+WHERE
+    accountId == :accountId;

@@ -71,6 +71,13 @@ data class DSecret(
     val passport: Passport? = null,
     val gpgKey: GpgKey? = null,
     val environment: EnvironmentPayload? = null,
+    /**
+     * The revision of the row it was read from, which a native account's save checks for a
+     * writer that decided on what a screen read. Read for every account.
+     */
+    val revision: Long = 0L,
+    /** A frozen item retained after losing access to a native collection. */
+    val isKeptCopy: Boolean = false,
 ) : HasAccountId, HasCipherId {
     companion object
 

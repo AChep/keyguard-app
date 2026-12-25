@@ -121,7 +121,8 @@ suspend fun RememberStateFlowScope.collectionsScreenStateProducer(
         .map { collections ->
             collections
                 .filter {
-                    checkAccountId(it.accountId) &&
+                    !it.hidden &&
+                            checkAccountId(it.accountId) &&
                             checkOrganizationId(it.organizationId)
                 }
         }

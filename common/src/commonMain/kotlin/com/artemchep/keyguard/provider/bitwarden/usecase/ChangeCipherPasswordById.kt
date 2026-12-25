@@ -12,6 +12,8 @@ import com.artemchep.keyguard.common.usecase.GetPasswordStrength
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.core.store.bitwarden.login
 import com.artemchep.keyguard.provider.bitwarden.usecase.util.ModifyCipherById
+import com.artemchep.keyguard.provider.bitwarden.usecase.util.CipherPart
+import com.artemchep.keyguard.provider.bitwarden.usecase.util.CipherParts
 import com.artemchep.keyguard.provider.bitwarden.usecase.util.withPasswordChange
 import kotlin.time.Clock
 
@@ -28,12 +30,26 @@ class ChangeCipherPasswordByIdImpl(
 
     override fun invoke(
         cipherIdsToPasswords: Map<String, String>,
+    ): IO<Unit> = withReads(cipherIdsToPasswords, reads = emptyMap())
+
+    // The dialog was opened on the items: it gives the revisions it read.
+    override fun withReads(
+        cipherIdsToPasswords: Map<String, String>,
+        reads: Map<String, Long>,
     ): IO<Unit> = ioUnit()
         .flatMap {
             val now = Clock.System.now()
             modifyCipherById(
                 cipherIdsToPasswords
                     .keys,
+                // The earlier password is a new element of the history; the
+                // strength is worked out, and written by a save of its own.
+                parts = CipherParts.Of(
+                    CipherPart.LoginPassword,
+                    CipherPart.LoginPasswordRevisionDate,
+                    CipherPart.PasswordHistory,
+                ),
+                reads = reads,
             ) { model ->
                 val password = cipherIdsToPasswords.getValue(model.cipherId)
                     // so we can clear password

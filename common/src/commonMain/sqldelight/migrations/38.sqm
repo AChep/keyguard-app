@@ -1,0 +1,627 @@
+-- Native accounts: the protocol's own tables, and a
+-- revision on the folder and collection rows, which a native account draws
+-- from one rising count. The other account types leave
+-- it at 0.
+ALTER TABLE folder ADD COLUMN revision INTEGER NOT NULL DEFAULT 0;
+
+ALTER TABLE collection ADD COLUMN revision INTEGER NOT NULL DEFAULT 0;
+
+CREATE TABLE nativeAccountState (
+  accountId TEXT NOT NULL PRIMARY KEY,
+  revision INTEGER NOT NULL,
+  stateNumber INTEGER NOT NULL,
+  rowsModel INTEGER NOT NULL,
+  fetchCursor BLOB,
+  fetchCursorAt INTEGER,
+  fetchRetry BLOB,
+  FOREIGN KEY (accountId) REFERENCES account(accountId) ON DELETE CASCADE
+);
+
+CREATE TABLE nativeStatement (
+  accountId TEXT NOT NULL,
+  statementId BLOB NOT NULL,
+  kind TEXT NOT NULL,
+  state TEXT NOT NULL,
+  personSigned INTEGER,
+  deviceSigned INTEGER,
+  receivedAt INTEGER NOT NULL,
+  bytes BLOB,
+  PRIMARY KEY (accountId, statementId),
+  FOREIGN KEY (accountId) REFERENCES account(accountId) ON DELETE CASCADE
+);
+
+CREATE INDEX idx_nativeStatement_unchecked ON nativeStatement(accountId)
+WHERE bytes IS NOT NULL AND personSigned IS NULL;
+
+CREATE TABLE nativeEntry (
+  accountId TEXT NOT NULL,
+  entryId BLOB NOT NULL,
+  bytes BLOB NOT NULL,
+  dev BLOB NOT NULL,
+  auth BLOB NOT NULL,
+  prev BLOB,
+  gen BLOB NOT NULL,
+  what TEXT,
+  item BLOB,
+  time INTEGER,
+  collection BLOB,
+  signed INTEGER,
+  readable INTEGER,
+  whole INTEGER,
+  verdict TEXT,
+  receivedAt INTEGER NOT NULL,
+  payloadHash BLOB NOT NULL,
+  PRIMARY KEY (accountId, entryId),
+  FOREIGN KEY (accountId) REFERENCES account(accountId) ON DELETE CASCADE
+);
+
+CREATE INDEX idx_nativeEntry_chain ON nativeEntry(accountId, dev, auth);
+
+CREATE INDEX idx_nativeEntry_item ON nativeEntry(accountId, collection, item);
+
+CREATE INDEX idx_nativeEntry_prev ON nativeEntry(accountId, prev);
+
+CREATE INDEX idx_nativeEntry_payloadHash ON nativeEntry(accountId, payloadHash);
+
+CREATE INDEX idx_nativeEntry_unchecked ON nativeEntry(accountId) WHERE signed IS NULL;
+
+-- Only an immediate counting successor in the same chain hides an end.
+CREATE INDEX idx_nativeEntry_countingPrev ON nativeEntry(accountId, prev, dev, auth)
+WHERE verdict = 'Counts';
+
+-- One row per chain, including headers that cannot be opened or do not count.
+-- These are indexes of the received history. nativeChainTip separately records
+-- the last entry this device signed, even when that entry no longer counts.
+CREATE TABLE nativeEntryChain (
+  accountId TEXT NOT NULL,
+  dev BLOB NOT NULL,
+  auth BLOB NOT NULL,
+  headers INTEGER NOT NULL,
+  PRIMARY KEY (accountId, dev, auth),
+  FOREIGN KEY (accountId) REFERENCES account(accountId) ON DELETE CASCADE
+);
+
+CREATE TABLE nativeCountingEnd (
+  accountId TEXT NOT NULL,
+  dev BLOB NOT NULL,
+  auth BLOB NOT NULL,
+  entryId BLOB NOT NULL,
+  PRIMARY KEY (accountId, dev, auth, entryId),
+  FOREIGN KEY (accountId) REFERENCES account(accountId) ON DELETE CASCADE
+);
+
+CREATE VIEW nativeEntryEnd AS
+SELECT e.accountId, e.dev, e.auth, e.entryId
+FROM nativeEntry AS e
+WHERE e.verdict = 'Counts' AND NOT EXISTS (
+    SELECT 1 FROM nativeEntry AS child
+    WHERE child.accountId = e.accountId AND child.prev = e.entryId
+        AND child.dev = e.dev AND child.auth = e.auth AND child.verdict = 'Counts'
+);
+
+-- The store inserts headers unjudged, then sets their verdict in a pass or rebuild.
+CREATE TRIGGER nativeEntryAdded AFTER INSERT ON nativeEntry
+BEGIN
+  INSERT OR IGNORE INTO nativeEntryChain(accountId, dev, auth, headers)
+  VALUES (new.accountId, new.dev, new.auth, 0);
+  UPDATE nativeEntryChain SET headers = headers + 1
+  WHERE accountId = new.accountId AND dev = new.dev AND auth = new.auth;
+END;
+
+-- Restoring rows can insert a header with its verdict already set.
+CREATE TRIGGER nativeEntryRestored AFTER INSERT ON nativeEntry
+WHEN new.verdict = 'Counts'
+BEGIN
+  DELETE FROM nativeCountingEnd
+  WHERE accountId = new.accountId AND dev = new.dev AND auth = new.auth AND entryId = new.prev;
+  INSERT INTO nativeCountingEnd(accountId, dev, auth, entryId)
+  SELECT accountId, dev, auth, entryId FROM nativeEntryEnd
+  WHERE accountId = new.accountId AND entryId = new.entryId;
+END;
+
+-- When a header starts counting it displaces its predecessor and can
+-- become an end. When it stops, the roles reverse. The candidate still
+-- has to count and have no counting successor, even on a fork.
+CREATE TRIGGER nativeEntryJudged AFTER UPDATE OF verdict ON nativeEntry
+WHEN (old.verdict IS 'Counts') != (new.verdict IS 'Counts')
+BEGIN
+  DELETE FROM nativeCountingEnd
+  WHERE accountId = new.accountId AND dev = new.dev AND auth = new.auth
+      AND entryId = CASE WHEN new.verdict = 'Counts' THEN new.prev ELSE new.entryId END;
+  -- A repair can change both a link and its verdict in one statement.
+  INSERT OR IGNORE INTO nativeCountingEnd(accountId, dev, auth, entryId)
+  SELECT accountId, dev, auth, entryId FROM nativeEntryEnd
+  WHERE accountId = new.accountId AND dev = new.dev AND auth = new.auth
+      AND entryId = CASE WHEN new.verdict = 'Counts' THEN new.entryId ELSE new.prev END;
+END;
+
+CREATE TRIGGER nativeEntryRemoved AFTER DELETE ON nativeEntry
+BEGIN
+  UPDATE nativeEntryChain SET headers = headers - 1
+  WHERE accountId = old.accountId AND dev = old.dev AND auth = old.auth;
+  DELETE FROM nativeEntryChain
+  WHERE accountId = old.accountId AND dev = old.dev AND auth = old.auth AND headers = 0;
+  DELETE FROM nativeCountingEnd
+  WHERE accountId = old.accountId AND dev = old.dev AND auth = old.auth AND entryId = old.entryId;
+  INSERT OR IGNORE INTO nativeCountingEnd(accountId, dev, auth, entryId)
+  SELECT accountId, dev, auth, entryId FROM nativeEntryEnd
+  WHERE accountId = old.accountId AND dev = old.dev AND auth = old.auth AND entryId = old.prev
+      AND old.verdict = 'Counts' AND EXISTS (SELECT 1 FROM account WHERE accountId = old.accountId);
+END;
+
+-- A repair can correct a stored link or authority. Rebuild the two affected
+-- chains from the headers. Ordinary passes only update facts and placement.
+CREATE TRIGGER nativeEntryRelinked AFTER UPDATE OF accountId, entryId, dev, auth, prev ON nativeEntry
+BEGIN
+  DELETE FROM nativeEntryChain
+  WHERE (accountId = old.accountId AND dev = old.dev AND auth = old.auth)
+     OR (accountId = new.accountId AND dev = new.dev AND auth = new.auth);
+  INSERT INTO nativeEntryChain(accountId, dev, auth, headers)
+  SELECT accountId, dev, auth, count(*) FROM nativeEntry
+  WHERE (accountId = old.accountId AND dev = old.dev AND auth = old.auth)
+     OR (accountId = new.accountId AND dev = new.dev AND auth = new.auth)
+  GROUP BY accountId, dev, auth;
+  DELETE FROM nativeCountingEnd
+  WHERE (accountId = old.accountId AND dev = old.dev AND auth = old.auth)
+     OR (accountId = new.accountId AND dev = new.dev AND auth = new.auth);
+  INSERT INTO nativeCountingEnd(accountId, dev, auth, entryId)
+  SELECT accountId, dev, auth, entryId FROM nativeEntryEnd
+  WHERE (accountId = old.accountId AND dev = old.dev AND auth = old.auth)
+     OR (accountId = new.accountId AND dev = new.dev AND auth = new.auth);
+END;
+
+CREATE TABLE nativeEntryNames (
+  accountId TEXT NOT NULL,
+  named BLOB NOT NULL,
+  entryId BLOB NOT NULL,
+  PRIMARY KEY (accountId, named, entryId),
+  FOREIGN KEY (accountId) REFERENCES account(accountId) ON DELETE CASCADE
+);
+
+CREATE TABLE nativeChainTip (
+  accountId TEXT NOT NULL,
+  auth BLOB NOT NULL,
+  entryId BLOB NOT NULL,
+  PRIMARY KEY (accountId, auth),
+  FOREIGN KEY (accountId) REFERENCES account(accountId) ON DELETE CASCADE
+);
+
+CREATE TABLE nativePayload (
+  accountId TEXT NOT NULL,
+  entryId BLOB NOT NULL,
+  bytes BLOB,
+  state TEXT NOT NULL,
+  receivedAt INTEGER NOT NULL,
+  erasedAt INTEGER,
+  dueSince INTEGER,
+  dueRows TEXT,
+  lastFoundDue INTEGER,
+  PRIMARY KEY (accountId, entryId),
+  FOREIGN KEY (accountId) REFERENCES account(accountId) ON DELETE CASCADE
+);
+
+CREATE INDEX idx_nativePayload_due ON nativePayload(accountId) WHERE state = 'held' AND dueSince IS NOT NULL;
+
+CREATE TABLE nativeKey (
+  accountId TEXT NOT NULL,
+  collection BLOB NOT NULL,
+  keyId BLOB NOT NULL,
+  secret BLOB NOT NULL,
+  PRIMARY KEY (accountId, collection, keyId),
+  FOREIGN KEY (accountId) REFERENCES account(accountId) ON DELETE CASCADE
+);
+
+CREATE TABLE nativeName (
+  accountId TEXT NOT NULL,
+  nameId BLOB NOT NULL,
+  bytes BLOB NOT NULL,
+  PRIMARY KEY (accountId, nameId),
+  FOREIGN KEY (accountId) REFERENCES account(accountId) ON DELETE CASCADE
+);
+
+CREATE TABLE nativeBox (
+  accountId TEXT NOT NULL,
+  person BLOB NOT NULL,
+  bytes BLOB NOT NULL,
+  PRIMARY KEY (accountId, person),
+  FOREIGN KEY (accountId) REFERENCES account(accountId) ON DELETE CASCADE
+);
+
+CREATE TABLE nativeBlob (
+  accountId TEXT NOT NULL,
+  blobId BLOB NOT NULL,
+  size INTEGER NOT NULL,
+  state TEXT NOT NULL,
+  keptBy TEXT NOT NULL,
+  usedAt INTEGER,
+  PRIMARY KEY (accountId, blobId),
+  FOREIGN KEY (accountId) REFERENCES account(accountId) ON DELETE CASCADE
+);
+
+CREATE TABLE nativeCleanup (
+  cleanupId INTEGER PRIMARY KEY AUTOINCREMENT,
+  accountId TEXT NOT NULL,
+  account TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  target TEXT NOT NULL
+);
+
+CREATE TABLE nativeView (
+  accountId TEXT NOT NULL,
+  viewId BLOB NOT NULL,
+  collection BLOB NOT NULL,
+  item BLOB NOT NULL,
+  folderId TEXT,
+  PRIMARY KEY (accountId, viewId),
+  FOREIGN KEY (accountId) REFERENCES account(accountId) ON DELETE CASCADE
+);
+
+CREATE INDEX idx_nativeView_folder ON nativeView(accountId, folderId);
+
+CREATE TABLE nativeBlobItem (
+  accountId TEXT NOT NULL,
+  blobId BLOB NOT NULL,
+  collection BLOB NOT NULL,
+  item BLOB NOT NULL,
+  PRIMARY KEY (accountId, blobId, collection, item),
+  FOREIGN KEY (accountId) REFERENCES account(accountId) ON DELETE CASCADE
+);
+
+-- Between devices: what waits and for what, what a device recorded of its
+-- peers, what each item asks its peers for, and what is still to be left
+-- for each device in the mailbox.
+CREATE TABLE nativeInbox (
+  accountId TEXT NOT NULL,
+  giver BLOB NOT NULL,
+  kind TEXT NOT NULL,
+  objectId BLOB NOT NULL,
+  bytes BLOB NOT NULL,
+  payload BLOB,
+  deviceAdd BLOB,
+  removals TEXT NOT NULL,
+  asked INTEGER NOT NULL,
+  receivedAt INTEGER NOT NULL,
+  PRIMARY KEY (accountId, giver, kind, objectId),
+  FOREIGN KEY (accountId) REFERENCES account(accountId) ON DELETE CASCADE
+);
+
+CREATE INDEX idx_nativeInbox_object ON nativeInbox(accountId, kind, objectId);
+
+CREATE TABLE nativeInboxWait (
+  accountId TEXT NOT NULL,
+  waitsKind TEXT NOT NULL,
+  waitsId BLOB NOT NULL,
+  giver BLOB NOT NULL,
+  kind TEXT NOT NULL,
+  objectId BLOB NOT NULL,
+  PRIMARY KEY (accountId, waitsKind, waitsId, giver, kind, objectId),
+  FOREIGN KEY (accountId) REFERENCES account(accountId) ON DELETE CASCADE
+);
+
+CREATE INDEX idx_nativeInboxWait_object ON nativeInboxWait(accountId, giver, kind, objectId);
+
+CREATE TABLE nativePeer (
+  accountId TEXT NOT NULL,
+  deviceId BLOB NOT NULL,
+  person BLOB,
+  lastMet INTEGER,
+  told BLOB,
+  toldAt INTEGER,
+  letter BLOB,
+  letterAt INTEGER,
+  pageAfter BLOB,
+  pageFrom BLOB,
+  pageEnds BLOB,
+  pageDone INTEGER,
+  helloLocal BLOB,
+  helloFormats TEXT,
+  helloProfiles BLOB,
+  helloAt INTEGER,
+  profileFloor INTEGER,
+  PRIMARY KEY (accountId, deviceId),
+  FOREIGN KEY (accountId) REFERENCES account(accountId) ON DELETE CASCADE
+);
+
+CREATE TABLE nativeAsk (
+  accountId TEXT NOT NULL,
+  collection BLOB,
+  item BLOB NOT NULL,
+  kind TEXT NOT NULL,
+  entryId BLOB NOT NULL,
+  FOREIGN KEY (accountId) REFERENCES account(accountId) ON DELETE CASCADE
+);
+
+CREATE INDEX idx_nativeAsk_item ON nativeAsk(accountId, collection, item);
+
+CREATE TABLE nativeOutbox (
+  accountId TEXT NOT NULL,
+  receiver BLOB NOT NULL,
+  kind TEXT NOT NULL,
+  objectId BLOB NOT NULL,
+  addedAt INTEGER NOT NULL,
+  PRIMARY KEY (accountId, receiver, kind, objectId),
+  FOREIGN KEY (accountId) REFERENCES account(accountId) ON DELETE CASCADE
+);
+
+CREATE INDEX idx_nativeOutbox_age ON nativeOutbox(accountId, receiver, addedAt);
+
+-- The bytes each person made a device take in, by day and kind.
+CREATE TABLE nativeIntake (
+  accountId TEXT NOT NULL,
+  person BLOB NOT NULL,
+  day INTEGER NOT NULL,
+  kind TEXT NOT NULL,
+  bytes INTEGER NOT NULL,
+  PRIMARY KEY (accountId, person, day, kind),
+  FOREIGN KEY (accountId) REFERENCES account(accountId) ON DELETE CASCADE
+);
+
+-- The copies a device keeps of what it held of a collection it stopped
+-- reading: the copies, the statements each was fixed under, once for each
+-- loss, the headers, payloads and blobs each holds, and the rows they have.
+CREATE TABLE nativeCopy (
+  accountId TEXT NOT NULL,
+  collection BLOB NOT NULL,
+  loss BLOB NOT NULL,
+  device BLOB,
+  PRIMARY KEY (accountId, collection, loss),
+  FOREIGN KEY (accountId) REFERENCES account(accountId) ON DELETE CASCADE
+);
+
+CREATE TABLE nativeCopyStatement (
+  accountId TEXT NOT NULL,
+  loss BLOB NOT NULL,
+  statementId BLOB NOT NULL,
+  beside INTEGER NOT NULL,
+  personSigned INTEGER NOT NULL,
+  deviceSigned INTEGER NOT NULL,
+  PRIMARY KEY (accountId, loss, statementId),
+  FOREIGN KEY (accountId) REFERENCES account(accountId) ON DELETE CASCADE
+);
+
+CREATE TABLE nativeCopyBytes (
+  accountId TEXT NOT NULL,
+  statementId BLOB NOT NULL,
+  bytes BLOB NOT NULL,
+  PRIMARY KEY (accountId, statementId),
+  FOREIGN KEY (accountId) REFERENCES account(accountId) ON DELETE CASCADE
+);
+
+CREATE TABLE nativeCopyEntry (
+  accountId TEXT NOT NULL,
+  collection BLOB NOT NULL,
+  loss BLOB NOT NULL,
+  entryId BLOB NOT NULL,
+  signed INTEGER NOT NULL,
+  payload INTEGER NOT NULL,
+  PRIMARY KEY (accountId, collection, loss, entryId),
+  FOREIGN KEY (accountId) REFERENCES account(accountId) ON DELETE CASCADE
+);
+
+CREATE INDEX idx_nativeCopyEntry_entry ON nativeCopyEntry(accountId, entryId);
+
+CREATE TABLE nativeCopyBlob (
+  accountId TEXT NOT NULL,
+  collection BLOB NOT NULL,
+  loss BLOB NOT NULL,
+  blobId BLOB NOT NULL,
+  PRIMARY KEY (accountId, collection, loss, blobId),
+  FOREIGN KEY (accountId) REFERENCES account(accountId) ON DELETE CASCADE
+);
+
+CREATE INDEX idx_nativeCopyBlob_blob ON nativeCopyBlob(accountId, blobId);
+
+CREATE TABLE nativeCopyRow (
+  accountId TEXT NOT NULL,
+  rowId TEXT NOT NULL,
+  collection BLOB NOT NULL,
+  item BLOB,
+  PRIMARY KEY (accountId, rowId),
+  FOREIGN KEY (accountId) REFERENCES account(accountId) ON DELETE CASCADE
+);
+
+CREATE INDEX idx_nativeCopyRow_collection ON nativeCopyRow(accountId, collection);
+
+CREATE INDEX idx_nativeCopyRow_rowId ON nativeCopyRow(rowId);
+
+-- A single-use ticket for preparing a model upgrade. It contains no vault data.
+-- Source writes invalidate only their own account, including raw SQL on another
+-- connection. A rolled-back write restores the ticket. A later attempt replaces
+-- a ticket left by a cancelled process. No result is ever read from a ticket.
+CREATE TABLE nativeUpgradeGuard (
+  accountId TEXT NOT NULL PRIMARY KEY,
+  attempt BLOB NOT NULL,
+  FOREIGN KEY (accountId) REFERENCES nativeAccountState(accountId) ON DELETE CASCADE
+);
+
+CREATE TRIGGER invalidateUpgrade_account_INSERT AFTER INSERT ON account
+BEGIN
+  DELETE FROM nativeUpgradeGuard WHERE accountId = new.accountId;
+END;
+
+CREATE TRIGGER invalidateUpgrade_account_DELETE AFTER DELETE ON account
+BEGIN
+  DELETE FROM nativeUpgradeGuard WHERE accountId = old.accountId;
+END;
+
+CREATE TRIGGER invalidateUpgrade_account_UPDATE AFTER UPDATE ON account
+WHEN EXISTS (SELECT 1 FROM nativeUpgradeGuard)
+BEGIN
+  DELETE FROM nativeUpgradeGuard WHERE accountId IN (old.accountId, new.accountId);
+END;
+
+CREATE TRIGGER invalidateUpgrade_nativeStatement_INSERT AFTER INSERT ON nativeStatement
+BEGIN
+  DELETE FROM nativeUpgradeGuard WHERE accountId = new.accountId;
+END;
+
+CREATE TRIGGER invalidateUpgrade_nativeStatement_DELETE AFTER DELETE ON nativeStatement
+BEGIN
+  DELETE FROM nativeUpgradeGuard WHERE accountId = old.accountId;
+END;
+
+CREATE TRIGGER invalidateUpgrade_nativeStatement_UPDATE AFTER UPDATE ON nativeStatement
+WHEN EXISTS (SELECT 1 FROM nativeUpgradeGuard)
+BEGIN
+  DELETE FROM nativeUpgradeGuard WHERE accountId IN (old.accountId, new.accountId);
+END;
+
+CREATE TRIGGER invalidateUpgrade_nativeEntry_INSERT AFTER INSERT ON nativeEntry
+BEGIN
+  DELETE FROM nativeUpgradeGuard WHERE accountId = new.accountId;
+END;
+
+CREATE TRIGGER invalidateUpgrade_nativeEntry_DELETE AFTER DELETE ON nativeEntry
+BEGIN
+  DELETE FROM nativeUpgradeGuard WHERE accountId = old.accountId;
+END;
+
+CREATE TRIGGER invalidateUpgrade_nativeEntry_UPDATE AFTER UPDATE ON nativeEntry
+WHEN EXISTS (SELECT 1 FROM nativeUpgradeGuard)
+BEGIN
+  DELETE FROM nativeUpgradeGuard WHERE accountId IN (old.accountId, new.accountId);
+END;
+
+CREATE TRIGGER invalidateUpgrade_nativePayload_INSERT AFTER INSERT ON nativePayload
+BEGIN
+  DELETE FROM nativeUpgradeGuard WHERE accountId = new.accountId;
+END;
+
+CREATE TRIGGER invalidateUpgrade_nativePayload_DELETE AFTER DELETE ON nativePayload
+BEGIN
+  DELETE FROM nativeUpgradeGuard WHERE accountId = old.accountId;
+END;
+
+CREATE TRIGGER invalidateUpgrade_nativePayload_UPDATE AFTER UPDATE ON nativePayload
+WHEN EXISTS (SELECT 1 FROM nativeUpgradeGuard)
+BEGIN
+  DELETE FROM nativeUpgradeGuard WHERE accountId IN (old.accountId, new.accountId);
+END;
+
+CREATE TRIGGER invalidateUpgrade_nativeKey_INSERT AFTER INSERT ON nativeKey
+BEGIN
+  DELETE FROM nativeUpgradeGuard WHERE accountId = new.accountId;
+END;
+
+CREATE TRIGGER invalidateUpgrade_nativeKey_DELETE AFTER DELETE ON nativeKey
+BEGIN
+  DELETE FROM nativeUpgradeGuard WHERE accountId = old.accountId;
+END;
+
+CREATE TRIGGER invalidateUpgrade_nativeKey_UPDATE AFTER UPDATE ON nativeKey
+WHEN EXISTS (SELECT 1 FROM nativeUpgradeGuard)
+BEGIN
+  DELETE FROM nativeUpgradeGuard WHERE accountId IN (old.accountId, new.accountId);
+END;
+
+CREATE TRIGGER invalidateUpgrade_nativeCopy_INSERT AFTER INSERT ON nativeCopy
+BEGIN
+  DELETE FROM nativeUpgradeGuard WHERE accountId = new.accountId;
+END;
+
+CREATE TRIGGER invalidateUpgrade_nativeCopy_DELETE AFTER DELETE ON nativeCopy
+BEGIN
+  DELETE FROM nativeUpgradeGuard WHERE accountId = old.accountId;
+END;
+
+CREATE TRIGGER invalidateUpgrade_nativeCopy_UPDATE AFTER UPDATE ON nativeCopy
+WHEN EXISTS (SELECT 1 FROM nativeUpgradeGuard)
+BEGIN
+  DELETE FROM nativeUpgradeGuard WHERE accountId IN (old.accountId, new.accountId);
+END;
+
+CREATE TRIGGER invalidateUpgrade_nativeCopyBytes_INSERT AFTER INSERT ON nativeCopyBytes
+BEGIN
+  DELETE FROM nativeUpgradeGuard WHERE accountId = new.accountId;
+END;
+
+CREATE TRIGGER invalidateUpgrade_nativeCopyBytes_DELETE AFTER DELETE ON nativeCopyBytes
+BEGIN
+  DELETE FROM nativeUpgradeGuard WHERE accountId = old.accountId;
+END;
+
+CREATE TRIGGER invalidateUpgrade_nativeCopyBytes_UPDATE AFTER UPDATE ON nativeCopyBytes
+WHEN EXISTS (SELECT 1 FROM nativeUpgradeGuard)
+BEGIN
+  DELETE FROM nativeUpgradeGuard WHERE accountId IN (old.accountId, new.accountId);
+END;
+
+CREATE TRIGGER invalidateUpgrade_nativeCopyStatement_INSERT AFTER INSERT ON nativeCopyStatement
+BEGIN
+  DELETE FROM nativeUpgradeGuard WHERE accountId = new.accountId;
+END;
+
+CREATE TRIGGER invalidateUpgrade_nativeCopyStatement_DELETE AFTER DELETE ON nativeCopyStatement
+BEGIN
+  DELETE FROM nativeUpgradeGuard WHERE accountId = old.accountId;
+END;
+
+CREATE TRIGGER invalidateUpgrade_nativeCopyStatement_UPDATE AFTER UPDATE ON nativeCopyStatement
+WHEN EXISTS (SELECT 1 FROM nativeUpgradeGuard)
+BEGIN
+  DELETE FROM nativeUpgradeGuard WHERE accountId IN (old.accountId, new.accountId);
+END;
+
+CREATE TRIGGER invalidateUpgrade_nativeCopyEntry_INSERT AFTER INSERT ON nativeCopyEntry
+BEGIN
+  DELETE FROM nativeUpgradeGuard WHERE accountId = new.accountId;
+END;
+
+CREATE TRIGGER invalidateUpgrade_nativeCopyEntry_DELETE AFTER DELETE ON nativeCopyEntry
+BEGIN
+  DELETE FROM nativeUpgradeGuard WHERE accountId = old.accountId;
+END;
+
+CREATE TRIGGER invalidateUpgrade_nativeCopyEntry_UPDATE AFTER UPDATE ON nativeCopyEntry
+WHEN EXISTS (SELECT 1 FROM nativeUpgradeGuard)
+BEGIN
+  DELETE FROM nativeUpgradeGuard WHERE accountId IN (old.accountId, new.accountId);
+END;
+
+CREATE TRIGGER invalidateUpgrade_nativeCopyRow_INSERT AFTER INSERT ON nativeCopyRow
+BEGIN
+  DELETE FROM nativeUpgradeGuard WHERE accountId = new.accountId;
+END;
+
+CREATE TRIGGER invalidateUpgrade_nativeCopyRow_DELETE AFTER DELETE ON nativeCopyRow
+BEGIN
+  DELETE FROM nativeUpgradeGuard WHERE accountId = old.accountId;
+END;
+
+CREATE TRIGGER invalidateUpgrade_nativeCopyRow_UPDATE AFTER UPDATE ON nativeCopyRow
+WHEN EXISTS (SELECT 1 FROM nativeUpgradeGuard)
+BEGIN
+  DELETE FROM nativeUpgradeGuard WHERE accountId IN (old.accountId, new.accountId);
+END;
+
+CREATE TRIGGER invalidateUpgrade_nativeView_INSERT AFTER INSERT ON nativeView
+BEGIN
+  DELETE FROM nativeUpgradeGuard WHERE accountId = new.accountId;
+END;
+
+CREATE TRIGGER invalidateUpgrade_nativeView_DELETE AFTER DELETE ON nativeView
+BEGIN
+  DELETE FROM nativeUpgradeGuard WHERE accountId = old.accountId;
+END;
+
+CREATE TRIGGER invalidateUpgrade_nativeView_UPDATE AFTER UPDATE ON nativeView
+WHEN EXISTS (SELECT 1 FROM nativeUpgradeGuard)
+BEGIN
+  DELETE FROM nativeUpgradeGuard WHERE accountId IN (old.accountId, new.accountId);
+END;
+
+CREATE TRIGGER invalidateUpgrade_cipher_INSERT AFTER INSERT ON cipher
+BEGIN
+  DELETE FROM nativeUpgradeGuard WHERE accountId = new.accountId;
+END;
+
+CREATE TRIGGER invalidateUpgrade_cipher_DELETE AFTER DELETE ON cipher
+BEGIN
+  DELETE FROM nativeUpgradeGuard WHERE accountId = old.accountId;
+END;
+
+CREATE TRIGGER invalidateUpgrade_cipher_UPDATE AFTER UPDATE ON cipher
+WHEN EXISTS (SELECT 1 FROM nativeUpgradeGuard)
+BEGIN
+  DELETE FROM nativeUpgradeGuard WHERE accountId IN (old.accountId, new.accountId);
+END;

@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.common.usecase.impl
 
+import com.artemchep.keyguard.common.exception.NativeAttachmentUnreadableException
 import com.artemchep.keyguard.common.exception.isUnknownHostException
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.bind
@@ -15,11 +16,13 @@ import com.artemchep.keyguard.common.usecase.DownloadAttachmentMetadata
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenToken
 import com.artemchep.keyguard.core.store.bitwarden.KeePassToken
+import com.artemchep.keyguard.core.store.bitwarden.NativeAccountToken
 import com.artemchep.keyguard.provider.bitwarden.repository.BitwardenCipherRepository
 import com.artemchep.keyguard.provider.bitwarden.repository.BitwardenOrganizationRepository
 import com.artemchep.keyguard.provider.bitwarden.repository.BitwardenProfileRepository
 import com.artemchep.keyguard.provider.bitwarden.repository.ServiceTokenRepository
 import com.artemchep.keyguard.provider.bitwarden.transport.BitwardenHttpClientProvider
+import com.artemchep.keyguard.provider.nativeaccount.blob.nativeBlobIdOf
 import kotlinx.serialization.json.Json
 
 /**
@@ -82,10 +85,6 @@ class DownloadAttachmentMetadataImpl2(
     ): IO<AttachmentMetadataData> = ioEffect {
         val cipher = cipherRepository.getById(id = localCipherId).bind()
         requireNotNull(cipher)
-        requireNotNull(remoteCipherId) // can only get attachment info from remote cipher
-        // Check if actual remote cipher ID matches given
-        // remote cipher ID.
-        require(cipher.service.remote?.id == remoteCipherId)
 
         val attachment = cipher.attachments
             .asSequence()
@@ -96,6 +95,16 @@ class DownloadAttachmentMetadataImpl2(
         val accountId = AccountId(cipher.accountId)
         val token = tokenRepository.getById(id = accountId).bind()
         requireNotNull(token)
+
+        // A native account's item has no server: its attachment is a blob of the
+        // account, found by the item's own id.
+        if (token is NativeAccountToken) {
+            return@ioEffect getLatestAttachmentDataNative(attachment).bind()
+        }
+        requireNotNull(remoteCipherId) // can only get attachment info from remote cipher
+        // Check if actual remote cipher ID matches given
+        // remote cipher ID.
+        require(cipher.service.remote?.id == remoteCipherId)
 
         when (token) {
             is KeePassToken -> getLatestAttachmentDataKeePass(
@@ -109,7 +118,27 @@ class DownloadAttachmentMetadataImpl2(
                 cipher = cipher,
                 attachment = attachment,
             )
+
+            is NativeAccountToken -> error("A native account's attachment is resolved above.")
         }.bind()
+    }
+
+    /**
+     * The blob [attachment] names, by its id: no key and no account go with it. The file key is
+     * read from the item's row under the vault's lock when the blob is opened.
+     */
+    private fun getLatestAttachmentDataNative(
+        attachment: BitwardenCipher.Attachment.Remote,
+    ): IO<AttachmentMetadataData> = ioEffect {
+        val blobId = nativeBlobIdOf(attachment.url) ?: throw NativeAttachmentUnreadableException()
+        val source = DownloadAttachmentRequestData.NativeSource(
+            blobId = blobId.toString(),
+            expectedSize = attachment.size,
+        )
+        AttachmentMetadataData(
+            source = source,
+            name = attachment.fileName,
+        )
     }
 
     private fun getLatestAttachmentDataKeePass(

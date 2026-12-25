@@ -55,6 +55,16 @@ import com.artemchep.keyguard.platform.LeBiometricCipher
 import com.artemchep.keyguard.provider.keyguard.KeyguardAuthorityReseal
 import com.artemchep.keyguard.provider.keyguard.KeyguardAuthorityResealer
 import com.artemchep.keyguard.provider.keyguard.KeyguardAuthorityReseals
+import com.artemchep.keyguard.provider.nativeaccount.keys.NativeAccountRewrapper
+import com.artemchep.keyguard.provider.nativeaccount.keys.NativeAccountRewraps
+import com.artemchep.keyguard.provider.nativeaccount.keys.NativeKeyWrapping
+import com.artemchep.keyguard.provider.nativeaccount.keys.NativeWaitingKit
+import com.artemchep.keyguard.provider.nativeaccount.keys.NoNativeHardwareKey
+import com.artemchep.keyguard.provider.nativeaccount.newTestNativeAccount
+import com.artemchep.keyguard.provider.nativeaccount.testNativeCrypto
+import com.artemchep.keyguard.provider.keyguard.session.SerializedTestDatabaseManager
+import com.artemchep.keyguard.core.store.bitwarden.NativeAccountToken
+import com.artemchep.keyguard.feature.nativeaccount.model.AccountType
 import java.io.IOException
 import java.lang.reflect.Proxy
 import java.util.concurrent.ConcurrentLinkedQueue
@@ -68,8 +78,10 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
@@ -83,6 +95,7 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.launchIn
@@ -265,7 +278,9 @@ class UnlockUseCaseImplTest {
             val report = changePassword.withMasterPassword.getCreateIo("1234", Change.Kdf(OTHER_KDF)).bind()
 
             assertEquals(0, report.authoritiesNotResealed)
-            // No re-key, no re-seal of the authority keys, no new session.
+            assertEquals(0, report.nativeAccountsNotRewrapped)
+            // No re-key, no re-seal of the authority keys, no re-wrap of
+            // the native accounts' seeds, no new session.
             assertEquals(listOf("put"), events.toList())
             assertTrue(rekeys.isEmpty())
             assertEquals(1, publishes.size)
@@ -295,8 +310,14 @@ class UnlockUseCaseImplTest {
 
             val report = changePassword.withMasterPassword.getCreateIo("1234", Change.Password("5678")).bind()
 
+            // One key did not open with the old password, and another one changed meanwhile.
             assertEquals(2, report.authoritiesNotResealed)
-            assertEquals(listOf("prepare", "put", "commit"), events.toList())
+            // One native account's seed did not open with the old password.
+            assertEquals(1, report.nativeAccountsNotRewrapped)
+            assertEquals(
+                listOf("prepare", "native-prepare", "native-stage", "put", "native-commit", "commit"),
+                events.toList(),
+            )
             assertTrue(rekeys.isEmpty())
             assertEquals(1, publishes.size)
             val after = assertNotNull(savedFingerprint)
@@ -316,7 +337,10 @@ class UnlockUseCaseImplTest {
 
         main.changePassword.withMasterPassword.getCreateIo("1234", Change.Password("1234")).bind()
 
-        assertEquals(listOf("prepare", "put", "commit"), events.toList())
+        assertEquals(
+            listOf("prepare", "native-prepare", "native-stage", "put", "native-commit", "commit"),
+            events.toList(),
+        )
         val after = assertNotNull(savedFingerprint)
         assertEquals(CUSTOM_KDF, after.master.kdf)
         assertEquals(main.masterKey, deriveKey(after, "1234"))
@@ -338,6 +362,22 @@ class UnlockUseCaseImplTest {
         assertEquals(prepareFailure?.message, reported.message)
         assertEquals(listOf("prepare"), events.toList())
         assertSame(before, savedFingerprint)
+    }
+
+    @Test
+    fun `failed native staging leaves the password and fingerprint unchanged`() = withFixture(crypto = true) {
+        val main = createAndOpen("1234", CUSTOM_KDF)
+        val before = assertNotNull(savedFingerprint)
+        events.clear()
+        stageFailure = IOException("Cannot stage the new wraps")
+        val result = main.changePassword.withMasterPassword
+            .getCreateIo("1234", Change.Password("5678"))
+            .attempt()
+            .bind()
+        val failure = assertIs<IOException>(assertIs<Either.Left<Throwable>>(result).value)
+        assertEquals(stageFailure?.message, failure.message)
+        assertSame(before, savedFingerprint)
+        assertEquals(listOf("prepare", "native-prepare", "native-stage"), events.toList())
     }
 
     @Test
@@ -367,7 +407,10 @@ class UnlockUseCaseImplTest {
             changePassword.withMasterPassword.getCreateIo("1234", Change.Password("5678")).bind()
 
             // No re-key and no new session: the master key stays the same.
-            assertEquals(listOf("prepare", "put", "commit"), events.toList())
+            assertEquals(
+                listOf("prepare", "native-prepare", "native-stage", "put", "native-commit", "commit"),
+                events.toList(),
+            )
             assertTrue(rekeys.isEmpty())
             assertTrue(publishes.isEmpty())
             val after = assertNotNull(savedFingerprint)
@@ -458,20 +501,89 @@ class UnlockUseCaseImplTest {
             assertTrue(observed.isEmpty())
         }
 
+    @Test
+    fun `opening an existing session finishes a password change interrupted after the fingerprint write`() {
+        val native = newTestNativeAccount(password = "1234")
+        val manager = SerializedTestDatabaseManager(native.database)
+        val wrapping = NativeKeyWrapping(NoNativeHardwareKey())
+        val rewrapper = NativeAccountRewrapper(wrapping)
+        withFixture(crypto = true, timeout = 2.minutes, native = manager, rewrapper = rewrapper) {
+            val main = createAndOpen("1234", CUSTOM_KDF)
+            val session = sessions.value
+            sessions.value = lockedSession()
+            awaitState<VaultState.Unlock>()
+            val before = assertNotNull(savedFingerprint)
+            val after = rewrap(main.masterKey, "5678")
+            val prepared = rewrapper.prepare(manager, "1234", "5678")
+            val oldSalt = before.master.salt.byteArray.toHexString()
+            rewrapper.stage(manager, prepared, oldSalt, after.salt.byteArray.toHexString())
+            fingerprints.value = before.copy(master = after)
+            sessions.value = session
+            awaitMain { it.masterKey == main.masterKey }
+            val token = native.database.accountQueries.getByAccountId(native.token.id).executeAsOne().data_
+                as NativeAccountToken
+            assertNull(token.pendingRewrap)
+            assertNotNull(wrapping.openSigningSeed(token, "5678")).close()
+        }
+    }
+
+    @Test
+    fun `a kit's code let go between the preparation and the commit leaves the seed under the new password`() {
+        val native = newTestNativeAccount(password = "1234", type = AccountType.Shareable)
+        val manager = SerializedTestDatabaseManager(native.database)
+        val wrapping = NativeKeyWrapping(NoNativeHardwareKey())
+        val kits = NativeWaitingKit(manager, testNativeCrypto, wrapping, Clock.System)
+        val accountId = native.token.id
+        // The Argon2id of the wrappings is slow by design.
+        withFixture(
+            crypto = true,
+            timeout = 2.minutes,
+            native = manager,
+            rewrapper = NativeAccountRewrapper(wrapping),
+        ) {
+            val main = createAndOpen("1234", CUSTOM_KDF)
+            assertTrue(kits.waits(accountId).first())
+            putStarted = CompletableDeferred()
+            putGate = CompletableDeferred()
+            val change = start(main.changePassword.withMasterPassword.getCreateIo("1234", Change.Password("5678")))
+            // Prepared, and the fingerprint is being written: the person saves the code meanwhile.
+            putStarted.await()
+            assertTrue(kits.done(accountId, saved = true))
+            val staged = native.database.accountQueries.getByAccountId(accountId).executeAsOne().data_
+                as NativeAccountToken
+            assertNull(assertNotNull(staged.pendingRewrap).kitCode)
+            putGate.complete(Unit)
+            val report = assertIs<Either.Right<VaultState.Main.ChangePassword.Report>>(change.await()).value
+            assertEquals(0, report.nativeAccountsNotRewrapped)
+            val token = native.database.accountQueries.getByAccountId(accountId).executeAsOne().data_
+                as NativeAccountToken
+            assertNull(wrapping.openSigningSeed(token, "1234"))
+            checkNotNull(wrapping.openSigningSeed(token, "5678")).close()
+            assertNull(token.kitCode)
+            assertFalse(kits.waits(accountId).first())
+        }
+    }
+
     private fun withFixture(
         biometric: Boolean = false,
         unavailableCollections: Int = 0,
         fingerprintFailure: Throwable? = null,
         /** Derives the keys for real, instead of returning a fixed one. */
         crypto: Boolean = false,
+        timeout: Duration = 10.seconds,
+        /** The vault's database for the native accounts' rewrapping; none by default. */
+        native: VaultDatabaseManager? = null,
+        rewrapper: NativeAccountRewrapper? = null,
         block: suspend Fixture.() -> Unit,
     ): Unit = runBlocking {
-        withTimeout(10.seconds) {
+        withTimeout(timeout) {
             val fixture = Fixture(
                 biometric = biometric,
                 unavailableCollections = unavailableCollections,
                 fingerprintFailure = fingerprintFailure,
                 crypto = if (crypto) NativeCryptoGenerator() else null,
+                native = native,
+                rewrapper = rewrapper,
             )
             try {
                 fixture.block()
@@ -489,6 +601,8 @@ class UnlockUseCaseImplTest {
         private val fingerprintFailure: Throwable?,
         /** Derives the keys with it, or returns a fixed key if `null`. */
         crypto: CryptoGenerator?,
+        native: VaultDatabaseManager? = null,
+        rewrapper: NativeAccountRewrapper? = null,
     ) {
         private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
 
@@ -523,6 +637,7 @@ class UnlockUseCaseImplTest {
         var savedFingerprint: Fingerprint? = null
         val events = ConcurrentLinkedQueue<String>()
         var prepareFailure: Throwable? = null
+        var stageFailure: Throwable? = null
         var putStarted = CompletableDeferred<Unit>()
         var putGate = CompletableDeferred(Unit)
 
@@ -591,9 +706,9 @@ class UnlockUseCaseImplTest {
             )
         }
         private val databaseManager = object : VaultDatabaseManager {
-            override fun get(): IO<Database> = error("Unexpected database read")
+            override fun get(): IO<Database> = native?.get() ?: error("Unexpected database read")
             override fun <T> mutate(tag: String, block: suspend (Database) -> T): IO<T> =
-                error("Unexpected database write")
+                native?.mutate(tag, block) ?: error("Unexpected database write")
             override fun changePassword(newMasterKey: MasterKey): IO<Unit> = ioEffect {
                 events += "rekey"
                 rekeys += newMasterKey
@@ -740,6 +855,37 @@ class UnlockUseCaseImplTest {
                 retryGate.receive()
             },
             scope = sharingScope,
+            nativeAccountRewrapper = rewrapper ?: object : NativeAccountRewrapper {
+                override suspend fun prepare(
+                    db: VaultDatabaseManager,
+                    oldPassword: String,
+                    newPassword: String,
+                ): NativeAccountRewraps {
+                    events += "native-prepare"
+                    return NativeAccountRewraps(rewraps = emptyList(), stale = listOf("stale"))
+                }
+
+                private var staged = false
+
+                override suspend fun stage(
+                    db: VaultDatabaseManager,
+                    prepared: NativeAccountRewraps,
+                    oldSalt: String,
+                    newSalt: String,
+                ) {
+                    events += "native-stage"
+                    stageFailure?.let { throw it }
+                    staged = true
+                }
+
+                override suspend fun resolve(
+                    db: VaultDatabaseManager,
+                    committedSalt: suspend () -> String,
+                ) {
+                    if (staged) events += "native-commit"
+                    staged = false
+                }
+            },
         )
 
         init {

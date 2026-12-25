@@ -46,6 +46,14 @@ enum class SyncFailureCause(val code: String) {
     CLOCK_SKEW("clock_skew"),
     DRIVE_UNAVAILABLE("drive_unavailable"),
     DRIVE_TRASHED("drive_trashed"),
+    VAULT_FORMAT("vault_format"),
+    VAULT_TOO_NEW("vault_too_new"),
+    DEVICE_REMOVED("device_removed"),
+    RELAY_REFUSED("relay_refused"),
+    RELAY_INCOMPATIBLE("relay_incompatible"),
+    RELAY_BUSY("relay_busy"),
+    RELAY_NETWORK("relay_network"),
+    RELAY_OTHER("relay_other"),
     UNKNOWN("unknown"),
     ;
 

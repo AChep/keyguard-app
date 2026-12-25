@@ -7,6 +7,8 @@ import com.artemchep.keyguard.common.usecase.ArchiveCipherById
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.core.store.bitwarden.archivedDate
 import com.artemchep.keyguard.provider.bitwarden.usecase.util.ModifyCipherById
+import com.artemchep.keyguard.provider.bitwarden.usecase.util.CipherPart
+import com.artemchep.keyguard.provider.bitwarden.usecase.util.CipherParts
 import kotlin.time.Clock
 
 /**
@@ -33,6 +35,7 @@ class ArchiveCipherByIdImpl(
         cipherIds: Set<String>,
     ) = modifyCipherById(
         cipherIds,
+        parts = CipherParts.Of(CipherPart.ArchivedDate),
     ) { model ->
         if (RESPECT_BW_ARCHIVE_PREMIUM_GATE) {
             // Bitwarden archive/un-archive functionality is

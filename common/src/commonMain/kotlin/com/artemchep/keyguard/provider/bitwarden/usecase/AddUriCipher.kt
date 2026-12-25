@@ -20,6 +20,8 @@ import com.artemchep.keyguard.common.util.PROTOCOL_ANDROID_APP
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.provider.bitwarden.mapper.toDomain
 import com.artemchep.keyguard.provider.bitwarden.usecase.util.ModifyCipherById
+import com.artemchep.keyguard.provider.bitwarden.usecase.util.CipherPart
+import com.artemchep.keyguard.provider.bitwarden.usecase.util.CipherParts
 import kotlinx.coroutines.flow.first
 
 /**
@@ -47,6 +49,8 @@ class AddUriCipherImpl(
             .first()
         modifyCipherById(
             setOf(request.cipherId),
+            // The new addresses have no id: each is added.
+            parts = CipherParts.Of(CipherPart.LoginUris),
         ) { model ->
             var new = model
 

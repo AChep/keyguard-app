@@ -25,8 +25,11 @@ import androidx.compose.material.icons.outlined.Unarchive
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import com.artemchep.keyguard.common.exception.NativePurgeRefusedException
+import com.artemchep.keyguard.common.exception.PasswordMismatchException
 import com.artemchep.keyguard.common.io.attempt
 import com.artemchep.keyguard.common.io.biFlatTap
+import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.io.ioEffect
 import com.artemchep.keyguard.common.io.launchIn
 import com.artemchep.keyguard.common.model.AccountId
@@ -35,8 +38,8 @@ import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.DSend
 import com.artemchep.keyguard.common.model.DWatchtowerAlertType
 import com.artemchep.keyguard.common.model.FolderOwnership2
-import com.artemchep.keyguard.common.model.GpgKeyserverVerifyStatus
 import com.artemchep.keyguard.common.model.GpgKeyserverVerificationStatus
+import com.artemchep.keyguard.common.model.GpgKeyserverVerifyStatus
 import com.artemchep.keyguard.common.model.PatchWatchtowerAlertCipherRequest
 import com.artemchep.keyguard.common.model.RefreshGpgPublicKeysRequest
 import com.artemchep.keyguard.common.model.ToastMessage
@@ -53,6 +56,7 @@ import com.artemchep.keyguard.common.usecase.ChangeCipherNameById
 import com.artemchep.keyguard.common.usecase.ChangeCipherPasswordById
 import com.artemchep.keyguard.common.usecase.ChangeCipherTagsById
 import com.artemchep.keyguard.common.usecase.CipherMerge
+import com.artemchep.keyguard.common.usecase.ConfirmAccessByPasswordUseCase
 import com.artemchep.keyguard.common.usecase.CopyCipherById
 import com.artemchep.keyguard.common.usecase.GetGpgKeyserverConfig
 import com.artemchep.keyguard.common.usecase.MoveCipherToFolderById
@@ -66,18 +70,21 @@ import com.artemchep.keyguard.common.usecase.UnarchiveCipherById
 import com.artemchep.keyguard.common.usecase.UploadGpgPublicKey
 import com.artemchep.keyguard.common.usecase.VerifyGpgPublicKey
 import com.artemchep.keyguard.common.util.StringComparatorIgnoreCase
+import com.artemchep.keyguard.feature.auth.keyguard.awaitKeyguardAuthorityPassword
+import com.artemchep.keyguard.feature.auth.nativeaccount.requestNativeApproval
 import com.artemchep.keyguard.feature.cliagent.history.CliAgentHistoryRoute
-import com.artemchep.keyguard.feature.confirmation.ConfirmationRouteFactory
 import com.artemchep.keyguard.feature.confirmation.ConfirmationResult
 import com.artemchep.keyguard.feature.confirmation.ConfirmationRoute
-import com.artemchep.keyguard.feature.confirmation.registerRouteResultReceiver
+import com.artemchep.keyguard.feature.confirmation.ConfirmationRouteFactory
 import com.artemchep.keyguard.feature.confirmation.folder.FolderConfirmationResult
 import com.artemchep.keyguard.feature.confirmation.folder.FolderConfirmationRoute
 import com.artemchep.keyguard.feature.confirmation.organization.FolderInfo
 import com.artemchep.keyguard.feature.confirmation.organization.OrganizationConfirmationResult
 import com.artemchep.keyguard.feature.confirmation.organization.OrganizationConfirmationRoute
+import com.artemchep.keyguard.feature.confirmation.registerRouteResultReceiver
 import com.artemchep.keyguard.feature.confirmation.tags.TagsConfirmationResult
 import com.artemchep.keyguard.feature.confirmation.tags.TagsConfirmationRoute
+import com.artemchep.keyguard.feature.environments.mount.EnvironmentMountRoute
 import com.artemchep.keyguard.feature.export.ExportRoute
 import com.artemchep.keyguard.feature.home.vault.add.AddRoute
 import com.artemchep.keyguard.feature.home.vault.add.LeAddRoute
@@ -91,11 +98,11 @@ import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
 import com.artemchep.keyguard.feature.navigation.state.onClick
 import com.artemchep.keyguard.feature.navigation.state.translate
 import com.artemchep.keyguard.feature.send.add.SendAddRoute
-import com.artemchep.keyguard.feature.environments.mount.EnvironmentMountRoute
 import com.artemchep.keyguard.feature.sshagent.history.SshAgentHistoryRoute
 import com.artemchep.keyguard.platform.LeSystem
-import com.artemchep.keyguard.res.Res
+import com.artemchep.keyguard.provider.nativeaccount.keys.NativeSigningAction
 import com.artemchep.keyguard.res.*
+import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.ui.AnimatedTotalCounterBadge
 import com.artemchep.keyguard.ui.FlatItemAction
 import com.artemchep.keyguard.ui.SimpleNote
@@ -106,6 +113,7 @@ import com.artemchep.keyguard.ui.icons.iconSmall
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.uuid.Uuid
 
@@ -951,23 +959,11 @@ fun RememberStateFlowScope.cipherCopyToAction(
         onClick = onClick {
             before?.invoke()
 
-            val ciphersHaveAttachments = ciphers.any { it.attachments.isNotEmpty() }
-            val note = when {
-                ciphersHaveAttachments -> {
-                    SimpleNote(
-                        text = translate(Res.string.ciphers_copy_attachments_note),
-                        type = SimpleNote.Type.INFO,
-                    )
-                }
-
-                else -> null
-            }
             val route = registerRouteResultReceiver(
                 route = OrganizationConfirmationRoute(
                     args = OrganizationConfirmationRoute.Args(
                         decor = OrganizationConfirmationRoute.Args.Decor(
                             title = translate(title),
-                            note = note,
                             icon = iconImageVector,
                         ),
                         accountChangeWarnings = cipherCopyWarnings(ciphers) { translate(it) },
@@ -1119,7 +1115,8 @@ fun RememberStateFlowScope.cipherChangeNameAction(
                     val cipherIdsToNames = result
                         .data
                         .mapValues { it.value as String }
-                    changeCipherNameById(cipherIdsToNames)
+                    changeCipherNameById
+                        .withReads(cipherIdsToNames, reads = ciphers.associate { it.id to it.revision })
                         .launchIn(appScope)
                 }
 
@@ -1160,7 +1157,12 @@ fun RememberStateFlowScope.cipherChangeTagsAction(
                         .associate { cipher ->
                             cipher.id to result.tags
                         }
-                    changeCipherTagsById(cipherIdsToTags)
+                    changeCipherTagsById
+                        .fromDialog(
+                            cipherIdsToTags = cipherIdsToTags,
+                            opened = initialTags,
+                            reads = ciphers.associate { it.id to it.revision },
+                        )
                         .launchIn(appScope)
                 }
 
@@ -1170,6 +1172,45 @@ fun RememberStateFlowScope.cipherChangeTagsAction(
             val intent = NavigationIntent.NavigateToRoute(route)
             navigate(intent)
         },
+    )
+}
+
+/** What the alerts dialog opened on [ciphers] shows: each switch on where any of them has it on. */
+internal fun watchtowerAlertsShown(
+    ciphers: List<DSecret>,
+): Map<DWatchtowerAlertType, Boolean> = DWatchtowerAlertType.entries
+    .filter { it.canBeDisabled }
+    .associateWith { watchtowerAlert ->
+        ciphers
+            .any { cipher ->
+                watchtowerAlert !in cipher.ignoredAlerts
+            }
+    }
+
+/**
+ * The request of the alerts dialog opened on [ciphers] with the switches [shown] and closed with
+ * [checked], by the name of each alert type: every item gets every switch, and what the dialog
+ * showed goes along, so that a native row gets only the switches its user flipped.
+ */
+internal fun watchtowerAlertsRequest(
+    ciphers: List<DSecret>,
+    shown: Map<DWatchtowerAlertType, Boolean>,
+    checked: Map<String, Any?>,
+): PatchWatchtowerAlertCipherRequest {
+    val patch = DWatchtowerAlertType.entries
+        .mapNotNull {
+            val on = checked[it.name] as? Boolean
+                ?: return@mapNotNull null
+            it to !on
+        }
+        .toMap()
+    return PatchWatchtowerAlertCipherRequest(
+        patch = ciphers
+            .associate { cipher ->
+                cipher.id to patch
+            },
+        // What the dialog showed, in the terms of the patch.
+        opened = shown.mapValues { (_, on) -> !on },
     )
 }
 
@@ -1237,7 +1278,8 @@ fun RememberStateFlowScope.cipherChangePasswordAction(
                     val cipherIdsToPasswords = result
                         .data
                         .mapValues { it.value as String }
-                    changeCipherPasswordById(cipherIdsToPasswords)
+                    changeCipherPasswordById
+                        .withReads(cipherIdsToPasswords, reads = ciphers.associate { it.id to it.revision })
                         .launchIn(appScope)
                 }
 
@@ -1517,6 +1559,7 @@ fun RememberStateFlowScope.cipherRestoreAction(
 fun RememberStateFlowScope.cipherDeleteAction(
     confirmationRouteFactory: ConfirmationRouteFactory,
     removeCipherById: RemoveCipherById,
+    confirmAccessByPassword: ConfirmAccessByPasswordUseCase,
     ciphers: List<DSecret>,
     before: (() -> Unit)? = null,
     after: ((Boolean) -> Unit)? = null,
@@ -1538,11 +1581,21 @@ fun RememberStateFlowScope.cipherDeleteAction(
                 ),
             ) { result ->
                 if (result is ConfirmationResult.Confirm) {
-                    val cipherIds = ciphers
-                        .map { it.id }
-                        .toSet()
-                    removeCipherById(cipherIds)
-                        .launchIn(appScope)
+                    // The revision of each row as the screen read it: a native
+                    // account deletes for good only the rows the user saw.
+                    val revisions = ciphers.associate { it.id to it.revision }
+                    appScope.launch {
+                        try {
+                            removeCiphersForGood(
+                                confirmationRouteFactory = confirmationRouteFactory,
+                                removeCipherById = removeCipherById,
+                                confirmAccessByPassword = confirmAccessByPassword,
+                                revisions = revisions,
+                            )
+                        } catch (e: NativePurgeRefusedException) {
+                            message(ToastMessage(type = ToastMessage.Type.ERROR, title = translate(e.title)))
+                        }
+                    }
                 }
 
                 val success = result is ConfirmationResult.Confirm
@@ -1552,6 +1605,59 @@ fun RememberStateFlowScope.cipherDeleteAction(
             navigate(intent)
         },
     )
+}
+
+/**
+ * Deletes the items of [revisions], each by the revision of the row the screen read, for good.
+ * A single native account can use its device approval. Across accounts one password
+ * covers the selection. Native items go first, so that a password that does not
+ * open them, or a row written since, deletes nothing either.
+ */
+private suspend fun RememberStateFlowScope.removeCiphersForGood(
+    confirmationRouteFactory: ConfirmationRouteFactory,
+    removeCipherById: RemoveCipherById,
+    confirmAccessByPassword: ConfirmAccessByPasswordUseCase,
+    revisions: Map<String, Long>,
+) {
+    val cipherIds = revisions.keys
+    val native = removeCipherById.nativeOf(cipherIds).bind()
+    if (native.isNotEmpty()) {
+        val reads = revisions.filterKeys { it in native }
+        val supported = removeCipherById.signedPurge
+        val accountId = supported?.singleAccount(native)?.bind()
+        if (accountId != null && supported.manager?.enabled(accountId) == true) {
+            var passwordError: String? = null
+            while (true) {
+                val approval = requestNativeApproval(
+                    accountId,
+                    supported.manager,
+                    confirmationRouteFactory,
+                    translate(Res.string.ciphers_action_delete_title),
+                    icon = icon(Icons.Outlined.DeleteForever),
+                    action = NativeSigningAction.Purge(reads),
+                    passwordError = passwordError,
+                ) ?: return
+                try {
+                    supported.purgeApproved(reads, approval).bind()
+                    break
+                } catch (_: PasswordMismatchException) {
+                    passwordError = translate(Res.string.error_incorrect_password)
+                }
+            }
+        } else {
+            val password = awaitKeyguardAuthorityPassword(
+                confirmationRouteFactory = confirmationRouteFactory,
+                confirmAccessByPassword = confirmAccessByPassword,
+                title = Res.string.ciphers_action_delete_title,
+                icon = icon(Icons.Outlined.DeleteForever),
+            ) ?: return
+            removeCipherById.purge(reads, password).bind()
+        }
+    }
+    val others = cipherIds - native
+    if (others.isNotEmpty()) {
+        removeCipherById(others).bind()
+    }
 }
 
 fun RememberStateFlowScope.cipherWatchtowerAlerts(
@@ -1588,13 +1694,9 @@ fun RememberStateFlowScope.cipherWatchtowerAlerts(
         onClick = onClick {
             before?.invoke()
 
-            val items = DWatchtowerAlertType.entries
-                .filter { it.canBeDisabled }
-                .map { watchtowerAlert ->
-                    val checked = ciphers
-                        .any { cipher ->
-                            watchtowerAlert !in cipher.ignoredAlerts
-                        }
+            val opened = watchtowerAlertsShown(ciphers)
+            val items = opened
+                .map { (watchtowerAlert, checked) ->
                     ConfirmationRoute.Args.Item.BooleanItem(
                         key = watchtowerAlert.name,
                         title = translate(watchtowerAlert.title),
@@ -1610,18 +1712,10 @@ fun RememberStateFlowScope.cipherWatchtowerAlerts(
                 ),
             ) { result ->
                 if (result is ConfirmationResult.Confirm) {
-                    val patch = DWatchtowerAlertType.entries
-                        .mapNotNull {
-                            val checked = result.data[it.name] as? Boolean
-                                ?: return@mapNotNull null
-                            it to !checked
-                        }
-                        .toMap()
-                    val request = PatchWatchtowerAlertCipherRequest(
-                        patch = ciphers
-                            .associate { cipher ->
-                                cipher.id to patch
-                            },
+                    val request = watchtowerAlertsRequest(
+                        ciphers = ciphers,
+                        shown = opened,
+                        checked = result.data,
                     )
                     patchWatchtowerAlertCipher(request)
                         .launchIn(appScope)

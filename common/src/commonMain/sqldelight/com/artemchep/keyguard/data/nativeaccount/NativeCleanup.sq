@@ -1,0 +1,43 @@
+-- What must still be deleted outside the database of a native account that
+-- is being removed: a file or a platform key. Not tied
+-- to the account's row, which goes in the transaction that writes these.
+-- Also the blob file of an account that discarding a kept copy freed, which
+-- is deleted once nothing has it open.
+--
+-- accountId: the account's local id. account: its protocol id, in hex, so
+-- that the account is not added again before its list is finished.
+CREATE TABLE nativeCleanup (
+  cleanupId INTEGER PRIMARY KEY AUTOINCREMENT,
+  accountId TEXT NOT NULL,
+  account TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  target TEXT NOT NULL
+);
+
+insert:
+INSERT INTO nativeCleanup(accountId, account, kind, target)
+VALUES (:accountId, :account, :kind, :target);
+
+getAll:
+SELECT *
+FROM nativeCleanup
+ORDER BY cleanupId;
+
+getByAccount:
+SELECT *
+FROM nativeCleanup
+WHERE
+    account == :account;
+
+getByAccountIdAndKind:
+SELECT *
+FROM nativeCleanup
+WHERE
+    accountId == :accountId AND
+    kind == :kind
+ORDER BY cleanupId;
+
+deleteByCleanupId:
+DELETE FROM nativeCleanup
+WHERE
+    cleanupId == :cleanupId;

@@ -88,6 +88,21 @@ class VaultListHarnessSmokeTest {
     }
 
     @Test
+    fun `the vault list labels a kept copy even when the live login has the same name and username`() {
+        val live = fixtures.ciphers.first { it.login?.username?.isNotBlank() == true }
+        val copy = live.copy(id = "kept-copy", isKeptCopy = true)
+        VaultListTestHarness(fixtures.copy(ciphers = listOf(live, copy))).run {
+            val items = awaitItems { it.cipherItems().size == 2 }.cipherItems().associateBy { it.id }
+            val keptRow = items.getValue(copy.id)
+            val liveRow = items.getValue(live.id)
+            assertEquals(liveRow.title, keptRow.title)
+            assertEquals(live.login?.username, liveRow.text)
+            val label = JvmTestTranslator.translate(Res.string.native_kept_copy_title)
+            assertEquals("$label · ${liveRow.text}", keptRow.text)
+        }
+    }
+
+    @Test
     fun `setting a query filters the list and highlights matches`() {
         VaultListTestHarness(fixtures).run {
             awaitItems { it.cipherItems().size == fixtures.ciphers.size }

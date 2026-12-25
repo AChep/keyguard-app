@@ -27,18 +27,23 @@ import com.artemchep.keyguard.common.usecase.GetSends
 import com.artemchep.keyguard.common.usecase.SupervisorRead
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenService
 import com.artemchep.keyguard.feature.home.settings.accounts.model.AccountType
+import com.artemchep.keyguard.feature.nativeaccount.model.Id
+import com.artemchep.keyguard.provider.nativeaccount.people.NativePeerPresence
 import com.artemchep.keyguard.test.TEST_INSTANT
 import com.artemchep.keyguard.test.createAccount
 import com.artemchep.keyguard.test.createProfile
 import com.artemchep.keyguard.feature.send.failedSendsRoute
 import com.artemchep.keyguard.test.createSend
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.seconds
 import com.artemchep.keyguard.test.createSecret
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -47,6 +52,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -124,6 +130,106 @@ class GetSyncStatusImplTest {
         assertEquals("User $ACCOUNT_A", account.title)
         assertEquals("vault.example.com", account.host)
         assertEquals(DSyncStatus.Account.Status.UP_TO_DATE, account.status)
+    }
+
+    @Test
+    fun `a native account does not move the last sync of the others`() = runTest {
+        val env = Env()
+        env.accounts.value = listOf(
+            createAccount(ACCOUNT_A, AccountType.BITWARDEN),
+            createAccount(ACCOUNT_B, AccountType.NATIVE),
+        )
+        env.metas.value = listOf(
+            DMeta(AccountId(ACCOUNT_A), lastSyncTimestamp = SYNCED_AT),
+            DMeta(AccountId(ACCOUNT_B), lastSyncTimestamp = SYNCED_AT + 5.hours),
+        )
+        env.presence(ACCOUNT_B).value = mapOf(PIXEL to NativePeerPresence(connected = true, lastMet = SYNCED_AT))
+
+        val status = env.collect(this)
+
+        assertEquals(SYNCED_AT, status().lastSyncTimestamp)
+        // The others have a last sync, so the whole vault has it too.
+        assertNull(status().exchange)
+        assertEquals(listOf(SYNCED_AT, null), status().accounts.map { it.lastSyncTimestamp })
+        assertEquals(listOf(null, DSyncStatus.Exchange.Connected), status().accounts.map { it.exchange })
+        // Only a native account has other devices to ask for.
+        assertEquals(listOf(ACCOUNT_B), env.presenceReads)
+    }
+
+    @Test
+    fun `a vault with only native accounts says how it last exchanged`() = runTest {
+        val env = Env()
+        env.accounts.value = listOf(
+            createAccount(ACCOUNT_A, AccountType.NATIVE),
+            createAccount(ACCOUNT_B, AccountType.NATIVE),
+        )
+        env.metas.value = listOf(DMeta(AccountId(ACCOUNT_A), lastSyncTimestamp = SYNCED_AT))
+
+        // The first status does not wait for the presence, which waits for the vault's lock.
+        val status = env.collect(this)
+        fun exchange(): DSyncStatus.Exchange? {
+            runCurrent()
+            assertNull(status().lastSyncTimestamp)
+            return status().exchange
+        }
+        assertEquals(DSyncStatus.Exchange.Unknown, exchange())
+        assertEquals(List(2) { DSyncStatus.Exchange.Unknown }, status().accounts.map { it.exchange })
+
+        // The other account can still have met a device.
+        env.presence(ACCOUNT_A).value = emptyMap()
+        assertEquals(DSyncStatus.Exchange.Unknown, exchange())
+        env.presence(ACCOUNT_B).value = emptyMap()
+        assertEquals(DSyncStatus.Exchange.Never, exchange())
+
+        env.presence(ACCOUNT_A).value = mapOf(
+            PIXEL to NativePeerPresence(connected = false, lastMet = SYNCED_AT),
+            LAPTOP to NativePeerPresence(connected = false, lastMet = SYNCED_AT + 1.hours),
+        )
+        assertEquals(DSyncStatus.Exchange.Met(SYNCED_AT + 1.hours), exchange())
+        env.presence(ACCOUNT_B).value = mapOf(
+            PIXEL to NativePeerPresence(connected = false, lastMet = SYNCED_AT + 2.hours),
+        )
+        assertEquals(DSyncStatus.Exchange.Met(SYNCED_AT + 2.hours), exchange())
+
+        env.presence(ACCOUNT_A).value = mapOf(PIXEL to NativePeerPresence(connected = true, lastMet = SYNCED_AT))
+        assertEquals(DSyncStatus.Exchange.Connected, exchange())
+    }
+
+    @Test
+    fun `a change of the accounts does not ask for their devices again`() = runTest {
+        val env = Env()
+        env.accounts.value = listOf(createAccount(ACCOUNT_A, AccountType.NATIVE))
+        val status = env.collect(this)
+        env.presence(ACCOUNT_A).value = mapOf(PIXEL to NativePeerPresence(connected = false, lastMet = SYNCED_AT))
+
+        env.syncing.value = setOf(AccountId(ACCOUNT_A))
+        runCurrent()
+        env.metas.value = listOf(DMeta(AccountId(ACCOUNT_A), lastSyncTimestamp = SYNCED_AT))
+        env.accounts.value = env.accounts.value.map { it.copy(username = "renamed@example.com") }
+        env.ciphers.value = listOf(createSecret("1", accountId = ACCOUNT_A, synced = false))
+        runCurrent()
+        env.accounts.value += createAccount(ACCOUNT_B, AccountType.BITWARDEN)
+        runCurrent()
+
+        assertEquals(listOf(DSyncStatus.Exchange.Met(SYNCED_AT), null), status().accounts.map { it.exchange })
+        assertEquals(listOf(ACCOUNT_A), env.presenceReads)
+    }
+
+    @Test
+    fun `a native account that cannot be read does not stop the status`() = runTest {
+        val env = Env()
+        env.accounts.value = listOf(
+            createAccount(ACCOUNT_A, AccountType.BITWARDEN),
+            createAccount(ACCOUNT_B, AccountType.NATIVE),
+        )
+        env.brokenPresences += ACCOUNT_B
+        env.metas.value = listOf(DMeta(AccountId(ACCOUNT_A), lastSyncTimestamp = SYNCED_AT))
+        val status = env.collect(this)
+        assertEquals(listOf(null, DSyncStatus.Exchange.Unknown), status().accounts.map { it.exchange })
+
+        env.metas.value = listOf(DMeta(AccountId(ACCOUNT_A), lastSyncTimestamp = SYNCED_AT + 1.hours))
+        runCurrent()
+        assertEquals(SYNCED_AT + 1.hours, status().lastSyncTimestamp)
     }
 
     @Test
@@ -324,6 +430,16 @@ class GetSyncStatusImplTest {
         val showLocalNetworkHint = MutableStateFlow(true)
         val appUpdate = MutableStateFlow<DAppUpdate?>(null)
 
+        /** The accounts whose devices were asked for, once for each time. */
+        val presenceReads = mutableListOf<String>()
+
+        /** The accounts whose devices cannot be read. */
+        val brokenPresences = mutableSetOf<String>()
+        private val presences = mutableMapOf<String, MutableStateFlow<Map<Id, NativePeerPresence>?>>()
+
+        /** How the account reaches its devices, `null` until it is read. */
+        fun presence(accountId: String) = presences.getOrPut(accountId) { MutableStateFlow(null) }
+
         fun collect(scope: TestScope): () -> DSyncStatus {
             val getStatus = GetSyncStatusImpl(
                 permissionService = object : PermissionService {
@@ -364,6 +480,14 @@ class GetSyncStatusImplTest {
                 getAppUpdate = object : GetAppUpdate {
                     override fun invoke(): Flow<DAppUpdate?> = appUpdate
                 },
+                presence = { accountId ->
+                    presence(accountId)
+                        .filterNotNull()
+                        .onStart {
+                            presenceReads += accountId
+                            check(accountId !in brokenPresences)
+                        }
+                },
             )
             var status: DSyncStatus? = null
             scope.backgroundScope.launch(UnconfinedTestDispatcher(scope.testScheduler)) {
@@ -397,6 +521,8 @@ class GetSyncStatusImplTest {
     private companion object {
         const val ACCOUNT_A = "account-a"
         const val ACCOUNT_B = "account-b"
+        val PIXEL = Id.of(byteArrayOf(1))
+        val LAPTOP = Id.of(byteArrayOf(2))
         val SYNCED_AT: Instant = Instant.parse("2024-01-02T00:00:00Z")
     }
 }

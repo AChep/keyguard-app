@@ -10,6 +10,7 @@ import com.artemchep.keyguard.common.service.file.FileService
 import com.artemchep.keyguard.common.service.keepass.DefaultKeePassAttachmentStorageFactory
 import com.artemchep.keyguard.common.service.keepass.KeePassAttachmentReader
 import com.artemchep.keyguard.common.service.session.AttachmentSessionAccess
+import com.artemchep.keyguard.common.service.session.NativeAttachmentSessionAccess
 import com.artemchep.keyguard.common.service.session.OfflineAttachmentSessionAccess
 import com.artemchep.keyguard.common.service.staging.StagingSpoolFactory
 import com.artemchep.keyguard.common.service.text.Base32Service
@@ -45,6 +46,7 @@ class DownloadAttachmentSourceLoaderImpl internal constructor(
     private val sessionAccess: AttachmentSessionAccess,
     private val bitwardenSessionAccess: BitwardenAttachmentSessionAccess,
     private val offlineSessionAccess: OfflineAttachmentSessionAccess,
+    private val nativeSessionAccess: NativeAttachmentSessionAccess,
 ) : DownloadAttachmentSourceLoader {
     override fun fileLoader(
         request: DownloadAttachmentRequestData,
@@ -71,6 +73,11 @@ class DownloadAttachmentSourceLoaderImpl internal constructor(
         is DownloadAttachmentRequestData.OfflineCopySource ->
             withSessionLoader(offlineSessionAccess::invoke) { reader ->
                 reader.fileLoader(request, writer)
+            }
+
+        is DownloadAttachmentRequestData.NativeSource ->
+            withSessionLoader(nativeSessionAccess::invoke) { loader ->
+                loader.fileLoader(request, source, writer)
             }
     }
 

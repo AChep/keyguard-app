@@ -125,10 +125,16 @@ class DatabaseSqlManagerInFileJvm<Database>(
             properties = Properties().apply {
                 putAll(sqlCipherProps)
                 put("foreign_keys", "true")
+                // A query outside a transaction has a connection of its own, and waits
+                // for the one that writes. The rebuild of a large account writes for
+                // longer than the default of 3 s, after which the query fails.
+                put("busy_timeout", BUSY_TIMEOUT_MS)
             },
         )
     }
 }
+
+private const val BUSY_TIMEOUT_MS = "60000"
 
 internal fun SqlDriver.initializeSchema(
     schema: SqlSchema<QueryResult.Value<Unit>>,

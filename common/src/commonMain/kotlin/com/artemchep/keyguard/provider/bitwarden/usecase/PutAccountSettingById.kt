@@ -13,6 +13,7 @@ import com.artemchep.keyguard.common.service.logging.LogRepository
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenProfile
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenToken
 import com.artemchep.keyguard.core.store.bitwarden.KeePassToken
+import com.artemchep.keyguard.core.store.bitwarden.NativeAccountToken
 import com.artemchep.keyguard.provider.bitwarden.repository.BitwardenProfileRepository
 import com.artemchep.keyguard.provider.bitwarden.repository.ServiceTokenRepository
 import kotlinx.coroutines.Dispatchers
@@ -28,6 +29,7 @@ internal class PutAccountSettingById<T>(
     private val changeLogSubject: String,
     private val putBitwarden: (T, BitwardenToken, BitwardenProfile) -> IO<Unit>,
     private val putKeePass: (T, KeePassToken, BitwardenProfile) -> IO<Unit>,
+    private val putNative: (T, NativeAccountToken, BitwardenProfile) -> IO<Unit>,
 ) {
     operator fun invoke(
         request: Map<AccountId, T>,
@@ -69,6 +71,12 @@ internal class PutAccountSettingById<T>(
             )
 
             is KeePassToken -> putKeePass(
+                value,
+                accountToken,
+                accountProfile,
+            )
+
+            is NativeAccountToken -> putNative(
                 value,
                 accountToken,
                 accountProfile,

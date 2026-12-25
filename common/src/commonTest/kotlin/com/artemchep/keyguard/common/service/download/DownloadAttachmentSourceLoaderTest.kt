@@ -1,6 +1,7 @@
 package com.artemchep.keyguard.common.service.download
 
 import com.artemchep.keyguard.common.service.session.BitwardenAttachmentSessionAccess
+import com.artemchep.keyguard.common.service.session.NativeAttachmentSessionAccess
 import arrow.core.Either
 import arrow.core.right
 import com.artemchep.keyguard.common.model.DownloadAttachmentRequestData
@@ -28,6 +29,7 @@ class DownloadAttachmentSourceLoaderTest {
     fun `attachment requests report retryable failure while vault is unavailable`() = runTest {
         val loader = DownloadAttachmentSourceLoaderImpl(
             bitwardenSessionAccess = BitwardenAttachmentSessionAccess { null },
+            nativeSessionAccess = NativeAttachmentSessionAccess { null },
             sessionAccess = testDomainSessionAccess(),
             offlineSessionAccess = testDomainSessionAccess(),
             downloadTask = UnusedDownloadTask,
@@ -64,6 +66,7 @@ class DownloadAttachmentSourceLoaderTest {
         val vaultSession = TestGetVaultSession(session(firstLoader))
         val loader = DownloadAttachmentSourceLoaderImpl(
             bitwardenSessionAccess = BitwardenAttachmentSessionAccess { null },
+            nativeSessionAccess = NativeAttachmentSessionAccess { null },
             sessionAccess = testDomainSessionAccess(),
             offlineSessionAccess = testDomainSessionAccess(),
             downloadTask = UnusedDownloadTask,
@@ -96,6 +99,7 @@ class DownloadAttachmentSourceLoaderTest {
         }
         val loader = DownloadAttachmentSourceLoaderImpl(
             bitwardenSessionAccess = BitwardenAttachmentSessionAccess { null },
+            nativeSessionAccess = NativeAttachmentSessionAccess { null },
             sessionAccess = testDomainSessionAccess(),
             offlineSessionAccess = testDomainSessionAccess(),
             downloadTask = UnusedDownloadTask,

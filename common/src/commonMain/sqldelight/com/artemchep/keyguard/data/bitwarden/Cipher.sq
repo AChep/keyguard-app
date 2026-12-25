@@ -29,6 +29,41 @@ insert {
   VALUES (:cipherId, :accountId, :folderId, :data, :updatedAt);
 }
 
+-- Writes a row with the given revision as its dataRevCounter: a native
+-- account draws it from one rising count, so that a row that went and came
+-- back never has an old one.
+insertWithRevision {
+  UPDATE cipher
+  SET
+    folderId = :folderId,
+    data = :data,
+    updatedAt = :updatedAt,
+    dataRevCounter = :revision
+  WHERE
+    accountId = :accountId AND
+    cipherId = :cipherId;
+
+  INSERT OR IGNORE INTO cipher(cipherId, accountId, folderId, data, updatedAt, dataRevCounter)
+  VALUES (:cipherId, :accountId, :folderId, :data, :updatedAt, :revision);
+}
+
+-- The native writer already read this row and checked ownership in the
+-- same transaction. Avoid encoding it again for an ignored insert.
+updateWithRevision:
+UPDATE cipher SET folderId = :folderId, data = :data, updatedAt = :updatedAt, dataRevCounter = :revision
+WHERE accountId = :accountId AND cipherId = :cipherId;
+
+-- Only after checking the id is free in the same transaction.
+insertNewWithRevision:
+INSERT INTO cipher(cipherId, accountId, folderId, data, updatedAt, dataRevCounter)
+VALUES (:cipherId, :accountId, :folderId, :data, :updatedAt, :revision);
+
+-- A rebuild gives even an unchanged row a fresh revision. Also used to
+-- close gaps where some of the provisional slots had no visible row.
+updateRebuiltRevision:
+UPDATE cipher SET dataRevCounter = :revision
+WHERE accountId = :accountId AND cipherId = :cipherId;
+
 get:
 SELECT *
 FROM cipher;
@@ -41,8 +76,11 @@ getCipherSnapshots:
 SELECT
   cipherId,
   data,
-  dataRevCounter
-FROM cipher;
+  dataRevCounter,
+  kept.rowId AS keptRowId
+FROM cipher
+LEFT JOIN nativeCopyRow AS kept
+  ON kept.accountId = cipher.accountId AND kept.rowId = cipher.cipherId AND kept.item IS NOT NULL;
 
 getCipherSnapshotKeys:
 SELECT
@@ -55,8 +93,11 @@ getCipherSnapshotsByIds:
 SELECT
   cipherId,
   data,
-  dataRevCounter
+  dataRevCounter,
+  kept.rowId AS keptRowId
 FROM cipher
+LEFT JOIN nativeCopyRow AS kept
+  ON kept.accountId = cipher.accountId AND kept.rowId = cipher.cipherId AND kept.item IS NOT NULL
 WHERE cipherId IN :cipherIds
 ORDER BY cipherId;
 
@@ -66,11 +107,41 @@ FROM cipher
 WHERE
     cipherId == :cipherId;
 
+getRevisionByCipherId:
+SELECT dataRevCounter FROM cipher WHERE cipherId = :cipherId;
+
+getOwnerByCipherId:
+SELECT accountId FROM cipher WHERE cipherId = :cipherId;
+
+-- Return the previous model only when this account must replace it. Compare
+-- through the same column adapters as a write, including nullable columns.
+-- The join leaves data nullable without losing the owner of an unchanged row.
+getRebuiltCipher:
+SELECT held.accountId, changed.data
+FROM cipher AS held
+LEFT JOIN cipher AS changed ON changed.cipherId = held.cipherId
+  AND held.accountId = :accountId
+  AND (held.folderId IS NOT :folderId OR held.updatedAt IS NOT :updatedAt OR held.data != :data)
+WHERE held.cipherId = :cipherId;
+
+getIdsByAccountId:
+SELECT cipherId FROM cipher WHERE accountId = :accountId;
+
 getByAccountId:
 SELECT *
 FROM cipher
 WHERE
     accountId == :accountId;
+
+-- The rows of the account whose data names a blob of a native account by its
+-- scheme (`kgblob:`), for a screen that checks their files: a row without one
+-- is not read.
+getDataNamingNativeBlobs:
+SELECT data
+FROM cipher
+WHERE
+    accountId == :accountId AND
+    data LIKE '%kgblob:%';
 
 getByFolderId:
 SELECT *

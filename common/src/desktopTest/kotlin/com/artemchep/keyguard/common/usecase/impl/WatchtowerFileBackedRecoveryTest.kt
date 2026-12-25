@@ -7,6 +7,7 @@ import com.artemchep.keyguard.core.store.bitwarden.BitwardenSend
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenService
 import com.artemchep.keyguard.data.Database
 import com.artemchep.keyguard.provider.bitwarden.usecase.ResetAllWatchtowerAlertImpl
+import com.artemchep.keyguard.provider.nativeaccount.durability.undoMigrationsAfter35
 import com.artemchep.keyguard.test.TestGetCheckPinPasswords
 import com.artemchep.keyguard.test.withTempDirectory
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -22,12 +23,10 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class WatchtowerFileBackedRecoveryTest {
-    /** Reconstruct the on-disk schema before the entry icon and editor draft migrations. */
+    /** Reconstruct the on-disk schema before the entry icon, editor draft and native account migrations. */
     private suspend fun WatchtowerFileBackedFixture.prepareVersion35() {
         database().transaction {
-            sqlDriver.execute(null, "DROP TABLE editorDraft", 0)
-            sqlDriver.execute(null, "ALTER TABLE send DROP COLUMN dataRevCounter", 0)
-            sqlDriver.execute(null, "DROP TABLE entryIcon", 0)
+            sqlDriver.undoMigrationsAfter35()
             sqlDriver.execute(null, "PRAGMA user_version = 35", 0)
         }
     }

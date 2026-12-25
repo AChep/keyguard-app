@@ -18,6 +18,7 @@ import com.artemchep.keyguard.ui.theme.LocalExpressive
 @Composable
 fun NavigationIcon(
     modifier: Modifier = Modifier,
+    onBack: (() -> Unit)? = null,
 ) {
     val visualStack = LocalNavigationNodeVisualStack.current
     val backVisible = visualStack.size > 1
@@ -38,7 +39,7 @@ fun NavigationIcon(
             colors = IconButtonDefaults.iconButtonColors(
                 containerColor = containerColor,
             ),
-            onClick = {
+            onClick = onBack ?: {
                 val intent = NavigationIntent.PopById(navigationId, exclusive = false)
                 controller.queue(intent)
             },

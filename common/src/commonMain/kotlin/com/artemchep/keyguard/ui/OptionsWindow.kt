@@ -29,6 +29,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.feature.home.vault.component.Section
 import com.artemchep.keyguard.ui.theme.danger
@@ -86,6 +88,7 @@ fun DropdownScope.DropdownMenuItemFlat(
                     val background = MaterialTheme.colorScheme.selectedContainer
                     Modifier
                         .background(background)
+                        .semantics { selected = true }
                 } else {
                     Modifier
                 }

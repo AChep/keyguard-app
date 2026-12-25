@@ -1,6 +1,7 @@
 package com.artemchep.keyguard.provider.bitwarden.sync.v2
 
 import app.cash.sqldelight.ColumnAdapter
+import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.io
@@ -1318,7 +1319,7 @@ private val cliAgentUsageHistoryTestAdapter = CliAgentUsageHistory.Adapter(
 )
 
 internal fun createUploadTestDatabase(
-    driver: JdbcSqliteDriver,
+    driver: SqlDriver,
     cipherDataAdapter: ColumnAdapter<BitwardenCipher, String>? = null,
 ): Database {
     val json = UploadTestServer.json

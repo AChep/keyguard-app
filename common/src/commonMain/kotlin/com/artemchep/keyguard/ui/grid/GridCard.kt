@@ -36,6 +36,9 @@ val GridCardSpacing = 8.dp
  */
 val GridCardMinCellWidth = 184.dp
 
+@Composable
+internal fun gridCardContainerColor(): Color = MaterialTheme.colorScheme.surfaceColorAtElevationSemi(1.dp)
+
 /**
  * A card of an [ItemGrid], such as the GPG tools or the account
  * cards. The grid stretches the cards of a row to the same height,
@@ -56,7 +59,7 @@ fun GridCard(
     content: @Composable () -> Unit,
 ) {
     val finalBackgroundColor = backgroundColor
-        .takeOrElse { MaterialTheme.colorScheme.surfaceColorAtElevationSemi(1.dp) }
+        .takeOrElse { gridCardContainerColor() }
     val finalContentColor = contentColor
         .takeOrElse { contentColorFor(finalBackgroundColor) }
     Box(

@@ -370,9 +370,10 @@ sealed interface DFilter {
             when (what) {
                 What.COLLECTION -> {
                     // Special case: check in the set of
-                    // collections.
+                    // collections. A private vault's item is in
+                    // no collection that shows.
                     if (id == null) {
-                        return@run cipher.collectionIds.isEmpty()
+                        return@run cipher.shownCollectionIds.isEmpty()
                     }
                     return@run id in cipher.collectionIds
                 }

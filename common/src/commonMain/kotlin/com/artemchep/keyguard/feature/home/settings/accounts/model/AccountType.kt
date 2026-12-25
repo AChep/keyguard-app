@@ -2,19 +2,20 @@ package com.artemchep.keyguard.feature.home.settings.accounts.model
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Cloud
+import androidx.compose.material.icons.outlined.Devices
 import androidx.compose.material.icons.outlined.FilePresent
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.artemchep.keyguard.platform.CurrentPlatform
+import com.artemchep.keyguard.platform.Platform
+import com.artemchep.keyguard.platform.util.hasWatch
 import com.artemchep.keyguard.res.Res
-import com.artemchep.keyguard.res.addaccount_description_short_bitwarden_text
-import com.artemchep.keyguard.res.addaccount_description_short_keepass_text
 import com.artemchep.keyguard.res.ic_logo_bitwarden
+import com.artemchep.keyguard.res.ic_keyguard
 import com.artemchep.keyguard.res.ic_logo_keepass
 import org.jetbrains.compose.resources.DrawableResource
-import org.jetbrains.compose.resources.StringResource
 
 enum class AccountType(
     val fullName: String,
-    val descriptionRes: StringResource,
     val beta: Boolean = false,
     val local: Boolean = false,
     val capabilities: ProviderCapabilities,
@@ -23,7 +24,6 @@ enum class AccountType(
 ) {
     BITWARDEN(
         fullName = "Bitwarden",
-        descriptionRes = Res.string.addaccount_description_short_bitwarden_text,
         capabilities = ProviderCapabilities(
             supportsSends = true,
         ),
@@ -32,7 +32,6 @@ enum class AccountType(
     ),
     KEEPASS(
         fullName = "KeePass",
-        descriptionRes = Res.string.addaccount_description_short_keepass_text,
         beta = true,
         local = true,
         capabilities = ProviderCapabilities(
@@ -41,7 +40,29 @@ enum class AccountType(
         logoImageRes = Res.drawable.ic_logo_keepass,
         iconImageVector = Icons.Outlined.FilePresent,
     ),
+    NATIVE(
+        fullName = "Keyguard",
+        beta = true,
+        local = true,
+        capabilities = ProviderCapabilities(
+            supportsSends = false,
+        ),
+        logoImageRes = Res.drawable.ic_keyguard,
+        iconImageVector = Icons.Outlined.Devices,
+    ),
 }
+
+/** Account types available to [addableAccountOptions] and the account screen on this platform. */
+fun addableAccountTypes(platform: Platform = CurrentPlatform): List<AccountType> = AccountType.entries
+    .filter { type ->
+        when (type) {
+            AccountType.BITWARDEN,
+            AccountType.KEEPASS,
+            -> true
+
+            AccountType.NATIVE -> !platform.hasWatch()
+        }
+    }
 
 data class ProviderCapabilities(
     val supportsSends: Boolean,

@@ -13,6 +13,7 @@ import com.artemchep.keyguard.common.service.crypto.CryptoGenerator
 import com.artemchep.keyguard.common.service.database.vault.VaultDatabaseManager
 import com.artemchep.keyguard.common.service.editor.DraftTarget
 import com.artemchep.keyguard.common.service.editor.EditorDraftStore
+import com.artemchep.keyguard.common.service.file.FileServiceImpl
 import com.artemchep.keyguard.common.service.logging.LogRepositoryBridge
 import com.artemchep.keyguard.common.service.text.Base64Service
 import com.artemchep.keyguard.common.usecase.AddFolder
@@ -30,11 +31,15 @@ import com.artemchep.keyguard.feature.editor.EditorController
 import com.artemchep.keyguard.feature.editor.openEditorDraft
 import com.artemchep.keyguard.presentation.editor.ConflictChoice
 import com.artemchep.keyguard.provider.bitwarden.upload.FailingEncryptedFilePendingUploadService
+import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadDirProvider
 import com.artemchep.keyguard.provider.bitwarden.upload.impl.PendingUploadCoordinatorImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.AddCipherImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.GetCipherSnapshotsImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.GetCiphersImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.util.ModifyDatabase
+import com.artemchep.keyguard.provider.nativeaccount.blob.NativeBlobStore
+import com.artemchep.keyguard.provider.nativeaccount.crypto.NativeAccountCryptoImpl
+import com.artemchep.keyguard.provider.nativeaccount.save.NativeAccountSave
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -86,6 +91,7 @@ internal suspend fun withSyncEditor(
     window.launch {
         form.pages.collectLatest { form.loaded(form.fields(window)) }
     }
+    val nativeCrypto = NativeAccountCryptoImpl()
     val writer = AddCipherImpl(
         modifyDatabase = editorDatabase(db),
         addFolder = object : AddFolder {
@@ -99,6 +105,18 @@ internal suspend fun withSyncEditor(
         gpgKeyMetadataResolver = null,
         base64Service = base64,
         pendingUploadCoordinator = PendingUploadCoordinatorImpl(FailingEncryptedFilePendingUploadService),
+        nativeSave = NativeAccountSave(db, nativeCrypto, Clock.System),
+        nativeBlobs = NativeBlobStore(
+            db = db,
+            dirProvider = object : PendingUploadDirProvider {
+                override suspend fun get(
+                    accountId: String,
+                    namespace: String,
+                ) = error("Unexpected attachment")
+            },
+            crypto = nativeCrypto,
+        ),
+        fileService = FileServiceImpl(),
     )
     editor.state.first { !it.checking && form.readyToSave }
     SyncEditor(screen, item, form, editor, writer).test()

@@ -213,6 +213,7 @@ kotlin {
                 api(project(":util:kdbx"))
                 api(project(":util:crypto"))
                 api(project(":feature:p2p-sync"))
+                api(project(":feature:native-account"))
                 api(project(":feature:agent-setup"))
                 implementation(project(":util:csv"))
                 implementation(project(":util:gzip"))
@@ -530,6 +531,11 @@ tasks.named<Test>("desktopTest") {
         outputs.upToDateWhen { false }
         outputs.doNotCacheIf("Uses a live relay") { true }
     }
+
+    // 1: each native statement snapshot a store takes is compared with a load of its own.
+    val snapshotsVerify = providers.environmentVariable("KEYGUARD_NATIVE_SNAPSHOTS_VERIFY").getOrElse("0")
+    inputs.property("KEYGUARD_NATIVE_SNAPSHOTS_VERIFY", snapshotsVerify)
+    environment("KEYGUARD_NATIVE_SNAPSHOTS_VERIFY", snapshotsVerify)
 }
 
 registerJvmBenchmark(
@@ -589,6 +595,19 @@ registerJvmBenchmark(
         layout.projectDirectory.dir("src/desktopTest/resources/import-corpus").asFile.absolutePath,
     )
     systemProperty("keyguard.import-corpus.version", libs.versions.appVersionName.get())
+}
+
+// Not a benchmark: makes the native account's fixture again, on purpose
+// only, see NativeAccountFixtureDumpTool in desktopTest.
+registerJvmBenchmark(
+    "nativeAccountFixture",
+    "Writes the native account fixture into the desktopTest resources.",
+    "com.artemchep.keyguard.provider.nativeaccount.NativeAccountFixtureDumpTool",
+) {
+    systemProperty(
+        "keyguard.native-account.fixture.output",
+        layout.projectDirectory.dir("src/desktopTest/resources").asFile.absolutePath,
+    )
 }
 
 // See:

@@ -12,7 +12,7 @@ data class DFilterCipherPresence(
     // Contains null when a cipher has no folder.
     val folderIds: Set<String?>,
     val organizationIds: Set<String?>,
-    // Contains null when a cipher has empty collectionIds.
+    // Contains null when a cipher has no shown collection ids.
     val collectionIds: Set<String?>,
     // Contains null when a cipher has empty tags.
     val tags: Set<String?>,
@@ -54,7 +54,10 @@ data class DFilterCipherPresence(
                 accountIds += cipher.accountId
                 folderIds += cipher.folderId
                 organizationIds += cipher.organizationId
-                collectionIds.addAllOrNull(cipher.collectionIds)
+                // Mirror the null special-case used by the ById predicate: a
+                // cipher with no collections that show is represented by a null marker.
+                collectionIds.addAllOrNull(cipher.shownCollectionIds)
+                collectionIds += cipher.collectionIds
                 tags.addAllOrNull(cipher.tags)
                 types += cipher.type
                 favorite += cipher.favorite

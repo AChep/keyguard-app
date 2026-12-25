@@ -1,0 +1,29 @@
+-- One row for each blob a held payload lists, and the item of that payload: the
+-- index behind the rule that a blob belongs to one item. Written when a payload
+-- is stored. An item is its collection and its id: two collections can have
+-- items with one id.
+CREATE TABLE nativeBlobItem (
+  accountId TEXT NOT NULL,
+  blobId BLOB NOT NULL,
+  collection BLOB NOT NULL,
+  item BLOB NOT NULL,
+  PRIMARY KEY (accountId, blobId, collection, item),
+  FOREIGN KEY (accountId) REFERENCES account(accountId) ON DELETE CASCADE
+);
+
+insert:
+INSERT OR IGNORE INTO nativeBlobItem(accountId, blobId, collection, item)
+VALUES (:accountId, :blobId, :collection, :item);
+
+getByBlobId:
+SELECT *
+FROM nativeBlobItem
+WHERE
+    accountId == :accountId AND
+    blobId == :blobId;
+
+deleteByBlobId:
+DELETE FROM nativeBlobItem
+WHERE
+    accountId == :accountId AND
+    blobId == :blobId;

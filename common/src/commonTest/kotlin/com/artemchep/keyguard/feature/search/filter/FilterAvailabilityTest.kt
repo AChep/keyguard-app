@@ -20,7 +20,12 @@ import kotlin.test.assertTrue
 class FilterAvailabilityTest {
     @Test
     fun availableValuesMatchPresenceIncludingMissingAttributes() = runTest {
-        val tagged = createSecret("a", tags = listOf("x", "y"), collectionIds = setOf("1", "2"))
+        val tagged = createSecret(
+            id = "a",
+            tags = listOf("x", "y"),
+            organizationId = "o",
+            collectionIds = setOf("1", "2"),
+        )
         val untagged = createSecret("b", folderId = "f")
         for (items in listOf(emptyList(), listOf(tagged), listOf(untagged), listOf(tagged, untagged))) {
             val presence = DFilterCipherPresence.of(items) { it }

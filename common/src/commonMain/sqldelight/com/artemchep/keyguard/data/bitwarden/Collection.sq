@@ -4,6 +4,9 @@ CREATE TABLE collection (
   collectionId TEXT NOT NULL PRIMARY KEY,
   accountId TEXT NOT NULL,
   data TEXT AS BitwardenCollection NOT NULL,
+  -- The revision a native account gave the row; the
+  -- other account types leave it at 0.
+  revision INTEGER NOT NULL DEFAULT 0,
   FOREIGN KEY (accountId) REFERENCES account(accountId) ON DELETE CASCADE
 );
 
@@ -21,6 +24,20 @@ insert {
   VALUES (:collectionId, :accountId, :data);
 }
 
+-- Writes a row with the given revision, see folder's insertWithRevision.
+insertWithRevision {
+  UPDATE collection
+  SET
+    data = :data,
+    revision = :revision
+  WHERE
+    accountId = :accountId AND
+    collectionId = :collectionId;
+
+  INSERT OR IGNORE INTO collection(collectionId, accountId, data, revision)
+  VALUES (:collectionId, :accountId, :data, :revision);
+}
+
 get:
 SELECT *
 FROM collection;
@@ -34,6 +51,9 @@ SELECT *
 FROM collection
 WHERE
     collectionId == :collectionId;
+
+getIdsByAccountId:
+SELECT collectionId FROM collection WHERE accountId = :accountId;
 
 getByAccountId:
 SELECT *

@@ -17,9 +17,12 @@ import com.artemchep.keyguard.common.usecase.RemoveAccountById
 import com.artemchep.keyguard.common.usecase.Watchdog
 import com.artemchep.keyguard.common.usecase.unit
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadGarbageCollector
+import com.artemchep.keyguard.provider.nativeaccount.NativeAccountCleanup
+import com.artemchep.keyguard.provider.nativeaccount.sync.NativeSessions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.withContext
 
 /**
@@ -33,6 +36,8 @@ class RemoveAccountByIdImpl(
     private val markBackupAsDirty: MarkBackupAsDirty,
     private val pendingUploadGarbageCollector: PendingUploadGarbageCollector,
     private val offlineAttachmentReconciler: OfflineAttachmentReconciler,
+    private val nativeAccountCleanup: NativeAccountCleanup,
+    private val nativeSessions: NativeSessions,
 ) : RemoveAccountById {
     companion object {
         private const val TAG = "RemoveAccountById.bitwarden"
@@ -69,21 +74,40 @@ class RemoveAccountByIdImpl(
             )
         }
         .effectMap {
-            db.mutate(TAG) { database ->
+            val pairingWriters = db.mutate(TAG) { database ->
                 val dao = database.accountQueries
-                val token = dao.getByAccountId(accountId.id).executeAsOneOrNull()?.data_ as? KeePassToken
-                val location = token?.database?.location as? FileLocation.Local
-                dao.deleteByAccountId(accountId.id)
+                val (token, writers) = database.transactionWithResult {
+                    // A native account lists what it leaves outside
+                    // the database in the transaction that removes it.
+                    val token = dao
+                        .getByAccountId(accountId = accountId.id)
+                        .executeAsOneOrNull()
+                        ?.data_
+                    nativeAccountCleanup.record(database, token)
+                    dao.deleteByAccountId(accountId.id)
+                    // A pairing of a native account that writes to another device what
+                    // the account holds stops here; its writer is waited for below.
+                    token to nativeSessions.accountRemoved(accountId.id)
+                }
+                val location = (token as? KeePassToken)?.database?.location as? FileLocation.Local
                 fileService.documentAccess?.let { access ->
                     database.releaseUnusedGrants(access, backups, listOfNotNull(location?.uri))
                 }
+                writers
             }.bind()
+            withContext(NonCancellable) {
+                // Outside the lock: nothing of the account goes out once this returns.
+                pairingWriters.joinAll()
+            }
             withContext(NonCancellable) {
                 pendingUploadGarbageCollector
                     .purge(accountId.id)
                     .bind()
                 offlineAttachmentReconciler
                     .purge(accountId.id)
+                    .bind()
+                nativeAccountCleanup
+                    .finish()
                     .bind()
             }
             markBackupAsDirty()

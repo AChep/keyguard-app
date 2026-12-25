@@ -1,0 +1,122 @@
+-- What is still to be left in the mailbox for a device of a native account:
+-- the ids of the statements and entries, never their bytes. An item is made
+-- from them when it is left, by the rules as they stand then.
+--
+-- receiver: the device it is for. kind: 'statement' or 'entry'. addedAt: when
+-- the row was written, in milliseconds: rows go after 30 days. One save writes
+-- many rows with one addedAt; their rowid keeps the order they were written in,
+-- so the table must keep its rowid.
+CREATE TABLE nativeOutbox (
+  accountId TEXT NOT NULL,
+  receiver BLOB NOT NULL,
+  kind TEXT NOT NULL,
+  objectId BLOB NOT NULL,
+  addedAt INTEGER NOT NULL,
+  PRIMARY KEY (accountId, receiver, kind, objectId),
+  FOREIGN KEY (accountId) REFERENCES account(accountId) ON DELETE CASCADE
+);
+
+-- The rows of one receiver oldest first, and those of an account by age.
+CREATE INDEX idx_nativeOutbox_age ON nativeOutbox(accountId, receiver, addedAt);
+
+insert:
+INSERT OR IGNORE INTO nativeOutbox(accountId, receiver, kind, objectId, addedAt)
+VALUES (:accountId, :receiver, :kind, :objectId, :addedAt);
+
+-- Each receiver with rows, in one grouping, by receiver: how many, when the
+-- oldest and the newest were written, and 1 where one of them is of a removal
+-- the device holds (a deviceRemove, a deviceCut or a personRemove), else 0.
+getReceivers:
+SELECT
+    o.receiver,
+    count(*) AS rowCount,
+    min(o.addedAt) AS oldest,
+    max(o.addedAt) AS newest,
+    max(CASE WHEN s.kind IN ('deviceRemove', 'deviceCut', 'personRemove') THEN 1 ELSE 0 END) AS removals
+FROM nativeOutbox o
+LEFT JOIN nativeStatement s ON
+    o.kind = 'statement' AND
+    s.accountId = o.accountId AND
+    s.statementId = o.objectId
+WHERE
+    o.accountId = :accountId
+GROUP BY o.receiver
+ORDER BY o.receiver;
+
+-- Of :receivers, the ones with rows.
+getWithRows:
+SELECT DISTINCT receiver
+FROM nativeOutbox
+WHERE
+    accountId = :accountId AND
+    receiver IN :receivers;
+
+-- The rows of one receiver, oldest first, and those of one time in the order they
+-- were written: a save writes its entries in the order of their chain, and a
+-- receiver takes an entry only after the one before it.
+getByReceiver:
+SELECT kind, objectId
+FROM nativeOutbox
+WHERE
+    accountId = :accountId AND
+    receiver = :receiver
+ORDER BY addedAt, rowid
+LIMIT :limit;
+
+deleteByIds:
+DELETE FROM nativeOutbox
+WHERE
+    accountId = :accountId AND
+    receiver = :receiver AND
+    kind = :kind AND
+    objectId IN :objectIds;
+
+deleteByReceiver:
+DELETE FROM nativeOutbox
+WHERE
+    accountId = :accountId AND
+    receiver = :receiver;
+
+-- The rows written before :before go.
+deleteOlder:
+DELETE FROM nativeOutbox
+WHERE
+    accountId = :accountId AND
+    receiver = :receiver AND
+    addedAt < :before;
+
+-- The oldest rows of one receiver go, all but the newest :keep.
+deleteOldest:
+DELETE FROM nativeOutbox
+WHERE
+    accountId = :accountId AND
+    receiver = :receiver AND
+    rowid IN (
+        SELECT rowid
+        FROM nativeOutbox
+        WHERE
+            accountId = :accountId AND
+            receiver = :receiver
+        ORDER BY addedAt DESC, kind DESC, objectId DESC
+        LIMIT -1 OFFSET :keep
+    );
+
+countByAccountId:
+SELECT count(*)
+FROM nativeOutbox
+WHERE
+    accountId = :accountId;
+
+-- The rows of objects the device holds no more, whoever they are for. Reads all of
+-- the account's rows: once for many ids.
+deleteObjects:
+DELETE FROM nativeOutbox
+WHERE
+    accountId = :accountId AND
+    kind = :kind AND
+    objectId IN :objectIds;
+
+deleteByAccountId:
+DELETE FROM nativeOutbox
+WHERE
+    accountId = :accountId;

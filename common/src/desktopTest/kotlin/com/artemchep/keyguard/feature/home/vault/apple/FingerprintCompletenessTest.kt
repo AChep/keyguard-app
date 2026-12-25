@@ -14,6 +14,7 @@ class FingerprintCompletenessTest {
         "collectionIds",
         "name",
         "revisionDate",
+        "isKeptCopy",
         "createdDate",
         "deletedDate",
         "archivedDate",
@@ -56,6 +57,7 @@ class FingerprintCompletenessTest {
         "organizationId" to listOf("organizationId"),
         "collectionIds" to listOf("collectionIds"),
         "revisionDate" to listOf("revisionDate"),
+        "isKeptCopy" to listOf("isKeptCopy"),
         "createdDate" to listOf("createdDate"),
         "archivedDate" to listOf("archivedDate"),
         "deletedDate" to listOf("deletedDate"),
@@ -109,6 +111,8 @@ class FingerprintCompletenessTest {
         "fields" to "detail-view only, not row-rendered",
         // Password history renders in its own screen, never in the row.
         "passwordHistory" to "history-screen only, not row-rendered",
+        // The row's revision travels to the commands that check it; nothing renders it.
+        "revision" to "command input only, not row-rendered",
     )
 
     @Test
@@ -157,7 +161,12 @@ class FingerprintCompletenessTest {
             .map { it.name }
             .toSet()
         pinnedFields.forEach { field ->
-            val getter = "get" + field.replaceFirstChar { it.uppercaseChar() }
+            // Kotlin keeps the name of an is-prefixed Boolean property on the JVM.
+            val getter = if (field.startsWith("is") && field.getOrNull(2)?.isUpperCase() == true) {
+                field
+            } else {
+                "get" + field.replaceFirstChar { it.uppercaseChar() }
+            }
             assertTrue(
                 getter in methodNames,
                 "pinned DSecret field '$field' has no '$getter' accessor; " +

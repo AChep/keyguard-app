@@ -113,11 +113,14 @@ suspend fun RememberStateFlowScope.confirmationStateProducer(
                             initial = item.value,
                         )
                     }
+                    var initialError = item.initialError
                     handle.sink.map { cell ->
+                        if (cell.text != item.value || cell.revision != 0) initialError = null
                         confirmationStringItem(
                             item = item,
                             cell = cell,
                             handle = handle,
+                            initialError = initialError,
                         )
                     }
                 }
@@ -149,6 +152,14 @@ suspend fun RememberStateFlowScope.confirmationStateProducer(
                             value = value,
                             enabled = item.enabled,
                             title = item.title,
+                            leading = item.leading,
+                            description = item.description,
+                            menu = item.menu
+                                ?.let { menu ->
+                                    ConfirmationState.Item.EnumItem.Menu(
+                                        empty = value == menu.emptyKey,
+                                    )
+                                },
                             items = item.items
                                 .map { el ->
                                     ConfirmationState.Item.EnumItem.Item(
@@ -253,6 +264,7 @@ suspend fun RememberStateFlowScope.confirmationStateProducer(
             ConfirmationState(
                 sideEffects = sideEffects,
                 items = Loadable.Ok(items),
+                formError = errors.entries.firstOrNull { it.key !in values }?.value?.let { translate(it) },
                 onDeny = {
                     resultHandler.complete(ConfirmationResult.Deny) {
                         navigatePopSelf()
@@ -284,8 +296,9 @@ private suspend fun RememberStateFlowScope.confirmationStringItem(
     item: ConfirmationRoute.Args.Item.StringItem,
     cell: TextCell,
     handle: TextFieldHandle,
+    initialError: String?,
 ): ConfirmationState.Item.StringItem {
-    val error = confirmationStringItemError(item, cell.text)?.let { translate(it) }
+    val error = initialError ?: confirmationStringItemError(item, cell.text)?.let { translate(it) }
     val sensitive =
         item.type == ConfirmationRoute.Args.Item.StringItem.Type.Password ||
                 item.type == ConfirmationRoute.Args.Item.StringItem.Type.Token

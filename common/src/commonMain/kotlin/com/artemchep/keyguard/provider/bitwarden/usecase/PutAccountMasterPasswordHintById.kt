@@ -54,6 +54,15 @@ class PutAccountMasterPasswordHintByIdImpl internal constructor(
                 profile = profile,
             )
         },
+        putNative = { _, _, _ ->
+            ioEffect {
+                // A native account has no master password of its own,
+                // so it has no hint either, as a KeePass account.
+                val msg = "Setting master password hint is not supported on the " +
+                        "native account!"
+                throw UnsupportedOperationException(msg)
+            }
+        },
     )
 
     override fun invoke(

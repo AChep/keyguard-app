@@ -426,7 +426,7 @@ internal suspend fun buildVaultItemSnapshots(
                     launchUrl = null,
                     switchValue = false,
                     actions = if (item.onClick != null) {
-                        listOf(VaultActionSnapshot(actionId, item.title, isCopy = false))
+                        listOf(VaultActionSnapshot(actionId, item.title, isCopy = false, danger = item.danger))
                     } else {
                         emptyList()
                     },

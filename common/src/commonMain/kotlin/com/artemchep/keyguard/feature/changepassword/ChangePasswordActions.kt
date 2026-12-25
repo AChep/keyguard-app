@@ -11,8 +11,8 @@ import com.artemchep.keyguard.common.model.VaultState
 import com.artemchep.keyguard.common.usecase.WindowCoroutineScope
 import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
 import com.artemchep.keyguard.feature.navigation.state.navigatePopSelf
-import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
+import com.artemchep.keyguard.res.Res
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.jetbrains.compose.resources.StringResource
 
@@ -74,6 +74,21 @@ private fun RememberStateFlowScope.launchChangePassword(
                         Res.plurals.changepassword_authority_not_resealed_plural,
                         notResealed,
                         notResealed,
+                    ),
+                    type = ToastMessage.Type.ERROR,
+                )
+                message(warning)
+            }
+            val notRewrapped = report.nativeAccountsNotRewrapped
+            if (report.nativeCleanupPending) {
+                message(ToastMessage(title = translate(Res.string.native_password_finishing)))
+            } else if (notRewrapped > 0) {
+                val warning = ToastMessage(
+                    title = translate(
+                        Res.plurals.changepassword_native_accounts_need_attention_plural,
+                        notRewrapped,
+                        notRewrapped,
+                        translate(Res.string.native_key_protection_title),
                     ),
                     type = ToastMessage.Type.ERROR,
                 )

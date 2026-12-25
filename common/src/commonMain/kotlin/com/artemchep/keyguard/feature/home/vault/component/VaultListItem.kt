@@ -167,6 +167,13 @@ fun ColumnScope.VaultItemTextContent(
     item: VaultItemPresentation,
     textMaxLines: Int = if (item.source.type == DSecret.Type.SecureNote) 4 else 2,
 ) {
+    if (item.source.isKeptCopy && item !is VaultItem2.Item) {
+        Text(
+            text = stringResource(Res.string.native_kept_copy_title),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.primary,
+        )
+    }
     FlatItemTextContent(
         title = {
             val title = item.title

@@ -22,6 +22,7 @@ import com.artemchep.keyguard.common.util.withRunForever
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenToken
 import com.artemchep.keyguard.core.store.bitwarden.FileLocation
 import com.artemchep.keyguard.core.store.bitwarden.KeePassToken
+import com.artemchep.keyguard.core.store.bitwarden.NativeAccountToken
 import com.artemchep.keyguard.core.store.bitwarden.ServiceToken
 import com.artemchep.keyguard.platform.recordException
 import com.artemchep.keyguard.provider.bitwarden.api.NotificationsHubMessageAction
@@ -103,13 +104,14 @@ class NotificationsImpl internal constructor(
 
     private class ActiveAccountEntry(
         val key: ServiceToken,
-        val job: Job,
+        val job: Job?,
     )
 
     internal class ActiveAccountsController(
         private val scope: CoroutineScope,
         private val removalDelayMs: Long = ACCOUNT_REMOVAL_DELAY_MS,
-        private val launchJob: (ServiceToken) -> Job,
+        /** Launches the job of an account, or returns `null` if it has none. */
+        private val launchJob: (ServiceToken) -> Job?,
     ) {
         private val mutex = Mutex()
 
@@ -313,6 +315,8 @@ class NotificationsImpl internal constructor(
                 when (account) {
                     is BitwardenToken -> launchJob(account)
                     is KeePassToken -> launchJob(account)
+                    // A native account has no server to listen to.
+                    is NativeAccountToken -> null
                 }
             },
         )
@@ -349,4 +353,5 @@ class NotificationsImpl internal constructor(
 private fun ServiceToken.toConnectionKey(): ServiceToken = when (this) {
     is BitwardenToken -> copy(token = null)
     is KeePassToken -> this
+    is NativeAccountToken -> this
 }

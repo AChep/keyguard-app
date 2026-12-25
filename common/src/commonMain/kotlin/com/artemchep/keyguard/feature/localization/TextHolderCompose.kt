@@ -9,6 +9,7 @@ import org.jetbrains.compose.resources.stringResource
 fun textResource(text: TextHolder): String = when (text) {
     is TextHolder.Value -> text.data
     is TextHolder.Res -> stringResource(text.data)
+    is TextHolder.Formatted -> stringResource(text.format, textResource(text.argument))
 }
 
 @JvmName("textResourceOrNull")

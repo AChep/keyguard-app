@@ -2,11 +2,13 @@ package com.artemchep.keyguard.core.store.bitwarden
 
 import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
+import com.artemchep.keyguard.common.exception.NativeAccountNotSupportedException
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.effectMap
 import com.artemchep.keyguard.common.service.database.DatabaseDispatcher
 import com.artemchep.keyguard.common.service.database.vault.VaultDatabaseManager
 import com.artemchep.keyguard.provider.bitwarden.repository.BitwardenCipherRepository
+import com.artemchep.keyguard.provider.nativeaccount.save.nativeAccountIds
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.asFlow
@@ -46,6 +48,10 @@ class BitwardenCipherRepositoryImpl(
     override fun put(model: BitwardenCipher): IO<Unit> = databaseManager
         .get()
         .effectMap(dispatcher) {
+            // Only a native account's save writes its rows.
+            if (it.nativeAccountIds(listOf(model.accountId)).isNotEmpty()) {
+                throw NativeAccountNotSupportedException()
+            }
             it.cipherQueries.insert(
                 accountId = model.accountId,
                 cipherId = model.cipherId,

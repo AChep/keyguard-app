@@ -30,6 +30,7 @@ import com.artemchep.keyguard.common.model.displayName
 import com.artemchep.keyguard.common.model.existsIn
 import com.artemchep.keyguard.common.model.toggleFilterGroup
 import com.artemchep.keyguard.ui.icons.iconImageVector
+import com.artemchep.keyguard.common.model.shownCollectionIds
 import com.artemchep.keyguard.common.model.titleH
 import com.artemchep.keyguard.common.service.filter.AddCipherFilter
 import com.artemchep.keyguard.common.service.filter.GetCipherFilters
@@ -427,7 +428,7 @@ suspend fun <
     val filterAccountsWithCiphers = cipherFlow.filterValuesOf { cipherGetter(it).accountId }
     val filterOrganizationsWithCiphers = cipherFlow.filterValuesOf { cipherGetter(it).organizationId }
     val filterTagsWithCiphers = cipherFlow.filterValuesOrNullOf { cipherGetter(it).tags }
-    val filterCollectionsWithCiphers = cipherFlow.filterValuesOrNullOf { cipherGetter(it).collectionIds }
+    val filterCollectionsWithCiphers = cipherFlow.filterValuesOrNullOf { cipherGetter(it).shownCollectionIds }
 
     fun FilterItem.Item.withChecked(checked: Boolean): FilterItem.Item = when (this) {
         is FilterItem.ChipItem -> copy(checked = checked)
@@ -978,6 +979,8 @@ suspend fun <
     val filterCollectionListFlow = collectionFlow
         .map { collections ->
             collections
+                // A private vault's items show under "No collection".
+                .filterNot { collection -> collectionGetter(collection).hidden }
                 .groupBy { collection ->
                     val model = collectionGetter(collection)
                     model.name

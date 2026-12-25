@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.provider.keyguard.enroll.KeyguardPairingError
 import com.artemchep.keyguard.provider.keyguard.enroll.KeyguardPairingNotice
 import com.artemchep.keyguard.res.Res
-import com.artemchep.keyguard.res.app_link_pairing_done_unheard
+import com.artemchep.keyguard.res.app_link_pairing_done_unconfirmed_text
 import com.artemchep.keyguard.res.app_link_pairing_error_already_linked
 import com.artemchep.keyguard.res.app_link_pairing_error_cancelled
 import com.artemchep.keyguard.res.app_link_pairing_error_expired
@@ -38,6 +38,8 @@ import com.artemchep.keyguard.res.app_link_pairing_error_too_large
 import com.artemchep.keyguard.res.app_link_pairing_error_update_required
 import com.artemchep.keyguard.res.app_link_pairing_error_wrong_kind
 import com.artemchep.keyguard.res.app_link_pairing_failed_title
+import com.artemchep.keyguard.res.native_pair_done_history_full
+import com.artemchep.keyguard.res.native_pair_done_unconfirmed_history_full
 import com.artemchep.keyguard.ui.theme.Dimens
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -63,7 +65,9 @@ val KeyguardPairingError.textRes: StringResource
 /** The text that a pairing adds to its end. */
 val KeyguardPairingNotice.textRes: StringResource
     get() = when (this) {
-        KeyguardPairingNotice.UNHEARD -> Res.string.app_link_pairing_done_unheard
+        KeyguardPairingNotice.UNHEARD -> Res.string.app_link_pairing_done_unconfirmed_text
+        KeyguardPairingNotice.HISTORY_FULL -> Res.string.native_pair_done_history_full
+        KeyguardPairingNotice.UNHEARD_HISTORY_FULL -> Res.string.native_pair_done_unconfirmed_history_full
     }
 
 /**

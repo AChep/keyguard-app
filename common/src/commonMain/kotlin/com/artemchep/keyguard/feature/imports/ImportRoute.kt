@@ -14,7 +14,6 @@ import com.artemchep.keyguard.platform.Platform
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.ui.FlatItemAction
-import com.artemchep.keyguard.ui.icons.ChevronIcon
 
 /**
  * The import flow: the user picks a source — another installed credential
@@ -48,9 +47,6 @@ class ImportRoute(
             return FlatItemAction(
                 id = "import.${accountId.id}",
                 icon = Icons.Outlined.SystemUpdateAlt,
-                trailing = {
-                    ChevronIcon()
-                },
                 title = TextHolder.Value(title),
                 onClick = {
                     val route = ImportRoute(

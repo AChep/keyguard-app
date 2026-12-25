@@ -6,6 +6,8 @@ import com.artemchep.keyguard.common.usecase.RestoreCipherById
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.core.store.bitwarden.deletedDate
 import com.artemchep.keyguard.provider.bitwarden.usecase.util.ModifyCipherById
+import com.artemchep.keyguard.provider.bitwarden.usecase.util.CipherPart
+import com.artemchep.keyguard.provider.bitwarden.usecase.util.CipherParts
 
 /**
  * @author Artem Chepurnyi
@@ -27,6 +29,7 @@ class RestoreCipherByIdImpl(
         cipherIds: Set<String>,
     ) = modifyCipherById(
         cipherIds,
+        parts = CipherParts.Of(CipherPart.DeletedDate),
     ) { model ->
         var new = model
         // Un-trash the model.

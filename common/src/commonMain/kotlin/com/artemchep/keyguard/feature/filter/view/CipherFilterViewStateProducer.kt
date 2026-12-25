@@ -138,9 +138,12 @@ suspend fun RememberStateFlowScope.cipherFilterViewStateProducer(
         }
     val collectionsMapFlow = getCollections()
         .map { collections ->
+            // A filter of a private vault's hidden collection
+            // reads as no collection, as its items show.
+            val noCollection = translate(Res.string.collection_none)
             collections
                 .associate {
-                    it.id to it.name
+                    it.id to if (it.hidden) noCollection else it.name
                 }
         }
     val foldersMapFlow = getFolders()

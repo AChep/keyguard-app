@@ -14,6 +14,8 @@ import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.core.store.bitwarden.folderId
 import com.artemchep.keyguard.feature.confirmation.organization.FolderInfo
 import com.artemchep.keyguard.provider.bitwarden.usecase.util.ModifyCipherById
+import com.artemchep.keyguard.provider.bitwarden.usecase.util.CipherPart
+import com.artemchep.keyguard.provider.bitwarden.usecase.util.CipherParts
 
 /**
  * @author Artem Chepurnyi
@@ -62,6 +64,7 @@ class MoveCipherToFolderByIdImpl(
         folderId: String?,
     ) = modifyCipherById(
         cipherIds,
+        parts = CipherParts.Of(CipherPart.FolderId),
     ) { model ->
         var new = model
         new = new.copy(

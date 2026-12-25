@@ -10,6 +10,8 @@ import com.artemchep.keyguard.common.usecase.PatchWatchtowerAlertCipher
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.core.store.bitwarden.ignoredAlerts
 import com.artemchep.keyguard.provider.bitwarden.usecase.util.ModifyCipherById
+import com.artemchep.keyguard.provider.bitwarden.usecase.util.CipherPart
+import com.artemchep.keyguard.provider.bitwarden.usecase.util.CipherParts
 import kotlin.time.Clock
 
 /**
@@ -29,10 +31,11 @@ class PatchWatchtowerAlertCipherImpl(
         val cipherIds = request.patch.keys
         modifyCipherById(
             cipherIds,
+            parts = CipherParts.Of(CipherPart.IgnoredAlerts),
             updateRevisionDate = false,
         ) { model ->
             var new = model
-            val r = request.patch[model.cipherId]
+            val r = request.patchOf(model.cipherId, isNative)
                 ?: return@modifyCipherById new
 
             val oldIgnoreAlerts = model.data_.ignoredAlerts
@@ -85,4 +88,21 @@ class PatchWatchtowerAlertCipherImpl(
             }
     }
         .flatten()
+}
+
+/**
+ * The patch of the item [cipherId]. A dialog opened on several items changes, in a native row,
+ * only the switches its user flipped; the other rows get the whole patch.
+ */
+private fun PatchWatchtowerAlertCipherRequest.patchOf(
+    cipherId: String,
+    isNative: Boolean,
+): Map<DWatchtowerAlertType, Boolean>? {
+    val patch = patch[cipherId] ?: return null
+    val opened = opened
+    return if (isNative && opened != null) {
+        patch.filter { (type, ignore) -> opened[type] != ignore }
+    } else {
+        patch
+    }
 }

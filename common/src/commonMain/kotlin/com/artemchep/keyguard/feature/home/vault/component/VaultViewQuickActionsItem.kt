@@ -58,6 +58,7 @@ fun HorizontalContextItems(
     colors: ButtonColors = ButtonDefaults.buttonColors(),
     elevation: ButtonElevation? = ButtonDefaults.buttonElevation(),
     border: BorderStroke? = null,
+    titleMaxLines: Int = 1,
 ) {
     FlowRow(
         modifier = modifier
@@ -75,6 +76,7 @@ fun HorizontalContextItems(
                 colors = colors,
                 elevation = elevation,
                 border = border,
+                titleMaxLines = titleMaxLines,
             )
         }
     }
@@ -87,6 +89,7 @@ private fun HorizontalContextItem(
     colors: ButtonColors = ButtonDefaults.buttonColors(),
     elevation: ButtonElevation? = ButtonDefaults.buttonElevation(),
     border: BorderStroke? = null,
+    titleMaxLines: Int,
 ) = when (item) {
     is ContextItem.Section -> {
         Section(
@@ -113,6 +116,7 @@ private fun HorizontalContextItem(
             colors = colors,
             elevation = elevation,
             border = border,
+            titleMaxLines = titleMaxLines,
         )
     }
 }
@@ -125,6 +129,7 @@ private fun HorizontalFlatActionItem(
     colors: ButtonColors = ButtonDefaults.buttonColors(),
     elevation: ButtonElevation? = ButtonDefaults.buttonElevation(),
     border: BorderStroke? = null,
+    titleMaxLines: Int,
 ) {
     val updatedOnClick by rememberUpdatedState(item.onClick)
     Button(
@@ -140,6 +145,7 @@ private fun HorizontalFlatActionItem(
     ) {
         HorizontalFlatActionContent(
             action = item,
+            titleMaxLines = titleMaxLines,
         )
     }
 }
@@ -147,6 +153,7 @@ private fun HorizontalFlatActionItem(
 @Composable
 private fun RowScope.HorizontalFlatActionContent(
     action: FlatItemAction,
+    titleMaxLines: Int,
 ) {
     CompositionLocalProvider(
         LocalContentColor provides LocalContentColor.current
@@ -182,7 +189,7 @@ private fun RowScope.HorizontalFlatActionContent(
         ) {
             Text(
                 text = textResource(action.title),
-                maxLines = 1,
+                maxLines = titleMaxLines,
                 overflow = TextOverflow.Ellipsis,
             )
             if (action.text != null) {

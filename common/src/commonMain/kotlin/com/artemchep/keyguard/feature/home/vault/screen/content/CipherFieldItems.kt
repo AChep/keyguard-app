@@ -175,7 +175,8 @@ private fun RememberStateFlowScope.createBooleanFieldItem(
                         ),
                     ),
                 )
-                cipherFieldSwitchToggle(request)
+                cipherFieldSwitchToggle
+                    .withReads(request, reads = mapOf(cipher.id to cipher.revision))
                     .launchIn(appScope)
             }
         } else {

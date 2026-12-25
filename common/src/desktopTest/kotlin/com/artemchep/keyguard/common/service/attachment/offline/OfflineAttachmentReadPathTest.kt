@@ -24,6 +24,7 @@ import com.artemchep.keyguard.common.service.download.awaitCompleteResult
 import com.artemchep.keyguard.common.service.file.FileServiceImpl
 import com.artemchep.keyguard.common.service.session.AttachmentSessionAccess
 import com.artemchep.keyguard.common.service.session.BitwardenAttachmentSessionAccess
+import com.artemchep.keyguard.common.service.session.NativeAttachmentSessionAccess
 import com.artemchep.keyguard.common.service.session.OfflineAttachmentSessionAccess
 import com.artemchep.keyguard.common.service.session.testMasterSessionKey
 import com.artemchep.keyguard.common.service.staging.SpoolLimits
@@ -619,6 +620,7 @@ private class ReadPath(
         sessionAccess = AttachmentSessionAccess { null },
         bitwardenSessionAccess = BitwardenAttachmentSessionAccess { null },
         offlineSessionAccess = OfflineAttachmentSessionAccess { reader },
+        nativeSessionAccess = NativeAttachmentSessionAccess { null },
     )
 
     val preview = GetAttachmentPreviewImpl(

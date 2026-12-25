@@ -1,0 +1,136 @@
+-- A statement a native account's device holds, or the id alone of one it
+-- found void and did not keep. Ids are the format's
+-- bytes.
+--
+-- state: 'held' (it took it and keeps it), 'beside' (a void deviceAdd kept
+-- beside a header of its device) or 'void' (found void and not kept: no
+-- bytes).
+-- personSigned, deviceSigned: the recorded signature checks: 1 valid, 0 not,
+-- NULL not checked yet because the key is not there. deviceSigned is the new
+-- device's own signature of a deviceAdd, NULL for every other kind.
+-- bytes comes last: they can fill pages of their own, and the columns before
+-- them are read without those.
+CREATE TABLE nativeStatement (
+  accountId TEXT NOT NULL,
+  statementId BLOB NOT NULL,
+  kind TEXT NOT NULL,
+  state TEXT NOT NULL,
+  personSigned INTEGER,
+  deviceSigned INTEGER,
+  receivedAt INTEGER NOT NULL,
+  bytes BLOB,
+  PRIMARY KEY (accountId, statementId),
+  FOREIGN KEY (accountId) REFERENCES account(accountId) ON DELETE CASCADE
+);
+
+-- The statements whose signature is not checked yet, which the re-check reads
+-- each time a statement arrives; few or none in normal use.
+CREATE INDEX idx_nativeStatement_unchecked ON nativeStatement(accountId)
+WHERE bytes IS NOT NULL AND personSigned IS NULL;
+
+insert:
+INSERT INTO nativeStatement(accountId, statementId, kind, state, personSigned, deviceSigned, receivedAt, bytes)
+VALUES ?;
+
+updateState:
+UPDATE nativeStatement
+SET
+    state = :state,
+    bytes = :bytes
+WHERE
+    accountId = :accountId AND
+    statementId = :statementId;
+
+updateSignatures:
+UPDATE nativeStatement
+SET
+    personSigned = :personSigned,
+    deviceSigned = :deviceSigned
+WHERE
+    accountId = :accountId AND
+    statementId = :statementId;
+
+getByAccountId:
+SELECT *
+FROM nativeStatement
+WHERE
+    accountId == :accountId;
+
+getByStatementId:
+SELECT *
+FROM nativeStatement
+WHERE
+    accountId == :accountId AND
+    statementId == :statementId;
+
+getUnchecked:
+SELECT *
+FROM nativeStatement
+WHERE
+    accountId == :accountId AND
+    bytes IS NOT NULL AND
+    personSigned IS NULL;
+
+-- The bytes of the statements :statementIds stored with their bytes, as stored: one read for
+-- a group of the statements of a kept copy, which are copied, not decoded.
+getCopiedBytesOf:
+SELECT statementId, bytes AS copiedBytes
+FROM nativeStatement
+WHERE
+    accountId == :accountId AND
+    statementId IN :statementIds AND
+    bytes IS NOT NULL;
+
+-- The bytes of the statements :statementIds stored with their bytes: one read for a store
+-- that took a snapshot and asks for many of them.
+getStoredBytesOf:
+SELECT statementId, bytes
+FROM nativeStatement
+WHERE
+    accountId == :accountId AND
+    statementId IN :statementIds AND
+    bytes IS NOT NULL;
+
+getBytes:
+SELECT bytes
+FROM nativeStatement
+WHERE
+    accountId == :accountId AND
+    statementId == :statementId AND
+    state != 'void';
+
+-- The size of what getBytes reads, without reading it: length() of a blob reads no overflow page.
+getSize:
+SELECT length(bytes) AS size
+FROM nativeStatement
+WHERE
+    accountId == :accountId AND
+    statementId == :statementId AND
+    state != 'void';
+
+countByAccountId:
+SELECT COUNT(*)
+FROM nativeStatement
+WHERE
+    accountId == :accountId;
+
+-- Storage includes deviceAdds kept beside headers. Pairing sends only held statements.
+-- Read in storage order.
+getHeldSize:
+SELECT TOTAL(length(bytes)) AS storedBytes,
+       COUNT(CASE WHEN state = 'held' THEN 1 END) AS pairingCount,
+       TOTAL(CASE WHEN state = 'held' THEN length(bytes) ELSE 0 END) AS pairingBytes
+FROM nativeStatement NOT INDEXED
+WHERE rowid IN (SELECT rowid FROM nativeStatement WHERE accountId == :accountId);
+
+-- One deviceAdd the device keeps, held or beside a header, of a device other
+-- than :device, if any: whether a device may leave it mailbox items.
+getOtherDeviceAdd:
+SELECT statementId
+FROM nativeStatement
+WHERE
+    accountId == :accountId AND
+    kind == 'deviceAdd' AND
+    state != 'void' AND
+    statementId != :device
+LIMIT 1;

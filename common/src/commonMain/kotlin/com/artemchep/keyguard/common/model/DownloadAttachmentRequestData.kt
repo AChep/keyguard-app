@@ -1,5 +1,7 @@
 package com.artemchep.keyguard.common.model
 
+import com.artemchep.keyguard.provider.nativeaccount.blob.NATIVE_BLOB_SCHEME as NATIVE_BLOB_URL_SCHEME
+
 data class DownloadAttachmentRequestData(
     // ids
     val localCipherId: String,
@@ -53,6 +55,21 @@ data class DownloadAttachmentRequestData(
      * session-bound loader reads both from the vault at load time.
      */
     data object OfflineCopySource : Source
+
+    /**
+     * A blob of a native account on the device, by its id in hexadecimal:
+     * the account is the item's. It carries no key: the file key is read from the item's row
+     * under the vault's lock when it is opened.
+     *
+     * @property expectedSize the file's size, as the attachment lists it.
+     */
+    data class NativeSource(
+        val blobId: String,
+        val expectedSize: Long?,
+    ) : Source {
+        /** The attachment's `url`, which names the blob. */
+        val url: String get() = NATIVE_BLOB_URL_SCHEME + blobId
+    }
 
     override fun equals(other: Any?): Boolean {
         if (this === other) return true

@@ -1,0 +1,55 @@
+-- The way back from a person's view of an item to the item: a view's id is
+-- a hash of its collection and item, so a pass that judges a view finds
+-- the item's row here without loading every row. Written for every item of
+-- a collection whose rows are written.
+--
+-- folderId: the folder the view files the item in, as its value holds it,
+-- whether or not that folder's name shows: a pass finds here the items
+-- filed in a folder whose name came or went.
+CREATE TABLE nativeView (
+  accountId TEXT NOT NULL,
+  viewId BLOB NOT NULL,
+  collection BLOB NOT NULL,
+  item BLOB NOT NULL,
+  folderId TEXT,
+  PRIMARY KEY (accountId, viewId),
+  FOREIGN KEY (accountId) REFERENCES account(accountId) ON DELETE CASCADE
+);
+
+CREATE INDEX idx_nativeView_folder ON nativeView(accountId, folderId);
+
+upsert {
+  UPDATE nativeView
+  SET
+    collection = :collection,
+    item = :item,
+    folderId = :folderId
+  WHERE
+    accountId = :accountId AND
+    viewId = :viewId AND
+    (collection IS NOT :collection OR item IS NOT :item OR folderId IS NOT :folderId);
+
+  INSERT OR IGNORE INTO nativeView(accountId, viewId, collection, item, folderId)
+  VALUES (:accountId, :viewId, :collection, :item, :folderId);
+}
+
+hasMapping:
+SELECT EXISTS (
+  SELECT 1 FROM nativeView
+  WHERE accountId = :accountId AND viewId = :viewId
+    AND collection = :collection AND item = :item AND folderId IS :folderId
+);
+
+getByViewId:
+SELECT *
+FROM nativeView
+WHERE
+    accountId == :accountId AND
+    viewId == :viewId;
+
+getByFolderId:
+SELECT *
+FROM nativeView
+WHERE
+    accountId == :accountId AND
+    folderId == :folderId;

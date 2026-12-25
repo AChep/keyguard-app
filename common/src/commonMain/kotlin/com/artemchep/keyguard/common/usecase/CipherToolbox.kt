@@ -14,6 +14,7 @@ interface CipherToolbox {
     val unarchiveCipherById: UnarchiveCipherById
     val archiveCipherById: ArchiveCipherById
     val removeCipherById: RemoveCipherById
+    val confirmAccessByPassword: ConfirmAccessByPasswordUseCase
     val cipherMerge: CipherMerge
 }
 
@@ -31,5 +32,6 @@ class CipherToolboxImpl(
     override val unarchiveCipherById: UnarchiveCipherById,
     override val archiveCipherById: ArchiveCipherById,
     override val removeCipherById: RemoveCipherById,
+    override val confirmAccessByPassword: ConfirmAccessByPasswordUseCase,
     override val cipherMerge: CipherMerge,
 ) : CipherToolbox

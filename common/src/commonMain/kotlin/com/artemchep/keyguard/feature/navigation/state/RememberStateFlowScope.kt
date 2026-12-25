@@ -55,9 +55,10 @@ class TranslatorScopeContext(
     ): String = textResource(res, context, quantity, *args)
 }
 
-suspend fun TranslatorScope.translate(text: TextHolder) = when (text) {
+suspend fun TranslatorScope.translate(text: TextHolder): String = when (text) {
     is TextHolder.Res -> translate(text.data)
     is TextHolder.Value -> text.data
+    is TextHolder.Formatted -> translate(text.format, translate(text.argument))
 }
 
 interface RememberStateFlowScope : RememberStateFlowScopeSub, CoroutineScope, TranslatorScope {

@@ -417,7 +417,8 @@ internal fun RememberStateFlowScope.vaultRenameFoldersAction(
         if (result is ConfirmationResult.Confirm) {
             val folderIdsToNames = result.data
                 .mapValues { it.value as String }
-            renameFolderById(folderIdsToNames)
+            renameFolderById
+                .withReads(folderIdsToNames, reads = folders.associate { it.id to it.revision })
                 .launchIn(appScope)
         }
     }

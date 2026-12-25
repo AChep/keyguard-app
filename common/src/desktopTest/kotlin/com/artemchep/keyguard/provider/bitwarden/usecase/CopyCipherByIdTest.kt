@@ -1,5 +1,7 @@
 package com.artemchep.keyguard.provider.bitwarden.usecase
 
+import com.artemchep.keyguard.provider.nativeaccount.testNativeAccountSave
+import com.artemchep.keyguard.provider.nativeaccount.testNativeBlobStore
 import com.artemchep.keyguard.test.environmentPayload
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.artemchep.keyguard.common.exception.UnsupportedEnvironmentCopyException
@@ -282,14 +284,17 @@ class CopyCipherByIdTest {
             database.insertUploadTestAccount("destination")
         }
 
+        private val modifyDatabase = ModifyDatabase(
+            db = UploadTestVaultDatabaseManager(database),
+            getCanWrite = object : GetCanWrite { override fun invoke() = flowOf(true) },
+            getWriteAccess = object : GetWriteAccess { override fun invoke() = flowOf(true) },
+            queueSyncById = object : QueueSyncById { override fun invoke(accountId: AccountId) = io(Unit) },
+            markBackupAsDirty = UploadTestMarkBackupAsDirty,
+        )
+        private val nativeSave = testNativeAccountSave(UploadTestVaultDatabaseManager(database))
+
         private val useCase = CopyCipherByIdImpl(
-            modifyCipherById = ModifyCipherById(ModifyDatabase(
-                db = UploadTestVaultDatabaseManager(database),
-                getCanWrite = object : GetCanWrite { override fun invoke() = flowOf(true) },
-                getWriteAccess = object : GetWriteAccess { override fun invoke() = flowOf(true) },
-                queueSyncById = object : QueueSyncById { override fun invoke(accountId: AccountId) = io(Unit) },
-                markBackupAsDirty = UploadTestMarkBackupAsDirty,
-            )),
+            modifyCipherById = ModifyCipherById(modifyDatabase, nativeSave),
             addFolder = object : AddFolder {
                 override fun invoke(requests: Collection<AddFolderRequest>): IO<List<String>> =
                     error("Unexpected folder creation")
@@ -300,6 +305,9 @@ class CopyCipherByIdTest {
             cryptoGenerator = object : CryptoGenerator by UploadTestCryptoGenerator {
                 override fun uuid() = "copy-${nextId++}"
             },
+            modifyDatabase = modifyDatabase,
+            nativeSave = nativeSave,
+            nativeBlobs = testNativeBlobStore(UploadTestVaultDatabaseManager(database)),
         )
 
         fun insert(cipher: BitwardenCipher) {

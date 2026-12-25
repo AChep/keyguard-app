@@ -116,6 +116,7 @@ fun FlatTextField(
     incognito: Boolean = false,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
     clearButton: Boolean = defaultClearButton(),
+    showErrorBadge: Boolean = true,
     leading: (@Composable RowScope.() -> Unit)? = null,
     trailing: (@Composable RowScope.() -> Unit)? = null,
     content: (@Composable ColumnScope.() -> Unit)? = null,
@@ -249,7 +250,7 @@ fun FlatTextField(
                             ),
                     ) {
                         ExpandedIfNotEmpty(
-                            valueOrNull = value.error ?: value.vl,
+                            valueOrNull = if (showErrorBadge) value.error ?: value.vl else value.vl,
                         ) {
                             val error = it as? String
                             val badge = it as? TextFieldModel.Vl

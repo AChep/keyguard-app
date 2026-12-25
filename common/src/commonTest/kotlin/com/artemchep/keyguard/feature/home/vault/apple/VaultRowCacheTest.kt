@@ -101,6 +101,17 @@ class VaultRowCacheTest {
     }
 
     @Test
+    fun `a kept copy label change rebuilds only its row`() {
+        val fixture = Fixture()
+        val first = secret("one")
+        val other = secret("two")
+        val epochs = FingerprintEpochs()
+        fixture.cache.reconcile(listOf(first, other), epochs)
+        val next = fixture.cache.reconcile(listOf(first.copy(isKeptCopy = !first.isKeptCopy), other), epochs)
+        assertEquals(1, next.rebuiltCount)
+    }
+
+    @Test
     fun `unchanged inputs rebuild nothing and reuse row instances`() {
         val fixture = Fixture()
         val secrets = (0 until 10).map { secret("id$it") }

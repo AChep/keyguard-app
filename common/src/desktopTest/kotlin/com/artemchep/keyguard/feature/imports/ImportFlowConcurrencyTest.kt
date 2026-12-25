@@ -1,7 +1,10 @@
 package com.artemchep.keyguard.feature.imports
 
+import com.artemchep.keyguard.common.exception.NativeAttachmentNotSupportedException
 import com.artemchep.keyguard.common.service.imports.ImportError
 import com.artemchep.keyguard.common.service.imports.ImportResult
+import com.artemchep.keyguard.res.Res
+import com.artemchep.keyguard.res.error_native_attachments_not_supported
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -13,6 +16,12 @@ import kotlinx.coroutines.test.runTest
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ImportFlowConcurrencyTest {
+    @Test
+    fun `a native attachment refusal gives its specific reason`() {
+        val error = NativeAttachmentNotSupportedException()
+        assertEquals(Res.string.error_native_attachments_not_supported, error.commitErrorRes())
+    }
+
     @Test
     fun `file password confirmation can only start one parse`() = runTest {
         val fixture = ImportFlowTestSupport(backgroundScope)

@@ -3,6 +3,7 @@ package com.artemchep.keyguard.provider.bitwarden.usecase.util
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.attempt
 import com.artemchep.keyguard.common.io.bind
+import com.artemchep.keyguard.common.io.effectMap
 import com.artemchep.keyguard.common.io.effectTap
 import com.artemchep.keyguard.common.io.launchIn
 import com.artemchep.keyguard.common.io.map
@@ -14,7 +15,9 @@ import com.artemchep.keyguard.common.usecase.MarkBackupAsDirty
 import com.artemchep.keyguard.common.usecase.QueueSyncById
 import com.artemchep.keyguard.common.usecase.premium
 import com.artemchep.keyguard.data.Database
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.combine
 
 /**
@@ -44,6 +47,15 @@ class ModifyDatabase(
             )
         }
     }
+
+    /** Reads the database outside the lock: what a writer checks before it starts. */
+    fun <T> read(
+        block: suspend (Database) -> T,
+    ): IO<T> = db
+        .get()
+        .effectMap(Dispatchers.IO) { database ->
+            block(database)
+        }
 
     operator fun <T> invoke(
         block: suspend (Database) -> Result<T>,

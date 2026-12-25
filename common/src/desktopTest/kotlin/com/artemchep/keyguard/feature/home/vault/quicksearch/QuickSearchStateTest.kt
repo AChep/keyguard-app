@@ -12,7 +12,7 @@ import com.artemchep.keyguard.common.model.TotpToken
 import com.artemchep.keyguard.common.usecase.CopyText
 import com.artemchep.keyguard.common.usecase.GetTotpCode
 import com.artemchep.keyguard.feature.attachments.SelectableItemState
-import com.artemchep.keyguard.feature.home.settings.accounts.model.AccountType
+import com.artemchep.keyguard.feature.home.settings.accounts.model.AddAccountOption
 import com.artemchep.keyguard.feature.home.vault.model.VaultItem2
 import com.artemchep.keyguard.feature.home.vault.model.VaultItemIcon
 import com.artemchep.keyguard.res.*
@@ -88,7 +88,7 @@ class QuickSearchStateTest {
 
     @Test
     fun `quick search content maps add account state`() {
-        val onAddAccount: (AccountType) -> Unit = {}
+        val onAddAccount: (AddAccountOption) -> Unit = {}
 
         val content = quickSearchContent(
             results = emptyList(),

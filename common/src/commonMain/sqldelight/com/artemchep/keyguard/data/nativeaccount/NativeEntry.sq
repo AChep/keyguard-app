@@ -1,0 +1,533 @@
+-- An entry header a native account's device holds.
+--
+-- dev, auth, prev, gen: as the header has them. what: the opened `what`, as
+-- JSON of its lists (set, del, replaces) in their order; with item and time
+-- beside it. All three are NULL while the device cannot read the header.
+-- collection, item: the item the header changes, as the rules place it; a
+-- rebuild writes them again.
+-- signed: the recorded signature check, 1 valid, 0 not, NULL not checked yet.
+-- readable, whole, verdict: the facts the last pass or rebuild left, a
+-- cache; readable is NULL while no pass judged the header.
+-- payloadHash: the `hash` of the payload the header names, as the header has
+-- it in the clear, or empty where it names none.
+CREATE TABLE nativeEntry (
+  accountId TEXT NOT NULL,
+  entryId BLOB NOT NULL,
+  bytes BLOB NOT NULL,
+  dev BLOB NOT NULL,
+  auth BLOB NOT NULL,
+  prev BLOB,
+  gen BLOB NOT NULL,
+  what TEXT,
+  item BLOB,
+  time INTEGER,
+  collection BLOB,
+  signed INTEGER,
+  readable INTEGER,
+  whole INTEGER,
+  verdict TEXT,
+  receivedAt INTEGER NOT NULL,
+  payloadHash BLOB NOT NULL,
+  PRIMARY KEY (accountId, entryId),
+  FOREIGN KEY (accountId) REFERENCES account(accountId) ON DELETE CASCADE
+);
+
+CREATE INDEX idx_nativeEntry_chain ON nativeEntry(accountId, dev, auth);
+CREATE INDEX idx_nativeEntry_item ON nativeEntry(accountId, collection, item);
+CREATE INDEX idx_nativeEntry_prev ON nativeEntry(accountId, prev);
+CREATE INDEX idx_nativeEntry_payloadHash ON nativeEntry(accountId, payloadHash);
+-- The headers whose signature is not checked yet, which the re-check reads;
+-- few or none in normal use.
+CREATE INDEX idx_nativeEntry_unchecked ON nativeEntry(accountId) WHERE signed IS NULL;
+-- Only an immediate counting successor in the same chain hides an end.
+CREATE INDEX idx_nativeEntry_countingPrev ON nativeEntry(accountId, prev, dev, auth)
+WHERE verdict = 'Counts';
+
+-- One row per chain, including headers that cannot be opened or do not count.
+-- These are indexes of the received history. nativeChainTip separately records
+-- the last entry this device signed, even when that entry no longer counts.
+CREATE TABLE nativeEntryChain (
+  accountId TEXT NOT NULL,
+  dev BLOB NOT NULL,
+  auth BLOB NOT NULL,
+  headers INTEGER NOT NULL,
+  PRIMARY KEY (accountId, dev, auth),
+  FOREIGN KEY (accountId) REFERENCES account(accountId) ON DELETE CASCADE
+);
+
+CREATE TABLE nativeCountingEnd (
+  accountId TEXT NOT NULL,
+  dev BLOB NOT NULL,
+  auth BLOB NOT NULL,
+  entryId BLOB NOT NULL,
+  PRIMARY KEY (accountId, dev, auth, entryId),
+  FOREIGN KEY (accountId) REFERENCES account(accountId) ON DELETE CASCADE
+);
+
+CREATE VIEW nativeEntryEnd AS
+SELECT e.accountId, e.dev, e.auth, e.entryId
+FROM nativeEntry AS e
+WHERE e.verdict = 'Counts' AND NOT EXISTS (
+    SELECT 1 FROM nativeEntry AS child
+    WHERE child.accountId = e.accountId AND child.prev = e.entryId
+        AND child.dev = e.dev AND child.auth = e.auth AND child.verdict = 'Counts'
+);
+
+-- The store inserts headers unjudged, then sets their verdict in a pass or rebuild.
+CREATE TRIGGER nativeEntryAdded AFTER INSERT ON nativeEntry
+BEGIN
+  INSERT OR IGNORE INTO nativeEntryChain(accountId, dev, auth, headers)
+  VALUES (new.accountId, new.dev, new.auth, 0);
+  UPDATE nativeEntryChain SET headers = headers + 1
+  WHERE accountId = new.accountId AND dev = new.dev AND auth = new.auth;
+END;
+
+-- Restoring rows can insert a header with its verdict already set.
+CREATE TRIGGER nativeEntryRestored AFTER INSERT ON nativeEntry
+WHEN new.verdict = 'Counts'
+BEGIN
+  DELETE FROM nativeCountingEnd
+  WHERE accountId = new.accountId AND dev = new.dev AND auth = new.auth AND entryId = new.prev;
+  INSERT INTO nativeCountingEnd(accountId, dev, auth, entryId)
+  SELECT accountId, dev, auth, entryId FROM nativeEntryEnd
+  WHERE accountId = new.accountId AND entryId = new.entryId;
+END;
+
+-- When a header starts counting it displaces its predecessor and can
+-- become an end. When it stops, the roles reverse. The candidate still
+-- has to count and have no counting successor, even on a fork.
+CREATE TRIGGER nativeEntryJudged AFTER UPDATE OF verdict ON nativeEntry
+WHEN (old.verdict IS 'Counts') != (new.verdict IS 'Counts')
+BEGIN
+  DELETE FROM nativeCountingEnd
+  WHERE accountId = new.accountId AND dev = new.dev AND auth = new.auth
+      AND entryId = CASE WHEN new.verdict = 'Counts' THEN new.prev ELSE new.entryId END;
+  -- A repair can change both a link and its verdict in one statement.
+  INSERT OR IGNORE INTO nativeCountingEnd(accountId, dev, auth, entryId)
+  SELECT accountId, dev, auth, entryId FROM nativeEntryEnd
+  WHERE accountId = new.accountId AND dev = new.dev AND auth = new.auth
+      AND entryId = CASE WHEN new.verdict = 'Counts' THEN new.entryId ELSE new.prev END;
+END;
+
+CREATE TRIGGER nativeEntryRemoved AFTER DELETE ON nativeEntry
+BEGIN
+  UPDATE nativeEntryChain SET headers = headers - 1
+  WHERE accountId = old.accountId AND dev = old.dev AND auth = old.auth;
+  DELETE FROM nativeEntryChain
+  WHERE accountId = old.accountId AND dev = old.dev AND auth = old.auth AND headers = 0;
+  DELETE FROM nativeCountingEnd
+  WHERE accountId = old.accountId AND dev = old.dev AND auth = old.auth AND entryId = old.entryId;
+  INSERT OR IGNORE INTO nativeCountingEnd(accountId, dev, auth, entryId)
+  SELECT accountId, dev, auth, entryId FROM nativeEntryEnd
+  WHERE accountId = old.accountId AND dev = old.dev AND auth = old.auth AND entryId = old.prev
+      AND old.verdict = 'Counts' AND EXISTS (SELECT 1 FROM account WHERE accountId = old.accountId);
+END;
+
+-- A repair can correct a stored link or authority. Rebuild the two affected
+-- chains from the headers. Ordinary passes only update facts and placement.
+CREATE TRIGGER nativeEntryRelinked AFTER UPDATE OF accountId, entryId, dev, auth, prev ON nativeEntry
+BEGIN
+  DELETE FROM nativeEntryChain
+  WHERE (accountId = old.accountId AND dev = old.dev AND auth = old.auth)
+     OR (accountId = new.accountId AND dev = new.dev AND auth = new.auth);
+  INSERT INTO nativeEntryChain(accountId, dev, auth, headers)
+  SELECT accountId, dev, auth, count(*) FROM nativeEntry
+  WHERE (accountId = old.accountId AND dev = old.dev AND auth = old.auth)
+     OR (accountId = new.accountId AND dev = new.dev AND auth = new.auth)
+  GROUP BY accountId, dev, auth;
+  DELETE FROM nativeCountingEnd
+  WHERE (accountId = old.accountId AND dev = old.dev AND auth = old.auth)
+     OR (accountId = new.accountId AND dev = new.dev AND auth = new.auth);
+  INSERT INTO nativeCountingEnd(accountId, dev, auth, entryId)
+  SELECT accountId, dev, auth, entryId FROM nativeEntryEnd
+  WHERE (accountId = old.accountId AND dev = old.dev AND auth = old.auth)
+     OR (accountId = new.accountId AND dev = new.dev AND auth = new.auth);
+END;
+
+insert:
+INSERT INTO nativeEntry(accountId, entryId, bytes, dev, auth, prev, gen, what, item, time, collection, signed, receivedAt, payloadHash)
+VALUES (:accountId, :entryId, :bytes, :dev, :auth, :prev, :gen, :what, :item, :time, :collection, :signed, :receivedAt, :payloadHash);
+
+updateFacts:
+UPDATE nativeEntry
+SET
+    readable = :readable,
+    whole = :whole,
+    verdict = :verdict
+WHERE
+    accountId = :accountId AND
+    entryId = :entryId;
+
+-- Equal judgments of a pass can be written together, without changing placement.
+updateBatchFacts:
+UPDATE nativeEntry SET readable = :readable, whole = :whole, verdict = :verdict
+WHERE accountId = :accountId AND entryId IN :entryIds;
+
+updateRebuiltFacts:
+UPDATE nativeEntry
+SET
+    readable = :readable,
+    whole = :whole,
+    verdict = :verdict,
+    collection = :collection
+WHERE
+    accountId = :accountId AND
+    entryId = :entryId;
+
+updateSigned:
+UPDATE nativeEntry
+SET
+    signed = :signed
+WHERE
+    accountId = :accountId AND
+    entryId = :entryId;
+
+-- The full rebuild encounters each item at its smallest entry id. Keep this order
+-- explicit so both writers draw the same revisions regardless of the query plan.
+getByAccountId:
+SELECT *
+FROM nativeEntry
+WHERE
+    accountId == :accountId
+ORDER BY entryId;
+
+-- Bound the probe itself, counted through an index. Once the count reaches the
+-- limit the full graph already exceeds the budget even before accounting for
+-- changes and payloads.
+getRebuildCount:
+SELECT count(*) FROM (SELECT 1 FROM nativeEntry WHERE accountId = :accountId LIMIT :entryLimit);
+
+-- Below the limit only. Read each header once in storage order.
+getRebuildCost:
+SELECT count(*) AS headers, total(length(bytes)) AS encoded,
+    total(length(CAST(what AS BLOB))) AS changes
+FROM nativeEntry NOT INDEXED
+WHERE rowid IN (SELECT rowid FROM nativeEntry WHERE accountId = :accountId);
+
+-- Before taking a new statement its id cannot place an item. A decoded
+-- reference to it as auth therefore has a null collection in a current model.
+rebuildDependsOn:
+SELECT EXISTS(SELECT 1 FROM nativeEntry WHERE accountId = :accountId AND dev = :statementId)
+    OR EXISTS(SELECT 1 FROM nativeEntry WHERE accountId = :accountId
+        AND collection IS NULL AND auth = :statementId);
+
+-- A newly readable key can change wholeness and foreign cut-off starts.
+hasGeneration:
+SELECT EXISTS(SELECT 1 FROM nativeEntry WHERE accountId = :accountId AND gen IN :keys);
+
+-- A header reads a key of its own collection: only one placed there can read it.
+hasCollectionGeneration:
+SELECT EXISTS(SELECT 1 FROM nativeEntry WHERE accountId = :accountId AND collection = :collection AND gen IN :keys);
+
+hasDeviceEntries:
+SELECT EXISTS(SELECT 1 FROM nativeEntry WHERE accountId = :accountId AND dev = :dev);
+
+-- A device cut covers the writer's collection chains. Its private part is exempt.
+getCutAuthorities:
+SELECT DISTINCT auth FROM nativeEntry
+WHERE accountId = :accountId AND dev = :dev AND auth != :person;
+
+-- Only called for a batch of changed, decoded headers on one chain.
+getCutItems:
+SELECT DISTINCT item FROM nativeEntry
+WHERE accountId = :accountId AND entryId IN :entryIds AND item IS NOT NULL;
+
+-- The lost-device hold applies to replacements in collections only. An
+-- unplaced entry has no collection whose payloads could be due for erasure.
+-- Each item once, through the chain index. A plain DISTINCT picks the item
+-- index, which reads every header of the account: the + keeps it out.
+getReplacementItems:
+SELECT DISTINCT +collection AS collection, +item AS item FROM nativeEntry
+WHERE accountId = :accountId AND dev = :dev AND collection != :person
+    AND what IS NOT NULL AND item IS NOT NULL AND time IS NOT NULL;
+
+hasPlacedEntries:
+SELECT EXISTS(SELECT 1 FROM nativeEntry WHERE accountId = :accountId AND collection = :collection);
+
+-- A disappearing item can expose an owner in another collection. The
+-- collection name is an item of every collection but never owns a cipher.
+hasOtherOwner:
+SELECT EXISTS(
+    SELECT 1 FROM nativeEntry
+    WHERE accountId = :accountId AND collection = :other
+        AND item != :name AND item IN (
+            SELECT item FROM nativeEntry WHERE accountId = :accountId AND collection = :lost
+        )
+);
+
+-- Candidates only. hasOtherOwner has excluded every shared item id, and
+-- deleteLostCiphers checks account and copy ownership. Stay on the item index.
+placedItems:
+SELECT DISTINCT item FROM nativeEntry
+WHERE accountId = :accountId AND collection = :collection AND item IS NOT NULL;
+
+-- A chain page in local storage order. Only prev determines ancestry.
+-- Keep the decoded-header predicate in step with heldHeader, including by-id rows.
+getRebuildChainPage:
+SELECT rowid AS position, entryId, prev, gen, signed, collection, readable, whole, verdict,
+    item, length(CAST(what AS BLOB)) AS changeBytes
+FROM nativeEntry
+WHERE accountId = :accountId AND dev = :dev AND auth = :auth
+    AND rowid >= :firstRow AND what IS NOT NULL AND item IS NOT NULL AND time IS NOT NULL
+ORDER BY rowid
+LIMIT :pageSize;
+
+getRebuildAuthority:
+SELECT dev, auth, gen, signed FROM nativeEntry
+WHERE accountId = :accountId AND entryId = :entryId
+    AND what IS NOT NULL AND item IS NOT NULL AND time IS NOT NULL;
+
+-- Every decoded header on this chain changed to the same facts. Placement
+-- is already correct, so leave the indexed collection column alone.
+updateChainFacts:
+UPDATE nativeEntry SET readable = :readable, whole = :whole, verdict = :verdict
+WHERE accountId = :accountId AND dev = :dev AND auth = :auth
+    AND what IS NOT NULL AND item IS NOT NULL AND time IS NOT NULL;
+
+-- Compare even nullable placements and verdicts before dirtying the row.
+updateChangedFacts:
+UPDATE nativeEntry SET readable = :readable, whole = :whole, verdict = :verdict, collection = :collection
+WHERE accountId = :accountId AND entryId IN :entryIds
+    AND (readable IS NOT :readable OR whole IS NOT :whole OR verdict IS NOT :verdict OR collection IS NOT :collection);
+
+-- The inner query needs only the item index. Seek the matching table rows by
+-- rowid, then read the payload metadata. Check decoded columns outside the
+-- index lookup so the inner query never has to fetch the full header row.
+getRebuildItem:
+SELECT e.entryId, e.dev, e.auth, e.prev, e.gen, e.signed, e.what, e.item, e.time,
+    e.readable, e.whole, e.verdict, p.rowid AS payloadPosition, p.state, p.dueSince, p.dueRows, p.lastFoundDue,
+    -- A zero limit skips both sealed columns for asks, erasure and point reads.
+    -- Prior timers are only a read hint. A winner without inline bytes uses
+    -- getPayloadForOpening, including when a rebuild cancels an old timer.
+    -- NULLIF also makes the generated reader accept a missing header.
+    NULLIF(CASE WHEN :inlineLimit > 0 AND p.state = 'held' AND p.dueSince IS NULL
+        AND length(e.bytes) + length(p.bytes) <= :inlineLimit THEN e.bytes END, zeroblob(0)) AS inlineHeader,
+    CASE WHEN :inlineLimit > 0 AND p.state = 'held' AND p.dueSince IS NULL
+        AND length(e.bytes) + length(p.bytes) <= :inlineLimit THEN p.bytes ELSE NULL END AS inlinePayload,
+    e.rowid AS position
+FROM nativeEntry AS e
+-- Nearby headers and payloads often arrive together. Check both ids before
+-- using a predicted position. A miss (including a missing payload) uses the
+-- unique account/entry index, just as it does when there is no prediction.
+LEFT JOIN nativePayload AS p ON p.rowid = COALESCE(
+    CASE WHEN :tryPosition = 1 THEN (
+        SELECT candidate.rowid FROM nativePayload AS candidate
+        WHERE candidate.rowid = e.rowid + :payloadOffset
+            AND candidate.accountId = e.accountId AND candidate.entryId = e.entryId
+    ) END,
+    (SELECT actual.rowid FROM nativePayload AS actual
+        WHERE actual.accountId = e.accountId AND actual.entryId = e.entryId)
+)
+WHERE e.rowid IN (
+    SELECT rowid FROM nativeEntry
+    WHERE accountId = :accountId AND collection IS :collection AND item IN :items
+) AND e.what IS NOT NULL AND e.time IS NOT NULL;
+
+-- A partial statement pass has no size estimate for the other writers.
+getRebuildItemCost:
+SELECT count(*) AS headers, total(length(CAST(what AS BLOB))) AS changes
+FROM (SELECT what FROM nativeEntry
+    WHERE accountId = :accountId AND collection IS :collection AND item = :item
+        AND what IS NOT NULL AND time IS NOT NULL
+    LIMIT :entryLimit);
+
+-- Seek within one item. Only the replacement graph survives a page. The chain
+-- pass already judged the signature, generation and predecessor of every row.
+getRebuildItemPage:
+SELECT e.rowid AS position, e.entryId, e.dev, e.auth, e.time, e.what, e.readable, e.verdict, p.state
+FROM nativeEntry AS e
+LEFT JOIN nativePayload AS p ON p.accountId = e.accountId AND p.entryId = e.entryId
+WHERE e.accountId = :accountId AND e.collection IS :collection AND e.item = :item
+    AND e.rowid >= :firstRow AND e.what IS NOT NULL AND e.time IS NOT NULL
+ORDER BY e.rowid
+LIMIT :pageSize;
+
+getRebuildReadable:
+SELECT readable FROM nativeEntry
+WHERE accountId = :accountId AND entryId = :entryId
+    AND what IS NOT NULL AND item IS NOT NULL AND time IS NOT NULL;
+
+-- Indexed fallback for a winning payload and its associated header.
+getPayloadForOpening:
+SELECT e.bytes, e.item, e.time, e.what, p.state, p.bytes AS payload
+FROM nativeEntry AS e
+JOIN nativePayload AS p ON p.accountId = e.accountId AND p.entryId = e.entryId
+WHERE e.accountId = :accountId AND e.entryId = :entryId;
+
+-- A bounded group of small live payloads. An oversized winner uses getPayloadForOpening.
+getSmallHeldPayloads:
+SELECT e.entryId, e.bytes, e.item, e.time, e.what, p.bytes AS payload
+FROM nativeEntry e
+JOIN nativePayload p ON p.accountId = e.accountId AND p.entryId = e.entryId
+WHERE e.accountId = :accountId AND e.entryId IN :entryIds AND p.state = 'held'
+    AND length(e.bytes) + length(p.bytes) + length(CAST(e.what AS BLOB)) <= :maxBytes;
+
+getHeaderForPayload:
+SELECT bytes, item, time, what FROM nativeEntry
+WHERE accountId = :accountId AND entryId = :entryId;
+
+getByEntryId:
+SELECT *
+FROM nativeEntry
+WHERE
+    accountId == :accountId AND
+    entryId == :entryId;
+
+-- Revalidate a previously opened listing. A kept copy can retain erased bytes.
+getWithHeldPayload:
+SELECT * FROM nativeEntry
+WHERE accountId = :accountId AND entryId = :entryId AND EXISTS (
+    SELECT 1 FROM nativePayload
+    WHERE accountId = :accountId AND entryId = :entryId AND state = 'held' AND bytes IS NOT NULL
+);
+
+getByPrev:
+SELECT *
+FROM nativeEntry
+WHERE
+    accountId == :accountId AND
+    prev == :prev;
+
+getByChain:
+SELECT *
+FROM nativeEntry
+WHERE
+    accountId == :accountId AND
+    dev == :dev AND
+    auth == :auth;
+
+getByItem:
+SELECT *
+FROM nativeEntry
+WHERE
+    accountId == :accountId AND
+    collection IS :collection AND
+    item == :item;
+
+-- Same placement and readable header requirements as getByItem followed by heldHeader.
+getPlacedItems:
+SELECT DISTINCT item
+FROM nativeEntry
+WHERE accountId = :accountId AND collection = :collection AND item IN :items
+    AND what IS NOT NULL AND time IS NOT NULL;
+
+getNaming:
+SELECT *
+FROM nativeEntry
+WHERE
+    accountId == :accountId AND
+    entryId IN (
+        SELECT entryId
+        FROM nativeEntryNames
+        WHERE
+            accountId == :accountId AND
+            named == :named
+    );
+
+getUnchecked:
+SELECT *
+FROM nativeEntry
+WHERE
+    accountId == :accountId AND
+    signed IS NULL;
+
+getChains:
+SELECT dev, auth FROM nativeEntryChain WHERE accountId = :accountId;
+
+-- Look up only the ends and check the same decoded fields as heldHeader.
+-- The session needs just the ids, even for a chain with many forks.
+getCountingEnds:
+SELECT nativeCountingEnd.entryId FROM nativeCountingEnd
+CROSS JOIN nativeEntry ON nativeEntry.accountId = nativeCountingEnd.accountId
+    AND nativeEntry.entryId = nativeCountingEnd.entryId
+WHERE nativeCountingEnd.accountId = :accountId AND nativeCountingEnd.dev = :dev
+    AND nativeCountingEnd.auth = :auth
+    AND nativeEntry.what IS NOT NULL AND nativeEntry.item IS NOT NULL AND nativeEntry.time IS NOT NULL;
+
+-- The links of a chain: each header of it the store reads (with its `what`,
+-- `item` and `time`), by its id with its `prev`, by the chain's index; no
+-- `what` is read.
+getLinks:
+SELECT entryId, prev
+FROM nativeEntry
+WHERE
+    accountId == :accountId AND
+    dev == :dev AND
+    auth == :auth AND
+    what IS NOT NULL AND
+    item IS NOT NULL AND
+    time IS NOT NULL;
+
+-- A previous cut can make a whole entry void. Its successor still links to
+-- it, and a later cut still considers it when finding the ends to name.
+getWholeEnds:
+SELECT entryId FROM nativeEntry
+WHERE accountId = :accountId AND dev = :dev AND auth = :auth
+    AND signed = 1 AND readable = 1 AND whole = 1
+    AND what IS NOT NULL AND item IS NOT NULL AND time IS NOT NULL
+    AND entryId NOT IN (
+        SELECT prev FROM nativeEntry
+        WHERE accountId = :accountId AND dev = :dev AND auth = :auth
+            AND signed = 1 AND readable = 1 AND whole = 1
+            AND what IS NOT NULL AND item IS NOT NULL AND time IS NOT NULL
+            AND prev IS NOT NULL
+    )
+LIMIT :maxEnds;
+
+-- One decoded header is enough to keep a void deviceAdd beside it.
+-- An unreadable first row must not hide a later decoded one.
+getAnyByDev:
+SELECT * FROM nativeEntry
+WHERE rowid = (
+    SELECT rowid FROM nativeEntry
+    WHERE accountId = :accountId AND dev = :dev
+        AND what IS NOT NULL AND item IS NOT NULL AND time IS NOT NULL
+    LIMIT 1
+);
+
+getBytes:
+SELECT bytes
+FROM nativeEntry
+WHERE
+    accountId == :accountId AND
+    entryId == :entryId;
+
+-- The headers that name a payload of this hash: by its index.
+getByPayloadHash:
+SELECT entryId, bytes
+FROM nativeEntry
+WHERE
+    accountId == :accountId AND
+    payloadHash == :payloadHash;
+
+-- The headers that name in `replaces` a header of the chain of `dev` and
+-- `auth` that the device reads, with the id they name: the chain by its index,
+-- the names by their key, each naming header by its key. CROSS JOIN keeps the
+-- planner to that order: it reads no name of another chain.
+getNamingChain:
+SELECT naming.*, names.named
+FROM nativeEntry AS held
+CROSS JOIN nativeEntryNames AS names ON
+    names.accountId = held.accountId AND
+    names.named = held.entryId
+CROSS JOIN nativeEntry AS naming ON
+    naming.accountId = names.accountId AND
+    naming.entryId = names.entryId
+WHERE
+    held.accountId == :accountId AND
+    held.dev == :dev AND
+    held.auth == :auth AND
+    held.what IS NOT NULL;
+
+deleteByEntryId:
+DELETE FROM nativeEntry
+WHERE
+    accountId = :accountId AND
+    entryId = :entryId;
+
+-- The bytes of the account's headers, for a screen: the device holds each it
+-- has a row of, of its chain or by id. Read in storage order.
+getHeldSize:
+SELECT TOTAL(length(bytes))
+FROM nativeEntry NOT INDEXED
+WHERE rowid IN (SELECT rowid FROM nativeEntry WHERE accountId == :accountId);

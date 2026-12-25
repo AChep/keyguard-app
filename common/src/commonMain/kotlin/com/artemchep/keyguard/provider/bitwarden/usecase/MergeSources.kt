@@ -7,6 +7,7 @@ import com.artemchep.keyguard.common.model.create.CreateRequest.Merge.PostAction
 import com.artemchep.keyguard.common.model.create.StaleEditException
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.data.Database
+import com.artemchep.keyguard.data.bitwarden.Cipher
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.core.SyncDiffer
 import com.artemchep.keyguard.provider.bitwarden.usecase.util.canDelete
 import com.artemchep.keyguard.provider.bitwarden.usecase.util.withRevisionDate
@@ -36,7 +37,7 @@ internal fun Database.verifyCollections(current: BitwardenCipher) {
 internal fun Database.verifyMergeSources(
     merges: List<Merge>,
     destinations: Set<String?>,
-): List<Pair<BitwardenCipher, PostAction?>> {
+): List<Pair<Cipher, PostAction?>> {
     val seen = mutableSetOf<String>()
     return merges.flatMap { merge ->
         require(merge.sources.size >= 2)
@@ -46,7 +47,7 @@ internal fun Database.verifyMergeSources(
             val row = cipherQueries.getByCipherId(id).executeAsOneOrNull() ?: throw StaleEditException()
             verifyEdit(source.version, row.data_, row.dataRevCounter, source.value.accountId)
             if (merge.postAction == PostAction.TRASH && !row.data_.service.canDelete()) throw StaleEditException()
-            row.data_ to merge.postAction
+            row to merge.postAction
         }
     }
 }
@@ -56,11 +57,12 @@ internal fun Database.applyMergeActions(
     merges: List<Merge>,
     destinations: Set<String?>,
     now: Instant,
-): Set<AccountId> = verifyMergeSources(merges, destinations).mapNotNullTo(mutableSetOf()) { (cipher, action) ->
+    moveNative: (Cipher, PostAction) -> Boolean = { _, _ -> false },
+): Set<AccountId> = verifyMergeSources(merges, destinations).mapNotNullTo(mutableSetOf()) { (row, action) ->
+    if (action == null || moveNative(row, action)) return@mapNotNullTo null
+    val cipher = row.data_
     val revision = SyncDiffer.localEditRevision(now, cipher.revisionDate, cipher.service.remote?.revisionDate)
     val updated = when (action) {
-        null -> null
-
         PostAction.ARCHIVE -> cipher.takeIf { it.archivedDate == null }
             ?.copy(archivedDate = now)?.withRevisionDate(revision)
 

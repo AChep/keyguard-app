@@ -3,6 +3,7 @@ package com.artemchep.keyguard.feature.imports
 import androidx.compose.runtime.Immutable
 import com.artemchep.keyguard.feature.auth.keepass.KeePassLoginState
 import com.artemchep.keyguard.common.service.backup.BackupStoreKind
+import com.artemchep.keyguard.common.usecase.CommitImportPlanResult
 import com.artemchep.keyguard.feature.auth.common.TextFieldModel
 import com.artemchep.keyguard.feature.transfer.TransferItem
 import com.artemchep.keyguard.feature.transfer.TransferSkippedNote
@@ -204,6 +205,11 @@ data class ImportState(
              * "0 items have been added" while three folders were in fact created.
              */
             val folderCount: Int,
+            /**
+             * The items of the plan that were left out, and why; null where
+             * none were.
+             */
+            val skipped: CommitImportPlanResult.Skipped? = null,
             val onClose: (() -> Unit)?,
         ) : Stage
 

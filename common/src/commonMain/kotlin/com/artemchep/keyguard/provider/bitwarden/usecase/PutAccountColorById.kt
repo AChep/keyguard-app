@@ -67,6 +67,11 @@ class PutAccountColorByIdImpl internal constructor(
                 profile = profile,
             )
         },
+        putNative = { color, _, profile ->
+            // Local to the profile row: nothing is sent anywhere.
+            val newProfile = BitwardenProfile.avatarColor.set(profile, color.toHex())
+            profileRepository.put(newProfile)
+        },
     )
 
     override fun invoke(

@@ -12,9 +12,12 @@ import com.artemchep.keyguard.common.service.file.FileService
 import com.artemchep.keyguard.common.usecase.MarkBackupAsDirty
 import com.artemchep.keyguard.common.usecase.RemoveAccounts
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadGarbageCollector
+import com.artemchep.keyguard.provider.nativeaccount.NativeAccountCleanup
+import com.artemchep.keyguard.provider.nativeaccount.sync.NativeSessions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.withContext
 
 /**
@@ -27,6 +30,8 @@ class RemoveAccountsImpl(
     private val markBackupAsDirty: MarkBackupAsDirty,
     private val pendingUploadGarbageCollector: PendingUploadGarbageCollector,
     private val offlineAttachmentReconciler: OfflineAttachmentReconciler,
+    private val nativeAccountCleanup: NativeAccountCleanup,
+    private val nativeSessions: NativeSessions,
 ) : RemoveAccounts {
     companion object {
         private const val TAG = "RemoveAccounts.bitwarden"
@@ -45,17 +50,33 @@ class RemoveAccountsImpl(
             accounts.map { it.accountId }
         }
         .effectMap { accountIds ->
-            db.mutate(TAG) { database ->
+            val pairingWriters = db.mutate(TAG) { database ->
                 val dao = database.accountQueries
-                val uris = dao.get().executeAsList().mapNotNull {
+                val (accounts, writers) = database.transactionWithResult {
+                    // A native account lists what it leaves outside
+                    // the database in the transaction that removes it.
+                    val accounts = dao.get().executeAsList()
+                    accounts.forEach { account ->
+                        nativeAccountCleanup.record(database, account.data_)
+                    }
+                    dao.deleteAll()
+                    // A pairing of a native account that writes to another device what
+                    // the account holds stops here; its writer is waited for below.
+                    accounts to accounts.flatMap { account -> nativeSessions.accountRemoved(account.accountId) }
+                }
+                val uris = accounts.mapNotNull {
                     val token = it.data_ as? KeePassToken
                     (token?.database?.location as? FileLocation.Local)?.uri
                 }
-                dao.deleteAll()
                 fileService.documentAccess?.let { access ->
                     database.releaseUnusedGrants(access, backups, uris)
                 }
+                writers
             }.bind()
+            withContext(NonCancellable) {
+                // Outside the lock: nothing of an account goes out once this returns.
+                pairingWriters.joinAll()
+            }
             withContext(NonCancellable) {
                 accountIds.forEach { accountId ->
                     pendingUploadGarbageCollector
@@ -65,6 +86,9 @@ class RemoveAccountsImpl(
                         .purge(accountId)
                         .bind()
                 }
+                nativeAccountCleanup
+                    .finish()
+                    .bind()
             }
             markBackupAsDirty()
                 .bind()

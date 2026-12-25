@@ -33,7 +33,7 @@ struct DetailActionRow: View {
                 DetailActionMenu(actions: item.actions.filter { $0.id != clickActionId }, invoke: invoke)
             }
         } else if let action = primaryAction {
-            Button {
+            Button(role: action.danger ? .destructive : nil) {
                 invoke(action.id)
             } label: {
                 DetailRowLabel(
@@ -46,6 +46,7 @@ struct DetailActionRow: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.borderless)
+            .tint(action.danger ? Color(platform: .platformDanger) : nil)
         } else {
             VStack(alignment: .leading, spacing: 8) {
                 if let title = item.title, !title.isEmpty {

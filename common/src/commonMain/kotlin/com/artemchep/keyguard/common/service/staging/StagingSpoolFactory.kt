@@ -20,6 +20,9 @@ internal enum class StagingPurpose {
 
     /** Verified bytes offered to other apps by a drag; readers seek to arbitrary offsets. */
     PreparedContentPlaintext,
+
+    /** A single installation attempt, including its unverified statements and sealed boxes. */
+    NativePairing,
 }
 
 /**

@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.provider.bitwarden.usecase
 
+import com.artemchep.keyguard.provider.nativeaccount.testNativeAccountSave
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.io
@@ -200,7 +201,7 @@ internal class GpgKeyserverRefreshTestFixture(
             ): IO<DGpgKeyserverUploadResult> = error("Unexpected verification request")
         },
         keyserverStateRepository = stateRepository,
-        modifyCipherById = ModifyCipherById(modifyDatabase),
+        modifyCipherById = ModifyCipherById(modifyDatabase, testNativeAccountSave(manager)),
         gpgKeyMetadataResolver = resolver,
         certificateMaterialReconciler = reconciler,
     )

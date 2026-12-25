@@ -4,6 +4,7 @@ import com.artemchep.keyguard.common.service.gpmprivapps.PrivilegedAppListEntity
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenToken
 import com.artemchep.keyguard.core.store.bitwarden.KeePassToken
+import com.artemchep.keyguard.core.store.bitwarden.NativeAccountToken
 import com.artemchep.keyguard.core.store.bitwarden.ServiceToken
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.modules.SerializersModule
@@ -25,6 +26,7 @@ fun createApplicationJson(): Json = Json {
         polymorphic(ServiceToken::class) {
             subclass(BitwardenToken::class)
             subclass(KeePassToken::class)
+            subclass(NativeAccountToken::class)
             defaultDeserializer { BitwardenToken.serializer() }
         }
         polymorphic(PrivilegedAppListEntity.App::class) {

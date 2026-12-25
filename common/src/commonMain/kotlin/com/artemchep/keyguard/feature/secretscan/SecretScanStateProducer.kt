@@ -22,6 +22,8 @@ import com.artemchep.keyguard.feature.confirmation.ConfirmationRouteFactory
 import com.artemchep.keyguard.feature.confirmation.awaitConfirmationDialog
 import com.artemchep.keyguard.feature.confirmation.organization.OrganizationConfirmationResult
 import com.artemchep.keyguard.feature.confirmation.organization.OrganizationConfirmationRoute
+import com.artemchep.keyguard.feature.imports.chooseImportDestination
+import com.artemchep.keyguard.feature.imports.commitErrorRes
 import com.artemchep.keyguard.feature.filepicker.FilePickerIntent
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
 import com.artemchep.keyguard.feature.navigation.registerRouteResultReceiver
@@ -172,6 +174,7 @@ private fun RememberStateFlowScope.secretScanStateProducer(
     suspend fun commit(
         items: List<SecretScanItem>,
         result: OrganizationConfirmationResult.Confirm,
+        collectionId: String?,
     ): ToastMessage {
         val prepared = buildSecretScanImportPlan(
             items = items,
@@ -192,6 +195,7 @@ private fun RememberStateFlowScope.secretScanStateProducer(
                 untitledTitle = translate(Res.string.untitled),
                 attachments = null,
                 folder = result.folderId,
+                collectionId = collectionId,
             )
             commitImportPlan(request)
                 .bind()
@@ -215,15 +219,16 @@ private fun RememberStateFlowScope.secretScanStateProducer(
     suspend fun runImport(
         items: List<SecretScanItem>,
         result: OrganizationConfirmationResult.Confirm,
+        collectionId: String?,
     ) {
         importFlow.update { it.copy(importing = true) }
         try {
             val toast = runCatchingNonFatal {
-                commit(items, result)
+                commit(items, result, collectionId)
             }.getOrElse {
                 ToastMessage(
                     type = ToastMessage.Type.ERROR,
-                    title = translate(Res.string.import_error_save),
+                    title = translate(it.commitErrorRes()),
                 )
             }
             message(toast)
@@ -246,8 +251,8 @@ private fun RememberStateFlowScope.secretScanStateProducer(
             ),
         ) { result ->
             if (result is OrganizationConfirmationResult.Confirm) {
-                action {
-                    runImport(items, result)
+                chooseImportDestination(commitImportPlan, AccountId(result.accountId), createsItems = true) {
+                    action { runImport(items, result, it) }
                 }
             }
         }

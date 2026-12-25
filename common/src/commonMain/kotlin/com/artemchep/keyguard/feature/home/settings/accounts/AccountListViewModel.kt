@@ -2,8 +2,6 @@ package com.artemchep.keyguard.feature.home.settings.accounts
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Logout
-import androidx.compose.material.icons.outlined.Cloud
-import androidx.compose.material.icons.outlined.FilePresent
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.AnnotatedString
 import arrow.core.partially1
@@ -29,7 +27,9 @@ import com.artemchep.keyguard.feature.auth.AccountViewRouteFactory
 import com.artemchep.keyguard.feature.confirmation.ConfirmationRouteFactory
 import com.artemchep.keyguard.feature.confirmation.createConfirmationDialogIntent
 import com.artemchep.keyguard.feature.home.settings.accounts.model.AccountItem
-import com.artemchep.keyguard.feature.home.settings.accounts.model.AccountType
+import com.artemchep.keyguard.feature.home.settings.accounts.model.AddAccountOption
+import com.artemchep.keyguard.feature.home.settings.accounts.model.addableAccountOptions
+import com.artemchep.keyguard.feature.home.settings.accounts.model.groups
 import com.artemchep.keyguard.feature.home.vault.VaultRoute
 import com.artemchep.keyguard.feature.home.vault.VaultRouteFactory
 import com.artemchep.keyguard.feature.home.vault.by
@@ -396,34 +396,27 @@ suspend fun RememberStateFlowScope.accountListScreenStateProducer(
         AccountListStateWrapper { onAddAccount ->
             val addNewAccountOptions = if (canAddAccount && selection == null) {
                 buildContextItems {
-                    this += FlatItemAction(
-                        id = "accounts.add.${AccountType.BITWARDEN.name}",
-                        leading = icon(Icons.Outlined.Cloud),
-                        title = TextHolder.Value(AccountType.BITWARDEN.fullName),
-                        text = TextHolder.Res(Res.string.addaccount_description_short_bitwarden_text),
-                        trailing = if (AccountType.BITWARDEN.beta) {
-                            // composable
-                            {
-                                BetaBadge()
+                    // A separator between Keyguard's own vaults and the other providers.
+                    addableAccountOptions().groups().forEach { group ->
+                        section {
+                            group.forEach { option ->
+                                this += FlatItemAction(
+                                    id = "accounts.add.${option.name}",
+                                    leading = icon(option.icon),
+                                    title = option.title,
+                                    text = TextHolder.Res(option.descriptionRes),
+                                    trailing = if (option.beta) {
+                                        // composable
+                                        {
+                                            BetaBadge()
+                                        }
+                                    } else null,
+                                    onClick = onAddAccount
+                                        .partially1(option),
+                                )
                             }
-                        } else null,
-                        onClick = onAddAccount
-                            .partially1(AccountType.BITWARDEN),
-                    )
-                    this += FlatItemAction(
-                        id = "accounts.add.${AccountType.KEEPASS.name}",
-                        leading = icon(Icons.Outlined.FilePresent),
-                        title = TextHolder.Value(AccountType.KEEPASS.fullName),
-                        text = TextHolder.Res(Res.string.addaccount_description_short_keepass_text),
-                        trailing = if (AccountType.KEEPASS.beta) {
-                            // composable
-                            {
-                                BetaBadge()
-                            }
-                        } else null,
-                        onClick = onAddAccount
-                            .partially1(AccountType.KEEPASS),
-                    )
+                        }
+                    }
                 }
             } else emptyList()
             AccountListState(
@@ -432,7 +425,7 @@ suspend fun RememberStateFlowScope.accountListScreenStateProducer(
                 isLoading = false,
                 addNewAccountOptions = addNewAccountOptions,
                 onAddNewAccount = onAddAccount
-                    .partially1(AccountType.BITWARDEN)
+                    .partially1(AddAccountOption.BITWARDEN)
                     .takeIf { canAddAccount && selection == null },
             )
         }

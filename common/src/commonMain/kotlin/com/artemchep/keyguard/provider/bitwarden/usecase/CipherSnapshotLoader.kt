@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.provider.bitwarden.usecase
 
+import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.io.runCatchingNonFatal
 import com.artemchep.keyguard.common.model.icon.EntryImage
 import com.artemchep.keyguard.common.service.crypto.GpgKeyMetadataResolver
@@ -12,6 +13,9 @@ import com.artemchep.keyguard.common.usecase.GetPasswordStrength
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.data.Database
 import com.artemchep.keyguard.provider.bitwarden.mapper.toDomain
+import com.artemchep.keyguard.provider.nativeaccount.save.NativeAccountSave
+import com.artemchep.keyguard.provider.nativeaccount.save.NativeWorkedOut
+import com.artemchep.keyguard.provider.nativeaccount.save.nativeAccountIds
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 
@@ -33,6 +37,11 @@ internal class CipherSnapshotLoader(
     private val getPasswordStrength: GetPasswordStrength,
     private val gpgKeyMetadataResolver: GpgKeyMetadataResolver? = null,
     private val logRepository: LogRepository? = null,
+    /**
+     * The save of what a device works out, for a row of a native account: without it such a
+     * row is left as it is, never written here.
+     */
+    private val nativeAccountSave: NativeAccountSave? = null,
 ) {
     private companion object {
 
@@ -103,11 +112,7 @@ internal class CipherSnapshotLoader(
         val snapshots = payloadLoad.keys.map { key ->
             val snapshot = previousSnapshotsByCipherId[key.cipherId]
                 ?.takeIf { previous -> previous.key == key }
-                ?: CipherSnapshot(
-                    cipher = loadedPayloadsByKey.getValue(key).data
-                        .toDomain(getPasswordStrength),
-                    key = key,
-                )
+                ?: loadedPayloadsByKey.getValue(key).toSnapshot()
             nextSnapshotsByCipherId[key.cipherId] = snapshot
             snapshot
         }
@@ -126,25 +131,14 @@ internal class CipherSnapshotLoader(
     private suspend fun loadInitial(db: Database): CipherSnapshotLoadResult {
         val rows = withContext(dbDispatcher) {
             db.cipherQueries
-                .getCipherSnapshots()
+                .getCipherSnapshots(::loadedCipherPayload)
                 .executeAsList()
         }
-        val loadedRows = rows.map { row ->
-            val key = CipherSnapshotKey(
-                cipherId = row.cipherId,
-                dataRevCounter = row.dataRevCounter,
-            )
-            LoadedCipherPayload(key = key, data = row.data_)
-        }
-        val canonicalRows = canonicalizeGpgMetadata(db, loadedRows).shareInlineImages(emptyList())
+        val canonicalRows = canonicalizeGpgMetadata(db, rows).shareInlineImages(emptyList())
         val nextSnapshotsByCipherId = HashMap<String, CipherSnapshot>(canonicalRows.size)
         val snapshots = canonicalRows.map { row ->
-            val key = row.key
-            CipherSnapshot(
-                cipher = row.data.toDomain(getPasswordStrength),
-                key = key,
-            ).also { snapshot ->
-                nextSnapshotsByCipherId[key.cipherId] = snapshot
+            row.toSnapshot().also { snapshot ->
+                nextSnapshotsByCipherId[row.key.cipherId] = snapshot
             }
         }
         return CipherSnapshotLoadResult(
@@ -184,7 +178,7 @@ internal class CipherSnapshotLoader(
     ): List<LoadedCipherPayload> {
         val resolver = gpgKeyMetadataResolver
             ?: return rows.map(::sanitizeGpgMetadata)
-        val updates = mutableListOf<Pair<BitwardenCipher, BitwardenCipher>>()
+        val updates = mutableListOf<GpgMetadataUpdate>()
         val canonicalRows = rows.map { row ->
             val source = row.data
             val gpgKey = source.gpgKey ?: return@map row
@@ -210,7 +204,7 @@ internal class CipherSnapshotLoader(
                 gpgKey = gpgKey.copy(metadata = metadata),
             )
             if (metadata != null) {
-                updates += source to canonical
+                updates += GpgMetadataUpdate(source, canonical, row.key.dataRevCounter)
             }
             row.copy(data = canonical)
         }
@@ -233,8 +227,29 @@ internal class CipherSnapshotLoader(
 
     private suspend fun persistCanonicalGpgMetadata(
         db: Database,
-        updates: List<Pair<BitwardenCipher, BitwardenCipher>>,
+        allUpdates: List<GpgMetadataUpdate>,
     ) = withContext(dbDispatcher) {
+        // A row of a native account is written by the save of what a device
+        // works out, under the lock, and dropped if the row moved on since.
+        val nativeAccountIds = db.nativeAccountIds(allUpdates.map { it.source.accountId })
+        val (nativeUpdates, updates) = allUpdates.partition { it.source.accountId in nativeAccountIds }
+        nativeUpdates.forEach { update ->
+            val save = nativeAccountSave ?: return@forEach
+            val metadata = update.canonical.gpgKey?.metadata ?: return@forEach
+            runCatchingNonFatal {
+                save.workedOut(
+                    accountId = update.source.accountId,
+                    workedOut = NativeWorkedOut(
+                        cipherId = update.source.cipherId,
+                        revision = update.revision,
+                        gpgKeyMetadata = metadata,
+                    ),
+                ).bind()
+            }
+        }
+        if (updates.isEmpty()) {
+            return@withContext
+        }
         db.cipherQueries.transaction {
             updates.forEach { (source, canonical) ->
                 val current = db.cipherQueries
@@ -274,12 +289,19 @@ internal class CipherSnapshotLoader(
         cipherId: String,
         data: BitwardenCipher,
         dataRevCounter: Long,
+        keptRowId: String?,
     ) = LoadedCipherPayload(
         key = CipherSnapshotKey(
             cipherId = cipherId,
             dataRevCounter = dataRevCounter,
         ),
         data = data,
+        isKeptCopy = keptRowId != null,
+    )
+
+    private suspend fun LoadedCipherPayload.toSnapshot() = CipherSnapshot(
+        cipher = data.toDomain(getPasswordStrength, revision = key.dataRevCounter, isKeptCopy = isKeptCopy),
+        key = key,
     )
 
     private data class CipherPayloadLoad(
@@ -290,8 +312,16 @@ internal class CipherSnapshotLoader(
         val isFullLoad: Boolean,
     )
 
+    private data class GpgMetadataUpdate(
+        val source: BitwardenCipher,
+        val canonical: BitwardenCipher,
+        /** The revision of the row it was worked out from. */
+        val revision: Long,
+    )
+
     private data class LoadedCipherPayload(
         val key: CipherSnapshotKey,
         val data: BitwardenCipher,
+        val isKeptCopy: Boolean,
     )
 }

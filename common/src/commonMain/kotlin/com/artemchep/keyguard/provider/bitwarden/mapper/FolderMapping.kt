@@ -3,7 +3,10 @@ package com.artemchep.keyguard.provider.bitwarden.mapper
 import com.artemchep.keyguard.common.model.DFolder
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenFolder
 
-fun BitwardenFolder.toDomain(): DFolder {
+/** The folder with [revision], the revision of its row as read (`folder.revision`). */
+fun BitwardenFolder.toDomain(
+    revision: Long = 0L,
+): DFolder {
     return DFolder(
         id = folderId,
         accountId = accountId,
@@ -15,5 +18,6 @@ fun BitwardenFolder.toDomain(): DFolder {
         deleted = service.deleted,
         synced = !service.deleted &&
                 revisionDate == service.remote?.revisionDate,
+        revision = revision,
     )
 }

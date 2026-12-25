@@ -22,6 +22,8 @@ import com.artemchep.keyguard.common.usecase.GetGpgKeyserverConfig
 import com.artemchep.keyguard.common.usecase.PutGpgKeyserverLastRefresh
 import com.artemchep.keyguard.common.usecase.RefreshGpgPublicKeys
 import com.artemchep.keyguard.provider.bitwarden.usecase.util.ModifyCipherById
+import com.artemchep.keyguard.provider.bitwarden.usecase.util.CipherPart
+import com.artemchep.keyguard.provider.bitwarden.usecase.util.CipherParts
 import kotlin.time.Clock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -130,7 +132,10 @@ class RefreshGpgPublicKeysImpl(
         val pending = outcomes.filterValues { it is RefreshOutcome.Pending }
         if (pending.isEmpty()) return
         val targetsById = pending.keys.associateBy { it.cipherId }
-        modifyCipherById(cipherIds = targetsById.keys) { model ->
+        modifyCipherById(
+            cipherIds = targetsById.keys,
+            parts = CipherParts.Of(CipherPart.GpgKey),
+        ) { model ->
             val target = targetsById.getValue(model.cipherId)
             val result = (pending.getValue(target) as RefreshOutcome.Pending).result
             val current = model.data_

@@ -20,13 +20,19 @@ import com.artemchep.keyguard.common.usecase.GetProfiles
 import com.artemchep.keyguard.common.usecase.GetSends
 import com.artemchep.keyguard.common.usecase.GetSyncStatus
 import com.artemchep.keyguard.common.usecase.SupervisorRead
+import com.artemchep.keyguard.feature.home.settings.accounts.model.AccountType
+import com.artemchep.keyguard.feature.nativeaccount.model.Id
+import com.artemchep.keyguard.provider.nativeaccount.people.NativePeerPresence
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.runningFold
 
 class GetSyncStatusImpl(
@@ -40,6 +46,8 @@ class GetSyncStatusImpl(
     private val syncSupervisor: SupervisorRead,
     private val getLocalNetworkAccessHint: GetLocalNetworkAccessHint,
     private val getAppUpdate: GetAppUpdate,
+    /** How this device reaches the other devices of a native account, by its local id, once that is read. */
+    private val presence: (accountId: String) -> Flow<Map<Id, NativePeerPresence>> = { emptyFlow() },
 ) : GetSyncStatus {
     /** Per account counts of the entities that are not synced or failed to sync. */
     private data class Counts(
@@ -50,13 +58,6 @@ class GetSyncStatusImpl(
     )
 
     override fun invoke(): Flow<DSyncStatus> {
-        val lastSyncTimestampFlow = getMetas()
-            .map { metas ->
-                metas
-                    .mapNotNull { meta -> meta.lastSyncTimestamp }
-                    .maxOrNull()
-            }
-            .distinctUntilChanged()
         val appUpdateIssueFlow = getAppUpdate()
             .map { update ->
                 update?.let(DSyncStatus.Issue::AppUpdate)
@@ -66,14 +67,15 @@ class GetSyncStatusImpl(
             getAccountsFlow(),
             getPermissionIssuesFlow(),
             appUpdateIssueFlow,
-            lastSyncTimestampFlow,
-        ) { accounts, permissionIssues, appUpdateIssue, lastSyncTimestamp ->
+        ) { accounts, permissionIssues, appUpdateIssue ->
             DSyncStatus(
                 accounts = accounts,
                 issues = accounts.flatMap(::createAccountIssues) +
                         permissionIssues +
                         listOfNotNull(appUpdateIssue),
-                lastSyncTimestamp = lastSyncTimestamp,
+                lastSyncTimestamp = accounts
+                    .mapNotNull { account -> account.lastSyncTimestamp }
+                    .maxOrNull(),
             )
         }
             .runningFold(null as DSyncStatus?) { prev, next ->
@@ -108,8 +110,8 @@ class GetSyncStatusImpl(
             getProfiles(),
             getMetas(),
             getCountsFlow(),
-            syncingFlow,
-        ) { accounts, profiles, metas, counts, syncing ->
+            combine(syncingFlow, getExchangesFlow(), ::Pair),
+        ) { accounts, profiles, metas, counts, (syncing, exchanges) ->
             val profilesById = profiles.associateBy { it.accountId }
             val metasById = metas.associateBy { it.accountId.id }
             accounts.map { account ->
@@ -119,9 +121,46 @@ class GetSyncStatusImpl(
                     meta = metasById[account.id.id],
                     counts = counts,
                     syncing = account.id.id in syncing,
+                    exchange = exchanges[account.id.id],
                 )
             }
         }
+    }
+
+    /** How each native account last exchanged with another device, by the local id of the account. */
+    private fun getExchangesFlow(): Flow<Map<String, DSyncStatus.Exchange>> = getAccounts()
+        .map { accounts ->
+            accounts
+                .filter { it.type == AccountType.NATIVE }
+                .mapTo(mutableSetOf()) { it.id.id }
+        }
+        // Other changes of the accounts must not read the devices again.
+        .distinctUntilChanged()
+        .flatMapLatest { accountIds ->
+            if (accountIds.isEmpty()) {
+                return@flatMapLatest flowOf(emptyMap())
+            }
+            val flows = accountIds.map { accountId ->
+                presence(accountId)
+                    .map { devices -> devices.values.toExchange() }
+                    // The read waits for the lock of the vault, the status does not.
+                    .onStart { emit(DSyncStatus.Exchange.Unknown) }
+                    // Nor does it end with a read that failed: it is of the other accounts too.
+                    .catch { emit(DSyncStatus.Exchange.Unknown) }
+                    .map { exchange -> accountId to exchange }
+            }
+            combine(flows) { exchanges -> exchanges.toMap() }
+        }
+        .distinctUntilChanged()
+
+    private fun Collection<NativePeerPresence>.toExchange(): DSyncStatus.Exchange {
+        if (any { it.connected }) {
+            return DSyncStatus.Exchange.Connected
+        }
+        return mapNotNull { it.lastMet }
+            .maxOrNull()
+            ?.let(DSyncStatus.Exchange::Met)
+            ?: DSyncStatus.Exchange.Never
     }
 
     private fun getCountsFlow(): Flow<Counts> = combine(
@@ -155,8 +194,10 @@ class GetSyncStatusImpl(
         meta: DMeta?,
         counts: Counts,
         syncing: Boolean,
+        exchange: DSyncStatus.Exchange?,
     ): DSyncStatus.Account {
         val id = account.id.id
+        val native = account.type == AccountType.NATIVE
         val title = profile?.displayName
             ?.takeIf { it.isNotBlank() }
             ?: account.username
@@ -166,13 +207,16 @@ class GetSyncStatusImpl(
             type = account.type,
             title = title,
             host = account.host,
-            lastSyncTimestamp = meta?.lastSyncTimestamp,
+            // For a native account it is when its rows were last written,
+            // not when it last met a device.
+            lastSyncTimestamp = meta?.lastSyncTimestamp.takeUnless { native },
             syncing = syncing,
             pendingCount = counts.pending[id] ?: 0,
             failedItemCount = counts.failedItems[id] ?: 0,
             failedFolderCount = counts.failedFolders[id] ?: 0,
             failedSendCount = counts.failedSends[id] ?: 0,
             failure = meta?.forProvider(account.type)?.lastSyncResult as? DMeta.LastSyncResult.Failure,
+            exchange = if (native) exchange ?: DSyncStatus.Exchange.Unknown else null,
         )
     }
 

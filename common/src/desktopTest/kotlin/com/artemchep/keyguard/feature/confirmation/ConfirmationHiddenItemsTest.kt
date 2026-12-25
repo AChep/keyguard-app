@@ -4,6 +4,7 @@ import com.artemchep.keyguard.common.model.getOrNull
 import com.artemchep.keyguard.common.service.file.FileService
 import com.artemchep.keyguard.feature.auth.keyguard.KeyguardProducerTestScope
 import com.artemchep.keyguard.feature.auth.keyguard.keyguardTestProxy
+import com.artemchep.keyguard.feature.localization.TextHolder
 import com.artemchep.keyguard.feature.navigation.RouteResultTransmitter
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -29,6 +30,69 @@ class ConfirmationHiddenItemsTest {
         receive(late)
         assertEquals(listOf<ConfirmationResult>(ConfirmationResult.Deny), received)
         assertEquals(listOf<ConfirmationResult>(late), discarded)
+    }
+
+    @Test
+    fun `form error explains a disabled confirm until an option is selected`() = runTest {
+        val screen = KeyguardProducerTestScope(this)
+        val states = screen.create().confirmationStateProducer(
+            args = ConfirmationRoute.Args(
+                items = listOf(
+                    ConfirmationRoute.Args.Item.EnumItem(
+                        key = "mode",
+                        value = "none",
+                        items = listOf("none", "view").map {
+                            ConfirmationRoute.Args.Item.EnumItem.Item(key = it, title = it)
+                        },
+                    ),
+                ),
+                validate = { values ->
+                    if (values["mode"] == "none") mapOf("selection" to TextHolder.Value("Choose")) else emptyMap()
+                },
+                lazyItems = true,
+            ),
+            transmitter = object : RouteResultTransmitter<ConfirmationResult> {
+                override fun invoke(unit: ConfirmationResult) = Unit
+            },
+            fileService = keyguardTestProxy<FileService> { method, _ -> error("Unexpected file operation: $method") },
+        ).stateIn(screen.scope, SharingStarted.Eagerly, null)
+        val initial = states.await { it.isNotEmpty() }
+        assertNull(initial.onConfirm)
+        assertEquals("Choose", initial.formError)
+        initial.selectMode("view")
+        val chosen = states.await { it.single().value == "view" }
+        assertNull(chosen.formError)
+        assertNotNull(chosen.onConfirm)
+    }
+
+    @Test
+    fun `a menu item is empty only on the option that stands for no choice`() = runTest {
+        val screen = KeyguardProducerTestScope(this)
+        val states = screen.create().confirmationStateProducer(
+            args = ConfirmationRoute.Args(
+                items = listOf(
+                    ConfirmationRoute.Args.Item.EnumItem(
+                        key = "mode",
+                        value = "none",
+                        items = listOf("none", "view").map {
+                            ConfirmationRoute.Args.Item.EnumItem.Item(key = it, title = it)
+                        },
+                        menu = ConfirmationRoute.Args.Item.EnumItem.Menu(emptyKey = "none"),
+                    ),
+                    ConfirmationRoute.Args.Item.EnumItem(key = "chips", value = "a", items = emptyList()),
+                ),
+            ),
+            transmitter = object : RouteResultTransmitter<ConfirmationResult> {
+                override fun invoke(unit: ConfirmationResult) = Unit
+            },
+            fileService = keyguardTestProxy<FileService> { method, _ -> error("Unexpected file operation: $method") },
+        ).stateIn(screen.scope, SharingStarted.Eagerly, null)
+        fun ConfirmationState.menus() = items.getOrNull()!!.map { (it as ConfirmationState.Item.EnumItem).menu }
+        val initial = states.await { it.isNotEmpty() }
+        assertEquals(listOf(ConfirmationState.Item.EnumItem.Menu(empty = true), null), initial.menus())
+        initial.selectMode("view")
+        val chosen = states.await { it.first().value == "view" }
+        assertEquals(ConfirmationState.Item.EnumItem.Menu(empty = false), chosen.menus().first())
     }
 
     @Test

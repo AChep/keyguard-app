@@ -6,6 +6,8 @@ import com.artemchep.keyguard.common.usecase.CipherRemovePasswordHistory
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.core.store.bitwarden.passwordHistory
 import com.artemchep.keyguard.provider.bitwarden.usecase.util.ModifyCipherById
+import com.artemchep.keyguard.provider.bitwarden.usecase.util.CipherPart
+import com.artemchep.keyguard.provider.bitwarden.usecase.util.CipherParts
 
 /**
  * @author Artem Chepurnyi
@@ -21,6 +23,10 @@ class CipherRemovePasswordHistoryImpl(
         cipherId: String,
     ): IO<Unit> = modifyCipherById(
         setOf(cipherId),
+        parts = CipherParts.Of(
+            parts = emptySet(),
+            emptied = setOf(CipherPart.PasswordHistory),
+        ),
     ) { model ->
         var new = model
         new = new.copy(

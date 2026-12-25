@@ -19,6 +19,8 @@ import com.artemchep.keyguard.common.service.backup.BackupDiagnostics
 import com.artemchep.keyguard.common.service.backup.BackupRunner
 import com.artemchep.keyguard.common.service.download.KeePassAttachmentSourceLoader
 import com.artemchep.keyguard.common.service.download.KeePassAttachmentSourceLoaderImpl
+import com.artemchep.keyguard.common.service.download.NativeAttachmentSourceLoader
+import com.artemchep.keyguard.common.service.download.NativeAttachmentSourceLoaderImpl
 import com.artemchep.keyguard.common.service.download.KeePassAttachmentSourceResolverImpl
 import com.artemchep.keyguard.common.service.export.ExportVaultDataService
 import com.artemchep.keyguard.common.service.export.ExportVaultDataServiceImpl
@@ -82,6 +84,14 @@ internal class VaultTransfersModule {
             }
 
             scoped<MarkBackupAsDirtyImpl>() bind MarkBackupAsDirty::class
+
+            scoped<NativeAttachmentSourceLoader> {
+                NativeAttachmentSourceLoaderImpl(
+                    db = get(),
+                    blobs = get(),
+                    onDemand = get(),
+                )
+            }
 
             scoped<KeePassAttachmentSourceLoader> {
                 KeePassAttachmentSourceLoaderImpl(

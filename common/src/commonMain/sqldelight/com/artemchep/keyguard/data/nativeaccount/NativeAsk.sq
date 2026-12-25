@@ -1,0 +1,47 @@
+-- What the last pass or rebuild answered of each item that the device asks its
+-- peers for: kind 'header', an id its headers name in `replaces` and the device
+-- does not read (ItemAnswer.lacking); kind 'payload', an entry that wins a
+-- field the device reads and whose payload it does not hold (a field shown as
+-- not received). A cache, written again with the item's answer.
+CREATE TABLE nativeAsk (
+  accountId TEXT NOT NULL,
+  collection BLOB,
+  item BLOB NOT NULL,
+  kind TEXT NOT NULL,
+  entryId BLOB NOT NULL,
+  FOREIGN KEY (accountId) REFERENCES account(accountId) ON DELETE CASCADE
+);
+
+CREATE INDEX idx_nativeAsk_item ON nativeAsk(accountId, collection, item);
+
+insert:
+INSERT INTO nativeAsk(accountId, collection, item, kind, entryId)
+VALUES (:accountId, :collection, :item, :kind, :entryId);
+
+deleteByItem:
+DELETE FROM nativeAsk
+WHERE
+    accountId = :accountId AND
+    collection IS :collection AND
+    item = :item;
+
+deleteByItems:
+DELETE FROM nativeAsk
+WHERE accountId = :accountId AND collection IS :collection AND item IN :items;
+
+deleteByCollection:
+DELETE FROM nativeAsk
+WHERE accountId = :accountId AND collection = :collection;
+
+deleteByAccountId:
+DELETE FROM nativeAsk
+WHERE
+    accountId = :accountId;
+
+getByKind:
+SELECT collection, item, entryId FROM nativeAsk
+WHERE accountId = :accountId AND kind = :kind;
+
+getEntriesByKind:
+SELECT entryId FROM nativeAsk
+WHERE accountId = :accountId AND kind = :kind;

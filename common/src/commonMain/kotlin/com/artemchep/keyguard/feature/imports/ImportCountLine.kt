@@ -1,7 +1,8 @@
 package com.artemchep.keyguard.feature.imports
 
-import com.artemchep.keyguard.res.Res
+import com.artemchep.keyguard.common.usecase.CommitImportPlanResult
 import com.artemchep.keyguard.res.*
+import com.artemchep.keyguard.res.Res
 import org.jetbrains.compose.resources.PluralStringResource
 
 /**
@@ -27,6 +28,7 @@ data class ImportCountLine(
         GpgKey,
         Environment,
         Folder,
+        Skipped,
     }
 }
 
@@ -104,9 +106,23 @@ fun ImportState.Stage.Review.countLines(): List<ImportCountLine> = listOf(
  * folders line is the whole result of a folders-only import, whose item
  * sentence legitimately reads zero.
  */
-fun ImportState.Stage.Done.countLines(): List<ImportCountLine> = listOf(
+fun ImportState.Stage.Done.countLines(): List<ImportCountLine> = listOfNotNull(
     folderCountLine(folderCount),
+    skipped?.let(::skippedCountLine),
 ).filter { it.count > 0 }
+
+/**
+ * The line of the items a commit left out, by why it did.
+ */
+internal fun skippedCountLine(
+    skipped: CommitImportPlanResult.Skipped,
+) = ImportCountLine(
+    kind = ImportCountLine.Kind.Skipped,
+    count = skipped.count,
+    res = when (skipped.reason) {
+        CommitImportPlanResult.Skipped.Reason.KindNotInFormat -> Res.plurals.skipped_unsupported_item_types_note
+    },
+)
 
 private fun folderCountLine(count: Int) = ImportCountLine(
     kind = ImportCountLine.Kind.Folder,

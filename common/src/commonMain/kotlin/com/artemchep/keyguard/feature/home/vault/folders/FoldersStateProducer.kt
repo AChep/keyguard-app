@@ -370,7 +370,12 @@ suspend fun RememberStateFlowScope.foldersScreenStateProducer(
                     )
                 }
                 if (folderIdsToNames.isNotEmpty()) {
-                    renameFolderById(folderIdsToNames)
+                    // The revision of each folder the screen showed.
+                    val reads = nodes
+                        .flatMap { node -> node.descendantFolders }
+                        .associate { folder -> folder.id to folder.revision }
+                    renameFolderById
+                        .withReads(folderIdsToNames, reads = reads)
                         .launchIn(appScope)
                 }
             }
@@ -414,7 +419,7 @@ suspend fun RememberStateFlowScope.foldersScreenStateProducer(
     }
 
     suspend fun onDelete(
-        folderIds: Set<String>,
+        folders: List<DFolder>,
         /**
          * `true` if any of the folders contain ciphers in it,
          * `false` otherwise.
@@ -422,6 +427,7 @@ suspend fun RememberStateFlowScope.foldersScreenStateProducer(
         hasCiphers: Boolean,
         navigateToParent: Boolean = false,
     ) {
+        val folderIds = folders.mapTo(mutableSetOf()) { it.id }
         val cascadeRemoveKey = "cascade_remove"
         val cascadeRemoveItem = if (hasCiphers) {
             ConfirmationRoute.Args.Item.BooleanItem(
@@ -457,7 +463,12 @@ suspend fun RememberStateFlowScope.foldersScreenStateProducer(
                         RemoveFolderById.OnCiphersConflict.IGNORE
                     }
                 }
-                val removeIo = removeFolderById(folderIds, onCiphersConflict)
+                // The revision of each folder the screen showed.
+                val removeIo = removeFolderById.withReads(
+                    folderIds = folderIds,
+                    onCiphersConflict = onCiphersConflict,
+                    reads = folders.associate { folder -> folder.id to folder.revision },
+                )
                 if (navigateToParent) {
                     removeIo.effectTap {
                         navigatePopSelf()
@@ -562,9 +573,9 @@ suspend fun RememberStateFlowScope.foldersScreenStateProducer(
                     }
                 }
                 if (canDelete) {
-                    val selectedFolderIds = selectedNodes.values
-                        .flatMap { it.node.descendantFolderIds }
-                        .toSet()
+                    val selectedFolders = selectedNodes.values
+                        .flatMap { it.node.descendantFolders }
+                        .distinctBy { it.id }
                     val hasCiphers = selectedNodes.any { it.value.subtreeCiphers.isNotEmpty() }
                     this += FlatItemAction(
                         id = "folders.selection.delete",
@@ -572,7 +583,7 @@ suspend fun RememberStateFlowScope.foldersScreenStateProducer(
                         title = Res.string.delete.wrap(),
                         danger = true,
                         onClick = onClick {
-                            onDelete(selectedFolderIds, hasCiphers)
+                            onDelete(selectedFolders, hasCiphers)
                         },
                     )
                 }
@@ -664,7 +675,7 @@ suspend fun RememberStateFlowScope.foldersScreenStateProducer(
                                 danger = true,
                                 onClick = onClick {
                                     onDelete(
-                                        folderIds = node.descendantFolderIds,
+                                        folders = node.descendantFolders,
                                         hasCiphers = nodeWithCiphers.subtreeCiphers.isNotEmpty(),
                                     )
                                 },
@@ -779,7 +790,7 @@ suspend fun RememberStateFlowScope.foldersScreenStateProducer(
                     danger = true,
                     onClick = onClick {
                         onDelete(
-                            folderIds = folder.node.descendantFolderIds,
+                            folders = folder.node.descendantFolders,
                             hasCiphers = folder.subtreeCiphers.isNotEmpty(),
                             navigateToParent = true,
                         )

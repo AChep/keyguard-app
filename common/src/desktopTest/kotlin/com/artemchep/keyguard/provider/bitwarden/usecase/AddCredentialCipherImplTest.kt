@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.provider.bitwarden.usecase
 
+import com.artemchep.keyguard.provider.nativeaccount.testNativeAccountSave
 import com.artemchep.keyguard.common.exception.credential.CredentialNotStoredException
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.bind
@@ -50,6 +51,7 @@ class AddCredentialCipherImplTest {
                     override fun invoke(): IO<BackupStatus> = io(BackupStatus())
                 },
             ),
+            testNativeAccountSave(UploadTestVaultDatabaseManager(database)),
         ),
         cryptoGenerator = CryptoGeneratorJvm(),
         base64Service = Base64ServiceJvm(),

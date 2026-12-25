@@ -8,6 +8,8 @@ import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.core.store.bitwarden.login
 import com.artemchep.keyguard.core.store.bitwarden.uris
 import com.artemchep.keyguard.provider.bitwarden.usecase.util.ModifyCipherById
+import com.artemchep.keyguard.provider.bitwarden.usecase.util.CipherPart
+import com.artemchep.keyguard.provider.bitwarden.usecase.util.CipherParts
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.http.DEFAULT_PORT
@@ -28,6 +30,8 @@ class CipherUnsecureUrlAutoFixImpl(
     ): IO<Unit> = modifyCipherById(
         cipherIdsToUrls
             .keys,
+        // An address keeps its id through copy(): only the fixed ones are signed.
+        parts = CipherParts.Of(CipherPart.LoginUris),
     ) { model ->
         val urisToFix = cipherIdsToUrls[model.cipherId].orEmpty()
         val uris = model.data_.login

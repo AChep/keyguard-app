@@ -1,0 +1,97 @@
+-- An attachment's blob: one row for each blob file of the account, written
+-- when the file is sealed and moved into the account's blob directory. Its
+-- size is the blob's as stored, the size a payload lists.
+--
+-- state: 'held' or 'wanted'. keptBy: why it is kept: 'rule',
+-- 'pinned' or 'demand'. usedAt: when it was last fetched or opened, in
+-- milliseconds since the epoch, written at most once an hour: a blob fetched
+-- on demand is a cache that goes a day after it.
+CREATE TABLE nativeBlob (
+  accountId TEXT NOT NULL,
+  blobId BLOB NOT NULL,
+  size INTEGER NOT NULL,
+  state TEXT NOT NULL,
+  keptBy TEXT NOT NULL,
+  usedAt INTEGER,
+  PRIMARY KEY (accountId, blobId),
+  FOREIGN KEY (accountId) REFERENCES account(accountId) ON DELETE CASCADE
+);
+
+insert:
+INSERT INTO nativeBlob(accountId, blobId, size, state, keptBy)
+VALUES (:accountId, :blobId, :size, :state, :keptBy);
+
+getByBlobId:
+SELECT *
+FROM nativeBlob
+WHERE
+    accountId == :accountId AND
+    blobId == :blobId;
+
+getByAccountId:
+SELECT *
+FROM nativeBlob
+WHERE
+    accountId == :accountId;
+
+deleteByBlobId:
+DELETE FROM nativeBlob
+WHERE
+    accountId == :accountId AND
+    blobId == :blobId;
+
+insertOrIgnore:
+INSERT OR IGNORE INTO nativeBlob(accountId, blobId, size, state, keptBy)
+VALUES (:accountId, :blobId, :size, :state, :keptBy);
+
+getByState:
+SELECT *
+FROM nativeBlob
+WHERE
+    accountId == :accountId AND
+    state == :state;
+
+updateState:
+UPDATE nativeBlob
+SET state = :state
+WHERE
+    accountId == :accountId AND
+    blobId == :blobId;
+
+updateSize:
+UPDATE nativeBlob
+SET size = :size
+WHERE
+    accountId == :accountId AND
+    blobId == :blobId;
+
+updateSizeAndKeptBy:
+UPDATE nativeBlob
+SET size = :size, keptBy = :keptBy
+WHERE
+    accountId == :accountId AND
+    blobId == :blobId;
+
+markHeld:
+UPDATE nativeBlob
+SET state = 'held', usedAt = :usedAt
+WHERE
+    accountId == :accountId AND
+    blobId == :blobId;
+
+markUsed:
+UPDATE nativeBlob
+SET usedAt = :usedAt
+WHERE
+    accountId == :accountId AND
+    blobId == :blobId AND
+    (usedAt IS NULL OR usedAt <= :writtenBefore);
+
+-- How many blobs of the account are in each state, and their size as stored,
+-- for a screen.
+getSizeByState:
+SELECT state, COUNT(*) AS blobs, TOTAL(size) AS bytes
+FROM nativeBlob
+WHERE
+    accountId == :accountId
+GROUP BY state;

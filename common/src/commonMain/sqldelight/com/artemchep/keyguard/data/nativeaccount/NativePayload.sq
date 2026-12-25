@@ -1,0 +1,196 @@
+-- The payload of an entry, sealed, as received.
+--
+-- state is 'held', 'unreadable' or 'erased'. Unreadable bytes are retained but treated
+-- as absent if they fail to open or the paths differ from the header. An erased row
+-- has no bytes and records the erasure time in erasedAt.
+-- dueRows maps each applicable erasure rule to its onset in milliseconds, or is NULL
+-- when no rule applies. dueSince is the earliest onset. lastFoundDue is the last UTC
+-- day the payload was due. Rebuilding preserves the onset of a rule that still applies.
+CREATE TABLE nativePayload (
+  accountId TEXT NOT NULL,
+  entryId BLOB NOT NULL,
+  bytes BLOB,
+  state TEXT NOT NULL,
+  receivedAt INTEGER NOT NULL,
+  erasedAt INTEGER,
+  dueSince INTEGER,
+  dueRows TEXT,
+  lastFoundDue INTEGER,
+  PRIMARY KEY (accountId, entryId),
+  FOREIGN KEY (accountId) REFERENCES account(accountId) ON DELETE CASCADE
+);
+
+CREATE INDEX idx_nativePayload_due ON nativePayload(accountId) WHERE state = 'held' AND dueSince IS NOT NULL;
+
+insert:
+INSERT INTO nativePayload(accountId, entryId, bytes, state, receivedAt)
+VALUES (:accountId, :entryId, :bytes, :state, :receivedAt);
+
+getByEntryId:
+SELECT *
+FROM nativePayload
+WHERE
+    accountId == :accountId AND
+    entryId == :entryId;
+
+-- Inspect a few independent chain heads without loading their ciphertext.
+getLengthByEntryId:
+SELECT coalesce(length(bytes), 0)
+FROM nativePayload
+WHERE accountId == :accountId AND entryId == :entryId;
+
+getStateByEntryId:
+SELECT state
+FROM nativePayload
+WHERE
+    accountId == :accountId AND
+    entryId == :entryId;
+
+getStates:
+SELECT entryId, state
+FROM nativePayload
+WHERE
+    accountId == :accountId;
+
+-- Revisit only payloads held by this item once all replacement links are known.
+getRebuildTimers:
+SELECT rowid AS position, entryId, dueSince, dueRows, lastFoundDue
+FROM nativePayload
+WHERE accountId = :accountId AND entryId IN :entryIds AND state = 'held';
+
+getDueRows:
+SELECT dueRows
+FROM nativePayload
+WHERE
+    accountId = :accountId AND
+    entryId = :entryId AND
+    state = 'held';
+
+markDue:
+UPDATE nativePayload
+SET
+    dueSince = :dueSince,
+    dueRows = :dueRows
+WHERE
+    accountId = :accountId AND
+    entryId = :entryId AND
+    state = 'held';
+
+markNotDue:
+UPDATE nativePayload
+SET
+    dueSince = NULL,
+    dueRows = NULL,
+    lastFoundDue = NULL
+WHERE
+    accountId = :accountId AND
+    entryId = :entryId AND
+    (dueSince IS NOT NULL OR dueRows IS NOT NULL OR lastFoundDue IS NOT NULL);
+
+-- Erasing stops for the whole device, including private folders and views.
+-- Every due payload has a dueSince and is on idx_nativePayload_due.
+clearStoppedTimers:
+UPDATE nativePayload
+SET dueSince = NULL, dueRows = NULL, lastFoundDue = NULL
+WHERE accountId = :accountId AND state = 'held' AND dueSince IS NOT NULL;
+
+-- On the first loss, the snapshot holds every still-held non-purged
+-- payload of this collection. Foreign cut-off witnesses have payload = 0.
+-- Resolve ids through the covering payload index before touching payload
+-- pages. A direct update by hash visits those pages in random order.
+clearLostTimers:
+UPDATE nativePayload NOT INDEXED
+SET dueSince = NULL, dueRows = NULL, lastFoundDue = NULL
+WHERE accountId = :accountId AND state = 'held'
+    AND (dueSince IS NOT NULL OR dueRows IS NOT NULL OR lastFoundDue IS NOT NULL)
+    AND rowid IN (
+        SELECT p.rowid FROM nativeCopyEntry c
+        JOIN nativePayload p ON p.accountId = c.accountId AND p.entryId = c.entryId
+        WHERE c.accountId = :accountId AND c.collection = :collection AND c.loss = :loss AND c.payload = 1
+    );
+
+-- Rebuild read the held rows by id in this same transaction. Their local
+-- positions let SQLite clear a batch in storage order without a second id lookup.
+clearRebuiltTimers:
+UPDATE nativePayload NOT INDEXED
+SET dueSince = NULL, dueRows = NULL, lastFoundDue = NULL
+WHERE accountId = :accountId AND rowid IN :positions AND state = 'held'
+    AND (dueSince IS NOT NULL OR dueRows IS NOT NULL OR lastFoundDue IS NOT NULL);
+
+-- A payload found due today cannot be erased today. The clock pass
+-- finishes reading these pages before erasing or recording anything.
+getDuePage:
+SELECT rowid AS position, entryId, dueSince, lastFoundDue
+FROM nativePayload
+WHERE accountId = :accountId AND state = 'held' AND dueSince IS NOT NULL
+    AND lastFoundDue IS NOT :today AND rowid >= :firstRow
+ORDER BY rowid
+LIMIT :pageSize;
+
+-- After erasing, every remaining due payload needs today's mark or has it.
+recordFoundDue:
+UPDATE nativePayload SET lastFoundDue = :day
+WHERE accountId = :accountId AND state = 'held' AND dueSince IS NOT NULL
+    AND lastFoundDue IS NOT :day;
+
+erase:
+UPDATE nativePayload
+SET
+    bytes = NULL,
+    state = 'erased',
+    erasedAt = :now
+WHERE
+    accountId = :accountId AND
+    entryId = :entryId AND
+    state = 'held';
+
+-- A payload taken again after it was erased: its row
+-- comes back held, or unreadable, with the bytes as received.
+refetch:
+UPDATE nativePayload
+SET
+    bytes = :bytes,
+    state = :state,
+    receivedAt = :receivedAt,
+    erasedAt = NULL
+WHERE
+    accountId = :accountId AND
+    entryId = :entryId AND
+    state = 'erased';
+
+-- Erasing a payload that a kept copy holds: for the
+-- collection as the device reads it, it is erased and marked with the time;
+-- its bytes stay while a copy holds it.
+eraseKeepingBytes:
+UPDATE nativePayload
+SET
+    state = 'erased',
+    erasedAt = :now
+WHERE
+    accountId = :accountId AND
+    entryId = :entryId AND
+    state = 'held';
+
+-- The bytes of an erased payload that no kept copy holds any more go.
+dropErasedBytes:
+UPDATE nativePayload
+SET
+    bytes = NULL
+WHERE
+    accountId = :accountId AND
+    entryId = :entryId AND
+    state = 'erased';
+
+deleteByEntryId:
+DELETE FROM nativePayload
+WHERE
+    accountId = :accountId AND
+    entryId = :entryId;
+
+-- The bytes of the account's payloads the device holds, for a screen: held,
+-- unreadable, or erased with its bytes kept for a kept copy; an erased one
+-- has none. Read in storage order.
+getHeldSize:
+SELECT TOTAL(length(bytes))
+FROM nativePayload NOT INDEXED
+WHERE rowid IN (SELECT rowid FROM nativePayload WHERE accountId == :accountId);

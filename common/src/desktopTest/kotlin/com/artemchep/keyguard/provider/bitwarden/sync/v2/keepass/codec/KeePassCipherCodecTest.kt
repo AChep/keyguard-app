@@ -16,6 +16,7 @@ import com.artemchep.keyguard.common.service.crypto.GpgKeyMetadataResolver
 import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpPublicKey
 import com.artemchep.keyguard.common.usecase.GetPasswordStrength
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
+import com.artemchep.keyguard.core.store.bitwarden.ElementId
 import com.artemchep.keyguard.core.store.bitwarden.KeePassIcon
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.UploadTestPasswordStrength
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.UploadTestUnusedFileService
@@ -39,6 +40,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
@@ -409,6 +411,60 @@ class KeePassCipherCodecTest {
             fields.entries.associate { (key, value) -> key to value.content },
             reencoded.entry.fields.entries.associate { (key, value) -> key to value.content },
         )
+    }
+}
+
+class KeePassCipherCodecPasskeyTest {
+    @Test
+    fun `a passkey's element id goes neither into the file nor out of it`() = runTest {
+        val codec = createCodec()
+        val local = testBitwardenCipher(cipherId = TARGET_REMOTE_ID).copy(
+            revisionDate = REVISION_DATE,
+            type = BitwardenCipher.Type.Login,
+            secureNote = null,
+            login = BitwardenCipher.Login(
+                uris = emptyList(),
+                fido2Credentials = listOf(
+                    BitwardenCipher.Login.Fido2Credentials(
+                        credentialId = "credential",
+                        keyType = "public-key",
+                        keyAlgorithm = "ECDSA",
+                        keyCurve = "P-256",
+                        keyValue = "not a key",
+                        rpId = "example.com",
+                        rpName = null,
+                        counter = "0",
+                        userHandle = null,
+                        discoverable = "true",
+                        creationDate = REVISION_DATE,
+                        elementId = ElementId("native-element-id"),
+                    ),
+                ),
+            ),
+        )
+
+        val encoded = codec.encode(
+            local = local,
+            remote = null,
+            existingBinaries = emptyMap(),
+        )
+        val written = encoded.entry.fields.values.flatMap { value ->
+            val text = value.content
+            val decoded = runCatching { String(java.util.Base64.getDecoder().decode(text)) }.getOrNull()
+            listOfNotNull(text, decoded)
+        }
+        assertTrue(written.none { "native-element-id" in it || "elementId" in it })
+        val decoded = codec.decode(
+            accountId = local.accountId,
+            folderId = null,
+            cipherId = local.cipherId,
+            remote = encoded.entry,
+            local = null,
+            revisionDate = REVISION_DATE,
+            binaries = encoded.binaryAdditions,
+        )
+        assertEquals(listOf("credential"), decoded.login!!.fido2Credentials.map { it.credentialId })
+        assertTrue(decoded.login!!.fido2Credentials.all { it.elementId.isEmpty() })
     }
 }
 

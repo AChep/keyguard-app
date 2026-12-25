@@ -1204,11 +1204,13 @@ private fun buildItemsFlow(
     }
 
     val serverVersion = profile?.serverVersion
-    if (!serverVersion.isNullOrBlank()) {
-        val versionRes = when (account?.type) {
-            AccountType.KEEPASS -> Res.string.database_version
-            AccountType.BITWARDEN, null -> Res.string.server_version
-        }
+    val versionRes = when (account?.type) {
+        AccountType.KEEPASS -> Res.string.database_version
+        AccountType.BITWARDEN, null -> Res.string.server_version
+        // A native account has no server and no database file.
+        AccountType.NATIVE -> null
+    }
+    if (!serverVersion.isNullOrBlank() && versionRes != null) {
         val versionText = scope.translate(versionRes, serverVersion)
         val versionItem = VaultViewItem.Label(
             id = "version_server",

@@ -44,6 +44,7 @@ import com.artemchep.keyguard.provider.bitwarden.usecase.ChangeCipherNameByIdImp
 import com.artemchep.keyguard.provider.bitwarden.usecase.GetCipherSnapshotsImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.util.ModifyCipherById
 import com.artemchep.keyguard.provider.bitwarden.usecase.util.ModifyDatabase
+import com.artemchep.keyguard.provider.nativeaccount.testNativeAccountSave
 import java.io.File
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.CountDownLatch
@@ -212,6 +213,7 @@ internal class WatchtowerFileBackedFixture(
                         override fun invoke() = io(BackupStatus())
                     },
                 ),
+                testNativeAccountSave(manager),
             ),
         )
         rename(mapOf(cipherId to name)).bind()

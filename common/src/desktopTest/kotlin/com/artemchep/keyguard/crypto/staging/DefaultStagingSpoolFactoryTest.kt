@@ -29,6 +29,7 @@ class DefaultStagingSpoolFactoryTest {
             StagingPurpose.OpenPgpPlaintext,
             StagingPurpose.KeePassAttachmentPlaintext,
             StagingPurpose.BackupObjectUpload,
+            StagingPurpose.NativePairing,
         )
 
         purposes.forEach { purpose ->

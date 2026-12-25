@@ -64,7 +64,7 @@ private suspend fun TranslatorScope.createSshBookmarkWarning(text: String): Text
 }
 
 /** The bookmark, or `null` if the [text] is blank. */
-private fun createSshBookmark(
+internal fun createSshBookmark(
     text: String,
     initial: DSecret.SshKey.Bookmark?,
 ): DSecret.SshKey.Bookmark? {

@@ -1,0 +1,35 @@
+-- A collection key the device holds, by its collection and its id: two
+-- collections can have keys with one id. The private
+-- part's key is not stored: it is derived from the sealing secret.
+CREATE TABLE nativeKey (
+  accountId TEXT NOT NULL,
+  collection BLOB NOT NULL,
+  keyId BLOB NOT NULL,
+  secret BLOB NOT NULL,
+  PRIMARY KEY (accountId, collection, keyId),
+  FOREIGN KEY (accountId) REFERENCES account(accountId) ON DELETE CASCADE
+);
+
+insert:
+INSERT OR IGNORE INTO nativeKey(accountId, collection, keyId, secret)
+VALUES (:accountId, :collection, :keyId, :secret);
+
+hasKey:
+SELECT EXISTS (
+    SELECT 1 FROM nativeKey
+    WHERE accountId = :accountId AND collection = :collection AND keyId = :keyId
+);
+
+getSecret:
+SELECT secret
+FROM nativeKey
+WHERE
+    accountId == :accountId AND
+    collection == :collection AND
+    keyId == :keyId;
+
+getByAccountId:
+SELECT collection, keyId
+FROM nativeKey
+WHERE
+    accountId == :accountId;

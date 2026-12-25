@@ -2,6 +2,8 @@ package com.artemchep.keyguard.feature.imports
 
 import androidx.compose.runtime.Composable
 import com.artemchep.keyguard.URL_DOCS_MIGRATING
+import com.artemchep.keyguard.common.exception.NativeAttachmentNotSupportedException
+import com.artemchep.keyguard.common.exception.NativeSaveRefusedException
 import com.artemchep.keyguard.feature.auth.keepass.KeePassLoginState
 import com.artemchep.keyguard.common.exception.PremiumException
 import com.artemchep.keyguard.common.io.bind
@@ -26,6 +28,7 @@ import com.artemchep.keyguard.common.service.imports.ImportSkips
 import com.artemchep.keyguard.common.service.imports.impl.ImportTooLargeException
 import com.artemchep.keyguard.common.usecase.CommitImportPlan
 import com.artemchep.keyguard.common.usecase.CommitImportPlanRequest
+import com.artemchep.keyguard.common.usecase.CommitImportPlanResult
 import com.artemchep.keyguard.common.usecase.DateFormatter
 import com.artemchep.keyguard.common.usecase.GetGpgDecryptionKeys
 import com.artemchep.keyguard.common.usecase.GetProfiles
@@ -205,6 +208,7 @@ internal sealed interface Step {
     data class Done(
         val itemCount: Int,
         val folderCount: Int,
+        val skipped: CommitImportPlanResult.Skipped? = null,
     ) : Step
 
     data class Error(
@@ -307,7 +311,7 @@ suspend fun RememberStateFlowScope.importScreenStateProducer(
         transferFlow.start(context)
     }
 
-    fun launchCommit(review: Step.Review) {
+    fun launchCommit(review: Step.Review, collectionId: String?) {
         // The commit outlives the screen, so it takes the source over: a
         // screen closed mid-commit must not close the file or the backup
         // while the commit still reads its attachments.
@@ -325,12 +329,14 @@ suspend fun RememberStateFlowScope.importScreenStateProducer(
                         // than a second translation of a second resource.
                         untitledTitle = review.untitledLabel,
                         attachments = lease.source,
+                        collectionId = collectionId,
                     )
                     val result = commitImportPlan(request)
                         .bind()
                     Step.Done(
                         itemCount = result.itemCount,
                         folderCount = result.folderCount,
+                        skipped = result.skipped,
                     )
                 }.getOrElse { e ->
                     Step.Error(
@@ -408,7 +414,11 @@ suspend fun RememberStateFlowScope.importScreenStateProducer(
                 steps.move(error, step)
             }
         },
-        onConfirm = ::launchCommit,
+        onConfirm = { review ->
+            chooseImportDestination(commitImportPlan, args.accountId, review.selectedPlan.items.isNotEmpty()) {
+                launchCommit(review, it)
+            }
+        },
         onCancel = { review ->
             transferFlow.dropPayload()
             steps.cancelReview(review)
@@ -591,6 +601,7 @@ internal fun Step.toStage(
     is Step.Done -> ImportState.Stage.Done(
         itemCount = itemCount,
         folderCount = folderCount,
+        skipped = skipped,
         onClose = actions.onClose,
     )
 
@@ -662,6 +673,8 @@ internal fun backupLocationTemplates(
 )
 
 internal fun Throwable.commitErrorRes(): StringResource = when (this) {
+    is NativeSaveRefusedException -> title.data
+    is NativeAttachmentNotSupportedException -> Res.string.error_native_attachments_not_supported
     is PremiumException -> Res.string.import_error_premium
     is ImportTooLargeException -> Res.string.import_error_attachment_too_large
     else -> Res.string.import_error_save

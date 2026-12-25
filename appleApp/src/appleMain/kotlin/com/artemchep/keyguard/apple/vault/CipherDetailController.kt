@@ -165,6 +165,7 @@ internal class CipherDetailController(
                 unarchiveCipherById = get(),
                 archiveCipherById = get(),
                 removeCipherById = get(),
+                confirmAccessByPassword = get(),
                 favouriteCipherById = get(),
                 downloadManager = get(),
                 downloadAttachment = get(),

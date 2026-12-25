@@ -40,6 +40,8 @@ data class BitwardenProfile(
     val serverVersion: String? = null,
     val creationDate: Instant? = null,
     val premiumFromOrganization: Boolean = false,
+    /** An older row can contain a local label. Opt in only when deriving a name from a native account. */
+    val useNativePersonName: Boolean = false,
 ) {
     companion object;
 }

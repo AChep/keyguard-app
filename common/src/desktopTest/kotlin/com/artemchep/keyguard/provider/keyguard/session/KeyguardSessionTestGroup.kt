@@ -460,6 +460,9 @@ internal class SessionTestDevice(
 internal class SerializedTestDatabaseManager(
     private val database: Database,
 ) : VaultDatabaseManager {
+    /** With virtual time, keep mutations on the caller's test scheduler. */
+    var mutationContext: kotlin.coroutines.CoroutineContext = Dispatchers.IO
+
     private val mutex = Mutex()
 
     /** The tag of the next change to fail, and how, see [failNext]. */
@@ -475,7 +478,7 @@ internal class SerializedTestDatabaseManager(
     override fun <T> mutate(
         tag: String,
         block: suspend (Database) -> T,
-    ) = ioEffect(Dispatchers.IO) {
+    ) = ioEffect(mutationContext) {
         mutex.withLock {
             val error = failure?.takeIf { it.first == tag }?.second
             if (error != null) {

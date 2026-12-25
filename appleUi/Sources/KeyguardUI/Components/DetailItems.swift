@@ -433,7 +433,15 @@ struct DetailRow: View {
     @ViewBuilder
     private func quickActionsRow(_ item: VaultItemSnapshot) -> some View {
         FlowLayout(spacing: 8, clampsToWidth: true) {
-            BorderedActionButtons(actions: item.actions, invoke: invoke)
+            if item.id == "account.exports" {
+                ForEach(item.actions, id: \.id) { action in
+                    Button(action.title) { invoke(action.id) }
+                        .buttonStyle(.borderedProminent)
+                        .touchTarget()
+                }
+            } else {
+                BorderedActionButtons(actions: item.actions, invoke: invoke)
+            }
         }
     }
 

@@ -8,6 +8,7 @@ import com.artemchep.keyguard.core.store.bitwarden.BitwardenToken
 import com.artemchep.keyguard.core.store.bitwarden.KeePassToken
 import com.artemchep.keyguard.core.store.bitwarden.ServiceToken
 import com.artemchep.keyguard.provider.bitwarden.repository.ServiceTokenRepository
+import com.artemchep.keyguard.test.createNativeAccountToken
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
@@ -32,6 +33,17 @@ class ResolveFolderHierarchyModeTest {
     fun `keepass account uses parent id mode`() = runTest {
         val accountId = AccountId("keepass")
         val resolver = resolver(keepassToken(accountId.id))
+
+        assertEquals(
+            FolderHierarchyMode.ParentId,
+            resolver(accountId).bind(),
+        )
+    }
+
+    @Test
+    fun `native account uses parent id mode`() = runTest {
+        val accountId = AccountId("native")
+        val resolver = resolver(createNativeAccountToken(accountId.id))
 
         assertEquals(
             FolderHierarchyMode.ParentId,

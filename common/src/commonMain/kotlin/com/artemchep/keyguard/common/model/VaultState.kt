@@ -135,9 +135,13 @@ sealed interface VaultState {
              * @property authoritiesNotResealed the number of linked device groups whose
              *   authority key of this device the new password does not open: this device
              *   can no longer add or remove devices there.
+             * @property nativeAccountsNotRewrapped the number of native accounts whose
+             *   signing key or waiting recovery code needs repair.
              */
             data class Report(
                 val authoritiesNotResealed: Int = 0,
+                val nativeAccountsNotRewrapped: Int = 0,
+                val nativeCleanupPending: Boolean = false,
             )
 
             override fun equals(other: Any?): Boolean {

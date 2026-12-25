@@ -646,12 +646,18 @@ class BackupRunner(
                 is DownloadAttachmentRequestData.UrlSource -> "url"
                 is DownloadAttachmentRequestData.KeePassSource -> "keepass"
                 is DownloadAttachmentRequestData.OfflineCopySource -> "offline"
+                // Opened from the device's blob, as a download is: the backup holds the
+                // file as it holds the other accounts' files, sealed under its own key.
+                is DownloadAttachmentRequestData.NativeSource -> "native"
             }
             diagnostics.backupAttachmentDownloadStarted(
                 localCipherId = cipher.id,
                 remoteCipherId = attachment.remoteCipherId,
                 attachmentId = attachment.id,
-                attachmentName = attachment.fileName,
+                // A native account's file name never reaches a log.
+                attachmentName = attachment.fileName
+                    .takeUnless { meta.source is DownloadAttachmentRequestData.NativeSource }
+                    .orEmpty(),
                 sourceType = sourceType,
                 remoteSize = attachment.size,
             )

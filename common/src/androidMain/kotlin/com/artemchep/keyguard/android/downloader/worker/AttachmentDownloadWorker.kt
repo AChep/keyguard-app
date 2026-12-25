@@ -206,6 +206,11 @@ class AttachmentDownloadWorker(
         downloaded: String? = null,
         total: String? = null,
     ): ForegroundInfo {
+        // The journal keeps no name for an attachment of a native account: such a
+        // download shows what one with no name shows.
+        val title = name.ifEmpty {
+            applicationContext.getString(R.string.notification_attachment_download_title)
+        }
         val notification = kotlin.run {
             val channelId = createNotificationChannel()
 
@@ -237,9 +242,9 @@ class AttachmentDownloadWorker(
             NotificationCompat.Builder(applicationContext, channelId)
                 .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_DEFERRED)
                 .addAction(cancelAction)
-                .setContentTitle(name)
+                .setContentTitle(title)
                 .setGroup(WORK_ID)
-                .setTicker(name)
+                .setTicker(title)
                 .run {
                     if (downloaded != null || total != null) {
                         val downloadedOrEmpty = downloaded ?: "--"

@@ -7,6 +7,8 @@ import com.artemchep.keyguard.common.io.ioEffect
 import com.artemchep.keyguard.common.usecase.ChangeCipherTotpById
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.core.store.bitwarden.login
+import com.artemchep.keyguard.provider.bitwarden.usecase.util.CipherPart
+import com.artemchep.keyguard.provider.bitwarden.usecase.util.CipherParts
 import com.artemchep.keyguard.provider.bitwarden.usecase.util.ModifyCipherById
 
 class ChangeCipherTotpByIdImpl(
@@ -20,6 +22,7 @@ class ChangeCipherTotpByIdImpl(
         val applied = mutableSetOf<String>()
         modifyCipherById(
             requests.keys,
+            parts = CipherParts.Of(CipherPart.LoginTotp),
         ) { model ->
             val request = requests.getValue(model.cipherId)
             // Same rule as the domain mapping: a blank value is no value.

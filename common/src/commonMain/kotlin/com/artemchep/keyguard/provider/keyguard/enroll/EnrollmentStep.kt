@@ -127,4 +127,8 @@ enum class KeyguardPairingError {
 enum class KeyguardPairingNotice {
     /** The other device may not have heard the last of the pairing: it may not know this device yet. */
     UNHEARD,
+
+    /** The enrollment succeeded but this device now holds more history than it can send. */
+    HISTORY_FULL,
+    UNHEARD_HISTORY_FULL,
 }

@@ -24,6 +24,7 @@ pub const TRANSPORT_INTERNAL: i32 = -3;
 
 const AES_BLOCK_BYTES: usize = 16;
 const HMAC_SHA256_BYTES: usize = 32;
+const SHA256_BYTES: usize = 32;
 const MAX_FAST_SLICE_BYTES: usize = isize::MAX as usize;
 
 /// Rust-owned byte buffer returned across the C boundary.
@@ -337,6 +338,48 @@ pub unsafe extern "C" fn keyguard_crypto_aes_cbc_pkcs7_hmac_sha256_decrypt(
     })
 }
 
+/// Writes SHA-256 of `prefix || data` without joining the inputs or a
+/// protobuf control envelope.
+///
+/// # Safety
+///
+/// Every non-empty input must reference its declared readable byte count.
+/// `digest_ptr` and `digest_len` must be writable for their declared sizes,
+/// and the output must not overlap an input. `digest_capacity` must be 32. The
+/// output is cleared on every reported failure. The length slot must not
+/// overlap any input or output range.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn keyguard_crypto_sha256_prefixed(
+    prefix_ptr: *const u8,
+    prefix_len: usize,
+    data_ptr: *const u8,
+    data_len: usize,
+    digest_ptr: *mut u8,
+    digest_capacity: usize,
+    digest_len: *mut usize,
+) -> i32 {
+    let inputs = [
+        FastInput::new(prefix_ptr, prefix_len),
+        FastInput::new(data_ptr, data_len),
+    ];
+    let outputs = [FastOutput::new(digest_ptr, digest_capacity)];
+    fast_boundary(&inputs, &outputs, digest_len, || {
+        // SAFETY: This export validates all pointers, lengths, and overlaps
+        // before constructing slices or delegating to the safe core API.
+        unsafe {
+            sha256_prefixed_inner(
+                prefix_ptr,
+                prefix_len,
+                data_ptr,
+                data_len,
+                digest_ptr,
+                digest_capacity,
+                digest_len,
+            )
+        }
+    })
+}
+
 /// Releases a buffer returned by this library and clears the caller's struct.
 ///
 /// Calling this function with a null pointer, or with an already-cleared
@@ -530,16 +573,25 @@ unsafe fn encrypt_fast_inner(
         return NativeErrorCode::InvalidArgument as i32;
     }
 
+    // A C caller may hand over output buffers it never initialized: write them
+    // through the raw pointers before a Rust slice of either exists.
+    // SAFETY: Both outputs were validated above as writable, bounded ranges.
+    unsafe {
+        outputs[0].clear();
+        outputs[1].clear();
+    }
+
     // SAFETY: Pointer, length, public bounds, and non-overlap checks above make
-    // these borrowed input and unique output slices valid for the call.
+    // these borrowed input and unique output slices valid for the call, and the
+    // outputs are initialized.
     let (encryption_key, mac_key, iv, plaintext, ciphertext_output, mac_output) = unsafe {
         (
             inputs[0].as_slice(),
             inputs[1].as_slice(),
             inputs[2].as_slice(),
             inputs[3].as_slice(),
-            std::slice::from_raw_parts_mut(ciphertext_ptr, ciphertext_capacity),
-            std::slice::from_raw_parts_mut(mac_ptr, mac_capacity),
+            outputs[0].as_mut_slice(),
+            outputs[1].as_mut_slice(),
         )
     };
     match core::fast::encrypt_into(
@@ -609,8 +661,14 @@ unsafe fn decrypt_fast_inner(
         return NativeErrorCode::InvalidArgument as i32;
     }
 
+    // A C caller may hand over a plaintext buffer it never initialized: write it
+    // through the raw pointer before a Rust slice of it exists.
+    // SAFETY: The output was validated above as a writable, bounded range.
+    unsafe { outputs[0].clear() };
+
     // SAFETY: Pointer, length, public bounds, and non-overlap checks above make
-    // these borrowed input and unique output slices valid for the call.
+    // these borrowed input and unique output slices valid for the call, and the
+    // output is initialized.
     let (encryption_key, mac_key, iv, ciphertext, expected_mac, plaintext_output) = unsafe {
         (
             inputs[0].as_slice(),
@@ -641,6 +699,64 @@ unsafe fn decrypt_fast_inner(
         }
         Err(code) => {
             plaintext_output.zeroize();
+            code as i32
+        }
+    }
+}
+
+unsafe fn sha256_prefixed_inner(
+    prefix_ptr: *const u8,
+    prefix_len: usize,
+    data_ptr: *const u8,
+    data_len: usize,
+    digest_ptr: *mut u8,
+    digest_capacity: usize,
+    digest_len: *mut usize,
+) -> i32 {
+    if digest_len.is_null() {
+        return NativeErrorCode::InvalidArgument as i32;
+    }
+    // SAFETY: Null was rejected, and the export contract guarantees writable
+    // access to the caller-owned length slot.
+    unsafe { digest_len.write(0) };
+    let inputs = [
+        FastInput::new(prefix_ptr, prefix_len),
+        FastInput::new(data_ptr, data_len),
+    ];
+    let outputs = [FastOutput::new(digest_ptr, digest_capacity)];
+    if !inputs.iter().copied().all(FastInput::is_valid)
+        || !outputs.iter().copied().all(FastOutput::is_valid)
+        || digest_capacity != SHA256_BYTES
+        || ranges_overlap_any(&inputs, &outputs)
+    {
+        // SAFETY: The output range was supplied by the caller; clear checks
+        // public bounds before dereferencing it.
+        unsafe { clear_fast_outputs(&outputs, digest_len) };
+        return NativeErrorCode::InvalidArgument as i32;
+    }
+    // A C caller may hand over a digest buffer it never initialized: write it
+    // through the raw pointer before a Rust slice of it exists.
+    // SAFETY: The output was validated above as a writable, bounded range.
+    unsafe { outputs[0].clear() };
+
+    // SAFETY: Pointer, length, public bounds, and non-overlap checks above make
+    // these borrowed input and unique output slices valid for the call, and the
+    // output is initialized.
+    let (prefix, data, digest_output) = unsafe {
+        (
+            inputs[0].as_slice(),
+            inputs[1].as_slice(),
+            outputs[0].as_mut_slice(),
+        )
+    };
+    match core::fast::sha256_prefixed_into(prefix, data, digest_output) {
+        Ok(()) => {
+            // SAFETY: The length slot remains valid for the duration of this export.
+            unsafe { digest_len.write(SHA256_BYTES) };
+            NativeErrorCode::Ok as i32
+        }
+        Err(code) => {
+            digest_output.zeroize();
             code as i32
         }
     }
@@ -844,6 +960,206 @@ mod tests {
     fn c_abi_reports_version_and_capabilities() {
         assert_eq!(keyguard_crypto_abi_version(), 1);
         assert_eq!(keyguard_crypto_capabilities(), core::CAPABILITIES);
+    }
+
+    #[cfg(feature = "full")]
+    #[test]
+    fn sha256_prefixed_c_abi_hashes_the_joined_input_and_clears_failures() {
+        let abc = SHA256_ABC;
+        let prefix = b"a";
+        let data = b"bc";
+        let mut digest = [0xaa_u8; 32];
+        let mut digest_len = usize::MAX;
+        // SAFETY: Every range is valid and separate for the complete call.
+        let status = unsafe {
+            keyguard_crypto_sha256_prefixed(
+                prefix.as_ptr(),
+                prefix.len(),
+                data.as_ptr(),
+                data.len(),
+                digest.as_mut_ptr(),
+                digest.len(),
+                &mut digest_len,
+            )
+        };
+        assert_eq!(status, NativeErrorCode::Ok as i32);
+        assert_eq!(digest_len, 32);
+        assert_eq!(digest, abc);
+
+        let mut short = [0xaa_u8; 31];
+        digest_len = usize::MAX;
+        // SAFETY: Every range is valid; the short output exercises typed failure.
+        let status = unsafe {
+            keyguard_crypto_sha256_prefixed(
+                prefix.as_ptr(),
+                prefix.len(),
+                data.as_ptr(),
+                data.len(),
+                short.as_mut_ptr(),
+                short.len(),
+                &mut digest_len,
+            )
+        };
+        assert_eq!(status, NativeErrorCode::InvalidArgument as i32);
+        assert_eq!(digest_len, 0);
+        assert_eq!(short, [0; 31]);
+    }
+
+    /// SHA-256("abc"), FIPS 180-2, appendix B.1.
+    #[cfg(feature = "full")]
+    const SHA256_ABC: [u8; 32] = [
+        0xba, 0x78, 0x16, 0xbf, 0x8f, 0x01, 0xcf, 0xea, 0x41, 0x41, 0x40, 0xde, 0x5d, 0xae, 0x22,
+        0x23, 0xb0, 0x03, 0x61, 0xa3, 0x96, 0x17, 0x7a, 0x9c, 0xb4, 0x10, 0xff, 0x61, 0xf2, 0x00,
+        0x15, 0xad,
+    ];
+
+    /// A C caller may hand over a digest buffer and a length slot it never initialized: the
+    /// export writes both before it reads either, on success and on failure.
+    #[cfg(feature = "full")]
+    #[test]
+    fn sha256_prefixed_c_abi_writes_an_uninitialized_destination() {
+        let prefix = b"a";
+        let data = b"bc";
+        let mut digest = std::mem::MaybeUninit::<[u8; 32]>::uninit();
+        let mut digest_len = std::mem::MaybeUninit::<usize>::uninit();
+        // SAFETY: Every range is valid and separate for the complete call. The destination
+        // and the length slot are writable and need not be initialized.
+        let status = unsafe {
+            keyguard_crypto_sha256_prefixed(
+                prefix.as_ptr(),
+                prefix.len(),
+                data.as_ptr(),
+                data.len(),
+                digest.as_mut_ptr().cast::<u8>(),
+                SHA256_BYTES,
+                digest_len.as_mut_ptr(),
+            )
+        };
+        assert_eq!(status, NativeErrorCode::Ok as i32);
+        // SAFETY: A call that succeeds writes the whole digest and its length.
+        let (digest, digest_len) = unsafe { (digest.assume_init(), digest_len.assume_init()) };
+        assert_eq!(digest_len, SHA256_BYTES);
+        assert_eq!(digest, SHA256_ABC);
+
+        let mut short = std::mem::MaybeUninit::<[u8; 31]>::uninit();
+        let mut short_len = std::mem::MaybeUninit::<usize>::uninit();
+        // SAFETY: As above; the short destination exercises typed failure.
+        let status = unsafe {
+            keyguard_crypto_sha256_prefixed(
+                prefix.as_ptr(),
+                prefix.len(),
+                data.as_ptr(),
+                data.len(),
+                short.as_mut_ptr().cast::<u8>(),
+                31,
+                short_len.as_mut_ptr(),
+            )
+        };
+        assert_eq!(status, NativeErrorCode::InvalidArgument as i32);
+        // SAFETY: A call that fails clears the destination and writes a length of zero.
+        let (short, short_len) = unsafe { (short.assume_init(), short_len.assume_init()) };
+        assert_eq!(short_len, 0);
+        assert_eq!(short, [0; 31]);
+    }
+
+    /// A C caller may hand over AES output buffers and length slots it never initialized:
+    /// the exports write them before they read them, on success and on failure.
+    #[cfg(feature = "full")]
+    #[test]
+    fn aes_fast_c_abi_writes_uninitialized_destinations() {
+        let encryption_key = [0x11_u8; 32];
+        let mac_key = [0x22_u8; 32];
+        let iv = [0x33_u8; AES_BLOCK_BYTES];
+        let plaintext = b"abc";
+
+        let mut ciphertext = std::mem::MaybeUninit::<[u8; AES_BLOCK_BYTES]>::uninit();
+        let mut mac = std::mem::MaybeUninit::<[u8; HMAC_SHA256_BYTES]>::uninit();
+        let mut ciphertext_len = std::mem::MaybeUninit::<usize>::uninit();
+        // SAFETY: Every range is valid and separate for the complete call. The outputs
+        // and the length slot are writable and need not be initialized.
+        let status = unsafe {
+            keyguard_crypto_aes_cbc_pkcs7_hmac_sha256_encrypt(
+                encryption_key.as_ptr(),
+                encryption_key.len(),
+                mac_key.as_ptr(),
+                mac_key.len(),
+                iv.as_ptr(),
+                iv.len(),
+                plaintext.as_ptr(),
+                plaintext.len(),
+                ciphertext.as_mut_ptr().cast::<u8>(),
+                AES_BLOCK_BYTES,
+                mac.as_mut_ptr().cast::<u8>(),
+                HMAC_SHA256_BYTES,
+                ciphertext_len.as_mut_ptr(),
+            )
+        };
+        assert_eq!(status, NativeErrorCode::Ok as i32);
+        // SAFETY: A call that succeeds writes both outputs and the length.
+        let (ciphertext, mac, ciphertext_len) = unsafe {
+            (
+                ciphertext.assume_init(),
+                mac.assume_init(),
+                ciphertext_len.assume_init(),
+            )
+        };
+        assert_eq!(ciphertext_len, AES_BLOCK_BYTES);
+
+        let mut decrypted = std::mem::MaybeUninit::<[u8; AES_BLOCK_BYTES]>::uninit();
+        let mut decrypted_len = std::mem::MaybeUninit::<usize>::uninit();
+        // SAFETY: As above.
+        let status = unsafe {
+            keyguard_crypto_aes_cbc_pkcs7_hmac_sha256_decrypt(
+                encryption_key.as_ptr(),
+                encryption_key.len(),
+                mac_key.as_ptr(),
+                mac_key.len(),
+                iv.as_ptr(),
+                iv.len(),
+                ciphertext.as_ptr(),
+                ciphertext.len(),
+                mac.as_ptr(),
+                mac.len(),
+                decrypted.as_mut_ptr().cast::<u8>(),
+                AES_BLOCK_BYTES,
+                decrypted_len.as_mut_ptr(),
+            )
+        };
+        assert_eq!(status, NativeErrorCode::Ok as i32);
+        // SAFETY: A call that succeeds writes the whole output and the length.
+        let (decrypted, decrypted_len) =
+            unsafe { (decrypted.assume_init(), decrypted_len.assume_init()) };
+        assert_eq!(&decrypted[..decrypted_len], plaintext);
+        assert!(decrypted[decrypted_len..].iter().all(|byte| *byte == 0));
+
+        let mut wrong_mac = mac;
+        wrong_mac[0] ^= 1;
+        let mut rejected = std::mem::MaybeUninit::<[u8; AES_BLOCK_BYTES]>::uninit();
+        let mut rejected_len = std::mem::MaybeUninit::<usize>::uninit();
+        // SAFETY: As above; the wrong MAC exercises typed failure.
+        let status = unsafe {
+            keyguard_crypto_aes_cbc_pkcs7_hmac_sha256_decrypt(
+                encryption_key.as_ptr(),
+                encryption_key.len(),
+                mac_key.as_ptr(),
+                mac_key.len(),
+                iv.as_ptr(),
+                iv.len(),
+                ciphertext.as_ptr(),
+                ciphertext.len(),
+                wrong_mac.as_ptr(),
+                wrong_mac.len(),
+                rejected.as_mut_ptr().cast::<u8>(),
+                AES_BLOCK_BYTES,
+                rejected_len.as_mut_ptr(),
+            )
+        };
+        assert_eq!(status, NativeErrorCode::AuthenticationFailed as i32);
+        // SAFETY: A call that fails clears the output and writes a length of zero.
+        let (rejected, rejected_len) =
+            unsafe { (rejected.assume_init(), rejected_len.assume_init()) };
+        assert_eq!(rejected_len, 0);
+        assert_eq!(rejected, [0; AES_BLOCK_BYTES]);
     }
 
     #[cfg(feature = "full")]

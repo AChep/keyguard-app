@@ -386,6 +386,22 @@ public object NativeCryptoPrimitives {
 
     public fun sha256(data: ByteArray): ByteArray = digest(NativeHashAlgorithm.SHA_256, data)
 
+    /**
+     * SHA-256 of `prefix ‖ data`. Where the platform hashes the two inputs in one call they are
+     * not joined; else the joined input is hashed as [sha256] hashes it, and wiped after.
+     */
+    public fun sha256(
+        prefix: ByteArray,
+        data: ByteArray,
+    ): ByteArray = NativeCrypto.sha256PrefixedFast(prefix, data) ?: run {
+        val joined = prefix + data
+        try {
+            sha256(joined)
+        } finally {
+            joined.fill(0)
+        }
+    }
+
     public fun sha512(data: ByteArray): ByteArray = digest(NativeHashAlgorithm.SHA_512, data)
 
     public fun md5(data: ByteArray): ByteArray = digest(NativeHashAlgorithm.MD5, data)

@@ -15,6 +15,7 @@ use zeroize::{Zeroize, Zeroizing};
 
 const AES_BLOCK_BYTES: usize = 16;
 const HMAC_SHA256_BYTES: usize = 32;
+const SHA256_BYTES: usize = 32;
 const ZERO_CHUNK: [jbyte; 8 * 1024] = [0; 8 * 1024];
 
 /// Returns the native function ABI version.
@@ -226,6 +227,31 @@ pub extern "system" fn Java_com_artemchep_keyguard_nativecrypto_NativeCryptoJni_
         }
         plaintext.commit_success()?;
         Ok(actual_len)
+    })
+}
+
+/// Writes SHA-256 of `prefix || data` into a caller-owned JVM array, without
+/// joining the inputs or a protobuf control envelope.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_artemchep_keyguard_nativecrypto_NativeCryptoJni_sha256Prefixed(
+    environment: EnvUnowned<'_>,
+    _object: JObject<'_>,
+    prefix: JByteArray<'_>,
+    data: JByteArray<'_>,
+    digest_output: JByteArray<'_>,
+) -> jlong {
+    fast_array_boundary(environment, &[&digest_output], |environment| {
+        ensure_fast_array_ownership(environment, &[&digest_output], &[&prefix, &data])?;
+        let prefix = read_java_bytes(environment, &prefix)?;
+        let data = read_java_bytes(environment, &data)?;
+        if java_array_len(environment, &digest_output)? != SHA256_BYTES {
+            return Err(NativeErrorCode::InvalidArgument);
+        }
+
+        let mut digest = SensitiveOutputElements::new(environment, &digest_output)?;
+        core::fast::sha256_prefixed_into(&prefix, &data, digest.as_bytes_mut())?;
+        digest.commit_success()?;
+        Ok(SHA256_BYTES)
     })
 }
 

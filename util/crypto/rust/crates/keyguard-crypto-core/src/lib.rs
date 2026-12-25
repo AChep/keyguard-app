@@ -215,15 +215,21 @@ pub const CAPABILITY_PASSKEYS_ML_DSA: u64 = 1 << 55;
 pub const CAPABILITY_ML_DSA_65: u64 = 1 << 56;
 /// ML-DSA-87 public key derivation, extension proof signing and desktop proof verification.
 pub const CAPABILITY_BROWSER_IDENTITY: u64 = 1 << 57;
+/// Fixed-shape caller-owned-output ABI for SHA-256 of a prefix and data, not joined. Only the
+/// JNI and C bridges export it: a Kotlin client calls it where this bit is set, and hashes the
+/// joined input where it is not.
+pub const CAPABILITY_SHA256_PREFIXED_FAST_PATH: u64 = 1 << 58;
 
 // Browser builds include browser XXhfs but no standalone ML-KEM API.
-// The experimental Emscripten backend has no pthread/shared-memory runtime.
+// The experimental Emscripten backend has no pthread/shared-memory runtime,
+// and exports no direct SHA-256 of a prefix and data.
 const UNAVAILABLE_CAPABILITIES: u64 = if !cfg!(feature = "full") {
     !(CAPABILITY_NOISE | CAPABILITY_BROWSER_IDENTITY)
 } else if cfg!(target_os = "emscripten") {
     CAPABILITY_OPENPGP_DETACHED_VERIFY_STREAMING
         | CAPABILITY_OPENPGP_MESSAGE_STREAMING
         | CAPABILITY_OPENPGP_STREAM_DRAIN
+        | CAPABILITY_SHA256_PREFIXED_FAST_PATH
 } else {
     0
 };
@@ -285,7 +291,8 @@ pub const CAPABILITIES: u64 = (CAPABILITY_HKDF_SHA256
     | CAPABILITY_PASSWORD_WRAP
     | CAPABILITY_ML_DSA_87
     | CAPABILITY_ML_DSA_65
-    | CAPABILITY_BROWSER_IDENTITY)
+    | CAPABILITY_BROWSER_IDENTITY
+    | CAPABILITY_SHA256_PREFIXED_FAST_PATH)
     & !UNAVAILABLE_CAPABILITIES;
 
 static PANIC_HOOK: Once = Once::new();
@@ -1829,7 +1836,7 @@ mod tests {
         assert_eq!(PROTOCOL_VERSION, 3);
         assert_eq!(
             CAPABILITIES,
-            0x03ff_ffff_7fff_ffff & !UNAVAILABLE_CAPABILITIES
+            0x07ff_ffff_7fff_ffff & !UNAVAILABLE_CAPABILITIES
         );
         assert_eq!(CAPABILITIES & (1 << 31), 0, "bit 31 is retired");
         assert_eq!(CAPABILITY_PEM_INSPECT, 1 << 45);
@@ -1868,6 +1875,7 @@ mod tests {
         assert_eq!(CAPABILITY_PASSKEYS_ML_DSA, 1 << 55);
         assert_eq!(CAPABILITY_ML_DSA_65, 1 << 56);
         assert_eq!(CAPABILITY_BROWSER_IDENTITY, 1 << 57);
+        assert_eq!(CAPABILITY_SHA256_PREFIXED_FAST_PATH, 1 << 58);
     }
 
     #[test]

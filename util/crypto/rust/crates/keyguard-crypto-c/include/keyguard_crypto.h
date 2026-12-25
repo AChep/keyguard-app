@@ -133,6 +133,23 @@ int32_t keyguard_crypto_aes_cbc_pkcs7_hmac_sha256_decrypt(
     size_t *plaintext_len
 );
 
+/*
+ * Writes SHA-256 of prefix || data to `digest_ptr`, without joining the inputs
+ * or a protobuf envelope. `digest_capacity` must be 32. On success, writes 32
+ * to `digest_len`. On failure, the digest buffer is cleared and the reported
+ * length is 0. The output must not overlap an input, and the `digest_len` slot
+ * must not overlap any byte range.
+ */
+int32_t keyguard_crypto_sha256_prefixed(
+    const uint8_t *prefix_ptr,
+    size_t prefix_len,
+    const uint8_t *data_ptr,
+    size_t data_len,
+    uint8_t *digest_ptr,
+    size_t digest_capacity,
+    size_t *digest_len
+);
+
 void keyguard_crypto_buffer_free(KeyguardCryptoBuffer *buffer);
 
 #ifdef __cplusplus

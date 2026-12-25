@@ -405,6 +405,75 @@ class NativeCryptoClientTest {
     }
 
     @Test
+    fun prefixedSha256AnswersNullWhereUnsupportedAndClearsAMalformedDigest() {
+        assertNull(NativeCryptoClient(FakeBridge()).sha256PrefixedFast(ByteArray(1), ByteArray(1)))
+
+        val digest = NativeCryptoClient(
+            FakeBridge(
+                fastSha256Prefixed = { output ->
+                    output.fill(0x21.toByte())
+                    packNativeCryptoFastResult(0, output.size)
+                },
+            ),
+        ).sha256PrefixedFast(ByteArray(1), ByteArray(1))
+        assertContentEquals(ByteArray(32) { 0x21.toByte() }, digest)
+
+        var handedOut: ByteArray? = null
+        val malformed = assertFailsWith<NativeCryptoException> {
+            NativeCryptoClient(
+                FakeBridge(
+                    fastSha256Prefixed = { output ->
+                        handedOut = output
+                        output.fill(0x21.toByte())
+                        packNativeCryptoFastResult(0, output.size - 1)
+                    },
+                ),
+            ).sha256PrefixedFast(ByteArray(1), ByteArray(1))
+        }
+        assertEquals(NativeCryptoErrorCode.MALFORMED_RESPONSE, malformed.code)
+        assertEquals("sha256_prefixed", malformed.operation)
+        assertTrue(assertNotNull(handedOut).all { byte -> byte == 0.toByte() })
+
+        // An unsupported answer after the output was written: the digest discarded is cleared.
+        var discarded: ByteArray? = null
+        val unsupported = NativeCryptoClient(
+            FakeBridge(
+                fastSha256Prefixed = { output ->
+                    discarded = output
+                    output.fill(0x21.toByte())
+                    packNativeCryptoFastResult(NativeCryptoErrorCode.UNSUPPORTED_OPERATION.wireValue!!, 0)
+                },
+            ),
+        ).sha256PrefixedFast(ByteArray(1), ByteArray(1))
+        assertNull(unsupported)
+        assertTrue(assertNotNull(discarded).all { byte -> byte == 0.toByte() })
+    }
+
+    @Test
+    fun prefixedSha256IsNotAskedOfALibraryBuiltBeforeIt() {
+        // ABI 1, protocol 3, every capability through bit 57: the mask of a library without the
+        // direct digest, whose JNI call is missing.
+        var dispatched = 0
+        val client = NativeCryptoClient(
+            FakeBridge(
+                capabilities = 0x03FF_FFFF_7FFF_FFFFL,
+                fastSha256Prefixed = {
+                    dispatched += 1
+                    throw NativeCryptoPlatformException(NativeCryptoErrorCode.LIBRARY_UNAVAILABLE)
+                },
+            ),
+        )
+        client.ensureReady()
+        assertNull(client.sha256PrefixedFast(ByteArray(1), ByteArray(1)))
+        assertEquals(0, dispatched)
+        assertFalse(NativeCryptoCapability.SHA256_PREFIXED_FAST_PATH in client.capabilities)
+        // No platform requires the bit: an older library loads everywhere.
+        val bit = NativeCryptoCapability.SHA256_PREFIXED_FAST_PATH.bit
+        assertEquals(0L, nativeCryptoCapabilitiesMask and bit)
+        assertEquals(0L, webCryptoCapabilitiesMask and bit)
+    }
+
+    @Test
     fun clearsStreamOpenRequestEnvelopeAfterSuccessAndFailure() {
         val successBridge = FakeBridge(streamOpenResponse = response(UInt64ResultProto(42L)))
         val session = NativeCryptoClient(successBridge).openTestHmacSession()
@@ -1370,7 +1439,8 @@ class NativeCryptoClientTest {
         assertEquals(1L shl 53, NativeCryptoCapability.ML_DSA_87.bit)
         assertEquals(1L shl 56, NativeCryptoCapability.ML_DSA_65.bit)
         assertEquals(1L shl 57, NativeCryptoCapability.BROWSER_IDENTITY.bit)
-        assertEquals(0x03FF_FFFF_7FFF_FFFFL, allNativeCryptoCapabilitiesMask)
+        assertEquals(1L shl 58, NativeCryptoCapability.SHA256_PREFIXED_FAST_PATH.bit)
+        assertEquals(0x07FF_FFFF_7FFF_FFFFL, allNativeCryptoCapabilitiesMask)
     }
 
     private fun openPgpProtocolExtensions(): List<
@@ -1535,6 +1605,7 @@ class NativeCryptoClientTest {
         private val fastRandomInt: ((Int) -> Long)? = null,
         private val fastEncrypt: ((ByteArray, ByteArray) -> Long)? = null,
         private val fastDecrypt: ((ByteArray) -> Long)? = null,
+        private val fastSha256Prefixed: ((ByteArray) -> Long)? = null,
     ) : NativeCryptoBridge {
         var streamUpdateCalls: Int = 0
         var streamFinishCalls: Int = 0
@@ -1616,6 +1687,14 @@ class NativeCryptoClientTest {
             plaintextOutput.fill(0)
             return packNativeCryptoFastResult(NativeCryptoErrorCode.INTERNAL.wireValue!!, 0)
         }
+
+        override fun sha256Prefixed(
+            prefix: ByteArray,
+            data: ByteArray,
+            digestOutput: ByteArray,
+        ): Long = fastSha256Prefixed
+            ?.invoke(digestOutput)
+            ?: super.sha256Prefixed(prefix, data, digestOutput)
     }
 }
 

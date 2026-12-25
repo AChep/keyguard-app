@@ -34,7 +34,10 @@ public class NativeMlDsa internal constructor(
     }
 
     /** Pure ML-DSA with hedged signing and an empty context. */
-    public fun sign(seed: ByteArray, message: ByteArray): ByteArray {
+    public fun sign(
+        seed: ByteArray,
+        message: ByteArray,
+    ): ByteArray {
         val request = signOperation(MlDsaSignRequestProto(seed = seed, message = message))
         val payload = NativeCrypto.call(signName, request).requireBytes(signName)
         return decodeNativeCryptoPayload<MlDsaSignResultProto>(signName, payload)
@@ -43,7 +46,11 @@ public class NativeMlDsa internal constructor(
     }
 
     /** Verifies with an empty context. A key or signature of another size is invalid. */
-    public fun verify(publicKey: ByteArray, message: ByteArray, signature: ByteArray): Boolean {
+    public fun verify(
+        publicKey: ByteArray,
+        message: ByteArray,
+        signature: ByteArray,
+    ): Boolean {
         // Reject mismatched sizes before encoding the native envelope.
         if (publicKey.size != publicKeyBytes || signature.size != signatureBytes) return false
         val request = verifyOperation(

@@ -27,6 +27,30 @@ class NativeCryptoSmokeTest {
     }
 
     @Test
+    fun hashesPrefixAndDataAsOneJoinedInput() {
+        val abc = "abc".encodeToByteArray()
+        listOf(0, 1, 2, 3).forEach { split ->
+            val prefix = abc.copyOfRange(0, split)
+            val data = abc.copyOfRange(split, abc.size)
+            assertContentEquals(
+                expected = hex("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"),
+                actual = NativeCrypto.primitives.sha256(prefix, data),
+                message = "split at $split",
+            )
+            assertContentEquals("abc".encodeToByteArray().copyOfRange(0, split), prefix)
+            assertContentEquals("abc".encodeToByteArray().copyOfRange(split, 3), data)
+        }
+
+        val data = ByteArray(NativeCrypto.MAX_CONTROL_ENVELOPE_BYTES + 17) { index ->
+            (index * 31 + 7).toByte()
+        }
+        assertContentEquals(
+            expected = hex("c3efec16147baac59a8e248f01ddd0f247fc5d1e3b4c634bdd2e984ef79e0835"),
+            actual = NativeCrypto.primitives.sha256(data.copyOfRange(0, 5), data.copyOfRange(5, data.size)),
+        )
+    }
+
+    @Test
     fun streamsPayloadLargerThanControlEnvelope() {
         val data = ByteArray(NativeCrypto.MAX_CONTROL_ENVELOPE_BYTES + 17) { index ->
             (index * 31 + 7).toByte()

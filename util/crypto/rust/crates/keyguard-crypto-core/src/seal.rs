@@ -360,7 +360,7 @@ mod tests {
 
     #[test]
     fn the_seals_of_the_format_vectors_open() {
-        // Made by docs/native-accounts-format/vectors.py from section 11,
+        // Made by feature/native-account/reference/format/vectors.py,
         // with OpenSSL's ML-KEM-1024 and the script's own X25519, hash, key
         // derivation and XChaCha20-Poly1305.
         let field = |name: &str, case: usize| {

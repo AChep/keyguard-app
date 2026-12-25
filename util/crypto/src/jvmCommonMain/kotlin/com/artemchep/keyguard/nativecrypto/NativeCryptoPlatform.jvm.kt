@@ -2,6 +2,7 @@ package com.artemchep.keyguard.nativecrypto
 
 import com.artemchep.keyguard.util.ffi.JniLibrary
 
+@Suppress("TooManyFunctions") // One function for each call of the bridge.
 internal actual object NativeCryptoPlatform : NativeCryptoBridge {
     actual override val requiredCapabilitiesMask: Long
         get() = nativeCryptoCapabilitiesMask
@@ -75,6 +76,18 @@ internal actual object NativeCryptoPlatform : NativeCryptoBridge {
             ciphertext = ciphertext,
             expectedMac = expectedMac,
             plaintextOutput = plaintextOutput,
+        )
+    }
+
+    override fun sha256Prefixed(
+        prefix: ByteArray,
+        data: ByteArray,
+        digestOutput: ByteArray,
+    ): Long = withLibrary {
+        NativeCryptoJni.sha256Prefixed(
+            prefix = prefix,
+            data = data,
+            digestOutput = digestOutput,
         )
     }
 

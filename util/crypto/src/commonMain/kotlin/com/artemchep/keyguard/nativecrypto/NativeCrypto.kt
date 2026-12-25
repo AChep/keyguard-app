@@ -114,10 +114,19 @@ public enum class NativeCryptoCapability(
 
     /** ML-DSA-87 identity keys, extension proof signing and desktop proof verification. */
     BROWSER_IDENTITY(bit = 1L shl 57),
+
+    /**
+     * SHA-256 of a prefix and data in one direct call, without joining them. Optional: where the
+     * library lacks it, the client hashes the joined input.
+     */
+    SHA256_PREFIXED_FAST_PATH(bit = 1L shl 58),
 }
 
+/** Capabilities the client uses where the library has them, and does without where it does not. */
+internal val optionalNativeCryptoCapabilitiesMask: Long = NativeCryptoCapability.SHA256_PREFIXED_FAST_PATH.bit
+
 internal val nativeCryptoCapabilitiesMask: Long = NativeCryptoCapability.entries
-    .fold(0L) { mask, capability -> mask or capability.bit }
+    .fold(0L) { mask, capability -> mask or capability.bit } and optionalNativeCryptoCapabilitiesMask.inv()
 
 internal val webCryptoCapabilitiesMask: Long = nativeCryptoCapabilitiesMask and (
     NativeCryptoCapability.OPENPGP_DETACHED_VERIFY_STREAMING.bit or
@@ -125,6 +134,7 @@ internal val webCryptoCapabilitiesMask: Long = nativeCryptoCapabilitiesMask and 
         NativeCryptoCapability.OPENPGP_STREAM_DRAIN.bit
     ).inv()
 
+@Suppress("TooManyFunctions") // One function for each way into the native library.
 public object NativeCrypto {
     public const val EXPECTED_ABI_VERSION: Int = 1
     public const val PROTOCOL_VERSION: Int = 3
@@ -223,6 +233,12 @@ public object NativeCrypto {
         expectedMac = expectedMac,
         plaintextOutput = plaintextOutput,
     )
+
+    /** SHA-256 of `prefix ‖ data` without joining them; null where the platform has no such entry point. */
+    internal fun sha256PrefixedFast(
+        prefix: ByteArray,
+        data: ByteArray,
+    ): ByteArray? = client.sha256PrefixedFast(prefix, data)
 
     internal fun openSession(
         operationName: String,
@@ -409,6 +425,38 @@ internal class NativeCryptoClient(
             outputCapacity = plaintextOutput.size,
             exactOutputLength = null,
         )
+    }
+
+    /**
+     * SHA-256 of `prefix ‖ data` in one direct call; null where the library lacks it
+     * ([NativeCryptoCapability.SHA256_PREFIXED_FAST_PATH]), which is then not called, or answers
+     * UNSUPPORTED_OPERATION.
+     */
+    fun sha256PrefixedFast(
+        prefix: ByteArray,
+        data: ByteArray,
+    ): ByteArray? {
+        ensureReady()
+        if (runtimeInfo.capabilitiesMask and NativeCryptoCapability.SHA256_PREFIXED_FAST_PATH.bit == 0L) return null
+        val digest = ByteArray(SHA256_BYTES)
+        return clearFastOutputsOnFailure(digest) {
+            val result = invokePlatform(SHA256_PREFIXED_OPERATION) {
+                bridge.sha256Prefixed(prefix = prefix, data = data, digestOutput = digest)
+            }
+            if (result.nativeCryptoFastStatusCode() == NativeCryptoErrorCode.UNSUPPORTED_OPERATION.wireValue) {
+                // What a bridge may have written before it answered is discarded.
+                clearDiscardedOutput(digest)
+                null
+            } else {
+                decodeFastResult(
+                    operation = SHA256_PREFIXED_OPERATION,
+                    result = result,
+                    outputCapacity = SHA256_BYTES,
+                    exactOutputLength = SHA256_BYTES,
+                )
+                digest
+            }
+        }
     }
 
     fun openSession(
@@ -711,6 +759,8 @@ internal class NativeCryptoClient(
             "aes_cbc_pkcs7_hmac_sha256_encrypt"
         const val AES_CBC_HMAC_SHA256_DECRYPT_OPERATION: String =
             "aes_cbc_pkcs7_hmac_sha256_decrypt"
+        const val SHA256_PREFIXED_OPERATION: String = "sha256_prefixed"
+        const val SHA256_BYTES: Int = 32
     }
 }
 

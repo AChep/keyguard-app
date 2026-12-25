@@ -101,6 +101,31 @@ pub fn decrypt_into(
     }
 }
 
+/// Writes SHA-256 of `prefix || data` into a caller-owned buffer, without
+/// joining the two inputs or a protobuf control envelope.
+///
+/// `digest_out` must be exactly 32 bytes. It is zeroed if the operation
+/// returns an error or unwinds.
+///
+/// # Errors
+///
+/// Returns [`NativeErrorCode::InvalidArgument`] for an output that is not 32
+/// bytes, and a stable backend error for a digest failure.
+pub fn sha256_prefixed_into(
+    prefix: &[u8],
+    data: &[u8],
+    digest_out: &mut [u8],
+) -> Result<(), NativeErrorCode> {
+    let mut output = OutputGuard::new(digest_out);
+    match primitives::sha256_into(&[prefix, data], output.buffer()) {
+        Ok(()) => {
+            output.disarm();
+            Ok(())
+        }
+        Err(error) => Err(primitive_error_code(error)),
+    }
+}
+
 struct OutputGuard<'a> {
     output: &'a mut [u8],
     armed: bool,
@@ -169,6 +194,35 @@ mod tests {
     use super::*;
     use crate::MAX_CONTROL_ENVELOPE_BYTES;
     use crate::test_support::hex as decode_hex;
+
+    #[test]
+    fn fast_prefixed_sha256_matches_the_digest_of_the_joined_input() {
+        // SHA-256("abc"), FIPS 180-2, appendix B.1.
+        let abc = [
+            0xba, 0x78, 0x16, 0xbf, 0x8f, 0x01, 0xcf, 0xea, 0x41, 0x41, 0x40, 0xde, 0x5d, 0xae,
+            0x22, 0x23, 0xb0, 0x03, 0x61, 0xa3, 0x96, 0x17, 0x7a, 0x9c, 0xb4, 0x10, 0xff, 0x61,
+            0xf2, 0x00, 0x15, 0xad,
+        ];
+        for (prefix, data) in [
+            (&b"a"[..], &b"bc"[..]),
+            (&b""[..], &b"abc"[..]),
+            (&b"abc"[..], &b""[..]),
+        ] {
+            let mut digest = [0xaa; 32];
+            sha256_prefixed_into(prefix, data, &mut digest).expect("a 32-byte output must succeed");
+            assert_eq!(digest, abc);
+        }
+    }
+
+    #[test]
+    fn fast_prefixed_sha256_refuses_and_zeroes_an_output_of_another_size() {
+        let mut short = [0xaa; 31];
+        assert_eq!(
+            sha256_prefixed_into(b"a", b"bc", &mut short),
+            Err(NativeErrorCode::InvalidArgument)
+        );
+        assert_eq!(short, [0; 31]);
+    }
 
     #[test]
     fn fast_random_int_preserves_scalar_contract() {

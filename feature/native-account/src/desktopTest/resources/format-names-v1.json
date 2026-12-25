@@ -1,0 +1,1513 @@
+{
+    "version": 1,
+    "item": {
+        "shape": {
+            "object": {
+                "createdDate": {
+                    "shape": "time",
+                    "required": false,
+                    "nullable": true,
+                    "default": "null"
+                },
+                "archivedDate": {
+                    "shape": "time",
+                    "required": false,
+                    "nullable": true,
+                    "default": "null"
+                },
+                "deletedDate": {
+                    "shape": "time",
+                    "required": false,
+                    "nullable": true,
+                    "default": "null"
+                },
+                "expiredDate": {
+                    "shape": "time",
+                    "required": false,
+                    "nullable": true,
+                    "default": "null"
+                },
+                "name": {
+                    "shape": "text",
+                    "required": true,
+                    "nullable": true,
+                    "default": null
+                },
+                "notes": {
+                    "shape": "text",
+                    "required": true,
+                    "nullable": true,
+                    "default": null
+                },
+                "tags": {
+                    "shape": {
+                        "list": {
+                            "element": {
+                                "object": {
+                                    "name": {
+                                        "shape": "text",
+                                        "required": true,
+                                        "nullable": false,
+                                        "default": null
+                                    }
+                                }
+                            },
+                            "key": null
+                        }
+                    },
+                    "required": false,
+                    "nullable": false,
+                    "default": "[]"
+                },
+                "fields": {
+                    "shape": {
+                        "list": {
+                            "element": {
+                                "object": {
+                                    "name": {
+                                        "shape": "text",
+                                        "required": false,
+                                        "nullable": true,
+                                        "default": "null"
+                                    },
+                                    "value": {
+                                        "shape": "text",
+                                        "required": false,
+                                        "nullable": true,
+                                        "default": "null"
+                                    },
+                                    "linkedId": {
+                                        "shape": {
+                                            "enum": [
+                                                "Login_Username",
+                                                "Login_Password",
+                                                "Card_CardholderName",
+                                                "Card_ExpMonth",
+                                                "Card_ExpYear",
+                                                "Card_Code",
+                                                "Card_Brand",
+                                                "Card_Number",
+                                                "Identity_Title",
+                                                "Identity_MiddleName",
+                                                "Identity_Address1",
+                                                "Identity_Address2",
+                                                "Identity_Address3",
+                                                "Identity_City",
+                                                "Identity_State",
+                                                "Identity_PostalCode",
+                                                "Identity_Country",
+                                                "Identity_Company",
+                                                "Identity_Email",
+                                                "Identity_Phone",
+                                                "Identity_Ssn",
+                                                "Identity_Username",
+                                                "Identity_PassportNumber",
+                                                "Identity_LicenseNumber",
+                                                "Identity_FirstName",
+                                                "Identity_LastName",
+                                                "Identity_FullName"
+                                            ]
+                                        },
+                                        "required": false,
+                                        "nullable": true,
+                                        "default": "null"
+                                    },
+                                    "type": {
+                                        "shape": {
+                                            "enum": [
+                                                "Text",
+                                                "Hidden",
+                                                "Boolean",
+                                                "Linked"
+                                            ]
+                                        },
+                                        "required": true,
+                                        "nullable": false,
+                                        "default": null
+                                    }
+                                }
+                            },
+                            "key": null
+                        }
+                    },
+                    "required": false,
+                    "nullable": false,
+                    "default": "[]"
+                },
+                "links": {
+                    "shape": {
+                        "list": {
+                            "element": {
+                                "object": {
+                                    "remoteCipherId": {
+                                        "shape": "text",
+                                        "required": true,
+                                        "nullable": false,
+                                        "default": null
+                                    }
+                                }
+                            },
+                            "key": null
+                        }
+                    },
+                    "required": false,
+                    "nullable": false,
+                    "default": "[]"
+                },
+                "attachments": {
+                    "shape": {
+                        "list": {
+                            "element": {
+                                "object": {
+                                    "name": {
+                                        "shape": "text",
+                                        "required": true,
+                                        "nullable": false,
+                                        "default": null
+                                    },
+                                    "size": {
+                                        "shape": "number",
+                                        "required": true,
+                                        "nullable": false,
+                                        "default": null
+                                    },
+                                    "key": {
+                                        "shape": "text",
+                                        "required": true,
+                                        "nullable": false,
+                                        "default": null
+                                    },
+                                    "blob": {
+                                        "shape": "text",
+                                        "required": true,
+                                        "nullable": false,
+                                        "default": null
+                                    }
+                                }
+                            },
+                            "key": null
+                        }
+                    },
+                    "required": false,
+                    "nullable": false,
+                    "default": "[]"
+                },
+                "customIcon": {
+                    "shape": {
+                        "enum": [
+                            "Key",
+                            "World",
+                            "Warning",
+                            "NetworkServer",
+                            "MarkedDirectory",
+                            "UserCommunication",
+                            "Parts",
+                            "Notepad",
+                            "WorldSocket",
+                            "Identity",
+                            "PaperReady",
+                            "Digicam",
+                            "IRCommunication",
+                            "MultiKeys",
+                            "Energy",
+                            "Scanner",
+                            "WorldStar",
+                            "CDRom",
+                            "Monitor",
+                            "Email",
+                            "Configuration",
+                            "ClipboardReady",
+                            "PaperNew",
+                            "Screen",
+                            "EnergyCareful",
+                            "EmailBox",
+                            "Disk",
+                            "Drive",
+                            "PaperQ",
+                            "TerminalEncrypted",
+                            "Console",
+                            "Printer",
+                            "ProgramIcons",
+                            "Run",
+                            "Settings",
+                            "WorldComputer",
+                            "Archive",
+                            "HomeBanking",
+                            "DriveWindows",
+                            "Clock",
+                            "EmailSearch",
+                            "PaperFlag",
+                            "Memory",
+                            "TrashBin",
+                            "Note",
+                            "Expired",
+                            "Info",
+                            "Package",
+                            "Folder",
+                            "FolderOpen",
+                            "FolderPackage",
+                            "LockOpen",
+                            "PaperLocked",
+                            "Checked",
+                            "Pen",
+                            "Thumbnail",
+                            "Book",
+                            "List",
+                            "UserKey",
+                            "Tool",
+                            "Home",
+                            "Star",
+                            "Tux",
+                            "Feather",
+                            "Apple",
+                            "Wiki",
+                            "Money",
+                            "Certificate",
+                            "BlackBerry"
+                        ]
+                    },
+                    "required": false,
+                    "nullable": true,
+                    "default": "null"
+                },
+                "iconImage": {
+                    "shape": {
+                        "object": {
+                            "png": {
+                                "shape": "text",
+                                "required": false,
+                                "nullable": true,
+                                "default": "null"
+                            }
+                        }
+                    },
+                    "required": false,
+                    "nullable": true,
+                    "default": "null"
+                },
+                "reprompt": {
+                    "shape": {
+                        "enum": [
+                            "None",
+                            "Password"
+                        ]
+                    },
+                    "required": true,
+                    "nullable": false,
+                    "default": null
+                },
+                "type": {
+                    "shape": {
+                        "enum": [
+                            "Login",
+                            "SecureNote",
+                            "Card",
+                            "Identity",
+                            "SshKey",
+                            "BankAccount",
+                            "DriversLicense",
+                            "Passport",
+                            "GpgKey",
+                            "Environment"
+                        ]
+                    },
+                    "required": true,
+                    "nullable": false,
+                    "default": null
+                },
+                "login": {
+                    "shape": {
+                        "object": {
+                            "username": {
+                                "shape": "text",
+                                "required": false,
+                                "nullable": true,
+                                "default": "null"
+                            },
+                            "password": {
+                                "shape": "text",
+                                "required": false,
+                                "nullable": true,
+                                "default": "null"
+                            },
+                            "passwordRevisionDate": {
+                                "shape": "time",
+                                "required": false,
+                                "nullable": true,
+                                "default": "null"
+                            },
+                            "uris": {
+                                "shape": {
+                                    "list": {
+                                        "element": {
+                                            "object": {
+                                                "uri": {
+                                                    "shape": "text",
+                                                    "required": false,
+                                                    "nullable": true,
+                                                    "default": "null"
+                                                },
+                                                "uriChecksumBase64": {
+                                                    "shape": "text",
+                                                    "required": false,
+                                                    "nullable": true,
+                                                    "default": "null"
+                                                },
+                                                "match": {
+                                                    "shape": {
+                                                        "enum": [
+                                                            "Domain",
+                                                            "Host",
+                                                            "StartsWith",
+                                                            "Exact",
+                                                            "RegularExpression",
+                                                            "Never"
+                                                        ]
+                                                    },
+                                                    "required": false,
+                                                    "nullable": true,
+                                                    "default": "null"
+                                                },
+                                                "signatures": {
+                                                    "shape": {
+                                                        "list": {
+                                                            "element": {
+                                                                "object": {
+                                                                    "certFingerprintSha256": {
+                                                                        "shape": "text",
+                                                                        "required": true,
+                                                                        "nullable": false,
+                                                                        "default": null
+                                                                    }
+                                                                }
+                                                            },
+                                                            "key": "certFingerprintSha256"
+                                                        }
+                                                    },
+                                                    "required": false,
+                                                    "nullable": false,
+                                                    "default": "[]"
+                                                }
+                                            }
+                                        },
+                                        "key": null
+                                    }
+                                },
+                                "required": true,
+                                "nullable": false,
+                                "default": null
+                            },
+                            "fido2Credentials": {
+                                "shape": {
+                                    "list": {
+                                        "element": {
+                                            "object": {
+                                                "credentialId": {
+                                                    "shape": "text",
+                                                    "required": false,
+                                                    "nullable": true,
+                                                    "default": "null"
+                                                },
+                                                "keyType": {
+                                                    "shape": "text",
+                                                    "required": true,
+                                                    "nullable": false,
+                                                    "default": null
+                                                },
+                                                "keyAlgorithm": {
+                                                    "shape": "text",
+                                                    "required": true,
+                                                    "nullable": false,
+                                                    "default": null
+                                                },
+                                                "keyCurve": {
+                                                    "shape": "text",
+                                                    "required": true,
+                                                    "nullable": false,
+                                                    "default": null
+                                                },
+                                                "keyValue": {
+                                                    "shape": "text",
+                                                    "required": true,
+                                                    "nullable": false,
+                                                    "default": null
+                                                },
+                                                "rpId": {
+                                                    "shape": "text",
+                                                    "required": true,
+                                                    "nullable": false,
+                                                    "default": null
+                                                },
+                                                "rpName": {
+                                                    "shape": "text",
+                                                    "required": true,
+                                                    "nullable": true,
+                                                    "default": null
+                                                },
+                                                "counter": {
+                                                    "shape": "number",
+                                                    "required": false,
+                                                    "nullable": false,
+                                                    "default": null
+                                                },
+                                                "userHandle": {
+                                                    "shape": "text",
+                                                    "required": false,
+                                                    "nullable": true,
+                                                    "default": "null"
+                                                },
+                                                "userName": {
+                                                    "shape": "text",
+                                                    "required": false,
+                                                    "nullable": true,
+                                                    "default": "null"
+                                                },
+                                                "userDisplayName": {
+                                                    "shape": "text",
+                                                    "required": false,
+                                                    "nullable": true,
+                                                    "default": "null"
+                                                },
+                                                "discoverable": {
+                                                    "shape": "bool",
+                                                    "required": true,
+                                                    "nullable": false,
+                                                    "default": null
+                                                },
+                                                "creationDate": {
+                                                    "shape": "time",
+                                                    "required": true,
+                                                    "nullable": false,
+                                                    "default": null
+                                                },
+                                                "prfSecret": {
+                                                    "shape": "text",
+                                                    "required": false,
+                                                    "nullable": true,
+                                                    "default": "null"
+                                                },
+                                                "prfSecretWithoutUv": {
+                                                    "shape": "text",
+                                                    "required": false,
+                                                    "nullable": true,
+                                                    "default": "null"
+                                                }
+                                            }
+                                        },
+                                        "key": null
+                                    }
+                                },
+                                "required": false,
+                                "nullable": false,
+                                "default": "[]"
+                            },
+                            "totp": {
+                                "shape": "text",
+                                "required": false,
+                                "nullable": true,
+                                "default": "null"
+                            }
+                        }
+                    },
+                    "required": false,
+                    "nullable": true,
+                    "default": "null"
+                },
+                "secureNote": {
+                    "shape": {
+                        "object": {
+                            "type": {
+                                "shape": {
+                                    "enum": [
+                                        "Generic"
+                                    ]
+                                },
+                                "required": false,
+                                "nullable": false,
+                                "default": "\"Generic\""
+                            }
+                        }
+                    },
+                    "required": false,
+                    "nullable": true,
+                    "default": "null"
+                },
+                "card": {
+                    "shape": {
+                        "object": {
+                            "cardholderName": {
+                                "shape": "text",
+                                "required": false,
+                                "nullable": true,
+                                "default": "null"
+                            },
+                            "brand": {
+                                "shape": "text",
+                                "required": false,
+                                "nullable": true,
+                                "default": "null"
+                            },
+                            "number": {
+                                "shape": "text",
+                                "required": false,
+                                "nullable": true,
+                                "default": "null"
+                            },
+                            "expMonth": {
+                                "shape": "text",
+                                "required": false,
+                                "nullable": true,
+                                "default": "null"
+                            },
+                            "expYear": {
+                                "shape": "text",
+                                "required": false,
+                                "nullable": true,
+                                "default": "null"
+                            },
+                            "code": {
+                                "shape": "text",
+                                "required": false,
+                                "nullable": true,
+                                "default": "null"
+                            }
+                        }
+                    },
+                    "required": false,
+                    "nullable": true,
+                    "default": "null"
+                },
+                "identity": {
+                    "shape": {
+                        "object": {
+                            "title": {
+                                "shape": "text",
+                                "required": false,
+                                "nullable": true,
+                                "default": "null"
+                            },
+                            "firstName": {
+                                "shape": "text",
+                                "required": false,
+                                "nullable": true,
+                                "default": "null"
+                            },
+                            "middleName": {
+                                "shape": "text",
+                                "required": false,
+                                "nullable": true,
+                                "default": "null"
+                            },
+                            "lastName": {
+                                "shape": "text",
+                                "required": false,
+                                "nullable": true,
+                                "default": "null"
+                            },
+                            "address1": {
+                                "shape": "text",
+                                "required": false,
+                                "nullable": true,
+                                "default": "null"
+                            },
+                            "address2": {
+                                "shape": "text",
+                                "required": false,
+                                "nullable": true,
+                                "default": "null"
+                            },
+                            "address3": {
+                                "shape": "text",
+                                "required": false,
+                                "nullable": true,
+                                "default": "null"
+                            },
+                            "city": {
+                                "shape": "text",
+                                "required": false,
+                                "nullable": true,
+                                "default": "null"
+                            },
+                            "state": {
+                                "shape": "text",
+                                "required": false,
+                                "nullable": true,
+                                "default": "null"
+                            },
+                            "postalCode": {
+                                "shape": "text",
+                                "required": false,
+                                "nullable": true,
+                                "default": "null"
+                            },
+                            "country": {
+                                "shape": "text",
+                                "required": false,
+                                "nullable": true,
+                                "default": "null"
+                            },
+                            "company": {
+                                "shape": "text",
+                                "required": false,
+                                "nullable": true,
+                                "default": "null"
+                            },
+                            "email": {
+                                "shape": "text",
+                                "required": false,
+                                "nullable": true,
+                                "default": "null"
+                            },
+                            "phone": {
+                                "shape": "text",
+                                "required": false,
+                                "nullable": true,
+                                "default": "null"
+                            },
+                            "ssn": {
+                                "shape": "text",
+                                "required": false,
+                                "nullable": true,
+                                "default": "null"
+                            },
+                            "username": {
+                                "shape": "text",
+                                "required": false,
+                                "nullable": true,
+                                "default": "null"
+                            },
+                            "passportNumber": {
+                                "shape": "text",
+                                "required": false,
+                                "nullable": true,
+                                "default": "null"
+                            },
+                            "licenseNumber": {
+                                "shape": "text",
+                                "required": false,
+                                "nullable": true,
+                                "default": "null"
+                            }
+                        }
+                    },
+                    "required": false,
+                    "nullable": true,
+                    "default": "null"
+                },
+                "sshKey": {
+                    "shape": {
+                        "object": {
+                            "privateKey": {
+                                "shape": "text",
+                                "required": false,
+                                "nullable": true,
+                                "default": "null"
+                            },
+                            "publicKey": {
+                                "shape": "text",
+                                "required": false,
+                                "nullable": true,
+                                "default": "null"
+                            },
+                            "fingerprint": {
+                                "shape": "text",
+                                "required": false,
+                                "nullable": true,
+                                "default": "null"
+                            },
+                            "certificate": {
+                                "shape": "text",
+                                "required": false,
+                                "nullable": true,
+                                "default": "null"
+                            },
+                            "bookmarks": {
+                                "shape": {
+                                    "list": {
+                                        "element": {
+                                            "object": {
+                                                "name": {
+                                                    "shape": "text",
+                                                    "required": false,
+                                                    "nullable": true,
+                                                    "default": "null"
+                                                },
+                                                "url": {
+                                                    "shape": "text",
+                                                    "required": true,
+                                                    "nullable": false,
+                                                    "default": null
+                                                }
+                                            }
+                                        },
+                                        "key": "url"
+                                    }
+                                },
+                                "required": false,
+                                "nullable": false,
+                                "default": "[]"
+                            }
+                        }
+                    },
+                    "required": false,
+                    "nullable": true,
+                    "default": "null"
+                },
+                "bankAccount": {
+                    "shape": {
+                        "object": {
+                            "bankName": {
+                                "shape": "text",
+                                "required": false,
+                                "nullable": true,
+                                "default": "null"
+                            },
+                            "nameOnAccount": {
+                                "shape": "text",
+                                "required": false,
+                                "nullable": true,
+                                "default": "null"
+                            },
+                            "accountType": {
+                                "shape": "text",
+                                "required": false,
+                                "nullable": true,
+                                "default": "null"
+                            },
+                            "accountNumber": {
+                                "shape": "text",
+                                "required": false,
+                                "nullable": true,
+                                "default": "null"
+                            },
+                            "routingNumber": {
+                                "shape": "text",
+                                "required": false,
+                                "nullable": true,
+                                "default": "null"
+                            },
+                            "branchNumber": {
+                                "shape": "text",
+                                "required": false,
+                                "nullable": true,
+                                "default": "null"
+                            },
+                            "pin": {
+                                "shape": "text",
+                                "required": false,
+                                "nullable": true,
+                                "default": "null"
+                            },
+                            "swiftCode": {
+                                "shape": "text",
+                                "required": false,
+                                "nullable": true,
+                                "default": "null"
+                            },
+                            "iban": {
+                                "shape": "text",
+                                "required": false,
+                                "nullable": true,
+                                "default": "null"
+                            },
+                            "bankContactPhone": {
+                                "shape": "text",
+                                "required": false,
+                                "nullable": true,
+                                "default": "null"
+                            }
+                        }
+                    },
+                    "required": false,
+                    "nullable": true,
+                    "default": "null"
+                },
+                "driversLicense": {
+                    "shape": {
+                        "object": {
+                            "firstName": {
+                                "shape": "text",
+                                "required": false,
+                                "nullable": true,
+                                "default": "null"
+                            },
+                            "middleName": {
+                                "shape": "text",
+                                "required": false,
+                                "nullable": true,
+                                "default": "null"
+                            },
+                            "lastName": {
+                                "shape": "text",
+                                "required": false,
+                                "nullable": true,
+                                "default": "null"
+                            },
+                            "dateOfBirth": {
+                                "shape": "text",
+                                "required": false,
+                                "nullable": true,
+                                "default": "null"
+                            },
+                            "licenseNumber": {
+                                "shape": "text",
+                                "required": false,
+                                "nullable": true,
+                                "default": "null"
+                            },
+                            "issuingCountry": {
+                                "shape": "text",
+                                "required": false,
+                                "nullable": true,
+                                "default": "null"
+                            },
+                            "issuingState": {
+                                "shape": "text",
+                                "required": false,
+                                "nullable": true,
+                                "default": "null"
+                            },
+                            "issueDate": {
+                                "shape": "text",
+                                "required": false,
+                                "nullable": true,
+                                "default": "null"
+                            },
+                            "expirationDate": {
+                                "shape": "text",
+                                "required": false,
+                                "nullable": true,
+                                "default": "null"
+                            },
+                            "issuingAuthority": {
+                                "shape": "text",
+                                "required": false,
+                                "nullable": true,
+                                "default": "null"
+                            },
+                            "licenseClass": {
+                                "shape": "text",
+                                "required": false,
+                                "nullable": true,
+                                "default": "null"
+                            }
+                        }
+                    },
+                    "required": false,
+                    "nullable": true,
+                    "default": "null"
+                },
+                "passport": {
+                    "shape": {
+                        "object": {
+                            "surname": {
+                                "shape": "text",
+                                "required": false,
+                                "nullable": true,
+                                "default": "null"
+                            },
+                            "givenName": {
+                                "shape": "text",
+                                "required": false,
+                                "nullable": true,
+                                "default": "null"
+                            },
+                            "dateOfBirth": {
+                                "shape": "text",
+                                "required": false,
+                                "nullable": true,
+                                "default": "null"
+                            },
+                            "sex": {
+                                "shape": "text",
+                                "required": false,
+                                "nullable": true,
+                                "default": "null"
+                            },
+                            "birthPlace": {
+                                "shape": "text",
+                                "required": false,
+                                "nullable": true,
+                                "default": "null"
+                            },
+                            "nationality": {
+                                "shape": "text",
+                                "required": false,
+                                "nullable": true,
+                                "default": "null"
+                            },
+                            "issuingCountry": {
+                                "shape": "text",
+                                "required": false,
+                                "nullable": true,
+                                "default": "null"
+                            },
+                            "passportNumber": {
+                                "shape": "text",
+                                "required": false,
+                                "nullable": true,
+                                "default": "null"
+                            },
+                            "passportType": {
+                                "shape": "text",
+                                "required": false,
+                                "nullable": true,
+                                "default": "null"
+                            },
+                            "nationalIdentificationNumber": {
+                                "shape": "text",
+                                "required": false,
+                                "nullable": true,
+                                "default": "null"
+                            },
+                            "issuingAuthority": {
+                                "shape": "text",
+                                "required": false,
+                                "nullable": true,
+                                "default": "null"
+                            },
+                            "issueDate": {
+                                "shape": "text",
+                                "required": false,
+                                "nullable": true,
+                                "default": "null"
+                            },
+                            "expirationDate": {
+                                "shape": "text",
+                                "required": false,
+                                "nullable": true,
+                                "default": "null"
+                            }
+                        }
+                    },
+                    "required": false,
+                    "nullable": true,
+                    "default": "null"
+                },
+                "gpgKey": {
+                    "shape": {
+                        "object": {
+                            "privateKeyArmored": {
+                                "shape": "text",
+                                "required": false,
+                                "nullable": true,
+                                "default": "null"
+                            },
+                            "publicKeyArmored": {
+                                "shape": "text",
+                                "required": false,
+                                "nullable": true,
+                                "default": "null"
+                            },
+                            "fingerprint": {
+                                "shape": "text",
+                                "required": false,
+                                "nullable": true,
+                                "default": "null"
+                            }
+                        }
+                    },
+                    "required": false,
+                    "nullable": true,
+                    "default": "null"
+                },
+                "environment": {
+                    "shape": {
+                        "object": {
+                            "document": {
+                                "shape": "text",
+                                "required": false,
+                                "nullable": true,
+                                "default": "null"
+                            }
+                        }
+                    },
+                    "required": false,
+                    "nullable": true,
+                    "default": "null"
+                },
+                "passwordHistory": {
+                    "shape": {
+                        "list": {
+                            "element": {
+                                "object": {
+                                    "password": {
+                                        "shape": "text",
+                                        "required": true,
+                                        "nullable": false,
+                                        "default": null
+                                    },
+                                    "lastUsedDate": {
+                                        "shape": "time",
+                                        "required": false,
+                                        "nullable": true,
+                                        "default": "null"
+                                    }
+                                }
+                            },
+                            "key": null
+                        }
+                    },
+                    "required": false,
+                    "nullable": false,
+                    "default": "[]"
+                },
+                "movedFrom": {
+                    "shape": {
+                        "object": {
+                            "collection": {
+                                "shape": "text",
+                                "required": true,
+                                "nullable": false,
+                                "default": null
+                            },
+                            "item": {
+                                "shape": "text",
+                                "required": true,
+                                "nullable": false,
+                                "default": null
+                            },
+                            "seen": {
+                                "shape": {
+                                    "list": {
+                                        "element": "text",
+                                        "key": null
+                                    }
+                                },
+                                "required": true,
+                                "nullable": false,
+                                "default": null
+                            }
+                        }
+                    },
+                    "required": false,
+                    "nullable": false,
+                    "default": null
+                },
+                "copies": {
+                    "shape": {
+                        "list": {
+                            "element": {
+                                "object": {
+                                    "account": {
+                                        "shape": "text",
+                                        "required": true,
+                                        "nullable": false,
+                                        "default": null
+                                    },
+                                    "collection": {
+                                        "shape": "text",
+                                        "required": true,
+                                        "nullable": false,
+                                        "default": null
+                                    },
+                                    "item": {
+                                        "shape": "text",
+                                        "required": true,
+                                        "nullable": false,
+                                        "default": null
+                                    },
+                                    "seen": {
+                                        "shape": {
+                                            "list": {
+                                                "element": "text",
+                                                "key": null
+                                            }
+                                        },
+                                        "required": true,
+                                        "nullable": false,
+                                        "default": null
+                                    }
+                                }
+                            },
+                            "key": null
+                        }
+                    },
+                    "required": false,
+                    "nullable": false,
+                    "default": "[]"
+                }
+            }
+        },
+        "split": [
+            "/login",
+            "/card",
+            "/identity",
+            "/bankAccount",
+            "/driversLicense",
+            "/passport"
+        ],
+        "naming": {
+            "/tags": {
+                "ids": "Tag",
+                "member": "name"
+            },
+            "/links": {
+                "ids": "Link",
+                "member": "remoteCipherId"
+            },
+            "/fields": {
+                "ids": "Drawn",
+                "member": "elementId"
+            },
+            "/attachments": {
+                "ids": "Drawn",
+                "member": "id"
+            },
+            "/passwordHistory": {
+                "ids": "Drawn",
+                "member": "elementId"
+            },
+            "/copies": {
+                "ids": "Drawn",
+                "member": "elementId"
+            },
+            "/login/uris": {
+                "ids": "Drawn",
+                "member": "elementId"
+            },
+            "/login/fido2Credentials": {
+                "ids": "Drawn",
+                "member": "elementId"
+            }
+        },
+        "kinds": {
+            "Login": "login",
+            "SecureNote": "secureNote",
+            "Card": "card",
+            "Identity": "identity",
+            "SshKey": "sshKey",
+            "BankAccount": "bankAccount",
+            "DriversLicense": "driversLicense",
+            "Passport": "passport",
+            "GpgKey": "gpgKey",
+            "Environment": "environment"
+        },
+        "leftOut": {
+            "/gpgKey": [
+                "metadata"
+            ]
+        }
+    },
+    "view": {
+        "shape": {
+            "object": {
+                "favorite": {
+                    "shape": "bool",
+                    "required": true,
+                    "nullable": false,
+                    "default": null
+                },
+                "folderId": {
+                    "shape": "text",
+                    "required": false,
+                    "nullable": true,
+                    "default": "null"
+                },
+                "ignoredAlerts": {
+                    "shape": {
+                        "object": {
+                            "reusedPassword": {
+                                "shape": {
+                                    "object": {
+                                        "createdAt": {
+                                            "shape": "time",
+                                            "required": true,
+                                            "nullable": false,
+                                            "default": null
+                                        }
+                                    }
+                                },
+                                "required": false,
+                                "nullable": false,
+                                "default": null
+                            },
+                            "pwnedPassword": {
+                                "shape": {
+                                    "object": {
+                                        "createdAt": {
+                                            "shape": "time",
+                                            "required": true,
+                                            "nullable": false,
+                                            "default": null
+                                        }
+                                    }
+                                },
+                                "required": false,
+                                "nullable": false,
+                                "default": null
+                            },
+                            "pwnedWebsite": {
+                                "shape": {
+                                    "object": {
+                                        "createdAt": {
+                                            "shape": "time",
+                                            "required": true,
+                                            "nullable": false,
+                                            "default": null
+                                        }
+                                    }
+                                },
+                                "required": false,
+                                "nullable": false,
+                                "default": null
+                            },
+                            "unsecureWebsite": {
+                                "shape": {
+                                    "object": {
+                                        "createdAt": {
+                                            "shape": "time",
+                                            "required": true,
+                                            "nullable": false,
+                                            "default": null
+                                        }
+                                    }
+                                },
+                                "required": false,
+                                "nullable": false,
+                                "default": null
+                            },
+                            "twoFaWebsite": {
+                                "shape": {
+                                    "object": {
+                                        "createdAt": {
+                                            "shape": "time",
+                                            "required": true,
+                                            "nullable": false,
+                                            "default": null
+                                        }
+                                    }
+                                },
+                                "required": false,
+                                "nullable": false,
+                                "default": null
+                            },
+                            "twoFaUnusable": {
+                                "shape": {
+                                    "object": {
+                                        "createdAt": {
+                                            "shape": "time",
+                                            "required": true,
+                                            "nullable": false,
+                                            "default": null
+                                        }
+                                    }
+                                },
+                                "required": false,
+                                "nullable": false,
+                                "default": null
+                            },
+                            "passkeyWebsite": {
+                                "shape": {
+                                    "object": {
+                                        "createdAt": {
+                                            "shape": "time",
+                                            "required": true,
+                                            "nullable": false,
+                                            "default": null
+                                        }
+                                    }
+                                },
+                                "required": false,
+                                "nullable": false,
+                                "default": null
+                            },
+                            "duplicate": {
+                                "shape": {
+                                    "object": {
+                                        "createdAt": {
+                                            "shape": "time",
+                                            "required": true,
+                                            "nullable": false,
+                                            "default": null
+                                        }
+                                    }
+                                },
+                                "required": false,
+                                "nullable": false,
+                                "default": null
+                            },
+                            "duplicate_uris": {
+                                "shape": {
+                                    "object": {
+                                        "createdAt": {
+                                            "shape": "time",
+                                            "required": true,
+                                            "nullable": false,
+                                            "default": null
+                                        }
+                                    }
+                                },
+                                "required": false,
+                                "nullable": false,
+                                "default": null
+                            },
+                            "broad_uris": {
+                                "shape": {
+                                    "object": {
+                                        "createdAt": {
+                                            "shape": "time",
+                                            "required": true,
+                                            "nullable": false,
+                                            "default": null
+                                        }
+                                    }
+                                },
+                                "required": false,
+                                "nullable": false,
+                                "default": null
+                            },
+                            "incomplete": {
+                                "shape": {
+                                    "object": {
+                                        "createdAt": {
+                                            "shape": "time",
+                                            "required": true,
+                                            "nullable": false,
+                                            "default": null
+                                        }
+                                    }
+                                },
+                                "required": false,
+                                "nullable": false,
+                                "default": null
+                            },
+                            "expiring": {
+                                "shape": {
+                                    "object": {
+                                        "createdAt": {
+                                            "shape": "time",
+                                            "required": true,
+                                            "nullable": false,
+                                            "default": null
+                                        }
+                                    }
+                                },
+                                "required": false,
+                                "nullable": false,
+                                "default": null
+                            },
+                            "weakSshKey": {
+                                "shape": {
+                                    "object": {
+                                        "createdAt": {
+                                            "shape": "time",
+                                            "required": true,
+                                            "nullable": false,
+                                            "default": null
+                                        }
+                                    }
+                                },
+                                "required": false,
+                                "nullable": false,
+                                "default": null
+                            },
+                            "sshCertificateUnusable": {
+                                "shape": {
+                                    "object": {
+                                        "createdAt": {
+                                            "shape": "time",
+                                            "required": true,
+                                            "nullable": false,
+                                            "default": null
+                                        }
+                                    }
+                                },
+                                "required": false,
+                                "nullable": false,
+                                "default": null
+                            },
+                            "gpgKeyUnusable": {
+                                "shape": {
+                                    "object": {
+                                        "createdAt": {
+                                            "shape": "time",
+                                            "required": true,
+                                            "nullable": false,
+                                            "default": null
+                                        }
+                                    }
+                                },
+                                "required": false,
+                                "nullable": false,
+                                "default": null
+                            },
+                            "weakGpgKey": {
+                                "shape": {
+                                    "object": {
+                                        "createdAt": {
+                                            "shape": "time",
+                                            "required": true,
+                                            "nullable": false,
+                                            "default": null
+                                        }
+                                    }
+                                },
+                                "required": false,
+                                "nullable": false,
+                                "default": null
+                            },
+                            "gpgKeyPublishing": {
+                                "shape": {
+                                    "object": {
+                                        "createdAt": {
+                                            "shape": "time",
+                                            "required": true,
+                                            "nullable": false,
+                                            "default": null
+                                        }
+                                    }
+                                },
+                                "required": false,
+                                "nullable": false,
+                                "default": null
+                            }
+                        }
+                    },
+                    "required": false,
+                    "nullable": false,
+                    "default": "{}"
+                }
+            }
+        },
+        "split": [
+            "/ignoredAlerts"
+        ],
+        "naming": {},
+        "kinds": {},
+        "leftOut": {}
+    },
+    "folder": {
+        "shape": {
+            "object": {
+                "name": {
+                    "shape": "text",
+                    "required": true,
+                    "nullable": false,
+                    "default": null
+                },
+                "parentId": {
+                    "shape": "text",
+                    "required": false,
+                    "nullable": true,
+                    "default": "null"
+                },
+                "hierarchyMode": {
+                    "shape": {
+                        "enum": [
+                            "Path",
+                            "ParentId"
+                        ]
+                    },
+                    "required": false,
+                    "nullable": false,
+                    "default": "\"Path\""
+                }
+            }
+        },
+        "split": [],
+        "naming": {},
+        "kinds": {},
+        "leftOut": {}
+    }
+}

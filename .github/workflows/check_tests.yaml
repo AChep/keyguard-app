@@ -8,7 +8,7 @@ on:
         required: false
         default: false
         type: boolean
-  # Skip changes that no Linux test reads: docs, store assets, packaging
+  # Skip changes that no host test reads: docs, store assets, packaging
   # manifests, Apple-only sources, unrelated CI files, bundled data,
   # translations (Check Apple Localizations parses them) and the browser
   # extension. Keep the protocol vectors and fixtures the app's tests read.
@@ -145,6 +145,11 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup_python
+      - name: Check native account model traces
+        working-directory: feature/native-account/reference/model
+        run: |
+          python3 -I -B test_corpus.py
+          python3 -I -B replay.py --check-corpus
       - name: "Run release script tests"
         working-directory: .github
         run: python3 -m unittest discover -s . -p 'test_*.py'
@@ -238,6 +243,8 @@ jobs:
               :feature:environments:checkComposeFree
               :feature:environments:checkEnvironmentLimits
               :feature:environments:desktopTest
+              :feature:native-account:checkComposeFree
+              :feature:native-account:desktopTest
               :feature:p2p-sync:checkComposeFree
               :feature:p2p-sync:desktopTest
               :feature:p2p-webrtc:checkComposeFree
@@ -258,6 +265,7 @@ jobs:
               :feature:autofill-keyboard-presentation:testAndroidHostTest
               :feature:passkey-hybrid-presentation:testAndroidHostTest
               :feature:passkey-hybrid-android:testDebugUnitTest
+              :feature:native-account:testAndroidHostTest
               :feature:p2p-sync:testAndroidHostTest
               :feature:p2p-webrtc:testAndroidHostTest
               :feature:vault-sharing:testAndroidHostTest
@@ -316,6 +324,14 @@ jobs:
               :util:zip:desktopTest
               :util:zxcvbn:desktopTest
               :util:age:desktopTest
+          - id: native-account-crypto-windows
+            name: Native account crypto (Windows)
+            runner: windows-latest
+            timeout: 25
+            max_workers: 2
+            tasks: >-
+              :util:crypto:desktopTest --tests '*NativeCryptoMlDsaTest' --tests '*NativeCryptoClientTest'
+              :feature:native-account:desktopTest --tests '*PqVectorsTest'
           - id: util-android-host
             name: Util Android Host
             timeout: 20
@@ -356,11 +372,10 @@ jobs:
           cache-write-only: ${{ inputs.cache-write-only || false }}
       - name: "Setup Rust toolchain"
         uses: ./.github/actions/setup_rust
-        with:
-          targets: "x86_64-unknown-linux-gnu"
       - name: "Run KMP host tests"
         run: >-
-          ./gradlew --continue --max-workers=${{ matrix.max_workers }}
+          ${{ runner.os == 'Windows' && './gradlew.bat' || './gradlew' }}
+          --continue --max-workers=${{ matrix.max_workers }}
           ${{ matrix.tasks }}
       - name: "Upload test reports"
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9

@@ -1,0 +1,1030 @@
+{
+ "coverage": {
+  "amend": 12,
+  "answer: closed +": 658,
+  "answer: device stopped": 737,
+  "answer: entry cannot tell": 114,
+  "answer: entry counts": 3585,
+  "answer: entry void": 311,
+  "answer: erased +": 1089,
+  "answer: fails +": 20,
+  "answer: field shows absent": 37,
+  "answer: field shows deleted": 831,
+  "answer: field shows not received": 403,
+  "answer: field shows value": 3499,
+  "answer: kept +": 18,
+  "answer: unread +": 48,
+  "arrive": 542,
+  "ask": 23,
+  "backup": 23,
+  "clone": 2,
+  "copy": 23,
+  "device": 696,
+  "devs": 725,
+  "end": 150,
+  "erase": 7215,
+  "erase, something gone": 425,
+  "hold": 2318,
+  "hold, stale view kept": 65,
+  "leave": 415,
+  "leave: entries": 38,
+  "leave: names removals": 22,
+  "leave: shows only": 6,
+  "leave: statement": 371,
+  "merge": 23,
+  "merge: one device": 23,
+  "obj": 3424,
+  "offer": 60182,
+  "offer e by id: nokey": 14,
+  "offer e by id: take": 176,
+  "offer e by id: wait": 1,
+  "offer e chain: have": 13047,
+  "offer e chain: nokey": 479,
+  "offer e chain: notown": 1367,
+  "offer e chain: outside": 3223,
+  "offer e chain: payload": 111,
+  "offer e chain: refetch": 5,
+  "offer e chain: refuse": 290,
+  "offer e chain: stopped": 5656,
+  "offer e chain: take": 1470,
+  "offer e chain: wait": 5728,
+  "offer e in a mailbox item: have": 7,
+  "offer e in a mailbox item: nokey": 42,
+  "offer e in a mailbox item: notown": 84,
+  "offer e in a mailbox item: outside": 1,
+  "offer e in a mailbox item: payload": 1,
+  "offer e in a mailbox item: stopped": 96,
+  "offer e in a mailbox item: take": 23,
+  "offer e in a mailbox item: wait": 26,
+  "offer s chain: have": 21974,
+  "offer s chain: keep": 7,
+  "offer s chain: refuse": 239,
+  "offer s chain: take": 5420,
+  "offer s chain: void": 458,
+  "offer s chain: wait": 237,
+  "restore": 17,
+  "sign": 1900,
+  "sign collectionDelete (honest)": 10,
+  "sign collectionDelete (modified app)": 2,
+  "sign create (honest)": 198,
+  "sign create (modified app)": 3,
+  "sign deviceAdd (honest)": 757,
+  "sign deviceAdd (modified app)": 3,
+  "sign deviceCut (honest)": 56,
+  "sign deviceCut (modified app)": 1,
+  "sign deviceRemove (honest)": 49,
+  "sign deviceRemove (modified app)": 3,
+  "sign futureKind (honest)": 1,
+  "sign grant (honest)": 320,
+  "sign grant (modified app)": 9,
+  "sign personAdd (honest)": 260,
+  "sign personAdd (modified app)": 3,
+  "sign personRemove (honest)": 40,
+  "sign personRemove (modified app)": 4,
+  "sign purge (honest)": 18,
+  "sign purge (modified app)": 6,
+  "sign rekey (honest)": 51,
+  "sign rekey (modified app)": 8,
+  "sign revoke (honest)": 95,
+  "sign settings (honest)": 1,
+  "sign settings (modified app)": 2,
+  "sign: rule-fixed by": 1856,
+  "sign: rule-fixed cosig": 757,
+  "sign: rule-fixed cuts": 115,
+  "sign: rule-fixed keycare": 51,
+  "sign: rule-fixed keys": 652,
+  "sign: rule-fixed last": 35,
+  "sign: rule-fixed n": 1856,
+  "sign: rule-fixed prev": 1856,
+  "sign: rule-fixed sig": 1856,
+  "state": 52,
+  "take": 2,
+  "take e: stopped": 1,
+  "take e: take": 1,
+  "write": 1778,
+  "write: honest": 1173,
+  "write: modified app": 197,
+  "write: none made": 408
+ },
+ "source": "e3caad68b3cd8a22f92722a63415a2990eb32e5c36783ccde7d2aff200775c1b",
+ "traces": [
+  {
+   "bytes": 14316,
+   "cut": null,
+   "events": 89,
+   "path": "cex/l6_byid.json"
+  },
+  {
+   "bytes": 25063,
+   "cut": null,
+   "events": 169,
+   "path": "cex/stuck.json"
+  },
+  {
+   "bytes": 19890,
+   "cut": null,
+   "events": 134,
+   "path": "cex/other_collection.json"
+  },
+  {
+   "bytes": 20186,
+   "cut": null,
+   "events": 117,
+   "path": "cex/header.json"
+  },
+  {
+   "bytes": 18611,
+   "cut": {
+    "at": 102,
+    "why": "a break or mode that changes a rule: take_all"
+   },
+   "events": 102,
+   "path": "cex/flip.json"
+  },
+  {
+   "bytes": 25289,
+   "cut": null,
+   "events": 159,
+   "path": "cex/f6.json"
+  },
+  {
+   "bytes": 16456,
+   "cut": null,
+   "events": 112,
+   "path": "cex/g1.json"
+  },
+  {
+   "bytes": 14913,
+   "cut": null,
+   "events": 106,
+   "path": "cex/r4a.json"
+  },
+  {
+   "bytes": 12095,
+   "cut": null,
+   "events": 84,
+   "path": "cex/r4b.json"
+  },
+  {
+   "bytes": 11561,
+   "cut": null,
+   "events": 74,
+   "path": "cex/r4id.json"
+  },
+  {
+   "bytes": 14585,
+   "cut": null,
+   "events": 97,
+   "path": "cex/r5a.json"
+  },
+  {
+   "bytes": 9730,
+   "cut": null,
+   "events": 66,
+   "path": "cex/r5p.json"
+  },
+  {
+   "bytes": 9222,
+   "cut": null,
+   "events": 62,
+   "path": "cex/r5n.json"
+  },
+  {
+   "bytes": 17397,
+   "cut": null,
+   "events": 116,
+   "path": "cex/r5f.json"
+  },
+  {
+   "bytes": 31287,
+   "cut": null,
+   "events": 248,
+   "path": "cex/r6f.json"
+  },
+  {
+   "bytes": 10217,
+   "cut": null,
+   "events": 66,
+   "path": "cex/r6c.json"
+  },
+  {
+   "bytes": 9601,
+   "cut": null,
+   "events": 71,
+   "path": "cex/r6s.json"
+  },
+  {
+   "bytes": 8667,
+   "cut": null,
+   "events": 60,
+   "path": "cex/r6a.json"
+  },
+  {
+   "bytes": 13788,
+   "cut": null,
+   "events": 87,
+   "path": "cex/r7m.json"
+  },
+  {
+   "bytes": 13234,
+   "cut": null,
+   "events": 85,
+   "path": "cex/r7c.json"
+  },
+  {
+   "bytes": 9713,
+   "cut": null,
+   "events": 64,
+   "path": "cex/r7d.json"
+  },
+  {
+   "bytes": 7626,
+   "cut": null,
+   "events": 58,
+   "path": "cex/r7l.json"
+  },
+  {
+   "bytes": 17437,
+   "cut": null,
+   "events": 115,
+   "path": "cex/r8c.json"
+  },
+  {
+   "bytes": 13950,
+   "cut": null,
+   "events": 95,
+   "path": "cex/mb_r7.json"
+  },
+  {
+   "bytes": 14688,
+   "cut": null,
+   "events": 107,
+   "path": "cex/mb_own.json"
+  },
+  {
+   "bytes": 19728,
+   "cut": null,
+   "events": 125,
+   "path": "cex/mb_restore.json"
+  },
+  {
+   "bytes": 15404,
+   "cut": null,
+   "events": 102,
+   "path": "cex/mb_recv_restore.json"
+  },
+  {
+   "bytes": 13988,
+   "cut": null,
+   "events": 92,
+   "path": "cex/mb_clone.json"
+  },
+  {
+   "bytes": 17030,
+   "cut": null,
+   "events": 109,
+   "path": "cex/mb_clone.1.json"
+  },
+  {
+   "bytes": 17287,
+   "cut": null,
+   "events": 120,
+   "path": "cex/mb_auth1.json"
+  },
+  {
+   "bytes": 18409,
+   "cut": null,
+   "events": 123,
+   "path": "cex/mb_priv1.json"
+  },
+  {
+   "bytes": 22573,
+   "cut": null,
+   "events": 150,
+   "path": "cex/mb_modded2.json"
+  },
+  {
+   "bytes": 19855,
+   "cut": null,
+   "events": 168,
+   "path": "cex/mb_wait.json"
+  },
+  {
+   "bytes": 12654,
+   "cut": null,
+   "events": 79,
+   "path": "cex/kc_local.json"
+  },
+  {
+   "bytes": 18986,
+   "cut": null,
+   "events": 104,
+   "path": "cex/kc_losses.json"
+  },
+  {
+   "bytes": 19195,
+   "cut": null,
+   "events": 105,
+   "path": "cex/kc_losses.1.json"
+  },
+  {
+   "bytes": 18729,
+   "cut": null,
+   "events": 123,
+   "path": "cex/kc_cut.json"
+  },
+  {
+   "bytes": 21681,
+   "cut": null,
+   "events": 134,
+   "path": "cex/kc_unlisted.json"
+  },
+  {
+   "bytes": 9834,
+   "cut": null,
+   "events": 70,
+   "path": "cex/host_laws.json"
+  },
+  {
+   "bytes": 15483,
+   "cut": null,
+   "events": 111,
+   "path": "cex/r9p.json"
+  },
+  {
+   "bytes": 31145,
+   "cut": null,
+   "events": 266,
+   "path": "cex/mb_r9d.json"
+  },
+  {
+   "bytes": 13924,
+   "cut": null,
+   "events": 97,
+   "path": "cex/mb_r9m.json"
+  },
+  {
+   "bytes": 15785,
+   "cut": null,
+   "events": 108,
+   "path": "cex/mb_r9e.json"
+  },
+  {
+   "bytes": 18259,
+   "cut": null,
+   "events": 122,
+   "path": "cex/mb_r10a.json"
+  },
+  {
+   "bytes": 18153,
+   "cut": null,
+   "events": 150,
+   "path": "cex/mb_r10b.json"
+  },
+  {
+   "bytes": 9403,
+   "cut": null,
+   "events": 62,
+   "path": "cex/ky_1.json"
+  },
+  {
+   "bytes": 15782,
+   "cut": null,
+   "events": 106,
+   "path": "cex/ky_2.json"
+  },
+  {
+   "bytes": 15896,
+   "cut": null,
+   "events": 102,
+   "path": "cex/ky_3.json"
+  },
+  {
+   "bytes": 10688,
+   "cut": null,
+   "events": 72,
+   "path": "cex/ky_4.json"
+  },
+  {
+   "bytes": 18262,
+   "cut": null,
+   "events": 117,
+   "path": "cex/ky_5.json"
+  },
+  {
+   "bytes": 9373,
+   "cut": null,
+   "events": 64,
+   "path": "cex/ky_6.json"
+  },
+  {
+   "bytes": 13890,
+   "cut": null,
+   "events": 92,
+   "path": "cex/ky_7.json"
+  },
+  {
+   "bytes": 10994,
+   "cut": null,
+   "events": 78,
+   "path": "cex/ky_8.json"
+  },
+  {
+   "bytes": 26319,
+   "cut": null,
+   "events": 194,
+   "path": "cex/ky_9.json"
+  },
+  {
+   "bytes": 17343,
+   "cut": null,
+   "events": 112,
+   "path": "cex/ky_10.json"
+  },
+  {
+   "bytes": 13213,
+   "cut": null,
+   "events": 86,
+   "path": "cex/ky_11.json"
+  },
+  {
+   "bytes": 12709,
+   "cut": null,
+   "events": 81,
+   "path": "cex/ky_12.json"
+  },
+  {
+   "bytes": 16472,
+   "cut": null,
+   "events": 116,
+   "path": "cex/loop_grant.json"
+  },
+  {
+   "bytes": 10101,
+   "cut": null,
+   "events": 73,
+   "path": "cex/loop_add.json"
+  },
+  {
+   "bytes": 15668,
+   "cut": null,
+   "events": 108,
+   "path": "cex/loop_cross.json"
+  },
+  {
+   "bytes": 14787,
+   "cut": null,
+   "events": 101,
+   "path": "cex/loop_removal.json"
+  },
+  {
+   "bytes": 31399,
+   "cut": null,
+   "events": 200,
+   "path": "cex/opaque_data.json"
+  },
+  {
+   "bytes": 34587,
+   "cut": null,
+   "events": 215,
+   "path": "cex/opaque_two.json"
+  },
+  {
+   "bytes": 19607,
+   "cut": null,
+   "events": 133,
+   "path": "cex/opaque_keys.json"
+  },
+  {
+   "bytes": 18017,
+   "cut": null,
+   "events": 119,
+   "path": "cex/opaque_other.json"
+  },
+  {
+   "bytes": 10771,
+   "cut": null,
+   "events": 71,
+   "path": "cex/opaque_model.json"
+  },
+  {
+   "bytes": 37435,
+   "cut": null,
+   "events": 306,
+   "path": "cex/foreign_block.json"
+  },
+  {
+   "bytes": 23522,
+   "cut": null,
+   "events": 140,
+   "path": "cex/foreign_data.json"
+  },
+  {
+   "bytes": 11266,
+   "cut": null,
+   "events": 72,
+   "path": "cex/revoke_exact.json"
+  },
+  {
+   "bytes": 10381,
+   "cut": null,
+   "events": 70,
+   "path": "cex/revoke_exact.1.json"
+  },
+  {
+   "bytes": 41596,
+   "cut": null,
+   "events": 297,
+   "path": "cex/restore_rekeys.json"
+  },
+  {
+   "bytes": 47785,
+   "cut": null,
+   "events": 306,
+   "path": "cex/retry_keyed.json"
+  },
+  {
+   "bytes": 18088,
+   "cut": null,
+   "events": 100,
+   "path": "cex/remove_overflow.json"
+  },
+  {
+   "bytes": 12831,
+   "cut": null,
+   "events": 81,
+   "path": "cex/whole_local.json"
+  },
+  {
+   "bytes": 14505,
+   "cut": null,
+   "events": 89,
+   "path": "cex/foreign_named_cut.json"
+  },
+  {
+   "bytes": 9847,
+   "cut": null,
+   "events": 68,
+   "path": "cex/auth_unheld.json"
+  },
+  {
+   "bytes": 22275,
+   "cut": null,
+   "events": 88,
+   "path": "cex/purge_asks.json"
+  },
+  {
+   "bytes": 44134,
+   "cut": null,
+   "events": 264,
+   "path": "cex/ask_former.json"
+  },
+  {
+   "bytes": 42827,
+   "cut": null,
+   "events": 263,
+   "path": "cex/ask_former.1.json"
+  },
+  {
+   "bytes": 42944,
+   "cut": null,
+   "events": 262,
+   "path": "cex/ask_former.2.json"
+  },
+  {
+   "bytes": 44458,
+   "cut": null,
+   "events": 265,
+   "path": "cex/ask_former.3.json"
+  },
+  {
+   "bytes": 19286,
+   "cut": null,
+   "events": 179,
+   "path": "cex/host_box.json"
+  },
+  {
+   "bytes": 11203,
+   "cut": null,
+   "events": 75,
+   "path": "cex/repeat_decl.json"
+  },
+  {
+   "bytes": 13335,
+   "cut": null,
+   "events": 91,
+   "path": "cex/grant_old_key.json"
+  },
+  {
+   "bytes": 57576,
+   "cut": null,
+   "events": 478,
+   "path": "cex/ask_unlisted.json"
+  },
+  {
+   "bytes": 19751,
+   "cut": null,
+   "events": 87,
+   "path": "cex/deleted_asks.json"
+  },
+  {
+   "bytes": 13104,
+   "cut": null,
+   "events": 88,
+   "path": "cex/erase_deleted.json"
+  },
+  {
+   "bytes": 13232,
+   "cut": null,
+   "events": 90,
+   "path": "cex/erase_lost.json"
+  },
+  {
+   "bytes": 16433,
+   "cut": null,
+   "events": 103,
+   "path": "cex/erase_lost_seen.json"
+  },
+  {
+   "bytes": 44885,
+   "cut": null,
+   "events": 399,
+   "path": "cex/lost_removal.json"
+  },
+  {
+   "bytes": 9737,
+   "cut": {
+    "at": 66,
+    "why": "a break or mode that changes a rule: keys_off"
+   },
+   "events": 66,
+   "path": "cex/two_creates.json"
+  },
+  {
+   "bytes": 14537,
+   "cut": null,
+   "events": 101,
+   "path": "cex/risk_person_key.json"
+  },
+  {
+   "bytes": 17089,
+   "cut": null,
+   "events": 113,
+   "path": "cex/risk_cutoff_received.json"
+  },
+  {
+   "bytes": 9080,
+   "cut": null,
+   "events": 68,
+   "path": "cex/private_refuses.json"
+  },
+  {
+   "bytes": 13337,
+   "cut": null,
+   "events": 85,
+   "path": "cex/private_lost_device.json"
+  },
+  {
+   "bytes": 19284,
+   "cut": null,
+   "events": 113,
+   "path": "cex/private_never_read_only.json"
+  },
+  {
+   "bytes": 8689,
+   "cut": null,
+   "events": 55,
+   "path": "cex/create_two.json"
+  },
+  {
+   "bytes": 13703,
+   "cut": null,
+   "events": 93,
+   "path": "cex/create_box.json"
+  },
+  {
+   "bytes": 40420,
+   "cut": null,
+   "events": 427,
+   "path": "cex/hosts_stop.json"
+  },
+  {
+   "bytes": 37932,
+   "cut": null,
+   "events": 367,
+   "path": "cex/ky4_declaration.json"
+  },
+  {
+   "bytes": 15604,
+   "cut": null,
+   "events": 160,
+   "path": "cex/stranded_removal.json"
+  },
+  {
+   "bytes": 6165,
+   "cut": null,
+   "events": 45,
+   "path": "cex/settings_key.json"
+  },
+  {
+   "bytes": 16793,
+   "cut": null,
+   "events": 99,
+   "path": "cex/risk_read_only.json"
+  },
+  {
+   "bytes": 13150,
+   "cut": null,
+   "events": 80,
+   "path": "cex/risk_cut_unfair.json"
+  },
+  {
+   "bytes": 15927,
+   "cut": null,
+   "events": 97,
+   "path": "cex/risk_names_less.json"
+  },
+  {
+   "bytes": 15060,
+   "cut": null,
+   "events": 126,
+   "path": "cex/risk_undeliverable.json"
+  },
+  {
+   "bytes": 13315,
+   "cut": null,
+   "events": 91,
+   "path": "cex/risk_lost_device.json"
+  },
+  {
+   "bytes": 17222,
+   "cut": null,
+   "events": 112,
+   "path": "cex/risk_unheard.json"
+  },
+  {
+   "bytes": 12903,
+   "cut": null,
+   "events": 80,
+   "path": "cex/risk_other_grant.json"
+  },
+  {
+   "bytes": 9934,
+   "cut": null,
+   "events": 64,
+   "path": "cex/risk_tie.json"
+  },
+  {
+   "bytes": 13078,
+   "cut": null,
+   "events": 78,
+   "path": "cex/risk_move.json"
+  },
+  {
+   "bytes": 11138,
+   "cut": null,
+   "events": 74,
+   "path": "cex/risk_late_cutoff.json"
+  },
+  {
+   "bytes": 11772,
+   "cut": null,
+   "events": 79,
+   "path": "cex/own_cut.json"
+  },
+  {
+   "bytes": 14647,
+   "cut": null,
+   "events": 104,
+   "path": "cex/own_foreign.json"
+  },
+  {
+   "bytes": 12536,
+   "cut": null,
+   "events": 85,
+   "path": "cex/own_removed_giver.json"
+  },
+  {
+   "bytes": 14605,
+   "cut": null,
+   "events": 106,
+   "path": "cex/own_other_writer.json"
+  },
+  {
+   "bytes": 15708,
+   "cut": null,
+   "events": 118,
+   "path": "cex/own_grant.json"
+  },
+  {
+   "bytes": 17935,
+   "cut": null,
+   "events": 136,
+   "path": "cex/cut_unsigned.json"
+  },
+  {
+   "bytes": 14414,
+   "cut": null,
+   "events": 83,
+   "path": "cex/names_shown.json"
+  },
+  {
+   "bytes": 19350,
+   "cut": null,
+   "events": 120,
+   "path": "cex/own_cross_prev.json"
+  },
+  {
+   "bytes": 7853,
+   "cut": null,
+   "events": 60,
+   "path": "cex/own_stopped_write.json"
+  },
+  {
+   "bytes": 14545,
+   "cut": null,
+   "events": 88,
+   "path": "cex/own_person_removed.json"
+  },
+  {
+   "bytes": 11468,
+   "cut": null,
+   "events": 79,
+   "path": "cex/own_named.json"
+  },
+  {
+   "bytes": 13674,
+   "cut": null,
+   "events": 97,
+   "path": "cex/own_mail_left.json"
+  },
+  {
+   "bytes": 12835,
+   "cut": null,
+   "events": 79,
+   "path": "cex/own_last.json"
+  },
+  {
+   "bytes": 13610,
+   "cut": null,
+   "events": 84,
+   "path": "cex/own_stuffed.json"
+  },
+  {
+   "bytes": 8493,
+   "cut": null,
+   "events": 62,
+   "path": "cex/own_purge.json"
+  },
+  {
+   "bytes": 9254,
+   "cut": null,
+   "events": 65,
+   "path": "cex/own_delete.json"
+  },
+  {
+   "bytes": 10538,
+   "cut": null,
+   "events": 73,
+   "path": "cex/own_keydecl.json"
+  },
+  {
+   "bytes": 12514,
+   "cut": null,
+   "events": 82,
+   "path": "cex/last_kinds.json"
+  },
+  {
+   "bytes": 10040,
+   "cut": null,
+   "events": 67,
+   "path": "cex/ky2_modded.json"
+  },
+  {
+   "bytes": 12590,
+   "cut": null,
+   "events": 77,
+   "path": "cex/own_stop_keeps.json"
+  },
+  {
+   "bytes": 19114,
+   "cut": null,
+   "events": 128,
+   "path": "cex/own_lost_link.json"
+  },
+  {
+   "bytes": 67299,
+   "cut": null,
+   "events": 741,
+   "path": "cex/apart_key.json"
+  },
+  {
+   "bytes": 13432,
+   "cut": null,
+   "events": 96,
+   "path": "cex/ky_table.json"
+  },
+  {
+   "bytes": 13896,
+   "cut": null,
+   "events": 92,
+   "path": "cex/ky_table.1.json"
+  },
+  {
+   "bytes": 11000,
+   "cut": null,
+   "events": 78,
+   "path": "cex/ky_table.2.json"
+  },
+  {
+   "bytes": 1733521,
+   "cut": null,
+   "events": 14086,
+   "path": "run/seed-0.json"
+  },
+  {
+   "bytes": 1655426,
+   "cut": null,
+   "events": 12047,
+   "path": "run/seed-1.json"
+  },
+  {
+   "bytes": 805751,
+   "cut": null,
+   "events": 6994,
+   "path": "run/seed-6.json"
+  },
+  {
+   "bytes": 582711,
+   "cut": null,
+   "events": 7068,
+   "path": "mail/seed-0.json"
+  },
+  {
+   "bytes": 289488,
+   "cut": null,
+   "events": 3632,
+   "path": "mail/seed-1.json"
+  },
+  {
+   "bytes": 188091,
+   "cut": null,
+   "events": 2027,
+   "path": "mail/seed-2.json"
+  },
+  {
+   "bytes": 338851,
+   "cut": null,
+   "events": 3786,
+   "path": "mail/seed-3.json"
+  },
+  {
+   "bytes": 69142,
+   "cut": null,
+   "events": 487,
+   "path": "copies/seed-0.json"
+  },
+  {
+   "bytes": 60665,
+   "cut": null,
+   "events": 427,
+   "path": "copies/seed-1.json"
+  },
+  {
+   "bytes": 62751,
+   "cut": null,
+   "events": 439,
+   "path": "copies/seed-2.json"
+  },
+  {
+   "bytes": 66105,
+   "cut": null,
+   "events": 435,
+   "path": "copies/seed-3.json"
+  },
+  {
+   "bytes": 63865,
+   "cut": null,
+   "events": 444,
+   "path": "copies/seed-4.json"
+  },
+  {
+   "bytes": 63552,
+   "cut": null,
+   "events": 420,
+   "path": "copies/seed-5.json"
+  },
+  {
+   "bytes": 834451,
+   "cut": null,
+   "events": 6594,
+   "path": "private/seed-0.json"
+  },
+  {
+   "bytes": 495086,
+   "cut": null,
+   "events": 3599,
+   "path": "private/seed-1.json"
+  }
+ ]
+}

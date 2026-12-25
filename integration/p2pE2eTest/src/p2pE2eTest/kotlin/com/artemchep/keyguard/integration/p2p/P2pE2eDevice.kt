@@ -92,7 +92,7 @@ internal class P2pE2eDevice(
     /** `true` if the user of this app turned relay storage on; it links with it. */
     relayStorage: Boolean = false,
 ) : AutoCloseable {
-    private val directory: File = Files.createTempDirectory("keyguard-p2p-e2e-").toFile()
+    val directory: File = Files.createTempDirectory("keyguard-p2p-e2e-").toFile()
 
     private val cryptoGenerator = NativeCryptoGenerator()
 
@@ -104,7 +104,7 @@ internal class P2pE2eDevice(
         DatabaseSqlManagerInFileJvm(fileIo = io(File(directory, "database.sqlite"))),
     )
 
-    private val db: VaultDatabaseManager = VaultDatabaseManagerImpl(
+    val db: VaultDatabaseManager = VaultDatabaseManagerImpl(
         logRepository = NoopLogRepository,
         json = json,
         sqlManager = sqlManager,

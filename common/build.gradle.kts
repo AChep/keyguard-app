@@ -610,6 +610,127 @@ registerJvmBenchmark(
     )
 }
 
+registerJvmBenchmark(
+    "nativeAccountTimings",
+    "Prints how long a native account's save, purge and rebuild hold the vault's lock.",
+    "com.artemchep.keyguard.provider.nativeaccount.NativeAccountTimingsTest",
+) {
+    systemProperty("keyguard.native-account.timings", "true")
+}
+
+registerJvmBenchmark(
+    "nativeNetworkBenchmark",
+    "Measures native account progress and traffic during slow and interrupted sessions.",
+    "com.artemchep.keyguard.provider.nativeaccount.network.NativeNetworkBenchmark",
+) {
+    benchmarkReport("keyguard.native-network.report", layout.buildDirectory.file("reports/native-network/windows.csv"))
+    forwardSystemProperties(
+        listOf("keyguard.native-network.samples", "keyguard.native-network.seeds", "keyguard.native-network.first-seed"),
+    )
+    timeout.set(Duration.ofMinutes(40))
+}
+
+registerJvmBenchmark(
+    "nativeArrivalTimings",
+    "Prints how long an arrival of entries from another device holds the vault's lock.",
+    "com.artemchep.keyguard.provider.nativeaccount.sync.NativeArrivalTimingsTest",
+) {
+    systemProperty("keyguard.native-account.timings", "true")
+    // Two whole first syncs of an account of 40,000 entries, beside the account's making.
+    timeout.set(Duration.ofMinutes(25))
+}
+
+registerJvmBenchmark(
+    "nativeShareTimings",
+    "Prints how long a host's first hand-over of a collection to a guest's device holds the vault's lock.",
+    "com.artemchep.keyguard.provider.nativeaccount.share.NativeShareTimingsTest",
+) {
+    systemProperty("keyguard.native-account.timings", "true")
+    // One first sync of a collection of 20,000 entries, beside the account's making.
+    timeout.set(Duration.ofMinutes(25))
+}
+
+registerJvmBenchmark(
+    "nativeStatementTimings",
+    "Prints how long a host's signing and a guest's taking of each kind of statement hold the vault's lock.",
+    "com.artemchep.keyguard.provider.nativeaccount.share.NativeStatementTimingsTest",
+) {
+    systemProperty("keyguard.native-account.timings", "true")
+    benchmarkReport("keyguard.native-statement.report", layout.buildDirectory.file("reports/native-statement-timings.md"))
+    forwardSystemProperties(
+        listOf(
+            "keyguard.native-statement.items",
+            "keyguard.native-statement.entries",
+            "keyguard.native-statement.repeat",
+        ),
+    )
+    // A first sync of a collection of 40,000 entries, beside the account's making, then each kind's rounds.
+    timeout.set(Duration.ofMinutes(40))
+}
+
+registerJvmBenchmark(
+    "nativeStatementDelta",
+    "Measures what a session sends when two devices' statements differ, over simulated networks.",
+    "com.artemchep.keyguard.provider.nativeaccount.network.NativeStatementDeltaBenchmark",
+) {
+    benchmarkReport("keyguard.native-delta.report", layout.buildDirectory.file("reports/native-statement-delta/sessions.csv"))
+    // The roster is the history benchmark's generated account, kept between runs in the same place.
+    systemProperty(
+        "keyguard.native-history.cache",
+        layout.buildDirectory.dir("native-history").get().asFile.absolutePath,
+    )
+    forwardSystemProperties(
+        listOf(
+            "keyguard.native-delta.roster",
+            "keyguard.native-delta.accounts",
+            "keyguard.native-delta.profiles",
+            "keyguard.native-delta.histories",
+        ),
+    )
+    // Each bundle the roster's guest judges loads its whole history of 16 MiB of statements.
+    maxHeapSize = "4g"
+    timeout.set(Duration.ofMinutes(60))
+}
+
+registerJvmBenchmark(
+    "relayForwardBenchmark",
+    "Measures relay-forwarded streams against the production relay's limits at several round trips.",
+    "com.artemchep.keyguard.provider.keyguard.transport.RelayForwardBenchmark",
+) {
+    benchmarkReport("keyguard.relay-forward.report", layout.buildDirectory.file("reports/relay-forward-benchmark.md"))
+    forwardSystemProperties(listOf("keyguard.relay-forward.rtts", "keyguard.relay-forward.mib"))
+    timeout.set(Duration.ofMinutes(30))
+}
+
+registerJvmBenchmark(
+    "nativeHistoryBenchmark",
+    "Measures a native account's statements at 16, 64 and 128 MiB, and extrapolates 256 MiB.",
+    "com.artemchep.keyguard.provider.nativeaccount.history.NativeHistoryBenchmarkTest",
+) {
+    systemProperty("keyguard.native-history.benchmark", "true")
+    // The generated accounts, kept between runs: signing 128 MiB of statements takes minutes.
+    systemProperty(
+        "keyguard.native-history.cache",
+        layout.buildDirectory.dir("native-history").get().asFile.absolutePath,
+    )
+    benchmarkReport("keyguard.native-history.report", layout.buildDirectory.file("reports/native-history-benchmark.md"))
+    forwardSystemProperties(
+        listOf(
+            "keyguard.native-history.sizes",
+            "keyguard.native-history.peers",
+            "keyguard.native-history.install-mib",
+            // `mailbox`: the mailbox's rows alone, (h) to (j); `pairing`: the pairing's alone, (e).
+            "keyguard.native-history.only",
+            "keyguard.native-history.leave-minutes",
+            // Round trips of (e) over the relay, in milliseconds, such as `100,300`.
+            "keyguard.native-history.relay-rtts",
+        ),
+    )
+    // A load of 128 MiB of statements is several hundred MiB of heap, and peers load at once.
+    maxHeapSize = "12g"
+    timeout.set(Duration.ofHours(6))
+}
+
 // See:
 // https://kotlinlang.org/docs/ksp-multiplatform.html#compilation-and-processing
 dependencies {

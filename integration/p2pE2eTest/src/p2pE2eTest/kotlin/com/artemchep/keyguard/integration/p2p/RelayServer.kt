@@ -14,7 +14,8 @@ import java.time.Duration
 
 /**
  * The relay of `server/relay`, as Gradle built it, listening on a free loopback port
- * with a random access token. Close it to stop the process.
+ * with a random access token by default. Native account codes carry only the relay URL.
+ * Close it to stop the process.
  *
  * With [storage] it keeps items for offline devices in a new temporary directory, which
  * [restart] keeps and [close] deletes.
@@ -22,7 +23,7 @@ import java.time.Duration
 internal class RelayServer private constructor(
     val port: Int,
     /** The access token devices send. */
-    val token: String,
+    val token: String?,
     private val metricsPort: Int,
     private val turn: Turn?,
     private val storage: Storage?,
@@ -137,7 +138,7 @@ internal class RelayServer private constructor(
                 remove("TRUST_PROXY")
                 put("RELAY_BIND", "$LOOPBACK:$port")
                 put("RELAY_METRICS_BIND", "$LOOPBACK:$metricsPort")
-                put("RELAY_TOKEN", token)
+                token?.let { put("RELAY_TOKEN", it) }
                 // Every device of the tests connects from the same address, unlike
                 // real ones; the per-connection limits stay as shipped. Devices send
                 // their tickets, so the ticketless allowance stays as shipped too.
@@ -186,9 +187,10 @@ internal class RelayServer private constructor(
         fun start(
             turn: Turn? = null,
             storage: Storage? = null,
+            requireToken: Boolean = true,
         ): RelayServer = RelayServer(
             port = freePort(),
-            token = randomToken(),
+            token = if (requireToken) randomToken() else null,
             metricsPort = freePort(),
             turn = turn,
             storage = storage,

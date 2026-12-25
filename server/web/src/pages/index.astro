@@ -1,13 +1,63 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Hero from '../components/Hero.astro';
+import AccountComparison from '../components/accounts/AccountComparison.astro';
 import FeatureGroups from '../components/FeatureGroups.astro';
 ---
 
 <BaseLayout>
   <Hero />
 
-  <section class="mx-auto max-w-6xl px-6 py-16">
-    <FeatureGroups />
-  </section>
+  <div class="mx-auto max-w-6xl px-6">
+    <AccountComparison
+      id="accounts"
+      title="Where do your passwords live?"
+      description="Keyguard keeps an encrypted copy of your vault on each device, so you can use your passwords offline. You can add multiple accounts of the same type or mix and match the options below."
+      class="pb-0"
+      links={{
+        file: '/docs/keepass/',
+        peers: '/native-accounts/',
+        server: '/docs/bitwarden/self-hosted/',
+      }}
+    >
+      <Fragment slot="file">
+        Keep a KeePass file on one device or sync it with Google Drive, WebDAV or S3.
+      </Fragment>
+      <p slot="file-footer" class="best-for"><strong>Best for</strong> compatibility, portability and privacy</p>
+      <Fragment slot="peers">
+        Paired devices exchange encrypted changes directly or through a relay.
+      </Fragment>
+      <p slot="peers-footer" class="best-for"><strong>Best for</strong> individuals and families who want private sync with minimal setup</p>
+      <Fragment slot="server">
+        Use Bitwarden’s cloud or connect to a self-hosted server such as Vaultwarden.
+      </Fragment>
+      <p slot="server-footer" class="best-for"><strong>Best for</strong> sharing a vault with your team</p>
+    </AccountComparison>
+
+    <section class="py-16">
+      <FeatureGroups />
+    </section>
+  </div>
 </BaseLayout>
+
+<style>
+  /* Share row heights so the footers line up even when the copy wraps. */
+  @media (width >= 48rem) {
+    :global(#accounts .surface-card) {
+      display: grid;
+      grid-row: span 4;
+      grid-template-rows: subgrid;
+      row-gap: 0;
+    }
+  }
+  .best-for {
+    margin-top: 1rem;
+    padding-top: .75rem;
+    border-top: 1px solid var(--outline-variant);
+    color: var(--on-surface-variant);
+    font-size: .8125rem;
+    line-height: 1.5;
+    text-wrap: pretty;
+  }
+  .best-for strong { color: var(--on-surface); font-weight: 600; }
+</style>

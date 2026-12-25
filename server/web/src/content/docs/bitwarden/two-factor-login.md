@@ -3,7 +3,7 @@ title: Two-factor authentication
 description: "The two-factor methods Keyguard supports when you sign in to a Bitwarden account."
 section: accounts
 type: reference
-order: 20
+order: 50
 platforms: all
 related: [bitwarden/self-hosted, multi-account]
 ---

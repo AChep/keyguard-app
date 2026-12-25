@@ -12,10 +12,11 @@ const docs = defineCollection({
       description: z.string().min(50).max(160).endsWith('.', 'End the description with a period'),
       section: z.enum(DOC_SECTION_IDS),
       type: z.enum(DOC_TYPES),
+      toc: z.boolean().default(false),
       order: z.number().int().nonnegative().multipleOf(10),
       platforms: z.union([z.literal('all'), z.array(z.enum(DOC_PLATFORM_IDS)).min(1)]),
       premium: z.boolean().default(false),
-      stage: z.enum(['beta', 'experimental']).optional(),
+      stage: z.enum(['development', 'beta', 'experimental']).optional(),
       related: z.array(reference('docs')).max(6).default([]),
       // A page whose body is generated from other pages' frontmatter.
       generated: z.enum(['platform-support', 'troubleshooting-index']).optional(),

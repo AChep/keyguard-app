@@ -1,0 +1,47 @@
+---
+import './choice.css';
+interface Props {
+  group: string;
+  label: string;
+  caption: string;
+  selected: boolean;
+}
+
+const { group, label, caption, selected } = Astro.props;
+const description = `${group}-${label.toLowerCase().replaceAll(' ', '-')}`;
+---
+
+{/* Each fieldset lays out its choices in one row and the selected example underneath. */}
+<label class:list={['account-choice', { portrait: Astro.slots.has('icon') }]}>
+  <input class="sr-only" type="radio" name={group} value={label} checked={selected} aria-describedby={description} />
+  <slot name="icon" />
+  {label}
+</label>
+<div class="example">
+  <slot />
+  <p id={description}>{caption}</p>
+</div>
+
+<style>
+  .account-choice { grid-row: 1; flex-direction: column; }
+  .portrait { border-radius: 1rem; gap: .35rem; padding-block: .625rem; }
+  /* Stack all states in the same cell so even long captions never move the controls. */
+  .example { visibility: hidden; grid-column: 1 / -1; grid-row: 2; }
+  .account-choice:has(:checked) + .example { visibility: visible; }
+  p {
+    margin-top: 1rem;
+    color: var(--on-surface-variant);
+    font-size: .9375rem;
+    line-height: 1.55;
+    text-wrap: pretty;
+  }
+  @media (width < 28rem) {
+    .choice { font-size: .8125rem; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .choice { transition: background-color .2s, color .2s; }
+    .account-choice:has(:checked) + .example { animation: arrive .3s ease-out; }
+    .account-choice:not(:has(:checked)) + .example :global(*) { animation-name: none; }
+    @keyframes arrive { from { opacity: .4; transform: translateY(.35rem); } }
+  }
+</style>

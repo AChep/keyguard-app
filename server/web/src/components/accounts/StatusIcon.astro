@@ -1,0 +1,19 @@
+---
+interface Props {
+  status: 'verified' | 'rejected' | 'waiting';
+  class?: string;
+}
+
+const { status, class: className } = Astro.props;
+const paths = {
+  verified: 'm7 12 3 3 7-7',
+  rejected: 'M8 8l8 8m-8 0 8-8',
+  waiting: 'M12 6v6l4 2',
+};
+---
+
+<svg viewBox="0 0 24 24" aria-hidden="true" class={className}>
+  <circle cx="12" cy="12" r="11" fill="currentColor" />
+  <path d={paths[status]} stroke="var(--surface)" stroke-width="2.25"
+    stroke-linecap="round" stroke-linejoin="round" fill="none" />
+</svg>

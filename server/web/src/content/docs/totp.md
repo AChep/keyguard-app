@@ -55,7 +55,7 @@ for each account and each code.
 To move several accounts at once on Android or desktop:
 
 1. In Google Authenticator, start an export and select the accounts to move.
-2. On the screen of the account the new items go to, select
+2. Open the destination account. From the toolbar menu, select
    **Import from another app > Google Authenticator**.
 3. Add every QR code that Google Authenticator shows: scan it, load a
    screenshot, or paste its `otpauth-migration://` link. Keyguard warns

@@ -1,6 +1,6 @@
 ---
 title: Browser extension
-description: "Fill logins from your phone or Keyguard desktop in Chrome, Edge, Firefox and Safari. Use desktop for codes, cards, identities, passkeys and public keys."
+description: "Fill logins from your phone or desktop in Chrome, Edge, Firefox and Safari, plus codes, cards, identities, passkeys and public SSH and GPG keys from desktop."
 section: autofill
 type: feature
 order: 70

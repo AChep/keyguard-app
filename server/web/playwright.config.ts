@@ -14,7 +14,7 @@ export default defineConfig({
     { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 900 } } },
     ...(['firefox', 'webkit'] as const).map(browserName => ({
       name: browserName,
-      testMatch: '**/receive.spec.ts',
+      testMatch: ['**/receive.spec.ts', '**/account-layout.spec.ts'],
       use: { browserName, reducedMotion: 'reduce' as const },
     })),
     { name: 'mobile', use: { ...devices['Pixel 7'], defaultBrowserType: 'chromium' } },

@@ -1,0 +1,42 @@
+---
+const portraits = {
+  You: { bg: '#b1e6fd', skin: '#ffcca4', hair: '#173a54', shirt: '#047cbe' },
+  Sam: { bg: '#facfc8', skin: '#b96d47', hair: '#392139', shirt: '#b93e49' },
+  Alex: { bg: '#ded5ff', skin: '#f6b990', hair: '#593526', shirt: '#7658c7' },
+  Jordan: { bg: '#bde9d8', skin: '#8c4e37', hair: '#232330', shirt: '#21816b' },
+};
+interface Props {
+  name: keyof typeof portraits | 'Relay';
+  class: string;
+}
+const { name, class: className } = Astro.props;
+const portrait = name === 'Relay' ? undefined : portraits[name];
+---
+
+<svg aria-hidden="true" class:list={['rounded-full', className]} viewBox="0 0 48 48" style={{ background: portrait?.bg ?? 'var(--surface-container-high)' }}>
+  {!portrait ? (
+    <g stroke="currentColor" stroke-width="2" fill="none">
+      <rect x="11" y="12" width="26" height="10" rx="3"/>
+      <rect x="11" y="26" width="26" height="10" rx="3"/>
+      <path d="M16 17h3m-3 14h3" stroke-linecap="round"/>
+    </g>
+  ) : (
+    <g>
+      {name === 'Sam' && <path d="M6 37Q2 31 7 25C-3-1 49-7 41 24Q48 37 36 42Z" fill={portrait.hair}/>}
+      <path d="M4 51q1-16 20-16t20 16Z" fill={portrait.shirt}/>
+      <path d="M19 31v5a5 5 0 0 0 10 0v-5" fill={portrait.skin}/>
+      <rect x="12" y="9" width="24" height="26" rx="12" fill={portrait.skin}/>
+      <path d="M19 22v1m10-1v1" stroke="#241d29" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M21 28q3 3 6 0" stroke="#48202b" stroke-width="1.5" stroke-linecap="round" fill="none"/>
+      {name === 'You' && <path d="M12 23q-5-6 0-12-1-4 5-4 12-6 18 2 6 6 1 15l-4-9q-5 4-17 2Z" fill={portrait.hair}/>}
+      {name === 'Sam' && <path d="M10 24q0-18 13-18t15 16q-9-3-13-10-1 6-15 12" fill={portrait.hair}/>}
+      {name === 'Alex' && <path d="M12 23Q6 7 19 8q4-5 15-3 8 2 3 10l-2 8-3-10q-5 5-17 4Z" fill={portrait.hair}/>}
+      {name === 'Jordan' && <path d="M12 24a7 7 0 0 1-2-10 6 6 0 0 1 7-7q6-7 13-1a6 6 0 0 1 7 7q5 3-1 11l-4-9q-7 4-16 0Z" fill={portrait.hair}/>}
+      {(name === 'Alex' || name === 'Jordan') && (
+        <g stroke={portrait.hair} fill="none" stroke-width="1.5">
+          <circle cx="18" cy="23" r="5"/><circle cx="30" cy="23" r="5"/><path d="M23 22h2"/>
+        </g>
+      )}
+    </g>
+  )}
+</svg>

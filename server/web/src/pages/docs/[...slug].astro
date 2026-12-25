@@ -11,9 +11,22 @@ export async function getStaticPaths() {
 }
 
 const { entry } = Astro.props;
-const { Content } = await render(entry);
+const { Content, headings } = await render(entry);
+const sections = entry.data.toc
+  ? headings.filter((heading) => heading.depth === 2)
+  : [];
 ---
 
 <DocsLayout title={entry.data.title} description={entry.data.description} entry={entry}>
+  {sections.length > 0 && (
+    <details class="details" data-pagefind-ignore>
+      <summary><span class="details-title">On this page</span></summary>
+      <nav aria-label="On this page">
+        <ul class="grid gap-x-6 text-sm sm:grid-cols-2">
+          {sections.map(({ slug, text }) => <li><a href={`#${slug}`}>{text}</a></li>)}
+        </ul>
+      </nav>
+    </details>
+  )}
   <Content />
 </DocsLayout>

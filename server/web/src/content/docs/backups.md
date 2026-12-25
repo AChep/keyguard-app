@@ -5,7 +5,7 @@ section: backup
 type: feature
 order: 40
 platforms: all
-related: [export, migrating]
+related: [export, migrating, peer-to-peer/recover-from-a-lost-device]
 ---
 
 Keyguard keeps versioned snapshots of your whole vault in a folder, on a WebDAV
@@ -44,8 +44,8 @@ Keyguard imports a snapshot of a backup into one account.
 1. Start the import:
    - For the backup set up on this device, in **Settings > Backups**, select
      **Import from backup**. With several accounts, select the account.
-   - For any other backup, on the screen of the account the items go to,
-     select **Import from another app**. Under **Keyguard backup**, select
+   - For any other backup, open the destination account. From the toolbar
+     menu, select **Import from another app**. Under **Keyguard backup**, select
      where the backup is, then select its folder or enter its server.
 2. If the backup has a password, enter it.
 3. Select the snapshot. The newest one is selected.
@@ -55,6 +55,11 @@ A snapshot holds every account, and all its items go to the one account.
 Items in the trash return to the trash. An environment's references to other
 items are unset; set them again after the import.
 Password history is not restored.
+
+For a peer-to-peer account, check the attachment and collection limits in
+[Import from another password manager](/docs/migrating/). To regain
+access to the original shared vault, see
+[Recover from a lost device](/docs/peer-to-peer/recover-from-a-lost-device/).
 
 To read the files by hand, decrypt `.zip.age` files with [age](https://age-encryption.org/), then extract the ZIP.
 Use an AES-256 ZIP tool for snapshots, attachments and older `.zip` files.

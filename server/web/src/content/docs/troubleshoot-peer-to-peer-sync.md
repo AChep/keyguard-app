@@ -1,0 +1,114 @@
+---
+title: Troubleshoot peer-to-peer sync
+description: Fix pairing problems, missing changes and attachments that won't download in private and shared vaults.
+section: sync
+type: troubleshooting
+toc: true
+order: 40
+platforms: all
+stage: beta
+related: [peer-to-peer/vaults, peer-to-peer/shared-collections, peer-to-peer/recover-from-a-lost-device, self-host-relay]
+---
+
+Use these fixes for pairing and sync problems with [private and shared vaults](/docs/peer-to-peer/vaults/).
+
+## The devices won't pair
+
+Each pairing code works once and for only one kind of pairing.
+
+Use a code from the vault. [Linked devices](/docs/linked-devices/) uses
+a separate code to sync app settings.
+
+| Where the code comes from | Select on the new device | Code expires after |
+| --- | --- | --- |
+| Your own device ([Add a device](/docs/peer-to-peer/vaults/#add-a-device)) | **Add from another device** | 3 minutes |
+| The vault owner ([Invite a person](/docs/peer-to-peer/shared-collections/#invite-a-person)) | **Accept an invitation** | 1 hour |
+| A member who selects **Help someone recover** ([Recover a shared vault](/docs/peer-to-peer/recover-from-a-lost-device/#recover-a-shared-vault)) | **Use a recovery code** | 3 minutes |
+
+- If the code expires or password confirmation times out, select **New code**
+  on the device that showed it.
+- If the six digits differ, select **No**. Check who showed the code
+  before you try again.
+- If Keyguard warns that the account history is close to the pairing limit,
+  add a device soon. If it's already too large, try another active device
+  of yours with less history.
+
+## The new device is waiting for confirmation
+
+After an invitation or recovery, the new device can show the account before
+another device confirms it.
+
+1. Keep Keyguard open and unlocked on both devices while they're online.
+2. On the new device, open the account in **Settings**.
+3. Select **Sync now**.
+
+If the warning stays and the other device reported a failure, you may need
+to join or recover again. **Signing out deletes the local copy.**
+
+1. Check that you can get another invitation or still have your recovery code and a helper.
+2. Save any unsynced changes elsewhere.
+3. On the new device, select **Sign out** from the account's menu.
+4. Follow [Join a shared vault](/docs/peer-to-peer/shared-collections/#join-a-shared-vault)
+   or [Recover a shared vault](/docs/peer-to-peer/recover-from-a-lost-device/#recover-a-shared-vault).
+
+## A shared vault is empty after joining
+
+The owner grants access to each collection separately from the invitation.
+
+Ask the owner to follow [Give access](/docs/peer-to-peer/shared-collections/#give-access)
+for the collection you need.
+
+## A password is out of date on another device
+
+A device can show **In sync** after handing a change to the relay, before
+the other device receives it.
+
+1. Keep Keyguard open and unlocked on both devices while they're online.
+2. On the device with the old password, open the account in **Settings**.
+3. Select **Sync now**.
+
+If the password still differs, [check sync](/docs/peer-to-peer/vaults/#check-sync)
+on both devices.
+
+| What you see | What to do |
+| --- | --- |
+| **Sync failed** | Select **Sync now** to try again. |
+| **Sync paused** or **Last sync didn’t complete an exchange** | Keep Keyguard open and unlocked on both devices until they connect. |
+| **Only on this device** | [Add a device](/docs/peer-to-peer/vaults/#add-a-device) to this account. |
+| A number of changes next to a device, such as **12 changes** | Open and unlock Keyguard on that device. |
+| **Last mailbox check** reports a size limit or no storage | Keep both devices online together. Large changes and changes that expired on the relay need a live connection. |
+| **Waiting for a key**, **Waiting for a removal** or **Waiting for earlier changes** | Sync with a device that has the missing key, removal or earlier edit. If no device has it, the change can't sync. |
+| **Waiting for the next sync** | Select **Sync now** to check again. |
+| **Over today’s limit** followed by a name | Sync again tomorrow. |
+| **Review conflicts** on the item | [Resolve a conflict](/docs/peer-to-peer/vaults/#resolve-a-conflict) to choose the working password. |
+
+## "Can't reach the relay"
+
+The devices need the relay to find each other, even on the same network.
+
+1. Check the network connection on both devices.
+2. Select the sync status at the top of the account to see why the relay connection failed.
+
+If the relay is busy or closed the connection, keep Keyguard open and
+unlocked while it retries.
+
+If your own relay refuses the connection, leave `RELAY_TOKEN` empty on the
+server and check its network access. Vaults don't send an access token. See
+[Self-host a relay server](/docs/self-host-relay/).
+
+## An attachment is only on another device
+
+Files transfer separately from items and need a live connection to a device
+that has the file.
+
+1. Keep Keyguard open and unlocked on both devices at the same time.
+2. On the device missing the file, open the attachment to download it.
+
+If copying the item failed, try again after the download finishes.
+
+## "This vault needs a newer Keyguard"
+
+This version of Keyguard can show the local copy but can't edit the vault.
+
+Update Keyguard on this device. During pairing, the message tells you which
+device to update before you pair again.

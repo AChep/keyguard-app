@@ -1,0 +1,101 @@
+---
+import StatusIcon from './StatusIcon.astro';
+import { createHash } from 'node:crypto';
+import Example from './Example.astro';
+import { streaming } from './sample';
+
+// Hash the sample values to illustrate the chain without creating protocol messages.
+function fingerprint(value: string, previous = Buffer.alloc(0)) {
+  return createHash('sha256').update('keyguard/guide/change').update(previous).update(value).digest();
+}
+
+const first = fingerprint(streaming.username);
+const second = fingerprint(streaming.password, first);
+const last = fingerprint(streaming.website, second);
+const short = (hash: Buffer) => hash.toString('hex').slice(0, 8);
+
+const scenarios = [
+  {
+    name: 'Intact',
+    caption: 'The edits form an unbroken chain. Your laptop verifies all three signatures and updates the login.',
+  },
+  {
+    name: 'Missing',
+    caption: 'The website address arrives before the password change. Your laptop uses the fingerprint to request the missing edit before it adds the address.',
+  },
+  {
+    name: 'Altered',
+    caption: 'The signature no longer matches the password change. Your laptop rejects the change and waits for the original before adding the website address.',
+  },
+];
+---
+
+<fieldset data-animate class="grid min-w-0 grid-cols-3 gap-x-1 gap-y-4">
+  <legend class="sr-only">Condition of the password change</legend>
+  {scenarios.map(({ name, caption }, i) => {
+    const missing = name === 'Missing';
+    const altered = name === 'Altered';
+    const entries = [
+      { title: 'Login added', id: first, status: 'Verified' },
+      {
+        title: missing ? 'Missing change' : 'Password changed',
+        id: missing ? null : altered ? fingerprint('altered', first) : second,
+        previous: missing ? null : first,
+        status: missing ? 'Requested' : altered ? 'Rejected' : 'Verified',
+      },
+      { title: 'Website added', id: last, previous: second, status: i === 0 ? 'Verified' : 'Waiting' },
+    ];
+    return (
+      <Example group="history" label={name} selected={i === 0} caption={caption}>
+        <ol data-pagefind-ignore>
+          {entries.map(({ title, id, previous, status }, index) => (
+            <li class:list={{ pending: status !== 'Verified' }}>
+              <StatusIcon class="size-7 shrink-0"
+                status={status === 'Rejected' ? 'rejected' : status === 'Verified' ? 'verified' : 'waiting'} />
+              <div class="grow">
+                <div class="flex flex-wrap items-baseline justify-between gap-x-2">
+                  <strong class="font-semibold text-on-surface">{title}</strong>
+                  <span class="text-sm font-medium">{status}</span>
+                </div>
+                <div class="mt-1 flex flex-wrap gap-x-3 text-sm text-on-surface-variant">
+                  {id ? (
+                    <>
+                      <code class:list={{ mismatch: altered && index === 1 }}>{short(id)}</code>
+                      {previous && <span>follows <code>{short(previous)}</code></span>}
+                    </>
+                  ) : <span>Looking for <code>{short(second)}</code></span>}
+                </div>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </Example>
+    );
+  })}
+</fieldset>
+
+<style>
+  ol { padding: .375rem clamp(.875rem, 3vw, 1.5rem); border-radius: 1.5rem; background: var(--surface-container); }
+  li { display: flex; gap: .875rem; position: relative; padding-block: 1rem; color: var(--accent); }
+  li:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    left: .8125rem;
+    top: 3rem;
+    bottom: -.75rem;
+    border-left: 2px solid var(--outline);
+  }
+  .pending { color: var(--caution); }
+  li:not(:last-child):has(+ .pending)::after { border-left-style: dashed; }
+  .mismatch { color: var(--caution); text-decoration: line-through; }
+  @media (width < 24rem) {
+    li { gap: .625rem; font-size: .875rem; }
+    li span, li code { font-size: .8125rem; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    fieldset[data-visible] li :global(svg) { animation: verify .32s ease-out both; }
+    fieldset[data-visible] li:nth-child(2) :global(svg) { animation-delay: .18s; }
+    fieldset[data-visible] li:last-child :global(svg) { animation-delay: .36s; }
+    @keyframes verify { from { transform: scale(.5); opacity: 0; } }
+  }
+</style>

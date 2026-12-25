@@ -3,7 +3,7 @@ title: KeePass databases
 description: "Open, create and edit KeePass (KDBX) databases in Keyguard, and how their entries map to items."
 section: accounts
 type: feature
-order: 30
+order: 70
 platforms: [android, wear-os, linux, macos, windows]
 stage: beta
 related: [multi-account, sync-and-conflicts, backups]

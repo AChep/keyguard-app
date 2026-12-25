@@ -5,7 +5,7 @@ section: help
 type: concept
 order: 40
 platforms: all
-related: [security]
+related: [security, protocol/security]
 ---
 
 The source code of Keyguard is [available](https://github.com/AChep/keyguard-app) for inspection and is compilable with a minimal developer setup. The releases are done from publicly visible CI/CD workflows.

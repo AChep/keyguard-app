@@ -1,0 +1,132 @@
+---
+import './choice.css';
+import HeroKeystream from '../HeroKeystream.astro';
+import Icon from '../Icon.astro';
+
+const phone = { device: 'handset', label: 'Your phone', tilt: -7, arrival: 0 };
+const laptop = { device: 'notebook', label: 'Your laptop', tilt: 0, arrival: 1.45 };
+const vaults = [
+  {
+    id: 'shared', name: 'Shared vault', icon: 'users',
+    caption: 'Change the family streaming password on your phone. Your laptop and Sam’s phone get the update.',
+    devices: [
+      { ...phone, x: 91, y: 245, scale: 1 },
+      { ...laptop, x: 295, y: 113, scale: 1 },
+      { device: 'handset', label: 'Sam’s phone', x: 499, y: 245, tilt: 7, scale: 1, arrival: 2.45 },
+    ],
+    toLaptop: 'M85 183 C60 98 128 94 204 94',
+    toSam: 'M118 252 C215 330 375 330 472 252',
+  },
+  {
+    id: 'private', name: 'Private vault', icon: 'lock',
+    caption: 'Your bank password syncs between your phone and laptop. Only your devices can access this vault.',
+    devices: [
+      { ...phone, x: 103, y: 222, scale: 1.18 },
+      { ...laptop, x: 390, y: 137, scale: 1.25 },
+    ],
+    toLaptop: 'M134 242 C225 336 390 355 390 208',
+  },
+];
+---
+
+<fieldset class="relative isolate mx-auto grid max-w-xl min-w-0 grid-cols-2 gap-y-3">
+  <legend class="sr-only">Who receives a password change?</legend>
+  {vaults.map(({ id, name, icon, caption }) => (
+    <label class="account-choice">
+      <input class="sr-only" type="radio" name="vault" value={id} checked={id === 'shared'} aria-describedby={id + '-example'} />
+      <Icon name={icon} class="size-4" />
+      {name}
+    </label>
+    <p id={id + '-example'} class="caption">{caption}</p>
+  ))}
+  <div class="scene" aria-hidden="true" data-pagefind-ignore>
+    <div class="field absolute -inset-x-1/4 -inset-y-[18%] -z-10"><HeroKeystream /></div>
+    <svg viewBox="0 0 590 400" class="w-full" fill="none">
+      {vaults.map(({ id, devices, toLaptop, toSam }) => (
+        <g class={id + '-only'}>
+          <g stroke="#079adf" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="1 10">
+            <path d={toLaptop}/>
+            {toSam && (
+              <>
+                <path d={toLaptop} transform="translate(590) scale(-1 1)" opacity=".5"/>
+                <path d={toSam}/>
+              </>
+            )}
+          </g>
+          <g class="packet" style={`offset-path: path('${toLaptop}')`}><use href="#encrypted"/></g>
+          {toSam && <g class="packet to-sam" style={`offset-path: path('${toSam}')`}><use href="#encrypted"/></g>}
+          {devices.map(({ device, x, y, tilt, scale, arrival }) => (
+            <g transform={`translate(${x} ${y}) rotate(${tilt}) scale(${scale})`} style={`--arrival: ${arrival}s`}>
+              <use href={`#${device}`}/>
+              <g transform={device === 'notebook' ? 'scale(1.15)' : undefined}>
+                <use href={id === 'shared' ? '#streaming-login' : '#bank-login'}/>
+                <g class="update"><use href="#password"/></g>
+                <g transform="translate(26 -36) scale(.78)">
+                  <g class="check"><use href="#arrived"/></g>
+                </g>
+              </g>
+            </g>
+          ))}
+        </g>
+      ))}
+    </svg>
+    {vaults.map(({ id, devices }) => devices.map(({ device, x, label }) => (
+      <span class:list={[id + '-only', device]} style={{ left: `${x / 590 * 100}%` }}>{label}</span>
+    )))}
+  </div>
+</fieldset>
+
+<style>
+  .scene { position: relative; grid-area: 1 / 1 / 2 / -1; }
+  .field { mask-image: radial-gradient(ellipse closest-side, black 45%, transparent); }
+  .scene span {
+    position: absolute;
+    transform: translateX(-50%);
+    white-space: nowrap;
+    font: 600 clamp(.8rem, 1.6vw, 1.0625rem) var(--font-display);
+  }
+  .notebook { top: 0; }
+  .handset { top: 91%; }
+  .account-choice {
+    grid-row: 2;
+    gap: .5rem;
+    width: min(100%, 10rem);
+  }
+  .account-choice:first-of-type { justify-self: end; }
+  .caption {
+    grid-area: 3 / 1 / 4 / -1;
+    max-width: 28rem;
+    justify-self: center;
+    font-size: .9rem;
+    line-height: 1.55;
+    text-align: center;
+    color: var(--on-surface-variant);
+    text-wrap: balance;
+    visibility: hidden;
+  }
+  .account-choice:has(:checked) + .caption { visibility: visible; }
+  fieldset:has([value="shared"]:checked) .private-only,
+  fieldset:has([value="private"]:checked) .shared-only {
+    display: none;
+    /* Hidden SVG groups can keep animating in Chromium. Restart on selection. */
+    & * { animation: none; }
+  }
+  .packet { offset-rotate: 0deg; offset-distance: 50%; }
+  @media (prefers-reduced-motion: no-preference) {
+    .packet { animation: travel 1.65s .15s ease-in-out backwards; }
+    .to-sam { animation-delay: .7s; animation-duration: 2.2s; }
+    .check { animation: verified .4s calc(var(--arrival) + .12s) ease-out backwards; }
+    .update { animation: saved .35s var(--arrival) ease-out backwards; }
+    @keyframes travel {
+      from { offset-distance: 0; }
+      65%, 80% { offset-distance: 100%; opacity: 1; }
+      81% { offset-distance: 100%; opacity: 0; }
+      82% { offset-distance: 50%; opacity: 0; }
+    }
+    @keyframes verified {
+      from { transform: scale(0); }
+      65% { transform: scale(1.18); }
+    }
+    @keyframes saved { from { transform: translateY(8px); opacity: 0; } }
+  }
+</style>

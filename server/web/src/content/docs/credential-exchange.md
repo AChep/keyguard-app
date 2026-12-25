@@ -22,7 +22,7 @@ in both directions, over the transfer that Android provides.
 
 ## Importing from another app
 
-1. On the screen of the account the items go to, select
+1. Open the destination account. From the toolbar menu, select
    **Import from another app**.
 2. Under **Another app on this device**, select **Credential Exchange**.
    Android shows the apps that can share credentials.
@@ -41,7 +41,7 @@ A transfer starts in the app that receives the items.
 
 1. In the other app, start an import from another app. Android shows the apps
    that can share credentials.
-2. Select the Keyguard account to send.
+2. Choose which account to export from Keyguard.
 3. If Keyguard is locked, unlock it.
 4. Review the items and the kinds of credential each one sends.
 5. Select **Transfer**.

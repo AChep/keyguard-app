@@ -1,0 +1,288 @@
+---
+import Example from './Example.astro';
+
+const routes = [
+  {
+    name: 'Direct', duration: 2.8,
+    caption: 'Your phone sends the encrypted change directly to your laptop. The laptop verifies the change before saving the new password.',
+  },
+  {
+    name: 'Relay', duration: 3.8,
+    caption: 'Your network blocks a direct connection. The relay forwards the encrypted change between your devices. It can’t read your password.',
+  },
+  {
+    name: 'Offline', duration: 7.2,
+    caption: 'With Relay storage on for both devices, the relay acts as a mailbox. Your phone sends the encrypted change and goes offline. Your laptop has up to seven days to come online and collect it.',
+  },
+];
+
+const direct = 'M100 151 Q238 14 401 157';
+// Mirror the two arcs so the packet reaches the relay halfway along its path.
+const send = 'M90 153 Q157 45 244 130';
+const receive = 'M244 130 Q331 45 398 153';
+const viaRelay = `${send} ${receive}`;
+---
+
+<svg aria-hidden="true" width="0" height="0" class="absolute" fill="none">
+  <defs>
+    <linearGradient id="sync-night" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#102546"/>
+      <stop offset=".8" stop-color="#487da8"/>
+    </linearGradient>
+    <g id="sync-hills">
+      <path d="M0 160q73-39 186 9T408 159q76-36 152-18v129H0Z" fill="var(--ridge)"/>
+      <path d="M0 160q62-3 176 39t232-2q78-25 152-16v89H0Z" fill="var(--hill)"/>
+      <path d="M0 213q124-3 236 12t324-24v69H0Z" fill="var(--meadow)"/>
+      <g fill="#0a4a61" opacity=".18">
+        <ellipse cx="89" cy="239" rx="63" ry="7"/>
+        <ellipse cx="442" cy="239" rx="110" ry="7"/>
+      </g>
+    </g>
+    <path id="sync-cloud" d="M0 0a12 12 0 0 1 13-11 19 19 0 0 1 36 0A14 14 0 0 1 65 0Z"/>
+    <g id="sync-sleep">
+      <path d="M18 7A20 20 0 0 1-7-18 20 20 0 1 0 18 7Z" fill="#d8f4ff"/>
+      <path d="m10-20 2 7 7 2-7 2-2 7-2-7-7-2 7-2Z" fill="#ffde96"/>
+    </g>
+    <g id="sync-item">
+      <use href="#streaming-login"/>
+      <use href="#password"/>
+    </g>
+  </defs>
+</svg>
+
+<fieldset data-animate data-delivery class="grid min-w-0 grid-cols-3 gap-x-1 gap-y-4">
+  <legend class="sr-only">Connection between your phone and laptop</legend>
+  {routes.map(({ name, caption, duration }) => {
+    const offline = name === 'Offline';
+    const indirect = name === 'Relay' || offline;
+    return (
+      <Example group="connection" label={name} selected={name === 'Direct'} caption={caption}>
+        <div class="scene relative overflow-hidden rounded-3xl" style={`--duration: ${duration}s`} data-pagefind-ignore aria-hidden="true">
+          <svg viewBox="0 0 560 270" class="w-full" fill="none">
+            <g class:list={['night', { nightfall: offline }]}>
+              <rect width="560" height="270" fill="url(#sync-night)"/>
+              <circle cx="412" cy="49" r="22" fill="#ffe4ae"/>
+              <g fill="#dcf3ff">
+                {[[42,35],[115,48],[165,18],[291,51],[354,25],[476,97],[505,71],[210,38]].map(([x,y]) => (
+                  <path transform={`translate(${x} ${y})`} d="M0-5 1-1 5 0 1 1 0 5-1 1-5 0-1-1Z"/>
+                ))}
+              </g>
+            </g>
+            <g class:list={['daylight', { sunset: offline }]}>
+              <circle cx="411" cy="49" r="26" fill="#ffda87"/>
+              <g fill="white" opacity=".85">
+                <use href="#sync-cloud" transform="translate(52 41) scale(.86)"/>
+                <use href="#sync-cloud" transform="translate(409 68) scale(1.2)"/>
+                <use href="#sync-cloud" transform="translate(282 28) scale(.54)"/>
+              </g>
+            </g>
+            <use href="#sync-hills"/>
+            {offline && <rect class="shade" width="560" height="270" fill="#112f53"/>}
+
+            <g stroke="var(--link)" stroke-width="3.8" stroke-dasharray=".1 10" stroke-linecap="round">
+              {indirect ? (
+                <>
+                  <path d={send} class:list={{ outgoing: offline }}/>
+                  <path d={receive} class:list={{ incoming: offline }}/>
+                </>
+              ) : <path d={direct}/>}
+            </g>
+            {indirect && (
+              <g class:list={['server', { mailbox: offline }]}>
+                <ellipse cx="244" cy="239" rx="53" ry="6" fill="#0a4a61" opacity=".18"/>
+                {[151, 182, 213].map(y => (
+                  <g transform={`translate(199 ${y})`}>
+                    <rect width="90" height="28" rx="7" fill="#10384a"/>
+                    <rect width="90" height="23" rx="7" fill="#2d617d"/>
+                    <circle cx="13" cy="12" r="4" fill="#7affd3"/>
+                    <path class="lights" d="M49 12h30" stroke="#a3e4fc" stroke-width="4" stroke-linecap="round" stroke-dasharray=".1 9"/>
+                  </g>
+                ))}
+              </g>
+            )}
+            <g class:list={['packet', { forward: indirect && !offline, queued: offline }]}
+              style={`offset-path: path('${indirect ? viaRelay : direct}')`}>
+              <use href="#encrypted"/>
+            </g>
+
+            <g transform="translate(89 153)">
+              <use href="#handset" transform="scale(.8)"/>
+              <use href="#sync-item" transform="scale(.79)"/>
+              {offline && (
+                <g class="phone-off">
+                  <rect x="-42" y="-77" width="84" height="154" rx="12" fill="#142e49"/>
+                  <use href="#sync-sleep"/>
+                </g>
+              )}
+            </g>
+            <g transform="translate(442 174)">
+              <use href="#notebook" transform="scale(.75)"/>
+              <g class="received">
+                <use href="#sync-item" transform="scale(.88)"/>
+                <use href="#arrived" transform="translate(24 -30) scale(.76)"/>
+              </g>
+              {offline && (
+                <g class="laptop-off">
+                  <rect x="-81" y="-50" width="162" height="100" rx="6" fill="#142e49"/>
+                  <use href="#sync-sleep"/>
+                </g>
+              )}
+            </g>
+          </svg>
+          <div class="progress"></div>
+        </div>
+      </Example>
+    );
+  })}
+  <button type="button" class="playback" aria-label="Pause animation">
+    <svg aria-hidden="true" viewBox="0 0 24 24" class="size-5" fill="currentColor">
+      <path class="pause" d="M6 5h4v14H6zm8 0h4v14h-4z"/>
+      <path class="play" d="M6 4 20 12 6 20Z"/>
+      <path class="replay" d="M4 4v6h6M4 10a8 8 0 1 1 1 7" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </button>
+</fieldset>
+
+<script>
+  const group = document.querySelector<HTMLFieldSetElement>('[data-delivery]')!;
+  const button = group.querySelector('button')!;
+  function action(next: 'Pause' | 'Resume' | 'Replay') {
+    button.dataset.action = next;
+    button.setAttribute('aria-label', next + ' animation');
+  }
+  group.addEventListener('change', () => action('Pause'));
+  group.addEventListener('animationend', (event) => {
+    if (event.target instanceof Element && event.target.classList.contains('progress')) action('Replay');
+  });
+  button.addEventListener('click', () => {
+    const scene = group.querySelector('label:has(:checked) + div .scene')!;
+    const { action: next } = button.dataset;
+    for (const animation of scene.getAnimations({ subtree: true })) {
+      if (next === 'Replay') {
+        animation.currentTime = 0;
+        animation.play();
+      } else if (next === 'Pause' && animation.playState === 'running') {
+        animation.pause();
+      } else if (next === 'Resume' && animation.playState === 'paused') {
+        animation.play();
+      }
+    }
+    action(next === 'Pause' ? 'Resume' : 'Pause');
+  });
+  action('Pause');
+</script>
+
+<style>
+  .scene {
+    --ridge: #bae1f3;
+    --hill: #8ecfdf;
+    --meadow: #69bdcf;
+    --link: #067db7;
+  }
+  .scene svg { background: linear-gradient(#c5edff, #f7faff 70%); }
+  :global(.dark) .scene {
+    --ridge: #255476;
+    --hill: #236687;
+    --meadow: #1c7991;
+    --link: #81dcff;
+  }
+  .night, .shade, :global(.dark) .daylight { opacity: 0; }
+  :global(.dark) .night { opacity: 1; }
+  .packet { offset-rotate: 0deg; offset-distance: 50%; }
+  .queued { offset-distance: 100%; }
+  .outgoing { opacity: .25; }
+  .laptop-off { opacity: 0; }
+  .playback {
+    display: none;
+    grid-area: 2 / 1 / 3 / -1;
+    place-self: start end;
+    place-items: center;
+    z-index: 1;
+    width: 2.5rem;
+    height: 2.5rem;
+    margin: .5rem;
+    background: var(--glass-bg);
+    color: var(--on-surface);
+    border-radius: 50%;
+    cursor: pointer;
+  }
+  .playback:hover { background: var(--surface); }
+  .playback:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .playback:not([data-action="Pause"]) .pause,
+  .playback:not([data-action="Resume"]) .play,
+  .playback:not([data-action="Replay"]) .replay { display: none; }
+  .progress {
+    position: absolute;
+    inset: auto 0 0;
+    height: 3px;
+    transform-origin: left;
+    background: var(--accent);
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    fieldset[data-visible] .playback { display: grid; }
+    fieldset:not([data-visible]) .scene * { animation-name: none; }
+    .scene * {
+      animation-duration: var(--duration);
+      animation-fill-mode: both;
+      animation-timing-function: ease-in-out;
+    }
+    .scene .progress { animation-name: progress; animation-timing-function: linear; }
+    @keyframes progress {
+      from { transform: scaleX(0); opacity: 1; }
+      96% { opacity: 1; }
+    }
+    .packet { animation-name: direct; }
+    .forward { animation-name: forward; }
+    .lights { animation-name: blink; }
+    @keyframes direct {
+      0%, 6% { offset-distance: 0%; }
+      76%, 84% { offset-distance: 100%; opacity: 1; }
+      85% { offset-distance: 100%; opacity: 0; }
+      86% { offset-distance: 50%; opacity: 0; }
+    }
+    @keyframes forward {
+      0%, 5% { offset-distance: 0%; }
+      36%, 49% { offset-distance: 50%; }
+      82%, 87% { offset-distance: 100%; opacity: 1; }
+      88% { offset-distance: 100%; opacity: 0; }
+      89% { offset-distance: 50%; opacity: 0; }
+    }
+    @keyframes blink {
+      0%, 31%, 44%, 55%, 100% { stroke: #a3e4fc; }
+      37%, 49% { stroke: #ffce61; }
+    }
+    /* Keep the encrypted packet on the relay until the laptop reconnects. */
+    .queued { animation-name: queued; }
+    .mailbox .lights { animation-name: stored; }
+    .outgoing { animation-name: disconnect; }
+    .phone-off { animation-name: sleep; }
+    .laptop-off { animation-name: wake; }
+    .incoming { animation-name: connect; }
+    @keyframes queued {
+      0%, 5% { offset-distance: 0%; }
+      26%, 68% { offset-distance: 50%; }
+      88%, 100% { offset-distance: 100%; }
+    }
+    @keyframes stored {
+      0%, 25%, 72%, 100% { stroke: #a3e4fc; }
+      29%, 68% { stroke: #ffce61; }
+    }
+    @keyframes disconnect { 0%, 35% { opacity: 1; } 40% { opacity: .25; } }
+    @keyframes sleep { 0%, 35% { opacity: 0; } 40% { opacity: 1; } }
+    @keyframes wake { 0%, 56% { opacity: 1; } 61% { opacity: 0; } }
+    @keyframes connect { 0%, 56% { opacity: 0; } 61% { opacity: 1; } }
+    :global(html:not(.dark)) .nightfall { animation-name: dusk; }
+    :global(html:not(.dark)) .sunset { animation-name: sunset; }
+    :global(html:not(.dark)) .shade { animation-name: shade; }
+    @keyframes shade { 0%, 32%, 65%, 100% { opacity: 0; } 43%, 53% { opacity: .35; } }
+    @keyframes dusk { 0%, 32%, 65%, 100% { opacity: 0; } 43%, 53% { opacity: 1; } }
+    @keyframes sunset { 0%, 32%, 65%, 100% { opacity: 1; } 43%, 53% { opacity: 0; } }
+    .scene .received { animation: received .5s calc(var(--duration) - .8s) ease-out both; }
+    @keyframes received {
+      from { opacity: 0; transform: scale(.7); }
+      65% { opacity: 1; transform: scale(1.08); }
+    }
+  }
+</style>

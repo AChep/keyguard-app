@@ -1,0 +1,202 @@
+---
+import StatusIcon from './StatusIcon.astro';
+import Icon from '../Icon.astro';
+import Example from './Example.astro';
+import ViewerAvatar from './ViewerAvatar.astro';
+import { streaming } from './sample';
+
+const stages = [
+  {
+    name: 'Remove Jordan',
+    changed: false,
+    caption: 'Family has a new encryption key. Jordan can still sign in to the streaming service with the saved password.',
+  },
+  {
+    name: 'Change site password',
+    changed: true,
+    caption: 'You change the password on the streaming site and save it in Family. Jordan’s copy still has the old password.',
+  },
+];
+---
+
+<svg aria-hidden="true" width="0" height="0" class="absolute">
+  <defs>
+    <linearGradient id="movie-sky" x2="0" y2="1">
+      <stop stop-color="#384678"/>
+      <stop offset=".44" stop-color="#f58e8b"/>
+      <stop offset=".84" stop-color="#ffcf96"/>
+    </linearGradient>
+    <linearGradient id="movie-lake" x2="0" y2="1">
+      <stop stop-color="#ffac85"/>
+      <stop offset=".38" stop-color="#b1738b"/>
+      <stop offset="1" stop-color="#20335c"/>
+    </linearGradient>
+    <path id="movie-fir" d="M0-55-8-33-4-34-12-19-6-21-15-5-2-8-2 0H2V-8L15-5 6-21 12-19 5-34 8-33Z"/>
+    <g id="movie-landscape">
+      <path fill="url(#movie-sky)" d="M0 0H560V153H0Z"/>
+      <circle cx="358" cy="97" r="47" fill="#ffdf9d" opacity=".24"/>
+      <circle cx="358" cy="97" r="37" fill="#fff1b6"/>
+      <g fill="#ffe0ae" opacity=".58">
+        <path d="M50 77q65-7 76-6 18-17 39-8 8-1 13 6l45 8Z"/>
+        <path d="M277 91q32-8 45-4 13-9 24-2l21 6ZM395 60l31-4q17-17 37-6 17-4 24 4l38 6Z"/>
+      </g>
+      <path fill="#c57580" d="M0 95l61 12 74-22 40 18 28-5 67 30 56-15 33 8 85-40 53 20 63-22v84H0Z"/>
+      <path fill="#7e567e" d="m0 71 65 20 47 24 37-8 87 20 22-3 55 19 62-9 51-20 27 7 65-26 42-6v73H0Z"/>
+      <path fill="#46446e" d="M0 98q63 0 109 27t104 16l57 12H0ZM347 153l40-8 68-18 33 4 72-33v45l-85 10Z"/>
+      <path fill="url(#movie-lake)" d="M0 153H560V270H0Z"/>
+      <path d="M337 153h42l17 52-59 10Z" fill="#ffca8e" opacity=".22"/>
+      <g fill="none" stroke-linecap="round">
+        <path stroke="#ffe2a1" stroke-width="3" d="M325 154h66m-53 5h33m6 0h8m-59 6h42m-21 6h40m-50 5h23m8 0h7m-23 8h48m-75 7h38m-13 8h24m-33 8h10"/>
+        <path stroke="#ffc5a1" stroke-width="2" opacity=".7" d="M102 164h76m-30 12h39m-48 10h16m124-25h23m-40 26h29m114-20h42m-35 22h51m-40 7h15m-261 19h44m82-8h8"/>
+      </g>
+      <g fill="#202e56">
+        <path d="M0 100q52 6 84 29t100 30H0ZM397 165q58-9 91-30t72-16v46Z"/>
+        {[[9,124,1.1],[34,133,1.3],[54,139,.75],[68,143,.95],[86,150,.75],[106,155,.5],[125,157,.36],
+          [467,160,.37],[479,158,.65],[494,155,.83],[513,147,1.05],[531,144,.77],[554,142,1.44]].map(([x,y,s]) => (
+          <use href="#movie-fir" transform={`translate(${x} ${y}) scale(${s})`}/>
+        ))}
+        <path d="M0 159h178l-91 9L0 201Zm560 6H400l97 12 63 17Z" opacity=".34"/>
+      </g>
+      <g fill="#11203e">
+        <path d="M0 161q72 20 109 51t137 58H0ZM560 153q-32 47-92 62t-96 55h188Z"/>
+        {[[10,213,2.1],[37,220,1.47],[65,232,1.12],[93,247,1.48],[126,257,.82],[151,264,.66],
+          [422,271,.78],[454,250,.64],[477,241,1.2],[508,244,1.78],[536,224,1.4],[555,227,2.7]].map(([x,y,s]) => (
+          <use href="#movie-fir" transform={`translate(${x} ${y}) scale(${s})`}/>
+        ))}
+      </g>
+    </g>
+  </defs>
+</svg>
+
+<fieldset data-animate class="grid min-w-0 grid-cols-[.9fr_1.1fr] gap-x-1 gap-y-4 min-[23rem]:grid-cols-2">
+  <legend class="sr-only">Does the streaming service accept Jordan’s saved password?</legend>
+  {stages.map(({ name, caption, changed }) => (
+    <Example group="removal" label={name} selected={!changed} caption={caption}>
+      <div class:list={['player', { changed }]} data-pagefind-ignore>
+        <div class="screen">
+          <svg class="movie" viewBox="0 0 560 270" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <use href="#movie-landscape"/>
+            <path class:list={{ birds: !changed }} d="M223 77q7-2 11 5 2-8 10-9m11-14q5-2 9 3 2-6 8-6m-6 29q4-1 7 3 2-5 7-5"
+              fill="none" stroke="#443455" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <g class:list={{ boat: !changed }}>
+              <path d="M223 195h60l-38 17Z" fill="#342a52" opacity=".45"/>
+              <path d="M197 196h81m-47 6h17m11 1h16" stroke="#ffd2a0" stroke-width="2" stroke-linecap="round"/>
+              <path d="M254 112v80" stroke="#263557" stroke-width="3"/>
+              <path d="M250 116q-12 39-36 63l36 3Z" fill="#fff5da"/>
+              <path d="M258 131q20 35 26 50l-26-3Z" fill="#ffc375"/>
+              <path d="M253 111l-20 4 20 5Z" fill="#ed4f53"/>
+              <path d="M217 185q25 5 73-2l-13 11h-50Z" fill="#172846"/>
+            </g>
+          </svg>
+          <div class="site">
+            <svg viewBox="-25 -40 50 50" class="size-7" aria-hidden="true"><use href="#streaming-login"/></svg>
+            {streaming.website}
+          </div>
+          {changed ? (
+            <div class="denied">
+              <Icon name="lock" class="size-9" />
+              Incorrect password
+            </div>
+          ) : (
+            <div class="playback">
+              <svg class="equalizer" aria-hidden="true" viewBox="0 0 18 18" fill="currentColor">
+                {[8, 16, 11, 6].map((h, i) => (
+                  <rect class="bar" x={i * 5} y={17 - h} width="3" height={h} rx="1.5" style={{ animationDelay: `${i * .12}s` }}/>
+                ))}
+              </svg>
+              Now playing
+              <div class="track"><div class="elapsed"></div></div>
+            </div>
+          )}
+        </div>
+        <div class="attempt">
+          <ViewerAvatar name="Jordan" class="size-11 shrink-0" />
+          <div>
+            <div class="font-semibold">Jordan’s copy</div>
+            <code class="text-on-surface-variant">{streaming.oldPassword}</code>
+          </div>
+          <div class="result">
+            <StatusIcon class="size-6" status={changed ? 'rejected' : 'verified'} />
+            {changed ? 'Rejected' : 'Accepted'}
+          </div>
+        </div>
+      </div>
+    </Example>
+  ))}
+</fieldset>
+
+<style>
+  .player {
+    container-type: inline-size;
+    overflow: hidden;
+    border-radius: 1.5rem;
+    background: var(--surface);
+    --accepted: #08745b;
+    --rejected: #b63343;
+  }
+  :global(.dark) .player { --accepted: #77dfc2; --rejected: #ff9ca3; }
+  .screen {
+    position: relative;
+    isolation: isolate;
+    width: 100%;
+    aspect-ratio: 560 / 270;
+    min-height: 10.5rem;
+    color: white;
+    background: #101b37;
+  }
+  .movie { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
+  .site, .playback {
+    position: absolute;
+    inset-inline: 0;
+    display: flex;
+    align-items: center;
+    gap: .625rem;
+    padding: 1rem 1.25rem;
+    font-size: .875rem;
+    font-weight: 550;
+  }
+  .site { top: 0; background: linear-gradient(#0a1739bc, #0a173958 56%, transparent); }
+  .playback { bottom: 0; background: linear-gradient(transparent, #08162fe0); }
+  .equalizer { width: 1.125rem; }
+  .track { position: absolute; inset: auto 0 0; height: .25rem; background: #ffffff50; }
+  .elapsed { width: 38%; height: 100%; background: #ff6374; transform-origin: left; }
+  .changed .movie { opacity: .22; }
+  .denied {
+    position: absolute;
+    inset: 2rem 0 0;
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: .625rem;
+    font: 600 clamp(1.125rem, 4cqi, 1.375rem)/1.3 var(--font-display);
+  }
+  .attempt, .result { display: flex; align-items: center; gap: .75rem; }
+  .attempt { padding: 1rem 1.25rem; font-size: .9375rem; }
+  .attempt code, .result { font-size: .875rem; }
+  .result { margin-left: auto; gap: .4rem; color: var(--accepted); font-weight: 600; }
+  .changed .result { color: var(--rejected); }
+  @container (width < 24rem) {
+    .attempt, .site, .playback { padding: .75rem; gap: .375rem; }
+    .attempt, .site, .playback, .result, .attempt code { font-size: .8125rem; }
+    .attempt > :global(svg) { width: 2.25rem; height: 2.25rem; }
+    .result :global(svg) { width: 1.25rem; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    fieldset[data-visible] .result { animation: verdict .35s .18s ease-out backwards; }
+    fieldset[data-visible] .denied { animation: reject .4s .32s ease-out; }
+    fieldset[data-visible] .boat { animation: sail 4s .25s ease-out backwards; }
+    fieldset[data-visible] .birds { animation: glide 4s .25s ease-out backwards; }
+    fieldset[data-visible] .elapsed { animation: play 4s .25s linear backwards; }
+    fieldset[data-visible] .bar {
+      transform-origin: bottom;
+      transform-box: fill-box;
+      animation: level .46s ease-in-out 8 alternate;
+    }
+    @keyframes verdict { from { opacity: 0; transform: translateY(.3rem); } }
+    @keyframes reject { 25%, 75% { transform: translateX(-3px); } 50% { transform: translateX(3px); } }
+    @keyframes sail { from { transform: translateX(-48px); } }
+    @keyframes glide { from { transform: translate(-42px, 12px); } }
+    @keyframes level { to { transform: scaleY(.35); } }
+    @keyframes play { from { transform: scaleX(.5); } }
+  }
+</style>

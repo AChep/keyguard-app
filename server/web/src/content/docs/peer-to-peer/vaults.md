@@ -1,0 +1,177 @@
+---
+title: Private and shared vaults
+description: Set up a peer-to-peer account, pair your devices and check which changes still need to sync.
+section: accounts
+type: feature
+toc: true
+order: 10
+platforms: all
+stage: beta
+related: [peer-to-peer/shared-collections, peer-to-peer/recover-from-a-lost-device, troubleshoot-peer-to-peer-sync, protocol/security, backups, self-host-relay]
+---
+
+Peer-to-peer accounts keep your vaults on your devices and sync changes
+between them. You choose which devices to pair for each account.
+
+- [Create a vault](#create-a-vault) for yourself or a group.
+- [Add a device](#add-a-device) if you have the vault on another device.
+- [Join a shared vault](/docs/peer-to-peer/shared-collections/#join-a-shared-vault) if the owner invited you.
+- [Recover from a lost device](/docs/peer-to-peer/recover-from-a-lost-device/) if a device is missing or stolen.
+
+To sync app settings, see [Linked devices](/docs/linked-devices/).
+
+### Before you begin
+
+- If you already have an account and **Add account** is missing, check the
+  account limit in [Premium](/docs/premium/#features).
+- Have the app password ready on the device receiving the vault. It protects
+  the keys that the device stores.
+- To use your own relay, follow [Self-host a relay server](/docs/self-host-relay/)
+  before you create the vault.
+
+## Peer-to-peer account types
+
+| Vault type | Who can use it |
+| --- | --- |
+| **Private vault** | Only you, on your devices. |
+| **Shared vault** | The owner invites guests and chooses which collections each guest can view or edit. |
+
+For details on who can read your data and how each device checks changes,
+see the [Peer-to-peer security model](/docs/protocol/security/).
+
+Keep a separate backup. A deletion can sync to every device, and a private
+vault has no recovery code. See [Automatic backups](/docs/backups/).
+
+## Create a vault
+
+Choose **Shared vault** if you might invite someone later. You can't turn
+a private vault into a shared vault.
+
+1. On the empty vault screen or in **Settings > Add account**, select
+   **Private vault** or **Shared vault**.
+2. Enter a **Name**. In a shared vault, guests see this name.
+3. To sync changes when devices are online at different times, turn on **Relay storage**.
+4. Select **Add**.
+5. Enter this device's app password. The new account appears in **Settings**.
+
+For a shared vault, [save your recovery code](/docs/peer-to-peer/shared-collections/#save-your-recovery-code)
+before inviting anyone. [Create a collection](/docs/peer-to-peer/shared-collections/#create-a-collection)
+to start adding items.
+
+## Approve changes
+
+Adding a device, changing access or permanently deleting items needs a
+fresh approval. Review the change first. When asked, enter your app password
+or confirm with biometrics. To switch methods, select **Use app password**
+in the biometric prompt.
+
+On supported Android devices, open the account in **Settings** and select
+**Key protection**. Select **Approve changes with biometrics**, enter your
+app password and confirm with biometrics. Anyone who can pass that biometric
+check can add another device to your account.
+
+This setting applies to one account on this device. You can turn it off
+under **Key protection**. Changing the app password keeps it on. Unlocking
+the app with biometrics is a separate setting.
+
+If you see **Update key protection**, enter your current app password and
+the earlier password that protected the affected key or recovery code.
+Repeat if another secret needs a different password.
+
+## Add a device
+
+To add a device, pair it separately with each peer-to-peer account you
+want to sync. Use the pairing code only for your own devices.
+
+If someone invited you,
+follow [Join a shared vault](/docs/peer-to-peer/shared-collections/#join-a-shared-vault).
+If you no longer have the original device, see
+[Recover from a lost device](/docs/peer-to-peer/recover-from-a-lost-device/).
+
+1. On the device that has the vault, open the account in **Settings**.
+2. Select the card with your device count.
+3. Select **Add this account to another device**. A pairing code appears.
+4. On the new device, in **Settings > Add account**, select the same vault type.
+5. Select **Add from another device**.
+6. Scan the code. If you paste it into **Pairing code**, select **Continue**.
+7. Enter the new device's app password. Both devices show six digits.
+8. Compare all six digits. If they differ, select **No** and stop.
+9. On both devices, select **Yes, they match**.
+10. On the original device, approve the new device.
+11. When **Devices linked** appears, select **Done** on both devices.
+
+Keep Keyguard open and unlocked on both devices until the first sync finishes.
+If pairing fails, see [The devices won't pair](/docs/troubleshoot-peer-to-peer-sync/#the-devices-wont-pair).
+
+## Check sync
+
+Keyguard syncs while it's open and unlocked. A relay helps devices find
+each other and can forward encrypted changes while a direct connection
+is unavailable.
+
+1. In **Settings**, open the account to see its sync status.
+2. Select the sync status at the top of the account. The **Sync** screen lists
+   the other devices and the changes waiting for each.
+3. To start a sync, select **Sync now**.
+
+With **Relay storage** on for both devices, Keyguard's relay can hold
+encrypted changes for up to seven days. New devices inherit the setting from the
+device that showed the pairing code.
+
+In **Sync > Relay server**, turn off **Relay storage** to sync this device
+only while another device is online. Other devices keep their settings.
+
+For missing items or files, see
+[Troubleshoot peer-to-peer sync](/docs/troubleshoot-peer-to-peer-sync/).
+
+## Resolve a conflict
+
+If a field has more than one version, check which one still works.
+See [Sync and conflict resolution](/docs/sync-and-conflicts/#peer-to-peer-accounts).
+
+1. In the item's menu, select **Review conflicts**.
+2. Select **Show versions** for the field you want to compare.
+3. Compare the values, authors and devices.
+4. Under the value you want, select **Keep this version**.
+5. Select **Keep this version** again to confirm. Your choice syncs as a new edit.
+
+You need edit access and all versions of the field to make a choice. If a
+value hasn't arrived, sync first, then select **Retry**.
+
+## Replace a device
+
+Use **Remove as replaced** for a device you still control. For a missing or
+stolen device, see
+[Recover from a lost device](/docs/peer-to-peer/recover-from-a-lost-device/).
+
+Repeat these steps for each account on the old device.
+
+1. Follow [Add a device](#add-a-device) to pair the new device.
+2. Check that your items and files are available on the new device.
+3. On the new device, open the account in **Settings**.
+4. Select the card with your device count.
+5. Select the old device.
+6. Select **Remove as replaced**.
+7. Check the device name, select **Continue**, then approve the removal.
+
+The old device stops syncing this account. Its edits stay valid. If you own
+the vault and later lose that device, open **Your devices**, select it
+under **Removed devices** and choose **Cut off**. Review the latest edits
+before you approve. Edits that haven't reached you may disappear.
+
+**Remove this device** keeps a read-only copy on the device where you
+select it. It doesn't notify your other devices.
+
+## Verify
+
+To check that both devices have the same vault, compare their fingerprints.
+
+1. On each device, open the account in **Settings**.
+2. Under **Security**, select **Fingerprint**.
+3. Compare all six groups of digits. They should match.
+
+## Limitations
+
+| Build | Limitation |
+| --- | --- |
+| Native macOS app | Use the DMG build to add a peer-to-peer account. |

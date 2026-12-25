@@ -1,5 +1,5 @@
-// Checks that every keyguard.dev docs and features URL used outside the
-// website (app sources, README) points at a built page and an existing
+// Check links to docs, features and peer-to-peer accounts from the app
+// and README. Each URL must point at a built page and an existing
 // heading. Released app builds keep their URLs forever, so a renamed page or
 // heading must never break them. Run after `pnpm build`.
 import { execFileSync } from 'node:child_process';
@@ -24,7 +24,7 @@ try {
       'grep', '--untracked', '-n', '-o', '-E',
       // A POSIX bracket expression: `]` first, then `[`, both literal. A
       // backslash ends the URL too, for escapes such as `\n` in JSON strings.
-      'https://keyguard\\.dev/(docs|features)[^]["\'<>(){}`\\\\ \t]*',
+      'https://keyguard\\.dev/(docs|features|native-accounts)[^]["\'<>(){}`\\\\ \t]*',
       '--', '.', ':!server/web',
     ],
     { cwd: repoRoot, encoding: 'utf8' },

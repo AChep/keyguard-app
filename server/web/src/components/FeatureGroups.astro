@@ -1,6 +1,7 @@
 ---
 import { getCollection } from 'astro:content';
 import FeatureCard from './FeatureCard.astro';
+import Icon from './Icon.astro';
 
 // Order in which feature groups appear; any other group is appended afterwards.
 const GROUP_ORDER = ['Essentials', 'Security', 'Your data', 'Power tools', 'Experience'];
@@ -23,9 +24,14 @@ const groupNames = [
   {
     groupNames.map((group) => (
       <div>
-        <h2 class="mb-6 text-2xl font-bold tracking-tight text-on-surface">
-          {group}
-        </h2>
+        <div class="mb-6 flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-2xl font-bold tracking-tight text-on-surface">{group}</h2>
+          {group === 'Your data' && (
+            <a href="/native-accounts/" class="inline-flex items-center gap-1 py-2 text-sm font-medium text-on-surface-variant transition hover:text-primary">
+              Peer-to-peer accounts <Icon name="arrow-right" class="size-4" />
+            </a>
+          )}
+        </div>
         <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {features
             .filter((f) => f.data.group === group)

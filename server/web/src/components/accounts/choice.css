@@ -1,0 +1,14 @@
+.account-choice {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--on-surface-variant);
+  font-weight: 500;
+  font-size: .875rem;
+  border-radius: 2rem;
+  cursor: pointer;
+}
+.account-choice:hover { background: var(--surface-container); color: var(--on-surface); }
+.account-choice:has(:checked) { background: var(--primary-container); color: var(--on-primary-container); }
+.account-choice:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }

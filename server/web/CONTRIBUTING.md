@@ -41,10 +41,11 @@ decides the section.
 | Section | `section` | Contents |
 | --- | --- | --- |
 | Get started | `get-started` | Closed list: the tutorial, Premium, License keys |
-| Accounts and sync | `accounts` | Bitwarden, KeePass, multiple accounts, sync |
+| Accounts | `accounts` | Peer-to-peer accounts, Bitwarden, KeePass, multiple accounts |
+| Sync and connections | `sync` | Sync and conflicts, linked devices, relay hosting, sync and network problems |
 | Vault | `vault` | Items and what you do with them |
 | Autofill and passkeys | `autofill` | Autofill, passkeys, URL matching |
-| Security | `security` | Locking, Watchtower, the security model |
+| Security | `security` | Locking, Watchtower, the security model, the peer-to-peer protocol |
 | Developer tools | `developer` | SSH agent, GPG agent, GPG keys, environments, CLI |
 | Backup and transfer | `backup` | Import, export, Credential Exchange, backups |
 | Platforms | `platforms` | Platforms with a limited or separate feature set, and the support matrix |
@@ -69,13 +70,16 @@ type: feature
 order: 10
 platforms: [android, linux, macos, windows]   # or `all`
 premium: false                                # optional
-stage: experimental                           # optional: beta | experimental
+stage: experimental                           # optional: development | beta | experimental
+toc: true                                     # optional, list H2 headings above a long page
 related: [agent-approvals, git-signing]       # optional, at most 6
 ---
 ```
 
 - `platforms` lists ids in this order: `android`, `wear-os`, `ios`, `linux`, `macos`, `windows`. `all` means Android,
-  Linux, macOS and Windows. List `wear-os` explicitly. Don't list a platform before it ships. (schema)
+  Linux, macOS and Windows. List `wear-os` explicitly. (schema)
+- List the platforms where the feature has shipped. If only development builds offer it, set
+  `stage: development` and list the platforms where those builds include the feature. (review)
 - The layout renders `platforms`, `premium` and `stage` as badges under the title, and `related` as a list at the
   end ("Next steps" on tutorials). Don't repeat them in the body. The Premium badge links to Premium. (review)
 - `description`: one sentence of 50–160 characters, ending in a period, with no counts that go stale. (schema)
@@ -134,6 +138,11 @@ Each fact lives on one page. Other pages link to it and never restate it. (revie
 | Install channels and commands | the Download page (`PLATFORMS` in `src/consts.ts`) |
 | Custom-field formats | `item-extras` |
 | Merge rules | `sync-and-conflicts` |
+| Peer-to-peer vault setup and device pairing | `peer-to-peer/vaults` |
+| Invitations, collection access and saving a recovery code | `peer-to-peer/shared-collections` |
+| Lost devices and shared vault recovery | `peer-to-peer/recover-from-a-lost-device` |
+| Peer-to-peer trust assumptions and limits | `protocol/security` |
+| Peer-to-peer keys and signatures, pairing, signed history and transport | `protocol/keys`, `protocol/pairing`, `protocol/history` and `protocol/sync`, respectively |
 | Unlock methods | `lock-and-unlock` |
 
 ## Writing rules

@@ -8,19 +8,22 @@ platforms: [android, wear-os, linux, macos, windows]
 related: [items]
 ---
 
-Attach files to any item, such as a recovery code image or a key file. They
-sync with the item's Bitwarden or KeePass account. Keyguard previews common
-file types in memory, without saving them to disk.
+Attach files such as a recovery code image or a key file to a vault item.
+Keyguard previews common file types in memory, without saving them to disk.
 
 ## Add an attachment
 
 1. Open the item and select the edit (pencil) icon.
 2. In the **Attachments** section, select **Add more**.
 3. Choose a file.
-4. Select **Save**. The attachment shows **Pending upload** until the next
-   sync saves it to the account.
+4. Select **Save**.
 
 You can also drop files onto the edit screen to add them.
+
+On Bitwarden and KeePass, the attachment shows **Pending upload** until
+the next sync saves it to the account. [Private and shared vaults](/docs/peer-to-peer/vaults/)
+save the file on this device. To transfer it, keep Keyguard open and
+unlocked on both devices at the same time.
 
 ## Download an attachment
 

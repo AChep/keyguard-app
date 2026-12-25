@@ -1,11 +1,11 @@
 ---
 title: Troubleshoot network connections
 description: "Fix servers that Keyguard can't reach, and problems with the network proxy."
-section: accounts
+section: sync
 type: troubleshooting
-order: 90
+order: 50
 platforms: all
-related: [bitwarden/self-hosted, keepass]
+related: [bitwarden/self-hosted, keepass, troubleshoot-peer-to-peer-sync]
 ---
 
 These fixes apply to the connections to Bitwarden servers and to KeePass storage.

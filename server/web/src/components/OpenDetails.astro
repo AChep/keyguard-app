@@ -1,0 +1,39 @@
+---
+interface Props {
+  selector: string;
+}
+
+const { selector } = Astro.props;
+---
+
+{/* Reveal relevant answers before paint. Skip navigation such as the page outline. */}
+<script is:inline data-selector={selector}>
+  (function () {
+    const blocks = Array.from(document.querySelectorAll(document.currentScript.dataset.selector))
+      .filter((block) => !block.closest('[data-pagefind-ignore]'));
+
+    // A block's id keeps the anchor of the heading it replaced.
+    const openTarget = () => {
+      let id = location.hash.slice(1);
+      try { id = decodeURIComponent(id); } catch { return; }
+      const target = id && document.getElementById(id);
+      if (target && blocks.includes(target)) target.open = true;
+    };
+    openTarget();
+    window.addEventListener('hashchange', openTarget);
+
+    // Search matches word stems, so drop a plural "s" before comparing.
+    const url = new URL(location.href);
+    const words = url.searchParams.getAll('highlight')
+      .map((word) => word.toLowerCase().replace(/(.{3})s$/, '$1'))
+      .filter((word) => word.length >= 3);
+    if (url.searchParams.has('highlight')) {
+      blocks.forEach((block) => {
+        const text = block.textContent.toLowerCase();
+        if (words.some((word) => text.includes(word))) block.open = true;
+      });
+      url.searchParams.delete('highlight');
+      history.replaceState(history.state, '', url);
+    }
+  })();
+</script>

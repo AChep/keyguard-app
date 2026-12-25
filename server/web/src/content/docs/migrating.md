@@ -13,7 +13,7 @@ file into one of your accounts.
 
 ### Before you begin
 
-- A Bitwarden account or KeePass database to import into. See
+- An account to import into. See [Private and shared vaults](/docs/peer-to-peer/vaults/),
   [Connect to a Bitwarden server](/docs/bitwarden/self-hosted/) or
   [KeePass databases](/docs/keepass/).
 - Saving the items follows the [Premium](/docs/premium/) rules.
@@ -45,10 +45,15 @@ support password entry during import.
 
 Unencrypted exports hold your passwords in plain text. Delete them after the import.
 
-Keyguard exports and backups, KeePass databases and 1Password 1PUX files bring
-their attachments. Other formats import without them; the review lists what
-was skipped. Archived items stay archived, and items in the trash return to
-the trash.
+Keyguard exports and backups, KeePass databases and 1Password 1PUX files can
+include attachments. Other formats import without them. The review lists
+what was skipped.
+
+Peer-to-peer accounts reject the entire import if a selected item includes
+an attachment. A shared vault also needs exactly one collection you can edit
+to receive the items.
+
+Archived items stay archived, and items in the trash return to the trash.
 
 A Keyguard export or backup also brings GPG keys and environments. An
 environment's references to other items are unset; set them again after the
@@ -56,7 +61,7 @@ import.
 
 ## Import the export file
 
-1. On the screen of the account the items go to, select
+1. Open the destination account. From the toolbar menu, select
    **Import from another app**.
 2. Under **Export file**, select the format of your old password manager.
 3. Select the export file.

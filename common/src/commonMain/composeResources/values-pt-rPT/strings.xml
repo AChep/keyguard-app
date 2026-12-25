@@ -9,7 +9,7 @@
     <!-- On click brings Keyguard app to the front -->
     <string name="show_keyguard">Mostrar Keyguard</string>
     <!-- On click closes the Keyguard app -->
-    <string name="quit_keyguard">Quit Keyguard</string>
+    <string name="quit_keyguard">Sair do Keyguard</string>
     <string name="loading">A carregar…</string>
     <string name="select">Selecionar</string>
     <string name="open_action">Abrir</string>
@@ -22,7 +22,7 @@
     <string name="server">Servidor</string>
     <string name="confirm">Confirmar</string>
     <!-- Returns to the previous step -->
-    <string name="back">Back</string>
+    <string name="back">Voltar</string>
     <string name="change">Modificar</string>
     <string name="website">Página Web</string>
     <string name="phone">Telefone</string>
@@ -39,6 +39,10 @@
     <string name="instance_service_stopped_text">O serviço da instância foi interrompido e não pôde ser recuperado. Conclua quaisquer edições, feche e abra novamente o Keyguard. As futuras iniciações não ativarão esta janela até que reinicie o programa.</string>
     <!-- A name of a thing, such as an account -->
     <string name="generic_name">Nome</string>
+    <!-- Two independent details shown on one line, for example a label and a short ID. -->
+    <string name="generic_detail_pair"><xliff:g id="first" example="Private vault">%1$s</xliff:g> · <xliff:g id="second" example="3 devices">%2$s</xliff:g></string>
+    <!-- Punctuation and spacing between names in a compact list. -->
+    <string name="generic_list_separator">, </string>
     <string name="description">Descrição</string>
     <string name="result">Resultado</string>
     <!-- Text input -->
@@ -65,17 +69,17 @@
     <string name="file">Ficheiro</string>
     <string name="choose_file">Escolher ficheiro</string>
     <string name="choose_folder">Escolher pasta</string>
-    <string name="file_picker_selected_file_label">Selecionar ficheiro</string>
+    <string name="file_picker_selected_file_label">Ficheiro selecionado</string>
     <string name="file_name_placeholder">Nome do ficheiro</string>
     <string name="file_status_pending_upload">Envio pendente</string>
     <string name="file_status_auto_resume">Resumo automático</string>
     <string name="file_status_downloading_failed">Transferência falhou</string>
     <string name="file_status_download_failed_auto_resuming">Transferência falhou, retomando automaticamente</string>
     <string name="file_status_downloaded">Transferido</string>
-    <string name="file_status_available_offline">Available offline</string>
-    <string name="file_status_saving_offline">Saving for offline use</string>
-    <string name="file_status_saving_offline_failed">Couldn't save for offline use</string>
-    <string name="file_status_waiting_for_unmetered_network">Waiting for an unmetered network</string>
+    <string name="file_status_available_offline">Disponível offline</string>
+    <string name="file_status_saving_offline">A guardar para uso offline</string>
+    <string name="file_status_saving_offline_failed">Não foi possível guardar para uso offline</string>
+    <string name="file_status_waiting_for_unmetered_network">A aguardar uma rede sem limite de dados</string>
     <string name="email">E-mail</string>
     <string name="email_verified">Verificado</string>
     <string name="email_not_verified">Não verificado</string>
@@ -100,6 +104,7 @@
     <string name="status_starting">A iniciar</string>
     <string name="status_ready">Pronto</string>
     <string name="ready_status_beta">Beta</string>
+    <string name="ready_status_beta_text">This feature is in beta. We’re actively improving it.</string>
     <string name="ready_status_alpha">Alfa</string>
     <string name="learn_more">Saber mais</string>
     <string name="phone_number">Número de telemóvel</string>
@@ -109,10 +114,12 @@
     <string name="card_number">Número do cartão</string>
     <string name="card_number_empty_label">Nenhum número de cartão</string>
     <string name="card_type">Marca</string>
-    <string name="card_cvv">CVV</string>
+    <string name="card_cvv">Código de segurança</string>
     <string name="card_cvv_short_label">CVV</string>
     <string name="card_valid_from">Válido de</string>
     <string name="card_valid_to">Válido até</string>
+    <string name="card_valid_from_month">Mês de início de validade do cartão</string>
+    <string name="card_valid_from_year">Ano de início de validade do cartão</string>
     <string name="card_expiry_month">Mês de expiração do cartão</string>
     <string name="card_expiry_year">Ano de fim de validade do cartão</string>
     <string name="cardholder_name">Titular do cartão</string>
@@ -120,7 +127,7 @@
     <string name="bank_account_name_on_account">Nome do titular da conta</string>
     <string name="bank_account_type">Tipo de conta</string>
     <string name="bank_account_number">Número da conta</string>
-    <!-- The number that identifies a bank, such as the ABA routing number in the US -->
+    <!-- Use the local domestic bank code, such as sort code in the UK. Branch number has a separate field. -->
     <string name="bank_account_routing_number">Código do banco</string>
     <string name="bank_account_branch_number">Número do balcão</string>
     <!-- Personal identification number of a bank account -->
@@ -131,7 +138,7 @@
     <string name="bank_account_iban">IBAN</string>
     <!-- The phone number to contact the bank -->
     <string name="bank_account_phone">Telefone do banco</string>
-    <!-- A type of a bank account -->
+    <!-- Use the local term for an everyday payment account, such as current account in the UK. -->
     <string name="bank_account_type_checking">Conta à ordem</string>
     <!-- A type of a bank account -->
     <string name="bank_account_type_savings">Conta poupança</string>
@@ -177,9 +184,10 @@
     <string name="visible">Visível</string>
     <!-- Shows up instead of a value if a value is an empty text -->
     <string name="empty_value">Vazio</string>
-    <!-- Social Security Number -->
+    <!-- Personal ID number. Use the local name, such as BSN in the Netherlands or CPR-nummer in Denmark. -->
     <string name="ssn">NSS</string>
     <string name="city">Cidade</string>
+    <!-- Use the local address term for a state, province, county or region. -->
     <string name="state">Distrito</string>
     <string name="info">Info</string>
     <string name="info_dialog_empty_text">Sem informação adicional</string>
@@ -209,9 +217,9 @@
     <string name="item_incomplete_title">Dados incompletos</string>
     <string name="item_incomplete_text">Nesta entrada está em falta informação importante.</string>
     <string name="item_content_missing_text">O servidor enviou este item sem o respetivo conteúdo. O Keyguard mantém a cópia existente.</string>
-    <string name="item_totp_unsupported_title">Unsupported one-time password</string>
-    <string name="item_totp_unsupported_text">Keyguard can't generate codes from this one-time password. The value is kept as is.</string>
-    <string name="item_totp_unsupported_badge">Unsupported</string>
+    <string name="item_totp_unsupported_title">Palavra-passe de utilização única não suportada</string>
+    <string name="item_totp_unsupported_text">O Keyguard não consegue gerar códigos a partir desta palavra-passe de utilização única. O valor é mantido tal como está.</string>
+    <string name="item_totp_unsupported_badge">Não suportado</string>
     <string name="item">Entrada</string>
     <string name="items">Entradas</string>
     <string name="items_n"><xliff:g id="size" example="15">%1$s</xliff:g> itens</string>
@@ -254,6 +262,9 @@
     <string name="add">Adicionar</string>
     <string name="add_integration">Adicionar integração</string>
     <string name="account">Conta</string>
+    <!-- Peer-to-peer account types. Only the owner of a shared vault can invite guests. -->
+    <string name="account_private_vault">Private vault</string>
+    <string name="account_shared_vault">Shared vault</string>
     <string name="accounts">Contas</string>
     <string name="accounts_empty_label">Sem contas</string>
     <string name="account_none">Nenhuma conta</string>
@@ -283,8 +294,8 @@
     <string name="select_linked_type">Selecionar tipo</string>
     <string name="select_file">Selecionar ficheiro</string>
     <string name="additem_attachments_drop_here">Arraste e largue um ficheiro aqui para o adicionar como anexo</string>
-    <string name="file_drop_single_file_only">Drop one file at a time</string>
-    <string name="file_drop_here">Drop a file here</string>
+    <string name="file_drop_single_file_only">Largue um ficheiro de cada vez</string>
+    <string name="file_drop_here">Largue um ficheiro aqui</string>
     <string name="addsend_drop_file_to_replace">Arraste e largue um ficheiro para substituir o ficheiro selecionado</string>
     <string name="autofill">Preenchimento automático</string>
     <string name="autofill_and_save_uri">Preencher automaticamente e guardar dados da app ou informações do site</string>
@@ -314,7 +325,7 @@
     <string name="passkey_discoverable">Detectável</string>
     <string name="passkey_user_username">Nome de utilizador</string>
     <string name="passkey_user_display_name">Nome a exibir</string>
-    <string name="passkey_unknown_username">Unknown username</string>
+    <string name="passkey_unknown_username">Nome de utilizador desconhecido</string>
     <string name="ignored_alerts">Alertas ignorados</string>
     <string name="api_key">Chave API</string>
     <string name="api_token">Token da API</string>
@@ -322,7 +333,7 @@
     <string name="destination_email">E-mail de destino</string>
     <string name="domain">Domínio</string>
     <string name="add_to_home_screen">Adicionar ao ecrã inicial</string>
-    <string name="favorite">Favorite</string>
+    <string name="favorite">Favorito</string>
     <string name="edit">Editar</string>
     <string name="delete">Eliminar</string>
     <string name="remove">Remover</string>
@@ -332,7 +343,7 @@
     <string name="pkcs12_password_note">Este pacote PKCS#12 está encriptado.</string>
     <string name="reused_password">Palavra-passe reutilizada</string>
     <string name="reused_passwords">Palavras-passe reutilizadas</string>
-    <string name="one_time_password">Código 2FA</string>
+    <string name="one_time_password">Palavra-passe de utilização única</string>
     <string name="one_time_password_authenticator_key">Chave de autenticação 2FA</string>
     <string name="passkey_use_short">Utilizar</string>
     <string name="password_save">Guardar palavra-passe</string>
@@ -340,7 +351,7 @@
     <string name="passkey_available">Chave de acesso disponível</string>
     <string name="passkey_credential_load_failed_title">Não foi possível carregar a chave de acesso</string>
     <string name="passkey_credential_id_label">ID da credencial</string>
-    <string name="passkey_approval_sign_in_message">Sign in to <xliff:g id="site" example="example.com">%1$s</xliff:g> with a passkey:</string>
+    <string name="passkey_approval_sign_in_message">Iniciar sessão em <xliff:g id="site" example="example.com">%1$s</xliff:g> com uma chave de acesso:</string>
     <string name="twofa_available">Autenticação com 2FA disponível</string>
     <string name="custom">Personalizado</string>
     <string name="grant_permission">Conceder permissão</string>
@@ -374,7 +385,7 @@
     <string name="encryption_hash">Hash</string>
     <string name="encryption_salt">Salt</string>
     <!-- A key that encrypts another key, such as the key of the vault -->
-    <string name="encryption_key_encryption_key">Key-encryption key</string>
+    <string name="encryption_key_encryption_key">Chave de encriptação da chave</string>
     <string name="encryption_algorithm_256bit_aes">AES de 256 bits</string>
     <string name="encryption_random_bits_data"><xliff:g id="length" example="64">%1$d</xliff:g>- bits de dados aleatórios</string>
     <string name="none">Nenhuma</string>
@@ -405,28 +416,29 @@
     <string name="key_gpg_value_placeholder">Parece vazio aqui. Gere uma chave GPG para começar!</string>
     <string name="fingerprint_phrase">Frase de impressão digital</string>
     <string name="fingerprint_phrase_help_title">O que é uma impressão digital?</string>
-    <string name="filter_auth_reprompt_items">Confirmação de autenticação</string>
+    <string name="filter_auth_reprompt_items">Reautenticação</string>
     <string name="filter_pending_items">Pendente</string>
     <string name="filter_failed_items">Falhou</string>
-    <string name="storage_title">Storage</string>
-    <string name="account_storage_personal">Personal files</string>
-    <string name="account_storage_unique">Unique files</string>
-    <string name="account_storage_kdbx">KDBX file</string>
-    <string name="account_storage_at_sync">Size at last sync</string>
-    <string name="account_storage_organization">Organization files</string>
-    <string name="account_storage_sends">File Sends</string>
-    <string name="account_storage_largest">Largest files</string>
-    <string name="account_storage_unknown_size">Size unknown</string>
-    <string name="account_storage_minimum">At least <xliff:g id="size" example="10 MB">%1$s</xliff:g></string>
+    <string name="storage_title">Armazenamento</string>
+    <string name="account_storage_personal">Ficheiros pessoais</string>
+    <string name="account_storage_unique">Ficheiros únicos</string>
+    <string name="account_storage_kdbx">Ficheiro KDBX</string>
+    <string name="account_storage_at_sync">Tamanho na última sincronização</string>
+    <string name="account_storage_organization">Ficheiros da organização</string>
+    <string name="account_storage_sends">Envios de ficheiros</string>
+    <string name="account_storage_largest">Maiores ficheiros</string>
+    <string name="account_storage_unknown_size">Tamanho desconhecido</string>
+    <string name="account_storage_minimum">Pelo menos <xliff:g id="size" example="10 MB">%1$s</xliff:g></string>
     <string name="account_storage_detail"><xliff:g id="first" example="Attachments">%1$s</xliff:g> · <xliff:g id="second" example="20">%2$s</xliff:g></string>
-    <string name="account_premium_organization">Through an organization</string>
-    <string name="account_premium_personal">Personal subscription</string>
-    <string name="account_created_date">Created on <xliff:g id="date" example="1 January 1970">%1$s</xliff:g></string>
+    <string name="account_premium_organization">Através de uma organização</string>
+    <string name="account_premium_personal">Subscrição pessoal</string>
+    <string name="account_created_date">Criada em <xliff:g id="date" example="1 January 1970">%1$s</xliff:g></string>
     <string name="bitwarden_premium">Bitwarden premium</string>
     <string name="bitwarden_premium_required">Requer Bitwarden premium</string>
     <string name="bitwarden_unofficial_server">Servidor não oficial Bitwarden</string>
     <string name="server_version">Servidor versão <xliff:g id="version" example="1.0.0">%1$s</xliff:g></string>
     <string name="database_version">Base de dados versão <xliff:g id="version" example="1.0.0">%1$s</xliff:g></string>
+    <string name="account_kdbx_version">KDBX <xliff:g id="version" example="4.1">%1$s</xliff:g></string>
     <string name="clear_file">Limpar</string>
     <string name="replace_key_file">Substituir um ficheiro de chave</string>
     <string name="select_key_file">Selecione um ficheiro de chave</string>
@@ -436,6 +448,24 @@
     <string name="database_location_local">Ficheiro local</string>
     <string name="open_database">Abra uma base de dados</string>
     <string name="create_database">Criar uma base de dados</string>
+    <string name="keepass_database_access">Database access</string>
+    <string name="keepass_restore_access">Restore access</string>
+    <string name="keepass_access_busy">Wait for sync to finish and try again.</string>
+    <string name="keepass_access_select">Select <xliff:g id="file" example="Vault.kdbx">%1$s</xliff:g> again to give Keyguard read and write access.</string>
+    <string name="keepass_access_folder">If a sync app replaces the file, choose its folder to keep access. Keyguard will have access to every file and subfolder inside.</string>
+    <string name="keepass_access_wrong_file">Select the original database in its original location.</string>
+    <string name="keepass_access_wrong_folder">Choose the folder that directly contains the database.</string>
+    <string name="keepass_access_read_only">Keyguard needs permanent read and write access to the database.</string>
+    <string name="keepass_access_invalid">Keyguard couldn’t open this database. Check the file and try again.</string>
+    <string name="keepass_access_wrong_target">Use the same account, storage location and original database.</string>
+    <string name="keepass_access_unavailable">Could not verify this database. No changes were saved.</string>
+    <string name="keepass_confirm_original">Is this the original database?</string>
+    <string name="keepass_confirm_original_message">Sync may write your pending changes to this database.</string>
+    <string name="keepass_credentials_update">Update database credentials</string>
+    <string name="keepass_credentials_update_message">Enter the password, choose a key file, or both. This won’t change the database password or key file.</string>
+    <string name="keepass_credentials_keep_key_file">Use saved key file</string>
+    <string name="keepass_credentials_no_key_file">No key file</string>
+    <string name="keepass_key_file_too_large">Choose a key file no larger than <xliff:g id="size" example="4 MiB">%1$s</xliff:g>.</string>
     <string name="addaccount_method_header_title">Adicionar conta</string>
     <string name="addaccount_method_manual_title">Início de sessão manual</string>
     <string name="addaccount_method_manual_text">Insira as credenciais neste relógio</string>
@@ -443,7 +473,7 @@
     <string name="addaccount_method_phone_title">Início de sessão no telemóvel </string>
     <string name="addaccount_method_phone_text">Utilize o seu telemóvel Android emparelhado</string>
     <string name="addaccount_method_phone_unavailable">Não foi encontrado nenhum telemóvel Android emparelhado</string>
-    <string name="addaccount_method_phone_checking">Verificando se existe um telefone Android emparelhado</string>
+    <string name="addaccount_method_phone_checking">A procurar um telemóvel Android emparelhado</string>
     <string name="addaccount_method_phone_services_unavailable">Os serviços Google Play estão indisponíveis. Reabra este ecrã para tentar novamente.</string>
     <string name="addaccount_method_phone_waiting">Esperando pelo telemóvel </string>
     <string name="addaccount_method_phone_importing">Importando conta</string>
@@ -461,11 +491,13 @@
     <string name="addaccount_method_phone_pick">Escolher telemóvel </string>
     <string name="companionauth_header_title">Configuração do relógio</string>
     <string name="companionauth_header_text">Inicie sessão para adicionar esta conta ao relógio</string>
-    <string name="qr_wifi_description_text">Digitalize este código QR com outro dispositivo para se ligar a esta rede WiFi.</string>
+    <string name="qr_wifi_description_text">Digitalize este código QR com outro dispositivo para se ligar a esta rede Wi-Fi.</string>
     <string name="qr_generate_button">Gerar código QR</string>
     <string name="pro_tip">Dica top: <xliff:g id="tip" example="Wake up early and work a lot!">%1$s</xliff:g></string>
     <string name="pro_tip_generate_email_relay_title">Gerar e-mails descartáveis para uma maior privacidade.</string>
     <string name="account_last_synced_at">Última sincronização a <xliff:g id="date" example="1 January 1970 12:30">%1$s</xliff:g></string>
+    <string name="account_sync_sign_in_required">Sign-in required</string>
+    <string name="account_sync_failed_at">Sync failed at <xliff:g id="date" example="1 January 1970 12:30">%1$s</xliff:g></string>
     <string name="account_action_change_name_title">Alterar nome</string>
     <string name="account_action_change_color_title">Alterar cor</string>
     <string name="account_action_change_master_password_hint_title">Alterar lembrete da palavra-passe mestra</string>
@@ -485,6 +517,10 @@
     <string name="account_action_tfa_active_status">Ativo</string>
     <string name="account_action_items_title">Entradas</string>
     <string name="account_action_log_out_title">Terminar sessão</string>
+    <string name="account_sign_in_error_no_verified_profile">Keyguard can’t verify this account. Signing out deletes unsynced changes. Save them before signing out and adding the account again.</string>
+    <string name="account_changed_retry">The account changed. Reopen it and try again.</string>
+    <string name="account_updated">Account updated</string>
+    <string name="account_updated_without_sync">Account updated. Sync manually to verify the changes.</string>
     <string name="account_log_out_confirmation_title">Terminar a sessão?</string>
     <string name="account_log_out_confirmation_text">Todas as alterações não sincronizadas vão ser perdidas!</string>
     <string name="folder_action_change_name_title">Alterar nome</string>
@@ -505,8 +541,8 @@
     <string name="ciphers_save_to_replaces_credentials_username_password">Substitui o nome de utilizador e a palavra-passe de &amp;</string>
     <string name="ciphers_action_add_to_favorites_title">Adicionar aos favoritos</string>
     <string name="ciphers_action_remove_from_favorites_title">Remover dos favoritos</string>
-    <string name="ciphers_action_enable_auth_reprompt_title">Ativar aviso de autenticação</string>
-    <string name="ciphers_action_disable_auth_reprompt_title">Desativar aviso de autenticação</string>
+    <string name="ciphers_action_enable_auth_reprompt_title">Ativar a reautenticação</string>
+    <string name="ciphers_action_disable_auth_reprompt_title">Desativar a reautenticação</string>
     <string name="ciphers_action_edit_title">Editar</string>
     <string name="ciphers_action_merge_title">Combinar com…</string>
     <string name="ciphers_action_copy_title">Copiar para…</string>
@@ -528,7 +564,7 @@
     <string name="ciphers_action_view_request_log_title">Visualizar registo de solicitações</string>
     <string name="ciphers_action_upload_gpg_public_key_title">Enviar chave pública GPG</string>
     <string name="ciphers_action_upload_gpg_public_key_confirmation_title">Enviar a chave pública para o servidor?</string>
-    <string name="ciphers_action_upload_gpg_public_key_confirmation_text">O Keyguard enviará a chave pública GPG protegida deste item para o seu servidor de chaves configurado. A chave pública pode incluir impressões digitais, IDs de utilizador como nomes e endereços de e-mail, sub-chaves, datas e estado de revogação. O servidor de chaves pode armazenar e redistribuir estes dados públicos. Este envio não solicita e-mails de verificação.</string>
+    <string name="ciphers_action_upload_gpg_public_key_confirmation_text">O Keyguard enviará a chave pública GPG com armadura ASCII deste item para o seu servidor de chaves configurado. A chave pública pode incluir impressões digitais, IDs de utilizador como nomes e endereços de e-mail, subchaves, datas e estado de revogação. O servidor de chaves pode armazenar e redistribuir estes dados públicos.</string>
     <string name="ciphers_action_upload_gpg_public_key_confirmation_verify_text">Selecione os endereços de e-mail que devem receber um e-mail de verificação do servidor de chaves. Até que um endereço seja verificado, a chave não poderá ser encontrada por esse endereço.</string>
     <string name="ciphers_action_refresh_gpg_public_key_title">Atualizar chave pública GPG</string>
     <string name="ciphers_action_refresh_gpg_public_key_confirmation_title">Atualizar chave pública do servidor de chaves?</string>
@@ -567,7 +603,7 @@
     <string name="sends_action_enable_text">Ativar envio é acessível por um URL público</string>
     <string name="sends_action_enable_confirmation_title">Ativar?</string>
     <string name="sends_action_disable_title">Desativar</string>
-    <string name="sends_action_disable_text">Envio inativo é acessível por um URL público</string>
+    <string name="sends_action_disable_text">Envio desativado não é acessível por um URL público</string>
     <string name="sends_action_disable_confirmation_title">Desativar?</string>
     <string name="sends_action_disabled_note">Este envio está desativado, ninguém o pode aceder.</string>
     <string name="sends_action_delete_title">Eliminar definitivamente</string>
@@ -578,8 +614,8 @@
     <string name="file_action_open_in_file_manager_title">Abrir com gestor de ficheiros</string>
     <string name="file_action_delete_local_title">Apagar ficheiro local</string>
     <string name="file_action_delete_local_many_title">Apagar ficheiros locais</string>
-    <string name="file_action_make_available_offline_title">Make available offline</string>
-    <string name="file_action_remove_offline_copy_title">Remove offline copy</string>
+    <string name="file_action_make_available_offline_title">Disponibilizar offline</string>
+    <string name="file_action_remove_offline_copy_title">Remover cópia offline</string>
     <string name="file_action_view_cipher_title">Ver entrada principal</string>
     <string name="file_action_reveal_title">Mostrar</string>
     <string name="attachment_preview_error_unsupported_file">Este tipo de ficheiro não pode ser visualizado previamente.</string>
@@ -683,12 +719,14 @@
     <string name="field_linked_to_identity_address2"><xliff:g id="name" example="usernameField">%1$s</xliff:g> vinculado à linha de endereço (2)</string>
     <string name="field_linked_to_identity_address3"><xliff:g id="name" example="usernameField">%1$s</xliff:g> vinculado à linha de endereço (3)</string>
     <string name="field_linked_to_identity_city"><xliff:g id="name" example="usernameField">%1$s</xliff:g> vinculado à cidade</string>
-    <string name="field_linked_to_identity_state"><xliff:g id="name" example="usernameField">%1$s</xliff:g> vinculado ao conselho</string>
+    <!-- Match the local address label in state. -->
+    <string name="field_linked_to_identity_state"><xliff:g id="name" example="usernameField">%1$s</xliff:g> associado ao distrito</string>
     <string name="field_linked_to_identity_postalcode"><xliff:g id="name" example="usernameField">%1$s</xliff:g> vinculado ao código postal</string>
     <string name="field_linked_to_identity_country"><xliff:g id="name" example="usernameField">%1$s</xliff:g> vinculado ao país</string>
     <string name="field_linked_to_identity_company"><xliff:g id="name" example="usernameField">%1$s</xliff:g> vinculada à empresa</string>
     <string name="field_linked_to_identity_email"><xliff:g id="name" example="usernameField">%1$s</xliff:g> vinculado ao e-mail</string>
     <string name="field_linked_to_identity_phone"><xliff:g id="name" example="usernameField">%1$s</xliff:g> vinculado ao número de telefone</string>
+    <!-- Match the local personal ID label in ssn. -->
     <string name="field_linked_to_identity_ssn"><xliff:g id="name" example="usernameField">%1$s</xliff:g> vinculado ao número da segurança social</string>
     <string name="field_linked_to_identity_username"><xliff:g id="name" example="usernameField">%1$s</xliff:g> vinculado ao nome de utilizador</string>
     <string name="field_linked_to_identity_passportnumber"><xliff:g id="name" example="usernameField">%1$s</xliff:g> vinculado ao número do passaporte</string>
@@ -729,10 +767,10 @@
     <string name="gpg_key_import_error_reconcile">A chave GPG não pôde ser fundida em segurança.</string>
     <string name="key_import_passphrase_hint">Introduza a frase-passe da chave <xliff:g id="protocol" example="SSH">%1$s</xliff:g></string>
     <string name="gpg_key_import_passphrase_dialog_message">Esta chave privada <xliff:g id="format_label" example="OpenPGP">%1$s</xliff:g> está encriptada. O Keyguard irá armazená-la sem a palavra-passe da chave após a importação.</string>
-    <string name="gpg_key_import_component_passphrases_title">Enter subkey passphrases</string>
-    <string name="gpg_key_import_component_passphrases_dialog_message">These parts of the key use a different passphrase than the one you entered.</string>
-    <string name="gpg_key_import_component_primary_key">Primary key <xliff:g id="key_id" example="1A2B3C4D">%1$s</xliff:g></string>
-    <string name="gpg_key_import_component_passphrase_invalid">Invalid passphrase</string>
+    <string name="gpg_key_import_component_passphrases_title">Introduza as frases-passe das subchaves</string>
+    <string name="gpg_key_import_component_passphrases_dialog_message">Estas partes da chave usam uma frase-passe diferente da que introduziu.</string>
+    <string name="gpg_key_import_component_primary_key">Chave primária <xliff:g id="key_id" example="1A2B3C4D">%1$s</xliff:g></string>
+    <string name="gpg_key_import_component_passphrase_invalid">Frase-passe inválida</string>
     <string name="gpg_key_expiry_title">Validade</string>
     <string name="gpg_key_expiry_never">Nunca</string>
     <string name="gpg_key_expiry_same_as_primary">Igual à chave primária (<xliff:g id="expiry" example="Jan 1, 2030">%1$s</xliff:g>)</string>
@@ -754,7 +792,7 @@
     <string name="gpg_key_expiry_preset_five_years">Cinco anos</string>
     <string name="gpg_key_expiry_preset_custom">Data personalizada</string>
     <string name="gpg_key_expiry_no_explicit_expiry">Sem data de expiração explícita</string>
-    <string name="gpg_key_expiry_success_title">Chave GPG expirada atualizada</string>
+    <string name="gpg_key_expiry_success_title">Validade da chave GPG atualizada</string>
     <string name="gpg_key_expiry_success_message">Guarde este item e, em seguida, redistribua-o ou faça o upload da sua chave pública.</string>
     <string name="gpg_key_expiry_cipher_success_message">O item foi atualizado. Redistribua ou faça o upload da chave pública.</string>
     <string name="gpg_key_expiry_failed_title">Falha ao atualizar a data de expiração da chave GPG</string>
@@ -765,7 +803,7 @@
     <string name="gpg_key_expiry_revoked_message">Um componente chave revogado não pode ser renovado.</string>
     <string name="gpg_key_expiry_unresolved_revocation_message">Não foi possível verificar uma revogação designada porque a chave pública do revogador não está disponível. Importe-a e tente novamente.</string>
     <string name="gpg_key_expiry_unsupported_signing_hash_message">Esta chave só pode ser recertificada com um algoritmo de resumo inseguro. Migre para uma chave moderna.</string>
-    <string name="gpg_key_expiry_missing_self_signature_message">Esta chave não tem uma assinatura própria válida, pelo que não pode ser renovada. Pode estar corrompida ou incompleta.</string>
+    <string name="gpg_key_expiry_missing_self_signature_message">Esta chave não pode ser renovada porque a sua autoassinatura está em falta, é inválida ou foi rejeitada pela política de segurança.</string>
     <string name="gpg_user_id_revocation_confirm">Revogar</string>
     <string name="gpg_user_id_revocation_last_identity_message">Uma chave GPG deve manter pelo menos um ID de utilizador utilizável. Adicione uma chave de substituição antes de revogar esta.</string>
     <string name="gpg_user_id_replacement_value_label">ID do utilizador</string>
@@ -784,10 +822,10 @@
     <string name="gpg_user_id_mutation_key_revoked_message">Uma chave GPG revogada não pode ser alterada.</string>
     <string name="ssh_key_import_drop_here">Arraste e largue um ficheiro para importar uma chave SSH</string>
     <string name="ssh_key_import_error_unsupported_format">Formato de chave privada SSH não suportado.</string>
-    <string name="ssh_key_import_error_unsupported_algorithm">Apenas são suportadas chaves SSH dos tipos RSA, Ed25519 e ML-DSA-44 + Ed25519.</string>
+    <string name="ssh_key_import_error_unsupported_algorithm">Apenas são suportadas chaves SSH dos tipos RSA, Ed25519, ECDSA (P-256, P-384 ou P-521) e ML-DSA-44 + Ed25519.</string>
     <string name="key_import_error_read">Não foi possível ler o ficheiro selecionado.</string>
     <string name="key_import_passphrase_title">Frase-passe</string>
-    <string name="ssh_key_import_passphrase_dialog_message">Esta chave <xliff:g id="format_label" example="OpenSSH">%1$s</xliff:g> é encriptada.</string>
+    <string name="ssh_key_import_passphrase_dialog_message">Esta chave <xliff:g id="format_label" example="OpenSSH">%1$s</xliff:g> está encriptada.</string>
     <string name="ssh_certificate_import_success_title">Certificado SSH importado</string>
     <!-- An OpenSSH certificate: a CA signature over an SSH public key -->
     <string name="ssh_certificate">Certificado</string>
@@ -806,18 +844,18 @@
     <string name="ssh_bookmark">Marcador SSH</string>
     <string name="ssh_bookmarks">Marcadores SSH</string>
     <string name="ssh_bookmark_invalid">Não é um marcador SSH válido</string>
-    <string name="ssh_bookmark_placeholder">ssh://utilizador@máquina:porto</string>
+    <string name="ssh_bookmark_placeholder">ssh://user@host:port</string>
     <string name="ssh_bookmark_copy_command">Copiar comando SSH</string>
     <string name="ssh_bookmark_connect">Ligar</string>
     <string name="selection_n_selected"><xliff:g id="size" example="15">%1$d</xliff:g> selecionado</string>
     <string name="selection_clear_action">Limpar seleção</string>
-    <string name="selection_deselect_action">Deselect</string>
+    <string name="selection_deselect_action">Desmarcar</string>
     <string name="selection_select_all_action">Seleccionar tudo</string>
     <string name="selection_actions_title">Ações de seleção</string>
     <string name="copy">Copiar</string>
     <string name="copy_value">Copiar valor</string>
-    <string name="copy_all">Copy all</string>
-    <string name="copy_json">Copy JSON</string>
+    <string name="copy_all">Copiar tudo</string>
+    <string name="copy_json">Copiar JSON</string>
     <string name="copy_url">Copiar endereço</string>
     <string name="copy_uri">Copiar URI</string>
     <string name="copy_send">Copiar envio</string>
@@ -833,6 +871,7 @@
     <string name="copy_card_number">Copiar número do cartão</string>
     <string name="copy_cardholder_name">Copiar nome do titular</string>
     <string name="copy_account_number">Copiar número da conta</string>
+    <!-- Match the local bank code label in bank_account_routing_number. -->
     <string name="copy_routing_number">Copiar código do banco</string>
     <string name="copy_iban">Copiar IBAN</string>
     <string name="copy_expiration_year">Copiar ano de expiração</string>
@@ -867,9 +906,9 @@
     <string name="found_otp_code">Encontrada palavra-passe de utilização única</string>
     <string name="found_value">Encontrado um valor</string>
     <string name="autofill_unlock_keyguard">Desbloquear Keyguard</string>
-    <string name="autofill_unlock_subtitle">Introduza a sua palavra-passe mestra para preencher o campo de login selecionado.</string>
+    <string name="autofill_unlock_subtitle">Introduza a sua palavra-passe da aplicação para preencher os dados de início de sessão selecionados.</string>
     <!-- Shown in the iOS AutoFill extension when the key derivation of the vault needs more memory than iOS gives the extension -->
-    <string name="autofill_unlock_password_out_of_memory">AutoFill does not have enough memory to unlock with the master password. Unlock with Face ID or Touch ID, or open Keyguard.</string>
+    <string name="autofill_unlock_password_out_of_memory">O preenchimento automático não tem memória suficiente para desbloquear o cofre com a palavra-passe da aplicação. Desbloqueie com o Face ID ou o Touch ID, ou abra o Keyguard.</string>
     <string name="autofill_open_keyguard">Abrir Keyguard</string>
     <!--
         Shows up as an entry in the system credential picker when the app
@@ -885,7 +924,7 @@
     <string name="autofill_choose_passkey">Escolher uma chave de acesso</string>
     <string name="autofill_unsupported_algorithm">Este site não é compatível com o algoritmo de chave de acesso fornecido pelo Keyguard.</string>
     <string name="autofill_suggested">Sugerido</string>
-    <string name="autofill_other_logins">Outros inícios de sessão</string>
+    <string name="autofill_other_logins">Outros dados de início de sessão</string>
     <string name="autofill_registration_failed">Não foi possível guardar esta chave de acesso. Abra o Keyguard para verificar se consegue editar este início de sessão e tente novamente.</string>
     <string name="autofill_empty">Não existem credenciais disponíveis para esta solicitação. Adicione ou sincronize um item no Keyguard.</string>
     <!-- Keyguard keyboard, Android: a panel without letters that fills logins into the focused field. Shown under the app or website name, says how the logins were matched -->
@@ -992,7 +1031,6 @@
     <string name="error_s3_conditional_writes_unsupported">O servidor S3 ignora as gravações condicionais</string>
     <string name="error_backup_storage_full">A localização da cópia de segurança não tem espaço. Liberte espaço ou escolha outra localização.</string>
     <string name="error_google_drive_reauthorize">O acesso ao Google Drive expirou ou foi removido. Inicie sessão novamente no Google Drive.</string>
-    <string name="error_google_drive_reauthorize_keepass">O acesso ao Google Drive expirou ou foi removido. Adicione novamente a base de dados para voltar a ligar.</string>
     <string name="error_google_drive_unavailable">Esta compilação do Keyguard não suporta o Google Drive</string>
     <string name="error_google_drive_scope_denied">O Keyguard precisa de acesso aos ficheiros que cria no Google Drive. Inicie sessão novamente e permita o acesso.</string>
     <string name="error_google_drive_sign_in_failed">Não foi possível concluir o início de sessão no Google. Tente novamente.</string>
@@ -1021,6 +1059,7 @@
     <string name="error_failed_use_password">Não foi possível autorizar um pedido</string>
     <string name="error_failed_open_uri">Falha ao abrir URI</string>
     <string name="error_failed_open_file">Não foi possível abrir o ficheiro</string>
+    <string name="error_file_access_unavailable">Could not access the selected file or folder. Check its permissions and try again.</string>
     <string name="error_failed_format_placeholder">Falha ao formatar o espaço reservado</string>
     <string name="error_failed_open_app_for">Nenhuma aplicação instalado pode realizar esta requisição</string>
     <string name="error_failed_open_link">Não foi possível abrir esta ligação</string>
@@ -1056,15 +1095,36 @@
     <string name="scanqr_camera_permission_required_text">É necessária permissão de acesso 
 à câmera para ler códigos QR.</string>
     <string name="scanqr_camera_unavailable_text">A digitalização por câmara não está disponível neste dispositivo.</string>
+    <!-- Vault QR scanner. Check the source of the code before continuing a sharing session. -->
+    <string name="scanqr_supported_title">O que pode ler</string>
+    <string name="scanqr_passkey_text">Inicie sessão ou crie uma chave de acesso num dispositivo próximo.</string>
+    <string name="scanqr_browser_text">Preencha dados de início de sessão na extensão de navegador do Keyguard.</string>
+    <string name="scanqr_web_text">Envie os campos e anexos selecionados para um navegador.</string>
+    <string name="scanqr_link_text">Sincronize as definições da aplicação com outro dispositivo que tenha o Keyguard em execução.</string>
+    <string name="scanqr_authenticator_text">Adicione uma palavra-passe de utilização única a um registo de dados de início de sessão novo ou existente.</string>
+    <string name="scanqr_migration_text">Importe contas a partir de um código QR de exportação.</string>
+    <string name="scanqr_file_support_note">A partir de uma imagem, também pode carregar ligações a dispositivos, chaves de autenticação e exportações do Google Authenticator.</string>
+    <string name="scanqr_unsupported_error">Este código QR é inválido, expirou ou não é compatível com este leitor.</string>
+    <string name="scanqr_ios_passkey_camera_note">Leia este código com a aplicação Câmara do iPhone para usar uma chave de acesso de um dispositivo próximo.</string>
+    <string name="scanqr_confirm_browser_text">Continue apenas se iniciou uma ligação ao telemóvel na extensão do Keyguard num computador da sua confiança.</string>
+    <string name="scanqr_confirm_web_text">Continue apenas se abriu <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> num computador da sua confiança.</string>
+    <!-- An authenticator key is the setup secret used to generate one-time passwords. -->
+    <string name="scanqr_authenticator_title">Adicionar chave de autenticação</string>
+    <string name="scanqr_authenticator_suggested_logins">Dados de início de sessão sugeridos</string>
+    <string name="scanqr_authenticator_replace_button">Substituir a chave de autenticação</string>
+    <string name="scanqr_authenticator_replace_warning">Esta ação vai substituir a chave de autenticação existente. Certifique-se de que continua a conseguir iniciar sessão.</string>
+    <string name="scanqr_authenticator_saved_title">Chave de autenticação guardada</string>
+    <string name="scanqr_authenticator_error">Não foi possível adicionar a chave de autenticação. Verifique o código, os dados de início de sessão e o seu acesso ao cofre.</string>
+    <string name="scanqr_authenticator_partial_warning">Só são apresentadas as contas compatíveis incluídas neste código. Leia separadamente cada código de exportação adicional.</string>
     <string name="post_notifications_permission_banner_title">As notificações estão desativadas</string>
-    <string name="post_notifications_permission_banner_text">Conceder permissão de notificações para permitir que o teclado exiba códigos de uso único quando preencher automaticamente &amp; mais.</string>
+    <string name="post_notifications_permission_banner_text">Conceder permissão de notificações para permitir que o Keyguard exiba palavras-passe de utilização única quando preencher automaticamente &amp; mais.</string>
     <string name="local_network_permission_banner_title">Permitir acesso à rede local</string>
     <string name="local_network_permission_banner_text">Se o seu servidor estiver na sua rede local, permita o acesso e tente novamente a ligação.</string>
     <string name="local_network_permission_open_settings_action">Abrir definições da aplicação</string>
     <!-- Title of the 'Show as Barcode' dialog -->
     <string name="barcodetype_title">Código de barras</string>
     <string name="barcodetype_action_show_in_barcode_title">Mostrar como código de barras</string>
-    <string name="barcodetype_copy_otp_secret_code_note">Copie este código para outro dispositivo escaneando o código QR.</string>
+    <string name="barcodetype_copy_otp_secret_code_note">Copie esta chave de autenticação para outro dispositivo ao ler o código QR.</string>
     <string name="barcode_invalid_or_unsupported_text">Este formato de código de barras não é suportado, ou o valor é inválido ou demasiado longo para ser apresentado.</string>
     <!-- Title of the 'Date picker' dialog -->
     <string name="datepicker_title">Seletor de data</string>
@@ -1163,9 +1223,9 @@
     <string name="emailrelay_base_env_note">Especifique o URL de raíz da sua instalação auto-hospedada.</string>
     <string name="emailrelay_addyio_recipient_id_label">ID do destinatário (opcional)</string>
     <string name="emailrelay_addyio_recipient_id_note">ID de um destinatário verificado do addy.io. Deixe em branco para utilizar o destinatário predefinido.</string>
-    <string name="emailrelay_stalwart_api_key_note">Use an API key with only the authenticate and sysMaskedEmailCreate permissions.</string>
-    <string name="emailrelay_stalwart_domain_label">Domain (optional)</string>
-    <string name="emailrelay_stalwart_domain_note">Choose a domain where you have an address. Leave blank to use your account domain.</string>
+    <string name="emailrelay_stalwart_api_key_note">Utilize uma chave de API apenas com as permissões authenticate e sysMaskedEmailCreate.</string>
+    <string name="emailrelay_stalwart_domain_label">Domínio (opcional)</string>
+    <string name="emailrelay_stalwart_domain_note">Escolha um domínio onde tenha um endereço. Deixe em branco para utilizar o domínio da sua conta.</string>
     <string name="emailrelay_add_action">Adicionar encaminhador de e-mail</string>
     <string name="emailrelay_edit_action">Editar encaminhador de e-mail</string>
     <string name="emailrelay_documentation_title">Documentação</string>
@@ -1179,17 +1239,17 @@
     <string name="wordlist_add_wordlist_title">Adicionar lista de palavras</string>
     <string name="wordlist_add_wordlist_via_file_title">Carregar a partir de um ficheiro</string>
     <string name="wordlist_add_wordlist_via_url_title">Carregar a partir de uma ligação web</string>
-    <string name="wordlist_drop_file_here">Drop a file to add a wordlist</string>
+    <string name="wordlist_drop_file_here">Largue um ficheiro para adicionar uma lista de palavras</string>
     <string name="wordlist_empty_label">Nenhuma lista de palavras</string>
     <string name="wordlist_word_search_placeholder">Pesquisar palavras</string>
     <string name="wordlist_rename_action">Renomear lista de palavras</string>
     <string name="wordlist_words_empty_label">Esta lista de palavras está vazia</string>
-    <string name="wordlist_word">Word</string>
-    <string name="wordlist_words">Words</string>
-    <string name="wordlist_add_words_title">Add words</string>
-    <string name="wordlist_add_words_description">One word per line. Lines that start with #, ;, - or / are skipped.</string>
-    <string name="wordlist_edit_word_title">Edit a word</string>
-    <string name="wordlist_delete_word_confirmation_title">Delete the word?</string>
+    <string name="wordlist_word">Palavra</string>
+    <string name="wordlist_words">Palavras</string>
+    <string name="wordlist_add_words_title">Adicionar palavras</string>
+    <string name="wordlist_add_words_description">Uma palavra por linha. As linhas que começam por #, ;, - ou / são ignoradas.</string>
+    <string name="wordlist_edit_word_title">Editar palavra</string>
+    <string name="wordlist_delete_word_confirmation_title">Eliminar a palavra?</string>
     <string name="urloverride_header_title">Substituir ligação URL</string>
     <string name="urloverride_list_header_title">Substituir ligações URL</string>
     <string name="urloverride_list_section_title">Substituir ligações URL</string>
@@ -1207,10 +1267,10 @@
     <string name="urlblock_expose_title">Expor os dados à estrutura de preenchimento automático antes de desbloquear o cofre</string>
     <string name="urlblock_expose_text">Se ativada, a opção permite armazenar o item fora do cofre, ocultando completamente as sugestões de preenchimento automático, mesmo que o cofre esteja trancado</string>
     <!-- Blocked URIs: what a rule blocks -->
-    <string name="urlblock_scope_title">Block</string>
-    <string name="urlblock_scope_all">Autofill and saving</string>
+    <string name="urlblock_scope_title">Bloquear</string>
+    <string name="urlblock_scope_all">Preenchimento automático e guardar</string>
     <!-- Blocked URIs: the rule keeps autofill and only stops offers to save logins -->
-    <string name="urlblock_scope_save">Saving only</string>
+    <string name="urlblock_scope_save">Apenas guardar</string>
     <string name="urlrule_global_label">Global</string>
     <string name="urlrule_excluded_label">Excluído</string>
     <string name="privilegedapps_header_title">Aplicativos privilegiados</string>
@@ -1227,7 +1287,7 @@
     <string name="setup_biometric_auth_confirm_title">Criar um cofre</string>
     <string name="setup_button_send_crash_reports">Enviar relatórios de erros</string>
     <string name="setup_button_create_vault">Criar um cofre</string>
-    <string name="setup_kdf_invalid_text">The advanced settings are not valid.</string>
+    <string name="setup_kdf_invalid_text">As definições avançadas não são válidas.</string>
     <string name="setup_action_erase_data_title">Apagar dados do aplicativo</string>
     <string name="setup_action_erase_data_text">Fechar a aplicação e apagar todos os dados locais</string>
     <string name="setup_erase_vault_confirmation_text">Isto elimina permanentemente o cofre local neste dispositivo. Esta ação não pode ser anulada.</string>
@@ -1248,8 +1308,8 @@
     <string name="masterkdf_summary_memory"><xliff:g id="memory" example="64">%1$s</xliff:g> MiB</string>
     <!-- The key derivation of a vault created by an older version of the app -->
     <string name="masterkdf_summary_pbkdf2_legacy">PBKDF2 (legado)</string>
-    <string name="changekdf_changed_successfully">Key derivation changed</string>
-    <string name="unlock_header_text">Cofre bloqueado. Introduzir palavra-passe para continuar.</string>
+    <string name="changekdf_changed_successfully">Derivação de chave alterada</string>
+    <string name="unlock_header_text">Cofre bloqueado. Introduzir a palavra-passe da aplicação para continuar.</string>
     <string name="unlock_button_unlock">Desbloquear</string>
     <!-- A title of the system popup that asks a user to use his biometric to unlock a vault. -->
     <string name="unlock_biometric_auth_confirm_title">Desbloqueie um cofre</string>
@@ -1265,7 +1325,7 @@
     <string name="confirm_biometric_face_id_title">Confirmar com Face ID</string>
     <string name="confirm_biometric_title">Confirmar com dados biométricos</string>
     <string name="unlock_biometric_auth_failed">Autenticação biométrica falhou</string>
-    <string name="unlock_biometric_key_unavailable">O desbloqueio biométrico está indisponível. Desbloqueie com a palavra-passe do seu cofre e ative novamente o desbloqueio biométrico em Definições.</string>
+    <string name="unlock_biometric_key_unavailable">O desbloqueio biométrico está indisponível. Desbloqueie com a sua palavra-passe da aplicação e ative novamente o desbloqueio biométrico em Definições.</string>
     <string name="userverification_header_text">É necessária a verificação do utilizador. Digite a palavra-passe da aplicação para continuar.</string>
     <string name="userverification_button_go">Verificar</string>
     <string name="syncstatus_header_title">Estado da sincronização</string>
@@ -1275,17 +1335,116 @@
     <string name="syncstatus_status_failed">Falha da sincronização</string>
     <string name="syncstatus_status_signed_out">Sessão terminada</string>
     <string name="syncstatus_last_synced">Última sincronização: <xliff:g id="time" example="2m ago">%1$s</xliff:g></string>
+    <string name="syncstatus_last_synced_just_now">Last synced just now</string>
     <string name="syncstatus_never_synced">Ainda não sincronizado</string>
     <string name="syncstatus_sync_now">Sincronizar agora</string>
     <string name="syncstatus_upload_progress">Envio: <xliff:g id="uploaded" example="3">%1$d</xliff:g> de <xliff:g id="total" example="8">%2$d</xliff:g></string>
     <string name="syncstatus_needs_attention">Requer atenção</string>
     <string name="syncstatus_issue_sign_in_title">Iniciar sessão em <xliff:g id="account" example="me@example.com">%1$s</xliff:g></string>
-    <string name="syncstatus_issue_sign_in_text">A sessão expirou. Inicie sessão para retomar a sincronização.</string>
+    <string name="syncstatus_issue_sign_in_required_text">Sign in again to resume syncing.</string>
     <string name="syncstatus_issue_sync_failed_title">Não foi possível sincronizar <xliff:g id="account" example="me@example.com">%1$s</xliff:g></string>
-    <string name="syncstatus_issue_sync_failed_text">O Keyguard tenta novamente automaticamente.</string>
+    <string name="syncstatus_issue_retry_text">Try syncing again. If the problem continues, check the account settings.</string>
+    <string name="syncstatus_issue_unknown_text">Keyguard doesn’t recognize this sync problem. Check for an update.</string>
+    <string name="syncstatus_issue_untrusted_profile_text">Keyguard couldn’t verify the account identity or security settings. Check the server and account before trying again.</string>
+    <string name="syncstatus_issue_file_changed_text">Keyguard couldn’t verify the database version. Check the file for changes.</string>
+    <string name="syncstatus_issue_file_denied_text">Select the original database again to restore access.</string>
+    <string name="syncstatus_issue_file_missing_text">Check that the database is at its original location and select it again.</string>
+    <string name="syncstatus_issue_wrong_file_text">Check that the original database is in its original location.</string>
+    <string name="syncstatus_issue_storage_missing_text">Database not found. Check its location and try again.</string>
+    <string name="syncstatus_issue_storage_denied_text">Database access denied. Check the read and write permissions.</string>
+    <string name="syncstatus_issue_storage_full_text">Free up space where the database is stored and try again.</string>
+    <string name="syncstatus_issue_clock_skew_text">The device and server clocks differ. Check the time on both.</string>
+    <string name="syncstatus_issue_drive_authorization_text">Sign in with the same Google account and select the original database.</string>
+    <string name="syncstatus_issue_webdav_authorization_text">WebDAV rejected the sign-in. Check the server credentials.</string>
+    <string name="syncstatus_issue_s3_authorization_text">S3 rejected the credentials. Check the access key ID and secret access key.</string>
+    <string name="syncstatus_issue_s3_region_text">Check that the selected region matches the bucket’s region.</string>
+    <string name="syncstatus_issue_s3_access_denied_text">S3 denied access to the database. Check the object permissions.</string>
     <string name="syncstatus_action_review">Rever</string>
+    <string name="syncstatus_action_reconnect_drive">Reconnect Google Drive</string>
+    <string name="syncstatus_action_edit_webdav">Edit WebDAV settings</string>
+    <string name="syncstatus_action_edit_s3">Edit S3 settings</string>
     <string name="syncstatus_action_allow">Permitir</string>
     <string name="syncstatus_action_update">Atualizar</string>
+    <string name="entry_icon_choose">Escolher ícone</string>
+    <string name="entry_icon_choose_image">Escolher imagem…</string>
+    <string name="entry_icon_images">Ícones personalizados</string>
+    <string name="entry_icon_image">Ícone personalizado %1$d</string>
+    <string name="entry_icon_invalid_image">Escolha uma imagem PNG, JPEG ou WebP que não exceda 8 MiB nem 16 megapíxeis.</string>
+    <string name="entry_icon_conflict">Renomeie o campo keyguard.icon.png existente antes de escolher uma imagem personalizada.</string>
+    <string name="entry_icon_automatic">Automático</string>
+    <string name="entry_icon_category_accounts">Contas &amp; segurança</string>
+    <string name="entry_icon_category_internet">Internet &amp; comunicação</string>
+    <string name="entry_icon_category_devices">Dispositivos &amp; software</string>
+    <string name="entry_icon_category_files">Ficheiros &amp; documentos</string>
+    <string name="entry_icon_category_other">Outros</string>
+    <string name="entry_icon_world">Mundo</string>
+    <string name="entry_icon_warning">Aviso</string>
+    <string name="entry_icon_network_server">Servidor</string>
+    <string name="entry_icon_marked_directory">Pasta marcada</string>
+    <string name="entry_icon_user_communication">Comunicação</string>
+    <string name="entry_icon_parts">Blocos</string>
+    <string name="entry_icon_notepad">Bloco de notas</string>
+    <string name="entry_icon_world_socket">Rede</string>
+    <string name="entry_icon_identity">Identidade</string>
+    <string name="entry_icon_paper_ready">Livro de endereços</string>
+    <string name="entry_icon_digicam">Câmara</string>
+    <string name="entry_icon_ircommunication">Ligação sem fios</string>
+    <string name="entry_icon_multi_keys">Chaves</string>
+    <string name="entry_icon_energy">Energia</string>
+    <string name="entry_icon_scanner">Digitalizador</string>
+    <string name="entry_icon_world_star">Marcador</string>
+    <string name="entry_icon_cdrom">Disco ótico</string>
+    <string name="entry_icon_monitor">Monitor</string>
+    <string name="entry_icon_email">E-mail</string>
+    <string name="entry_icon_configuration">Configuração</string>
+    <string name="entry_icon_clipboard_ready">Área de transferência</string>
+    <string name="entry_icon_paper_new">Novo documento</string>
+    <string name="entry_icon_screen">Ambiente de trabalho</string>
+    <string name="entry_icon_energy_careful">Alta tensão</string>
+    <string name="entry_icon_email_box">Caixa de correio</string>
+    <string name="entry_icon_disk">Disco</string>
+    <string name="entry_icon_drive">Unidade de armazenamento</string>
+    <string name="entry_icon_paper_q">Pergunta</string>
+    <string name="entry_icon_terminal_encrypted">Terminal encriptado</string>
+    <string name="entry_icon_console">Terminal</string>
+    <string name="entry_icon_printer">Impressora</string>
+    <string name="entry_icon_program_icons">Aplicações</string>
+    <string name="entry_icon_run">Corrida</string>
+    <string name="entry_icon_settings">Definições</string>
+    <string name="entry_icon_world_computer">Computador</string>
+    <string name="entry_icon_archive">Arquivo</string>
+    <string name="entry_icon_home_banking">Banco</string>
+    <string name="entry_icon_drive_windows">Windows</string>
+    <string name="entry_icon_clock">Relógio</string>
+    <string name="entry_icon_email_search">Pesquisar e-mails</string>
+    <string name="entry_icon_paper_flag">Bandeira</string>
+    <string name="entry_icon_memory">Memória</string>
+    <string name="entry_icon_trash_bin">Reciclagem</string>
+    <string name="entry_icon_note">Nota</string>
+    <string name="entry_icon_expired">Expirado</string>
+    <string name="entry_icon_info">Informação</string>
+    <string name="entry_icon_package">Pacote</string>
+    <string name="entry_icon_folder">Pasta</string>
+    <string name="entry_icon_folder_open">Pasta aberta</string>
+    <string name="entry_icon_folder_package">Pasta comprimida</string>
+    <string name="entry_icon_lock_open">Desbloqueado</string>
+    <string name="entry_icon_paper_locked">Bloqueado</string>
+    <string name="entry_icon_checked">Marca de verificação</string>
+    <string name="entry_icon_pen">Caneta</string>
+    <string name="entry_icon_thumbnail">Imagem</string>
+    <string name="entry_icon_book">Livro</string>
+    <string name="entry_icon_list">Lista</string>
+    <string name="entry_icon_user_key">Conta</string>
+    <string name="entry_icon_tool">Ferramenta</string>
+    <string name="entry_icon_home">Casa</string>
+    <string name="entry_icon_star">Estrela</string>
+    <string name="entry_icon_tux">Linux</string>
+    <string name="entry_icon_feather">Pena</string>
+    <string name="entry_icon_apple">Apple</string>
+    <string name="entry_icon_wiki">Wiki</string>
+    <string name="entry_icon_money">Dinheiro</string>
+    <string name="entry_icon_certificate">Certificado</string>
+    <string name="entry_icon_black_berry">BlackBerry</string>
     <string name="additem_header_new_title">Nova entrada</string>
     <string name="additem_header_edit_title">Editar entrada</string>
     <string name="additem_header_merge_title">Unir entradas</string>
@@ -1298,8 +1457,8 @@
     <string name="additem_markdown_note_italic">itálico</string>
     <string name="additem_markdown_note_bold">negrito</string>
     <string name="additem_markdown_render_preview">Renderizar pre-visualização</string>
-    <string name="additem_auth_reprompt_title">Confirmação de autenticação</string>
-    <string name="additem_auth_reprompt_text">Pedir para autenticar novamente quando visualizar ou preencher automaticamente uma cifra</string>
+    <string name="additem_auth_reprompt_title">Reautenticação</string>
+    <string name="additem_auth_reprompt_text">Pedir para autenticar novamente quando visualizar ou preencher automaticamente um item</string>
     <string name="additem_type_secure_note_title">Nota segura</string>
     <string name="additem_login_totp_label">Código de uso único (TOTP)</string>
     <string name="additem_login_uri_label">Site (URI)</string>
@@ -1322,6 +1481,9 @@
     <string name="addaccount_promo_features">Quer aproveitar ao máximo a sua experiência? Descrevemos abaixo todas as principais funcionalidades da aplicação. Verifique como pode ser útil para si.</string>
     <string name="addaccount_description_short_bitwarden_text">Armazene o cofre encriptado numa nuvem.</string>
     <string name="addaccount_description_short_keepass_text">Armazene o cofre encriptado localmente utilizando o formato de ficheiro KDBX.</string>
+    <string name="addaccount_description_short_private_vault_text">Sync an encrypted vault across your devices. Only you can open it.</string>
+    <string name="addaccount_description_short_shared_vault_text">Sync an encrypted vault across devices and share collections with people you invite.</string>
+    <string name="addaccount_vaults_sync_text">Private and shared vaults sync directly between devices. If they can’t connect directly, a relay forwards the encrypted data.</string>
     <string name="addaccount_header_title">Adicionar conta Bitwarden</string>
     <string name="addaccount_disclaimer_bitwarden_label">Nós não somos afiliados, associados, autorizados, endossados ou de qualquer forma oficialmente ligados com Bitwarden, ou qualquer uma das suas filiais ou afiliadas.</string>
     <!--
@@ -1346,10 +1508,10 @@
     <string name="addaccount_base_env_note">Especifique o endereço de base da sua instalação do Bitwarden.</string>
     <string name="addaccount_custom_env_section">Ambiente personalizado</string>
     <string name="addaccount_custom_env_note">Pode especificar o endereço base de cada serviço independentemente.</string>
-    <string name="addaccount_custom_env_web_vault_url_label">Endereço do servidor do cofre web</string>
+    <string name="addaccount_custom_env_web_vault_url_label">URL do servidor do cofre web</string>
     <string name="addaccount_custom_env_api_url_label">Endereço do servidor da API</string>
     <string name="addaccount_custom_env_icons_url_label">Endereço do servidor de ícones</string>
-    <string name="addaccount_custom_env_identity_url_label">Endereço do servidor de identidade</string>
+    <string name="addaccount_custom_env_identity_url_label">URL do servidor de identidade</string>
     <string name="addaccount_custom_env_notifications_url_label">Ligação do servidor de notificações</string>
     <!-- Looks up the server published in the DNS records of the email domain and fills it in. -->
     <string name="addaccount_server_discovery_button">Descobrir automaticamente o servidor</string>
@@ -1367,7 +1529,7 @@
     <string name="addaccount_mutual_tls_password_dialog_title">Introduza a palavra-passe PKCS#12</string>
     <string name="addaccount_mutual_tls_password_dialog_message">Este pacote PKCS#12 está encriptado.</string>
     <!-- Explains that the text next to it is the Display name of the certificate -->
-    <string name="addaccount_mutual_tls_display_name_label">Exibir nome</string>
+    <string name="addaccount_mutual_tls_display_name_label">Nome a apresentar</string>
     <!-- Explains that the text next to it is the Issuer of the certificate -->
     <string name="addaccount_mutual_tls_issuer_label">Emissor</string>
     <!-- Explains that the text next to it is the Expiry date of the certificate -->
@@ -1389,6 +1551,330 @@
     <string name="addkeepass_header_title">Adicionar conta KeePass</string>
     <string name="addkeepass_header_body">Guarde todas as suas palavras-passe num único ficheiro KDBX altamente encriptado, armazenado diretamente no seu dispositivo. Tem controlo total sobre os seus dados. Armazene-os no seu computador, numa pen USB ou sincronize-os você mesmo utilizando um serviço de cloud como o Google Drive ou o Dropbox.</string>
     <string name="addkeepass_use_at_your_own_risk_beta_text">A implementação do KeePass está em versão beta e ainda não é totalmente compatível com os clientes KeePass padrão. Utilize por sua conta e risco. Certifique-se de que tem uma cópia de segurança verificada da sua base de dados antes de prosseguir.</string>
+    <!-- Create a private or shared vault -->
+    <string name="addnative_private_header_title">New private vault</string>
+    <string name="addnative_shared_header_title">New shared vault</string>
+    <string name="addnative_private_text">Only you can open this vault. You can’t share it later.</string>
+    <string name="addnative_shared_text">You own this vault and choose who can view or edit each collection.</string>
+    <string name="addnative_guide_action">How it works</string>
+    <string name="addnative_relay_storage_text">With relay storage on for both devices, the relay can hold encrypted changes for up to <xliff:g id="retention" example="7 days">%1$s</xliff:g>. Otherwise, both devices must be online to sync. New devices inherit this setting.</string>
+    <!-- Pairing, invitations and recovery -->
+    <string name="native_pair_add_title">Add this account to another device</string>
+    <string name="native_pair_join_title">Add from another device</string>
+    <string name="native_pair_peer_label">Your other device</string>
+    <string name="native_pair_invite_title">Invite a person</string>
+    <string name="native_pair_invitee_label">The person you invite</string>
+    <string name="native_pair_invited_title">Accept an invitation</string>
+    <string name="native_pair_host_label">The device that sent the invitation</string>
+    <string name="native_pair_recover_help_title">Help someone recover</string>
+    <string name="native_pair_recover_title">Use a recovery code</string>
+    <string name="native_pair_recover_peer_label">The new device</string>
+    <string name="native_pair_recover_helper_label">The device helping you recover</string>
+    <string name="native_removal_pending">Access was removed. This device is missing part of the account history. Affected items are hidden.</string>
+    <string name="native_pair_awaiting_confirmation_text">Waiting for another device to confirm this one. Bring both devices online and sync. If the other device reported a failure, check for unsynced changes here before removing this account and joining or recovering again.</string>
+    <!-- Pairing limits and account compatibility -->
+    <string name="native_pair_private_history_near_limit_text">Account history on this device is close to the pairing limit. Add another device soon if you need one.</string>
+    <string name="native_pair_private_history_over_limit_text">Account history on this device is too large for pairing. Try another device with less history.</string>
+    <string name="native_pair_shared_history_near_limit_text">Account history on this device is close to the limit for pairing and helping with recovery. Add another device soon if you need one.</string>
+    <string name="native_pair_shared_history_over_limit_text">Account history on this device is too large for pairing or helping with recovery. Another device with less history may still work.</string>
+    <string name="native_pair_recovery_data_near_limit_text">This device is close to the limit for sending recovery data. It may soon be unable to help with recovery.</string>
+    <string name="native_pair_recovery_data_over_limit_text">This device has too much recovery data to send. Try another device with a matching copy of your encrypted keys.</string>
+    <string name="native_account_reader_required">This version of Keyguard can’t read the vault format stored on this device. Update Keyguard to open it.</string>
+    <string name="native_account_too_old">Update Keyguard to edit this vault. You can still view the data on this device.</string>
+    <!-- Pairing errors -->
+    <string name="native_pair_done_history_full">Pairing succeeded. This device now has too much account history to pair another device. Sync still works.</string>
+    <string name="native_pair_done_unconfirmed_history_full">Added on this device. Keep both devices online until the first sync confirms the connection. This device now has too much account history to pair another device.</string>
+    <string name="error_native_pair_history_full">This device has too much account history for pairing. Try another device with less history.</string>
+    <string name="error_native_pair_history_incomplete">Some removal records are missing. Sync with another active device before pairing.</string>
+    <string name="error_native_pair_cleanup_pending">This device is still removing data from the previous installation of this account. Wait for removal to finish, then pair again.</string>
+    <string name="error_native_pair_password_timeout">Password confirmation timed out. Start pairing again.</string>
+    <string name="error_native_pair_changed">The account changed during pairing. Show a new code.</string>
+    <string name="error_native_pair_refused">This device couldn’t accept the pairing data from the other device.</string>
+    <string name="error_native_pair_account_unavailable">This account is unavailable for pairing on this device.</string>
+    <string name="error_native_pair_removed">The new device was removed from the account during pairing.</string>
+    <string name="error_native_pair_not_host">Only the owner of a shared vault can invite people.</string>
+    <string name="error_native_pair_person_removed">The invitation ended because the person or the inviting device was removed.</string>
+    <string name="error_native_pair_recovery_code_invalid">Check your recovery code and try again.</string>
+    <string name="error_native_pair_recovery_code_unmatched">This code doesn’t match any recovery data on the other device.</string>
+    <string name="error_native_pair_recovery_private_vault">Private vaults don’t support recovery codes.</string>
+    <!-- Collections and saving -->
+    <string name="native_sharing_title">Sharing</string>
+    <string name="native_collection_new_title">New collection</string>
+    <string name="native_collections_empty_text">Items in a shared vault are kept in collections. You choose who can read each one.</string>
+    <string name="native_collections_none">No collections yet.</string>
+    <string name="native_collections_none_shared">No collections are shared with you yet.</string>
+    <string name="native_collections_show_all">Show all</string>
+    <string name="native_collections_shared_section_title">Shared</string>
+    <string name="native_collection_only_you">Only you</string>
+    <string name="native_collection_only_you_title">Only you have access</string>
+    <string name="native_collection_not_on_device">Not on this device yet</string>
+    <string name="native_collection_readers_text">Everyone listed here can read all items in this collection and see who else has access.</string>
+    <string name="native_collection_access_ended">You no longer have access to this collection.</string>
+    <string name="native_collection_deleted">This collection was deleted.</string>
+    <string name="native_collection_save_none">This vault has no collections yet. Create one on its account screen.</string>
+    <string name="native_collection_save_view_only">You can only view these collections. Ask the owner for edit access.</string>
+    <string name="native_collection_save_syncing">Sync this device before saving to this collection.</string>
+    <string name="native_collection_save_choose">Choose a collection.</string>
+    <!-- Collection deletion -->
+    <string name="native_collection_delete_title">Delete <xliff:g id="collection" example="Family">%1$s</xliff:g></string>
+    <string name="native_collection_delete_may_keep"><xliff:g id="people" example="Ann, Ben">%1$s</xliff:g> may keep a read-only copy of this collection.</string>
+    <string name="native_collection_delete_irreversible_text">This cannot be undone.</string>
+    <!-- People and person details -->
+    <string name="native_people_title">People</string>
+    <string name="native_people_you">You</string>
+    <string name="native_people_invite_text">Share collections with someone. Show a code here. On their device, they add an account, pick “<xliff:g id="type" example="Shared vault">%1$s</xliff:g>”, then “<xliff:g id="option" example="Accept an invitation">%2$s</xliff:g>”.</string>
+    <string name="native_people_removed_section_title">Removed people</string>
+    <string name="native_people_how_remove_title">Revoke or remove</string>
+    <string name="native_people_how_remove_text">Revoke access to stop sharing one collection. Remove a person to stop sharing all collections and stop their devices from syncing. They keep a copy of what they could read.</string>
+    <string name="native_people_how_cut_text">You can block further edits even after a guest reports a device lost or removes it. To prevent the guest from adding another device, remove them from the vault.</string>
+    <string name="native_person_unnamed">Unnamed person</string>
+    <string name="native_person_owner">Owner</string>
+    <!-- Status of a person who has been removed from a shared vault. -->
+    <string name="native_person_removed">Removed</string>
+    <string name="native_person_access_view"><xliff:g id="collection" example="Family">%1$s</xliff:g>: can view</string>
+    <string name="native_person_access_edit"><xliff:g id="collection" example="Family">%1$s</xliff:g>: can edit</string>
+    <string name="native_person_no_access">No access</string>
+    <string name="native_person_access_all">All collections</string>
+    <string name="native_person_rename">Rename person</string>
+    <string name="native_person_rename_self">Change my name</string>
+    <string name="native_person_rename_self_text">Everyone in this vault can see your name. It also appears as the shared vault’s name.</string>
+    <string name="native_person_rename_text">You and anyone who shares a collection with this person can see their name.</string>
+    <string name="native_person_rename_confirm">Change “<xliff:g id="current_name" example="Ann">%1$s</xliff:g>” to “<xliff:g id="new_name" example="Anna">%2$s</xliff:g>”?</string>
+    <string name="native_person_name_changed">Another device changed this name to “<xliff:g id="current_name" example="Ann">%1$s</xliff:g>”. Check your edit before continuing.</string>
+    <string name="error_native_person_name_too_long">Use a shorter name. The limit is 256 UTF-8 bytes.</string>
+    <string name="native_person_remove_title">Remove from the account</string>
+    <string name="native_person_remove_named_title">Remove <xliff:g id="name" example="Ann">%1$s</xliff:g> from the account</string>
+    <!-- Access and sharing -->
+    <string name="native_grant_title">Give access</string>
+    <string name="native_grant_named_title">Give access to <xliff:g id="collection" example="Family">%1$s</xliff:g></string>
+    <string name="native_grant_level_view">Can view</string>
+    <string name="native_grant_level_edit">Can edit</string>
+    <string name="native_revoke_title">Revoke access</string>
+    <string name="native_revoke_named_title">Revoke access to <xliff:g id="collection" example="Family">%1$s</xliff:g> for <xliff:g id="person" example="Ann">%2$s</xliff:g></string>
+    <string name="native_access_change_action">Change access</string>
+    <string name="native_access_change_title">Change access to <xliff:g id="collection" example="Family">%1$s</xliff:g> for <xliff:g id="person" example="Ann">%2$s</xliff:g></string>
+    <string name="native_access_change_levels">From “<xliff:g id="previous_level" example="Can edit">%1$s</xliff:g>” to “<xliff:g id="new_level" example="Can view">%2$s</xliff:g>”.</string>
+    <string name="native_share_collection_limit_reached">This account has reached the collection limit.</string>
+    <string name="native_share_selection_changed">Access changed. Review your selection again.</string>
+    <string name="native_share_already_can_edit_all">This person already has edit access to every collection.</string>
+    <string name="native_share_choose_collection">Select at least one collection.</string>
+    <string name="native_share_choose_person">Select at least one person.</string>
+    <string name="native_share_everyone">Everyone already has access.</string>
+    <!-- Owner action errors -->
+    <string name="error_native_host_owner_required">Only an active device of the vault owner can do this.</string>
+    <string name="error_native_host_private">A private vault can’t be shared.</string>
+    <string name="error_native_host_no_such_collection">The collection no longer exists.</string>
+    <string name="error_native_host_no_such_person">The person is not in the account.</string>
+    <string name="error_native_host_is_host">The owner has access to every collection.</string>
+    <string name="error_native_host_access_target_removed">The person was removed, or the collection was deleted.</string>
+    <string name="error_native_host_person_key_unknown">This device doesn’t have the person’s keys.</string>
+    <string name="error_native_host_signer_not_host">This device’s signing key doesn’t match the owner’s key.</string>
+    <string name="error_native_host_unusable_key">A key required for this change is unavailable.</string>
+    <string name="error_native_host_action_unavailable">This action is unavailable right now.</string>
+    <string name="error_native_host_cuts_itself">This device cannot cut itself off. Remove it from your devices instead.</string>
+    <string name="error_native_host_plan_changed">The account changed. Try again.</string>
+    <string name="error_native_host_no_such_device">The device is not active in the account.</string>
+    <string name="error_native_host_lost_on_itself">This device cannot report itself lost.</string>
+    <string name="error_native_host_access_revoked">Access has already been revoked.</string>
+    <!-- Devices -->
+    <string name="native_devices_title">Your devices</string>
+    <string name="native_devices_removed_section_title">Removed devices</string>
+    <string name="native_devices_alone_title">Only on this device</string>
+    <string name="native_devices_alone_text">Add this vault to another device to keep both devices in sync.</string>
+    <string name="native_devices_add_text">Show a code here. On the other device, add an account, pick “<xliff:g id="type" example="Private vault">%1$s</xliff:g>”, then “<xliff:g id="option" example="Add from another device">%2$s</xliff:g>”.</string>
+    <string name="native_devices_how_remove_title">Replaced or lost</string>
+    <string name="native_devices_how_remove_text">Replacing a device stops sync. Reporting it lost also blocks further edits if you own the vault. If you’re a guest, ask the owner to cut off the device.</string>
+    <string name="native_devices_how_sync_text">Your devices sync directly when possible. Otherwise, a relay forwards encrypted changes. With relay storage on for both devices, the relay can hold changes while one is offline.</string>
+    <string name="native_device_label">Device <xliff:g id="device_id" example="1a2b3c4d">%1$s</xliff:g></string>
+    <string name="native_device_named"><xliff:g id="device_name" example="Pixel 9">%1$s</xliff:g> (<xliff:g id="device_id" example="1a2b3c4d">%2$s</xliff:g>)</string>
+    <string name="native_device_of_person"><xliff:g id="name" example="Ann">%1$s</xliff:g>, <xliff:g id="device" example="Pixel 9">%2$s</xliff:g></string>
+    <string name="native_device_remove_replaced">Remove as replaced</string>
+    <string name="native_device_report_lost">Report lost</string>
+    <string name="native_device_cut_off">Cut off</string>
+    <string name="native_device_remove_title">Remove the device</string>
+    <string name="native_device_report_lost_text"><xliff:g id="device" example="Pixel 9 (1a2b3c4d)">%1$s</xliff:g> will stop syncing this vault. Ask the owner to cut off the device to block further edits.</string>
+    <string name="native_device_remove_text"><xliff:g id="device" example="Pixel 9 (1a2b3c4d)">%1$s</xliff:g> will stop syncing this account.</string>
+    <string name="native_device_remove_self_title">Remove this device</string>
+    <string name="native_device_remove_self_text">This vault will become read-only on this device. Your other devices won’t be notified.</string>
+    <string name="native_device_remove_self_summary">Keep a read-only copy on this device.</string>
+    <string name="native_device_connected">Connected now</string>
+    <!-- Status of a device that has been removed from a vault. -->
+    <string name="native_device_removed">Removed from sync</string>
+    <string name="native_device_reported_lost">Reported lost</string>
+    <string name="native_device_already_cut">This device has already been cut off.</string>
+    <string name="native_device_cut_pending">Cut off · Waiting for removal details</string>
+    <string name="native_device_cut_status">Cut off</string>
+    <string name="native_device_this_removed_text">This device was removed. The vault is read-only.</string>
+    <string name="native_device_cut_text">This blocks further edits from this device. Edits that haven’t reached you may disappear.</string>
+    <string name="native_device_cut_title">Cut off a device</string>
+    <string name="native_device_lost_title">Report the device lost</string>
+    <!-- Removal previews -->
+    <string name="native_removal_newest">The latest change from <xliff:g id="device" example="Ann, Pixel 9">%1$s</xliff:g> arrived on <xliff:g id="date" example="24 Nov 2026">%2$s</xliff:g>.</string>
+    <string name="native_removal_none_held">This device hasn’t received any changes from <xliff:g id="device" example="Ann, Pixel 9">%1$s</xliff:g>.</string>
+    <string name="native_removal_may_keep">They may keep a copy of <xliff:g id="collections" example="Family, Work">%1$s</xliff:g>.</string>
+    <string name="native_removal_may_keep_titled">They may keep a read-only copy.</string>
+    <string name="native_removal_may_keep_vault">They may keep a copy of this vault.</string>
+    <string name="native_removal_readers_after"><xliff:g id="people" example="Ann, Ben">%2$s</xliff:g> will still have access to <xliff:g id="collection" example="Family">%1$s</xliff:g>.</string>
+    <string name="native_removal_readers_after_titled">Who still has access: <xliff:g id="people" example="Ann, Ben">%1$s</xliff:g>.</string>
+    <string name="native_removal_rekeys">Additional changes will renew the keys.</string>
+    <string name="native_removal_left_out_changes">Some changes from this person or device exceed the limit for a single removal and will no longer apply.</string>
+    <string name="native_removal_left_out_keys">The remaining keys will arrive in later updates.</string>
+    <string name="native_removal_enrols_another">This person keeps access on their other devices and can add a new one. To prevent that, remove them from the vault.</string>
+    <!-- Sync status and relay -->
+    <string name="native_sync_add_device">Add a device</string>
+    <string name="native_sync_no_other_device">No other device</string>
+    <string name="native_sync_last_done">Last sync completed</string>
+    <string name="native_sync_no_exchange">The last sync didn’t finish exchanging data</string>
+    <string name="native_sync_in_sync">In sync</string>
+    <string name="native_sync_paused">Sync paused</string>
+    <string name="native_sync_connecting">Connecting…</string>
+    <string name="native_sync_paused_text">Keyguard syncs while it is open and unlocked.</string>
+    <string name="native_sync_removed">This device was removed</string>
+    <string name="native_sync_read_only">The vault is read-only on this device.</string>
+    <string name="native_sync_too_old">Update Keyguard to sync this vault</string>
+    <string name="native_sync_relay_error_network">Check your connection. Keyguard will try to reconnect to the relay.</string>
+    <string name="native_sync_relay_error_refused">The relay refused the connection.</string>
+    <string name="native_sync_relay_error_busy">The relay is busy. Keyguard will try to reconnect.</string>
+    <string name="native_sync_relay_error_other">The relay closed the connection. Keyguard will try to reconnect.</string>
+    <!-- The peer may be a device name or the name of another person. -->
+    <string name="native_sync_peer_connected">Connected to <xliff:g id="peer" example="Pixel 9">%1$s</xliff:g></string>
+    <string name="native_sync_last_exchange">Last exchange <xliff:g id="time" example="5m ago">%1$s</xliff:g></string>
+    <string name="native_sync_last_exchange_just_now">Last exchange just now</string>
+    <string name="native_sync_relay_storage_text">With relay storage on for both devices, the relay can hold encrypted changes for up to <xliff:g id="retention" example="7 days">%1$s</xliff:g>. Turn it off to sync only when both devices are online. This setting applies to this device.</string>
+    <!-- Activity and waiting changes -->
+    <string name="native_sync_activity_title">Activity</string>
+    <string name="native_sync_sending_section_title">Waiting to send</string>
+    <string name="native_sync_waiting_section_title">Waiting on this device</string>
+    <string name="native_sync_nothing_waiting">No pending changes</string>
+    <string name="native_sync_oldest">Oldest change <xliff:g id="time" example="3h ago">%1$s</xliff:g></string>
+    <string name="native_sync_oldest_just_now">Oldest change just now</string>
+    <string name="native_sync_waiting_key_title">Waiting for a key</string>
+    <string name="native_sync_waiting_key_text">Keyguard can apply changes once the key arrives.</string>
+    <string name="native_sync_waiting_removal_title">Waiting for a removal</string>
+    <string name="native_sync_waiting_removal_text">This device hasn’t received the removal details yet.</string>
+    <string name="native_sync_waiting_earlier_changes_title">Waiting for earlier changes</string>
+    <string name="native_sync_waiting_earlier_changes_text">Earlier changes need to arrive first.</string>
+    <string name="native_sync_waiting_next_sync_title">Waiting for the next sync</string>
+    <string name="native_sync_waiting_next_sync_text">Keyguard will check again at the next sync.</string>
+    <string name="native_sync_over_limit">Over today’s limit from <xliff:g id="sender" example="Ann">%1$s</xliff:g></string>
+    <string name="native_sync_over_limit_text">Keyguard will process the remaining changes tomorrow.</string>
+    <string name="native_sync_how_sending_text">Changes waiting to reach another device. If both devices use relay storage, the relay can hold encrypted changes until the other device is online.</string>
+    <string name="native_sync_how_waiting_text">These changes will appear once this device receives the missing data.</string>
+    <!-- Mailbox -->
+    <string name="native_sync_mailbox_section_title">Last mailbox check</string>
+    <string name="native_sync_mailbox_nothing">Nothing new</string>
+    <string name="native_sync_mailbox_retry">The relay asked Keyguard to wait</string>
+    <string name="native_sync_mailbox_ticket">Keyguard will check again after reconnecting</string>
+    <string name="native_sync_mailbox_unsupported">This relay doesn’t store changes for offline devices</string>
+    <string name="native_sync_mailbox_limited">Some messages exceed this relay’s mailbox size limit</string>
+    <string name="native_sync_mailbox_incomplete">Mailbox check incomplete</string>
+    <string name="native_sync_mailbox_failed">Check failed</string>
+    <string name="native_sync_mailbox_not_yet">Not checked yet</string>
+    <!-- Storage -->
+    <string name="native_storage_section_title">On this device</string>
+    <string name="native_storage_on_device"><xliff:g id="size" example="61 MB">%1$s</xliff:g> on this device</string>
+    <string name="native_storage_items">Items &amp; history</string>
+    <string name="native_storage_files">Files</string>
+    <string name="native_storage_waiting">Pending changes</string>
+    <!-- Review fields and conflicts -->
+    <string name="native_change_review_required_text">The details changed. Review them again.</string>
+    <string name="native_review_password_modified">Password last modified</string>
+    <string name="native_review_icon">Custom icon</string>
+    <string name="native_review_deleted_date">Date deleted</string>
+    <string name="native_review_archived_date">Date archived</string>
+    <string name="native_review_moved_from">Moved from</string>
+    <string name="native_review_copies">Item copies</string>
+    <string name="native_review_no_preview">No preview for this field.</string>
+    <string name="native_review_failed">Could not review these changes. Try again.</string>
+    <string name="native_conflicts_title">Review conflicts</string>
+    <string name="native_conflicts_empty">No conflicting values on this device.</string>
+    <string name="native_conflicts_help">These fields changed on different devices. Expand a field to compare versions.</string>
+    <string name="native_conflicts_read_only">This item is read-only. You can compare versions, but you need edit access to choose one.</string>
+    <string name="native_conflicts_current">Current value</string>
+    <string name="native_conflicts_other">Other value</string>
+    <string name="native_conflicts_unavailable">Value not received. Sync before choosing a version.</string>
+    <string name="native_conflicts_deleted">Field deleted</string>
+    <string name="native_conflicts_use">Keep this version</string>
+    <string name="native_conflicts_confirm">Save this version as a new change? Other devices will receive it when they sync.</string>
+    <string name="native_conflicts_show">Show versions</string>
+    <string name="native_conflicts_author"><xliff:g id="author" example="Ann">%1$s</xliff:g> · <xliff:g id="device" example="Pixel 9">%2$s</xliff:g> · <xliff:g id="time" example="12:30">%3$s</xliff:g></string>
+    <!-- Kept copies and excluded changes -->
+    <string name="native_kept_copy_title">Kept copy</string>
+    <string name="native_kept_copy_text">This read-only copy no longer syncs. Its contents may be out of date.</string>
+    <string name="native_kept_title">Kept copies</string>
+    <string name="native_kept_help">Kept copies are read-only and no longer sync. Some edits may exist only on this device. Review excluded changes before discarding a copy.</string>
+    <string name="native_kept_review_action">Review excluded changes</string>
+    <string name="native_kept_discard_title">Discard copy</string>
+    <string name="native_kept_discard_text">This deletes the copy of <xliff:g id="collection" example="Family">%1$s</xliff:g> on this device, including any excluded edits that exist only here. Review them before discarding. This cannot be undone.</string>
+    <string name="native_excluded_title">Your excluded changes</string>
+    <string name="native_excluded_help">You made these changes before this device learned it had lost access. They won’t sync.</string>
+    <string name="native_excluded_item">Item <xliff:g id="item" example="1a2b3c4d">%1$s</xliff:g> · Device <xliff:g id="device" example="5a6b7c8d">%2$s</xliff:g> · <xliff:g id="time" example="12:30">%3$s</xliff:g></string>
+    <string name="native_excluded_show">Show changes</string>
+    <string name="native_excluded_unavailable">Value unavailable in this copy.</string>
+    <string name="native_excluded_empty">This copy has no excluded changes of yours.</string>
+    <!-- Recovery code -->
+    <string name="native_recovery_code_title">Recovery code</string>
+    <string name="native_recovery_code_text">Store this code somewhere safe and keep it private. To recover access to this vault, you’ll also need an active device with an encrypted copy of your keys.</string>
+    <string name="native_recovery_code_saved">I have saved it</string>
+    <string name="native_recovery_code_discard">Discard code</string>
+    <string name="native_recovery_code_discard_title">Discard the recovery code?</string>
+    <string name="native_recovery_code_discard_text">Keyguard can’t show this code again. Without it, you can’t recover access to this vault.</string>
+    <string name="error_native_recovery_code_unavailable">There’s no recovery code to show on this device.</string>
+    <string name="native_recovery_code_not_saved">Not saved yet</string>
+    <string name="native_recovery_code_saved_on">Saved on <xliff:g id="date" example="24 Nov 2026">%1$s</xliff:g></string>
+    <!-- Vault fingerprint, separate from the temporary pairing digits. -->
+    <string name="native_fingerprint_short"><xliff:g id="digits" example="48210 93755 62118">%1$s</xliff:g> …</string>
+    <string name="native_fingerprint_text">Compare every group of digits with the other device in person or on a call. If they all match, both devices have the same vault.</string>
+    <!-- Key protection and app password -->
+    <string name="native_key_protection_title">Key protection</string>
+    <string name="native_key_protection_signing_key">Signing key</string>
+    <string name="native_key_protection_derived">Encrypted with a key derived from your app password</string>
+    <string name="native_key_protection_hardware">Encrypted with a key derived from your app password and a hardware secret</string>
+    <string name="native_key_protection_approval">Approve changes with</string>
+    <string name="native_password_finishing">Keyguard will finish updating key protection next time you open the vault.</string>
+    <string name="native_password_repair">Update key protection</string>
+    <string name="native_password_earlier">Earlier app password</string>
+    <string name="native_key_protection_repair_signing_key_text">Your signing key still uses an earlier app password.</string>
+    <string name="native_key_protection_repair_recovery_code_text">Your recovery code still uses an earlier app password.</string>
+    <!-- Biometric approvals -->
+    <string name="native_approve_methods">App password or biometrics</string>
+    <string name="native_approve_biometric">Approve changes with biometrics</string>
+    <string name="native_approve_enable_text">Anyone who can authenticate with biometrics on this device can approve changes to this account, including adding devices.</string>
+    <string name="native_approve_password">Use app password</string>
+    <string name="native_approve_disable">Turn off biometric approvals</string>
+    <string name="native_approve_disable_all">Turn off biometric approvals for all accounts on this device</string>
+    <string name="native_approve_unavailable">Biometric approval is unavailable. Use your app password.</string>
+    <string name="native_approve_independent">Turning off biometric unlock leaves biometric approvals on for your peer-to-peer accounts.</string>
+    <!-- Saving vault items -->
+    <string name="error_native_item_changed">The item changed. Open it again.</string>
+    <string name="error_native_item_conflict">Open the item and select “<xliff:g id="action" example="Review conflicts">%1$s</xliff:g>” to resolve conflicting changes before editing this field.</string>
+    <string name="error_native_not_supported">This vault doesn’t support this action yet.</string>
+    <string name="error_native_attachments_not_supported">This vault doesn’t support importing attachments yet.</string>
+    <string name="error_native_move_not_supported">This vault doesn’t support moving items between collections yet.</string>
+    <string name="error_native_purge_refused">This device cannot delete these items.</string>
+    <!-- Reasons a change could not be saved. -->
+    <string name="error_native_refused_no_account">The account is not on this device.</string>
+    <string name="error_native_refused_not_enrolled">This device hasn’t been added to the account.</string>
+    <string name="error_native_refused_stopped">This device can no longer make changes to the account.</string>
+    <string name="error_native_refused_too_old">This version of Keyguard is too old to change this account. Update Keyguard.</string>
+    <string name="error_native_refused_no_edit">You can only view this collection.</string>
+    <string name="error_native_refused_no_key">This device has no key to the collection.</string>
+    <string name="error_native_refused_item_missing">The item no longer exists.</string>
+    <string name="error_native_refused_item_exists">An item with this ID already exists.</string>
+    <string name="error_native_refused_invalid_id">The ID is not valid.</string>
+    <string name="error_native_refused_unknown_field">This item doesn’t have the field you’re trying to change.</string>
+    <string name="error_native_refused_duplicate_field">This change includes the same field twice.</string>
+    <string name="error_native_refused_value_not_received">Part of the item has not reached this device yet.</string>
+    <string name="error_native_refused_value_too_large">A value is too large.</string>
+    <string name="error_native_refused_change_too_large">The change is too large.</string>
+    <string name="error_native_refused_attachment_wrong_item">The attachment belongs to another item.</string>
+    <string name="error_native_refused_attachment_not_encrypted">The attachment is not encrypted yet.</string>
+    <string name="error_native_refused_unsupported_type">This vault doesn’t support this type of item or value yet.</string>
+    <!-- Attachments on this device and on other devices. -->
+    <string name="error_native_attachment_unreadable">The attachment cannot be opened.</string>
+    <string name="error_native_attachment_elsewhere">This file is on another device. Try again when a device with the file is online.</string>
+    <string name="error_native_copy_file_elsewhere">One of this item’s files is on another device. Open the file to download it, then copy the item.</string>
+    <string name="error_native_file_unreadable">The file cannot be read.</string>
     <string name="provider_2fa_authenticator">Autenticador</string>
     <string name="provider_2fa_duo_organization">Duo (Organização)</string>
     <string name="provider_2fa_fido2_webauthn">Autenticação web FIDO2</string>
@@ -1412,7 +1898,7 @@
     <string name="yubikey_slot_overwrite_warning">Utilize o segredo de desafio-resposta atual do slot ou substitua-o por um novo. A substituição apaga permanentemente tudo o que o slot continha (por exemplo, uma credencial OTP existente).</string>
     <string name="fido2webauthn_bitwarden_web_vault_version_warning_note">Usar FIDO2 WebAuthn requer usar a versão web do cofre Bitwarden <xliff:g id="version" example="2023.7.1 ">%1$s</xliff:g> ou superior. Em versões mais antigas, a autenticação será incorretamente encaminhado para o aplicativo oficial do Bitwarden.</string>
     <string name="elevatedaccess_header_title">Confirmar acesso</string>
-    <string name="elevatedaccess_header_text">Estes dados estão protegidos, para continuar por favor digitar a palavra-passe do seu aplicativo.</string>
+    <string name="elevatedaccess_header_text">Estes dados estão protegidos, para continuar por favor introduza a palavra-passe da aplicação.</string>
     <!-- A title of the system popup that asks a user to use his biometric to confirm access. -->
     <string name="elevatedaccess_biometric_auth_confirm_title">Confirmar acesso</string>
     <!-- A text of the system popup that asks a user to use his biometric to confirm access. -->
@@ -1465,9 +1951,9 @@
     <string name="password_strength_fair_label">Razoável</string>
     <string name="password_strength_weak_label">Fraca</string>
     <!-- Shown next to a focused password field. -->
-    <string name="password_keyboard_hint_caps_lock">Caps Lock is on</string>
+    <string name="password_keyboard_hint_caps_lock">Caps Lock ativado</string>
     <!-- Shown next to a focused password field, if the keyboard language is not English. -->
-    <string name="password_keyboard_hint_language">Keyboard language: <xliff:g id="language" example="RU">%1$s</xliff:g></string>
+    <string name="password_keyboard_hint_language">Idioma do teclado: <xliff:g id="language" example="RU">%1$s</xliff:g></string>
     <string name="passwords_very_strong_label">Palavras-passe muito fortes</string>
     <string name="passwords_strong_label">Palavras-passe fortes</string>
     <string name="passwords_good_label">Palavras-passe boas</string>
@@ -1492,7 +1978,7 @@
     <string name="ssh_agent_filters_locked_text">Desbloqueie o cofre para escolher quais as chaves SSH que o agente irá disponibilizar.</string>
     <string name="agent_history_header_title">Histórico do agente <xliff:g id="protocol" example="SSH">%1$s</xliff:g></string>
     <string name="agent_history_request_list_keys">Listar chaves</string>
-    <string name="ssh_agent_history_request_sign_data">Dados de sinalização</string>
+    <string name="ssh_agent_history_request_sign_data">Assinar dados</string>
     <string name="agent_history_response_success">Concluído</string>
     <string name="agent_history_response_user_denied">Recusado</string>
     <string name="agent_history_response_key_not_found">Chave não encontrada</string>
@@ -1539,7 +2025,7 @@
     <string name="ssh_agent_setup_option_env_tab">Env</string>
     <string name="ssh_agent_setup_option_identityagent_tab">Config</string>
     <string name="ssh_agent_setup_option_env_label">Defina SSH_AUTH_SOCK para o caminho&apos; do socket do Keyguard.</string>
-    <string name="ssh_agent_setup_option_identityagent_label">Configure o agente de identidade no seu ficheiro de configuração SSH.</string>
+    <string name="ssh_agent_setup_option_identityagent_label">Defina IdentityAgent no ficheiro de configuração do SSH.</string>
     <string name="ssh_agent_setup_step_3_title">3. Verificar</string>
     <string name="ssh_agent_setup_step_3_text">Execute estes comandos na mesma sessão de shell em que configurou o agente.</string>
     <string name="ssh_agent_setup_windows_text">O Keyguard escuta num pipe com nome do Windows. Configure o OpenSSH do Windows para utilizar esse pipe.</string>
@@ -1727,7 +2213,7 @@
     <string name="send_view_no_selection_text">Selecione um envio para ver os seus detalhes.</string>
     <string name="send_view_not_found_title">Envio não encontrado</string>
     <string name="send_action_copy_link_title">Copiar ligação</string>
-    <string name="generator_header_title">Gerador automático</string>
+    <string name="generator_header_title">Gerador</string>
     <string name="generator_header_username_title">Gerador de nome de utilizador</string>
     <string name="generator_header_password_title">Gerador de palavra-passe</string>
     <string name="generator_header_key_title">Gerador de chaves <xliff:g id="protocol" example="SSH">%1$s</xliff:g></string>
@@ -1774,20 +2260,23 @@
     <string name="generator_gpg_key_email_title">E-mail</string>
     <string name="generator_gpg_key_modern_note">Cria uma chave OpenPGP com chaves de assinatura/certificação Ed25519 e uma subchave de encriptação X25519.</string>
     <string name="generator_gpg_key_rsa_note">Cria uma chave OpenPGP com uma chave de certificação RSA e subchaves RSA separadas para assinatura e encriptação.</string>
-    <string name="generator_gpg_key_rfc9980_note">Creates a v6 OpenPGP key with <xliff:g id="signing_algorithm" example="ML-DSA-65+Ed25519">%1$s</xliff:g> signing/certification keys and an <xliff:g id="encryption_algorithm" example="ML-KEM-768+X25519">%2$s</xliff:g> encryption subkey (RFC 9980). Stays secure unless both the post-quantum and the classical algorithm are broken. GnuPG can't use it yet, and the GPG agent doesn't offer it.</string>
+    <string name="generator_gpg_key_rfc9980_note">Cria uma chave OpenPGP v6 com chaves de assinatura/certificação <xliff:g id="signing_algorithm" example="ML-DSA-65+Ed25519">%1$s</xliff:g> e uma subchave de encriptação <xliff:g id="encryption_algorithm" example="ML-KEM-768+X25519">%2$s</xliff:g> (RFC 9980). Permanece segura, a menos que o algoritmo pós-quântico e o clássico sejam ambos comprometidos. O GnuPG ainda não a consegue utilizar e o agente GPG não a oferece.</string>
     <string name="gpg_key_version_title">Versão do certificado</string>
     <string name="gpg_key_version_v4_note">Compatível com GnuPG e com clientes OpenPGP mais antigos.</string>
     <string name="gpg_key_version_v6_note">Usa RFC 9580. Requer um cliente que suporta certificados v6.</string>
     <string name="generator_gpg_key_modern_text">Formato de chave OpenPGP moderno</string>
-    <string name="generator_gpg_key_post_quantum_text">Post-quantum, needs a client that supports RFC 9980</string>
+    <string name="generator_gpg_key_post_quantum_text">Pós-quântica, requer um cliente compatível com RFC 9980</string>
     <string name="generator_key_length_title">Nº de caracteres</string>
+    <string name="generator_key_curve_title">Curva</string>
     <string name="generator_key_length_item"><xliff:g id="length" example="1024">%1$s</xliff:g>-bits</string>
-    <string name="generator_key_rsa_note">Todos os clientes SSH suportam este algoritmo. Um tamanho de chave de pelo menos 2048 bits é recomendado para RSA; 4096 bits é melhor. É perfeitamente possível que o algoritmo RSA se torne praticamente quebrável num futuro previsível.</string>
+    <string name="generator_key_rsa_note">Funciona com todos os clientes e servidores SSH, incluindo os antigos. As chaves e as assinaturas são grandes, e assinar é lento. Utilize 3072 bits ou mais.</string>
     <string name="generator_key_rsa_text">Compatível com todos os servidores SSH</string>
-    <string name="generator_key_ed25519_note">Este é o padrão mais rápido e mais moderno. O suporte em clientes SSH ainda não é universal.</string>
+    <string name="generator_key_ed25519_note">Rápido, com chaves e assinaturas curtas. O OpenSSH suporta-o desde 2014. Alguns dispositivos mais antigos e sistemas em modo FIPS recusam-no.</string>
     <string name="generator_key_ed25519_text">Padrão rápido e mais moderno</string>
-    <string name="generator_key_mldsa44_ed25519_note">Combines post-quantum ML-DSA-44 with Ed25519. A signature stays secure unless both algorithms are broken. Both the client and the server must support it; OpenSSH needs version 10.6 or later.</string>
-    <string name="generator_key_mldsa44_ed25519_text">Post-quantum, needs OpenSSH 10.6 or later on both ends</string>
+    <string name="generator_key_mldsa44_ed25519_note">Combina o ML-DSA-44 pós-quântico com o Ed25519. Uma assinatura permanece segura, a menos que ambos os algoritmos sejam comprometidos. O cliente e o servidor têm de o suportar; o OpenSSH requer a versão 10.6 ou posterior.</string>
+    <string name="generator_key_mldsa44_ed25519_text">Pós-quântica, requer o OpenSSH 10.6 ou posterior em ambas as extremidades</string>
+    <string name="generator_key_ecdsa_note">Assina com uma curva elíptica do NIST. O OpenSSH suporta este algoritmo desde 2011 e os sistemas em modo FIPS aceitam-no. Uma curva maior oferece mais segurança, mas é mais lenta; a curva P-384 é adequada para a maioria dos casos.</string>
+    <string name="generator_key_ecdsa_text">Curvas do NIST, compatível com sistemas em modo FIPS</string>
     <string name="generator_create_item_with_password_title">Criar novo acesso com palavra-passe</string>
     <string name="generator_create_item_with_username_title">Criar novo acesso com nome de utilizador</string>
     <string name="generator_create_item_with_ssh_key_title">Criar novo item da chave SSH</string>
@@ -1839,8 +2328,8 @@
     <string name="watchtower_item_unsecure_websites_text">Alterar os endereços que usam o protocolo HTTP para usar o protocolo HTTPS, já que este utiliza a mais avançada criptografia disponível.</string>
     <string name="watchtower_item_inactive_2fa_title">Autenticações de 2 fatores inativas (2FA)</string>
     <string name="watchtower_item_inactive_2fa_text">Sites com autenticação de dois fatores disponíveis, mas ainda não foram configurados.</string>
-    <string name="watchtower_item_unusable_2fa_title">Unusable two-factor authentication</string>
-    <string name="watchtower_item_unusable_2fa_text">Items with a one-time password that Keyguard can't generate codes from.</string>
+    <string name="watchtower_item_unusable_2fa_title">Autenticação de dois fatores inutilizável</string>
+    <string name="watchtower_item_unusable_2fa_text">Itens com uma palavra-passe de utilização única para a qual o Keyguard não consegue gerar códigos.</string>
     <string name="watchtower_item_inactive_passkey_title">Chaves de acesso disponíveis</string>
     <string name="watchtower_item_inactive_passkey_text">Sites que têm chaves de acesso disponíveis, mas ainda não foram configuradas. É mais simples e mais seguro que uma palavra-passe.</string>
     <string name="watchtower_item_incomplete_items_title">Dados incompletos</string>
@@ -1855,37 +2344,44 @@
     <string name="watchtower_item_trashed_items_text">Dados que foram movidos para a reciclagem. Ter muitos dados na reciclagem pode reduzir a velocidade nas operações com o seu cofre.</string>
     <string name="watchtower_item_empty_folders_title">Pastas vazias</string>
     <string name="watchtower_item_empty_folders_text">Pastas que não possuem nenhuma entrada.</string>
-    <string name="watchtower_item_duplicate_items_title">Informação duplicada</string>
+    <string name="watchtower_item_duplicate_items_title">Itens duplicados</string>
     <string name="watchtower_item_duplicate_items_text">Ajuda a identificar e eliminar dados duplicados no seu cofre.</string>
     <string name="watchtower_item_compromised_accounts_title">Contas comprometidas</string>
     <string name="watchtower_item_compromised_accounts_text">Verificar violações de dados utilizando nome de utilizador ou endereço de e-mail.</string>
     <string name="watchtower_notification_new_alerts_title">Novos alertas do Guardião</string>
-    <string name="update_available_title">Update available</string>
+    <string name="update_available_title">Atualização disponível</string>
     <!-- Describes a new release of the app: the text of the notification and of the "Update available" item at the top of Settings. The placeholder is the version, e.g. 3.8.2. -->
     <string name="update_available_version_text">Keyguard %1$s</string>
-    <string name="notification_app_update_channel_name">App updates</string>
+    <string name="notification_app_update_channel_name">Atualizações da aplicação</string>
     <string name="watchtower_alerts_header_title">Novos alertas do Guardião</string>
     <string name="watchtower_alerts_new_title">Novos alertas</string>
     <string name="watchtower_alerts_empty_title">Não há novos alertas</string>
     <string name="watchtower_alerts_empty_text">Os alertas de segurança sobre os itens do seu cofre aparecem aqui.</string>
     <string name="watchtower_alerts_unread_label">Não lido</string>
     <string name="watchtower_mark_all_as_read_title">Marcar tudo como lido</string>
+    <!-- Android foreground notification for both sharing flows. Do not include vault or website details. -->
+    <string name="notification_vault_share_channel_name">Partilha com o navegador</string>
+    <string name="notification_vault_share_title">A partilhar com um navegador</string>
+    <string name="notification_vault_share_connected">Ligado · faltam <xliff:g id="time" example="4:59">%1$s</xliff:g></string>
+    <string name="notification_vault_share_requested">Reveja um pedido de preenchimento · faltam <xliff:g id="time" example="0:59">%1$s</xliff:g></string>
+    <string name="notification_vault_share_review">Rever</string>
+    <string name="notification_vault_share_stop">Parar</string>
     <string name="notification_vault_backup_title">Fazendo cópia de segurança do cofre</string>
-    <string name="changepassword_header_title">Alterar palavra-passe do aplicativo</string>
+    <string name="changepassword_header_title">Alterar palavra-passe da aplicação</string>
     <string name="changepassword_change_password_button">Alterar palavra-passe</string>
     <string name="changepassword_disclaimer_local_note">A palavra-passe da aplicação nunca é armazenada no dispositivo nem enviada pela rede. É usada para gerar uma chave secreta que é usada para encriptar os dados locais.</string>
     <string name="changepassword_disclaimer_abuse_note">A menos que suspeite de acesso não autorizado ou descubra malware no dispositivo, não há necessidade de alterar a palavra-passe se esta for forte e exclusiva.</string>
     <string name="changepassword_password_changed_successfully">Palavra-passe alterada com sucesso</string>
-    <string name="changepassword_master_password_title">Alterar palavra-passe mestra</string>
+    <string name="changepassword_master_password_title">Alterar palavra-passe da aplicação</string>
     <string name="exportaccount_header_title">Exportar entradas</string>
-    <string name="exportaccount_password_label">Palavra-passe do ficheiro</string>
+    <string name="exportaccount_password_label">Palavra-passe do arquivo</string>
     <string name="exportaccount_format_note">Exportar cofre como um arquivo ZIP encriptado.</string>
-    <string name="exportaccount_bitwarden_compatibility">Bitwarden compatibility</string>
-    <string name="exportaccount_bitwarden_compatibility_note">Improves compatibility with Bitwarden imports. Some data may be changed or lost in the export.</string>
+    <string name="exportaccount_bitwarden_compatibility">Compatibilidade com o Bitwarden</string>
+    <string name="exportaccount_bitwarden_compatibility_note">Melhora a compatibilidade com as importações do Bitwarden. Alguns dados podem ser alterados ou perdidos na exportação.</string>
     <string name="exportaccount_format_title">Formato</string>
     <string name="exportaccount_format_zip">Arquivo ZIP</string>
-    <string name="exportaccount_format_zip_age">ZIP archive + age</string>
-    <string name="exportaccount_format_zip_age_note">Export vault as a ZIP archive encrypted with age. Import it into Keyguard, or decrypt it with age and extract the ZIP.</string>
+    <string name="exportaccount_format_zip_age">Arquivo ZIP + age</string>
+    <string name="exportaccount_format_zip_age_note">Exporte o cofre como um arquivo ZIP encriptado com age. Importe-o no Keyguard ou desencripte-o com age e extraia o ZIP.</string>
     <string name="exportaccount_format_kdbx">Base de dados KeePass (KDBX)</string>
     <string name="exportaccount_kdbx_password_label">Palavra-passe da base de dados</string>
     <string name="exportaccount_format_kdbx_note">Exportar o cofre como uma base de dados KeePass. As pastas tornam-se grupos. As organizações e as coleções não são exportadas.</string>
@@ -1914,14 +2410,14 @@
     <string name="credential_exchange_export_empty_label">Não há credenciais para transferir.</string>
     <string name="credential_exchange_export_credential_passkey">Chave de acesso</string>
     <string name="credential_exchange_export_credential_password">Palavra-passe</string>
-    <string name="credential_exchange_export_credential_totp">Código 2FA</string>
+    <string name="credential_exchange_export_credential_totp">Palavra-passe de utilização única</string>
     <string name="credential_exchange_export_credential_card">Cartão</string>
     <string name="credential_exchange_export_credential_identity">Identidade</string>
     <string name="credential_exchange_export_credential_note">Nota</string>
     <string name="credential_exchange_export_credential_fields">Campos personalizados</string>
     <string name="credential_exchange_export_credential_ssh_key">Chave SSH</string>
-    <string name="credential_exchange_export_credential_gpg_key">GPG key</string>
-    <string name="credential_exchange_export_credential_environment">Environment</string>
+    <string name="credential_exchange_export_credential_gpg_key">Chave GPG</string>
+    <string name="credential_exchange_export_credential_environment">Ambiente</string>
     <string name="credential_exchange_export_export_button">Transferir</string>
     <string name="credential_exchange_export_error_unknown">Algo correu mal durante a preparação dos itens.</string>
     <string name="credential_exchange_import_review_all_items_section">Todos as entradas</string>
@@ -1941,7 +2437,7 @@
     <string name="credential_exchange_import_error_unknown">Ocorreu um erro durante a importação dos artigos.</string>
     <string name="import_error_save">Falha ao importar as credenciais.</string>
     <string name="import_success_title">Importação concluída</string>
-    <string name="untitled">Untitled</string>
+    <string name="untitled">Sem título</string>
     <string name="import_header_text">Mova itens de outro gestor de palavras-passe. Nada é guardado até rever os itens e confirmar a importação.</string>
     <string name="import_source_device_section">Outra aplicação neste dispositivo</string>
     <string name="import_source_credential_exchange_title">Credential Exchange</string>
@@ -1961,14 +2457,14 @@
     <string name="import_source_backup_section">Cópia de segurança do Keyguard</string>
     <string name="import_key_file_password_text">A base de dados <xliff:g id="format" example="KeePass">%1$s</xliff:g> está bloqueada. Introduza a palavra-passe, selecione o ficheiro-chave ou ambos.</string>
     <string name="import_error_wrong_password_or_key_file">Palavra-passe ou ficheiro-chave incorretos</string>
-    <string name="import_backup_password_text">The backup is encrypted. Enter the backup password.</string>
-    <string name="import_backup_snapshots_text">Choose the snapshot to import.</string>
-    <string name="import_backup_empty_label">The snapshot has no items that can be imported.</string>
-    <string name="import_backup_error_not_found">This location has no Keyguard backup.</string>
-    <string name="import_backup_error_access_denied">The location rejected the credentials or denied access.</string>
-    <string name="import_backup_error_unreachable">The location couldn't be reached.</string>
-    <string name="import_backup_error_unreadable">The backup couldn't be read. It may be damaged, or made by a newer version of Keyguard.</string>
-    <string name="import_backup_error_empty">The backup has no snapshots.</string>
+    <string name="import_backup_password_text">A cópia de segurança está encriptada. Introduza a palavra-passe da cópia de segurança.</string>
+    <string name="import_backup_snapshots_text">Escolha o instantâneo a importar.</string>
+    <string name="import_backup_empty_label">O instantâneo não tem itens que possam ser importados.</string>
+    <string name="import_backup_error_not_found">Este local não tem nenhuma cópia de segurança do Keyguard.</string>
+    <string name="import_backup_error_access_denied">O local rejeitou as credenciais ou negou o acesso.</string>
+    <string name="import_backup_error_unreachable">Não foi possível aceder ao local.</string>
+    <string name="import_backup_error_unreadable">Não foi possível ler a cópia de segurança. Pode estar danificada ou ter sido criada por uma versão mais recente do Keyguard.</string>
+    <string name="import_backup_error_empty">A cópia de segurança não tem instantâneos.</string>
     <string name="import_source_authenticator_section">Aplicação de autenticação</string>
     <string name="import_source_google_authenticator_text">Leia os códigos QR de uma exportação.</string>
     <string name="otp_migration_header_text">Em <xliff:g id="app" example="Google Authenticator">%1$s</xliff:g>, exporte as suas contas e leia todos os códigos QR apresentados. Nada é guardado até importar.</string>
@@ -2018,12 +2514,12 @@
     <string name="settingssearch_backup_location_keywords">servidor de pastas de destino WebDAV bucket S3</string>
     <string name="settingssearch_backup_password_keywords">palavra-passe de encriptação configurada</string>
     <string name="settingssearch_build_ref_keywords">commit de revisão referência de compilação de origem</string>
-    <string name="settingssearch_app_update_level_keywords">update release new version notification</string>
-    <string name="settingssearch_app_update_delay_keywords">update release new version delay</string>
+    <string name="settingssearch_app_update_level_keywords">atualização lançamento nova versão notificação</string>
+    <string name="settingssearch_app_update_delay_keywords">atualização lançamento nova versão atraso</string>
     <string name="settingssearch_license_keywords">licença token de direito de licença</string>
     <string name="settingssearch_search_placeholder">Pesquisar nas definições</string>
     <string name="settings_appearance_header_title">Aparência</string>
-    <string name="settings_behavior_header_title">Behavior</string>
+    <string name="settings_behavior_header_title">Comportamento</string>
     <string name="settings_autofill_header_title">Preenchimento automático</string>
     <string name="settings_dev_header_title">Desenvolvimento</string>
     <string name="settings_experimental_header_title">Experimental</string>
@@ -2099,7 +2595,7 @@
     <string name="backup_step_with_progress"><xliff:g id="step" example="Backing up attachments">%1$s</xliff:g> - <xliff:g id="progress" example="3 MB / 10 MB">%2$s</xliff:g></string>
     <string name="backup_step_preparing">A preparar a cópia de segurança</string>
     <string name="backup_step_opening_repository">A abrir o repositório da cópia de segurança</string>
-    <string name="backup_step_upgrading_encryption">Upgrading encryption</string>
+    <string name="backup_step_upgrading_encryption">A atualizar a encriptação</string>
     <string name="backup_step_exporting_vault">A exportar os dados do cofre</string>
     <string name="backup_step_scanning_attachments">A procurar anexos</string>
     <string name="backup_step_backing_up_attachments">A guardar os anexos na cópia de segurança</string>
@@ -2140,7 +2636,7 @@
     <string name="pref_item_automatic_backups_import_title">Importar da cópia de segurança</string>
     <string name="pref_item_automatic_backups_import_account_title">Importar para a conta</string>
     <string name="pref_item_automatic_backups_unsupported_title">Plataforma não suportada</string>
-    <string name="pref_item_automatic_backups_unsupported_text">Cópias de segurança automáticas estão disponíveis para Android e computador.</string>
+    <string name="pref_item_automatic_backups_unsupported_text">As cópias de segurança automáticas estão disponíveis no Android, no computador, no macOS e no iOS.</string>
     <string name="pref_item_automatic_backups_enable_button">Ativar cópias de segurança</string>
     <string name="pref_item_automatic_backups_setup_intro">As cópias de segurança guardam instantâneos do cofre num local à sua escolha. O Keyguard cria-os quando o cofre é alterado, e pode acionar um instantâneo manualmente a qualquer momento.</string>
     <string name="pref_item_automatic_backups_details_321_title">Regra de backup 3-2-1</string>
@@ -2151,7 +2647,7 @@
     <string name="pref_item_automatic_backups_details_repository_structure_title">Estrutura do repositório</string>
     <string name="pref_item_automatic_backups_details_repository_structure_text">Os repositórios encriptados usam age para os metadados e os índices, e ZIP AES-256 para os instantâneos e os blobs. Desencripte repo.zip.age com a palavra-passe da cópia de segurança, usando qualquer ferramenta age, e depois extraia o ficheiro ZIP; repo.json guarda a chave do índice como keys.index. Com essa chave, desencripte o indexes/*.zip.age mais recente. O índice aponta para cada arquivo snapshots/*.zip e blobs/**/*.zip e guarda a respetiva palavra-passe do ZIP como encryption.keyBase64. repo.zip é um marcador sem chaves. Os repositórios mais antigos usam ZIP AES-256 em tudo: abra repo.zip e indexes/*.zip com a palavra-passe da cópia de segurança. Se não tiver sido definida nenhuma palavra-passe da cópia de segurança, estes ficheiros são ficheiros ZIP comuns.</string>
     <string name="pref_item_automatic_backups_details_retention_title">Retenção de instantâneos</string>
-    <string name="pref_item_automatic_backups_details_retention_text">A retenção é categorizada, pelo que o histórico não se limita aos últimos instantâneos por ordem. O Keyguard mantém o instantâneo mais recente e em seguida, prioriza os pontos de verificação diários da última semana e os pontos de verificação semanais do último mês, quaisquer espaços restantes são preenchidos com os instantâneos mais recentes disponíveis.</string>
+    <string name="pref_item_automatic_backups_details_retention_text">Cada cópia de segurança mantém o instantâneo que cria, mesmo que o relógio do dispositivo recue. Dentro do seu limite, o Keyguard mantém depois os instantâneos semanais do último mês, os instantâneos diários da última semana e tantos instantâneos recentes quantos couberem.</string>
     <string name="pref_item_automatic_backups_details_sync_title">Sincronizar na nuvem</string>
     <string name="pref_item_automatic_backups_details_sync_text">Sincronize toda a pasta de cópia de segurança. Utilize a mesma palavra-passe de cópia de segurança em todos os dispositivos que lêem ficheiros encriptados.</string>
     <string name="pref_item_automatic_backups_location_title">Localização da cópia de segurança</string>
@@ -2193,10 +2689,10 @@
     <string name="pref_item_app_build_ref_title">Ref criação da app</string>
     <string name="pref_item_app_changelog_title">Registo de alterações da app</string>
     <string name="pref_item_app_update_level_title">Notificar sobre atualizações</string>
-    <string name="app_update_level_off">Off</string>
-    <string name="app_update_level_major">Major releases</string>
-    <string name="app_update_level_minor">Major and minor releases</string>
-    <string name="app_update_level_all">All releases</string>
+    <string name="app_update_level_off">Desativado</string>
+    <string name="app_update_level_major">Versões principais</string>
+    <string name="app_update_level_minor">Versões principais e secundárias</string>
+    <string name="app_update_level_all">Todas as versões</string>
     <!-- A title of the setting: how long a new release must be public before the app tells the user about it. -->
     <string name="pref_item_app_update_delay_title">Aguardar após o lançamento</string>
     <string name="pref_item_app_update_delay_immediately_text">Imediatamente</string>
@@ -2260,7 +2756,7 @@
     <string name="pref_item_contact_us_title">Contacte-nos</string>
     <string name="pref_item_experimental_title">Experimental</string>
     <string name="pref_item_change_app_password_title">Alterar palavra-passe da aplicação</string>
-    <string name="pref_item_change_master_password_action">Alterar palavra-passe mestra...</string>
+    <string name="pref_item_change_master_password_action">Alterar palavra-passe da aplicação…</string>
     <string name="pref_item_require_app_password_title">Exigir palavra-passe da aplicação</string>
     <string name="pref_item_require_app_password_note">Além das configurações de segurança normais, a palavra-passe da aplicação será exigida após este tempo ou quando as configurações de biometria forem alteradas</string>
     <string name="pref_item_require_app_password_immediately_text">Imediatamente</string>
@@ -2321,7 +2817,7 @@
     <string name="pref_item_network_proxy_host_label">Servidor</string>
     <string name="pref_item_network_proxy_port_label">Porta</string>
     <!-- The page of a two-factor method can not use the network proxy, for example a SOCKS5 proxy with a password. -->
-    <string name="network_proxy_webview_unsupported">This page can't load through the network proxy. Change the proxy in Settings &gt; Other, or use another method.</string>
+    <string name="network_proxy_webview_unsupported">Esta página não pode ser carregada através do proxy de rede. Altere o proxy em Definições &gt; Outros ou utilize outro método.</string>
     <string name="pref_item_autotype_speed_title">Velocidade de escrita automática</string>
     <string name="pref_item_autotype_speed_fast">Rápida</string>
     <string name="pref_item_autotype_speed_normal">Normal</string>
@@ -2375,7 +2871,7 @@
     <string name="pref_item_agent_filters_summary_active">Filtros ativos</string>
     <string name="pref_item_agent_history_title">Registo de pedidos</string>
     <string name="pref_item_generator_history_retention_title">Eliminar o histórico do gerador após</string>
-    <string name="settingssearch_history_retention_keywords">retention cleanup</string>
+    <string name="settingssearch_history_retention_keywords">retenção limpeza</string>
     <string name="pref_item_agent_history_retention_title">Eliminar os registos de pedidos após</string>
     <string name="pref_item_agent_history_retention_note">Aplica-se aos registos de pedidos do agente SSH, do agente GPG e da linha de comandos.</string>
     <string name="pref_item_ssh_agent_enable_title">Ativar o agente SSH</string>
@@ -2392,7 +2888,7 @@
     <string name="pref_item_license_key_removed_text">O token de autorização ligado foi removido.</string>
     <string name="pref_item_license_key_refreshed_text">O estado do token de autorização foi atualizado.</string>
     <string name="pref_item_license_key_unlock_note">Desbloqueie o seu cofre para ligar ou copiar um token de autorização.</string>
-    <string name="pref_item_license_key_link_action">Token de autorização de ligação</string>
+    <string name="pref_item_license_key_link_action">Vincular token de licença</string>
     <string name="pref_item_license_key_remove_action">Remover token ligado</string>
     <string name="pref_item_license_key_refresh_action">Estado do token de atualização</string>
     <string name="pref_item_license_key_show_token_action">Mostrar token</string>
@@ -2425,15 +2921,15 @@
     <string name="pref_item_yubikey_unlock_provision_slot_title">Espaço de provisão</string>
     <string name="pref_item_yubikey_unlock_disable_title">Desativar</string>
     <string name="pref_item_yubikey_unlock_confirm_title">Provisionar slot YubiKey?</string>
-    <string name="pref_item_yubikey_unlock_confirm_message_empty">Provisionar slot <xliff:g id="slot_number" example="1">%1$s</xliff:g> para desbloqueio do cofre? A configuração requer uma ligação USB.</string>
+    <string name="pref_item_yubikey_unlock_confirm_message_empty">Aprovisionar slot <xliff:g id="slot_number" example="1">%1$s</xliff:g> para desbloqueio do cofre?</string>
     <string name="pref_item_yubikey_unlock_confirm_message_configured">O slot <xliff:g id="slot_number" example="1">%1$s</xliff:g> já está configurado. O reaprovisionamento requer uma ligação USB e sobrescreve a configuração atual do slot.</string>
     <string name="pref_item_yubikey_unlock_note">Desbloqueie o cofre tocando numa YubiKey configurada para autenticação HMAC-SHA1. O Keyguard pode configurar um slot vazio para si ou utilizar um que tenha configurado com o YubiKey Manager.</string>
     <!--
         A title of the system popup that asks a user to use his biometric to later
         be able to use it to unlock the vault. -->
     <string name="pref_item_biometric_unlock_confirm_title">Desbloqueio biométrico</string>
-    <string name="pref_item_biometric_unlock_timeout_title">Exigir palavra-passe mestra após</string>
-    <string name="pref_item_biometric_unlock_description">Desbloqueie o cofre com biometria em vez de introduzir a palavra-passe mestra. Ativar esta função requer autenticação biométrica.</string>
+    <string name="pref_item_biometric_unlock_timeout_title">Exigir palavra-passe da aplicação após</string>
+    <string name="pref_item_biometric_unlock_description">Desbloqueie o cofre com biometria em vez de introduzir a palavra-passe da aplicação. Ativar esta função requer autenticação biométrica.</string>
     <string name="pref_item_keep_screen_on_title">Manter o ecrã ligado durante a visualização</string>
     <string name="pref_item_autofill_service_title">Preenchimento automático</string>
     <string name="pref_item_autofill_service_text">Usar a estrutura de preenchimento automático do Android para ajudar a preencher informações de login em outros aplicativos do dispositivo</string>
@@ -2453,8 +2949,10 @@
     <string name="pref_item_autofill_auto_copy_otp_title">Copiar automaticamente códigos de verificação 2FA</string>
     <string name="pref_item_autofill_auto_copy_otp_text">Ao preencher informações de login, copiar automaticamente códigos de uso único 2FA</string>
     <string name="pref_item_autofill_default_match_detection_title">Detecção de correspondência padrão</string>
+    <string name="pref_item_autofill_locked_suggestions_title">Sugerir dados de início de sessão com o cofre bloqueado</string>
+    <string name="pref_item_autofill_locked_suggestions_text">Guarda neste dispositivo, fora do cofre, os nomes dos itens de início de sessão, os nomes de utilizador parcialmente ocultos, a indicação de que itens estão marcados como favoritos e os dados usados para os associar a aplicações ou sites. Desbloqueie o cofre para preencher os campos.</string>
     <string name="pref_item_autofill_inline_suggestions_title">Sugestões automáticas</string>
-    <string name="pref_item_autofill_inline_suggestions_text">Incorpora sugestões de preenchimento automático diretamente em caixas de texto compatíveis</string>
+    <string name="pref_item_autofill_inline_suggestions_text">Incorpora sugestões de preenchimento automático diretamente em teclados compatíveis</string>
     <!-- Keyguard keyboard, Android: the name of Keyguard's fill keyboard, a panel without letters that fills logins into the focused field. Titles its settings switch -->
     <string name="pref_item_autofill_keyboard_title">Teclado do Keyguard</string>
     <string name="pref_item_autofill_keyboard_move_to_next_field_title">Passar ao campo seguinte após preencher</string>
@@ -2498,7 +2996,7 @@
     <string name="pref_item_premium_membership_benefit_support_development">Apoiar o desenvolvimento independente</string>
     <string name="pref_item_premium_membership_footer">Uma subscrição ou uma compra única desbloqueia a experiência completa. A versão vitalícia é um pagamento único.</string>
     <string name="pref_item_premium_membership_direct_note">Esta versão inclui todas as características premium.</string>
-    <string name="pref_item_premium_membership_included_note">Por razões históricas, esta versão inclui todas as funcionalidades premium.</string>
+    <string name="pref_item_premium_membership_included_note">Por razões históricas, esta versão inclui algumas funcionalidades premium.</string>
     <string name="pref_item_premium_membership_relay_note">A edição do cofre e várias contas estão incluídas. Para ligar dispositivos através do servidor de retransmissão do Keyguard, compre uma licença ou associe um token de titularidade existente.</string>
     <string name="pref_item_premium_membership_buy_license_title">Comprar uma licença</string>
     <string name="pref_item_premium_status_active">Ativo</string>
@@ -2528,7 +3026,7 @@
     <string name="pref_item_permission_camera_title">Câmera</string>
     <string name="pref_item_permission_camera_text">Usado para escanear códigos QR</string>
     <string name="pref_item_permission_local_network_title">Rede local</string>
-    <string name="pref_item_permission_local_network_text">Utilizado para se ligar a servidores Bitwarden, WebDAV e SFTP hospedados na sua rede local</string>
+    <string name="pref_item_permission_local_network_text">Utilizado para se ligar a servidores Bitwarden, WebDAV, S3 e SFTP autoalojados na sua rede local</string>
     <string name="pref_item_allow_two_panel_layout_in_landscape_title">Permitir visualização com dois painéis em modo paisagem</string>
     <string name="pref_item_allow_two_panel_layout_in_portrait_title">Permitir visualização com dois painéis em modo retrato</string>
     <string name="pref_item_gpg_agent_approvals_note">As aprovações são armazenadas pelo período e âmbito selecionados. A assinatura e a desencriptação exigem aprovações separadas. O bloqueio do cofre apaga as aprovações armazenadas.</string>
@@ -2576,11 +3074,11 @@
     <string name="feat_item_incomplete_items_text">Encontrar entradas vazias que podem precisar de atualização.</string>
     <string name="feat_item_expiring_items_title">Itens a expirar</string>
     <string name="feat_item_expiring_items_text">Encontrar dados com data de validade terminada ou que vão terminar em breve.</string>
-    <string name="feat_item_duplicate_items_title">Dados duplicados</string>
+    <string name="feat_item_duplicate_items_title">Itens duplicados</string>
     <string name="feat_item_duplicate_items_text">Procurar e unir dados duplicados.</string>
     <string name="feat_section_misc_title">Outros</string>
     <string name="feat_item_multi_selection_title">Seleção múltipla</string>
-    <string name="feat_item_multi_selection_text">Juntar as cifras, acelerar a refatoração com operações em lote.</string>
+    <string name="feat_item_multi_selection_text">Combinar itens ou utilizar ações em massa para os organizar.</string>
     <string name="feat_item_show_barcode_title">Mostrar como código de barras</string>
     <string name="feat_item_show_barcode_text">Codificar um texto em códigos de barras diferentes.</string>
     <string name="feat_item_generator_title">Gerador</string>
@@ -2595,8 +3093,8 @@
     <string name="datasafety_local_settings_note">As configurações do utilizador são criptografadas usando uma chave específica do dispositivo.</string>
     <string name="datasafety_local_settings_no_app_encryption_note">As definições do utilizador são armazenadas localmente sem encriptação ao nível do aplicativo.</string>
     <string name="datasafety_local_vault_section">Cofre</string>
-    <string name="datasafety_local_encryption_algorithm_intro_v2">The Vault is encrypted with a random Key. The App password protects that Key:</string>
-    <string name="datasafety_local_encryption_algorithm_outro_v2">The Salt and the Key, encrypted with the Key-encryption key, are then stored locally on a device. Unlocking derives the Key-encryption key again to decrypt the Key.</string>
+    <string name="datasafety_local_encryption_algorithm_intro_v2">O Cofre é encriptado com uma Chave aleatória. A Palavra-passe da aplicação protege essa Chave:</string>
+    <string name="datasafety_local_encryption_algorithm_outro_v2">O Salt e a Chave, encriptada com a Chave de encriptação da chave, são depois guardados localmente num dispositivo. Ao desbloquear, a Chave de encriptação da chave é derivada novamente para desencriptar a Chave.</string>
     <string name="datasafety_local_unlocking_vault">Desbloquear um cofre significa armazenar uma chave correta na memória RAM do dispositivo, ganhando a capacidade de ler e modificar um cofre criptografado.</string>
     <string name="datasafety_local_stored_on_device_text">Os dados locais incluem transferências, definições do utilizador e o cofre armazenado neste dispositivo.</string>
     <string name="datasafety_local_kdf_versions_note">A derivação de chaves (KDF) utiliza o Argon2id com os parâmetros definidos na aplicação. Os cofres mais antigos derivam a chave diretamente da palavra-passe da aplicação, como abaixo: versão 1 com Argon2id nos parâmetros predefinidos, versão legada 0 com PBKDF2. A próxima alteração da palavra-passe da aplicação ou da derivação de chave mantém a chave e protege-a como acima.</string>
@@ -2604,7 +3102,7 @@
     <string name="datasafety_remote_text">Os dados remotos são armazenados nos servidores do Bitwarden com criptografia de conhecimento zero.</string>
     <string name="webdav_settings_header_title">Configuração do servidor WebDAV</string>
     <string name="webdav_settings_url_title">Ligação do WebDAV</string>
-    <string name="webdav_settings_auth_note">Se o seu servidor WebDAV exigir autenticação, introduza aqui as credenciais do servidor. Não introduza a sua palavra-passe mestra.</string>
+    <string name="webdav_settings_auth_note">Se o seu servidor WebDAV exigir autenticação, introduza aqui as credenciais do servidor. Não introduza a sua palavra-passe da aplicação nem a palavra-passe da base de dados.</string>
     <string name="webdav_settings_test_title">Testar ligação</string>
     <string name="webdav_settings_test_text">Cria e remove um pequeno ficheiro de teste para verificar o acesso ao servidor.</string>
     <string name="webdav_settings_test_text_read_only">Lê o recurso para verificar o acesso ao servidor.</string>
@@ -2626,7 +3124,7 @@
     <string name="s3_settings_region_title">Região</string>
     <string name="s3_settings_bucket_title">Bucket</string>
     <string name="s3_settings_prefix_title">Prefixo da pasta</string>
-    <string name="s3_settings_keepass_requirements">São necessários o bucket, a chave do objeto, o ID da chave de acesso e a chave de acesso secreta. A chave do objeto deve terminar com a extensão . kdbx.</string>
+    <string name="s3_settings_keepass_requirements">São necessários o bucket, a chave do objeto, o ID da chave de acesso e a chave de acesso secreta. A chave do objeto deve terminar com a extensão .kdbx.</string>
     <string name="s3_settings_key_title">Chave do objeto</string>
     <string name="s3_settings_access_key_id_title">ID da chave de acesso</string>
     <string name="s3_settings_secret_access_key_title">Chave de acesso secreta</string>
@@ -2699,7 +3197,7 @@
     <string name="gpg_key_status_weak_self_signature_generic_text">As assinaturas próprias desta chave usam um algoritmo fraco. Renove a chave para a assinar novamente com um algoritmo moderno.</string>
     <string name="gpg_key_status_weak_self_signature_algorithms_text">As assinaturas próprias desta chave usam algoritmos fracos (<xliff:g id="algorithms" example="SHA-1, RIPEMD-160">%1$s</xliff:g>). Renove a chave para a assinar novamente com um algoritmo moderno.</string>
     <string name="gpg_key_status_unauthenticated_self_signature_title">Assinatura não aceite</string>
-    <string name="gpg_key_status_unauthenticated_self_signature_text">Esta chave não pode ser renovada porque a sua subscrição está em falta, é inválida ou foi rejeitada pela política de segurança.</string>
+    <string name="gpg_key_status_unauthenticated_self_signature_text">Esta chave não pode ser renovada porque a sua autoassinatura está em falta, é inválida ou foi rejeitada pela política de segurança.</string>
     <string name="gpg_key_user_ids">IDs de utilizador</string>
     <string name="gpg_key_does_not_expire">Não expira</string>
     <string name="gpg_key_capability_encrypt_decrypt">Encriptar/desencriptar</string>
@@ -2709,6 +3207,7 @@
     <string name="gpg_tools_public_key_invalid">Cole certificados públicos blindados válidos. Não é possível adicionar dados de entrada não suportados ou incompletos.</string>
     <string name="gpg_tools_public_key_private">Cole apenas certificados públicos. Não é possível adicionar chaves privadas aqui.</string>
     <string name="gpg_tools_public_key_not_encryptable">Cada destinatário deve possuir uma chave de encriptação atualmente utilizável.</string>
+    <string name="gpg_encryption_recipient_limit">Pode encriptar para um máximo de <xliff:g id="limit" example="64">%1$d</xliff:g> chaves de destinatário de cada vez.</string>
     <string name="gpg_tools_export_failed">Não foi possível guardar o resultado. Tente outro local.</string>
     <string name="gpg_tools_importing">A importar ficheiro...</string>
     <string name="gpg_tools_exporting">Guardando ficheiro...</string>
@@ -2733,10 +3232,10 @@
     <string name="gpg_tools_operation_decrypt_text">Desencriptar textos ou ficheiros com chaves privadas armazenadas</string>
     <string name="gpg_tools_operation_sign_text">Assine textos ou ficheiros com uma chave privada guardada</string>
     <string name="gpg_tools_operation_verify_text">Verificar assinaturas embutidas ou separadas</string>
-    <string name="gpg_tools_drop_file_to_encrypt">Drop a file to encrypt it</string>
-    <string name="gpg_tools_drop_file_to_decrypt">Drop a file to decrypt it</string>
-    <string name="gpg_tools_drop_file_to_sign">Drop a file to sign it</string>
-    <string name="gpg_tools_drop_file_to_verify">Drop a file to verify it</string>
+    <string name="gpg_tools_drop_file_to_encrypt">Largue um ficheiro para encriptar</string>
+    <string name="gpg_tools_drop_file_to_decrypt">Largue um ficheiro para desencriptar</string>
+    <string name="gpg_tools_drop_file_to_sign">Largue um ficheiro para assinar</string>
+    <string name="gpg_tools_drop_file_to_verify">Largue um ficheiro para verificar a assinatura</string>
     <string name="gpg_tools_mode_cleartext">Texto simples</string>
     <string name="gpg_tools_mode_inline">Em linha</string>
     <string name="gpg_tools_mode_detached">Separado</string>
@@ -2938,7 +3437,7 @@
     <string name="passkey_provider_unsupported">Atualize o seu sistema operativo para utilizar o Keyguard como fornecedor de chaves de acesso.</string>
     <string name="passkey_provider_unpackaged">Instale o Keyguard a partir da Microsoft Store ou de um pacote MSIX para utilizar chaves de acesso.</string>
     <string name="passkey_provider_unregistered">Registe o Keyguard para guardar e utilizar chaves de acesso em aplicações e navegadores.</string>
-    <string name="passkey_provider_disabled">Registado. Ative o Keyguard nas definições de palavra-passe do seu sistema.</string>
+    <string name="passkey_provider_disabled">Registado. Ative o Keyguard nas definições de chaves de acesso do seu sistema.</string>
     <string name="passkey_provider_enabled">O Keyguard pode guardar e utilizar chaves de acesso.</string>
     <string name="passkey_provider_error">Não foi possível concluir o pedido da chave de acesso</string>
     <string name="passkey_provider_unavailable">O fornecedor de chaves de acesso está indisponível. Reinicie o Keyguard e tente novamente.</string>
@@ -2980,6 +3479,7 @@
     <string name="gpg_user_ids_empty">Sem IDs de utilizador ativos</string>
     <string name="gpg_user_ids_retry_at">As datas e horas das assinaturas da chave impedem esta alteração. Tente novamente após %1$s. Verifique se os relógios dos seus dispositivos estão corretos.</string>
     <string name="gpg_user_ids_time_conflict">As datas e horas das assinaturas da chave impedem esta alteração. Verifique se os relógios dos seus dispositivos estão corretos.</string>
+    <!-- Vault item picker title shared by field linking and Send to web. -->
     <string name="cipher_field_picker_items_title">Escolher uma entrada</string>
     <string name="cipher_field_picker_fields_title">Escolher um campo</string>
     <string name="cipher_field_picker_items_empty">Não existem entradas com palavra-passe ou campos personalizados</string>
@@ -3156,10 +3656,10 @@
     <string name="text_diff_removed_line">Linha removida</string>
     <string name="text_diff_original_line">Linha original <xliff:g id="number" example="12">%1$d</xliff:g></string>
     <string name="text_diff_new_line">Nova linha <xliff:g id="number" example="12">%1$d</xliff:g></string>
-    <string name="attachment_drag_preparing">Preparing file. Keep holding to drag.</string>
-    <string name="attachment_drag_hint">Drag attachment to another app</string>
-    <string name="attachment_drag_error">Could not prepare the attachment for dragging</string>
-    <string name="drag_out_error">Could not start dragging</string>
+    <string name="attachment_drag_preparing">A preparar o ficheiro. Continue a premir para arrastar.</string>
+    <string name="attachment_drag_hint">Arraste o anexo para outra aplicação</string>
+    <string name="attachment_drag_error">Não foi possível preparar o anexo para arrastar</string>
+    <string name="drag_out_error">Não foi possível começar a arrastar</string>
     <string name="client_certificate">Certificado do cliente</string>
     <string name="client_certificate_not_configured">Não configurado</string>
     <string name="client_certificate_add">Adicionar certificado</string>
@@ -3263,6 +3763,7 @@
     <string name="app_link_device_added_on">Adicionado em <xliff:g id="date" example="Oct 29, 2026">%1$s</xliff:g></string>
     <string name="app_link_device_added_by">Adicionado em <xliff:g id="date" example="Oct 29, 2026">%1$s</xliff:g> por <xliff:g id="device" example="Work laptop">%2$s</xliff:g></string>
     <string name="app_link_device_last_seen">Visto pela última vez: <xliff:g id="time" example="5m ago">%1$s</xliff:g> através de <xliff:g id="transport" example="relay">%2$s</xliff:g></string>
+    <string name="app_link_device_last_seen_at">Last seen <xliff:g id="time" example="5m ago">%1$s</xliff:g></string>
     <string name="app_link_device_connected_via">Ligado através de <xliff:g id="transport" example="relay">%1$s</xliff:g></string>
     <string name="app_link_device_never_seen">Nunca ligado</string>
     <string name="app_link_transport_lan">rede local</string>
@@ -3278,7 +3779,6 @@
     <string name="app_link_unlink_confirm_text">Este dispositivo deixa de sincronizar com os seus dispositivos ligados. Os dados permanecem neste dispositivo.</string>
     <string name="app_link_removed_this_device_text">Este dispositivo foi removido. Volte a adicioná-lo a partir de outro dispositivo.</string>
     <string name="app_link_authority_password_title">Introduza a palavra-passe da aplicação</string>
-    <string name="app_link_authority_password_text">Adicionar, remover ou desassociar um dispositivo requer a palavra-passe da aplicação.</string>
     <string name="app_link_connection_title">Servidor de retransmissão</string>
     <string name="app_link_connection_default_relay">Retransmissão do Keyguard</string>
     <string name="app_link_connection_lan_off">Rede local desativada</string>
@@ -3330,6 +3830,7 @@
     <string name="app_link_pairing_connecting_text">A ligar ao outro dispositivo…</string>
     <string name="app_link_pairing_transferring_text">A copiar os dados…</string>
     <string name="app_link_pairing_sas_title">Introduza estes dígitos no outro dispositivo</string>
+    <string name="app_link_pairing_sas_compare_title">Check that the other device shows the same digits</string>
     <string name="app_link_pairing_sas_compare_text">Quando o outro dispositivo mostrar os mesmos dígitos, selecione Sim, coincidem.</string>
     <string name="app_link_pairing_sas_match_yes">Sim, coincidem</string>
     <string name="app_link_pairing_sas_enter_title">Introduza os dígitos mostrados no outro dispositivo</string>
@@ -3339,6 +3840,7 @@
     <string name="app_link_pairing_sas_matched_text">Agora selecione Sim, coincidem no outro dispositivo.</string>
     <string name="app_link_pairing_sas_waiting_text">A aguardar pelo outro dispositivo…</string>
     <string name="app_link_pairing_done_title">Dispositivos ligados</string>
+    <string name="app_link_pairing_done_unconfirmed_text">Added on this device. Keep both devices online until the first sync confirms the connection.</string>
     <string name="app_link_pairing_failed_title">Falha ao ligar os dispositivos</string>
     <string name="app_link_pairing_error_expired">O código expirou.</string>
     <string name="app_link_pairing_error_rejected">O outro dispositivo rejeitou o emparelhamento.</string>
@@ -3362,8 +3864,130 @@
     <string name="app_link_alert_removed_this_by_former_text">Um dispositivo que já não está ligado removeu este dispositivo. Se não foi você, volte a ligar os seus dispositivos.</string>
     <string name="app_link_alert_removed_with_text"><xliff:g id="device" example="Phone">%1$s</xliff:g> foi removido juntamente com o dispositivo que o adicionou.</string>
     <string name="app_link_alert_left_text"><xliff:g id="device" example="Phone">%1$s</xliff:g> saiu.</string>
+    <!-- Temporary browser access and one-time web transfers. The phone displays the digits. -->
+    <string name="vault_share_password_safety_note">Introduza a palavra-passe da aplicação apenas no Keyguard deste dispositivo.</string>
+    <string name="vault_share_confirm_button">Sim, continuar</string>
+    <string name="vault_share_cancel_button">Não, cancelar</string>
+    <string name="vault_share_time_remaining">Faltam <xliff:g id="time" example="2:59">%1$s</xliff:g></string>
+    <string name="vault_share_encryption_title">Encriptado de ponta a ponta</string>
+    <string name="vault_share_verify_step_title">Verificar a ligação</string>
+    <string name="vault_share_relay_note">Liga-se através do servidor de retransmissão do Keyguard</string>
+    <!-- Share with a browser. The phone reviews each login request, even during timed access. -->
+    <string name="phone_share_title">Partilhar com um navegador</string>
+    <string name="phone_share_scan_title">Preencher dados de início de sessão a partir do telemóvel</string>
+    <string name="phone_share_intro_text">Estabeleça uma ligação temporária à extensão do Keyguard. Cada preenchimento requer a sua aprovação no telemóvel.</string>
+    <string name="phone_share_scan_step_title">Abrir a extensão do Keyguard</string>
+    <string name="phone_share_scan_text">Num computador da sua confiança, escolha «<xliff:g id="action" example="Use phone">%1$s</xliff:g>» e, se lhe for pedido, «<xliff:g id="show" example="Show QR code">%2$s</xliff:g>».</string>
+    <string name="phone_share_check_step_title">Verificar o código QR</string>
+    <string name="phone_share_verify_step_text">Leia o código QR, introduza os seis dígitos na extensão e, em seguida, confirme no telemóvel.</string>
+    <string name="phone_share_scanned_verify_step_text">Introduza os seis dígitos na extensão e, em seguida, confirme no telemóvel.</string>
+    <string name="phone_share_fill_step_text">Na página de início de sessão, solicite o preenchimento. Verifique o endereço e escolha os dados de início de sessão no telemóvel.</string>
+    <string name="phone_share_encryption_text">O servidor de retransmissão do Keyguard não consegue ler os seus dados de início de sessão. O navegador pode guardar a sua palavra-passe depois de o acesso terminar.</string>
+    <string name="phone_share_scan_warning">Leia apenas códigos da extensão do Keyguard. Nunca use um código de um site ou de uma mensagem.</string>
+    <string name="phone_share_code_title">Introduza estes dígitos na extensão do Keyguard.</string>
+    <string name="phone_share_confirm_title">A extensão aceitou o código que introduziu?</string>
+    <string name="phone_share_ready_title">A aguardar pedidos</string>
+    <string name="phone_share_ready_text">Mantenha este ecrã aberto. Na página de início de sessão, peça à extensão do Keyguard para preencher os dados através do telemóvel.</string>
+    <string name="phone_share_ready_background_text">Na página de início de sessão, peça à extensão do Keyguard para preencher os dados através do telemóvel. Toque na notificação para rever cada pedido. O acesso termina quando bloquear o cofre.</string>
+    <string name="phone_share_fill">Preencher através do telemóvel</string>
+    <string name="phone_share_origin_warning">Verifique o endereço na barra de endereço do navegador. O telemóvel não consegue verificar o endereço comunicado pela extensão.</string>
+    <string name="phone_share_choose_login_title">Escolher um conjunto de dados de início de sessão</string>
+    <string name="phone_share_duration_title">Duração do acesso</string>
+    <string name="phone_share_duration_once">Preencher uma só vez</string>
+    <string name="phone_share_scope_note">É no telemóvel que aprova cada pedido.</string>
+    <string name="phone_share_select_all_logins">Selecionar todos os dados de início de sessão elegíveis desta conta</string>
+    <string name="phone_share_password_retention_warning">O navegador pode conservar a sua palavra-passe mesmo depois de o acesso terminar.</string>
+    <string name="phone_share_approve_button">Aprovar e preencher</string>
+    <string name="phone_share_end_access_button">Terminar acesso</string>
+    <string name="phone_share_ended_title">Acesso terminado</string>
+    <string name="phone_share_empty_text">Não há dados de início de sessão elegíveis que correspondam a este endereço.</string>
+    <string name="phone_share_failed_title">Não foi possível concluir o pedido</string>
+    <string name="phone_share_failed_text">O pedido falhou ou expirou. Recomece com um novo código.</string>
+    <!-- Send to web. Send is a one-time action here, separate from Bitwarden Send. -->
+    <string name="web_share_title">Enviar para a web</string>
+    <string name="web_share_scan_title">Enviar um item para o seu navegador</string>
+    <string name="web_share_intro_text">Partilhe uma cópia dos campos e anexos selecionados numa única transferência. Não precisa de ter o Keyguard instalado no computador.</string>
+    <string name="web_share_scan_step_title">Abrir a página de receção</string>
+    <string name="web_share_address_step_title">Verificar o endereço</string>
+    <string name="web_share_verify_step_text">Leia o código QR, introduza na página os seis dígitos apresentados no telemóvel e, em seguida, confirme no telemóvel.</string>
+    <string name="web_share_scanned_verify_step_text">Introduza na página os seis dígitos apresentados no telemóvel e, em seguida, confirme no telemóvel.</string>
+    <string name="web_share_send_step_title">Rever e enviar</string>
+    <string name="web_share_send_step_text">Escolha um item, reveja os campos e anexos que pretende partilhar e, em seguida, toque em «Enviar uma vez».</string>
+    <string name="web_share_selected_step_text">Reveja a sua seleção e toque em «Enviar uma vez».</string>
+    <string name="web_share_encryption_text">O seu telemóvel encripta os dados selecionados e o separador do navegador desencripta-os. O servidor de retransmissão do Keyguard não os consegue ler.</string>
+    <string name="web_share_scan_text">Num computador da sua confiança, abra <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> e apresente o código QR.</string>
+    <string name="web_share_code_title">Introduza estes seis dígitos em <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g>.</string>
+    <string name="web_share_confirm_title">A página em <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> aceitou o seu código?</string>
+    <string name="web_share_pick_text">Escolha um item. A seguir, vai decidir que campos e anexos pretende enviar.</string>
+    <string name="web_share_search_placeholder">Pesquisar itens</string>
+    <string name="web_share_unlock_text">Confirme a sua identidade para escolher que conteúdo deste item pretende partilhar.</string>
+    <string name="web_share_select_title">Escolha o que enviar</string>
+    <string name="web_share_connect_button">Ligar ao navegador</string>
+    <string name="web_share_end_title">Terminar a transferência?</string>
+    <string name="web_share_end_text">Para recomeçar, terá de ler um novo código QR.</string>
+    <string name="web_share_end_button">Terminar transferência</string>
+    <!-- The field and attachment arguments are independently pluralized counts, including their nouns. -->
+    <string name="web_share_limits_title">Limites de transferência</string>
+    <string name="web_share_limits_note">Até <xliff:g id="fields" example="512 fields">%1$s</xliff:g> e <xliff:g id="attachments" example="5 attachments">%2$s</xliff:g> por transferência (<xliff:g id="size" example="10 MiB">%3$s</xliff:g> no total). Só é possível enviar anexos sincronizados.</string>
+    <string name="web_share_empty_note">Selecione pelo menos um campo ou anexo.</string>
+    <string name="web_share_selection_summary"><xliff:g id="fields" example="2 fields">%1$s</xliff:g> · <xliff:g id="attachments" example="1 attachment">%2$s</xliff:g></string>
+    <string name="web_share_size_estimate">Tamanho estimado do ficheiro · <xliff:g id="size" example="2.5 MiB">%1$s</xliff:g></string>
+    <string name="web_share_size_warning">Os ficheiros podem exceder <xliff:g id="size" example="10 MiB">%1$s</xliff:g>. O Keyguard verifica o tamanho real antes de enviar.</string>
+    <string name="web_share_review_title">Rever seleção</string>
+    <string name="web_share_review_warning">Verifique se a barra de endereço mostra <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g>.</string>
+    <string name="web_share_copy_note">O navegador pode guardar uma cópia de tudo o que enviar.</string>
+    <string name="web_share_send_button">Enviar uma vez</string>
+    <string name="web_share_background_button">Continuar em segundo plano</string>
+    <string name="web_share_keep_open_note">Mantenha este ecrã aberto até a transferência terminar.</string>
+    <string name="web_share_preparing_title">A preparar a sua seleção…</string>
+    <string name="web_share_sending_title">A enviar · <xliff:g id="percent" example="42%">%1$s</xliff:g></string>
+    <!-- A transfer can reach 100% before the browser acknowledges receipt. -->
+    <string name="web_share_waiting_for_receipt">A aguardar confirmação de receção…</string>
+    <string name="web_share_received_title">Dados recebidos pelo navegador</string>
+    <string name="web_share_data_sent">Dados enviados · <xliff:g id="size" example="2.5 MiB">%1$s</xliff:g></string>
+    <string name="web_share_closing_in">A fechar dentro de <xliff:g id="time" example="0:10">%1$s</xliff:g></string>
+    <string name="web_share_canceled_title">Transferência cancelada</string>
+    <string name="web_share_failed_title">Não foi possível enviar este item</string>
+    <string name="web_share_failed_text">Verifique a seleção, o tamanho dos ficheiros e a ligação e, em seguida, tente novamente com um novo código.</string>
+    <string name="web_share_uncertain_title">Entrega não confirmada</string>
+    <string name="web_share_uncertain_text">O item pode ter chegado. Verifique o navegador antes de tentar novamente.</string>
     <!-- Browser extension: the name and description in the browser's extension list -->
+    <!-- Only the desktop app can fill one-time passwords and payment cards. -->
     <string name="browser_extension_description">Preencha dados de início de sessão, palavras-passe de uso único e cartões de pagamento a partir do Keyguard para computador.</string>
+    <!-- Browser extension. The toolbar popup, form suggestions and setup tab connect to a phone temporarily. -->
+    <string name="browser_extension_phone_setup_title">Utilizar o Keyguard neste navegador</string>
+    <string name="browser_extension_phone_setup_text">Emparelhe com a aplicação para computador ou ligue temporariamente o telemóvel através do servidor de retransmissão do Keyguard.</string>
+    <string name="browser_extension_phone_use_button">Utilizar o telemóvel</string>
+    <string name="browser_extension_phone_show_qr_button">Mostrar código QR</string>
+    <string name="browser_extension_phone_inline_setup_text">Vai abrir-se um separador do Keyguard. Leia o código QR desse separador com o telemóvel e, em seguida, volte a esta página.</string>
+    <string name="browser_extension_phone_connecting_title">A ligar ao telemóvel…</string>
+    <string name="browser_extension_phone_scan_title">Ler com o telemóvel</string>
+    <string name="browser_extension_phone_scan_text">No Keyguard do seu telemóvel, abra o leitor de códigos QR no cofre e leia este código.</string>
+    <string name="browser_extension_phone_scan_warning">Utilize a extensão do Keyguard apenas num computador da sua confiança. Nunca leia um código de um site ou de uma mensagem. O navegador pode conservar a sua palavra-passe depois de o acesso terminar.</string>
+    <string name="browser_extension_phone_code_title">Introduza os seis dígitos apresentados no telemóvel.</string>
+    <string name="browser_extension_phone_confirm_title">Confirme a ligação no telemóvel.</string>
+    <string name="browser_extension_phone_confirm_text">Código aceite. Confirme a ligação no Keyguard do seu telemóvel.</string>
+    <string name="browser_extension_phone_connected_title">Telemóvel ligado</string>
+    <string name="browser_extension_phone_connected_text">Volte à página de início de sessão. Nas sugestões ou na janela do Keyguard na barra de ferramentas, escolha preencher através do telemóvel.</string>
+    <string name="browser_extension_phone_close_tab_note">Mantenha o Keyguard aberto no telemóvel. A ligação continua ativa se fechar este separador.</string>
+    <string name="browser_extension_phone_close_tab_button">Fechar separador</string>
+    <string name="browser_extension_phone_url_note">O telemóvel recebe o endereço completo da página quando solicita um preenchimento.</string>
+    <string name="browser_extension_phone_fill_site_text">Preencher dados de início de sessão em <xliff:g id="site" example="https://example.com">%1$s</xliff:g></string>
+    <string name="browser_extension_phone_no_page_text">Abra uma página de início de sessão HTTPS num separador normal para preencher através do telemóvel.</string>
+    <string name="browser_extension_phone_pending_title">Verifique o telemóvel</string>
+    <string name="browser_extension_phone_pending_text">Escolha os dados de início de sessão no telemóvel.</string>
+    <string name="browser_extension_phone_waiting_label">A aguardar…</string>
+    <string name="browser_extension_phone_back_to_logins_button">Voltar aos dados de início de sessão</string>
+    <string name="browser_extension_phone_filled_title">Dados de início de sessão preenchidos</string>
+    <string name="browser_extension_phone_fill_error">Não foi possível preencher esta página.</string>
+    <string name="browser_extension_phone_failed_title">Falha na ligação</string>
+    <string name="browser_extension_phone_disconnected_text">Para voltar a ligar, abra a extensão do Keyguard na barra de ferramentas do navegador e escolha novamente utilizar o telemóvel.</string>
+    <string name="browser_extension_phone_new_code_button">Novo código</string>
+    <!-- These countdowns describe different deadlines. The time is formatted as minutes and seconds. -->
+    <string name="browser_extension_phone_code_timer">O código expira dentro de <xliff:g id="time" example="1:30">%1$s</xliff:g></string>
+    <string name="browser_extension_phone_setup_timer">A configuração expira dentro de <xliff:g id="time" example="1:30">%1$s</xliff:g></string>
+    <string name="browser_extension_phone_review_timer">Reveja dentro de <xliff:g id="time" example="1:30">%1$s</xliff:g></string>
+    <string name="browser_extension_phone_access_timer">O acesso termina dentro de <xliff:g id="time" example="1:30">%1$s</xliff:g></string>
     <string name="browser_extension_connector_missing_title">Conector não instalado</string>
     <string name="browser_extension_connector_missing_text">Ative Definições → Preenchimento automático → Extensão de navegador na aplicação Keyguard para computador.</string>
     <string name="browser_extension_app_unavailable_title">O Keyguard não está em execução</string>
@@ -3445,6 +4069,7 @@
     <string name="browser_extension_suggestions_shown">Sugestões do Keyguard visíveis. Prima a seta para baixo para navegar.</string>
     <string name="browser_extension_menu_available">Preenchimento automático do Keyguard disponível. Prima a seta para baixo para abrir o menu.</string>
     <string name="browser_extension_menu_fill_totp">Preencher palavra-passe de utilização única</string>
+    <string name="browser_extension_menu_no_totp">Nenhuma palavra-passe de utilização única correspondente</string>
     <!-- Browser extension: the popup button and the inline menu row that open the app's window with a new login for the page -->
     <string name="browser_extension_new_login">Novos dados de início de sessão</string>
     <!-- Browser extension: marks the login filled last on the tab, listed first on the next step of a sign-in -->
@@ -3459,9 +4084,13 @@
     <!-- Browser extension options: the menu that the extension shows next to login and payment fields -->
     <string name="browser_extension_options_inline_menu_title">Mostrar o ícone do Keyguard nos campos de formulário</string>
     <string name="browser_extension_options_auto_menu_title">Mostrar sugestões de preenchimento automático quando um campo de formulário está em foco</string>
+    <string name="browser_extension_options_filter_menu_title">Filtrar sugestões enquanto escreve</string>
     <!-- Browser extension options: a sign-in that asks for the username on one page and for the password on the next -->
     <string name="browser_extension_options_password_step_title">Preencher o passo da palavra-passe</string>
     <string name="browser_extension_options_password_step_text">Depois de preencher um nome de utilizador numa página própria, preenche a palavra-passe na seguinte.</string>
+    <!-- Browser extension options: a sign-in that asks for an authenticator app code after the password -->
+    <string name="browser_extension_options_totp_step_title">Preencher o passo da palavra-passe de utilização única</string>
+    <string name="browser_extension_options_totp_step_text">Preenche o código de autenticação depois da palavra-passe. Alguns sites iniciam a sessão assim que o código é preenchido.</string>
     <string name="browser_extension_options_submit_title">Iniciar sessão após preencher</string>
     <!-- Browser extension options: the save bar after a form submit; "data" because it will save more than logins -->
     <string name="browser_extension_options_save_title">Propor guardar dados</string>
@@ -3520,6 +4149,7 @@
     <string name="cli_agent_history_request_browser_pair">Emparelhar navegador</string>
     <string name="cli_agent_history_request_browser_authorize">Confirmar navegador</string>
     <string name="cli_agent_history_request_browser_unlock">Desbloquear o cofre</string>
+    <string name="cli_agent_history_request_browser_fill_identity">Preencher dados de uma identidade</string>
     <string name="cli_agent_history_request_browser_fill_card">Preencher dados do cartão de pagamento</string>
     <string name="cli_agent_history_request_browser_fill_key">Inserir chave pública</string>
     <string name="cli_agent_history_request_browser_fill">Preencher dados de início de sessão</string>
@@ -3554,12 +4184,22 @@
     <string name="browser_extension_approval_unidentified_extension">O Keyguard não consegue identificar a extensão.</string>
     <string name="browser_extension_approval_origin">Extensão: <xliff:g id="origin" example="chrome-extension://abcdefghijklmnop/">%1$s</xliff:g></string>
     <string name="browser_extension_approval_fill_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> quer preencher dados de início de sessão em <xliff:g id="site" example="https://example.com">%2$s</xliff:g>:</string>
+    <string name="browser_extension_approval_identity_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> quer preencher uma identidade em <xliff:g id="site" example="https://example.com">%2$s</xliff:g>.</string>
+    <string name="browser_extension_approval_identity_shipping">Dados de envio</string>
+    <string name="browser_extension_approval_identity_billing">Dados de faturação</string>
+    <string name="browser_extension_approval_identity_fields">Informações pessoais</string>
     <string name="browser_extension_approval_card_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> quer preencher um cartão de pagamento em <xliff:g id="site" example="https://example.com">%2$s</xliff:g>:</string>
     <string name="browser_extension_approval_ssh_key_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> quer preencher uma chave pública SSH em <xliff:g id="site" example="https://example.com">%2$s</xliff:g>:</string>
     <string name="browser_extension_approval_gpg_key_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> quer preencher uma chave pública GPG em <xliff:g id="site" example="https://example.com">%2$s</xliff:g>:</string>
     <string name="browser_extension_logins">Dados de início de sessão</string>
     <string name="browser_extension_more_cards">Mostrar mais cartões</string>
-    <string name="browser_extension_vault_search_empty">Nenhum cartão ou dados de início de sessão correspondente</string>
+    <string name="browser_extension_vault_search_empty">Nenhum item correspondente</string>
+    <string name="browser_extension_identities">Identidades</string>
+    <string name="browser_extension_identities_text">Preencha nomes, contactos e moradas em páginas HTTPS. Aprove cada preenchimento no Keyguard.</string>
+    <string name="browser_extension_identities_empty">Não há identidades disponíveis para este formulário.</string>
+    <string name="browser_extension_more_identities">Mostrar mais identidades</string>
+    <string name="browser_extension_identity_focus">Coloque o foco num campo da secção de morada ou de contactos que pretende preencher.</string>
+    <string name="browser_extension_identity_incomplete">Não foi possível preencher alguns dados pessoais. Verifique o formulário antes de continuar.</string>
     <string name="browser_extension_cards">Cartões de pagamento</string>
     <string name="browser_extension_cards_empty">Nenhum cartão disponível para este formulário.</string>
     <string name="browser_extension_ssh_keys_empty">Nenhuma chave SSH disponível.</string>
@@ -3568,7 +4208,7 @@
     <string name="browser_extension_approval_totp_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> quer uma palavra-passe de utilização única para <xliff:g id="site" example="https://example.com">%2$s</xliff:g>:</string>
     <string name="browser_extension_approval_remember_note">O Keyguard memoriza esta aprovação para este item e site: <xliff:g id="duration" example="1 hour">%1$s</xliff:g>.</string>
     <string name="browser_extension_approval_always_ask_note">O Keyguard pergunta sempre.</string>
-    <string name="browser_extension_approval_reprompt_note">This item asks for your master password every time.</string>
+    <string name="browser_extension_approval_reprompt_note">Este item exige que verifique a sua identidade sempre que o utilizar.</string>
     <string name="browser_extension_approval_top_site_note">O site está incorporado numa página de <xliff:g id="site" example="https://example.net">%1$s</xliff:g>.</string>
     <!-- Browser extension: the page that asks, when its host isn't the site that the prompt names -->
     <string name="browser_extension_approval_origin_note">O pedido vem de <xliff:g id="origin" example="https://login.example.com">%1$s</xliff:g>.</string>
@@ -3653,8 +4293,8 @@
     <string name="secret_scan_passphrase_message"><xliff:g id="path" example="~/.ssh/id_ed25519">%1$s</xliff:g> está encriptado. Cancele para ignorar esta chave.</string>
     <string name="secret_scan_passphrase_wrong_message">Frase-passe incorreta para <xliff:g id="path" example="~/.ssh/id_ed25519">%1$s</xliff:g>. Cancele para ignorar esta chave.</string>
     <string name="auth_request_title">Pedido de acesso</string>
-    <string name="auth_requests_title">Pending access requests</string>
-    <string name="auth_requests_empty_label">No pending requests</string>
+    <string name="auth_requests_title">Pedidos de acesso pendentes</string>
+    <string name="auth_requests_empty_label">Sem pedidos pendentes</string>
     <string name="auth_request_device">Dispositivo</string>
     <string name="auth_request_ip_address">Endereço IP</string>
     <string name="auth_request_requested">Pedido em</string>
@@ -3668,4 +4308,51 @@
     <string name="auth_request_changed_note">Este pedido de acesso foi alterado no servidor e já não pode ser aprovado.</string>
     <string name="auth_request_superseded_note">O dispositivo enviou um pedido de acesso mais recente, que substitui este.</string>
     <string name="auth_request_closed_note">Este pedido de acesso já não está pendente.</string>
+    <string name="editor_discard_title">Descartar alterações?</string>
+    <string name="editor_discard_message">Perderá as alterações não guardadas.</string>
+    <string name="editor_discard_action">Descartar</string>
+    <string name="editor_draft_title">Rascunho restaurado</string>
+    <string name="editor_draft_updated">Última edição: %1$s</string>
+    <string name="editor_draft_discard">Descartar rascunho</string>
+    <string name="editor_draft_discard_title">Descartar rascunho?</string>
+    <string name="editor_draft_discard_message">Perderá este rascunho e quaisquer novas alterações.</string>
+    <string name="editor_draft_discard_error">Não foi possível descartar o rascunho. As suas alterações continuam aqui.</string>
+    <string name="editor_draft_discarding">A descartar o rascunho…</string>
+    <string name="editor_draft_reselect_files">Volte a selecionar os ficheiros que anexou ao rascunho.</string>
+    <string name="editor_unmatched_draft">Não foi possível associar algumas alterações guardadas a esta versão. Se usar a versão mais recente, essas alterações serão descartadas.</string>
+    <string name="editor_draft_occupied">Esta conta já tem um rascunho deste tipo. As alterações feitas aqui não serão guardadas automaticamente.</string>
+    <string name="editor_draft_error">Não foi possível aceder ao rascunho guardado. As alterações poderão perder-se se a aplicação fechar.</string>
+    <string name="editor_changed">Este item foi alterado noutro local. Reveja as suas alterações antes de guardar.</string>
+    <string name="editor_review">Rever alterações</string>
+    <string name="editor_review_count">Rever alterações (%1$d)</string>
+    <string name="editor_review_hint">Escolha as alterações que pretende manter. Pode editar o resultado antes de guardar.</string>
+    <string name="editor_apply_choices">Aplicar escolhas</string>
+    <string name="editor_review_updated">Houve outra alteração. Volte a escolher.</string>
+    <string name="editor_review_empty">Vazio</string>
+    <string name="editor_review_hidden">Valor oculto</string>
+    <string name="editor_review_details">Se usar os detalhes guardados, perderá as alterações em conflito nesta secção.</string>
+    <string name="editor_review_access">O método de acesso, os destinatários e a palavra-passe são revistos em conjunto. Não é possível mostrar as palavras-passe guardadas.</string>
+    <string name="editor_save_as_new">Guardar como novo item</string>
+    <string name="editor_deleted">O original foi eliminado. Pode guardar o rascunho como um novo item.</string>
+    <string name="editor_copy_item">Criar um novo item nesta conta? O original continuará eliminado. Não é possível copiar os anexos existentes nem as chaves de acesso. Os ficheiros que adicionou a este rascunho serão incluídos.</string>
+    <string name="editor_copy_send">Criar um novo envio com uma nova ligação? O novo envio precisa da sua própria palavra-passe ou do seu próprio ficheiro, consoante as opções que utilizar.</string>
+    <string name="editor_send_file_restored">O envio original está novamente disponível. Remova o ficheiro de substituição para continuar a editá-lo.</string>
+    <string name="editor_not_ready">As suas alterações não foram guardadas. O formulário está a ser atualizado. Verifique as alterações e tente novamente.</string>
+    <string name="editor_target_changed">O item foi alterado. Verifique o estado atual antes de voltar a guardar.</string>
+    <string name="editor_save_again">Guardar novamente</string>
+    <string name="editor_save_interrupted">O item mudou antes de ser possível guardá-lo. As suas alterações continuam aqui.</string>
+    <string name="editor_already_current">As suas alterações já constam do item guardado.</string>
+    <string name="editor_validation_title">Verifique estes campos</string>
+    <string name="editor_go_to_first_error">Ir para o primeiro erro</string>
+    <string name="editor_saving">A guardar…</string>
+    <string name="editor_invalid_recipients">Introduza endereços de e-mail válidos, separados por vírgulas.</string>
+    <string name="editor_send_future_date">Escolha uma data e hora no futuro.</string>
+    <string name="editor_expiration_after_deletion">A data de validade não pode ser posterior à data de eliminação.</string>
+    <string name="editor_merge_sources_changed">Um dos itens originais foi alterado. Atualize a combinação para rever os valores mais recentes. Os itens originais serão mantidos, a menos que escolha outra opção.</string>
+    <string name="editor_use_latest">Usar a versão mais recente</string>
+    <string name="editor_keep_mine">Manter a minha alteração</string>
+    <string name="editor_unavailable">Já não é possível editar este item.</string>
+    <string name="editor_read_error">Não foi possível verificar se houve alterações. Tente novamente antes de guardar.</string>
+    <string name="editor_reload">Recarregar item</string>
+    <string name="editor_item_details">Detalhes do item</string>
 </resources>

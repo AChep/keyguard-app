@@ -9,7 +9,7 @@
     <!-- On click brings Keyguard app to the front -->
     <string name="show_keyguard">Keyguard 열기</string>
     <!-- On click closes the Keyguard app -->
-    <string name="quit_keyguard">Quit Keyguard</string>
+    <string name="quit_keyguard">Keyguard 종료</string>
     <string name="loading">불러오는 중…</string>
     <string name="select">선택</string>
     <string name="open_action">열기</string>
@@ -39,6 +39,10 @@
     <string name="instance_service_stopped_text">인스턴스 서비스가 중지되었으며 복구할 수 없습니다. 편집을 마친 후 Keyguard를 직접 다시 시작하세요. 다시 시작하기 전까지는 이 창을 활성화할 수 없습니다.</string>
     <!-- A name of a thing, such as an account -->
     <string name="generic_name">이름</string>
+    <!-- Two independent details shown on one line, for example a label and a short ID. -->
+    <string name="generic_detail_pair"><xliff:g id="first" example="Private vault">%1$s</xliff:g> · <xliff:g id="second" example="3 devices">%2$s</xliff:g></string>
+    <!-- Punctuation and spacing between names in a compact list. -->
+    <string name="generic_list_separator">, </string>
     <string name="description">설명</string>
     <string name="result">결과</string>
     <!-- Text input -->
@@ -72,10 +76,10 @@
     <string name="file_status_downloading_failed">다운로드 실패</string>
     <string name="file_status_download_failed_auto_resuming">다운로드 실패, 자동 재개 중</string>
     <string name="file_status_downloaded">다운로드 완료</string>
-    <string name="file_status_available_offline">Available offline</string>
-    <string name="file_status_saving_offline">Saving for offline use</string>
-    <string name="file_status_saving_offline_failed">Couldn't save for offline use</string>
-    <string name="file_status_waiting_for_unmetered_network">Waiting for an unmetered network</string>
+    <string name="file_status_available_offline">오프라인에서 사용 가능</string>
+    <string name="file_status_saving_offline">오프라인용으로 저장 중</string>
+    <string name="file_status_saving_offline_failed">오프라인용으로 저장하지 못했습니다</string>
+    <string name="file_status_waiting_for_unmetered_network">무제한 네트워크 대기 중</string>
     <string name="email">이메일</string>
     <string name="email_verified">확인됨</string>
     <string name="email_not_verified">확인되지 않음</string>
@@ -100,6 +104,7 @@
     <string name="status_starting">시작 중</string>
     <string name="status_ready">준비됨</string>
     <string name="ready_status_beta">베타</string>
+    <string name="ready_status_beta_text">This feature is in beta. We’re actively improving it.</string>
     <string name="ready_status_alpha">알파</string>
     <string name="learn_more">자세히 알아보기</string>
     <string name="phone_number">전화번호</string>
@@ -113,6 +118,8 @@
     <string name="card_cvv_short_label">CVV</string>
     <string name="card_valid_from">유효 시작 날짜</string>
     <string name="card_valid_to">만료 날짜</string>
+    <string name="card_valid_from_month">유효 시작 월</string>
+    <string name="card_valid_from_year">유효 시작 연도</string>
     <string name="card_expiry_month">카드 만료 월</string>
     <string name="card_expiry_year">카드 만료 연도</string>
     <string name="cardholder_name">카드 소유자 이름</string>
@@ -120,7 +127,7 @@
     <string name="bank_account_name_on_account">예금주</string>
     <string name="bank_account_type">계좌 종류</string>
     <string name="bank_account_number">계좌 번호</string>
-    <!-- The number that identifies a bank, such as the ABA routing number in the US -->
+    <!-- Use the local domestic bank code, such as sort code in the UK. Branch number has a separate field. -->
     <string name="bank_account_routing_number">은행코드</string>
     <string name="bank_account_branch_number">지점 번호</string>
     <!-- Personal identification number of a bank account -->
@@ -131,7 +138,7 @@
     <string name="bank_account_iban">IBAN</string>
     <!-- The phone number to contact the bank -->
     <string name="bank_account_phone">은행 전화번호</string>
-    <!-- A type of a bank account -->
+    <!-- Use the local term for an everyday payment account, such as current account in the UK. -->
     <string name="bank_account_type_checking">보통예금</string>
     <!-- A type of a bank account -->
     <string name="bank_account_type_savings">저축예금</string>
@@ -177,9 +184,10 @@
     <string name="visible">표시</string>
     <!-- Shows up instead of a value if a value is an empty text -->
     <string name="empty_value">비어 있음</string>
-    <!-- Social Security Number -->
+    <!-- Personal ID number. Use the local name, such as BSN in the Netherlands or CPR-nummer in Denmark. -->
     <string name="ssn">주민등록번호</string>
     <string name="city">시</string>
+    <!-- Use the local address term for a state, province, county or region. -->
     <string name="state">시/도</string>
     <string name="info">정보</string>
     <string name="info_dialog_empty_text">추가 정보 없음</string>
@@ -209,9 +217,9 @@
     <string name="item_incomplete_title">불완전한 데이터</string>
     <string name="item_incomplete_text">중요한 정보가 비어 있는 항목입니다.</string>
     <string name="item_content_missing_text">서버가 이 항목을 내용 없이 보냈습니다. Keyguard는 기존 사본을 유지합니다.</string>
-    <string name="item_totp_unsupported_title">Unsupported one-time password</string>
-    <string name="item_totp_unsupported_text">Keyguard can't generate codes from this one-time password. The value is kept as is.</string>
-    <string name="item_totp_unsupported_badge">Unsupported</string>
+    <string name="item_totp_unsupported_title">지원되지 않는 일회용 비밀번호</string>
+    <string name="item_totp_unsupported_text">Keyguard에서 이 일회용 비밀번호로 코드를 생성할 수 없습니다. 값은 그대로 유지됩니다.</string>
+    <string name="item_totp_unsupported_badge">지원 안 함</string>
     <string name="item">항목</string>
     <string name="items">항목</string>
     <string name="items_n"><xliff:g id="size" example="15">%1$s</xliff:g>개 항목</string>
@@ -249,11 +257,14 @@
     <string name="category">카테고리</string>
     <string name="command">명령어</string>
     <string name="execute_command">실행</string>
-    <string name="context_based_suggestions">문맥 기반 제안</string>
+    <string name="context_based_suggestions">상황별 제안</string>
     <!-- Add (something) -->
     <string name="add">추가</string>
     <string name="add_integration">통합 기능 추가</string>
     <string name="account">계정</string>
+    <!-- Peer-to-peer account types. Only the owner of a shared vault can invite guests. -->
+    <string name="account_private_vault">Private vault</string>
+    <string name="account_shared_vault">Shared vault</string>
     <string name="accounts">계정</string>
     <string name="accounts_empty_label">계정 없음</string>
     <string name="account_none">계정 없음</string>
@@ -283,8 +294,8 @@
     <string name="select_linked_type">유형 선택</string>
     <string name="select_file">파일 선택</string>
     <string name="additem_attachments_drop_here">파일을 여기에 놓아 첨부 파일로 추가하세요</string>
-    <string name="file_drop_single_file_only">Drop one file at a time</string>
-    <string name="file_drop_here">Drop a file here</string>
+    <string name="file_drop_single_file_only">파일은 한 번에 하나만 놓을 수 있습니다</string>
+    <string name="file_drop_here">여기에 파일 놓기</string>
     <string name="addsend_drop_file_to_replace">선택한 파일을 바꾸려면 파일을 가져다 놓으세요</string>
     <string name="autofill">자동 완성</string>
     <string name="autofill_and_save_uri">자동 완성하고 앱 또는 웹사이트 정보 저장</string>
@@ -314,7 +325,7 @@
     <string name="passkey_discoverable">검색 가능</string>
     <string name="passkey_user_username">사용자 이름</string>
     <string name="passkey_user_display_name">표시할 이름</string>
-    <string name="passkey_unknown_username">Unknown username</string>
+    <string name="passkey_unknown_username">알 수 없는 사용자 이름</string>
     <string name="ignored_alerts">무시한 경고</string>
     <string name="api_key">API 키</string>
     <string name="api_token">API 토큰</string>
@@ -322,7 +333,7 @@
     <string name="destination_email">대상 이메일</string>
     <string name="domain">도메인</string>
     <string name="add_to_home_screen">홈 화면에 추가</string>
-    <string name="favorite">Favorite</string>
+    <string name="favorite">즐겨찾기</string>
     <string name="edit">편집</string>
     <string name="delete">삭제</string>
     <string name="remove">제거</string>
@@ -333,14 +344,14 @@
     <string name="reused_password">재사용 비밀번호</string>
     <string name="reused_passwords">재사용 비밀번호</string>
     <string name="one_time_password">OTP</string>
-    <string name="one_time_password_authenticator_key">인증기 키</string>
+    <string name="one_time_password_authenticator_key">인증 앱 설정 키</string>
     <string name="passkey_use_short">사용</string>
     <string name="password_save">비밀번호 저장</string>
     <string name="passkey_save">패스키 저장</string>
     <string name="passkey_available">패스키 사용 가능</string>
     <string name="passkey_credential_load_failed_title">패스키를 불러오지 못했습니다.</string>
     <string name="passkey_credential_id_label">자격 증명 ID</string>
-    <string name="passkey_approval_sign_in_message">Sign in to <xliff:g id="site" example="example.com">%1$s</xliff:g> with a passkey:</string>
+    <string name="passkey_approval_sign_in_message">패스키로 <xliff:g id="site" example="example.com">%1$s</xliff:g>에 로그인하세요:</string>
     <string name="twofa_available">2단계 인증 사용 가능</string>
     <string name="custom">사용자 지정</string>
     <string name="grant_permission">권한 허용</string>
@@ -374,7 +385,7 @@
     <string name="encryption_hash">해시</string>
     <string name="encryption_salt">솔트</string>
     <!-- A key that encrypts another key, such as the key of the vault -->
-    <string name="encryption_key_encryption_key">Key-encryption key</string>
+    <string name="encryption_key_encryption_key">키 암호화 키</string>
     <string name="encryption_algorithm_256bit_aes">256비트 AES</string>
     <string name="encryption_random_bits_data">무작위 데이터 <xliff:g id="length" example="64">%1$d</xliff:g>비트</string>
     <string name="none">없음</string>
@@ -408,25 +419,26 @@
     <string name="filter_auth_reprompt_items">인증 재요청</string>
     <string name="filter_pending_items">보류 중</string>
     <string name="filter_failed_items">실패</string>
-    <string name="storage_title">Storage</string>
-    <string name="account_storage_personal">Personal files</string>
-    <string name="account_storage_unique">Unique files</string>
-    <string name="account_storage_kdbx">KDBX file</string>
-    <string name="account_storage_at_sync">Size at last sync</string>
-    <string name="account_storage_organization">Organization files</string>
-    <string name="account_storage_sends">File Sends</string>
-    <string name="account_storage_largest">Largest files</string>
-    <string name="account_storage_unknown_size">Size unknown</string>
-    <string name="account_storage_minimum">At least <xliff:g id="size" example="10 MB">%1$s</xliff:g></string>
+    <string name="storage_title">저장 공간</string>
+    <string name="account_storage_personal">개인 파일</string>
+    <string name="account_storage_unique">고유 파일</string>
+    <string name="account_storage_kdbx">KDBX 파일</string>
+    <string name="account_storage_at_sync">마지막 동기화 당시 크기</string>
+    <string name="account_storage_organization">조직 파일</string>
+    <string name="account_storage_sends">파일 Send</string>
+    <string name="account_storage_largest">가장 큰 파일</string>
+    <string name="account_storage_unknown_size">크기 알 수 없음</string>
+    <string name="account_storage_minimum">최소 <xliff:g id="size" example="10 MB">%1$s</xliff:g></string>
     <string name="account_storage_detail"><xliff:g id="first" example="Attachments">%1$s</xliff:g> · <xliff:g id="second" example="20">%2$s</xliff:g></string>
-    <string name="account_premium_organization">Through an organization</string>
-    <string name="account_premium_personal">Personal subscription</string>
-    <string name="account_created_date">Created on <xliff:g id="date" example="1 January 1970">%1$s</xliff:g></string>
+    <string name="account_premium_organization">조직을 통해</string>
+    <string name="account_premium_personal">개인 구독</string>
+    <string name="account_created_date">생성일 <xliff:g id="date" example="1 January 1970">%1$s</xliff:g></string>
     <string name="bitwarden_premium">Bitwarden 프리미엄</string>
     <string name="bitwarden_premium_required">Bitwarden 프리미엄 필요</string>
     <string name="bitwarden_unofficial_server">비공식 Bitwarden 서버</string>
     <string name="server_version">서버 버전 <xliff:g id="version" example="1.0.0">%1$s</xliff:g></string>
     <string name="database_version">데이터베이스 버전 <xliff:g id="version" example="1.0.0">%1$s</xliff:g></string>
+    <string name="account_kdbx_version">KDBX <xliff:g id="version" example="4.1">%1$s</xliff:g></string>
     <string name="clear_file">삭제</string>
     <string name="replace_key_file">키 파일 교체</string>
     <string name="select_key_file">키 파일 선택</string>
@@ -436,6 +448,24 @@
     <string name="database_location_local">로컬 파일</string>
     <string name="open_database">데이터베이스 파일 열기</string>
     <string name="create_database">데이터베이스 만들기</string>
+    <string name="keepass_database_access">Database access</string>
+    <string name="keepass_restore_access">Restore access</string>
+    <string name="keepass_access_busy">Wait for sync to finish and try again.</string>
+    <string name="keepass_access_select">Select <xliff:g id="file" example="Vault.kdbx">%1$s</xliff:g> again to give Keyguard read and write access.</string>
+    <string name="keepass_access_folder">If a sync app replaces the file, choose its folder to keep access. Keyguard will have access to every file and subfolder inside.</string>
+    <string name="keepass_access_wrong_file">Select the original database in its original location.</string>
+    <string name="keepass_access_wrong_folder">Choose the folder that directly contains the database.</string>
+    <string name="keepass_access_read_only">Keyguard needs permanent read and write access to the database.</string>
+    <string name="keepass_access_invalid">Keyguard couldn’t open this database. Check the file and try again.</string>
+    <string name="keepass_access_wrong_target">Use the same account, storage location and original database.</string>
+    <string name="keepass_access_unavailable">Could not verify this database. No changes were saved.</string>
+    <string name="keepass_confirm_original">Is this the original database?</string>
+    <string name="keepass_confirm_original_message">Sync may write your pending changes to this database.</string>
+    <string name="keepass_credentials_update">Update database credentials</string>
+    <string name="keepass_credentials_update_message">Enter the password, choose a key file, or both. This won’t change the database password or key file.</string>
+    <string name="keepass_credentials_keep_key_file">Use saved key file</string>
+    <string name="keepass_credentials_no_key_file">No key file</string>
+    <string name="keepass_key_file_too_large">Choose a key file no larger than <xliff:g id="size" example="4 MiB">%1$s</xliff:g>.</string>
     <string name="addaccount_method_header_title">계정 추가</string>
     <string name="addaccount_method_manual_title">직접 로그인</string>
     <string name="addaccount_method_manual_text">이 워치에서 자격 증명 입력</string>
@@ -466,6 +496,8 @@
     <string name="pro_tip">팁: <xliff:g id="tip" example="Wake up early and work a lot!">%1$s</xliff:g></string>
     <string name="pro_tip_generate_email_relay_title">개인정보 보호를 위해 고유한 이메일을 생성하세요.</string>
     <string name="account_last_synced_at"><xliff:g id="date" example="1 January 1970 12:30">%1$s</xliff:g>에 마지막으로 동기화함</string>
+    <string name="account_sync_sign_in_required">Sign-in required</string>
+    <string name="account_sync_failed_at">Sync failed at <xliff:g id="date" example="1 January 1970 12:30">%1$s</xliff:g></string>
     <string name="account_action_change_name_title">이름 바꾸기</string>
     <string name="account_action_change_color_title">색상 바꾸기</string>
     <string name="account_action_change_master_password_hint_title">마스터 비밀번호 힌트 변경</string>
@@ -485,6 +517,10 @@
     <string name="account_action_tfa_active_status">사용 중</string>
     <string name="account_action_items_title">항목</string>
     <string name="account_action_log_out_title">로그아웃</string>
+    <string name="account_sign_in_error_no_verified_profile">Keyguard can’t verify this account. Signing out deletes unsynced changes. Save them before signing out and adding the account again.</string>
+    <string name="account_changed_retry">The account changed. Reopen it and try again.</string>
+    <string name="account_updated">Account updated</string>
+    <string name="account_updated_without_sync">Account updated. Sync manually to verify the changes.</string>
     <string name="account_log_out_confirmation_title">로그아웃할까요?</string>
     <string name="account_log_out_confirmation_text">동기화하지 않은 변경 사항이 모두 사라집니다!</string>
     <string name="folder_action_change_name_title">이름 바꾸기</string>
@@ -523,9 +559,9 @@
     <string name="ciphers_action_add_passwords_title">비밀번호 추가</string>
     <string name="ciphers_action_change_password_title">비밀번호 변경</string>
     <string name="ciphers_action_change_passwords_title">비밀번호 변경</string>
-    <string name="ciphers_action_view_password_history_title">비밀번호 생성 기록</string>
+    <string name="ciphers_action_view_password_history_title">비밀번호 기록 보기</string>
     <string name="ciphers_action_view_ssh_agent_history_title">SSH 에이전트 기록 보기</string>
-    <string name="ciphers_action_view_request_log_title">View request log</string>
+    <string name="ciphers_action_view_request_log_title">요청 로그 보기</string>
     <string name="ciphers_action_upload_gpg_public_key_title">GPG 공개 키 업로드</string>
     <string name="ciphers_action_upload_gpg_public_key_confirmation_title">키 서버에 공개 키를 업로드할까요?</string>
     <string name="ciphers_action_upload_gpg_public_key_confirmation_text">Keyguard가 이 항목의 armored GPG 공개 키를 설정한 키 서버로 전송합니다. 공개 키에는 핑거프린트, 이름과 이메일 주소 같은 사용자 ID, 하위 키, 날짜 및 폐기 상태가 포함될 수 있습니다. 키 서버에서 이 공개 데이터를 저장하고 재배포할 수 있습니다.</string>
@@ -578,10 +614,10 @@
     <string name="file_action_open_in_file_manager_title">파일 관리자에서 열기</string>
     <string name="file_action_delete_local_title">로컬 파일 삭제</string>
     <string name="file_action_delete_local_many_title">로컬 파일 삭제</string>
-    <string name="file_action_make_available_offline_title">Make available offline</string>
-    <string name="file_action_remove_offline_copy_title">Remove offline copy</string>
+    <string name="file_action_make_available_offline_title">오프라인에서 사용 가능하게 하기</string>
+    <string name="file_action_remove_offline_copy_title">오프라인 사본 제거</string>
     <string name="file_action_view_cipher_title">상위 항목 보기</string>
-    <string name="file_action_reveal_title">파일 표시</string>
+    <string name="file_action_reveal_title">표시</string>
     <string name="attachment_preview_error_unsupported_file">이 파일 형식은 미리 볼 수 없습니다.</string>
     <string name="attachment_preview_error_unsupported_platform">이 플랫폼에서는 첨부 파일을 미리 보기를 지원하지 않습니다.</string>
     <string name="attachment_preview_error_size_limit">미리 보기 한도 <xliff:g id="size_limit" example="8.0 MiB">%1$s</xliff:g>보다 첨부 파일의 크기가 큽니다.</string>
@@ -683,12 +719,14 @@
     <string name="field_linked_to_identity_address2"><xliff:g id="name" example="usernameField">%1$s</xliff:g> 항목은 주소 2에 연결되어 있습니다.</string>
     <string name="field_linked_to_identity_address3"><xliff:g id="name" example="usernameField">%1$s</xliff:g> 항목은 주소 3에 연결되어 있습니다.</string>
     <string name="field_linked_to_identity_city"><xliff:g id="name" example="usernameField">%1$s</xliff:g> 항목은 시에 연결되어 있습니다.</string>
+    <!-- Match the local address label in state. -->
     <string name="field_linked_to_identity_state"><xliff:g id="name" example="usernameField">%1$s</xliff:g> 항목은 시/도에 연결되어 있습니다.</string>
     <string name="field_linked_to_identity_postalcode"><xliff:g id="name" example="usernameField">%1$s</xliff:g> 항목은 우편 번호에 연결되어 있습니다.</string>
     <string name="field_linked_to_identity_country"><xliff:g id="name" example="usernameField">%1$s</xliff:g> 항목은 국가에 연결되어 있습니다.</string>
     <string name="field_linked_to_identity_company"><xliff:g id="name" example="usernameField">%1$s</xliff:g> 항목은 회사에 연결되어 있습니다.</string>
     <string name="field_linked_to_identity_email"><xliff:g id="name" example="usernameField">%1$s</xliff:g> 항목은 이메일에 연결되어 있습니다.</string>
     <string name="field_linked_to_identity_phone"><xliff:g id="name" example="usernameField">%1$s</xliff:g> 항목은 전화번호에 연결되어 있습니다.</string>
+    <!-- Match the local personal ID label in ssn. -->
     <string name="field_linked_to_identity_ssn"><xliff:g id="name" example="usernameField">%1$s</xliff:g> 항목은 주민등록번호에 연결되어 있습니다.</string>
     <string name="field_linked_to_identity_username"><xliff:g id="name" example="usernameField">%1$s</xliff:g> 항목은 사용자 이름에 연결되어 있습니다.</string>
     <string name="field_linked_to_identity_passportnumber"><xliff:g id="name" example="usernameField">%1$s</xliff:g> 항목은 여권 번호에 연결되어 있습니다.</string>
@@ -717,22 +755,22 @@
     <string name="gpg_key_import_error_empty">GPG 키 파일이 비어 있습니다.</string>
     <string name="gpg_key_import_error_unsupported_format">지원하지 않는 GPG 키 형식입니다.</string>
     <string name="gpg_key_import_error_unsupported_platform">이 플랫폼에서는 GPG 키 가져오기를 지원하지 않습니다.</string>
-    <string name="key_import_error_invalid_passphrase"><xliff:g id="protocol" example="SSH">%1$s</xliff:g> 키 비밀 문구가 올바르지 않습니다.</string>
+    <string name="key_import_error_invalid_passphrase"><xliff:g id="protocol" example="SSH">%1$s</xliff:g> 키 패스프레이즈가 올바르지 않습니다.</string>
     <string name="key_import_error_malformed_key"><xliff:g id="protocol" example="SSH">%1$s</xliff:g> 키 파일 형식이 잘못되었습니다.</string>
     <string name="gpg_key_import_error_multiple_keys">파일에 GPG 키가 두 개 이상 있습니다. 키는 한 번에 하나만 내보내고 가져올 수 있습니다.</string>
-    <string name="key_import_error_passphrase_required">이 <xliff:g id="protocol" example="SSH">%1$s</xliff:g> 키의 잠금을 해제하려면 비밀 문구가 필요합니다.</string>
+    <string name="key_import_error_passphrase_required">이 <xliff:g id="protocol" example="SSH">%1$s</xliff:g> 키의 잠금을 해제하려면 패스프레이즈가 필요합니다.</string>
     <string name="gpg_key_import_error_key_changed">가져오는 중에 GPG 키가 변경되었습니다. 다시 가져와 보세요.</string>
     <string name="gpg_key_import_error_mismatched_key">가져온 키가 이 항목의 GPG 키와 일치하지 않습니다.</string>
     <string name="gpg_key_import_error_existing_malformed">이 항목에 저장된 GPG 키의 형식이 잘못되어 병합할 수 없습니다.</string>
     <string name="gpg_key_import_error_secret_conflict">가져온 비밀 키 데이터가 이 항목에 저장된 비밀 키와 충돌합니다.</string>
     <string name="gpg_key_import_error_resource_limit">GPG 키가 너무 크거나 복잡하여 가져올 수 없습니다.</string>
     <string name="gpg_key_import_error_reconcile">GPG 키를 안전하게 병합할 수 없습니다.</string>
-    <string name="key_import_passphrase_hint"><xliff:g id="protocol" example="SSH">%1$s</xliff:g> 키 비밀 문구 입력</string>
+    <string name="key_import_passphrase_hint"><xliff:g id="protocol" example="SSH">%1$s</xliff:g> 키 패스프레이즈 입력</string>
     <string name="gpg_key_import_passphrase_dialog_message">이 <xliff:g id="format_label" example="OpenPGP">%1$s</xliff:g> 개인 키는 암호화되어 있습니다. Keyguard는 가져온 후 키 비밀 문구 없이 저장합니다.</string>
-    <string name="gpg_key_import_component_passphrases_title">Enter subkey passphrases</string>
-    <string name="gpg_key_import_component_passphrases_dialog_message">These parts of the key use a different passphrase than the one you entered.</string>
-    <string name="gpg_key_import_component_primary_key">Primary key <xliff:g id="key_id" example="1A2B3C4D">%1$s</xliff:g></string>
-    <string name="gpg_key_import_component_passphrase_invalid">Invalid passphrase</string>
+    <string name="gpg_key_import_component_passphrases_title">하위 키 패스프레이즈 입력</string>
+    <string name="gpg_key_import_component_passphrases_dialog_message">키의 이 부분들은 입력하신 패스프레이즈와 다른 패스프레이즈를 사용합니다.</string>
+    <string name="gpg_key_import_component_primary_key">주 키 <xliff:g id="key_id" example="1A2B3C4D">%1$s</xliff:g></string>
+    <string name="gpg_key_import_component_passphrase_invalid">잘못된 패스프레이즈</string>
     <string name="gpg_key_expiry_title">만료 날짜</string>
     <string name="gpg_key_expiry_never">만료 안 함</string>
     <string name="gpg_key_expiry_same_as_primary">주 키와 동일 (<xliff:g id="expiry" example="Jan 1, 2030">%1$s</xliff:g>)</string>
@@ -784,15 +822,15 @@
     <string name="gpg_user_id_mutation_key_revoked_message">폐기된 GPG 키는 변경할 수 없습니다.</string>
     <string name="ssh_key_import_drop_here">SSH 키를 가져오려면 파일을 놓으세요</string>
     <string name="ssh_key_import_error_unsupported_format">지원하지 않는 SSH 개인 키 형식입니다.</string>
-    <string name="ssh_key_import_error_unsupported_algorithm">RSA, Ed25519 및 ML-DSA-44 + Ed25519 SSH 키만 지원합니다.</string>
+    <string name="ssh_key_import_error_unsupported_algorithm">RSA, Ed25519, ECDSA(P-256, P-384 또는 P-521) 및 ML-DSA-44 + Ed25519 SSH 키만 지원합니다.</string>
     <string name="key_import_error_read">선택한 파일을 읽지 못했습니다.</string>
-    <string name="key_import_passphrase_title">비밀 문구</string>
+    <string name="key_import_passphrase_title">패스프레이즈</string>
     <string name="ssh_key_import_passphrase_dialog_message">이 <xliff:g id="format_label" example="OpenSSH">%1$s</xliff:g> 키는 암호화되어 있습니다.</string>
     <string name="ssh_certificate_import_success_title">SSH 인증서를 가져왔습니다</string>
     <!-- An OpenSSH certificate: a CA signature over an SSH public key -->
     <string name="ssh_certificate">인증서</string>
     <string name="ssh_certificate_note">인증 기관이 서명한 키의 <xliff:g id="suffix" example="-cert.pub">%1$s</xliff:g> 파일 내용입니다.</string>
-    <string name="ssh_certificate_principals">인증 주체</string>
+    <string name="ssh_certificate_principals">프린시펄</string>
     <!-- The serial number of an SSH certificate -->
     <string name="ssh_certificate_serial">일련번호</string>
     <string name="ssh_certificate_authority">인증 기관</string>
@@ -803,9 +841,9 @@
     <string name="ssh_certificate_problem_key_mismatch">다른 키의 인증서입니다.</string>
     <string name="ssh_certificate_problem_not_yet_valid">이 인증서는 <xliff:g id="date" example="Jan 1, 2027">%1$s</xliff:g>부터 유효합니다.</string>
     <string name="ssh_certificate_problem_expired">이 인증서는 <xliff:g id="date" example="Jan 1, 2026">%1$s</xliff:g>에 만료되었습니다.</string>
-    <string name="ssh_bookmark">SSH bookmark</string>
+    <string name="ssh_bookmark">SSH 북마크</string>
     <string name="ssh_bookmarks">SSH 북마크</string>
-    <string name="ssh_bookmark_invalid">Not a valid SSH bookmark</string>
+    <string name="ssh_bookmark_invalid">올바른 SSH 북마크가 아닙니다</string>
     <string name="ssh_bookmark_placeholder">ssh://user@host:port</string>
     <string name="ssh_bookmark_copy_command">SSH 명령어 복사</string>
     <string name="ssh_bookmark_connect">연결</string>
@@ -833,6 +871,7 @@
     <string name="copy_card_number">카드 번호 복사</string>
     <string name="copy_cardholder_name">카드 소유자 이름 복사</string>
     <string name="copy_account_number">계좌 번호 복사</string>
+    <!-- Match the local bank code label in bank_account_routing_number. -->
     <string name="copy_routing_number">은행코드 복사</string>
     <string name="copy_iban">IBAN 복사</string>
     <string name="copy_expiration_year">만료 연도 복사</string>
@@ -867,9 +906,9 @@
     <string name="found_otp_code">OTP를 찾았습니다.</string>
     <string name="found_value">값을 찾았습니다.</string>
     <string name="autofill_unlock_keyguard">Keyguard 잠금 해제</string>
-    <string name="autofill_unlock_subtitle">선택한 로그인을 자동 완성하려면 마스터 비밀번호를 입력하세요.</string>
+    <string name="autofill_unlock_subtitle">선택한 로그인을 자동 완성하려면 앱 비밀번호를 입력하세요.</string>
     <!-- Shown in the iOS AutoFill extension when the key derivation of the vault needs more memory than iOS gives the extension -->
-    <string name="autofill_unlock_password_out_of_memory">AutoFill does not have enough memory to unlock with the master password. Unlock with Face ID or Touch ID, or open Keyguard.</string>
+    <string name="autofill_unlock_password_out_of_memory">자동 완성에서 앱 비밀번호로 잠금 해제하기에 메모리가 부족합니다. Face ID 또는 Touch ID로 잠금 해제하거나 Keyguard를 여세요.</string>
     <string name="autofill_open_keyguard">Keyguard 열기</string>
     <!--
         Shows up as an entry in the system credential picker when the app
@@ -992,7 +1031,6 @@
     <string name="error_s3_conditional_writes_unsupported">S3 서버가 조건부 쓰기를 무시합니다</string>
     <string name="error_backup_storage_full">백업 위치의 저장 공간이 부족합니다. 공간을 확보하거나 다른 위치를 선택하세요.</string>
     <string name="error_google_drive_reauthorize">Google Drive 접근 권한이 만료되었거나 제거되었습니다. Google Drive에 다시 로그인하세요.</string>
-    <string name="error_google_drive_reauthorize_keepass">Google Drive 접근 권한이 만료되었거나 제거되었습니다. 데이터베이스를 다시 추가하여 연결을 복구하세요.</string>
     <string name="error_google_drive_unavailable">이 Keyguard 빌드는 Google Drive를 지원하지 않습니다</string>
     <string name="error_google_drive_scope_denied">Keyguard가 Google Drive에 만든 파일에 접근할 수 있어야 합니다. 다시 로그인하고 허용하세요.</string>
     <string name="error_google_drive_sign_in_failed">Google 로그인을 완료하지 못했습니다. 다시 시도하세요.</string>
@@ -1021,6 +1059,7 @@
     <string name="error_failed_use_password">요청을 인증하지 못했습니다.</string>
     <string name="error_failed_open_uri">URI를 열지 못했습니다.</string>
     <string name="error_failed_open_file">이 파일을 열지 못했습니다.</string>
+    <string name="error_file_access_unavailable">Could not access the selected file or folder. Check its permissions and try again.</string>
     <string name="error_failed_format_placeholder">플레이스홀더를 만들지 못했습니다.</string>
     <string name="error_failed_open_app_for">이 요청을 처리할 수 있는 앱이 없습니다.</string>
     <string name="error_failed_open_link">이 링크를 열지 못했습니다.</string>
@@ -1055,6 +1094,27 @@
     <string name="scanqr_load_from_image_note">이미지 파일에서 QR 코드를 읽을 수 있습니다.</string>
     <string name="scanqr_camera_permission_required_text">QR 코드를 스캔하기 위해 카메라 권한이 필요합니다.</string>
     <string name="scanqr_camera_unavailable_text">이 기기에서는 카메라 스캔을 사용할 수 없습니다.</string>
+    <!-- Vault QR scanner. Check the source of the code before continuing a sharing session. -->
+    <string name="scanqr_supported_title">스캔할 수 있는 코드</string>
+    <string name="scanqr_passkey_text">가까운 기기에서 패스키로 로그인하거나 패스키를 만듭니다.</string>
+    <string name="scanqr_browser_text">Keyguard 브라우저 확장 프로그램에서 로그인 항목을 자동 완성합니다.</string>
+    <string name="scanqr_web_text">선택한 필드와 첨부 파일을 브라우저로 보냅니다.</string>
+    <string name="scanqr_link_text">Keyguard를 실행 중인 다른 기기와 앱 설정을 동기화합니다.</string>
+    <string name="scanqr_authenticator_text">새 로그인 항목이나 기존 로그인 항목에 일회용 비밀번호를 추가합니다.</string>
+    <string name="scanqr_migration_text">내보내기 QR 코드에서 계정을 가져옵니다.</string>
+    <string name="scanqr_file_support_note">이미지에서 기기 연결, 인증 앱 설정 키, Google Authenticator 내보내기를 불러올 수도 있습니다.</string>
+    <string name="scanqr_unsupported_error">이 QR 코드는 유효하지 않거나 만료되었거나 여기서 지원되지 않습니다.</string>
+    <string name="scanqr_ios_passkey_camera_note">가까운 기기의 패스키를 사용하려면 iPhone 카메라 앱으로 이 코드를 스캔하세요.</string>
+    <string name="scanqr_confirm_browser_text">신뢰하는 컴퓨터의 Keyguard 확장 프로그램에서 휴대폰 연결을 시작한 경우에만 계속하세요.</string>
+    <string name="scanqr_confirm_web_text">신뢰하는 컴퓨터에서 <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> 주소를 연 경우에만 계속하세요.</string>
+    <!-- An authenticator key is the setup secret used to generate one-time passwords. -->
+    <string name="scanqr_authenticator_title">인증 앱 설정 키 추가</string>
+    <string name="scanqr_authenticator_suggested_logins">추천 로그인 항목</string>
+    <string name="scanqr_authenticator_replace_button">인증 앱 설정 키 교체</string>
+    <string name="scanqr_authenticator_replace_warning">기존 인증 앱 설정 키가 교체됩니다. 계속 로그인할 수 있는지 확인하세요.</string>
+    <string name="scanqr_authenticator_saved_title">인증 앱 설정 키 저장됨</string>
+    <string name="scanqr_authenticator_error">인증 앱 설정 키를 추가할 수 없습니다. 코드, 로그인 항목, 보관함 접근 권한을 확인하세요.</string>
+    <string name="scanqr_authenticator_partial_warning">이 코드에서 지원되는 계정만 표시됩니다. 추가 내보내기 코드는 각각 따로 스캔하세요.</string>
     <string name="post_notifications_permission_banner_title">알림이 꺼져 있음</string>
     <string name="post_notifications_permission_banner_text">자동 완성 등 다양한 상황에서 앱이 OTP 코드를 표시할 수 있도록 알림 권한을 허용해 주세요.</string>
     <string name="local_network_permission_banner_title">로컬 네트워크 접근 허용</string>
@@ -1162,9 +1222,9 @@
     <string name="emailrelay_base_env_note">직접 호스팅 중인 서버의 기본 URL을 입력하세요.</string>
     <string name="emailrelay_addyio_recipient_id_label">수신자 ID(선택 사항)</string>
     <string name="emailrelay_addyio_recipient_id_note">인증된 addy.io 수신자의 ID입니다. 비워 두면 기본 수신자를 사용합니다.</string>
-    <string name="emailrelay_stalwart_api_key_note">Use an API key with only the authenticate and sysMaskedEmailCreate permissions.</string>
-    <string name="emailrelay_stalwart_domain_label">Domain (optional)</string>
-    <string name="emailrelay_stalwart_domain_note">Choose a domain where you have an address. Leave blank to use your account domain.</string>
+    <string name="emailrelay_stalwart_api_key_note">authenticate 및 sysMaskedEmailCreate 권한만 있는 API 키를 사용하세요.</string>
+    <string name="emailrelay_stalwart_domain_label">도메인(선택 사항)</string>
+    <string name="emailrelay_stalwart_domain_note">주소가 있는 도메인을 선택하세요. 비워 두면 계정 도메인을 사용합니다.</string>
     <string name="emailrelay_add_action">이메일 포워딩 서비스 추가</string>
     <string name="emailrelay_edit_action">이메일 포워딩 서비스 편집</string>
     <string name="emailrelay_documentation_title">문서</string>
@@ -1178,17 +1238,17 @@
     <string name="wordlist_add_wordlist_title">단어 목록 추가</string>
     <string name="wordlist_add_wordlist_via_file_title">파일에서 불러오기</string>
     <string name="wordlist_add_wordlist_via_url_title">URL에서 불러오기</string>
-    <string name="wordlist_drop_file_here">Drop a file to add a wordlist</string>
+    <string name="wordlist_drop_file_here">파일을 놓아 단어 목록 만들기</string>
     <string name="wordlist_empty_label">단어 목록 없음</string>
     <string name="wordlist_word_search_placeholder">단어 검색</string>
     <string name="wordlist_rename_action">단어 목록 이름 바꾸기</string>
     <string name="wordlist_words_empty_label">이 단어 목록은 비어 있습니다</string>
-    <string name="wordlist_word">Word</string>
-    <string name="wordlist_words">Words</string>
-    <string name="wordlist_add_words_title">Add words</string>
-    <string name="wordlist_add_words_description">One word per line. Lines that start with #, ;, - or / are skipped.</string>
-    <string name="wordlist_edit_word_title">Edit a word</string>
-    <string name="wordlist_delete_word_confirmation_title">Delete the word?</string>
+    <string name="wordlist_word">단어</string>
+    <string name="wordlist_words">단어</string>
+    <string name="wordlist_add_words_title">단어 추가</string>
+    <string name="wordlist_add_words_description">한 줄에 단어 하나씩 입력하세요. #, ;, - 또는 /로 시작하는 줄은 건너뜁니다.</string>
+    <string name="wordlist_edit_word_title">단어 편집</string>
+    <string name="wordlist_delete_word_confirmation_title">단어를 삭제할까요?</string>
     <string name="urloverride_header_title">URL 덮어쓰기</string>
     <string name="urloverride_list_header_title">URL 덮어쓰기</string>
     <string name="urloverride_list_section_title">URL 덮어쓰기</string>
@@ -1206,10 +1266,10 @@
     <string name="urlblock_expose_title">보관함 잠금을 해제하기 전에 자동 완성 프레임워크에 데이터 노출</string>
     <string name="urlblock_expose_text">이 옵션을 켜면 항목이 보관함 외부에 저장되어 보관함이 잠겨 있어도 자동 완성 제안을 완전히 숨길 수 있습니다.</string>
     <!-- Blocked URIs: what a rule blocks -->
-    <string name="urlblock_scope_title">Block</string>
-    <string name="urlblock_scope_all">Autofill and saving</string>
+    <string name="urlblock_scope_title">차단</string>
+    <string name="urlblock_scope_all">자동 완성 및 저장</string>
     <!-- Blocked URIs: the rule keeps autofill and only stops offers to save logins -->
-    <string name="urlblock_scope_save">Saving only</string>
+    <string name="urlblock_scope_save">저장만</string>
     <string name="urlrule_global_label">전역</string>
     <string name="urlrule_excluded_label">제외됨</string>
     <string name="privilegedapps_header_title">권한 있는 앱</string>
@@ -1226,7 +1286,7 @@
     <string name="setup_biometric_auth_confirm_title">보관함 만들기</string>
     <string name="setup_button_send_crash_reports">오류 보고서 보내기</string>
     <string name="setup_button_create_vault">보관함 만들기</string>
-    <string name="setup_kdf_invalid_text">The advanced settings are not valid.</string>
+    <string name="setup_kdf_invalid_text">고급 설정이 올바르지 않습니다.</string>
     <string name="setup_action_erase_data_title">앱 데이터 삭제</string>
     <string name="setup_action_erase_data_text">앱을 닫고 모든 앱 데이터를 지웁니다.</string>
     <string name="setup_erase_vault_confirmation_text">이 기기의 로컬 보관함을 영구적으로 삭제합니다. 이 작업은 되돌릴 수 없습니다.</string>
@@ -1247,7 +1307,7 @@
     <string name="masterkdf_summary_memory"><xliff:g id="memory" example="64">%1$s</xliff:g> MiB</string>
     <!-- The key derivation of a vault created by an older version of the app -->
     <string name="masterkdf_summary_pbkdf2_legacy">PBKDF2 (레거시)</string>
-    <string name="changekdf_changed_successfully">Key derivation changed</string>
+    <string name="changekdf_changed_successfully">키 유도가 변경되었습니다</string>
     <string name="unlock_header_text">보관함이 잠겨 있습니다. 계속하려면 앱 비밀번호를 입력하세요.</string>
     <string name="unlock_button_unlock">잠금 해제</string>
     <!-- A title of the system popup that asks a user to use his biometric to unlock a vault. -->
@@ -1274,17 +1334,116 @@
     <string name="syncstatus_status_failed">동기화 실패</string>
     <string name="syncstatus_status_signed_out">로그아웃됨</string>
     <string name="syncstatus_last_synced">마지막 동기화: <xliff:g id="time" example="2m ago">%1$s</xliff:g></string>
+    <string name="syncstatus_last_synced_just_now">Last synced just now</string>
     <string name="syncstatus_never_synced">아직 동기화되지 않음</string>
     <string name="syncstatus_sync_now">지금 동기화</string>
     <string name="syncstatus_upload_progress"><xliff:g id="uploaded" example="3">%1$d</xliff:g>/<xliff:g id="total" example="8">%2$d</xliff:g> 업로드됨</string>
     <string name="syncstatus_needs_attention">확인 필요</string>
     <string name="syncstatus_issue_sign_in_title"><xliff:g id="account" example="me@example.com">%1$s</xliff:g> 로그인</string>
-    <string name="syncstatus_issue_sign_in_text">세션이 만료되었습니다. 동기화를 다시 시작하려면 로그인하세요.</string>
+    <string name="syncstatus_issue_sign_in_required_text">Sign in again to resume syncing.</string>
     <string name="syncstatus_issue_sync_failed_title"><xliff:g id="account" example="me@example.com">%1$s</xliff:g> 동기화 실패</string>
-    <string name="syncstatus_issue_sync_failed_text">Keyguard에서 자동으로 다시 시도합니다.</string>
+    <string name="syncstatus_issue_retry_text">Try syncing again. If the problem continues, check the account settings.</string>
+    <string name="syncstatus_issue_unknown_text">Keyguard doesn’t recognize this sync problem. Check for an update.</string>
+    <string name="syncstatus_issue_untrusted_profile_text">Keyguard couldn’t verify the account identity or security settings. Check the server and account before trying again.</string>
+    <string name="syncstatus_issue_file_changed_text">Keyguard couldn’t verify the database version. Check the file for changes.</string>
+    <string name="syncstatus_issue_file_denied_text">Select the original database again to restore access.</string>
+    <string name="syncstatus_issue_file_missing_text">Check that the database is at its original location and select it again.</string>
+    <string name="syncstatus_issue_wrong_file_text">Check that the original database is in its original location.</string>
+    <string name="syncstatus_issue_storage_missing_text">Database not found. Check its location and try again.</string>
+    <string name="syncstatus_issue_storage_denied_text">Database access denied. Check the read and write permissions.</string>
+    <string name="syncstatus_issue_storage_full_text">Free up space where the database is stored and try again.</string>
+    <string name="syncstatus_issue_clock_skew_text">The device and server clocks differ. Check the time on both.</string>
+    <string name="syncstatus_issue_drive_authorization_text">Sign in with the same Google account and select the original database.</string>
+    <string name="syncstatus_issue_webdav_authorization_text">WebDAV rejected the sign-in. Check the server credentials.</string>
+    <string name="syncstatus_issue_s3_authorization_text">S3 rejected the credentials. Check the access key ID and secret access key.</string>
+    <string name="syncstatus_issue_s3_region_text">Check that the selected region matches the bucket’s region.</string>
+    <string name="syncstatus_issue_s3_access_denied_text">S3 denied access to the database. Check the object permissions.</string>
     <string name="syncstatus_action_review">검토</string>
+    <string name="syncstatus_action_reconnect_drive">Reconnect Google Drive</string>
+    <string name="syncstatus_action_edit_webdav">Edit WebDAV settings</string>
+    <string name="syncstatus_action_edit_s3">Edit S3 settings</string>
     <string name="syncstatus_action_allow">허용</string>
     <string name="syncstatus_action_update">업데이트</string>
+    <string name="entry_icon_choose">아이콘 선택</string>
+    <string name="entry_icon_choose_image">이미지 선택…</string>
+    <string name="entry_icon_images">사용자 지정 아이콘</string>
+    <string name="entry_icon_image">사용자 지정 아이콘 %1$d</string>
+    <string name="entry_icon_invalid_image">최대 8 MiB, 해상도 최대 1600만 화소의 PNG, JPEG 또는 WebP 이미지를 선택하세요.</string>
+    <string name="entry_icon_conflict">사용자 지정 이미지를 선택하기 전에 기존 keyguard.icon.png 필드의 이름을 바꾸세요.</string>
+    <string name="entry_icon_automatic">자동</string>
+    <string name="entry_icon_category_accounts">계정 및 보안</string>
+    <string name="entry_icon_category_internet">인터넷 및 커뮤니케이션</string>
+    <string name="entry_icon_category_devices">기기 및 소프트웨어</string>
+    <string name="entry_icon_category_files">파일 및 문서</string>
+    <string name="entry_icon_category_other">기타</string>
+    <string name="entry_icon_world">지구</string>
+    <string name="entry_icon_warning">경고</string>
+    <string name="entry_icon_network_server">서버</string>
+    <string name="entry_icon_marked_directory">표시된 폴더</string>
+    <string name="entry_icon_user_communication">대화</string>
+    <string name="entry_icon_parts">블록</string>
+    <string name="entry_icon_notepad">메모장</string>
+    <string name="entry_icon_world_socket">네트워크</string>
+    <string name="entry_icon_identity">신원</string>
+    <string name="entry_icon_paper_ready">주소록</string>
+    <string name="entry_icon_digicam">카메라</string>
+    <string name="entry_icon_ircommunication">무선</string>
+    <string name="entry_icon_multi_keys">열쇠</string>
+    <string name="entry_icon_energy">에너지</string>
+    <string name="entry_icon_scanner">스캐너</string>
+    <string name="entry_icon_world_star">북마크</string>
+    <string name="entry_icon_cdrom">광 디스크</string>
+    <string name="entry_icon_monitor">모니터</string>
+    <string name="entry_icon_email">이메일</string>
+    <string name="entry_icon_configuration">구성</string>
+    <string name="entry_icon_clipboard_ready">클립보드</string>
+    <string name="entry_icon_paper_new">새 문서</string>
+    <string name="entry_icon_screen">데스크톱</string>
+    <string name="entry_icon_energy_careful">고전압</string>
+    <string name="entry_icon_email_box">우편함</string>
+    <string name="entry_icon_disk">디스크</string>
+    <string name="entry_icon_drive">드라이브</string>
+    <string name="entry_icon_paper_q">질문</string>
+    <string name="entry_icon_terminal_encrypted">암호화된 터미널</string>
+    <string name="entry_icon_console">터미널</string>
+    <string name="entry_icon_printer">프린터</string>
+    <string name="entry_icon_program_icons">앱</string>
+    <string name="entry_icon_run">달리기</string>
+    <string name="entry_icon_settings">설정</string>
+    <string name="entry_icon_world_computer">컴퓨터</string>
+    <string name="entry_icon_archive">아카이브</string>
+    <string name="entry_icon_home_banking">은행</string>
+    <string name="entry_icon_drive_windows">Windows</string>
+    <string name="entry_icon_clock">시계</string>
+    <string name="entry_icon_email_search">메일 검색</string>
+    <string name="entry_icon_paper_flag">깃발</string>
+    <string name="entry_icon_memory">메모리</string>
+    <string name="entry_icon_trash_bin">휴지통</string>
+    <string name="entry_icon_note">메모</string>
+    <string name="entry_icon_expired">만료됨</string>
+    <string name="entry_icon_info">정보</string>
+    <string name="entry_icon_package">소포</string>
+    <string name="entry_icon_folder">폴더</string>
+    <string name="entry_icon_folder_open">열린 폴더</string>
+    <string name="entry_icon_folder_package">압축 폴더</string>
+    <string name="entry_icon_lock_open">잠금 해제됨</string>
+    <string name="entry_icon_paper_locked">잠김</string>
+    <string name="entry_icon_checked">체크 표시</string>
+    <string name="entry_icon_pen">펜</string>
+    <string name="entry_icon_thumbnail">그림</string>
+    <string name="entry_icon_book">책</string>
+    <string name="entry_icon_list">목록</string>
+    <string name="entry_icon_user_key">계정</string>
+    <string name="entry_icon_tool">도구</string>
+    <string name="entry_icon_home">집</string>
+    <string name="entry_icon_star">별</string>
+    <string name="entry_icon_tux">Linux</string>
+    <string name="entry_icon_feather">깃털</string>
+    <string name="entry_icon_apple">Apple</string>
+    <string name="entry_icon_wiki">위키</string>
+    <string name="entry_icon_money">돈</string>
+    <string name="entry_icon_certificate">인증서</string>
+    <string name="entry_icon_black_berry">BlackBerry</string>
     <string name="additem_header_new_title">새 항목</string>
     <string name="additem_header_edit_title">항목 편집</string>
     <string name="additem_header_merge_title">항목 병합</string>
@@ -1293,12 +1452,12 @@
     <string name="additem_merge_keep_origin_ciphers_title">원본 항목 유지</string>
     <string name="additem_merge_attachments_note">항목을 병합할 때 첨부파일은 병합되지 않습니다! 병합한 항목은 첨부파일 없이 생성됩니다.</string>
     <string name="additem_note_placeholder">이 항목에 대한 메모 추가</string>
-    <string name="additem_markdown_note"><xliff:g id="italic" example="italic">%1$s</xliff:g> 또는 <xliff:g id="bold" example="bold">%2$s</xliff:g> 등을 사용하여 텍스트를 꾸밀 수 있습니다. 일부 마크다운 문법을 지원합니다.</string>
+    <string name="additem_markdown_note"><xliff:g id="italic" example="italic">%1$s</xliff:g> 또는 <xliff:g id="bold" example="bold">%2$s</xliff:g> 등을 사용하여 텍스트를 꾸밀 수 있습니다. 일부 Markdown 문법을 지원합니다.</string>
     <string name="additem_markdown_note_italic">기울임꼴</string>
     <string name="additem_markdown_note_bold">굵게</string>
     <string name="additem_markdown_render_preview">미리보기</string>
     <string name="additem_auth_reprompt_title">인증 재요청</string>
-    <string name="additem_auth_reprompt_text">비밀번호를 보거나 자동 완성할 때 다시 인증 요청</string>
+    <string name="additem_auth_reprompt_text">항목을 보거나 자동 완성할 때 다시 인증 요청</string>
     <string name="additem_type_secure_note_title">보안 메모</string>
     <string name="additem_login_totp_label">일회용 비밀번호(TOTP)</string>
     <string name="additem_login_uri_label">웹사이트 (URI)</string>
@@ -1321,6 +1480,9 @@
     <string name="addaccount_promo_features">앱의 주요 기능을 최대한 활용하고 싶으신가요? 아래에서 주요 기능을 확인해 보세요.</string>
     <string name="addaccount_description_short_bitwarden_text">암호화된 보관함을 클라우드에 보관합니다.</string>
     <string name="addaccount_description_short_keepass_text">암호화된 보관함을 KDBX 파일 형식을 사용해 기기에 오프라인으로 보관합니다.</string>
+    <string name="addaccount_description_short_private_vault_text">Sync an encrypted vault across your devices. Only you can open it.</string>
+    <string name="addaccount_description_short_shared_vault_text">Sync an encrypted vault across devices and share collections with people you invite.</string>
+    <string name="addaccount_vaults_sync_text">Private and shared vaults sync directly between devices. If they can’t connect directly, a relay forwards the encrypted data.</string>
     <string name="addaccount_header_title">Bitwarden 계정 추가</string>
     <string name="addaccount_disclaimer_bitwarden_label">Keyguard 팀은 Bitwarden, Inc. 또는 그 계열사와 제휴, 연관, 승인, 보증 또는 공식적으로 어떤 식으로든 연결되어 있지 않습니다.</string>
     <!--
@@ -1388,9 +1550,333 @@
     <string name="addkeepass_header_title">KeePass 계정 추가</string>
     <string name="addkeepass_header_body">모든 비밀번호를 강력하게 암호화된 단일 KDBX 파일에 저장하여 기기에 직접 보관하세요. 데이터는 온전히 사용자가 관리합니다. 컴퓨터나 USB 드라이브에 저장하거나 Syncthing, Google 드라이브, Dropbox와 같은 서비스를 통해 직접 동기화하세요.</string>
     <string name="addkeepass_use_at_your_own_risk_beta_text">KeePass 구현은 베타 버전이며 일반 KeePass 클라이언트와 완벽히 호환되지 않습니다. 위험을 감수하여 사용하세요. 계속 진행하기 전에 데이터베이스를 잘 백업했는지 확인하세요.</string>
+    <!-- Create a private or shared vault -->
+    <string name="addnative_private_header_title">New private vault</string>
+    <string name="addnative_shared_header_title">New shared vault</string>
+    <string name="addnative_private_text">Only you can open this vault. You can’t share it later.</string>
+    <string name="addnative_shared_text">You own this vault and choose who can view or edit each collection.</string>
+    <string name="addnative_guide_action">How it works</string>
+    <string name="addnative_relay_storage_text">With relay storage on for both devices, the relay can hold encrypted changes for up to <xliff:g id="retention" example="7 days">%1$s</xliff:g>. Otherwise, both devices must be online to sync. New devices inherit this setting.</string>
+    <!-- Pairing, invitations and recovery -->
+    <string name="native_pair_add_title">Add this account to another device</string>
+    <string name="native_pair_join_title">Add from another device</string>
+    <string name="native_pair_peer_label">Your other device</string>
+    <string name="native_pair_invite_title">Invite a person</string>
+    <string name="native_pair_invitee_label">The person you invite</string>
+    <string name="native_pair_invited_title">Accept an invitation</string>
+    <string name="native_pair_host_label">The device that sent the invitation</string>
+    <string name="native_pair_recover_help_title">Help someone recover</string>
+    <string name="native_pair_recover_title">Use a recovery code</string>
+    <string name="native_pair_recover_peer_label">The new device</string>
+    <string name="native_pair_recover_helper_label">The device helping you recover</string>
+    <string name="native_removal_pending">Access was removed. This device is missing part of the account history. Affected items are hidden.</string>
+    <string name="native_pair_awaiting_confirmation_text">Waiting for another device to confirm this one. Bring both devices online and sync. If the other device reported a failure, check for unsynced changes here before removing this account and joining or recovering again.</string>
+    <!-- Pairing limits and account compatibility -->
+    <string name="native_pair_private_history_near_limit_text">Account history on this device is close to the pairing limit. Add another device soon if you need one.</string>
+    <string name="native_pair_private_history_over_limit_text">Account history on this device is too large for pairing. Try another device with less history.</string>
+    <string name="native_pair_shared_history_near_limit_text">Account history on this device is close to the limit for pairing and helping with recovery. Add another device soon if you need one.</string>
+    <string name="native_pair_shared_history_over_limit_text">Account history on this device is too large for pairing or helping with recovery. Another device with less history may still work.</string>
+    <string name="native_pair_recovery_data_near_limit_text">This device is close to the limit for sending recovery data. It may soon be unable to help with recovery.</string>
+    <string name="native_pair_recovery_data_over_limit_text">This device has too much recovery data to send. Try another device with a matching copy of your encrypted keys.</string>
+    <string name="native_account_reader_required">This version of Keyguard can’t read the vault format stored on this device. Update Keyguard to open it.</string>
+    <string name="native_account_too_old">Update Keyguard to edit this vault. You can still view the data on this device.</string>
+    <!-- Pairing errors -->
+    <string name="native_pair_done_history_full">Pairing succeeded. This device now has too much account history to pair another device. Sync still works.</string>
+    <string name="native_pair_done_unconfirmed_history_full">Added on this device. Keep both devices online until the first sync confirms the connection. This device now has too much account history to pair another device.</string>
+    <string name="error_native_pair_history_full">This device has too much account history for pairing. Try another device with less history.</string>
+    <string name="error_native_pair_history_incomplete">Some removal records are missing. Sync with another active device before pairing.</string>
+    <string name="error_native_pair_cleanup_pending">This device is still removing data from the previous installation of this account. Wait for removal to finish, then pair again.</string>
+    <string name="error_native_pair_password_timeout">Password confirmation timed out. Start pairing again.</string>
+    <string name="error_native_pair_changed">The account changed during pairing. Show a new code.</string>
+    <string name="error_native_pair_refused">This device couldn’t accept the pairing data from the other device.</string>
+    <string name="error_native_pair_account_unavailable">This account is unavailable for pairing on this device.</string>
+    <string name="error_native_pair_removed">The new device was removed from the account during pairing.</string>
+    <string name="error_native_pair_not_host">Only the owner of a shared vault can invite people.</string>
+    <string name="error_native_pair_person_removed">The invitation ended because the person or the inviting device was removed.</string>
+    <string name="error_native_pair_recovery_code_invalid">Check your recovery code and try again.</string>
+    <string name="error_native_pair_recovery_code_unmatched">This code doesn’t match any recovery data on the other device.</string>
+    <string name="error_native_pair_recovery_private_vault">Private vaults don’t support recovery codes.</string>
+    <!-- Collections and saving -->
+    <string name="native_sharing_title">Sharing</string>
+    <string name="native_collection_new_title">New collection</string>
+    <string name="native_collections_empty_text">Items in a shared vault are kept in collections. You choose who can read each one.</string>
+    <string name="native_collections_none">No collections yet.</string>
+    <string name="native_collections_none_shared">No collections are shared with you yet.</string>
+    <string name="native_collections_show_all">Show all</string>
+    <string name="native_collections_shared_section_title">Shared</string>
+    <string name="native_collection_only_you">Only you</string>
+    <string name="native_collection_only_you_title">Only you have access</string>
+    <string name="native_collection_not_on_device">Not on this device yet</string>
+    <string name="native_collection_readers_text">Everyone listed here can read all items in this collection and see who else has access.</string>
+    <string name="native_collection_access_ended">You no longer have access to this collection.</string>
+    <string name="native_collection_deleted">This collection was deleted.</string>
+    <string name="native_collection_save_none">This vault has no collections yet. Create one on its account screen.</string>
+    <string name="native_collection_save_view_only">You can only view these collections. Ask the owner for edit access.</string>
+    <string name="native_collection_save_syncing">Sync this device before saving to this collection.</string>
+    <string name="native_collection_save_choose">Choose a collection.</string>
+    <!-- Collection deletion -->
+    <string name="native_collection_delete_title">Delete <xliff:g id="collection" example="Family">%1$s</xliff:g></string>
+    <string name="native_collection_delete_may_keep"><xliff:g id="people" example="Ann, Ben">%1$s</xliff:g> may keep a read-only copy of this collection.</string>
+    <string name="native_collection_delete_irreversible_text">This cannot be undone.</string>
+    <!-- People and person details -->
+    <string name="native_people_title">People</string>
+    <string name="native_people_you">You</string>
+    <string name="native_people_invite_text">Share collections with someone. Show a code here. On their device, they add an account, pick “<xliff:g id="type" example="Shared vault">%1$s</xliff:g>”, then “<xliff:g id="option" example="Accept an invitation">%2$s</xliff:g>”.</string>
+    <string name="native_people_removed_section_title">Removed people</string>
+    <string name="native_people_how_remove_title">Revoke or remove</string>
+    <string name="native_people_how_remove_text">Revoke access to stop sharing one collection. Remove a person to stop sharing all collections and stop their devices from syncing. They keep a copy of what they could read.</string>
+    <string name="native_people_how_cut_text">You can block further edits even after a guest reports a device lost or removes it. To prevent the guest from adding another device, remove them from the vault.</string>
+    <string name="native_person_unnamed">Unnamed person</string>
+    <string name="native_person_owner">Owner</string>
+    <!-- Status of a person who has been removed from a shared vault. -->
+    <string name="native_person_removed">Removed</string>
+    <string name="native_person_access_view"><xliff:g id="collection" example="Family">%1$s</xliff:g>: can view</string>
+    <string name="native_person_access_edit"><xliff:g id="collection" example="Family">%1$s</xliff:g>: can edit</string>
+    <string name="native_person_no_access">No access</string>
+    <string name="native_person_access_all">All collections</string>
+    <string name="native_person_rename">Rename person</string>
+    <string name="native_person_rename_self">Change my name</string>
+    <string name="native_person_rename_self_text">Everyone in this vault can see your name. It also appears as the shared vault’s name.</string>
+    <string name="native_person_rename_text">You and anyone who shares a collection with this person can see their name.</string>
+    <string name="native_person_rename_confirm">Change “<xliff:g id="current_name" example="Ann">%1$s</xliff:g>” to “<xliff:g id="new_name" example="Anna">%2$s</xliff:g>”?</string>
+    <string name="native_person_name_changed">Another device changed this name to “<xliff:g id="current_name" example="Ann">%1$s</xliff:g>”. Check your edit before continuing.</string>
+    <string name="error_native_person_name_too_long">Use a shorter name. The limit is 256 UTF-8 bytes.</string>
+    <string name="native_person_remove_title">Remove from the account</string>
+    <string name="native_person_remove_named_title">Remove <xliff:g id="name" example="Ann">%1$s</xliff:g> from the account</string>
+    <!-- Access and sharing -->
+    <string name="native_grant_title">Give access</string>
+    <string name="native_grant_named_title">Give access to <xliff:g id="collection" example="Family">%1$s</xliff:g></string>
+    <string name="native_grant_level_view">Can view</string>
+    <string name="native_grant_level_edit">Can edit</string>
+    <string name="native_revoke_title">Revoke access</string>
+    <string name="native_revoke_named_title">Revoke access to <xliff:g id="collection" example="Family">%1$s</xliff:g> for <xliff:g id="person" example="Ann">%2$s</xliff:g></string>
+    <string name="native_access_change_action">Change access</string>
+    <string name="native_access_change_title">Change access to <xliff:g id="collection" example="Family">%1$s</xliff:g> for <xliff:g id="person" example="Ann">%2$s</xliff:g></string>
+    <string name="native_access_change_levels">From “<xliff:g id="previous_level" example="Can edit">%1$s</xliff:g>” to “<xliff:g id="new_level" example="Can view">%2$s</xliff:g>”.</string>
+    <string name="native_share_collection_limit_reached">This account has reached the collection limit.</string>
+    <string name="native_share_selection_changed">Access changed. Review your selection again.</string>
+    <string name="native_share_already_can_edit_all">This person already has edit access to every collection.</string>
+    <string name="native_share_choose_collection">Select at least one collection.</string>
+    <string name="native_share_choose_person">Select at least one person.</string>
+    <string name="native_share_everyone">Everyone already has access.</string>
+    <!-- Owner action errors -->
+    <string name="error_native_host_owner_required">Only an active device of the vault owner can do this.</string>
+    <string name="error_native_host_private">A private vault can’t be shared.</string>
+    <string name="error_native_host_no_such_collection">The collection no longer exists.</string>
+    <string name="error_native_host_no_such_person">The person is not in the account.</string>
+    <string name="error_native_host_is_host">The owner has access to every collection.</string>
+    <string name="error_native_host_access_target_removed">The person was removed, or the collection was deleted.</string>
+    <string name="error_native_host_person_key_unknown">This device doesn’t have the person’s keys.</string>
+    <string name="error_native_host_signer_not_host">This device’s signing key doesn’t match the owner’s key.</string>
+    <string name="error_native_host_unusable_key">A key required for this change is unavailable.</string>
+    <string name="error_native_host_action_unavailable">This action is unavailable right now.</string>
+    <string name="error_native_host_cuts_itself">This device cannot cut itself off. Remove it from your devices instead.</string>
+    <string name="error_native_host_plan_changed">The account changed. Try again.</string>
+    <string name="error_native_host_no_such_device">The device is not active in the account.</string>
+    <string name="error_native_host_lost_on_itself">This device cannot report itself lost.</string>
+    <string name="error_native_host_access_revoked">Access has already been revoked.</string>
+    <!-- Devices -->
+    <string name="native_devices_title">Your devices</string>
+    <string name="native_devices_removed_section_title">Removed devices</string>
+    <string name="native_devices_alone_title">Only on this device</string>
+    <string name="native_devices_alone_text">Add this vault to another device to keep both devices in sync.</string>
+    <string name="native_devices_add_text">Show a code here. On the other device, add an account, pick “<xliff:g id="type" example="Private vault">%1$s</xliff:g>”, then “<xliff:g id="option" example="Add from another device">%2$s</xliff:g>”.</string>
+    <string name="native_devices_how_remove_title">Replaced or lost</string>
+    <string name="native_devices_how_remove_text">Replacing a device stops sync. Reporting it lost also blocks further edits if you own the vault. If you’re a guest, ask the owner to cut off the device.</string>
+    <string name="native_devices_how_sync_text">Your devices sync directly when possible. Otherwise, a relay forwards encrypted changes. With relay storage on for both devices, the relay can hold changes while one is offline.</string>
+    <string name="native_device_label">Device <xliff:g id="device_id" example="1a2b3c4d">%1$s</xliff:g></string>
+    <string name="native_device_named"><xliff:g id="device_name" example="Pixel 9">%1$s</xliff:g> (<xliff:g id="device_id" example="1a2b3c4d">%2$s</xliff:g>)</string>
+    <string name="native_device_of_person"><xliff:g id="name" example="Ann">%1$s</xliff:g>, <xliff:g id="device" example="Pixel 9">%2$s</xliff:g></string>
+    <string name="native_device_remove_replaced">Remove as replaced</string>
+    <string name="native_device_report_lost">Report lost</string>
+    <string name="native_device_cut_off">Cut off</string>
+    <string name="native_device_remove_title">Remove the device</string>
+    <string name="native_device_report_lost_text"><xliff:g id="device" example="Pixel 9 (1a2b3c4d)">%1$s</xliff:g> will stop syncing this vault. Ask the owner to cut off the device to block further edits.</string>
+    <string name="native_device_remove_text"><xliff:g id="device" example="Pixel 9 (1a2b3c4d)">%1$s</xliff:g> will stop syncing this account.</string>
+    <string name="native_device_remove_self_title">Remove this device</string>
+    <string name="native_device_remove_self_text">This vault will become read-only on this device. Your other devices won’t be notified.</string>
+    <string name="native_device_remove_self_summary">Keep a read-only copy on this device.</string>
+    <string name="native_device_connected">Connected now</string>
+    <!-- Status of a device that has been removed from a vault. -->
+    <string name="native_device_removed">Removed from sync</string>
+    <string name="native_device_reported_lost">Reported lost</string>
+    <string name="native_device_already_cut">This device has already been cut off.</string>
+    <string name="native_device_cut_pending">Cut off · Waiting for removal details</string>
+    <string name="native_device_cut_status">Cut off</string>
+    <string name="native_device_this_removed_text">This device was removed. The vault is read-only.</string>
+    <string name="native_device_cut_text">This blocks further edits from this device. Edits that haven’t reached you may disappear.</string>
+    <string name="native_device_cut_title">Cut off a device</string>
+    <string name="native_device_lost_title">Report the device lost</string>
+    <!-- Removal previews -->
+    <string name="native_removal_newest">The latest change from <xliff:g id="device" example="Ann, Pixel 9">%1$s</xliff:g> arrived on <xliff:g id="date" example="24 Nov 2026">%2$s</xliff:g>.</string>
+    <string name="native_removal_none_held">This device hasn’t received any changes from <xliff:g id="device" example="Ann, Pixel 9">%1$s</xliff:g>.</string>
+    <string name="native_removal_may_keep">They may keep a copy of <xliff:g id="collections" example="Family, Work">%1$s</xliff:g>.</string>
+    <string name="native_removal_may_keep_titled">They may keep a read-only copy.</string>
+    <string name="native_removal_may_keep_vault">They may keep a copy of this vault.</string>
+    <string name="native_removal_readers_after"><xliff:g id="people" example="Ann, Ben">%2$s</xliff:g> will still have access to <xliff:g id="collection" example="Family">%1$s</xliff:g>.</string>
+    <string name="native_removal_readers_after_titled">Who still has access: <xliff:g id="people" example="Ann, Ben">%1$s</xliff:g>.</string>
+    <string name="native_removal_rekeys">Additional changes will renew the keys.</string>
+    <string name="native_removal_left_out_changes">Some changes from this person or device exceed the limit for a single removal and will no longer apply.</string>
+    <string name="native_removal_left_out_keys">The remaining keys will arrive in later updates.</string>
+    <string name="native_removal_enrols_another">This person keeps access on their other devices and can add a new one. To prevent that, remove them from the vault.</string>
+    <!-- Sync status and relay -->
+    <string name="native_sync_add_device">Add a device</string>
+    <string name="native_sync_no_other_device">No other device</string>
+    <string name="native_sync_last_done">Last sync completed</string>
+    <string name="native_sync_no_exchange">The last sync didn’t finish exchanging data</string>
+    <string name="native_sync_in_sync">In sync</string>
+    <string name="native_sync_paused">Sync paused</string>
+    <string name="native_sync_connecting">Connecting…</string>
+    <string name="native_sync_paused_text">Keyguard syncs while it is open and unlocked.</string>
+    <string name="native_sync_removed">This device was removed</string>
+    <string name="native_sync_read_only">The vault is read-only on this device.</string>
+    <string name="native_sync_too_old">Update Keyguard to sync this vault</string>
+    <string name="native_sync_relay_error_network">Check your connection. Keyguard will try to reconnect to the relay.</string>
+    <string name="native_sync_relay_error_refused">The relay refused the connection.</string>
+    <string name="native_sync_relay_error_busy">The relay is busy. Keyguard will try to reconnect.</string>
+    <string name="native_sync_relay_error_other">The relay closed the connection. Keyguard will try to reconnect.</string>
+    <!-- The peer may be a device name or the name of another person. -->
+    <string name="native_sync_peer_connected">Connected to <xliff:g id="peer" example="Pixel 9">%1$s</xliff:g></string>
+    <string name="native_sync_last_exchange">Last exchange <xliff:g id="time" example="5m ago">%1$s</xliff:g></string>
+    <string name="native_sync_last_exchange_just_now">Last exchange just now</string>
+    <string name="native_sync_relay_storage_text">With relay storage on for both devices, the relay can hold encrypted changes for up to <xliff:g id="retention" example="7 days">%1$s</xliff:g>. Turn it off to sync only when both devices are online. This setting applies to this device.</string>
+    <!-- Activity and waiting changes -->
+    <string name="native_sync_activity_title">Activity</string>
+    <string name="native_sync_sending_section_title">Waiting to send</string>
+    <string name="native_sync_waiting_section_title">Waiting on this device</string>
+    <string name="native_sync_nothing_waiting">No pending changes</string>
+    <string name="native_sync_oldest">Oldest change <xliff:g id="time" example="3h ago">%1$s</xliff:g></string>
+    <string name="native_sync_oldest_just_now">Oldest change just now</string>
+    <string name="native_sync_waiting_key_title">Waiting for a key</string>
+    <string name="native_sync_waiting_key_text">Keyguard can apply changes once the key arrives.</string>
+    <string name="native_sync_waiting_removal_title">Waiting for a removal</string>
+    <string name="native_sync_waiting_removal_text">This device hasn’t received the removal details yet.</string>
+    <string name="native_sync_waiting_earlier_changes_title">Waiting for earlier changes</string>
+    <string name="native_sync_waiting_earlier_changes_text">Earlier changes need to arrive first.</string>
+    <string name="native_sync_waiting_next_sync_title">Waiting for the next sync</string>
+    <string name="native_sync_waiting_next_sync_text">Keyguard will check again at the next sync.</string>
+    <string name="native_sync_over_limit">Over today’s limit from <xliff:g id="sender" example="Ann">%1$s</xliff:g></string>
+    <string name="native_sync_over_limit_text">Keyguard will process the remaining changes tomorrow.</string>
+    <string name="native_sync_how_sending_text">Changes waiting to reach another device. If both devices use relay storage, the relay can hold encrypted changes until the other device is online.</string>
+    <string name="native_sync_how_waiting_text">These changes will appear once this device receives the missing data.</string>
+    <!-- Mailbox -->
+    <string name="native_sync_mailbox_section_title">Last mailbox check</string>
+    <string name="native_sync_mailbox_nothing">Nothing new</string>
+    <string name="native_sync_mailbox_retry">The relay asked Keyguard to wait</string>
+    <string name="native_sync_mailbox_ticket">Keyguard will check again after reconnecting</string>
+    <string name="native_sync_mailbox_unsupported">This relay doesn’t store changes for offline devices</string>
+    <string name="native_sync_mailbox_limited">Some messages exceed this relay’s mailbox size limit</string>
+    <string name="native_sync_mailbox_incomplete">Mailbox check incomplete</string>
+    <string name="native_sync_mailbox_failed">Check failed</string>
+    <string name="native_sync_mailbox_not_yet">Not checked yet</string>
+    <!-- Storage -->
+    <string name="native_storage_section_title">On this device</string>
+    <string name="native_storage_on_device"><xliff:g id="size" example="61 MB">%1$s</xliff:g> on this device</string>
+    <string name="native_storage_items">Items &amp; history</string>
+    <string name="native_storage_files">Files</string>
+    <string name="native_storage_waiting">Pending changes</string>
+    <!-- Review fields and conflicts -->
+    <string name="native_change_review_required_text">The details changed. Review them again.</string>
+    <string name="native_review_password_modified">Password last modified</string>
+    <string name="native_review_icon">Custom icon</string>
+    <string name="native_review_deleted_date">Date deleted</string>
+    <string name="native_review_archived_date">Date archived</string>
+    <string name="native_review_moved_from">Moved from</string>
+    <string name="native_review_copies">Item copies</string>
+    <string name="native_review_no_preview">No preview for this field.</string>
+    <string name="native_review_failed">Could not review these changes. Try again.</string>
+    <string name="native_conflicts_title">Review conflicts</string>
+    <string name="native_conflicts_empty">No conflicting values on this device.</string>
+    <string name="native_conflicts_help">These fields changed on different devices. Expand a field to compare versions.</string>
+    <string name="native_conflicts_read_only">This item is read-only. You can compare versions, but you need edit access to choose one.</string>
+    <string name="native_conflicts_current">Current value</string>
+    <string name="native_conflicts_other">Other value</string>
+    <string name="native_conflicts_unavailable">Value not received. Sync before choosing a version.</string>
+    <string name="native_conflicts_deleted">Field deleted</string>
+    <string name="native_conflicts_use">Keep this version</string>
+    <string name="native_conflicts_confirm">Save this version as a new change? Other devices will receive it when they sync.</string>
+    <string name="native_conflicts_show">Show versions</string>
+    <string name="native_conflicts_author"><xliff:g id="author" example="Ann">%1$s</xliff:g> · <xliff:g id="device" example="Pixel 9">%2$s</xliff:g> · <xliff:g id="time" example="12:30">%3$s</xliff:g></string>
+    <!-- Kept copies and excluded changes -->
+    <string name="native_kept_copy_title">Kept copy</string>
+    <string name="native_kept_copy_text">This read-only copy no longer syncs. Its contents may be out of date.</string>
+    <string name="native_kept_title">Kept copies</string>
+    <string name="native_kept_help">Kept copies are read-only and no longer sync. Some edits may exist only on this device. Review excluded changes before discarding a copy.</string>
+    <string name="native_kept_review_action">Review excluded changes</string>
+    <string name="native_kept_discard_title">Discard copy</string>
+    <string name="native_kept_discard_text">This deletes the copy of <xliff:g id="collection" example="Family">%1$s</xliff:g> on this device, including any excluded edits that exist only here. Review them before discarding. This cannot be undone.</string>
+    <string name="native_excluded_title">Your excluded changes</string>
+    <string name="native_excluded_help">You made these changes before this device learned it had lost access. They won’t sync.</string>
+    <string name="native_excluded_item">Item <xliff:g id="item" example="1a2b3c4d">%1$s</xliff:g> · Device <xliff:g id="device" example="5a6b7c8d">%2$s</xliff:g> · <xliff:g id="time" example="12:30">%3$s</xliff:g></string>
+    <string name="native_excluded_show">Show changes</string>
+    <string name="native_excluded_unavailable">Value unavailable in this copy.</string>
+    <string name="native_excluded_empty">This copy has no excluded changes of yours.</string>
+    <!-- Recovery code -->
+    <string name="native_recovery_code_title">Recovery code</string>
+    <string name="native_recovery_code_text">Store this code somewhere safe and keep it private. To recover access to this vault, you’ll also need an active device with an encrypted copy of your keys.</string>
+    <string name="native_recovery_code_saved">I have saved it</string>
+    <string name="native_recovery_code_discard">Discard code</string>
+    <string name="native_recovery_code_discard_title">Discard the recovery code?</string>
+    <string name="native_recovery_code_discard_text">Keyguard can’t show this code again. Without it, you can’t recover access to this vault.</string>
+    <string name="error_native_recovery_code_unavailable">There’s no recovery code to show on this device.</string>
+    <string name="native_recovery_code_not_saved">Not saved yet</string>
+    <string name="native_recovery_code_saved_on">Saved on <xliff:g id="date" example="24 Nov 2026">%1$s</xliff:g></string>
+    <!-- Vault fingerprint, separate from the temporary pairing digits. -->
+    <string name="native_fingerprint_short"><xliff:g id="digits" example="48210 93755 62118">%1$s</xliff:g> …</string>
+    <string name="native_fingerprint_text">Compare every group of digits with the other device in person or on a call. If they all match, both devices have the same vault.</string>
+    <!-- Key protection and app password -->
+    <string name="native_key_protection_title">Key protection</string>
+    <string name="native_key_protection_signing_key">Signing key</string>
+    <string name="native_key_protection_derived">Encrypted with a key derived from your app password</string>
+    <string name="native_key_protection_hardware">Encrypted with a key derived from your app password and a hardware secret</string>
+    <string name="native_key_protection_approval">Approve changes with</string>
+    <string name="native_password_finishing">Keyguard will finish updating key protection next time you open the vault.</string>
+    <string name="native_password_repair">Update key protection</string>
+    <string name="native_password_earlier">Earlier app password</string>
+    <string name="native_key_protection_repair_signing_key_text">Your signing key still uses an earlier app password.</string>
+    <string name="native_key_protection_repair_recovery_code_text">Your recovery code still uses an earlier app password.</string>
+    <!-- Biometric approvals -->
+    <string name="native_approve_methods">App password or biometrics</string>
+    <string name="native_approve_biometric">Approve changes with biometrics</string>
+    <string name="native_approve_enable_text">Anyone who can authenticate with biometrics on this device can approve changes to this account, including adding devices.</string>
+    <string name="native_approve_password">Use app password</string>
+    <string name="native_approve_disable">Turn off biometric approvals</string>
+    <string name="native_approve_disable_all">Turn off biometric approvals for all accounts on this device</string>
+    <string name="native_approve_unavailable">Biometric approval is unavailable. Use your app password.</string>
+    <string name="native_approve_independent">Turning off biometric unlock leaves biometric approvals on for your peer-to-peer accounts.</string>
+    <!-- Saving vault items -->
+    <string name="error_native_item_changed">The item changed. Open it again.</string>
+    <string name="error_native_item_conflict">Open the item and select “<xliff:g id="action" example="Review conflicts">%1$s</xliff:g>” to resolve conflicting changes before editing this field.</string>
+    <string name="error_native_not_supported">This vault doesn’t support this action yet.</string>
+    <string name="error_native_attachments_not_supported">This vault doesn’t support importing attachments yet.</string>
+    <string name="error_native_move_not_supported">This vault doesn’t support moving items between collections yet.</string>
+    <string name="error_native_purge_refused">This device cannot delete these items.</string>
+    <!-- Reasons a change could not be saved. -->
+    <string name="error_native_refused_no_account">The account is not on this device.</string>
+    <string name="error_native_refused_not_enrolled">This device hasn’t been added to the account.</string>
+    <string name="error_native_refused_stopped">This device can no longer make changes to the account.</string>
+    <string name="error_native_refused_too_old">This version of Keyguard is too old to change this account. Update Keyguard.</string>
+    <string name="error_native_refused_no_edit">You can only view this collection.</string>
+    <string name="error_native_refused_no_key">This device has no key to the collection.</string>
+    <string name="error_native_refused_item_missing">The item no longer exists.</string>
+    <string name="error_native_refused_item_exists">An item with this ID already exists.</string>
+    <string name="error_native_refused_invalid_id">The ID is not valid.</string>
+    <string name="error_native_refused_unknown_field">This item doesn’t have the field you’re trying to change.</string>
+    <string name="error_native_refused_duplicate_field">This change includes the same field twice.</string>
+    <string name="error_native_refused_value_not_received">Part of the item has not reached this device yet.</string>
+    <string name="error_native_refused_value_too_large">A value is too large.</string>
+    <string name="error_native_refused_change_too_large">The change is too large.</string>
+    <string name="error_native_refused_attachment_wrong_item">The attachment belongs to another item.</string>
+    <string name="error_native_refused_attachment_not_encrypted">The attachment is not encrypted yet.</string>
+    <string name="error_native_refused_unsupported_type">This vault doesn’t support this type of item or value yet.</string>
+    <!-- Attachments on this device and on other devices. -->
+    <string name="error_native_attachment_unreadable">The attachment cannot be opened.</string>
+    <string name="error_native_attachment_elsewhere">This file is on another device. Try again when a device with the file is online.</string>
+    <string name="error_native_copy_file_elsewhere">One of this item’s files is on another device. Open the file to download it, then copy the item.</string>
+    <string name="error_native_file_unreadable">The file cannot be read.</string>
     <string name="provider_2fa_authenticator">인증 앱</string>
     <string name="provider_2fa_duo_organization">Duo (조직)</string>
-    <string name="provider_2fa_fido2_webauthn">FIDO2 웹 인증</string>
+    <string name="provider_2fa_fido2_webauthn">FIDO2 WebAuthn</string>
     <string name="provider_2fa_email">이메일</string>
     <string name="yubikey_usb_title">USB를 사용하여 YubiKey 연결</string>
     <string name="yubikey_usb_text">기기가 USB OTG를 지원해야 합니다.</string>
@@ -1399,7 +1885,7 @@
     <string name="yubikey_nfc_text">기기가 NFC를 지원해야 합니다.</string>
     <string name="yubikey_error_failed_to_read">YubiKey를 읽지 못했습니다.</string>
     <string name="yubikey_unlock_error_unsupported_title">YubiKey 잠금 해제가 지원되지 않습니다</string>
-    <string name="yubikey_unlock_error_unsupported_text">이 YubiKey 또는 연결 방식은 챌린지-리스폰스 방식의 잠금 해제를 지원하지 않습니다.</string>
+    <string name="yubikey_unlock_error_unsupported_text">이 YubiKey 또는 연결 방식은 챌린지 응답 방식의 잠금 해제를 지원하지 않습니다.</string>
     <string name="yubikey_unlock_error_failed_title">YubiKey를 사용하지 못했습니다.</string>
     <string name="yubikey_unlock_error_failed_text">YubiKey를 다시 시도하거나 비밀번호로 보관함 잠금을 해제하세요.</string>
     <string name="yubikey_slot_picker_title">사용할 YubiKey 슬롯을 선택하세요.</string>
@@ -1408,7 +1894,7 @@
     <string name="yubikey_slot_configured_warning">%1$d번 슬롯은 이미 구성되어 있습니다.</string>
     <string name="yubikey_slot_use_existing_action">기존 구성 사용</string>
     <string name="yubikey_slot_overwrite_action">슬롯 덮어쓰기</string>
-    <string name="yubikey_slot_overwrite_warning">슬롯의 현재 챌린지-리스폰스 비밀 키를 사용하거나 새 키로 덮어씁니다. 덮어쓰면 슬롯에 저장된 내용(예: 기존 OTP 자격 증명)이 영구적으로 삭제됩니다.</string>
+    <string name="yubikey_slot_overwrite_warning">슬롯의 현재 챌린지 응답 비밀 키를 사용하거나 새 키로 덮어씁니다. 덮어쓰면 슬롯에 저장된 내용(예: 기존 OTP 자격 증명)이 영구적으로 삭제됩니다.</string>
     <string name="fido2webauthn_bitwarden_web_vault_version_warning_note">FIDO2 WebAuthn을 사용하려면 Bitwarden 웹 보관함 <xliff:g id="version" example="2023.7.1 ">%1$s</xliff:g> 버전 이상이 필요합니다. 이 버전보다 낮을 경우 인증 결과가 Bitwarden 공식 앱에 잘못 전달될 수 있습니다.</string>
     <string name="elevatedaccess_header_title">접근 확인</string>
     <string name="elevatedaccess_header_text">이 데이터는 보호되어 있습니다. 계속하려면 앱 비밀번호를 입력하세요.</string>
@@ -1464,9 +1950,9 @@
     <string name="password_strength_fair_label">양호</string>
     <string name="password_strength_weak_label">약함</string>
     <!-- Shown next to a focused password field. -->
-    <string name="password_keyboard_hint_caps_lock">Caps Lock is on</string>
+    <string name="password_keyboard_hint_caps_lock">Caps Lock이 켜져 있습니다</string>
     <!-- Shown next to a focused password field, if the keyboard language is not English. -->
-    <string name="password_keyboard_hint_language">Keyboard language: <xliff:g id="language" example="RU">%1$s</xliff:g></string>
+    <string name="password_keyboard_hint_language">키보드 언어: <xliff:g id="language" example="RU">%1$s</xliff:g></string>
     <string name="passwords_very_strong_label">매우 강한 비밀번호</string>
     <string name="passwords_strong_label">강한 비밀번호</string>
     <string name="passwords_good_label">우수한 비밀번호</string>
@@ -1757,7 +2243,7 @@
     <!-- An option to exclude symbols like this: il1Lo0O -->
     <string name="generator_password_exclude_similar_symbols_title">비슷한 문자 제외</string>
     <!-- An option to exclude symbols like this: {}[]()/'"`~,;:.<> -->
-    <string name="generator_password_exclude_ambiguous_symbols_title">알아보기 힘든 문자 제외</string>
+    <string name="generator_password_exclude_ambiguous_symbols_title">모호한 기호 제외</string>
     <string name="generator_email_catch_all_type">Catch-all 이메일</string>
     <string name="generator_email_catch_all_note">Catch-all 이메일 주소를 사용하면 이메일 설정에 관계없이 도메인으로 오는 모든 이메일을 받을 수 있습니다. 사용하기 전에 이메일 호스팅 제공 업체에서 이 기능을 지원하는지 확인해 보세요.</string>
     <!-- Referring to a website domain -->
@@ -1773,20 +2259,23 @@
     <string name="generator_gpg_key_email_title">이메일</string>
     <string name="generator_gpg_key_modern_note">Ed25519 서명/인증 키와 X25519 암호화 하위 키로 OpenPGP 키를 생성합니다.</string>
     <string name="generator_gpg_key_rsa_note">RSA 인증 키와 별도의 RSA 서명 및 암호화 하위 키로 OpenPGP 키를 생성합니다.</string>
-    <string name="generator_gpg_key_rfc9980_note">Creates a v6 OpenPGP key with <xliff:g id="signing_algorithm" example="ML-DSA-65+Ed25519">%1$s</xliff:g> signing/certification keys and an <xliff:g id="encryption_algorithm" example="ML-KEM-768+X25519">%2$s</xliff:g> encryption subkey (RFC 9980). Stays secure unless both the post-quantum and the classical algorithm are broken. GnuPG can't use it yet, and the GPG agent doesn't offer it.</string>
+    <string name="generator_gpg_key_rfc9980_note"><xliff:g id="signing_algorithm" example="ML-DSA-65+Ed25519">%1$s</xliff:g> 서명/인증 키와 <xliff:g id="encryption_algorithm" example="ML-KEM-768+X25519">%2$s</xliff:g> 암호화 하위 키로 v6 OpenPGP 키를 만듭니다(RFC 9980). 양자 내성 알고리즘과 기존 알고리즘이 모두 깨지지 않는 한 안전합니다. GnuPG는 아직 사용할 수 없으며 GPG 에이전트도 제공하지 않습니다.</string>
     <string name="gpg_key_version_title">인증서 버전</string>
     <string name="gpg_key_version_v4_note">GnuPG 및 이전 버전의 OpenPGP 클라이언트와 호환됩니다.</string>
     <string name="gpg_key_version_v6_note">RFC 9580을 사용합니다. v6 인증서를 지원하는 클라이언트가 필요합니다.</string>
     <string name="generator_gpg_key_modern_text">현대적인 OpenPGP 키 구성</string>
-    <string name="generator_gpg_key_post_quantum_text">Post-quantum, needs a client that supports RFC 9980</string>
+    <string name="generator_gpg_key_post_quantum_text">양자 내성, RFC 9980을 지원하는 클라이언트 필요</string>
     <string name="generator_key_length_title">길이</string>
+    <string name="generator_key_curve_title">곡선</string>
     <string name="generator_key_length_item"><xliff:g id="length" example="1024">%1$s</xliff:g>- 비트</string>
-    <string name="generator_key_rsa_note">모든 SSH 클라이언트에서 지원하는 알고리즘입니다. RSA 키 크기 추천 값은 최소 2048 비트, 권장 4096 비트입니다. 머지않은 미래에 RSA 알고리즘이 깨질 가능성이 매우 높습니다.</string>
+    <string name="generator_key_rsa_note">오래된 버전을 포함한 모든 SSH 클라이언트와 서버에서 작동합니다. 키와 서명이 크고 서명 속도가 느립니다. 3072비트 이상을 사용하세요.</string>
     <string name="generator_key_rsa_text">모든 SSH 서버와 호환 가능</string>
-    <string name="generator_key_ed25519_note">가장 빠르고 현대적인 표준입니다. 일부 SSH 클라이언트는 지원하지 않을 수 있습니다.</string>
+    <string name="generator_key_ed25519_note">빠르며 키와 서명이 짧습니다. OpenSSH는 2014년부터 지원합니다. 일부 오래된 기기와 FIPS 모드 시스템에서는 사용할 수 없습니다.</string>
     <string name="generator_key_ed25519_text">가장 빠르고 현대적인 표준</string>
-    <string name="generator_key_mldsa44_ed25519_note">Combines post-quantum ML-DSA-44 with Ed25519. A signature stays secure unless both algorithms are broken. Both the client and the server must support it; OpenSSH needs version 10.6 or later.</string>
-    <string name="generator_key_mldsa44_ed25519_text">Post-quantum, needs OpenSSH 10.6 or later on both ends</string>
+    <string name="generator_key_mldsa44_ed25519_note">양자 내성 ML-DSA-44와 Ed25519를 결합합니다. 두 알고리즘이 모두 깨지지 않는 한 서명은 안전합니다. 클라이언트와 서버가 모두 지원해야 하며 OpenSSH는 버전 10.6 이상이 필요합니다.</string>
+    <string name="generator_key_mldsa44_ed25519_text">양자 내성, 양쪽 모두 OpenSSH 10.6 이상 필요</string>
+    <string name="generator_key_ecdsa_note">NIST 타원 곡선으로 서명합니다. OpenSSH는 2011년부터 지원하며 FIPS 모드 시스템에서도 사용할 수 있습니다. 곡선이 클수록 강력하지만 느립니다. 대부분의 용도에는 P-384가 적합합니다.</string>
+    <string name="generator_key_ecdsa_text">NIST 곡선, FIPS 모드 시스템에서 작동</string>
     <string name="generator_create_item_with_password_title">생성한 비밀번호로 새 로그인 만들기</string>
     <string name="generator_create_item_with_username_title">생성한 사용자 이름으로 새 로그인 만들기</string>
     <string name="generator_create_item_with_ssh_key_title">새 SSH 키 항목 만들기</string>
@@ -1803,7 +2292,7 @@
     <string name="generatorhistory_delete_many_confirmation_title">항목을 기록에서 삭제할까요?</string>
     <string name="generatorhistory_empty_label">기록 없음</string>
     <string name="generatorhistory_empty_text">생성한 값이 여기에 나타납니다.</string>
-    <string name="passwordhistory_header_title">비밀번호 생성 기록</string>
+    <string name="passwordhistory_header_title">비밀번호 기록</string>
     <string name="passwordhistory_clear_history_title">기록 삭제</string>
     <string name="passwordhistory_clear_history_confirmation_title">비밀번호 기록을 삭제할까요?</string>
     <string name="passwordhistory_clear_history_confirmation_text">모든 비밀번호 기록을 삭제합니다.</string>
@@ -1838,8 +2327,8 @@
     <string name="watchtower_item_unsecure_websites_text">HTTP 프로토콜을 사용하는 URL을 HTTPS로 변경하세요. HTTPS 프로토콜은 가장 강력한 암호화를 사용할 수 있습니다.</string>
     <string name="watchtower_item_inactive_2fa_title">2단계 인증 꺼짐</string>
     <string name="watchtower_item_inactive_2fa_text">2단계 인증을 지원하지만 아직 설정하지 않은 사이트입니다.</string>
-    <string name="watchtower_item_unusable_2fa_title">Unusable two-factor authentication</string>
-    <string name="watchtower_item_unusable_2fa_text">Items with a one-time password that Keyguard can't generate codes from.</string>
+    <string name="watchtower_item_unusable_2fa_title">사용할 수 없는 2단계 인증</string>
+    <string name="watchtower_item_unusable_2fa_text">Keyguard에서 코드를 생성할 수 없는 일회용 비밀번호가 있는 항목입니다.</string>
     <string name="watchtower_item_inactive_passkey_title">패스키 사용 가능</string>
     <string name="watchtower_item_inactive_passkey_text">패스키를 지원하지만 아직 설정하지 않은 사이트입니다. 패스키는 비밀번호보다 간단하고 더 안전합니다.</string>
     <string name="watchtower_item_incomplete_items_title">불완전한 항목</string>
@@ -1859,32 +2348,39 @@
     <string name="watchtower_item_compromised_accounts_title">유출된 계정</string>
     <string name="watchtower_item_compromised_accounts_text">사용자 이름이나 이메일 주소가 유출되었는지 확인합니다.</string>
     <string name="watchtower_notification_new_alerts_title">새 감시탑 경고</string>
-    <string name="update_available_title">Update available</string>
+    <string name="update_available_title">업데이트 사용 가능</string>
     <!-- Describes a new release of the app: the text of the notification and of the "Update available" item at the top of Settings. The placeholder is the version, e.g. 3.8.2. -->
     <string name="update_available_version_text">Keyguard %1$s</string>
-    <string name="notification_app_update_channel_name">App updates</string>
+    <string name="notification_app_update_channel_name">앱 업데이트</string>
     <string name="watchtower_alerts_header_title">새 감시탑 경고</string>
     <string name="watchtower_alerts_new_title">새 경고</string>
     <string name="watchtower_alerts_empty_title">새 경고 없음</string>
     <string name="watchtower_alerts_empty_text">보관함 항목의 보안 경고가 여기에 나타납니다.</string>
     <string name="watchtower_alerts_unread_label">읽지 않음</string>
     <string name="watchtower_mark_all_as_read_title">모두 읽은 상태로 표시</string>
+    <!-- Android foreground notification for both sharing flows. Do not include vault or website details. -->
+    <string name="notification_vault_share_channel_name">브라우저 공유</string>
+    <string name="notification_vault_share_title">브라우저와 공유 중</string>
+    <string name="notification_vault_share_connected">연결됨 · <xliff:g id="time" example="4:59">%1$s</xliff:g> 남음</string>
+    <string name="notification_vault_share_requested">자동 완성 요청 검토 · <xliff:g id="time" example="0:59">%1$s</xliff:g> 남음</string>
+    <string name="notification_vault_share_review">검토</string>
+    <string name="notification_vault_share_stop">중지</string>
     <string name="notification_vault_backup_title">보관함 백업 중</string>
     <string name="changepassword_header_title">앱 비밀번호 변경</string>
     <string name="changepassword_change_password_button">비밀번호 변경</string>
     <string name="changepassword_disclaimer_local_note">앱 비밀번호는 기기에 저장되거나 인터넷으로 전송되지 않습니다. 로컬 데이터를 암호화하기 위한 비밀 키를 생성하는 데에만 사용됩니다.</string>
     <string name="changepassword_disclaimer_abuse_note">강력한 비밀번호를 웹사이트마다 다르게 사용하고 있다면, 무단 접속이 의심되거나 기기에서 악성 코드가 발견되지 않는 한 비밀번호를 변경할 필요가 없습니다.</string>
     <string name="changepassword_password_changed_successfully">비밀번호를 변경했습니다.</string>
-    <string name="changepassword_master_password_title">마스터 비밀번호 변경</string>
+    <string name="changepassword_master_password_title">앱 비밀번호 변경</string>
     <string name="exportaccount_header_title">항목 내보내기</string>
     <string name="exportaccount_password_label">압축 파일 비밀번호</string>
     <string name="exportaccount_format_note">보관함을 암호화한 ZIP 파일로 내보냅니다.</string>
-    <string name="exportaccount_bitwarden_compatibility">Bitwarden compatibility</string>
-    <string name="exportaccount_bitwarden_compatibility_note">Improves compatibility with Bitwarden imports. Some data may be changed or lost in the export.</string>
+    <string name="exportaccount_bitwarden_compatibility">Bitwarden 호환성</string>
+    <string name="exportaccount_bitwarden_compatibility_note">Bitwarden 가져오기와의 호환성을 높입니다. 내보낼 때 일부 데이터가 변경되거나 손실될 수 있습니다.</string>
     <string name="exportaccount_format_title">형식</string>
     <string name="exportaccount_format_zip">ZIP 압축 파일</string>
-    <string name="exportaccount_format_zip_age">ZIP archive + age</string>
-    <string name="exportaccount_format_zip_age_note">Export vault as a ZIP archive encrypted with age. Import it into Keyguard, or decrypt it with age and extract the ZIP.</string>
+    <string name="exportaccount_format_zip_age">ZIP 압축 파일 + age</string>
+    <string name="exportaccount_format_zip_age_note">age로 암호화한 ZIP 압축 파일로 보관함을 내보냅니다. Keyguard로 가져오거나, age로 복호화한 뒤 ZIP을 풀 수 있습니다.</string>
     <string name="exportaccount_format_kdbx">KeePass 데이터베이스 (KDBX)</string>
     <string name="exportaccount_kdbx_password_label">데이터베이스 비밀번호</string>
     <string name="exportaccount_format_kdbx_note">보관함을 KeePass 데이터베이스로 내보냅니다. 폴더는 그룹으로 변환됩니다. 조직과 컬렉션은 내보내지 않습니다.</string>
@@ -1919,8 +2415,8 @@
     <string name="credential_exchange_export_credential_note">메모</string>
     <string name="credential_exchange_export_credential_fields">사용자 지정 필드</string>
     <string name="credential_exchange_export_credential_ssh_key">SSH 키</string>
-    <string name="credential_exchange_export_credential_gpg_key">GPG key</string>
-    <string name="credential_exchange_export_credential_environment">Environment</string>
+    <string name="credential_exchange_export_credential_gpg_key">GPG 키</string>
+    <string name="credential_exchange_export_credential_environment">환경</string>
     <string name="credential_exchange_export_export_button">전송</string>
     <string name="credential_exchange_export_error_unknown">항목을 준비하는 중 문제가 발생했습니다.</string>
     <string name="credential_exchange_import_review_all_items_section">모든 항목</string>
@@ -1940,7 +2436,7 @@
     <string name="credential_exchange_import_error_unknown">항목을 가져오는 중 문제가 발생했습니다.</string>
     <string name="import_error_save">자격 증명을 가져오지 못했습니다.</string>
     <string name="import_success_title">가져오기 완료</string>
-    <string name="untitled">Untitled</string>
+    <string name="untitled">제목 없음</string>
     <string name="import_header_text">다른 비밀번호 관리자에서 항목을 옮깁니다. 항목을 검토하고 가져오기를 확인하기 전에는 아무것도 저장되지 않습니다.</string>
     <string name="import_source_device_section">이 기기의 다른 앱</string>
     <string name="import_source_credential_exchange_title">자격 증명 교환</string>
@@ -1960,14 +2456,14 @@
     <string name="import_source_backup_section">Keyguard 백업</string>
     <string name="import_key_file_password_text"><xliff:g id="format" example="KeePass">%1$s</xliff:g> 데이터베이스가 잠겨 있습니다. 비밀번호를 입력하거나 키 파일을 선택하거나 둘 다 사용하세요.</string>
     <string name="import_error_wrong_password_or_key_file">비밀번호 또는 키 파일이 올바르지 않습니다</string>
-    <string name="import_backup_password_text">The backup is encrypted. Enter the backup password.</string>
-    <string name="import_backup_snapshots_text">Choose the snapshot to import.</string>
-    <string name="import_backup_empty_label">The snapshot has no items that can be imported.</string>
-    <string name="import_backup_error_not_found">This location has no Keyguard backup.</string>
-    <string name="import_backup_error_access_denied">The location rejected the credentials or denied access.</string>
-    <string name="import_backup_error_unreachable">The location couldn't be reached.</string>
-    <string name="import_backup_error_unreadable">The backup couldn't be read. It may be damaged, or made by a newer version of Keyguard.</string>
-    <string name="import_backup_error_empty">The backup has no snapshots.</string>
+    <string name="import_backup_password_text">백업이 암호화되어 있습니다. 백업 비밀번호를 입력하세요.</string>
+    <string name="import_backup_snapshots_text">가져올 스냅샷을 선택하세요.</string>
+    <string name="import_backup_empty_label">스냅샷에 가져올 수 있는 항목이 없습니다.</string>
+    <string name="import_backup_error_not_found">이 위치에 Keyguard 백업이 없습니다.</string>
+    <string name="import_backup_error_access_denied">저장 위치에서 자격 증명을 받아들이지 않았거나 접근을 거부했습니다.</string>
+    <string name="import_backup_error_unreachable">위치에 연결할 수 없습니다.</string>
+    <string name="import_backup_error_unreadable">백업을 읽을 수 없습니다. 백업이 손상되었거나 더 최신 버전의 Keyguard에서 생성되었을 수 있습니다.</string>
+    <string name="import_backup_error_empty">백업에 스냅샷이 없습니다.</string>
     <string name="import_source_authenticator_section">인증 앱</string>
     <string name="import_source_google_authenticator_text">내보내기로 생성된 QR 코드를 스캔하세요.</string>
     <string name="otp_migration_header_text"><xliff:g id="app" example="Google Authenticator">%1$s</xliff:g>에서 계정을 내보내고 표시되는 모든 QR 코드를 스캔하세요. 가져오기 전에는 아무것도 저장되지 않습니다.</string>
@@ -2017,12 +2513,12 @@
     <string name="settingssearch_backup_location_keywords">대상 폴더 서버 WebDAV S3 버킷</string>
     <string name="settingssearch_backup_password_keywords">암호화 비밀번호 설정</string>
     <string name="settingssearch_build_ref_keywords">리비전 커밋 소스 빌드 레퍼런스 정보</string>
-    <string name="settingssearch_app_update_level_keywords">update release new version notification</string>
-    <string name="settingssearch_app_update_delay_keywords">update release new version delay</string>
+    <string name="settingssearch_app_update_level_keywords">업데이트 릴리스 새 버전 알림</string>
+    <string name="settingssearch_app_update_delay_keywords">업데이트 릴리스 새 버전 지연</string>
     <string name="settingssearch_license_keywords">라이선스 라이센스 토큰 프리미엄 구독</string>
     <string name="settingssearch_search_placeholder">설정 검색</string>
     <string name="settings_appearance_header_title">외관</string>
-    <string name="settings_behavior_header_title">Behavior</string>
+    <string name="settings_behavior_header_title">동작</string>
     <string name="settings_autofill_header_title">자동 완성</string>
     <string name="settings_dev_header_title">개발</string>
     <string name="settings_experimental_header_title">실험용 기능</string>
@@ -2098,7 +2594,7 @@
     <string name="backup_step_with_progress"><xliff:g id="step" example="Backing up attachments">%1$s</xliff:g> - <xliff:g id="progress" example="3 MB / 10 MB">%2$s</xliff:g></string>
     <string name="backup_step_preparing">백업 준비 중</string>
     <string name="backup_step_opening_repository">백업 저장소 여는 중</string>
-    <string name="backup_step_upgrading_encryption">Upgrading encryption</string>
+    <string name="backup_step_upgrading_encryption">암호화 업그레이드 중</string>
     <string name="backup_step_exporting_vault">보관함 데이터 내보내는 중</string>
     <string name="backup_step_scanning_attachments">첨부 파일 검사 중</string>
     <string name="backup_step_backing_up_attachments">첨부 파일 백업 중</string>
@@ -2150,7 +2646,7 @@
     <string name="pref_item_automatic_backups_details_repository_structure_title">저장소 구조</string>
     <string name="pref_item_automatic_backups_details_repository_structure_text">암호화된 저장소는 메타데이터와 인덱스에 age를, 스냅샷과 블롭에 ZIP AES-256을 사용합니다. 원하는 age 도구에서 백업 비밀번호로 repo.zip.age를 복호화하고 압축을 푸세요. repo.json에는 인덱스 키가 keys.index로 저장되어 있습니다. 이 키로 최신 indexes/*.zip.age를 복호화하세요. 인덱스는 각 snapshots/*.zip 및 blobs/**/*.zip 아카이브를 가리키며 해당 ZIP 비밀번호를 encryption.keyBase64로 저장합니다. repo.zip은 키가 없는 표식 파일입니다. 이전 저장소는 전체에 ZIP AES-256을 사용합니다. 백업 비밀번호로 repo.zip과 indexes/*.zip을 여세요. 백업 비밀번호를 설정하지 않았다면 이 파일은 일반 ZIP 아카이브입니다.</string>
     <string name="pref_item_automatic_backups_details_retention_title">스냅샷 보존</string>
-    <string name="pref_item_automatic_backups_details_retention_text">보존 정책은 기간별로 적용되므로 기록이 단순히 마지막 스냅샷을 순서대로 보관하는 방식이 아닙니다. Keyguard는 가장 최근 스냅샷을 보관한 다음, 지난주 일일 체크포인트와 지난달 주간 체크포인트를 우선 보관합니다. 남은 슬롯에는 사용 가능한 최신 스냅샷을 보관합니다.</string>
+    <string name="pref_item_automatic_backups_details_retention_text">각 백업은 기기 시계가 뒤로 돌아가더라도 자신이 만든 스냅샷을 보관합니다. 그런 다음 Keyguard는 설정한 한도 내에서 지난달의 주간 스냅샷, 지난주의 일일 스냅샷, 그리고 남은 공간만큼 최근 스냅샷을 보관합니다.</string>
     <string name="pref_item_automatic_backups_details_sync_title">클라우드 동기화</string>
     <string name="pref_item_automatic_backups_details_sync_text">백업 폴더 전체를 동기화합니다. 암호화된 압축 파일을 읽어야 하는 모든 기기에서 동일한 백업 비밀번호를 사용해야 합니다.</string>
     <string name="pref_item_automatic_backups_location_title">백업 위치</string>
@@ -2192,10 +2688,10 @@
     <string name="pref_item_app_build_ref_title">앱 빌드 레퍼런스</string>
     <string name="pref_item_app_changelog_title">앱 변경 내역</string>
     <string name="pref_item_app_update_level_title">업데이트 알림</string>
-    <string name="app_update_level_off">Off</string>
-    <string name="app_update_level_major">Major releases</string>
-    <string name="app_update_level_minor">Major and minor releases</string>
-    <string name="app_update_level_all">All releases</string>
+    <string name="app_update_level_off">끔</string>
+    <string name="app_update_level_major">메이저 릴리스</string>
+    <string name="app_update_level_minor">메이저 및 마이너 릴리스</string>
+    <string name="app_update_level_all">모든 릴리스</string>
     <!-- A title of the setting: how long a new release must be public before the app tells the user about it. -->
     <string name="pref_item_app_update_delay_title">출시 후 대기 시간</string>
     <string name="pref_item_app_update_delay_immediately_text">즉시</string>
@@ -2259,7 +2755,7 @@
     <string name="pref_item_contact_us_title">고객 지원</string>
     <string name="pref_item_experimental_title">실험용 기능</string>
     <string name="pref_item_change_app_password_title">앱 비밀번호 변경</string>
-    <string name="pref_item_change_master_password_action">마스터 비밀번호 변경…</string>
+    <string name="pref_item_change_master_password_action">앱 비밀번호 변경…</string>
     <string name="pref_item_require_app_password_title">앱 비밀번호 요청</string>
     <string name="pref_item_require_app_password_note">일반 보안 설정과 별개로, 이 시간이 지나거나 생체 정보 설정이 변경되면 앱 비밀번호를 입력해야 합니다.</string>
     <string name="pref_item_require_app_password_immediately_text">즉시</string>
@@ -2320,7 +2816,7 @@
     <string name="pref_item_network_proxy_host_label">호스트</string>
     <string name="pref_item_network_proxy_port_label">포트</string>
     <!-- The page of a two-factor method can not use the network proxy, for example a SOCKS5 proxy with a password. -->
-    <string name="network_proxy_webview_unsupported">This page can't load through the network proxy. Change the proxy in Settings &gt; Other, or use another method.</string>
+    <string name="network_proxy_webview_unsupported">이 페이지는 네트워크 프록시를 통해 불러올 수 없습니다. 설정 &gt; 기타에서 프록시를 변경하거나 다른 방법을 사용하세요.</string>
     <string name="pref_item_autotype_speed_title">자동 입력 속도</string>
     <string name="pref_item_autotype_speed_fast">빠름</string>
     <string name="pref_item_autotype_speed_normal">보통</string>
@@ -2374,7 +2870,7 @@
     <string name="pref_item_agent_filters_summary_active">필터 적용 중</string>
     <string name="pref_item_agent_history_title">요청 기록</string>
     <string name="pref_item_generator_history_retention_title">생성기 기록 삭제 시점</string>
-    <string name="settingssearch_history_retention_keywords">retention cleanup</string>
+    <string name="settingssearch_history_retention_keywords">보존 정리</string>
     <string name="pref_item_agent_history_retention_title">요청 기록 삭제 시점</string>
     <string name="pref_item_agent_history_retention_note">SSH 에이전트, GPG 에이전트, 명령줄 요청 기록에 적용됩니다.</string>
     <string name="pref_item_ssh_agent_enable_title">SSH 에이전트 사용 설정</string>
@@ -2431,8 +2927,8 @@
         A title of the system popup that asks a user to use his biometric to later
         be able to use it to unlock the vault. -->
     <string name="pref_item_biometric_unlock_confirm_title">생체 정보 잠금 해제</string>
-    <string name="pref_item_biometric_unlock_timeout_title">마스터 비밀번호 재입력까지의 시간</string>
-    <string name="pref_item_biometric_unlock_description">마스터 비밀번호를 입력하는 대신 생체 인증으로 보관함의 잠금을 해제합니다. 이 기능을 켜려면 생체 인증이 필요합니다.</string>
+    <string name="pref_item_biometric_unlock_timeout_title">앱 비밀번호 재입력까지의 시간</string>
+    <string name="pref_item_biometric_unlock_description">앱 비밀번호를 입력하는 대신 생체 인식으로 보관함의 잠금을 해제합니다. 이 기능을 켜려면 생체 인식 인증이 필요합니다.</string>
     <string name="pref_item_keep_screen_on_title">항목을 보는 동안 화면 켜짐 유지</string>
     <string name="pref_item_autofill_service_title">자동 완성 서비스</string>
     <string name="pref_item_autofill_service_text">Android 자동 완성 프레임워크를 사용하여 기기의 다른 앱에서 로그인 정보를 채울 수 있도록 합니다.</string>
@@ -2452,6 +2948,8 @@
     <string name="pref_item_autofill_auto_copy_otp_title">OTP 자동 복사</string>
     <string name="pref_item_autofill_auto_copy_otp_text">로그인 정보를 입력할 때 OTP를 자동으로 복사합니다.</string>
     <string name="pref_item_autofill_default_match_detection_title">기본 일치 인식</string>
+    <string name="pref_item_autofill_locked_suggestions_title">잠긴 상태에서 로그인 항목 제안</string>
+    <string name="pref_item_autofill_locked_suggestions_text">로그인 항목 이름, 일부 가린 사용자 이름, 즐겨찾기 상태, 앱 또는 웹사이트 일치 데이터를 이 기기의 보관함 밖에 저장합니다. 자동 완성하려면 잠금을 해제하세요.</string>
     <string name="pref_item_autofill_inline_suggestions_title">인라인 제안</string>
     <string name="pref_item_autofill_inline_suggestions_text">호환 가능한 키보드 앱에서 자동 완성을 제안합니다.</string>
     <!-- Keyguard keyboard, Android: the name of Keyguard's fill keyboard, a panel without letters that fills logins into the focused field. Titles its settings switch -->
@@ -2497,7 +2995,7 @@
     <string name="pref_item_premium_membership_benefit_support_development">독립 개발 지원</string>
     <string name="pref_item_premium_membership_footer">구독 또는 일회성 구매로 모든 기능을 사용할 수 있습니다. 영구 이용권은 한 번만 결제하면 됩니다.</string>
     <string name="pref_item_premium_membership_direct_note">이 빌드에는 모든 프리미엄 기능이 포함되어 있습니다.</string>
-    <string name="pref_item_premium_membership_included_note">과거의 사정으로 이 빌드에는 모든 프리미엄 기능이 포함되어 있습니다.</string>
+    <string name="pref_item_premium_membership_included_note">과거의 사정으로 이 빌드에는 일부 프리미엄 기능이 포함되어 있습니다.</string>
     <string name="pref_item_premium_membership_relay_note">보관함 편집과 여러 계정이 포함되어 있습니다. Keyguard 릴레이를 통해 기기를 연결하려면 라이선스를 구매하거나 기존 이용 권한 코드를 연결하세요.</string>
     <string name="pref_item_premium_membership_buy_license_title">라이선스 구매</string>
     <string name="pref_item_premium_status_active">사용 중</string>
@@ -2579,7 +3077,7 @@
     <string name="feat_item_duplicate_items_text">중복된 항목을 찾고 하나로 합칩니다.</string>
     <string name="feat_section_misc_title">기타</string>
     <string name="feat_item_multi_selection_title">다중 선택</string>
-    <string name="feat_item_multi_selection_text">일괄 작업으로 일관성을 강화하고 비밀번호를 하나로 합칩니다.</string>
+    <string name="feat_item_multi_selection_text">항목을 병합하거나 일괄 작업으로 정리합니다.</string>
     <string name="feat_item_show_barcode_title">바코드로 표시</string>
     <string name="feat_item_show_barcode_text">텍스트를 다른 바코드로 인코딩합니다.</string>
     <string name="feat_item_generator_title">생성기</string>
@@ -2594,16 +3092,16 @@
     <string name="datasafety_local_settings_note">사용자 설정은 기기별 키를 사용하여 암호화됩니다.</string>
     <string name="datasafety_local_settings_no_app_encryption_note">사용자 설정은 앱 자체의 암호화 없이 기기에 저장됩니다.</string>
     <string name="datasafety_local_vault_section">보관함</string>
-    <string name="datasafety_local_encryption_algorithm_intro_v2">The Vault is encrypted with a random Key. The App password protects that Key:</string>
-    <string name="datasafety_local_encryption_algorithm_outro_v2">The Salt and the Key, encrypted with the Key-encryption key, are then stored locally on a device. Unlocking derives the Key-encryption key again to decrypt the Key.</string>
+    <string name="datasafety_local_encryption_algorithm_intro_v2">보관함은 무작위 키로 암호화됩니다. 앱 비밀번호가 그 키를 보호합니다:</string>
+    <string name="datasafety_local_encryption_algorithm_outro_v2">솔트와, 키 암호화 키로 암호화한 키는 기기에 로컬로 저장됩니다. 잠금을 해제하면 키 암호화 키를 다시 유도하여 키를 복호화합니다.</string>
     <string name="datasafety_local_unlocking_vault">보관함을 잠금 해제한다는 것은 기기의 RAM에 올바른 키를 저장하여 암호화된 보관함을 읽고 편집할 수 있게 하는 것입니다.</string>
     <string name="datasafety_local_stored_on_device_text">로컬 데이터에는 이 기기에 저장된 다운로드 파일, 사용자 설정, 보관함이 포함됩니다.</string>
-    <string name="datasafety_local_kdf_versions_note">키 유도(KDF)에는 버전 1에서 Argon2id를, 이전 버전 0에서 PBKDF2를 사용합니다.</string>
+    <string name="datasafety_local_kdf_versions_note">키 파생(KDF)은 앱에서 설정한 매개변수로 Argon2id를 사용합니다. 이전 버전의 보관함은 아래와 같이 앱 비밀번호에서 키를 직접 파생합니다. 버전 1은 기본 매개변수의 Argon2id를, 레거시 버전 0은 PBKDF2를 사용합니다. 다음에 앱 비밀번호나 키 파생을 변경하면 기존 키를 유지한 채 위와 같이 보호합니다.</string>
     <string name="datasafety_remote_section">원격 데이터</string>
     <string name="datasafety_remote_text">원격 데이터는 영지식 증명으로 암호화한 뒤 Bitwarden 서버에 저장됩니다.</string>
     <string name="webdav_settings_header_title">WebDAV 서버 설정</string>
     <string name="webdav_settings_url_title">WebDAV URL</string>
-    <string name="webdav_settings_auth_note">WebDAV 서버에 인증이 필요한 경우 여기에 서버 자격 증명을 입력하세요. 마스터 비밀번호는 입력하지 마세요.</string>
+    <string name="webdav_settings_auth_note">WebDAV 서버에 인증이 필요한 경우 여기에 서버 자격 증명을 입력하세요. 앱 비밀번호나 데이터베이스 비밀번호는 입력하지 마세요.</string>
     <string name="webdav_settings_test_title">연결 테스트</string>
     <string name="webdav_settings_test_text">작은 테스트 파일을 쓰고 삭제하여 서버 접근을 확인합니다.</string>
     <string name="webdav_settings_test_text_read_only">리소스를 읽어 서버 접근을 확인합니다.</string>
@@ -2708,6 +3206,7 @@
     <string name="gpg_tools_public_key_invalid">유효한 armored 공개 인증서를 붙여넣으세요. 지원하지 않거나 불완전한 인증서는 추가할 수 없습니다.</string>
     <string name="gpg_tools_public_key_private">공개 인증서만 붙여 넣으세요. 여기에는 개인 키를 추가할 수 없습니다.</string>
     <string name="gpg_tools_public_key_not_encryptable">모든 수신자에게 현재 사용 가능한 암호화 키가 있어야 합니다.</string>
+    <string name="gpg_encryption_recipient_limit">한 번에 최대 <xliff:g id="limit" example="64">%1$d</xliff:g>개의 받는 사람 키로 암호화할 수 있습니다.</string>
     <string name="gpg_tools_export_failed">결과를 저장할 수 없습니다. 다른 위치를 선택하세요.</string>
     <string name="gpg_tools_importing">파일 가져오는 중…</string>
     <string name="gpg_tools_exporting">파일 저장 중…</string>
@@ -2732,10 +3231,10 @@
     <string name="gpg_tools_operation_decrypt_text">저장된 개인 키로 텍스트나 파일을 복호화합니다</string>
     <string name="gpg_tools_operation_sign_text">저장된 개인 키로 텍스트나 파일에 서명합니다</string>
     <string name="gpg_tools_operation_verify_text">인라인 또는 분리형 서명을 검증합니다</string>
-    <string name="gpg_tools_drop_file_to_encrypt">Drop a file to encrypt it</string>
-    <string name="gpg_tools_drop_file_to_decrypt">Drop a file to decrypt it</string>
-    <string name="gpg_tools_drop_file_to_sign">Drop a file to sign it</string>
-    <string name="gpg_tools_drop_file_to_verify">Drop a file to verify it</string>
+    <string name="gpg_tools_drop_file_to_encrypt">파일을 놓아 암호화</string>
+    <string name="gpg_tools_drop_file_to_decrypt">파일을 놓아 복호화</string>
+    <string name="gpg_tools_drop_file_to_sign">파일을 놓아 서명</string>
+    <string name="gpg_tools_drop_file_to_verify">파일을 놓아 서명 검증</string>
     <string name="gpg_tools_mode_cleartext">평문</string>
     <string name="gpg_tools_mode_inline">인라인</string>
     <string name="gpg_tools_mode_detached">분리형</string>
@@ -2979,6 +3478,7 @@
     <string name="gpg_user_ids_empty">활성 사용자 ID 없음</string>
     <string name="gpg_user_ids_retry_at">키의 서명 시간 때문에 변경할 수 없습니다. %1$s 이후에 다시 시도하세요. 기기의 시간이 정확한지 확인하세요.</string>
     <string name="gpg_user_ids_time_conflict">키의 서명 시간 때문에 변경할 수 없습니다. 기기의 시간이 정확한지 확인하세요.</string>
+    <!-- Vault item picker title shared by field linking and Send to web. -->
     <string name="cipher_field_picker_items_title">항목 선택</string>
     <string name="cipher_field_picker_fields_title">필드 선택</string>
     <string name="cipher_field_picker_items_empty">비밀번호나 사용자 지정 필드가 있는 항목이 없습니다</string>
@@ -3155,10 +3655,10 @@
     <string name="text_diff_removed_line">삭제된 줄</string>
     <string name="text_diff_original_line">원본 <xliff:g id="number" example="12">%1$d</xliff:g>번째 줄</string>
     <string name="text_diff_new_line">변경 후 <xliff:g id="number" example="12">%1$d</xliff:g>번째 줄</string>
-    <string name="attachment_drag_preparing">Preparing file. Keep holding to drag.</string>
-    <string name="attachment_drag_hint">Drag attachment to another app</string>
-    <string name="attachment_drag_error">Could not prepare the attachment for dragging</string>
-    <string name="drag_out_error">Could not start dragging</string>
+    <string name="attachment_drag_preparing">파일을 준비하는 중입니다. 계속 누른 채 끌어 주세요.</string>
+    <string name="attachment_drag_hint">첨부 파일을 다른 앱으로 끌어다 놓으세요</string>
+    <string name="attachment_drag_error">드래그할 첨부 파일을 준비하지 못했습니다</string>
+    <string name="drag_out_error">드래그를 시작할 수 없습니다</string>
     <string name="client_certificate">클라이언트 인증서</string>
     <string name="client_certificate_not_configured">구성되지 않음</string>
     <string name="client_certificate_add">인증서 추가</string>
@@ -3262,6 +3762,7 @@
     <string name="app_link_device_added_on"><xliff:g id="date" example="Oct 29, 2026">%1$s</xliff:g>에 추가됨</string>
     <string name="app_link_device_added_by"><xliff:g id="date" example="Oct 29, 2026">%1$s</xliff:g>에 <xliff:g id="device" example="Work laptop">%2$s</xliff:g> 기기가 추가함</string>
     <string name="app_link_device_last_seen">마지막 접속: <xliff:g id="time" example="5m ago">%1$s</xliff:g>, <xliff:g id="transport" example="relay">%2$s</xliff:g> 경유</string>
+    <string name="app_link_device_last_seen_at">Last seen <xliff:g id="time" example="5m ago">%1$s</xliff:g></string>
     <string name="app_link_device_connected_via"><xliff:g id="transport" example="relay">%1$s</xliff:g> 경유로 연결됨</string>
     <string name="app_link_device_never_seen">연결된 적 없음</string>
     <string name="app_link_transport_lan">로컬 네트워크</string>
@@ -3277,7 +3778,6 @@
     <string name="app_link_unlink_confirm_text">이 기기는 연결된 기기와 더 이상 동기화되지 않습니다. 데이터는 이 기기에 그대로 유지됩니다.</string>
     <string name="app_link_removed_this_device_text">이 기기가 제거되었습니다. 다른 기기에서 다시 추가하세요.</string>
     <string name="app_link_authority_password_title">앱 비밀번호 입력</string>
-    <string name="app_link_authority_password_text">기기를 추가, 제거하거나 연결을 해제하려면 앱 비밀번호가 필요합니다.</string>
     <string name="app_link_connection_title">릴레이 서버</string>
     <string name="app_link_connection_default_relay">Keyguard 릴레이</string>
     <string name="app_link_connection_lan_off">로컬 네트워크 꺼짐</string>
@@ -3329,6 +3829,7 @@
     <string name="app_link_pairing_connecting_text">다른 기기에 연결하는 중…</string>
     <string name="app_link_pairing_transferring_text">데이터를 복사하는 중…</string>
     <string name="app_link_pairing_sas_title">다른 기기에 이 숫자를 입력하세요</string>
+    <string name="app_link_pairing_sas_compare_title">Check that the other device shows the same digits</string>
     <string name="app_link_pairing_sas_compare_text">다른 기기에 같은 숫자가 표시되면 “예, 일치합니다”를 선택하세요.</string>
     <string name="app_link_pairing_sas_match_yes">예, 일치합니다</string>
     <string name="app_link_pairing_sas_enter_title">다른 기기에 표시된 숫자를 입력하세요</string>
@@ -3338,6 +3839,7 @@
     <string name="app_link_pairing_sas_matched_text">이제 다른 기기에서 “예, 일치합니다”를 선택하세요.</string>
     <string name="app_link_pairing_sas_waiting_text">다른 기기를 기다리는 중…</string>
     <string name="app_link_pairing_done_title">기기 연결됨</string>
+    <string name="app_link_pairing_done_unconfirmed_text">Added on this device. Keep both devices online until the first sync confirms the connection.</string>
     <string name="app_link_pairing_failed_title">기기를 연결하지 못했습니다</string>
     <string name="app_link_pairing_error_expired">코드가 만료되었습니다.</string>
     <string name="app_link_pairing_error_rejected">다른 기기가 페어링을 거부했습니다.</string>
@@ -3361,8 +3863,130 @@
     <string name="app_link_alert_removed_this_by_former_text">연결이 해제된 기기에서 이 기기를 제거했습니다. 본인이 한 작업이 아니라면 기기를 다시 연결하세요.</string>
     <string name="app_link_alert_removed_with_text"><xliff:g id="device" example="Phone">%1$s</xliff:g> 기기는 해당 기기를 추가한 기기와 함께 제거되었습니다.</string>
     <string name="app_link_alert_left_text"><xliff:g id="device" example="Phone">%1$s</xliff:g> 기기가 연결을 해제했습니다.</string>
+    <!-- Temporary browser access and one-time web transfers. The phone displays the digits. -->
+    <string name="vault_share_password_safety_note">앱 비밀번호는 이 기기의 Keyguard에서만 입력하세요.</string>
+    <string name="vault_share_confirm_button">예, 계속</string>
+    <string name="vault_share_cancel_button">아니요, 취소</string>
+    <string name="vault_share_time_remaining"><xliff:g id="time" example="2:59">%1$s</xliff:g> 남음</string>
+    <string name="vault_share_encryption_title">종단 간 암호화됨</string>
+    <string name="vault_share_verify_step_title">연결 확인</string>
+    <string name="vault_share_relay_note">Keyguard 릴레이를 통해 연결</string>
+    <!-- Share with a browser. The phone reviews each login request, even during timed access. -->
+    <string name="phone_share_title">브라우저와 공유</string>
+    <string name="phone_share_scan_title">휴대폰에서 로그인 항목 자동 완성</string>
+    <string name="phone_share_intro_text">Keyguard 확장 프로그램을 일시적으로 연결합니다. 자동 완성할 때마다 휴대폰에서 승인합니다.</string>
+    <string name="phone_share_scan_step_title">Keyguard 확장 프로그램 열기</string>
+    <string name="phone_share_scan_text">신뢰하는 컴퓨터에서 “<xliff:g id="action" example="Use phone">%1$s</xliff:g>”을(를) 선택하고, 메시지가 표시되면 “<xliff:g id="show" example="Show QR code">%2$s</xliff:g>”을(를) 선택하세요.</string>
+    <string name="phone_share_check_step_title">QR 코드 확인</string>
+    <string name="phone_share_verify_step_text">QR 코드를 스캔하고 6자리 숫자를 확장 프로그램에 입력한 다음 휴대폰에서 확인하세요.</string>
+    <string name="phone_share_scanned_verify_step_text">6자리 숫자를 확장 프로그램에 입력한 다음 휴대폰에서 확인하세요.</string>
+    <string name="phone_share_fill_step_text">로그인 페이지에서 자동 완성을 요청하세요. 휴대폰에서 주소를 확인하고 로그인 항목을 선택하세요.</string>
+    <string name="phone_share_encryption_text">Keyguard 릴레이는 로그인 정보를 읽을 수 없습니다. 접근이 끝난 후에도 브라우저가 비밀번호를 보관할 수 있습니다.</string>
+    <string name="phone_share_scan_warning">Keyguard 확장 프로그램의 코드만 스캔하세요. 웹사이트나 메시지에 있는 코드는 절대 사용하지 마세요.</string>
+    <string name="phone_share_code_title">이 숫자를 Keyguard 확장 프로그램에 입력하세요.</string>
+    <string name="phone_share_confirm_title">확장 프로그램이 입력한 코드를 수락했나요?</string>
+    <string name="phone_share_ready_title">요청 받을 준비 완료</string>
+    <string name="phone_share_ready_text">이 화면을 열어 두세요. 로그인 페이지에서 Keyguard 확장 프로그램에 휴대폰에서 자동 완성하도록 요청하세요.</string>
+    <string name="phone_share_ready_background_text">로그인 페이지에서 Keyguard 확장 프로그램에 휴대폰에서 자동 완성하도록 요청하세요. 각 요청을 검토하려면 알림을 탭하세요. 보관함을 잠그면 접근이 종료됩니다.</string>
+    <string name="phone_share_fill">휴대폰에서 자동 완성</string>
+    <string name="phone_share_origin_warning">브라우저 주소 표시줄의 주소를 확인하세요. 휴대폰은 확장 프로그램이 보고한 주소를 확인할 수 없습니다.</string>
+    <string name="phone_share_choose_login_title">로그인 항목 선택</string>
+    <string name="phone_share_duration_title">접근 기간</string>
+    <string name="phone_share_duration_once">한 번 자동 완성</string>
+    <string name="phone_share_scope_note">각 요청은 휴대폰에서 승인합니다.</string>
+    <string name="phone_share_select_all_logins">이 계정에서 사용 가능한 모든 로그인 항목 선택</string>
+    <string name="phone_share_password_retention_warning">접근이 끝난 후에도 브라우저가 비밀번호를 보관할 수 있습니다.</string>
+    <string name="phone_share_approve_button">승인 후 자동 완성</string>
+    <string name="phone_share_end_access_button">접근 종료</string>
+    <string name="phone_share_ended_title">접근 종료됨</string>
+    <string name="phone_share_empty_text">이 주소와 일치하는 사용 가능한 로그인 항목이 없습니다.</string>
+    <string name="phone_share_failed_title">요청을 완료할 수 없음</string>
+    <string name="phone_share_failed_text">요청이 실패했거나 만료되었습니다. 새 코드로 다시 시작하세요.</string>
+    <!-- Send to web. Send is a one-time action here, separate from Bitwarden Send. -->
+    <string name="web_share_title">웹으로 보내기</string>
+    <string name="web_share_scan_title">브라우저로 항목 보내기</string>
+    <string name="web_share_intro_text">선택한 필드와 첨부 파일의 일회용 사본을 공유합니다. 컴퓨터에 Keyguard를 설치할 필요가 없습니다.</string>
+    <string name="web_share_scan_step_title">받는 페이지 열기</string>
+    <string name="web_share_address_step_title">주소 확인</string>
+    <string name="web_share_verify_step_text">QR 코드를 스캔하고 휴대폰에 표시된 6자리 숫자를 페이지에 입력한 다음 휴대폰에서 확인하세요.</string>
+    <string name="web_share_scanned_verify_step_text">휴대폰에 표시된 6자리 숫자를 페이지에 입력한 다음 휴대폰에서 확인하세요.</string>
+    <string name="web_share_send_step_title">검토 후 보내기</string>
+    <string name="web_share_send_step_text">항목 하나를 선택하고 공유할 필드와 첨부 파일을 검토한 다음 “한 번 보내기”를 탭하세요.</string>
+    <string name="web_share_selected_step_text">선택한 내용을 검토하고 “한 번 보내기”를 탭하세요.</string>
+    <string name="web_share_encryption_text">휴대폰이 선택한 내용을 암호화하고 브라우저 탭이 이를 복호화합니다. Keyguard 릴레이는 내용을 읽을 수 없습니다.</string>
+    <string name="web_share_scan_text">신뢰하는 컴퓨터에서 <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> 주소를 열고 QR 코드를 표시하세요.</string>
+    <string name="web_share_code_title"><xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> 페이지에 이 6자리 숫자를 입력하세요.</string>
+    <string name="web_share_confirm_title"><xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> 페이지에서 코드를 수락했나요?</string>
+    <string name="web_share_pick_text">항목 하나를 선택하세요. 보낼 필드와 첨부 파일은 다음 단계에서 정합니다.</string>
+    <string name="web_share_search_placeholder">항목 검색</string>
+    <string name="web_share_unlock_text">이 항목에서 공유할 내용을 선택하려면 본인 확인을 하세요.</string>
+    <string name="web_share_select_title">보낼 내용 선택</string>
+    <string name="web_share_connect_button">브라우저 연결</string>
+    <string name="web_share_end_title">전송을 종료할까요?</string>
+    <string name="web_share_end_text">다시 시작하려면 새 QR 코드를 스캔해야 합니다.</string>
+    <string name="web_share_end_button">전송 종료</string>
+    <!-- The field and attachment arguments are independently pluralized counts, including their nouns. -->
+    <string name="web_share_limits_title">전송 한도</string>
+    <string name="web_share_limits_note">전송 1회당 최대 한도: <xliff:g id="fields" example="512 fields">%1$s</xliff:g>, <xliff:g id="attachments" example="5 attachments">%2$s</xliff:g>(총 <xliff:g id="size" example="10 MiB">%3$s</xliff:g>). 동기화된 첨부 파일만 보낼 수 있습니다.</string>
+    <string name="web_share_empty_note">필드나 첨부 파일을 하나 이상 선택하세요.</string>
+    <string name="web_share_selection_summary"><xliff:g id="fields" example="2 fields">%1$s</xliff:g> · <xliff:g id="attachments" example="1 attachment">%2$s</xliff:g></string>
+    <string name="web_share_size_estimate">예상 파일 크기 · <xliff:g id="size" example="2.5 MiB">%1$s</xliff:g></string>
+    <string name="web_share_size_warning">파일이 <xliff:g id="size" example="10 MiB">%1$s</xliff:g>을(를) 초과할 수 있습니다. Keyguard는 보내기 전에 실제 크기를 확인합니다.</string>
+    <string name="web_share_review_title">선택한 내용 검토</string>
+    <string name="web_share_review_warning">주소 표시줄에 <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> 주소가 표시되는지 확인하세요.</string>
+    <string name="web_share_copy_note">브라우저는 보낸 모든 내용의 사본을 보관할 수 있습니다.</string>
+    <string name="web_share_send_button">한 번 보내기</string>
+    <string name="web_share_background_button">백그라운드에서 계속</string>
+    <string name="web_share_keep_open_note">전송이 끝날 때까지 이 화면을 열어 두세요.</string>
+    <string name="web_share_preparing_title">선택한 내용 준비 중…</string>
+    <string name="web_share_sending_title">보내는 중 · <xliff:g id="percent" example="42%">%1$s</xliff:g></string>
+    <!-- A transfer can reach 100% before the browser acknowledges receipt. -->
+    <string name="web_share_waiting_for_receipt">수신 확인 대기 중…</string>
+    <string name="web_share_received_title">브라우저가 받음</string>
+    <string name="web_share_data_sent">보낸 데이터 · <xliff:g id="size" example="2.5 MiB">%1$s</xliff:g></string>
+    <string name="web_share_closing_in"><xliff:g id="time" example="0:10">%1$s</xliff:g> 후 닫힘</string>
+    <string name="web_share_canceled_title">전송 취소됨</string>
+    <string name="web_share_failed_title">이 항목을 보낼 수 없음</string>
+    <string name="web_share_failed_text">선택한 내용, 파일 크기, 연결을 확인한 다음 새 코드로 다시 시도하세요.</string>
+    <string name="web_share_uncertain_title">전달 확인 안 됨</string>
+    <string name="web_share_uncertain_text">항목이 도착했을 수 있습니다. 다시 시도하기 전에 브라우저를 확인하세요.</string>
     <!-- Browser extension: the name and description in the browser's extension list -->
+    <!-- Only the desktop app can fill one-time passwords and payment cards. -->
     <string name="browser_extension_description">Keyguard 데스크톱 앱에서 로그인 항목, 일회용 비밀번호, 결제 카드를 자동 완성합니다.</string>
+    <!-- Browser extension. The toolbar popup, form suggestions and setup tab connect to a phone temporarily. -->
+    <string name="browser_extension_phone_setup_title">이 브라우저에서 Keyguard 사용</string>
+    <string name="browser_extension_phone_setup_text">데스크톱 앱과 페어링하거나 Keyguard 릴레이를 통해 휴대폰을 일시적으로 연결하세요.</string>
+    <string name="browser_extension_phone_use_button">휴대폰 사용</string>
+    <string name="browser_extension_phone_show_qr_button">QR 코드 표시</string>
+    <string name="browser_extension_phone_inline_setup_text">Keyguard 탭이 열립니다. 휴대폰으로 그 탭의 QR 코드를 스캔한 다음 이 페이지로 돌아오세요.</string>
+    <string name="browser_extension_phone_connecting_title">휴대폰에 연결 중…</string>
+    <string name="browser_extension_phone_scan_title">휴대폰으로 스캔</string>
+    <string name="browser_extension_phone_scan_text">휴대폰의 Keyguard에서 보관함의 QR 스캐너를 열고 이 코드를 스캔하세요.</string>
+    <string name="browser_extension_phone_scan_warning">신뢰하는 컴퓨터에서만 Keyguard 확장 프로그램을 사용하세요. 웹사이트나 메시지에 있는 코드는 절대 스캔하지 마세요. 접근이 끝난 후에도 브라우저가 비밀번호를 보관할 수 있습니다.</string>
+    <string name="browser_extension_phone_code_title">휴대폰에 표시된 6자리 숫자를 입력하세요.</string>
+    <string name="browser_extension_phone_confirm_title">휴대폰에서 연결을 확인하세요.</string>
+    <string name="browser_extension_phone_confirm_text">코드가 수락되었습니다. 휴대폰의 Keyguard에서 연결을 확인하세요.</string>
+    <string name="browser_extension_phone_connected_title">휴대폰 연결됨</string>
+    <string name="browser_extension_phone_connected_text">로그인 페이지로 돌아가세요. 제안 목록이나 Keyguard 도구 모음 팝업에서 휴대폰에서 자동 완성을 선택하세요.</string>
+    <string name="browser_extension_phone_close_tab_note">휴대폰에서 Keyguard를 열어 두세요. 이 탭을 닫아도 연결은 유지됩니다.</string>
+    <string name="browser_extension_phone_close_tab_button">탭 닫기</string>
+    <string name="browser_extension_phone_url_note">자동 완성을 요청하면 휴대폰이 전체 페이지 주소를 받습니다.</string>
+    <string name="browser_extension_phone_fill_site_text"><xliff:g id="site" example="https://example.com">%1$s</xliff:g>에서 로그인 항목 자동 완성</string>
+    <string name="browser_extension_phone_no_page_text">휴대폰에서 자동 완성하려면 일반 탭에서 HTTPS 로그인 페이지를 여세요.</string>
+    <string name="browser_extension_phone_pending_title">휴대폰을 확인하세요</string>
+    <string name="browser_extension_phone_pending_text">휴대폰에서 로그인 항목을 선택하세요.</string>
+    <string name="browser_extension_phone_waiting_label">대기 중…</string>
+    <string name="browser_extension_phone_back_to_logins_button">로그인 항목으로 돌아가기</string>
+    <string name="browser_extension_phone_filled_title">로그인 항목 자동 완성됨</string>
+    <string name="browser_extension_phone_fill_error">이 페이지를 자동 완성할 수 없습니다.</string>
+    <string name="browser_extension_phone_failed_title">연결 실패</string>
+    <string name="browser_extension_phone_disconnected_text">다시 연결하려면 브라우저 도구 모음에서 Keyguard 확장 프로그램을 열고 휴대폰 사용을 다시 선택하세요.</string>
+    <string name="browser_extension_phone_new_code_button">새 코드</string>
+    <!-- These countdowns describe different deadlines. The time is formatted as minutes and seconds. -->
+    <string name="browser_extension_phone_code_timer">코드가 <xliff:g id="time" example="1:30">%1$s</xliff:g> 후 만료됨</string>
+    <string name="browser_extension_phone_setup_timer">설정이 <xliff:g id="time" example="1:30">%1$s</xliff:g> 후 만료됨</string>
+    <string name="browser_extension_phone_review_timer"><xliff:g id="time" example="1:30">%1$s</xliff:g> 안에 검토하세요</string>
+    <string name="browser_extension_phone_access_timer">접근이 <xliff:g id="time" example="1:30">%1$s</xliff:g> 후 종료됨</string>
     <string name="browser_extension_connector_missing_title">커넥터가 설치되지 않음</string>
     <string name="browser_extension_connector_missing_text">Keyguard 데스크톱 앱에서 설정 → 자동 완성 → 브라우저 확장 프로그램을 켜세요.</string>
     <string name="browser_extension_app_unavailable_title">Keyguard가 실행 중이 아닙니다</string>
@@ -3444,6 +4068,7 @@
     <string name="browser_extension_suggestions_shown">Keyguard 제안이 표시되었습니다. 아래쪽 화살표 키를 눌러 탐색하세요.</string>
     <string name="browser_extension_menu_available">Keyguard 자동 완성을 사용할 수 있습니다. 아래쪽 화살표 키를 눌러 메뉴를 여세요.</string>
     <string name="browser_extension_menu_fill_totp">일회용 비밀번호 자동 완성</string>
+    <string name="browser_extension_menu_no_totp">일치하는 일회용 비밀번호 없음</string>
     <!-- Browser extension: the popup button and the inline menu row that open the app's window with a new login for the page -->
     <string name="browser_extension_new_login">새 로그인 항목</string>
     <!-- Browser extension: marks the login filled last on the tab, listed first on the next step of a sign-in -->
@@ -3458,9 +4083,13 @@
     <!-- Browser extension options: the menu that the extension shows next to login and payment fields -->
     <string name="browser_extension_options_inline_menu_title">양식 필드에 Keyguard 아이콘 표시</string>
     <string name="browser_extension_options_auto_menu_title">양식 필드에 포커스가 있을 때 자동 완성 제안 표시</string>
+    <string name="browser_extension_options_filter_menu_title">입력하는 동안 제안 필터링</string>
     <!-- Browser extension options: a sign-in that asks for the username on one page and for the password on the next -->
     <string name="browser_extension_options_password_step_title">비밀번호 단계 자동 완성</string>
     <string name="browser_extension_options_password_step_text">첫 페이지에 사용자 이름을 자동으로 입력하면 다음 페이지에서 비밀번호를 자동으로 입력합니다.</string>
+    <!-- Browser extension options: a sign-in that asks for an authenticator app code after the password -->
+    <string name="browser_extension_options_totp_step_title">일회용 비밀번호 단계 자동 완성</string>
+    <string name="browser_extension_options_totp_step_text">비밀번호 다음에 인증 코드를 자동으로 입력합니다. 일부 사이트에서는 코드가 입력되는 즉시 로그인됩니다.</string>
     <string name="browser_extension_options_submit_title">자동 완성 후 로그인</string>
     <!-- Browser extension options: the save bar after a form submit; "data" because it will save more than logins -->
     <string name="browser_extension_options_save_title">데이터 저장 제안</string>
@@ -3519,6 +4148,7 @@
     <string name="cli_agent_history_request_browser_pair">브라우저 페어링</string>
     <string name="cli_agent_history_request_browser_authorize">브라우저 확인</string>
     <string name="cli_agent_history_request_browser_unlock">보관함 잠금 해제</string>
+    <string name="cli_agent_history_request_browser_fill_identity">신원 정보 채우기</string>
     <string name="cli_agent_history_request_browser_fill_card">결제 카드 정보 채우기</string>
     <string name="cli_agent_history_request_browser_fill_key">공개 키 입력</string>
     <string name="cli_agent_history_request_browser_fill">로그인 정보 채우기</string>
@@ -3553,12 +4183,22 @@
     <string name="browser_extension_approval_unidentified_extension">Keyguard가 확장 프로그램을 식별할 수 없습니다.</string>
     <string name="browser_extension_approval_origin">확장 프로그램: <xliff:g id="origin" example="chrome-extension://abcdefghijklmnop/">%1$s</xliff:g></string>
     <string name="browser_extension_approval_fill_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g>이(가) <xliff:g id="site" example="https://example.com">%2$s</xliff:g>에서 로그인 항목을 자동 완성하려고 합니다:</string>
+    <string name="browser_extension_approval_identity_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g>이(가) <xliff:g id="site" example="https://example.com">%2$s</xliff:g>에서 신원 정보를 자동 완성하려고 합니다.</string>
+    <string name="browser_extension_approval_identity_shipping">배송 정보</string>
+    <string name="browser_extension_approval_identity_billing">청구 정보</string>
+    <string name="browser_extension_approval_identity_fields">개인 정보</string>
     <string name="browser_extension_approval_card_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g>이(가) <xliff:g id="site" example="https://example.com">%2$s</xliff:g>에서 결제 카드를 자동 완성하려고 합니다:</string>
     <string name="browser_extension_approval_ssh_key_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g>이(가) <xliff:g id="site" example="https://example.com">%2$s</xliff:g>에서 SSH 공개 키를 자동 완성하려고 합니다:</string>
     <string name="browser_extension_approval_gpg_key_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g>이(가) <xliff:g id="site" example="https://example.com">%2$s</xliff:g>에서 GPG 공개 키를 자동 완성하려고 합니다:</string>
     <string name="browser_extension_logins">로그인 항목</string>
     <string name="browser_extension_more_cards">카드 더 보기</string>
     <string name="browser_extension_vault_search_empty">일치하는 카드나 로그인 항목 없음</string>
+    <string name="browser_extension_identities">신원</string>
+    <string name="browser_extension_identities_text">HTTPS 페이지에서 이름, 연락처, 주소를 자동 완성합니다. 자동 완성할 때마다 Keyguard에서 승인하세요.</string>
+    <string name="browser_extension_identities_empty">이 양식에 사용할 수 있는 신원이 없습니다.</string>
+    <string name="browser_extension_more_identities">신원 더 보기</string>
+    <string name="browser_extension_identity_focus">자동 완성할 주소 또는 연락처 섹션의 필드에 포커스를 두세요.</string>
+    <string name="browser_extension_identity_incomplete">일부 개인 정보를 자동 완성하지 못했습니다. 계속하기 전에 양식을 확인하세요.</string>
     <string name="browser_extension_cards">결제 카드</string>
     <string name="browser_extension_cards_empty">이 양식에 사용할 수 있는 카드가 없습니다.</string>
     <string name="browser_extension_ssh_keys_empty">사용할 수 있는 SSH 키가 없습니다.</string>
@@ -3567,7 +4207,7 @@
     <string name="browser_extension_approval_totp_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g>이(가) <xliff:g id="site" example="https://example.com">%2$s</xliff:g>의 일회용 비밀번호를 요청합니다:</string>
     <string name="browser_extension_approval_remember_note">Keyguard는 이 항목과 사이트(<xliff:g id="duration" example="1 hour">%1$s</xliff:g>)에 대한 이 승인을 기억합니다.</string>
     <string name="browser_extension_approval_always_ask_note">Keyguard가 매번 묻습니다.</string>
-    <string name="browser_extension_approval_reprompt_note">This item asks for your master password every time.</string>
+    <string name="browser_extension_approval_reprompt_note">이 항목은 요청할 때마다 본인 확인이 필요합니다.</string>
     <string name="browser_extension_approval_top_site_note">이 사이트는 <xliff:g id="site" example="https://example.net">%1$s</xliff:g> 페이지에 삽입되어 있습니다.</string>
     <!-- Browser extension: the page that asks, when its host isn't the site that the prompt names -->
     <string name="browser_extension_approval_origin_note">요청은 <xliff:g id="origin" example="https://login.example.com">%1$s</xliff:g>에서 왔습니다.</string>
@@ -3615,7 +4255,7 @@
     <string name="browser_extension_autofill_windows_text">브라우저 확장 프로그램 및 패스키</string>
     <string name="browser_extension_pairing_remove_text">다시 페어링하기 전에는 <xliff:g id="name" example="Work laptop">%1$s</xliff:g>이(가) Keyguard를 사용할 수 없습니다. 열려 있는 연결도 종료됩니다.</string>
     <!-- The Flathub build of a browser, on Linux -->
-    <string name="browser_name_flatpak"><xliff:g id="browser" example="Google Chrome">%1$s</xliff:g> (Flatpak)</string>
+    <string name="browser_name_flatpak"><xliff:g id="browser" example="Google Chrome">%1$s</xliff:g>(Flatpak)</string>
     <!-- Browser extension: the passkeys that the desktop app serves to the browser -->
     <string name="browser_extension_passkey_get_title">패스키로 로그인</string>
     <string name="browser_extension_passkey_create_title">패스키 저장</string>
@@ -3652,8 +4292,8 @@
     <string name="secret_scan_passphrase_message"><xliff:g id="path" example="~/.ssh/id_ed25519">%1$s</xliff:g> 파일이 암호화되어 있습니다. 이 키를 건너뛰려면 취소하세요.</string>
     <string name="secret_scan_passphrase_wrong_message"><xliff:g id="path" example="~/.ssh/id_ed25519">%1$s</xliff:g> 파일의 패스프레이즈가 올바르지 않습니다. 이 키를 건너뛰려면 취소하세요.</string>
     <string name="auth_request_title">접근 요청</string>
-    <string name="auth_requests_title">Pending access requests</string>
-    <string name="auth_requests_empty_label">No pending requests</string>
+    <string name="auth_requests_title">대기 중인 접근 요청</string>
+    <string name="auth_requests_empty_label">대기 중인 요청이 없습니다</string>
     <string name="auth_request_device">기기</string>
     <string name="auth_request_ip_address">IP 주소</string>
     <string name="auth_request_requested">요청 시각</string>
@@ -3667,4 +4307,51 @@
     <string name="auth_request_changed_note">이 접근 요청이 서버에서 변경되어 더 이상 승인할 수 없습니다.</string>
     <string name="auth_request_superseded_note">해당 기기가 새 접근 요청을 보내 이 요청을 대체했습니다.</string>
     <string name="auth_request_closed_note">이 접근 요청은 더 이상 대기 중이 아닙니다.</string>
+    <string name="editor_discard_title">변경 사항을 버릴까요?</string>
+    <string name="editor_discard_message">저장하지 않은 변경 사항이 사라집니다.</string>
+    <string name="editor_discard_action">버리기</string>
+    <string name="editor_draft_title">초안 복원됨</string>
+    <string name="editor_draft_updated">마지막 편집: %1$s</string>
+    <string name="editor_draft_discard">초안 버리기</string>
+    <string name="editor_draft_discard_title">초안을 버릴까요?</string>
+    <string name="editor_draft_discard_message">이 초안과 새로 편집한 내용이 모두 사라집니다.</string>
+    <string name="editor_draft_discard_error">초안을 버리지 못했습니다. 변경 사항은 그대로 남아 있습니다.</string>
+    <string name="editor_draft_discarding">초안 버리는 중…</string>
+    <string name="editor_draft_reselect_files">새로 첨부한 파일을 다시 선택하세요.</string>
+    <string name="editor_unmatched_draft">저장된 일부 변경 사항을 이 버전과 맞출 수 없습니다. 최신 버전을 사용하면 해당 변경 사항이 사라집니다.</string>
+    <string name="editor_draft_occupied">이 계정에 이미 이 유형의 초안이 있습니다. 여기서 변경한 내용은 자동 저장되지 않습니다.</string>
+    <string name="editor_draft_error">저장된 초안에 접근할 수 없습니다. 앱이 종료되면 변경 사항이 사라질 수 있습니다.</string>
+    <string name="editor_changed">이 항목이 다른 곳에서 변경되었습니다. 저장하기 전에 변경 사항을 검토하세요.</string>
+    <string name="editor_review">변경 사항 검토</string>
+    <string name="editor_review_count">변경 사항 검토(%1$d)</string>
+    <string name="editor_review_hint">유지할 변경 사항을 선택하세요. 저장하기 전에 결과를 편집할 수 있습니다.</string>
+    <string name="editor_apply_choices">선택 적용</string>
+    <string name="editor_review_updated">다시 변경되었습니다. 다시 선택하세요.</string>
+    <string name="editor_review_empty">비어 있음</string>
+    <string name="editor_review_hidden">값 숨김</string>
+    <string name="editor_review_details">저장된 세부 정보를 사용하면 이 섹션에서 충돌하는 변경 사항이 사라집니다.</string>
+    <string name="editor_review_access">접근 방법, 받는 사람, 비밀번호는 함께 검토됩니다. 저장된 비밀번호는 표시할 수 없습니다.</string>
+    <string name="editor_save_as_new">새로 저장</string>
+    <string name="editor_deleted">원본이 삭제되었습니다. 초안을 새 항목으로 저장할 수 있습니다.</string>
+    <string name="editor_copy_item">이 계정에 새 항목을 만들까요? 원본은 삭제된 상태로 유지됩니다. 기존 첨부 파일과 패스키는 복사할 수 없습니다. 새로 추가한 파일은 포함됩니다.</string>
+    <string name="editor_copy_send">새 링크로 새 Send를 만들까요? 해당 옵션을 사용하는 경우 새 Send에는 별도의 비밀번호나 파일이 필요합니다.</string>
+    <string name="editor_send_file_restored">원본 Send를 다시 사용할 수 있습니다. 계속 편집하려면 대체 파일을 지우세요.</string>
+    <string name="editor_not_ready">변경 사항이 저장되지 않았습니다. 양식을 업데이트하는 중입니다. 변경 사항을 확인하고 다시 시도하세요.</string>
+    <string name="editor_target_changed">항목이 변경되었습니다. 다시 저장하기 전에 현재 상태를 확인하세요.</string>
+    <string name="editor_save_again">다시 저장</string>
+    <string name="editor_save_interrupted">저장하기 전에 항목이 변경되었습니다. 편집한 내용은 그대로 남아 있습니다.</string>
+    <string name="editor_already_current">변경 사항이 이미 저장된 항목에 반영되어 있습니다.</string>
+    <string name="editor_validation_title">다음 필드를 확인하세요</string>
+    <string name="editor_go_to_first_error">첫 번째 오류로 이동</string>
+    <string name="editor_saving">저장 중…</string>
+    <string name="editor_invalid_recipients">쉼표로 구분된 올바른 이메일 주소를 입력하세요.</string>
+    <string name="editor_send_future_date">미래의 날짜와 시간을 선택하세요.</string>
+    <string name="editor_expiration_after_deletion">만료 날짜는 삭제 날짜와 같거나 그 이전이어야 합니다.</string>
+    <string name="editor_merge_sources_changed">원본 항목이 변경되었습니다. 최신 값을 검토하려면 병합을 업데이트하세요. 따로 선택하지 않으면 원본은 유지됩니다.</string>
+    <string name="editor_use_latest">최신 버전 사용</string>
+    <string name="editor_keep_mine">내 변경 사항 유지</string>
+    <string name="editor_unavailable">이 항목은 더 이상 편집할 수 없습니다.</string>
+    <string name="editor_read_error">변경 사항을 확인할 수 없습니다. 저장하기 전에 다시 시도하세요.</string>
+    <string name="editor_reload">항목 다시 불러오기</string>
+    <string name="editor_item_details">항목 세부 정보</string>
 </resources>

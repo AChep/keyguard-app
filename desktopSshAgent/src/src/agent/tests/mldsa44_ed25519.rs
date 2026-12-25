@@ -266,7 +266,7 @@ async fn bound_keys_and_certificates_sign() {
             ),
         ] {
             let provider = provider();
-            let mut agent = KeyguardAgent::new(provider.clone());
+            let mut agent = authorized_agent(provider.clone());
             agent.extension(captured(host)).await.unwrap();
             let data = bound_userauth_data_with_key_blob(
                 &binding.session_id,
@@ -275,20 +275,17 @@ async fn bound_keys_and_certificates_sign() {
                 Some(&binding.host_key_blob),
             );
 
-            let signature = agent
-                .sign(SignRequest {
-                    credential,
-                    data: data.clone(),
-                    flags: 0,
-                })
-                .await
-                .unwrap();
+            let request = SignRequest {
+                credential,
+                data,
+                flags: 0,
+            };
+            let signature = assert_signs_rememberable(&mut agent, request, algorithm).await;
 
             assert_eq!(signature.algorithm().as_str(), ALGORITHM);
             assert_eq!(signature.as_bytes().len(), SIGNATURE_BYTES);
-            let request = provider.last_sign_request().unwrap();
-            assert_eq!(request.public_key, listed.trim());
-            assert_eq!(request.data, data);
+            let signed = provider.last_sign_request().unwrap();
+            assert_eq!(signed.public_key, listed.trim());
         }
     }
 }
@@ -299,7 +296,7 @@ async fn a_certificate_sign_request_from_the_wire_signs() {
     let cert_blob = cert.to_bytes().unwrap();
     let binding = Binding::parse(HOST_KEY_BINDING);
     let provider = provider();
-    let mut agent = KeyguardAgent::new(provider.clone());
+    let mut agent = authorized_agent(provider.clone());
     agent.extension(captured(HOST_KEY_BINDING)).await.unwrap();
     let data = bound_userauth_data_with_key_blob(
         &binding.session_id,
@@ -320,7 +317,7 @@ async fn a_certificate_sign_request_from_the_wire_signs() {
     };
     assert_eq!(decoded.to_bytes().unwrap(), cert_blob);
 
-    let signature = agent.sign(request).await.unwrap();
+    let signature = assert_signs_rememberable(&mut agent, request, CERT_ALGORITHM).await;
     assert_eq!(signature.algorithm().as_str(), ALGORITHM);
     assert_eq!(signature.as_bytes().len(), SIGNATURE_BYTES);
     let signed = provider.last_sign_request().unwrap();
@@ -330,7 +327,7 @@ async fn a_certificate_sign_request_from_the_wire_signs() {
 }
 
 #[tokio::test]
-async fn bound_userauth_names_must_match_the_blob() {
+async fn bound_userauth_is_rememberable_only_with_names_of_the_blob() {
     let key = PublicKey::from_openssh(USER_KEY).unwrap();
     let key_blob = key.to_bytes().unwrap();
     let cert = Certificate::from_openssh(USER_CERT).unwrap();
@@ -355,22 +352,18 @@ async fn bound_userauth_names_must_match_the_blob() {
             &cert_blob,
         ),
     ] {
-        let provider = provider();
-        let mut agent = KeyguardAgent::new(provider.clone());
+        let mut agent = authorized_agent(provider());
         agent.extension(captured(HOST_KEY_BINDING)).await.unwrap();
-        let result = agent
-            .sign(SignRequest {
-                credential,
-                data: bound_userauth_data_with_key_blob(
-                    &binding.session_id,
-                    algorithm,
-                    blob,
-                    Some(&binding.host_key_blob),
-                ),
-                flags: 0,
-            })
-            .await;
-        assert!(result.is_err(), "{algorithm}");
-        assert!(provider.last_sign_request().is_none());
+        let request = SignRequest {
+            credential,
+            data: bound_userauth_data_with_key_blob(
+                &binding.session_id,
+                algorithm,
+                blob,
+                Some(&binding.host_key_blob),
+            ),
+            flags: 0,
+        };
+        assert_signs_unrememberable(&mut agent, request, algorithm).await;
     }
 }

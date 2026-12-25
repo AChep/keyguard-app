@@ -233,7 +233,7 @@ async fn bound_keys_and_certificates_sign() {
                 ),
             ] {
                 let provider = provider(curve);
-                let mut agent = KeyguardAgent::new(provider.clone());
+                let mut agent = authorized_agent(provider.clone());
                 agent.extension(captured(host)).await.unwrap();
                 let data = bound_userauth_data_with_key_blob(
                     &binding.session_id,
@@ -242,27 +242,24 @@ async fn bound_keys_and_certificates_sign() {
                     Some(&binding.host_key_blob),
                 );
 
-                let result = agent
-                    .sign(SignRequest {
-                        credential,
-                        data: data.clone(),
-                        flags: 0,
-                    })
-                    .await;
+                let request = SignRequest {
+                    credential,
+                    data,
+                    flags: 0,
+                };
+                let signature = assert_signs_rememberable(&mut agent, request, algorithm).await;
 
-                let signature = result.unwrap_or_else(|error| panic!("{algorithm}: {error:?}"));
                 assert_eq!(signature.algorithm().as_str(), curve.algorithm);
                 assert_eq!(signature.as_bytes(), curve.signature());
-                let request = provider.last_sign_request().unwrap();
-                assert_eq!(request.public_key, listed.trim());
-                assert_eq!(request.data, data);
+                let signed = provider.last_sign_request().unwrap();
+                assert_eq!(signed.public_key, listed.trim());
             }
         }
     }
 }
 
 #[tokio::test]
-async fn bound_userauth_names_must_match_the_curve() {
+async fn bound_userauth_is_rememberable_only_with_names_of_the_curve() {
     for curve in &CURVES {
         let other = curve.other();
         let key = PublicKey::from_openssh(curve.user_key).unwrap();
@@ -299,26 +296,23 @@ async fn bound_userauth_names_must_match_the_curve() {
                 &cert_blob,
             ),
         ] {
-            let provider = provider(curve);
-            let mut agent = KeyguardAgent::new(provider.clone());
+            let mut agent = authorized_agent(provider(curve));
             agent
                 .extension(captured(curve.host_key_binding))
                 .await
                 .unwrap();
-            let result = agent
-                .sign(SignRequest {
-                    credential,
-                    data: bound_userauth_data_with_key_blob(
-                        &binding.session_id,
-                        algorithm,
-                        blob,
-                        Some(&binding.host_key_blob),
-                    ),
-                    flags: 0,
-                })
-                .await;
-            assert!(result.is_err(), "{}: {algorithm}", curve.algorithm);
-            assert!(provider.last_sign_request().is_none());
+            let request = SignRequest {
+                credential,
+                data: bound_userauth_data_with_key_blob(
+                    &binding.session_id,
+                    algorithm,
+                    blob,
+                    Some(&binding.host_key_blob),
+                ),
+                flags: 0,
+            };
+            let label = format!("{}: {algorithm}", curve.algorithm);
+            assert_signs_unrememberable(&mut agent, request, &label).await;
         }
     }
 }

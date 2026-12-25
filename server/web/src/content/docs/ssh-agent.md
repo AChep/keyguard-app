@@ -102,6 +102,14 @@ Host *
 `ssh-add` reads `SSH_AUTH_SOCK`, not `IdentityAgent`. Select a terminal
 environment or set the variable explicitly before using `ssh-add -L`.
 
+With agent forwarding (`ssh -A`), a remote host can use your keys too, such as
+for Git commit signing or `sudo` through `pam_ssh_agent_auth`. Keyguard
+remembers an approval for a forwarded request only when it can verify the server
+you sign in to, and only for that server. It asks every time for the rest.
+
+If **Remember key approvals** is **Never ask**, the remote host can sign anything
+with your keys while you're connected and the vault is unlocked.
+
 ## Set up the agent in Termux
 
 Termux reaches Keyguard through a helper package.

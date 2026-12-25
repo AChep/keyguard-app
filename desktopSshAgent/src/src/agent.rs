@@ -16,12 +16,12 @@ use ssh_encoding::Encode;
 use ssh_key::{Algorithm, Signature};
 use tracing::{debug, warn};
 
-#[cfg(windows)]
-use crate::ipc::messages::CallerAuthorization;
 mod mldsa44_ed25519;
 mod session_binding;
 
-use crate::ipc::messages::{CallerIdentity, ListKeysResponse, SignDataResponse};
+use crate::ipc::messages::{
+    CallerAuthorization, CallerIdentity, ListKeysResponse, SignDataResponse,
+};
 pub use session_binding::VerifiedSessionBindingContext;
 use session_binding::{
     parse_session_binding, SessionBindError, SessionBindingState, SESSION_BIND_EXTENSION,
@@ -118,30 +118,42 @@ impl<K: KeyProvider> KeyguardAgent<K> {
     /// Returns the verified session-binding context for this connection.
     ///
     /// `None` means no binding was accepted or an invalid binding poisoned the
-    /// connection. Signing sends the stable host-path digest as independent
-    /// authorization context.
+    /// connection. Signing a request that matches the binding sends the stable
+    /// host-path digest as independent authorization context.
     pub fn verified_session_binding_context(&self) -> Option<VerifiedSessionBindingContext> {
         self.session_bindings.context()
     }
 
-    fn caller_for_sign(&self) -> Option<CallerIdentity> {
+    /// Returns the caller to send with `request`. The app can remember an
+    /// approval only for a caller with authorization.
+    fn caller_for_sign(&self, request: &SignRequest) -> Option<CallerIdentity> {
         let mut caller = self.caller.clone()?;
-        let Some(binding_context) = self.verified_session_binding_context() else {
-            return Some(caller);
-        };
-        let Some(authorization) = caller.authorization.as_mut() else {
-            return Some(caller);
-        };
-
-        match AuthorizationContextFingerprint::derive(binding_context.cache_context_digest()) {
-            Ok(context) => {
-                authorization.authorization_context_fingerprint = context.into_bytes().to_vec();
-            }
-            Err(_) => {
-                caller.authorization = None;
-            }
-        }
+        caller.authorization = caller
+            .authorization
+            .and_then(|authorization| self.authorization_for_sign(authorization, request));
         Some(caller)
+    }
+
+    /// Scopes `authorization` to the verified destination of `request`, or drops
+    /// it if `request` doesn't match the connection's session binding.
+    fn authorization_for_sign(
+        &self,
+        mut authorization: CallerAuthorization,
+        request: &SignRequest,
+    ) -> Option<CallerAuthorization> {
+        if let Err(error) = self.session_bindings.validate_sign_request(request) {
+            // A remembered approval must cover only a verified destination.
+            // Otherwise one approval would let a forwarded host sign anything
+            // with this key.
+            debug!(%error, "The approval of this sign request can't be remembered");
+            return None;
+        }
+        if let Some(binding) = self.verified_session_binding_context() {
+            let context =
+                AuthorizationContextFingerprint::derive(binding.cache_context_digest()).ok()?;
+            authorization.authorization_context_fingerprint = context.into_bytes().to_vec();
+        }
+        Some(authorization)
     }
 
     fn bind_session(&mut self, details: &[u8]) -> Result<(), SessionBindError> {
@@ -217,11 +229,6 @@ impl<K: KeyProvider> Session for KeyguardAgent<K> {
     async fn sign(&mut self, request: SignRequest) -> Result<Signature, AgentError> {
         debug!("Handling SignRequest");
 
-        if let Err(error) = self.session_bindings.validate_sign_request(&request) {
-            warn!(%error, "Refusing sign request that does not match its SSH session binding");
-            return Err(AgentError::Failure);
-        }
-
         self.ensure_caller_valid().await?;
 
         // Find the matching key by comparing the public key data.
@@ -250,7 +257,7 @@ impl<K: KeyProvider> Session for KeyguardAgent<K> {
 
         // Request signing from Keyguard (may prompt user for approval).
         self.ensure_caller_valid().await?;
-        let sign_caller = self.caller_for_sign();
+        let sign_caller = self.caller_for_sign(&request);
         let sign_response = self
             .key_provider
             .sign_data(&key.public_key, &request.data, request.flags, sign_caller)

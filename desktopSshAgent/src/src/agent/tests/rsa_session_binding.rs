@@ -92,18 +92,7 @@ fn rsa_binding(
 }
 
 #[tokio::test]
-async fn session_bind_short_rsa_signatures_allow_signing() {
-    let public_key = PublicKey::from_openssh(TEST_ED25519_PUBKEY).unwrap();
-    let provider = FakeKeyProvider::new(vec![SshKey {
-        name: "test-key".to_owned(),
-        public_key: TEST_ED25519_PUBKEY.to_owned(),
-        key_type: "ssh-ed25519".to_owned(),
-        fingerprint: String::new(),
-    }])
-    .with_sign_result(SignDataResponse {
-        signature: vec![42; 64],
-        algorithm: "ssh-ed25519".to_owned(),
-    });
+async fn session_bind_short_rsa_signatures_keep_approvals_rememberable() {
     for (hash, counter, signature_hex) in SIGNATURES {
         let mut session_id = [0; 32];
         session_id[31] = counter;
@@ -114,7 +103,7 @@ async fn session_bind_short_rsa_signatures_allow_signing() {
         for host_key_blob in host_key_blobs() {
             let mut full_context = None;
             for raw_signature in [signature.as_slice(), &signature[1..]] {
-                let mut agent = KeyguardAgent::new(provider.clone());
+                let mut agent = authorized_agent(test_key_provider());
                 let result = agent
                     .extension(rsa_binding(
                         &host_key_blob,
@@ -134,28 +123,18 @@ async fn session_bind_short_rsa_signatures_allow_signing() {
                 } else {
                     full_context = Some(context);
                 }
-                // A successful bind must keep authentication usable, including
+                // A successful bind must keep approvals rememberable, including
                 // exact host-certificate matching for the host-bound method.
-                let result = agent
-                    .sign(SignRequest {
-                        credential: PublicCredential::Key(public_key.key_data().clone()),
-                        data: bound_userauth_data(
-                            &session_id,
-                            public_key.key_data(),
-                            Some(&host_key_blob),
-                        ),
-                        flags: 0,
-                    })
-                    .await;
-                assert!(result.is_ok(), "{result:?}");
+                let request = test_key_userauth_request(&session_id, Some(&host_key_blob));
+                let label = format!("{hash:?}, {} bytes", raw_signature.len());
+                assert_signs_rememberable(&mut agent, request, &label).await;
             }
         }
     }
 }
 
 #[tokio::test]
-async fn session_bind_invalid_rsa_signatures_still_block_signing() {
-    let public_key = PublicKey::from_openssh(TEST_ED25519_PUBKEY).unwrap();
+async fn session_bind_invalid_rsa_signatures_make_approvals_unrememberable() {
     for (hash, counter, signature_hex) in SIGNATURES {
         let mut session_id = [0; 32];
         session_id[31] = counter;
@@ -165,29 +144,15 @@ async fn session_bind_invalid_rsa_signatures_still_block_signing() {
         let overlong = [vec![0], signature.clone()].concat();
         for invalid in [tampered, signature[2..].to_vec(), overlong, Vec::new()] {
             for host_key_blob in host_key_blobs() {
-                let provider = FakeKeyProvider::new(vec![]);
-                let mut agent = KeyguardAgent::new(provider.clone());
+                let mut agent = authorized_agent(test_key_provider());
                 let result = agent
                     .extension(rsa_binding(&host_key_blob, &session_id, hash, &invalid))
                     .await;
                 assert!(matches!(result, Err(AgentError::ExtensionFailure)));
                 assert!(agent.verified_session_binding_context().is_none());
-                assert!(agent
-                    .sign(SignRequest {
-                        credential: PublicCredential::Key(public_key.key_data().clone()),
-                        data: bound_userauth_data(
-                            &session_id,
-                            public_key.key_data(),
-                            Some(&host_key_blob)
-                        ),
-                        flags: 0,
-                    })
-                    .await
-                    .is_err());
-                assert!(
-                    provider.last_list_caller().is_none(),
-                    "rejected binding must block signing before IPC"
-                );
+                let request = test_key_userauth_request(&session_id, Some(&host_key_blob));
+                let label = format!("{hash:?}, {} bytes", invalid.len());
+                assert_signs_unrememberable(&mut agent, request, &label).await;
             }
         }
     }

@@ -110,10 +110,10 @@ fun SyncStatusRailBadge(
             textAlign = TextAlign.Center,
             maxLines = 2,
         )
-        val lastSyncTimestamp = status.lastSyncTimestamp
-        if (status.state == DSyncStatus.State.UP_TO_DATE && lastSyncTimestamp != null) {
+        val time = syncStatusShortTime(status)
+        if (status.state == DSyncStatus.State.UP_TO_DATE && time != null) {
             Text(
-                text = rememberLocalizedRelativeTime(lastSyncTimestamp),
+                text = time,
                 style = MaterialTheme.typography.labelSmall,
                 textAlign = TextAlign.Center,
                 fontSize = 9.sp,
@@ -152,6 +152,22 @@ internal fun syncStatusShortTitle(
     DSyncStatus.State.UP_TO_DATE -> stringResource(Res.string.syncstatus_status_up_to_date)
     DSyncStatus.State.SYNCING -> stringResource(Res.string.syncstatus_status_syncing)
     DSyncStatus.State.FAILED -> stringResource(Res.string.syncstatus_status_failed)
+}
+
+/** The time under the title of the badge, too narrow for more than "2m ago"; `null` for nothing. */
+@Composable
+private fun syncStatusShortTime(
+    status: DSyncStatus,
+): String? = when (val exchange = status.exchange) {
+    null -> status.lastSyncTimestamp?.let { rememberLocalizedRelativeTime(it) }
+
+    DSyncStatus.Exchange.Unknown,
+    DSyncStatus.Exchange.Never,
+    -> null
+
+    DSyncStatus.Exchange.Connected -> stringResource(Res.string.relative_time_just_now_short)
+
+    is DSyncStatus.Exchange.Met -> rememberLocalizedRelativeTime(exchange.at)
 }
 
 internal fun Modifier.captureAnchor(

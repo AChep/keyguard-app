@@ -11,6 +11,7 @@ const val URL_PLAY_STORE = "https://play.google.com/store/apps/details?id=com.ar
 const val URL_REDDIT = "https://www.reddit.com/r/keyguard/"
 const val URL_PRIVACY_POLICY = "https://keyguard.dev/privacy/"
 const val URL_PURCHASE = "https://keyguard.dev/purchase/"
+const val URL_PEER_TO_PEER_ACCOUNTS = "https://keyguard.dev/native-accounts/"
 const val URL_DOCS_GENERATOR_CUSTOM_WORDLISTS = "https://keyguard.dev/docs/generator/#custom-wordlists"
 const val URL_DOCS_YUBIKEY_LINUX = "https://keyguard.dev/docs/lock-and-unlock/#linux"
 const val URL_DOCS_MIGRATING = "https://keyguard.dev/docs/migrating/"

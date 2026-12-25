@@ -8,6 +8,7 @@ import com.artemchep.keyguard.common.model.DFilter
 import com.artemchep.keyguard.common.model.DSyncStatus
 import com.artemchep.keyguard.common.model.SyncRecovery
 import com.artemchep.keyguard.common.model.Loadable
+import com.artemchep.keyguard.common.service.database.vault.VaultDatabaseManager
 import com.artemchep.keyguard.common.usecase.GetSyncStatus
 import com.artemchep.keyguard.common.usecase.QueueSyncAll
 import com.artemchep.keyguard.common.usecase.QueueSyncById
@@ -25,9 +26,12 @@ import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
 import com.artemchep.keyguard.feature.navigation.state.navigatePopSelf
 import com.artemchep.keyguard.feature.navigation.state.produceScreenState
 import com.artemchep.keyguard.feature.send.failedSendsRoute
+import com.artemchep.keyguard.provider.nativeaccount.people.NativeAccountPeople
+import com.artemchep.keyguard.provider.nativeaccount.sync.NativeSyncStatus
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import org.koin.compose.currentKoinScope
 
@@ -41,6 +45,9 @@ fun produceSyncStatusState(
         accountViewRouteFactory = get(),
         vaultRouteFactory = get(),
         foldersRouteFactory = get(),
+        db = get(),
+        nativePeople = get(),
+        nativeSync = get(),
     )
 }
 
@@ -52,6 +59,9 @@ fun produceSyncStatusState(
     accountViewRouteFactory: AccountViewRouteFactory,
     vaultRouteFactory: VaultRouteFactory,
     foldersRouteFactory: FoldersRouteFactory,
+    db: VaultDatabaseManager,
+    nativePeople: NativeAccountPeople,
+    nativeSync: NativeSyncStatus,
 ): Loadable<SyncStatusState> = produceScreenState(
     key = "sync_status",
     initial = Loadable.Loading,
@@ -76,13 +86,16 @@ fun produceSyncStatusState(
         navigateInstead(route)
     }
 
-    val onSyncAll: () -> Unit = {
+    fun onSyncAll() {
         queueSyncAll()
             .attempt()
             .launchIn(appScope)
     }
-    getSyncStatus()
-        .map { status ->
+    val statusFlow = getSyncStatus()
+        .shareInScreenScope()
+    val nativeFlow = syncStatusNativeFlow(statusFlow, db, nativePeople, nativeSync)
+    combine(statusFlow, nativeFlow, ::Pair)
+        .map { (status, native) ->
             val itemsTitle = translate(Res.string.items)
             val sendsTitle = translate(Res.string.sends)
             val titles = status.accounts.associate { it.id to it.title }
@@ -111,11 +124,12 @@ fun produceSyncStatusState(
                 }
                 .toImmutableList()
             val accounts = status.accounts
-                .map { account -> createAccount(account, ::onOpenAccount) }
+                .map { account -> createAccount(account, native[account.id.id], ::onOpenAccount) }
                 .toImmutableList()
             val state = SyncStatusState(
                 status = status.state,
                 lastSyncTimestamp = status.lastSyncTimestamp,
+                exchange = status.exchange,
                 problemCount = status.problemCount,
                 pendingCount = status.pendingCount,
                 syncingAccountCount = status.accounts.count { it.syncing },
@@ -124,7 +138,7 @@ fun produceSyncStatusState(
                 accounts = accounts,
                 onSyncAll = when {
                     !status.canSyncAll -> null
-                    status.manualSyncAccountIds.size == status.accounts.size -> onSyncAll
+                    status.manualSyncAccountIds.size == status.accounts.size -> ::onSyncAll
                     else -> ({ status.manualSyncAccountIds.forEach(::onSyncAccount) })
                 },
                 onClose = { navigatePopSelf() },
@@ -135,6 +149,7 @@ fun produceSyncStatusState(
 
 private fun createAccount(
     account: DSyncStatus.Account,
+    native: SyncStatusState.Native?,
     onOpenAccount: (AccountId) -> Unit,
 ) = SyncStatusState.Account(
     key = account.id.id,
@@ -146,6 +161,7 @@ private fun createAccount(
     onClick = {
         onOpenAccount(account.id)
     },
+    native = native,
 )
 
 private fun createUpload(
@@ -244,7 +260,7 @@ private fun RememberStateFlowScope.createIssue(
 
 // The popup closes when it leads to another screen, so
 // Back returns to where the user opened it from.
-private fun RememberStateFlowScope.navigateInstead(route: Route) {
+internal fun RememberStateFlowScope.navigateInstead(route: Route) {
     val intent = NavigationIntent.Composite(
         listOf(
             NavigationIntent.PopById(screenId, exclusive = false),

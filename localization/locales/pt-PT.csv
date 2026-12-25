@@ -20,6 +20,7 @@ access.otp,Palavra-passe de utilização única,,,,
 access.passkey,Chave de acesso,Chaves de acesso|Chave-passe|Chaves-passe,,Apple uses both chave de acesso and chave-passe. Keep the preferred term in Keyguard text.,R0287 R0288 V0700
 access.password,Palavra-passe,palavras-passe,,Hyphenated plural palavras-passe. Never senha which is Brazilian,R0288
 access.pin,PIN,,,,
+access.recovery_code,Código de recuperação,,Código de emparelhamento|Palavra-passe de utilização única,The user saves this code privately. A helper shows a separate pairing code.,V0730
 access.security_key,Chave de segurança,,,,R0287 V0642
 access.sign_in,Iniciar sessão,,,,
 access.sign_out,Terminar sessão,,,,
@@ -460,6 +461,8 @@ vault.item,Item,,,,
 vault.linked_app,Aplicação associada,,,,
 vault.local,Cofre local,,,,
 vault.personal,O meu cofre,,,,
+vault.private,Cofre privado,,O meu cofre|Cofre local,One person can use this vault on several devices.,
+vault.shared,Cofre partilhado,,,The owner chooses which collections to share with guests. AutoFill storage has a separate glossary entry.,
 vault.shared_storage,Cofre partilhado,,,Keyguard and its AutoFill extension on this device share access to this storage. Sharing with other people is a separate feature.,
 vault.suggested,Itens sugeridos,,,,
 vault.view,Cofre,,,,

@@ -20,6 +20,7 @@ access.otp,رمز المرور لمرة واحدة,كلمة مرور لمرة و
 access.passkey,مفتاح المرور,,,Use مفتاح المرور for a passkey and مفتاح الأمان for a physical security key.,R0011 R0016 R0445 R0446 R0447 R0448 R0451
 access.password,كلمة المرور,كلمة السر,,Standard term in Google and Bitwarden. Apple Arabic uses كلمة السر so keep that only for Apple system text.,R0011 R0013 R0016 R0445 R0446 R0447
 access.pin,PIN,رقم PIN,,Microsoft Arabic writes رقم التعريف الشخصي (PIN). Keep the short acronym in labels,R0017
+access.recovery_code,رمز الاسترداد,,رمز الاقتران|رمز المرور لمرة واحدة,The user saves this code privately. A helper shows a separate pairing code.,V0708
 access.security_key,مفتاح الأمان,مفتاح الأمان الخارجي,,Physical authenticator such as a USB key. Google also says external security key when contrasting with a device passkey.,R0011 R0012 R0445
 access.sign_in,تسجيل الدخول,,,Verb used as a standalone action label via the verbal noun. Same label for phone and single sign-on flows.,R0017
 access.sign_out,تسجيل الخروج,,,Disconnects this account. Locking keeps the account connected.,
@@ -460,6 +461,8 @@ vault.item,عنصر,,غرض,Any vault entry. غرض means a physical object.,
 vault.linked_app,تطبيق مرتبط,,,,
 vault.local,خزنة محلية,,,,
 vault.personal,خزنتي,,,,
+vault.private,خزنة خاصة,,خزنتي|خزنة محلية,One person can use this vault on several devices.,
+vault.shared,خزنة مشتركة,,,The owner chooses which collections to share with guests. AutoFill storage has a separate glossary entry.,
 vault.shared_storage,الخزنة المشتركة,,,Keyguard and its AutoFill extension on this device share access to this storage. Sharing with other people is a separate feature.,
 vault.suggested,عناصر مقترحة,,,,
 vault.view,الخزنة,الخزانة,قبو,Main tab and screen name. Bitwarden Android uses الخزنة and web uses الخزانة. قبو means a cellar so avoid it.,

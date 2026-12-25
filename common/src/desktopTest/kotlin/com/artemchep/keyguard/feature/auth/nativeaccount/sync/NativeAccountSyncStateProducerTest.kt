@@ -1,0 +1,713 @@
+package com.artemchep.keyguard.feature.auth.nativeaccount.sync
+
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CloudDone
+import androidx.compose.material.icons.outlined.CloudSync
+import com.artemchep.keyguard.common.model.Loadable
+import com.artemchep.keyguard.common.model.SyncFailureCause
+import com.artemchep.keyguard.common.model.getOrNull
+import com.artemchep.keyguard.core.store.bitwarden.BitwardenMeta
+import com.artemchep.keyguard.feature.auth.nativeaccount.NativeAccountPairRoute
+import com.artemchep.keyguard.feature.auth.nativeaccount.NativeFakeScreen
+import com.artemchep.keyguard.feature.auth.nativeaccount.peopleQuery
+import com.artemchep.keyguard.feature.auth.nativeaccount.shortId
+import com.artemchep.keyguard.feature.auth.nativeaccount.smallShare
+import com.artemchep.keyguard.feature.filepicker.humanReadableByteCountSI
+import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDevicesState
+import com.artemchep.keyguard.feature.nativeaccount.codec.Bundle
+import com.artemchep.keyguard.feature.nativeaccount.model.Id
+import com.artemchep.keyguard.platform.CurrentPlatform
+import com.artemchep.keyguard.provider.bitwarden.mapper.labelRes
+import com.artemchep.keyguard.provider.keyguard.keyguardPlatformName
+import com.artemchep.keyguard.provider.keyguard.transport.RelayError
+import com.artemchep.keyguard.provider.keyguard.transport.RelayHoldState
+import com.artemchep.keyguard.provider.nativeaccount.host.NativeHostAnswer
+import com.artemchep.keyguard.provider.nativeaccount.link.NativeAccountLink.PeerRoom
+import com.artemchep.keyguard.provider.nativeaccount.link.NativeExchangeResult
+import com.artemchep.keyguard.provider.nativeaccount.people.NativePeerPresence
+import com.artemchep.keyguard.provider.nativeaccount.people.NativeStorage
+import com.artemchep.keyguard.provider.nativeaccount.sync.NativeFetchEnd
+import com.artemchep.keyguard.provider.nativeaccount.sync.NativeFetchRound
+import com.artemchep.keyguard.provider.nativeaccount.sync.NativeInboxReason
+import com.artemchep.keyguard.provider.nativeaccount.sync.NativeMailboxStatus
+import com.artemchep.keyguard.provider.nativeaccount.sync.NativeOutboxWait
+import com.artemchep.keyguard.provider.nativeaccount.sync.NativeSyncSnapshot
+import com.artemchep.keyguard.provider.nativeaccount.sync.SyncDevice
+import com.artemchep.keyguard.provider.nativeaccount.sync.firstDevice
+import com.artemchep.keyguard.provider.nativeaccount.sync.laterBuildSettings
+import com.artemchep.keyguard.provider.nativeaccount.sync.pairDevice
+import com.artemchep.keyguard.provider.nativeaccount.sync.takeByHand
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
+
+/**
+ * The hero of a native account on the account's screen, and its sync screen: what each says of a
+ * snapshot of the sync, in the account's words, and where each leads.
+ */
+@Suppress("TooManyFunctions") // The cases, and the screen's helpers.
+class NativeAccountSyncStateProducerTest {
+    private val at = Instant.fromEpochMilliseconds(1_700_000_000_000L)
+
+    /** A link runs and the relay is open. */
+    private val live = NativeSyncSnapshot(
+        running = true,
+        relay = RelayHoldState.Open(self = "me"),
+    )
+
+    // ---------------------------------------------------------------- the hero
+
+    @Test
+    fun `in sync with one device connected, the hero names it and leads to the sync screen`() = runBlocking {
+        val a = firstDevice("A")
+        val b = pairDevice(a, "B", label = "Pixel 9", platform = "android")
+        val synced = AtomicInteger()
+        withScreen { screen ->
+            val snapshot = live.copy(presence = mapOf(b.device to NativePeerPresence(connected = true, lastMet = at)))
+            val hero = screen.hero(a, snapshot) { synced.incrementAndGet() }
+            assertEquals(KeyguardDevicesState.Health.OK, hero.health)
+            assertEquals(Icons.Outlined.CloudDone, hero.icon)
+            assertEquals("native_sync_in_sync", hero.title)
+            assertEquals(a.summaryText(devices = 2), hero.text)
+            val route = screen.sync(a, snapshot).route
+            assertEquals(route, hero.route)
+            assertEquals(listOf("android"), route.peerPlatforms)
+            assertEquals(KeyguardDevicesState.Health.OK, route.peersHealth)
+            assertEquals("native_sync_peer_connected:Pixel 9", hero.peersText)
+            // Connected now: no time since.
+            assertNull(hero.lastExchangeAt)
+            assertNull(hero.onAddDevice)
+
+            assertNotNull(hero.onSyncNow).invoke()
+            assertEquals(1, synced.get())
+            hero.onDetails()
+            assertEquals(listOf<Any>(NativeAccountSyncRoute(a.accountId)), screen.routes.toList())
+        }
+    }
+
+    @Test
+    fun `what waits for one device is counted and named, and for more the devices are counted`() = runBlocking {
+        val a = firstDevice("A")
+        val b = pairDevice(a, "B", label = "Pixel 9", platform = "android")
+        val c = pairDevice(a, "C", label = "Work laptop", platform = "linux")
+        withScreen { screen ->
+            val one = live.copy(
+                outbox = listOf(NativeOutboxWait(b.device, count = 12, oldest = at)),
+                presence = mapOf(b.device to NativePeerPresence(connected = false, lastMet = at)),
+            )
+            val hero = screen.hero(a, one)
+            assertEquals(KeyguardDevicesState.Health.WARNING, hero.health)
+            assertEquals("native_sync_waiting_for_plural:12,Pixel 9", hero.title)
+            assertEquals(a.summaryText(devices = 3), hero.text)
+            val route = screen.sync(a, one).route
+            assertEquals(route, hero.route)
+            assertEquals(listOf("android", "linux"), route.peerPlatforms)
+            // Nobody is connected: the time since the last exchange, shown by the screen.
+            assertEquals(KeyguardDevicesState.Health.NEUTRAL, route.peersHealth)
+            assertNull(hero.peersText)
+            assertEquals(at, hero.lastExchangeAt)
+
+            val two = one.copy(outbox = one.outbox + NativeOutboxWait(c.device, count = 1, oldest = at))
+            assertEquals("native_sync_waiting_for_devices_plural:2", screen.hero(a, two).title)
+        }
+    }
+
+    @Test
+    fun `a device of another person is named by the person`() = runBlocking {
+        val share = smallShare()
+        val host = share.host
+        val ann = share.ann
+        withScreen { screen ->
+            val snapshot = live.copy(outbox = listOf(NativeOutboxWait(ann.device, count = 2, oldest = at)))
+            val hero = screen.hero(host, snapshot)
+            assertEquals("native_sync_waiting_for_plural:2,Ann", hero.title)
+            // Never met.
+            assertEquals("app_link_device_never_seen", hero.peersText)
+
+            val state = screen.sync(host, snapshot)
+            val sending = state.devices.single()
+            assertEquals(
+                "native_device_of_person:Ann,native_device_label:${shortId(ann.device)}",
+                sending.device.label,
+            )
+            assertEquals(ann.device.toString(), sending.device.id)
+        }
+    }
+
+    @Test
+    fun `alone, the hero offers to add a device instead of a sync`() = runBlocking {
+        val a = firstDevice("A")
+        withScreen { screen ->
+            val hero = screen.hero(a, live)
+            assertEquals(KeyguardDevicesState.Health.NEUTRAL, hero.health)
+            assertEquals("native_devices_alone_title", hero.title)
+            assertEquals("native_devices_alone_text", hero.text)
+            assertEquals(screen.sync(a, live).route, hero.route)
+            assertTrue(hero.route.peerPlatforms.isEmpty())
+            assertNull(hero.peersText)
+            assertNull(hero.lastExchangeAt)
+            assertNotNull(hero.onAddDevice).invoke()
+            assertEquals(NativeAccountPairRoute(a.accountId), screen.routes.single())
+
+            // The route's node of the other devices cannot be clicked: it adds nothing.
+            assertEquals("native_sync_no_other_device", screen.sync(a, live).route.peersLabel)
+        }
+    }
+
+    @Test
+    fun `a link that has not reached the relay yet says it connects, not that it is in sync`() = runBlocking {
+        val a = firstDevice("A")
+        pairDevice(a, "B")
+        withScreen { screen ->
+            val hero = screen.hero(a, live.copy(relay = RelayHoldState.Connecting))
+            assertEquals("native_sync_connecting", hero.title)
+            assertEquals(Icons.Outlined.CloudSync, hero.icon)
+            assertEquals(KeyguardDevicesState.Health.NEUTRAL, hero.health)
+            assertEquals(a.summaryText(devices = 2), hero.text)
+            assertEquals(false, hero.syncing)
+            assertNotNull(hero.onSyncNow)
+        }
+    }
+
+    @Test
+    fun `a sync that runs, a relay that fails, and no link each say so`() = runBlocking {
+        val a = firstDevice("A")
+        pairDevice(a, "B")
+        withScreen { screen ->
+            val syncing = screen.hero(a, live.copy(syncing = true))
+            assertEquals("syncstatus_status_syncing", syncing.title)
+            assertEquals(KeyguardDevicesState.Health.WARNING, syncing.health)
+            assertTrue(syncing.syncing)
+            // Not again while it runs.
+            assertNull(syncing.onSyncNow)
+
+            val failed = screen.hero(
+                a,
+                live.copy(relay = RelayHoldState.Connecting, relayFailure = SyncFailureCause.RELAY_NETWORK),
+            )
+            assertEquals("app_link_status_relay_failed", failed.title)
+            assertEquals("native_sync_relay_error_network", failed.text)
+            assertEquals(KeyguardDevicesState.Health.ERROR, failed.route.relayHealth)
+            assertEquals(KeyguardDevicesState.Health.ERROR, failed.health)
+            val reasons = mapOf(
+                SyncFailureCause.RELAY_REFUSED to "native_sync_relay_error_refused",
+                SyncFailureCause.RELAY_BUSY to "native_sync_relay_error_busy",
+                SyncFailureCause.RELAY_OTHER to "native_sync_relay_error_other",
+                SyncFailureCause.RELAY_INCOMPATIBLE to "app_link_status_relay_incompatible",
+            )
+            reasons.forEach { (cause, text) ->
+                assertEquals(text, screen.hero(a, live.copy(relay = null, relayFailure = cause)).text)
+            }
+
+            val paused = screen.hero(a, NativeSyncSnapshot())
+            assertEquals("native_sync_paused", paused.title)
+            assertEquals("native_sync_paused_text", paused.text)
+            assertEquals(KeyguardDevicesState.Health.NEUTRAL, paused.health)
+            assertNotNull(paused.onSyncNow)
+        }
+    }
+
+    @Test
+    fun `a sync that failed says so once on each screen, and can be tried again`() = runBlocking {
+        val a = firstDevice("A")
+        pairDevice(a, "B")
+        withScreen { screen ->
+            val failure = BitwardenMeta.LastSyncResult.Failure(at, causeCode = SyncFailureCause.SYNC.code)
+            val snapshot = live.copy(syncFailure = failure, lastSync = NativeExchangeResult(done = true))
+            val hero = screen.hero(a, snapshot)
+            assertEquals("syncstatus_status_failed", hero.title)
+            assertEquals("syncstatus_issue_retry_text", hero.text)
+            assertEquals(KeyguardDevicesState.Health.ERROR, hero.health)
+            assertNotNull(hero.onSyncNow)
+            val state = screen.sync(a, snapshot)
+            assertEquals("syncstatus_status_failed", state.title)
+            assertEquals("syncstatus_issue_retry_text", state.text)
+            assertNotNull(state.onSyncNow)
+            // The relay is not what failed.
+            assertEquals(KeyguardDevicesState.Health.OK, state.relay.health)
+        }
+    }
+
+    @Test
+    fun `an app too old for the account says so, and offers no sync that would not help`() = runBlocking {
+        val a = firstDevice("A")
+        takeByHand(a, a, Bundle(statements = listOf(a.laterBuildSettings(2uL))))
+        withScreen { screen ->
+            val hero = screen.hero(a, live)
+            assertEquals("native_sync_too_old", hero.title)
+            assertEquals("native_account_too_old", hero.text)
+            assertNull(hero.onSyncNow)
+            val state = screen.sync(a, live)
+            assertEquals("native_sync_too_old", state.title)
+            assertNull(state.onSyncNow)
+        }
+    }
+
+    @Test
+    fun `a removed device says so, and syncs no more`() = runBlocking {
+        val a = firstDevice("A")
+        val b = pairDevice(a, "B")
+        assertIs<NativeHostAnswer.Signed>(a.removeDevice(a.device))
+        withScreen { screen ->
+            val stale = live.copy(presence = mapOf(b.device to NativePeerPresence(connected = true, lastMet = at)))
+            val hero = screen.hero(a, stale)
+            assertEquals(KeyguardDevicesState.Health.NEUTRAL, hero.route.relayHealth)
+            assertEquals(KeyguardDevicesState.Health.NEUTRAL, hero.route.peersHealth)
+            assertEquals("native_sync_removed", hero.title)
+            assertEquals("native_sync_read_only", hero.text)
+            assertEquals(KeyguardDevicesState.Health.ERROR, hero.health)
+            assertNull(hero.onSyncNow)
+            assertNull(hero.onAddDevice)
+            val state = screen.sync(a, stale)
+            assertNull(state.peersText)
+            assertEquals(at, state.lastExchangeAt)
+            assertNull(state.onSyncNow)
+            // The other devices are still listed, and none of them as connected.
+            val device = state.devices.single().device
+            assertEquals(KeyguardDevicesState.Health.NEUTRAL, device.health)
+            assertEquals(at, device.lastSeen?.at)
+
+            // A sync that runs all the same moves nothing on its red card.
+            val running = live.copy(syncing = true)
+            assertEquals(false, screen.hero(a, running).syncing)
+            val sync = screen.sync(a, running)
+            assertEquals("native_sync_removed", sync.title)
+            assertEquals(false, sync.syncing)
+            assertEquals(false, sync.route.busy)
+        }
+    }
+
+    // ---------------------------------------------------------------- the sync screen
+
+    /** What waits each way for Pixel 9, and a check of the mailbox that took something. */
+    private fun busySnapshot(pixel: SyncDevice) = live.copy(
+        lastRound = NativeFetchRound(taken = 3, refused = 1, end = NativeFetchEnd.Done),
+        lastRoundAt = at,
+        outbox = listOf(NativeOutboxWait(pixel.device, count = 3, oldest = at)),
+        inbox = mapOf(NativeInboxReason.Earlier to 5, NativeInboxReason.Key to 2),
+        overLimit = listOf(pixel.device),
+    )
+
+    @Test
+    fun `a pending storage query does not hold the sync screen open on loading`() = runBlocking {
+        val device = firstDevice("A")
+        withScreen { screen ->
+            val states = screen.create().nativeAccountSyncStateProducer(
+                accountId = device.accountId,
+                people = device.peopleQuery(),
+                snapshots = flowOf(live),
+                tokenFlow = flowOf(device.token),
+                storage = MutableSharedFlow(),
+                onSyncNow = {},
+            )
+            val loaded = withTimeout(10.seconds) { states.mapNotNull { it.getOrNull() }.first() }
+            assertNull(loaded.storage)
+        }
+    }
+
+    @Test
+    fun `the sync screen shows the route and the relay`() = runBlocking {
+        val a = firstDevice("A")
+        val b = pairDevice(a, "B", label = "Pixel 9", platform = "android")
+        withScreen { screen ->
+            val state = screen.sync(a, busySnapshot(b))
+            assertEquals("native_sync_waiting_for_plural:3,Pixel 9", state.title)
+            assertEquals(KeyguardDevicesState.Health.WARNING, state.health)
+            assertEquals("app_link_device_never_seen", state.peersText)
+
+            // The route: this device, the relay, the other one; changes wait both ways.
+            val route = state.route
+            assertEquals(CurrentPlatform.keyguardPlatformName(), route.thisPlatform)
+            assertEquals("app_link_this_device", route.thisLabel)
+            assertEquals("app_link_connection_default_relay", route.relayLabel)
+            assertEquals(KeyguardDevicesState.Health.OK, route.relayHealth)
+            assertEquals(listOf("android"), route.peerPlatforms)
+            assertEquals("native_devices_count_plural:1", route.peersLabel)
+            assertEquals(KeyguardDevicesState.Health.NEUTRAL, route.peersHealth)
+            // The live route stays a line, through the relay.
+            assertNull(route.directHealth)
+            assertTrue(route.sending && route.receiving)
+            assertEquals(false, route.busy)
+
+            // The relay of the token: Keyguard's.
+            assertEquals(
+                NativeAccountSyncState.Relay(
+                    name = "app_link_connection_default_relay",
+                    health = KeyguardDevicesState.Health.OK,
+                    status = "app_link_status_relay_connected",
+                    error = null,
+                ),
+                state.relay,
+            )
+            state.onRelaySettings()
+            assertEquals(NativeAccountRelayRoute(a.accountId), screen.routes.single())
+            // Nothing read of what it takes here: nothing shown of it.
+            assertNull(state.storage)
+            assertNotNull(state.onSyncNow)
+            assertNull(state.onAddDevice)
+        }
+    }
+
+    @Test
+    fun `the sync screen shows what waits each way and the last check`() = runBlocking {
+        val a = firstDevice("A")
+        val b = pairDevice(a, "B", label = "Pixel 9", platform = "android")
+        withScreen { screen ->
+            val state = screen.sync(a, busySnapshot(b))
+            // What waits to be sent, in the shape of the devices' kit.
+            val sending = state.devices.single()
+            assertEquals("Pixel 9", sending.device.label)
+            assertEquals("android", sending.device.platform)
+            assertEquals(KeyguardDevicesState.Health.NEUTRAL, sending.device.health)
+            assertEquals("app_link_device_never_seen", sending.device.statusText)
+            assertEquals("native_sync_changes_plural:3", sending.changes)
+            assertEquals(at, sending.oldest)
+
+            // What waits here: by reason in the order a change goes through them, then the limits.
+            assertEquals(
+                listOf("reason.Key", "reason.Earlier", "limit.${b.device}"),
+                state.waiting.map { it.key },
+            )
+            assertEquals(
+                listOf(
+                    "native_sync_waiting_key_title",
+                    "native_sync_waiting_earlier_changes_title",
+                    "native_sync_over_limit:Pixel 9",
+                ),
+                state.waiting.map { it.title },
+            )
+            assertEquals(
+                listOf(
+                    "native_sync_waiting_key_text",
+                    "native_sync_waiting_earlier_changes_text",
+                    "native_sync_over_limit_text",
+                ),
+                state.waiting.map { it.text },
+            )
+            assertEquals(
+                listOf("native_sync_changes_plural:2", "native_sync_changes_plural:5", null),
+                state.waiting.map { it.count },
+            )
+
+            assertEquals(
+                NativeAccountSyncState.Mailbox(
+                    health = KeyguardDevicesState.Health.OK,
+                    title = "native_sync_mailbox_taken_plural:3",
+                    text = "native_sync_mailbox_refused_plural:1",
+                    at = at,
+                ),
+                state.mailbox,
+            )
+        }
+    }
+
+    @Test
+    fun `nothing waiting leaves the lists empty, and the route quiet`() = runBlocking {
+        val a = firstDevice("A")
+        val b = pairDevice(a, "B")
+        withScreen { screen ->
+            val snapshot = live.copy(
+                presence = mapOf(b.device to NativePeerPresence(connected = true, lastMet = at)),
+                // A device that is no longer active waits for nothing.
+                outbox = listOf(NativeOutboxWait(Id.of(byteArrayOf(9)), 4, at)),
+            )
+            val state = screen.sync(a, snapshot)
+            assertEquals("native_sync_in_sync", state.title)
+            assertEquals(listOf(null), state.devices.map { it.changes })
+            assertEquals(emptyList(), state.waiting)
+            assertEquals(KeyguardDevicesState.Health.OK, state.route.peersHealth)
+            assertEquals(false, state.route.sending)
+            assertEquals(false, state.route.receiving)
+            // A link that holds the relay and has not checked yet.
+            assertEquals(
+                NativeAccountSyncState.Mailbox(
+                    health = KeyguardDevicesState.Health.NEUTRAL,
+                    title = "native_sync_mailbox_not_yet",
+                    text = null,
+                    at = null,
+                ),
+                state.mailbox,
+            )
+        }
+    }
+
+    @Test
+    fun `the last exchange never replaces a more specific explanation`() = runBlocking {
+        val a = firstDevice("A")
+        val last = NativeExchangeResult(done = true)
+        withScreen { screen ->
+            val alone = screen.sync(a, live.copy(lastSync = last.copy(done = false)))
+            assertEquals("native_devices_alone_text", alone.text)
+            pairDevice(a, "B")
+            val paused = screen.sync(a, NativeSyncSnapshot(lastSync = last))
+            assertEquals("native_sync_paused_text", paused.text)
+            val failed = screen.sync(a, live.copy(lastSync = last, relayFailure = SyncFailureCause.RELAY_NETWORK))
+            assertEquals("native_sync_relay_error_network", failed.text)
+        }
+    }
+
+    @Test
+    fun `the last exchange and unfinished mailbox work are shown separately`() = runBlocking {
+        val a = firstDevice("A")
+        pairDevice(a, "B")
+        withScreen { screen ->
+            val mailbox = NativeMailboxStatus(round = null, at = at, incomplete = true)
+            val result = NativeExchangeResult(done = true, mailbox = mailbox)
+            val done = screen.sync(a, live.copy(lastSync = result))
+            assertEquals("native_sync_last_done", done.text)
+            assertEquals("native_sync_mailbox_incomplete", done.mailbox?.title)
+            assertEquals(KeyguardDevicesState.Health.NEUTRAL, done.mailbox?.health)
+            val empty = screen.sync(a, live.copy(lastSync = result.copy(done = false)))
+            assertEquals("native_sync_no_exchange", empty.title)
+            assertEquals(KeyguardDevicesState.Health.NEUTRAL, empty.health)
+        }
+    }
+
+    @Test
+    fun `the relay and the mailbox say how they failed, and nothing where no link runs`() = runBlocking {
+        val a = firstDevice("A")
+        pairDevice(a, "B")
+        withScreen { screen ->
+            val failed = screen.sync(
+                a,
+                live.copy(
+                    relay = RelayHoldState.Disconnected(RelayError.Timeout),
+                    relayFailure = SyncFailureCause.RELAY_NETWORK,
+                    lastRoundAt = at,
+                    mailboxLimited = true,
+                ),
+            )
+            assertEquals(KeyguardDevicesState.Health.ERROR, failed.relay.health)
+            assertEquals("app_link_status_relay_failed", failed.relay.status)
+            assertEquals("native_sync_relay_error_network", failed.relay.error)
+            assertEquals(KeyguardDevicesState.Health.ERROR, failed.route.relayHealth)
+            // A round that came to nothing failed.
+            val mailbox = assertNotNull(failed.mailbox)
+            assertEquals("native_sync_mailbox_failed", mailbox.title)
+            assertEquals("native_sync_mailbox_limited", mailbox.text)
+            assertEquals(KeyguardDevicesState.Health.NEUTRAL, mailbox.health)
+
+            val incompatible = screen.sync(
+                a,
+                live.copy(relay = null, relayFailure = SyncFailureCause.RELAY_INCOMPATIBLE),
+            )
+            assertEquals("app_link_status_relay_incompatible", incompatible.relay.status)
+            assertNull(incompatible.relay.error)
+
+            val connecting = screen.sync(a, live.copy(relay = RelayHoldState.Connecting))
+            assertEquals(KeyguardDevicesState.Health.WARNING, connecting.relay.health)
+            assertEquals("app_link_status_relay_connecting", connecting.relay.status)
+
+            val paused = screen.sync(a, NativeSyncSnapshot())
+            assertEquals(KeyguardDevicesState.Health.NEUTRAL, paused.relay.health)
+            assertEquals("app_link_status_relay_offline", paused.relay.status)
+            assertNull(paused.mailbox)
+        }
+    }
+
+    @Test
+    fun `a relay lost a moment ago connects on the card and in its row, neither red nor offline`() = runBlocking {
+        val a = firstDevice("A")
+        val b = pairDevice(a, "B")
+        // With relay storage on, off, and between two runs of the link.
+        val lost = listOf(
+            live.copy(relay = RelayHoldState.Disconnected(RelayError.Timeout)),
+            live.copy(
+                relay = null,
+                rooms = mapOf(b.device to PeerRoom(joined = false, present = false, error = RelayError.Timeout)),
+            ),
+            live.copy(relay = null),
+        )
+        withScreen { screen ->
+            lost.forEach { snapshot ->
+                val hero = screen.hero(a, snapshot)
+                assertEquals("native_sync_connecting", hero.title)
+                assertEquals(KeyguardDevicesState.Health.NEUTRAL, hero.health)
+                val state = screen.sync(a, snapshot)
+                assertEquals("native_sync_connecting", state.title)
+                assertEquals("app_link_status_relay_connecting", state.relay.status)
+                assertEquals(KeyguardDevicesState.Health.WARNING, state.relay.health)
+                assertNull(state.relay.error)
+            }
+        }
+    }
+
+    @Test
+    fun `a link that keeps failing on its own is a failed sync, and says nothing of the relay`() = runBlocking {
+        val a = firstDevice("A")
+        pairDevice(a, "B")
+        withScreen { screen ->
+            val broken = live.copy(relay = null, relayFailure = SyncFailureCause.SYNC)
+            assertEquals("syncstatus_status_failed", screen.hero(a, broken).title)
+            val relay = screen.sync(a, broken).relay
+            assertEquals("app_link_status_relay_connecting", relay.status)
+            assertNull(relay.error)
+        }
+    }
+
+    @Test
+    fun `a link with nobody to sync with does not say it connects`() = runBlocking {
+        val a = firstDevice("A")
+        withScreen { screen ->
+            val relay = screen.sync(a, live.copy(relay = null)).relay
+            assertEquals("app_link_status_relay_offline", relay.status)
+            assertEquals(KeyguardDevicesState.Health.NEUTRAL, relay.health)
+        }
+    }
+
+    @Test
+    fun `a sync that runs goes both ways on the route, and the screen offers no other`() = runBlocking {
+        val a = firstDevice("A")
+        pairDevice(a, "B")
+        withScreen { screen ->
+            val state = screen.sync(a, live.copy(syncing = true))
+            assertTrue(state.syncing)
+            assertTrue(state.route.busy)
+            assertNull(state.onSyncNow)
+        }
+    }
+
+    @Test
+    fun `on this device shows the total, each part that takes anything, and the files only on other devices`() =
+        runBlocking {
+            val a = firstDevice("A")
+            pairDevice(a, "B")
+            withScreen { screen ->
+                val stored = NativeStorage(
+                    items = 40_000_000,
+                    files = 20_000_000,
+                    fileCount = 12,
+                    waiting = 1_000_000,
+                    elsewhere = 3,
+                    elsewhereBytes = 120_000_000,
+                )
+                val storage = assertNotNull(screen.sync(a, live, stored).storage)
+                assertEquals(humanReadableByteCountSI(61_000_000), storage.total)
+                assertEquals(
+                    listOf(
+                        NativeAccountSyncState.Segment(
+                            kind = NativeAccountSyncState.StorageKind.Items,
+                            bytes = 40_000_000,
+                            label = "native_storage_items",
+                            size = humanReadableByteCountSI(40_000_000),
+                        ),
+                        NativeAccountSyncState.Segment(
+                            kind = NativeAccountSyncState.StorageKind.Files,
+                            bytes = 20_000_000,
+                            label = "native_storage_files",
+                            size = humanReadableByteCountSI(20_000_000),
+                        ),
+                        NativeAccountSyncState.Segment(
+                            kind = NativeAccountSyncState.StorageKind.Waiting,
+                            bytes = 1_000_000,
+                            label = "native_storage_waiting",
+                            size = humanReadableByteCountSI(1_000_000),
+                        ),
+                    ),
+                    storage.segments,
+                )
+                assertEquals(
+                    "generic_detail_pair:native_storage_elsewhere_plural:3,${humanReadableByteCountSI(120_000_000)}",
+                    storage.elsewhere,
+                )
+            }
+        }
+
+    @Test
+    fun `a part that takes nothing is left out, and the items stay where nothing takes anything`() = runBlocking {
+        val a = firstDevice("A")
+        pairDevice(a, "B")
+        withScreen { screen ->
+            val none = NativeStorage(
+                items = 0,
+                files = 0,
+                fileCount = 0,
+                waiting = 0,
+                elsewhere = 0,
+                elsewhereBytes = 0,
+            )
+
+            // Items alone: one part, and no file only on other devices.
+            val items = assertNotNull(screen.sync(a, live, none.copy(items = 5_000)).storage)
+            assertEquals(listOf(NativeAccountSyncState.StorageKind.Items), items.segments.map { it.kind })
+            assertEquals(humanReadableByteCountSI(5_000), items.total)
+            assertNull(items.elsewhere)
+
+            // Files and what waits, without items.
+            val files = assertNotNull(screen.sync(a, live, none.copy(files = 300, fileCount = 1, waiting = 7)).storage)
+            assertEquals(
+                listOf(NativeAccountSyncState.StorageKind.Files, NativeAccountSyncState.StorageKind.Waiting),
+                files.segments.map { it.kind },
+            )
+
+            // Nothing at all: still the items, at nothing.
+            val empty = assertNotNull(screen.sync(a, live, none).storage)
+            assertEquals(listOf(NativeAccountSyncState.StorageKind.Items), empty.segments.map { it.kind })
+            assertEquals(listOf(0L), empty.segments.map { it.bytes })
+            assertEquals(humanReadableByteCountSI(0), empty.total)
+        }
+    }
+
+    // ---------------------------------------------------------------- helpers
+
+    private suspend fun withScreen(block: suspend (NativeFakeScreen) -> Unit) {
+        val screen = NativeFakeScreen()
+        try {
+            block(screen)
+            assertEquals(emptyList(), screen.errors.toList())
+        } finally {
+            screen.scope.cancel()
+        }
+    }
+
+    /** The account's type and how many devices it is on, as the hero says them. */
+    private fun SyncDevice.summaryText(devices: Int): String =
+        "generic_detail_pair:${token.type.labelRes.key},native_devices_count_plural:$devices"
+
+    private suspend fun NativeFakeScreen.hero(
+        device: SyncDevice,
+        snapshot: NativeSyncSnapshot,
+        onSyncNow: () -> Unit = {},
+    ): NativeVaultHeroState = withTimeout(30.seconds) {
+        create()
+            .nativeVaultHeroFlow(
+                people = device.peopleQuery().peopleNow(device.accountId),
+                snapshots = flowOf(snapshot),
+                tokenFlow = flowOf(device.token),
+                onSyncNow = onSyncNow,
+            )
+            .mapNotNull { it }
+            .first()
+    }
+
+    private suspend fun NativeFakeScreen.sync(
+        device: SyncDevice,
+        snapshot: NativeSyncSnapshot,
+        storage: NativeStorage? = null,
+    ): NativeAccountSyncState = withTimeout(30.seconds) {
+        create()
+            .nativeAccountSyncStateProducer(
+                accountId = device.accountId,
+                people = device.peopleQuery(),
+                snapshots = flowOf(snapshot),
+                tokenFlow = flowOf(device.token),
+                storage = flowOf(storage),
+                onSyncNow = {},
+            )
+            .mapNotNull { (it as? Loadable.Ok)?.value }
+            .first { storage == null || it.storage != null }
+    }
+}

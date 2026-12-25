@@ -25,9 +25,7 @@ class PairingTurnTest {
     }
 
     /** A frame every 16 ms of the test's time; counts the frames asked for. */
-    private class Frames(
-        private val scope: TestScope,
-    ) : MonotonicFrameClock {
+    private class Frames(private val scope: TestScope) : MonotonicFrameClock {
         var count = 0
 
         override suspend fun <R> withFrameNanos(onFrame: (frameTimeNanos: Long) -> R): R {

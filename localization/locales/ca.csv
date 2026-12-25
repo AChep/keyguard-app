@@ -20,6 +20,7 @@ access.otp,Contrasenya d'un sol ús,,,,
 access.passkey,Clau d'accés,claus d'accés|clau de pas,,"Plural claus d'accés. Google, Apple and Microsoft all use this term",R0031 R0036 V0539
 access.password,Contrasenya,,,,R0036
 access.pin,PIN,,,,
+access.recovery_code,Codi de recuperació,,Codi d'aparellament|Contrasenya d'un sol ús,The user saves this code privately. A helper shows a separate pairing code.,V0710
 access.security_key,Clau de seguretat,,,,R0031 R0032 V0539
 access.sign_in,Inicia la sessió,,,,R0031
 access.sign_out,Tanca la sessió,,,,R0031
@@ -460,6 +461,8 @@ vault.item,Element,,,,
 vault.linked_app,Aplicació enllaçada,,,,
 vault.local,Caixa forta local,,,,
 vault.personal,La meva caixa forta,,,,
+vault.private,Caixa forta privada,,La meva caixa forta|Caixa forta local,One person can use this vault on several devices.,
+vault.shared,Caixa forta compartida,,,The owner chooses which collections to share with guests. AutoFill storage has a separate glossary entry.,
 vault.shared_storage,Caixa forta compartida,,,Keyguard and its AutoFill extension on this device share access to this storage. Sharing with other people is a separate feature.,
 vault.suggested,Elements suggerits,,,,
 vault.view,Caixa forta,,,,

@@ -20,6 +20,7 @@ access.otp,Eenmalige wagwoord,,,,
 access.passkey,Toegangsleutel,Sleutelpas|Passkey,,Use Toegangsleutel in Keyguard. Bitwarden Android also uses Sleutelpas.,R0476 R0477 V0684
 access.password,Wagwoord,,,,
 access.pin,PIN,,,,
+access.recovery_code,Herstelkode,,Koppelkode|Eenmalige wagwoord,The user saves this code privately. A helper shows a separate pairing code.,
 access.security_key,Sekuriteitsleutel,Sekerheidsleutel,,Fisiese sleutel. Bitwarden skryf Sekerheid vir security in Sekerheidskode.,R0476
 access.sign_in,Meld aan,Aanmelding,,Werkwoord. Die selfstandige naamwoord is Aanmelding.,R0476
 access.sign_out,Meld af,,,,
@@ -460,6 +461,8 @@ vault.item,Item,,,,
 vault.linked_app,Gekoppelde toepassing,,,,
 vault.local,Plaaslike kluis,,,,
 vault.personal,My kluis,,,,
+vault.private,Privaat kluis,,My kluis|Plaaslike kluis,One person can use this vault on several devices.,
+vault.shared,Gedeelde kluis,,,The owner chooses which collections to share with guests. AutoFill storage has a separate glossary entry.,
 vault.shared_storage,Gedeelde kluisberging,,,Keyguard and its AutoFill extension on this device share access to this storage. Sharing with other people is a separate feature.,
 vault.suggested,Voorgestelde items,,,,
 vault.view,Kluis,,,,

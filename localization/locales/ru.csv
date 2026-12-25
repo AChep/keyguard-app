@@ -20,6 +20,7 @@ access.otp,Одноразовый пароль,,,,
 access.passkey,Ключ доступа,Ключи доступа|Ключ входа,,Google Microsoft and Apple all use ключ доступа. Bitwarden keeps the English word passkey,R0309 R0313
 access.password,Пароль,,,,R0309
 access.pin,PIN-код,,,,
+access.recovery_code,Код восстановления,,Код сопряжения|Одноразовый пароль,The user saves this code privately. A helper shows a separate pairing code.,V0732
 access.security_key,Ключ безопасности,Электронный ключ,,Microsoft and Bitwarden say ключ безопасности. Google says электронный ключ,R0310 R0313 V0650
 access.sign_in,Войти,,,,
 access.sign_out,Выйти,,,,
@@ -460,6 +461,8 @@ vault.item,Элемент,,,,
 vault.linked_app,Связанное приложение,,,,
 vault.local,Локальное хранилище,,,,
 vault.personal,Моё хранилище,,,,
+vault.private,Личное хранилище,,Моё хранилище|Локальное хранилище,One person can use this vault on several devices.,
+vault.shared,Общее хранилище,,,The owner chooses which collections to share with guests. AutoFill storage has a separate glossary entry.,
 vault.shared_storage,Общее хранилище,,,Keyguard and its AutoFill extension on this device share access to this storage. Sharing with other people is a separate feature.,
 vault.suggested,Предлагаемые элементы,,,,
 vault.view,Хранилище,,,,

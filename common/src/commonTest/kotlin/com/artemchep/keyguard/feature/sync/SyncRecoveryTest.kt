@@ -184,6 +184,44 @@ class SyncRecoveryTest {
     }
 
     @Test
+    fun `a native vault that another sync cannot help says why and offers a review`() {
+        val messages = mapOf(
+            "vault_format" to Res.string.native_account_reader_required,
+            "vault_too_new" to Res.string.native_account_too_old,
+            "device_removed" to Res.string.native_device_this_removed_text,
+        )
+        for ((code, message) in messages) {
+            val failure = BitwardenMeta.LastSyncResult.Failure(Instant.fromEpochSeconds(1), causeCode = code)
+            val meta = BitwardenMeta("account", lastSyncResult = failure).toDomain().forProvider(AccountType.NATIVE)
+            val result = assertIs<DMeta.LastSyncResult.Failure>(meta.lastSyncResult)
+            assertEquals(code, result.cause?.code)
+            assertEquals(SyncRecovery.REVIEW, result.recovery)
+            assertFalse(result.recovery.allowsManualSync)
+            assertEquals(message, result.recovery.messageResource(result.cause))
+        }
+    }
+
+    @Test
+    fun `a relay out of reach says why and offers a retry unless this version cannot use it`() {
+        val messages = mapOf(
+            "relay_refused" to Res.string.native_sync_relay_error_refused,
+            "relay_busy" to Res.string.native_sync_relay_error_busy,
+            "relay_network" to Res.string.native_sync_relay_error_network,
+            "relay_other" to Res.string.native_sync_relay_error_other,
+            "relay_incompatible" to Res.string.app_link_status_relay_incompatible,
+        )
+        for ((code, message) in messages) {
+            val failure = BitwardenMeta.LastSyncResult.Failure(Instant.fromEpochSeconds(1), causeCode = code)
+            val meta = BitwardenMeta("account", lastSyncResult = failure).toDomain().forProvider(AccountType.NATIVE)
+            val result = assertIs<DMeta.LastSyncResult.Failure>(meta.lastSyncResult)
+            assertEquals(code, result.cause?.code)
+            val recovery = if (code == "relay_incompatible") SyncRecovery.REVIEW else SyncRecovery.RETRY
+            assertEquals(recovery, result.recovery)
+            assertEquals(message, result.recovery.messageResource(result.cause))
+        }
+    }
+
+    @Test
     fun `storage credentials and permission denied are different recovery decisions`() {
         val web = WebDavException.AuthenticationFailed(WebDavOperation.Read)
         val denied = WebDavException.PermissionDenied(WebDavOperation.Read, "/file")

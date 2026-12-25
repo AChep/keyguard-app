@@ -14,17 +14,17 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.use
 import com.artemchep.keyguard.ui.wizard.WizardPreview
-import java.io.File
-import javax.swing.SwingUtilities
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 import kotlinx.collections.immutable.persistentListOf
-import kotlin.math.abs
-import kotlin.math.min
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Image
+import java.io.File
+import javax.swing.SwingUtilities
+import kotlin.math.abs
+import kotlin.math.min
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 private const val PHONE = 390
 private const val NARROW = 320

@@ -7,9 +7,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -22,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -29,8 +30,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Matrix
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
@@ -121,6 +122,7 @@ internal fun KeyguardDevicesState.Health?.meshLook(): MeshLook {
     val scheme = MaterialTheme.colorScheme
     return when (this) {
         KeyguardDevicesState.Health.OK -> MeshLook(scheme.okContainer, scheme.onOkContainer, scheme.ok, live = true)
+
         KeyguardDevicesState.Health.WARNING -> MeshLook(
             scheme.warningContainer,
             scheme.onWarningContainer,
@@ -253,25 +255,27 @@ private fun KeyguardDevicesMeshNodes(
         )
     }
     shown.forEachIndexed { index, device ->
-        KeyguardDevicesMeshNode(
-            offset = { scene.peerOffset(index) },
-            rotation = { -scene.spinDegrees() },
-            outline = scene.shapes.peerOutline,
-            size = scene.peerNode,
-            icon = keyguardPlatformIcon(device.platform),
-            tint = scene.looks[index].content,
-        ) {
-            KeyguardDevicesMeshMenu(
-                title = device.label,
-                text = keyguardDeviceStatusText(device),
-                actions = device.dropdown,
-            )
+        key(device.id) {
+            KeyguardDevicesMeshNode(
+                offset = { scene.peerOffset(index) },
+                rotation = { -scene.spinDegrees() },
+                outline = scene.shapes.peerOutline,
+                size = scene.peerNode,
+                icon = keyguardPlatformIcon(device.platform),
+                tint = scene.looks[index].content,
+            ) {
+                KeyguardDevicesMeshMenu(
+                    title = device.label,
+                    text = keyguardDeviceStatusText(device),
+                    actions = device.dropdown,
+                )
+            }
         }
     }
     if (overflow > 0) {
         Text(
             modifier = Modifier
-                .offset { scene.peerOffset(scene.looks.lastIndex).round() },
+                .absoluteOffset { scene.peerOffset(scene.looks.lastIndex).round() },
             // A count, as on a badge.
             text = "+$overflow",
             style = MaterialTheme.typography.labelLarge,
@@ -301,7 +305,8 @@ private fun KeyguardDevicesMeshNode(
     var anchor by remember { mutableStateOf(Offset.Zero) }
     Box(
         modifier = Modifier
-            .offset { offset().round() }
+            // The canvas uses physical coordinates in both layout directions.
+            .absoluteOffset { offset().round() }
             .size(size.node),
         contentAlignment = Alignment.Center,
     ) {
@@ -329,7 +334,7 @@ private fun KeyguardDevicesMeshNode(
     }
     Box(
         modifier = Modifier
-            .offset { anchor.round() }
+            .absoluteOffset { anchor.round() }
             .size(size.node),
     ) {
         KeyguardDropdownMenu(
@@ -479,9 +484,7 @@ private class MeshScene(
     fun spinDegrees() = clock.spin.value * FULL_TURN
 }
 
-private fun DrawScope.drawMesh(
-    scene: MeshScene,
-) {
+private fun DrawScope.drawMesh(scene: MeshScene) {
     val center = Offset(size.width / 2f, size.height / 2f)
     val me = center + scene.thisOffset()
     // Every device syncs with every other one.

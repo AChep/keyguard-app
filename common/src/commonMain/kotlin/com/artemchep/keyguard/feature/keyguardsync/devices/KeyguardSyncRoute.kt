@@ -358,9 +358,7 @@ private class RouteMotion(
 )
 
 @Composable
-private fun rememberRouteMotion(
-    state: KeyguardSyncRouteState,
-): RouteMotion {
+private fun rememberRouteMotion(state: KeyguardSyncRouteState): RouteMotion {
     val enabled = rememberMotionEnabled()
     val direct = state.directHealth != null
     val spec: AnimationSpec<Float> = if (enabled) MaterialTheme.motionScheme.slowEffectsSpec() else snap()
@@ -438,9 +436,7 @@ private class RouteColors(
 )
 
 @Composable
-private fun rememberRouteColors(
-    state: KeyguardSyncRouteState,
-): RouteColors {
+private fun rememberRouteColors(state: KeyguardSyncRouteState): RouteColors {
     val spec: AnimationSpec<Color> = if (rememberMotionEnabled()) {
         MaterialTheme.motionScheme.defaultEffectsSpec()
     } else {
@@ -567,9 +563,7 @@ private class RouteScene(
     }
 }
 
-private fun DrawScope.drawRoute(
-    scene: RouteScene,
-) {
+private fun DrawScope.drawRoute(scene: RouteScene) {
     if (scene.direct) {
         drawTriangleLinks(scene)
     } else {
@@ -579,9 +573,7 @@ private fun DrawScope.drawRoute(
 }
 
 /** The hops of the line, through the relay; it echoes while a sync runs. */
-private fun DrawScope.drawLineLinks(
-    scene: RouteScene,
-) {
+private fun DrawScope.drawLineLinks(scene: RouteScene) {
     val motion = scene.motion
     val colors = scene.colors
     val busy = motion.busy.value
@@ -629,9 +621,7 @@ private fun DrawScope.drawLineLinks(
  * The links of the triangle: those of the relay, still, from the top to either side, and the
  * direct one along the foot, that carries the changes as the hops of the line do.
  */
-private fun DrawScope.drawTriangleLinks(
-    scene: RouteScene,
-) {
+private fun DrawScope.drawTriangleLinks(scene: RouteScene) {
     val motion = scene.motion
     val colors = scene.colors
     val busy = motion.busy.value
@@ -716,9 +706,7 @@ private fun DrawScope.drawRouteDots(
     )
 }
 
-private fun DrawScope.drawRouteNodes(
-    scene: RouteScene,
-) {
+private fun DrawScope.drawRouteNodes(scene: RouteScene) {
     val colors = scene.colors
     val spin = scene.spinDegrees()
     drawUnitPath(

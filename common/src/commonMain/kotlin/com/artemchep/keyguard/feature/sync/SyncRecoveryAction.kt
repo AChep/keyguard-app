@@ -50,6 +50,14 @@ fun SyncRecovery.messageResource(cause: SyncFailureCause?): StringResource? = wh
         SyncFailureCause.DRIVE_AUTHORIZATION, SyncFailureCause.DRIVE_UNAVAILABLE ->
             Res.string.error_google_drive_unavailable
 
+        SyncFailureCause.VAULT_FORMAT -> Res.string.native_account_reader_required
+
+        SyncFailureCause.VAULT_TOO_NEW -> Res.string.native_account_too_old
+
+        SyncFailureCause.DEVICE_REMOVED -> Res.string.native_device_this_removed_text
+
+        SyncFailureCause.RELAY_INCOMPATIBLE -> cause.problemMessage()
+
         else -> Res.string.syncstatus_issue_unknown_text
     }
 
@@ -58,7 +66,8 @@ fun SyncRecovery.messageResource(cause: SyncFailureCause?): StringResource? = wh
     else -> cause.problemMessage()
 }
 
-private fun SyncFailureCause?.problemMessage(): StringResource? = when (this) {
+/** What went wrong, in a sentence; null for a cause that has none of its own. */
+internal fun SyncFailureCause?.problemMessage(): StringResource? = when (this) {
     SyncFailureCause.UNTRUSTED_PROFILE -> Res.string.syncstatus_issue_untrusted_profile_text
     SyncFailureCause.STORAGE_MISSING -> Res.string.syncstatus_issue_storage_missing_text
     SyncFailureCause.STORAGE_DENIED -> Res.string.syncstatus_issue_storage_denied_text
@@ -80,5 +89,14 @@ private fun SyncFailureCause?.remoteStorageMessage(): StringResource? = when (th
     SyncFailureCause.S3_REGION -> Res.string.syncstatus_issue_s3_region_text
     SyncFailureCause.DRIVE_AUTHORIZATION -> Res.string.syncstatus_issue_drive_authorization_text
     SyncFailureCause.DRIVE_TRASHED -> Res.string.error_google_drive_file_trashed
+    else -> relayMessage()
+}
+
+private fun SyncFailureCause?.relayMessage(): StringResource? = when (this) {
+    SyncFailureCause.RELAY_REFUSED -> Res.string.native_sync_relay_error_refused
+    SyncFailureCause.RELAY_INCOMPATIBLE -> Res.string.app_link_status_relay_incompatible
+    SyncFailureCause.RELAY_BUSY -> Res.string.native_sync_relay_error_busy
+    SyncFailureCause.RELAY_NETWORK -> Res.string.native_sync_relay_error_network
+    SyncFailureCause.RELAY_OTHER -> Res.string.native_sync_relay_error_other
     else -> null
 }

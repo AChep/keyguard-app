@@ -20,6 +20,7 @@ access.otp,Jednorázové heslo,Jednorázový kód,,,V0542
 access.passkey,Přístupový klíč,přístupové klíče,,"Term used by Google and Apple Czech. Decline as přístupového klíče, přístupovým klíčem.",R0044 R0049 V0544 V0550
 access.password,Heslo,,,,
 access.pin,PIN,,,,
+access.recovery_code,Kód pro obnovení,,Párovací kód|Jednorázové heslo,The user saves this code privately. A helper shows a separate pairing code.,V0711
 access.security_key,Bezpečnostní klíč,Klíč zabezpečení,,,R0044 R0045 V0550
 access.sign_in,Přihlásit se,,,,
 access.sign_out,Odhlásit se,,,,
@@ -460,6 +461,8 @@ vault.item,Položka,,,,
 vault.linked_app,Propojená aplikace,,,,
 vault.local,Místní trezor,,,,
 vault.personal,Můj trezor,,,,
+vault.private,Soukromý trezor,,Můj trezor|Místní trezor,One person can use this vault on several devices.,
+vault.shared,Sdílený trezor,,,The owner chooses which collections to share with guests. AutoFill storage has a separate glossary entry.,
 vault.shared_storage,Sdílený trezor,,,Keyguard and its AutoFill extension on this device share access to this storage. Sharing with other people is a separate feature.,
 vault.suggested,Navrhované položky,,,,
 vault.view,Trezor,,,,

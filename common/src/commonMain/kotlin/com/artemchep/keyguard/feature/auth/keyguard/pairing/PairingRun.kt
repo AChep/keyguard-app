@@ -96,10 +96,10 @@ internal data class PairingProgress(
         peerLabel = (step as? EnrollmentStep.Verify)?.peerLabel ?: peerLabel,
     )
 
-    /** What made the pairing fail as [KeyguardPairingError.FAILED], if known. */
+    /** Specific reason for a local failure or capacity refusal, if known. */
     val cause: Throwable?
         get() = (step as? EnrollmentStep.Failed)
-            ?.takeIf { it.reason == KeyguardPairingError.FAILED }
+            ?.takeIf { it.reason == KeyguardPairingError.FAILED || it.reason == KeyguardPairingError.TOO_LARGE }
             ?.cause
 
     /** Why the pairing failed, or `null` if it did not. */

@@ -30,10 +30,16 @@ private val StackIconSize = 16.dp
 /** How far each avatar sits from the one before it: they overlap. */
 private val StackStep = 18.dp
 
+private val LargeStackAvatarSize = 44.dp
+
+private val LargeStackStep = 28.dp
+
 /** The gap each avatar, and the status dot, cuts out of what is under it. */
 private val StackRingWidth = 2.dp
 
 private const val STACK_MAX_AVATARS = 3
+
+private const val LARGE_STACK_MAX_AVATARS = 5
 
 /**
  * The devices of a group as a stack of small avatars, each the icon of a device's
@@ -67,7 +73,8 @@ internal fun KeyguardDevicesStack(
 /**
  * [count] things, such as devices or people, as a stack of small avatars for the leading slot
  * of a row: each the [avatar] at its index, on its [avatarColor]. It shows up to
- * [STACK_MAX_AVATARS] avatars; where there are more, the last one counts the rest. A status dot
+ * [STACK_MAX_AVATARS] avatars, or [LARGE_STACK_MAX_AVATARS] of the [large] ones a header has;
+ * where there are more, the last one counts the rest. A status dot
  * shows while one of them is [connected]. Each avatar, and the dot, cuts a ring out of what is
  * under it, so the stack reads on any background. Screen readers skip the stack: the row says
  * the same.
@@ -76,11 +83,13 @@ internal fun KeyguardDevicesStack(
 internal fun KeyguardAvatarStack(
     count: Int,
     connected: Boolean,
-    avatarColor: (Int) -> Color,
+    avatarColor: @Composable (Int) -> Color,
     modifier: Modifier = Modifier,
+    large: Boolean = false,
     avatar: @Composable BoxScope.(Int) -> Unit,
 ) {
-    val shown = if (count > STACK_MAX_AVATARS) STACK_MAX_AVATARS - 1 else count
+    val max = if (large) LARGE_STACK_MAX_AVATARS else STACK_MAX_AVATARS
+    val shown = if (count > max) max - 1 else count
     val overflow = count - shown
     Box(
         modifier = modifier
@@ -95,6 +104,7 @@ internal fun KeyguardAvatarStack(
             KeyguardDevicesStackAvatar(
                 index = index,
                 color = avatarColor(index),
+                large = large,
             ) {
                 avatar(index)
             }
@@ -103,11 +113,16 @@ internal fun KeyguardAvatarStack(
             KeyguardDevicesStackAvatar(
                 index = shown,
                 color = MaterialTheme.colorScheme.secondaryContainer,
+                large = large,
             ) {
                 Text(
                     // A count, as on a badge.
                     text = "+$overflow",
-                    style = MaterialTheme.typography.labelSmall,
+                    style = if (large) {
+                        MaterialTheme.typography.labelLarge
+                    } else {
+                        MaterialTheme.typography.labelSmall
+                    },
                     color = MaterialTheme.colorScheme.onSecondaryContainer,
                     maxLines = 1,
                 )
@@ -138,12 +153,13 @@ internal fun keyguardAvatarStackWidth(count: Int): Dp {
 private fun KeyguardDevicesStackAvatar(
     index: Int,
     color: Color,
+    large: Boolean,
     content: @Composable BoxScope.() -> Unit,
 ) {
     Box(
         modifier = Modifier
-            .padding(start = StackStep * index)
-            .size(StackAvatarSize)
+            .padding(start = (if (large) LargeStackStep else StackStep) * index)
+            .size(if (large) LargeStackAvatarSize else StackAvatarSize)
             .stackRing()
             .background(color, CircleShape),
         contentAlignment = Alignment.Center,

@@ -11,7 +11,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,12 +47,8 @@ internal fun KeyguardDevicesPairCard(
     onClick: (() -> Unit)? = null,
 ) {
     val enabled = onClick != null || actions.isNotEmpty()
-    var expanded by remember { mutableStateOf(false) }
-    // The popup closes for good once it has nothing to show: it does not open again by itself.
     val canExpand = onClick == null && actions.isNotEmpty()
-    LaunchedEffect(canExpand) {
-        if (!canExpand) expanded = false
-    }
+    var expanded by remember(canExpand) { mutableStateOf(false) }
     Box(
         modifier = modifier,
     ) {
@@ -77,7 +72,7 @@ internal fun KeyguardDevicesPairCard(
                 shape = shape,
                 title = title,
                 text = text,
-                contentColor = contentColor,
+                contentColor = LocalContentColor.current,
             )
         }
         KeyguardDropdownMenu(

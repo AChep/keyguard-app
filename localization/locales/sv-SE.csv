@@ -20,6 +20,7 @@ access.otp,Engångslösenord,engångskod,,,V0662 V0663
 access.passkey,Inloggningsnyckel,Nyckel|Passnyckel,,Microsoft and Bitwarden Android use inloggningsnyckel. Quote nyckel in Google prompts and passnyckel in KeePassXC.,R0329 R0334 R0478 V0703
 access.password,Lösenord,,,,R0335
 access.pin,PIN-kod,,,,
+access.recovery_code,Återställningskod,,Parkopplingskod|Engångslösenord,The user saves this code privately. A helper shows a separate pairing code.,V0734
 access.security_key,Säkerhetsnyckel,,,,R0329 R0330 V0666
 access.sign_in,Logga in,,,,
 access.sign_out,Logga ut,,,,
@@ -460,6 +461,8 @@ vault.item,Objekt,,,,
 vault.linked_app,Länkad app,,,,
 vault.local,Lokalt valv,,,,
 vault.personal,Mitt valv,,,,
+vault.private,Privat valv,,Mitt valv|Lokalt valv,One person can use this vault on several devices.,
+vault.shared,Delat valv,,,The owner chooses which collections to share with guests. AutoFill storage has a separate glossary entry.,
 vault.shared_storage,Delat valv,,,Keyguard and its AutoFill extension on this device share access to this storage. Sharing with other people is a separate feature.,
 vault.suggested,Föreslagna objekt,,,,
 vault.view,Valv,,,,

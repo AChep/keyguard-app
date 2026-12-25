@@ -166,8 +166,10 @@ internal class AuthenticatorTarget(
     val row: AuthenticatorRow,
     val accountId: String,
     val cipher: DSecret?,
+    val collectionId: String? = null,
 ) {
     fun matches(other: AuthenticatorTarget): Boolean = accountId == other.accountId &&
+        collectionId == other.collectionId &&
         cipher?.id == other.cipher?.id && cipher?.revisionDate == other.cipher?.revisionDate &&
         cipher?.login?.totpRaw == other.cipher?.login?.totpRaw && row.reprompt == other.row.reprompt
 }
@@ -203,8 +205,12 @@ internal class AuthenticatorVault(
             AuthenticatorTarget(row, item.accountId, item)
         }.sortedBy { it.row.title.lowercase() }
         val (suggestions, others) = logins.partition { it.row.suggested }
-        val create = accounts.map { (id, name) ->
-            AuthenticatorTarget(AuthenticatorRow(name, "", create = true), id, null)
+        val destinations = commit.destinations(accounts.keys)
+        val create = accounts.flatMap { (id, name) ->
+            destinations[id]?.sorted()?.map { collection ->
+                val detail = if (collection.hidden) "" else collection.name
+                AuthenticatorTarget(AuthenticatorRow(name, detail, create = true), id, null, collection.id)
+            } ?: listOf(AuthenticatorTarget(AuthenticatorRow(name, "", create = true), id, null))
         }
         suggestions + create + others
     }
@@ -228,7 +234,13 @@ internal class AuthenticatorVault(
             password = null,
             totp = key.uri,
         )
-        val request = CommitImportPlanRequest(builder.build(), AccountId(accountId), fallback, null)
+        val request = CommitImportPlanRequest(
+            plan = builder.build(),
+            accountId = AccountId(accountId),
+            untitledTitle = fallback,
+            attachments = null,
+            collectionId = target.collectionId,
+        )
         check(commit(request).bind().itemCount == 1)
     }
 }

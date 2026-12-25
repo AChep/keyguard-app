@@ -20,6 +20,7 @@ access.otp,One-time password,,,,
 access.passkey,Passkey,,,Passkey is one word and never plural-possessive in labels. Matches Google and Apple help,R0097 R0100
 access.password,Password,,,,
 access.pin,PIN,,,,R0100 R0101
+access.recovery_code,Recovery code,,Pairing code|One-time password,The user saves this code privately. A helper shows a separate pairing code.,V0715
 access.security_key,Security key,,,Physical key. Not a passkey and not a Security code of a card,R0097 R0098
 access.sign_in,Sign in,,,,
 access.sign_out,Sign out,,,,
@@ -460,6 +461,8 @@ vault.item,Item,,,,
 vault.linked_app,Linked app,,,,
 vault.local,Local vault,,,,
 vault.personal,My vault,,,,
+vault.private,Private vault,,My vault|Local vault,One person can use this vault on several devices.,
+vault.shared,Shared vault,,,The owner chooses which collections to share with guests. AutoFill storage has a separate glossary entry.,
 vault.shared_storage,Shared vault storage,,,Keyguard and its AutoFill extension on this device share access to this storage. Sharing with other people is a separate feature.,
 vault.suggested,Suggested items,,,,
 vault.view,Vault,,,,

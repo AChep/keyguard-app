@@ -20,6 +20,7 @@ access.otp,Једнократна лозинка,,,,
 access.passkey,Приступни кључ,,,"Платформа користи приступни кључ, исти термин у ознакама, грешкама и опису продавнице",R0321
 access.password,Лозинка,,,"Лозинка је општи појам, лозинка апликације, Bitwarden главна лозинка и лозинка базе података остају посебни",
 access.pin,PIN,,,,
+access.recovery_code,Код за опоравак,,Код за упаривање|Једнократна лозинка,The user saves this code privately. A helper shows a separate pairing code.,V0733
 access.security_key,Безбедносни кључ,,,,R0321 R0322
 access.sign_in,Пријави се,,,,
 access.sign_out,Одјави се,,,,
@@ -460,6 +461,8 @@ vault.item,Ставка,,,,
 vault.linked_app,Повезана апликација,,,,
 vault.local,Локални трезор,,,,
 vault.personal,Мој трезор,,,,
+vault.private,Приватни трезор,,Мој трезор|Локални трезор,One person can use this vault on several devices.,
+vault.shared,Дељени трезор,,,The owner chooses which collections to share with guests. AutoFill storage has a separate glossary entry.,
 vault.shared_storage,Дељени трезор,,,Keyguard and its AutoFill extension on this device share access to this storage. Sharing with other people is a separate feature.,
 vault.suggested,Предложене ставке,,,,
 vault.view,Трезор,,,,

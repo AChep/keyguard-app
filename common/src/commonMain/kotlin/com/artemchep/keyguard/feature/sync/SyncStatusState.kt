@@ -4,13 +4,17 @@ import com.artemchep.keyguard.common.model.DSyncStatus
 import com.artemchep.keyguard.common.model.SyncRecovery
 import com.artemchep.keyguard.common.model.SyncFailureCause
 import com.artemchep.keyguard.common.service.permission.Permission
+import com.artemchep.keyguard.feature.auth.nativeaccount.sync.NativeSyncDevice
 import com.artemchep.keyguard.feature.home.settings.accounts.model.AccountType
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import kotlin.time.Instant
 
 data class SyncStatusState(
     val status: DSyncStatus.State,
     val lastSyncTimestamp: Instant?,
+    /** In place of [lastSyncTimestamp] if the vault has only native accounts, otherwise `null`. */
+    val exchange: DSyncStatus.Exchange?,
     val problemCount: Int,
     val pendingCount: Int,
     val syncingAccountCount: Int,
@@ -71,5 +75,25 @@ data class SyncStatusState(
         val status: DSyncStatus.Account.Status,
         val lastSyncTimestamp: Instant?,
         val onClick: () -> Unit,
+        /** What a native account shows in place of [lastSyncTimestamp] and [host], `null` until it is read. */
+        val native: Native? = null,
+    )
+
+    /**
+     * What the row of a native account says of its sync.
+     *
+     * @property title a word or two for the side of the row while the account is up to date.
+     * @property text the line under the name. If it is `null`, the line is the time since
+     *   [lastExchangeAt], or the account's host without that too.
+     * @property devices the account's other devices, for the list under the row. It is empty
+     *   where the line says all there is to them: with fewer than two, or on a removed device.
+     * @property onShowAll opens the full list, or `null` if [devices] has all of them.
+     */
+    data class Native(
+        val title: String?,
+        val text: String?,
+        val lastExchangeAt: Instant?,
+        val devices: ImmutableList<NativeSyncDevice> = persistentListOf(),
+        val onShowAll: (() -> Unit)? = null,
     )
 }

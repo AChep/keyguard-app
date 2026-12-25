@@ -2,7 +2,6 @@
 
 package com.artemchep.keyguard.feature.applink
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -21,7 +20,6 @@ import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
@@ -53,6 +51,7 @@ import com.artemchep.keyguard.ui.ScaffoldColumn
 import com.artemchep.keyguard.ui.SimpleNote
 import com.artemchep.keyguard.ui.skeleton.SkeletonItem
 import com.artemchep.keyguard.ui.theme.Dimens
+import com.artemchep.keyguard.ui.time.SharedRelativeTimeClock
 import com.artemchep.keyguard.ui.toolbar.LargeToolbar
 import com.artemchep.keyguard.ui.toolbar.util.ToolbarBehavior
 import org.jetbrains.compose.resources.stringResource
@@ -103,9 +102,9 @@ private fun AppLinkContent(
                         content = content,
                     )
 
-                    AppLinkState.Content.Linked -> AppLinkLinked(
-                        state = state,
-                    )
+                    AppLinkState.Content.Linked -> SharedRelativeTimeClock {
+                        AppLinkLinked(state = state)
+                    }
                 }
             },
         )
@@ -161,16 +160,7 @@ private fun AppLinkLinked(
                 thisDropdown = state.thisDevice.dropdown,
                 peers = otherDevices,
             )
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth(),
-                contentAlignment = Alignment.Center,
-            ) {
-                KeyguardDevicesHeader(
-                    header = devices.header,
-                )
-            }
-            Spacer(Modifier.height(16.dp))
+            KeyguardDevicesHeader(header = devices.header)
             AppLinkPremiumNote(
                 premiumRequired = state.premiumRequired,
             )
@@ -214,7 +204,7 @@ private fun AppLinkOtherDevices(
     )
     KeyguardDevicesList(
         devices = otherDevices,
-        addDeviceTitle = devices.texts.addDeviceTitle,
+        addDeviceTitle = devices.texts.addDeviceTitle.takeIf { devices.addDeviceActions.isNotEmpty() },
         addDeviceActions = devices.addDeviceActions,
     )
 }

@@ -20,6 +20,7 @@ access.otp,一次性密碼,OTP,,Keep OTP in compact labels. TOTP and HOTP stay a
 access.passkey,密碼金鑰,通行密鑰|通行金鑰,,Use 密碼金鑰 in Keyguard. Quote 通行密鑰 in Apple prompts and 通行金鑰 in Microsoft prompts.,R0400 R0405 R0408 R0409 R0410 R0462 R0465 V0682
 access.password,密碼,,,Generic password.,R0468
 access.pin,PIN,,,,R0406 R0410
+access.recovery_code,復原碼,,配對碼|一次性密碼,The user saves this code privately. A helper shows a separate pairing code.,V0739
 access.security_key,安全金鑰,安全密鑰|安全鑰匙,,A physical authenticator. Match Apple’s 安全密鑰 when quoting Apple settings.,R0401 R0405 R0406 R0462 R0465 R0467 V0683
 access.sign_in,登入,,,"Verb action. Google, Apple and Bitwarden agree.",R0463
 access.sign_out,登出,,,Disconnects this account. Locking keeps the account connected.,
@@ -460,6 +461,8 @@ vault.item,項目,條目,,Use 項目 for a vault entry. This matches the Bitward
 vault.linked_app,已連結的應用程式,,,,
 vault.local,本機密碼庫,,,,
 vault.personal,我的密碼庫,,,,
+vault.private,私人密碼庫,,我的密碼庫|本機密碼庫,One person can use this vault on several devices.,
+vault.shared,共用密碼庫,,,The owner chooses which collections to share with guests. AutoFill storage has a separate glossary entry.,
 vault.shared_storage,共用密碼庫,,,Keyguard and its AutoFill extension on this device share access to this storage. Sharing with other people is a separate feature.,
 vault.suggested,建議項目,,,,
 vault.view,密碼庫,,,Main tab. Matches Bitwarden and Taiwan usage.,

@@ -20,6 +20,7 @@ access.otp,סיסמה חד־פעמית,קוד חד־פעמי,,,V0596
 access.passkey,מפתח גישה,מפתח התחברות,,Google and Bitwarden Hebrew say מפתח גישה while Apple says מפתח התחברות. Use מפתח גישה in labels and follow Apple wording only in Apple system prompts,R0160 R0161 R0165
 access.password,סיסמה,,,,
 access.pin,PIN,קוד PIN,,,
+access.recovery_code,קוד שחזור,,קוד צימוד|סיסמה חד־פעמית,The user saves this code privately. A helper shows a separate pairing code.,V0720
 access.security_key,מפתח אבטחה,,,Physical key as in Google Account help. Not to be confused with מפתח גישה,R0160 R0161
 access.sign_in,כניסה,,,,R0161
 access.sign_out,יציאה,התנתקות,,Removes the account data from this device. Locking uses נעילה,V0598
@@ -460,6 +461,8 @@ vault.item,פריט,,,,
 vault.linked_app,יישום מקושר,,,,
 vault.local,כספת מקומית,,,,
 vault.personal,הכספת שלי,,,,
+vault.private,כספת פרטית,,הכספת שלי|כספת מקומית,One person can use this vault on several devices.,
+vault.shared,כספת משותפת,,,The owner chooses which collections to share with guests. AutoFill storage has a separate glossary entry.,
 vault.shared_storage,כספת משותפת,,,Keyguard and its AutoFill extension on this device share access to this storage. Sharing with other people is a separate feature.,
 vault.suggested,פריטים מוצעים,,,,
 vault.view,כספת,,,,

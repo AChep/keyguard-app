@@ -1,5 +1,8 @@
 package com.artemchep.keyguard.feature.sync
 
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -9,11 +12,18 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableIntState
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.common.model.getOrNull
@@ -25,15 +35,35 @@ import com.artemchep.keyguard.ui.AnchoredPopup
 import com.artemchep.keyguard.ui.KeyguardLoadingIndicator
 import com.artemchep.keyguard.ui.LeMOdelBottomSheet
 import com.artemchep.keyguard.ui.ProvideScaffoldLocalValues
+import com.artemchep.keyguard.ui.time.SharedRelativeTimeClock
 import org.jetbrains.compose.resources.stringResource
 
 private val PopoverMaxHeight = 560.dp
+
+// The default one of the list.
+private val PlacementSpec = spring(
+    stiffness = Spring.StiffnessMediumLow,
+    visibilityThreshold = IntOffset.VisibilityThreshold,
+)
 
 @Composable
 fun SyncStatusScreen(
     args: SyncStatusRoute.Args,
 ) {
-    val loadableState = produceSyncStatusState()
+    SyncStatusScreen(
+        args = args,
+        loadableState = produceSyncStatusState(),
+    )
+}
+
+@Composable
+internal fun SyncStatusScreen(
+    args: SyncStatusRoute.Args,
+    loadableState: Loadable<SyncStatusState>,
+) {
+    // The accounts whose devices show. Outside of the sheet, as after a
+    // rotation the popup may show in another one.
+    val expandedState = rememberSaveable { mutableStateOf(emptySet<String>()) }
     val updatedOnClose by rememberUpdatedState(loadableState.getOrNull()?.onClose)
     val onDismissRequest = {
         updatedOnClose?.invoke()
@@ -47,6 +77,7 @@ fun SyncStatusScreen(
             ) { contentPadding ->
                 SyncStatusContent(
                     loadableState = loadableState,
+                    expandedState = expandedState,
                     contentPadding = contentPadding,
                 )
             }
@@ -64,6 +95,7 @@ fun SyncStatusScreen(
                         modifier = Modifier
                             .heightIn(max = PopoverMaxHeight),
                         loadableState = loadableState,
+                        expandedState = expandedState,
                         contentPadding = PaddingValues(top = 8.dp),
                     )
                 }
@@ -79,6 +111,7 @@ fun SyncStatusScreen(
 @Composable
 private fun SyncStatusContent(
     loadableState: Loadable<SyncStatusState>,
+    expandedState: MutableState<Set<String>>,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) = ProvideScaffoldLocalValues(
@@ -86,11 +119,14 @@ private fun SyncStatusContent(
 ) {
     val state = loadableState.getOrNull()
     if (state != null) {
-        SyncStatusList(
-            modifier = modifier,
-            state = state,
-            contentPadding = contentPadding,
-        )
+        SharedRelativeTimeClock {
+            SyncStatusList(
+                modifier = modifier,
+                state = state,
+                expandedState = expandedState,
+                contentPadding = contentPadding,
+            )
+        }
     } else {
         Box(
             modifier = modifier
@@ -106,9 +142,12 @@ private fun SyncStatusContent(
 @Composable
 private fun SyncStatusList(
     state: SyncStatusState,
+    expandedState: MutableState<Set<String>>,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
+    // How many lists of devices open or close now.
+    val movingState = remember { mutableIntStateOf(0) }
     LazyColumn(
         modifier = modifier
             .fillMaxWidth(),
@@ -120,7 +159,7 @@ private fun SyncStatusList(
             )
         }
         syncStatusIssues(state.issues)
-        syncStatusAccounts(state.accounts)
+        syncStatusAccounts(state.accounts, expandedState, movingState)
         item(key = "footer") {
             Spacer(
                 modifier = Modifier
@@ -157,6 +196,8 @@ private fun LazyListScope.syncStatusIssues(
 
 private fun LazyListScope.syncStatusAccounts(
     accounts: List<SyncStatusState.Account>,
+    expandedState: MutableState<Set<String>>,
+    movingState: MutableIntState,
 ) {
     if (accounts.isEmpty()) {
         return
@@ -174,8 +215,20 @@ private fun LazyListScope.syncStatusAccounts(
     ) { account ->
         SyncStatusAccountItem(
             modifier = Modifier
-                .animateItem(),
+                .animateItem(
+                    // A list moves the rows under it as it opens. With an animation
+                    // of their own they would trail behind, over the devices.
+                    placementSpec = if (movingState.intValue > 0) null else PlacementSpec,
+                ),
             account = account,
+            expanded = account.key in expandedState.value,
+            onToggle = {
+                val keys = expandedState.value
+                expandedState.value = if (account.key in keys) keys - account.key else keys + account.key
+            },
+            onMove = { moving ->
+                movingState.intValue += if (moving) 1 else -1
+            },
         )
     }
 }

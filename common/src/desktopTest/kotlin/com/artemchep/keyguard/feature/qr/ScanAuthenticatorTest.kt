@@ -145,7 +145,33 @@ class ScanAuthenticatorTest {
 
     private suspend fun ScanAuthenticator.await(step: AuthenticatorStep) = state.first { it.step == step }
 
+    @Test
+    fun aNewLoginGoesToTheSelectedSharedCollection() = browserTest { scope ->
+        val f = Fixture(scope)
+        val item = f.vault.login("stub")
+        f.vault.ciphers.value = emptyList()
+        val team = DCollection(
+            id = "team",
+            externalId = null,
+            organizationId = "org",
+            accountId = item.accountId,
+            revisionDate = item.revisionDate,
+            name = "Team",
+            readOnly = false,
+            hidePasswords = false,
+        )
+        f.destinations = mapOf(item.accountId to listOf(team, team.copy(id = "home", name = "Home")))
+        val scan = f.start()
+        val choice = scan.await(AuthenticatorStep.TARGET)
+        assertEquals(listOf("Home", "Team"), choice.rows.map { it.detail })
+        choice.submit(1, "")
+        scan.await(AuthenticatorStep.CONFIRM).submit(0, "")
+        scan.await(AuthenticatorStep.SAVED)
+        assertEquals("team", f.created.single().collectionId)
+    }
+
     private class Fixture(val scope: CoroutineScope) {
+        var destinations = emptyMap<String, List<DCollection>>()
         val vault = BrowserFixture(scope)
         val changes = mutableListOf<Map<String, ChangeCipherTotpById.Request>>()
         val created = mutableListOf<CommitImportPlanRequest>()
@@ -169,6 +195,8 @@ class ScanAuthenticatorTest {
                     getCollections,
                     getCanWrite,
                     object : CommitImportPlan {
+                        override suspend fun destinations(accountIds: Set<String>) = destinations
+
                         override fun invoke(request: CommitImportPlanRequest) = ioEffect {
                             created.add(request)
                             CommitImportPlanResult(1, 0)

@@ -2,6 +2,8 @@ package com.artemchep.keyguard.feature.auth.storage
 
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AttachFile
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -12,6 +14,7 @@ import com.artemchep.keyguard.common.usecase.GetAccounts
 import com.artemchep.keyguard.common.usecase.GetCiphers
 import com.artemchep.keyguard.common.usecase.GetOrganizations
 import com.artemchep.keyguard.common.usecase.GetSends
+import com.artemchep.keyguard.feature.auth.AccountItemIds
 import com.artemchep.keyguard.feature.filepicker.humanReadableByteCountSI
 import com.artemchep.keyguard.feature.home.settings.accounts.model.AccountType
 import com.artemchep.keyguard.feature.home.vault.VaultRouteFactory
@@ -60,6 +63,11 @@ internal fun produceAccountStorageState(route: AccountStorageRoute): Loadable<Ac
         }
     }
 
+internal data class AccountStorageItems(
+    val rows: List<VaultViewItem> = emptyList(),
+    val databaseSize: String? = null,
+)
+
 /** The native Apple and watch renderers consume the shared action rows directly. */
 internal suspend fun RememberStateFlowScope.accountStorageItems(
     route: AccountStorageRoute,
@@ -69,33 +77,35 @@ internal suspend fun RememberStateFlowScope.accountStorageItems(
     getOrganizations: GetOrganizations,
     vaultRoutes: VaultRouteFactory,
     sendRoutes: SendRouteFactory,
-): Flow<List<VaultViewItem>> {
+): Flow<AccountStorageItems> {
     val accountId = route.accountId
     val inline = CurrentPlatform is Platform.Apple || CurrentPlatform.hasWatch()
     val usage = accountStorageUsage(accountId, route.type, db, getCiphers, getSends, includeLargest = false)
     val title = translate(route.type.storageTitle)
     if (inline) {
         return storageDetails(route, usage, getOrganizations, vaultRoutes, sendRoutes).map { state ->
-            inlineStorageItems(title, state)
+            AccountStorageItems(inlineStorageItems(title, state), state.database?.size)
         }
     }
     return usage.map { storage ->
         val parts = parts(storage)
-        listOf(
-            VaultViewItem.Action(
-                id = "storage",
-                title = title,
-                text = joined(sizeText(storage.total), fileCount(storage.total.count)),
-                leading = { Icon(route.type.iconImageVector, null) },
-                trailing = {
-                    if (parts.any { it.bytes > 0 }) {
-                        AccountStorageBar(parts)
-                        Spacer(Modifier.width(8.dp))
-                    }
-                    ChevronIcon()
-                },
-                onClick = { navigate(NavigationIntent.NavigateToRoute(route)) },
-            ),
+        val row = VaultViewItem.Action(
+            id = AccountItemIds.STORAGE,
+            title = title,
+            text = joined(sizeText(storage.total), fileCount(storage.total.count)),
+            leading = { Icon(Icons.Outlined.AttachFile, null) },
+            trailing = {
+                if (parts.any { it.bytes > 0 }) {
+                    AccountStorageBar(parts)
+                    Spacer(Modifier.width(8.dp))
+                }
+                ChevronIcon()
+            },
+            onClick = { navigate(NavigationIntent.NavigateToRoute(route)) },
+        )
+        AccountStorageItems(
+            rows = listOf(row),
+            databaseSize = storage.databaseBytes?.let(::storageSize),
         )
     }
 }
@@ -202,7 +212,7 @@ internal suspend fun TranslatorScope.inlineStorageItems(
     title: String,
     state: AccountStorageState,
 ): List<VaultViewItem> = buildList {
-    add(VaultViewItem.Action(id = "storage", title = title, text = state.total))
+    add(VaultViewItem.Action(id = AccountItemIds.STORAGE, title = title, text = state.total))
     for (part in state.parts) {
         add(
             VaultViewItem.Action(

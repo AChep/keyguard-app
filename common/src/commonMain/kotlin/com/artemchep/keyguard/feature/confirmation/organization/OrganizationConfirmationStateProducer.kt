@@ -30,6 +30,11 @@ import com.artemchep.keyguard.feature.auth.common.TextFieldModel
 import com.artemchep.keyguard.feature.auth.common.Validated
 import com.artemchep.keyguard.feature.auth.common.textFieldHandle
 import com.artemchep.keyguard.feature.auth.common.util.validatedTitle
+import com.artemchep.keyguard.feature.auth.nativeaccount.collections.nativeCollectionReaders
+import com.artemchep.keyguard.feature.auth.nativeaccount.collections.nativeReaderNames
+import com.artemchep.keyguard.feature.auth.nativeaccount.collections.nativeReadersText
+import com.artemchep.keyguard.feature.auth.nativeaccount.collections.nativeSaveReason
+import com.artemchep.keyguard.feature.auth.nativeaccount.nativeCollectionId
 import com.artemchep.keyguard.feature.home.settings.accounts.model.AccountType
 import com.artemchep.keyguard.feature.navigation.RouteResultTransmitter
 import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
@@ -37,18 +42,23 @@ import com.artemchep.keyguard.feature.navigation.state.navigatePopSelf
 import com.artemchep.keyguard.feature.navigation.state.produceScreenState
 import com.artemchep.keyguard.platform.parcelize.LeParcelable
 import com.artemchep.keyguard.platform.parcelize.LeParcelize
+import com.artemchep.keyguard.provider.nativeaccount.people.NativeAccountPeople
+import com.artemchep.keyguard.provider.nativeaccount.people.NativePeopleNow
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.common.model.AccentColors
 import com.artemchep.keyguard.ui.icons.icon
 import com.artemchep.keyguard.ui.theme.isDark
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.update
 import org.koin.compose.currentKoinScope
@@ -67,6 +77,7 @@ fun organizationConfirmationState(
         getOrganizations = get(),
         getCollections = get(),
         getFolders = get(),
+        nativePeople = get(),
         windowCoroutineScope = get(),
     )
 }
@@ -154,6 +165,8 @@ private data class CollectionVariant(
     val name: String,
     val readOnly: Boolean,
     val enabled: Boolean,
+    /** A private vault's only collection is selected automatically and hidden. */
+    val hidden: Boolean = false,
 ) {
     val key = "$accountId|$organizationId|$collectionId"
 }
@@ -197,6 +210,32 @@ private data class FolderVariant(
     val key = "$accountId|${folder.key}"
 }
 
+/** How many people can read the collection [collectionId]: "3 people", or "Only you". */
+private suspend fun RememberStateFlowScope.nativeChipText(
+    now: NativePeopleNow,
+    collectionId: String,
+): String? {
+    val readers = nativeCollectionId(collectionId)
+        ?.let { nativeCollectionReaders(it, now.people) }
+        .orEmpty()
+    return if (readers.isEmpty()) null else nativeReadersText(readers.size)
+}
+
+/** Who can read the chosen one of the [collections]; where none is chosen, why. */
+private suspend fun RememberStateFlowScope.nativeSaveNote(
+    now: NativePeopleNow,
+    collections: List<CollectionVariant>,
+    selectedCollectionIds: Set<String>,
+): String? {
+    val byId = collections
+        .mapNotNull { variant -> nativeCollectionId(variant.collectionId)?.let { it to variant } }
+        .toMap()
+    val selected = byId.entries.firstOrNull { it.value.collectionId in selectedCollectionIds }?.key
+    if (selected != null) return nativeReaderNames(now, selected)
+    return nativeSaveReason(now, byId.mapValues { !it.value.readOnly })
+        ?.let { translate(it) }
+}
+
 @Composable
 fun organizationConfirmationState(
     args: OrganizationConfirmationRoute.Args,
@@ -206,6 +245,7 @@ fun organizationConfirmationState(
     getOrganizations: GetOrganizations,
     getCollections: GetCollections,
     getFolders: GetFolders,
+    nativePeople: NativeAccountPeople,
     windowCoroutineScope: WindowCoroutineScope,
 ): OrganizationConfirmationState = produceScreenState(
     key = "organization_confirmation",
@@ -223,6 +263,7 @@ fun organizationConfirmationState(
         getOrganizations = getOrganizations,
         getCollections = getCollections,
         getFolders = getFolders,
+        nativePeople = nativePeople::peopleNow,
     )
 }
 
@@ -234,6 +275,8 @@ suspend fun RememberStateFlowScope.organizationConfirmationStateProducer(
     getOrganizations: GetOrganizations,
     getCollections: GetCollections,
     getFolders: GetFolders,
+    /** The people of a native account, by its local id; without them, it does not say who can read a collection. */
+    nativePeople: (String) -> Flow<NativePeopleNow> = { flowOf(NativePeopleNow(emptyList(), null)) },
 ): Flow<OrganizationConfirmationState> {
     val readOnlyAccount = OrganizationConfirmationRoute.Args.RO_ACCOUNT in args.flags
     val readOnlyOrganization = OrganizationConfirmationRoute.Args.RO_ORGANIZATION in args.flags
@@ -319,6 +362,7 @@ suspend fun RememberStateFlowScope.organizationConfirmationStateProducer(
                         name = collection.name,
                         readOnly = collection.readOnly,
                         enabled = enabled,
+                        hidden = collection.hidden,
                     )
                 }
         }
@@ -493,10 +537,12 @@ suspend fun RememberStateFlowScope.organizationConfirmationStateProducer(
         it.withOrganizationId(organizationId)
     }
 
-    fun onClickCollection(collectionId: String) = selectionSink.update {
+    fun onClickCollection(collectionId: String, single: Boolean) = selectionSink.update {
         val existed = collectionId in it.collectionsIds
         val ids = if (existed) {
             it.collectionsIds - collectionId
+        } else if (single) {
+            setOf(collectionId)
         } else {
             it.collectionsIds + collectionId
         }
@@ -554,10 +600,17 @@ suspend fun RememberStateFlowScope.organizationConfirmationStateProducer(
         flowOf(null)
     } else combine(
         organizationsFlow,
+        accountsFlow,
         selectionFlow
             .map { it.organizationId to it.accountId }
             .distinctUntilChanged(),
-    ) { organizations, (selectedOrganizationId, selectedAccountId) ->
+    ) { organizations, accounts, (selectedOrganizationId, selectedAccountId) ->
+        // The only organization of a native account is the account itself, which is
+        // chosen above.
+        if (accounts.any { it.accountId == selectedAccountId && it.accountType == AccountType.NATIVE }) {
+            return@combine null
+        }
+
         val items = organizations
             .asSequence()
             .filter { it.accountId == selectedAccountId }
@@ -585,12 +638,35 @@ suspend fun RememberStateFlowScope.organizationConfirmationStateProducer(
                 .takeIf { selectedOrganizationId != null },
         )
     }
+    // The people of the chosen native account, with its id; null until they are read.
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val nativePeopleFlow = if (readOnlyCollections) {
+        // Nothing is chosen here.
+        flowOf(null)
+    } else combine(
+        accountsFlow,
+        selectionFlow
+            .map { it.accountId }
+            .distinctUntilChanged(),
+    ) { accounts, selectedAccountId ->
+        selectedAccountId
+            .takeIf { id -> accounts.any { it.accountId == id && it.accountType == AccountType.NATIVE } }
+    }
+        .distinctUntilChanged()
+        .flatMapLatest { nativeAccountId ->
+            if (nativeAccountId == null) return@flatMapLatest flowOf(null)
+            nativePeople(nativeAccountId)
+                .map<NativePeopleNow, Pair<String, NativePeopleNow>?> { nativeAccountId to it }
+                .onStart { emit(null) }
+        }
     val itemCollectionsFlow = if (hideCollections) {
         // When we hide the collection UI we just display
         // a section as null.
         flowOf(null)
     } else combine(
         collectionsFlow,
+        accountsFlow,
+        organizationsFlow,
         selectionFlow
             .map {
                 Triple(
@@ -600,23 +676,40 @@ suspend fun RememberStateFlowScope.organizationConfirmationStateProducer(
                 )
             }
             .distinctUntilChanged(),
-    ) { collections, (selectedCollectionIds, selectedOrganizationId, selectedAccountId) ->
-        val items = collections
-            .asSequence()
-            .filter { it.accountId == selectedAccountId && it.organizationId == selectedOrganizationId }
+        nativePeopleFlow,
+    ) { collections, accounts, organizations, selection, nativePeopleOfAccount ->
+        val (selectedCollectionIds, selectedOrganizationId, selectedAccountId) = selection
+        val single = accounts.any { it.accountId == selectedAccountId && it.accountType == AccountType.NATIVE }
+        val shareable = single && !readOnlyCollections && organizations.any {
+            it.accountId == selectedAccountId && it.organizationId != null
+        }
+        // Who can read each collection of a shareable native account.
+        val peopleNow = nativePeopleOfAccount
+            ?.takeIf { (accountId) -> shareable && accountId == selectedAccountId }
+            ?.second
+        val shown = collections
+            .filter {
+                !it.hidden &&
+                    it.accountId == selectedAccountId &&
+                    it.organizationId == selectedOrganizationId &&
+                    // A kept copy takes no items.
+                    !(shareable && it.readOnly && nativeCollectionId(it.collectionId) == null)
+            }
+        val items = shown
             .map { collection ->
                 val selected = collection.collectionId in selectedCollectionIds
                 val onClick = if (
                     collection.enabled &&
                     !readOnlyCollections
                 ) {
-                    ::onClickCollection.partially1(collection.collectionId)
+                    { onClickCollection(collection.collectionId, single) }
                 } else {
                     null
                 }
                 OrganizationConfirmationState.Content.Item(
                     key = collection.key,
                     title = collection.name,
+                    text = peopleNow?.let { nativeChipText(it, collection.collectionId) },
                     icon = Icons.Outlined.Lock
                         .takeIf { collection.readOnly }
                         ?.let {
@@ -627,9 +720,9 @@ suspend fun RememberStateFlowScope.organizationConfirmationStateProducer(
                     onClick = onClick,
                 )
             }
-            .toList()
         OrganizationConfirmationState.Content.Section(
             items = items,
+            note = peopleNow?.let { nativeSaveNote(it, shown, selectedCollectionIds) },
         )
     }
 
@@ -731,10 +824,36 @@ suspend fun RememberStateFlowScope.organizationConfirmationStateProducer(
         combine(
             selectionFlow,
             folderValidatedFlow,
-        ) { selection, folderNameValidated ->
-            val warnings = args.accountChangeWarnings.filter { it.appliesTo(selection.accountId) }
-            // An organization requires at least one collection; a personal vault requires none.
-            val validOrganization = (selection.organizationId != null) == selection.collectionsIds.isNotEmpty()
+            accountsFlow,
+            organizationsFlow,
+            collectionsFlow,
+        ) { selection, folderNameValidated, accounts, organizations, collections ->
+            val type = accounts.firstOrNull { it.accountId == selection.accountId }?.accountType
+            val warnings = args.accountChangeWarnings.filter { it.appliesTo(selection.accountId, type) }
+            val native = type == AccountType.NATIVE
+            // A shareable native account has an organization row, its own; a private one has none.
+            val shareable = native && organizations.any {
+                it.accountId == selection.accountId && it.organizationId != null
+            }
+            val validOrganization = if (shareable && !readOnlyCollections) {
+                // A new item, or a copy, goes into exactly one collection this person may write
+                // to: the saver refuses any other choice.
+                val writable = collections
+                    .filter { it.accountId == selection.accountId && it.enabled && !it.readOnly }
+                    .mapTo(HashSet()) { it.collectionId }
+                selection.organizationId != null &&
+                    selection.collectionsIds.size == 1 &&
+                    selection.collectionsIds.single() in writable
+            } else if (native) {
+                // A native account keeps an item in one collection: its own, also where none is
+                // chosen. A private account has no organization; a shareable
+                // one has one, its own row, which is the only one it offers.
+                // An item edited where it is keeps its collection.
+                selection.collectionsIds.size <= 1
+            } else {
+                // An organization requires at least one collection; a personal vault requires none.
+                (selection.organizationId != null) == selection.collectionsIds.isNotEmpty()
+            }
             val validFolder = when (selection.folderType) {
                 FolderInfoType.None -> true
                 FolderInfoType.New -> folderNameValidated is Validated.Success

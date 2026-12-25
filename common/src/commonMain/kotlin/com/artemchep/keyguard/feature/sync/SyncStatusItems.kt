@@ -1,9 +1,8 @@
 package com.artemchep.keyguard.feature.sync
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Folder
@@ -22,18 +21,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.constrainHeight
-import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.common.model.DSyncStatus
 import com.artemchep.keyguard.common.model.SyncRecovery
 import com.artemchep.keyguard.common.service.permission.Permission
+import com.artemchep.keyguard.feature.auth.nativeaccount.sync.nativeSyncPeersText
 import com.artemchep.keyguard.feature.home.vault.component.FlatItemLayoutExpressive
-import com.artemchep.keyguard.feature.home.vault.component.FlatItemSimpleExpressive
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
+import com.artemchep.keyguard.ui.EndOrBelowLayout
 import com.artemchep.keyguard.ui.FlatItemTextContent
 import com.artemchep.keyguard.ui.MediumEmphasisAlpha
 import com.artemchep.keyguard.ui.icons.KeyguardCipher
@@ -184,78 +181,53 @@ private fun SyncStatusIssueContent(
     text: SyncStatusIssueText,
     onClick: (() -> Unit)?,
 ) {
-    Layout(
-        modifier = Modifier.fillMaxWidth(),
-        content = {
-            Column {
-                FlatItemTextContent(
-                    title = { Text(text.title) },
-                    text = text.text?.let { message -> { Text(message) } },
-                )
-            }
+    EndOrBelowLayout(
+        end = {
             if (onClick != null) {
                 TextButton(onClick = onClick) {
                     Text(text.action)
                 }
             }
         },
-    ) { measurables, constraints ->
-        val loose = constraints.copy(minWidth = 0, minHeight = 0)
-        val message = measurables.first()
-        val action = measurables.getOrNull(1)?.measure(loose)
-        val gap = 16.dp.roundToPx()
-        val inlineWidth = constraints.maxWidth - (action?.width ?: 0) - gap
-        // Keep the action beside the message only if the text gets at least
-        // half the space and wrapping costs less height than a separate button.
-        val inline = action != null && inlineWidth >= constraints.maxWidth / 2 &&
-            message.minIntrinsicHeight(inlineWidth) < message.minIntrinsicHeight(constraints.maxWidth) + action.height
-        val body = message.measure(if (inline) loose.copy(maxWidth = inlineWidth) else loose)
-        if (inline) {
-            val width = constraints.constrainWidth(body.width + gap + action.width)
-            val height = constraints.constrainHeight(maxOf(body.height, action.height))
-            layout(width, height) {
-                body.placeRelative(0, (height - body.height) / 2)
-                action.placeRelative(width - action.width, (height - action.height) / 2)
-            }
-        } else {
-            val width = constraints.constrainWidth(maxOf(body.width, action?.width ?: 0))
-            val height = constraints.constrainHeight(body.height + (action?.height ?: 0))
-            layout(width, height) {
-                body.placeRelative(0, 0)
-                action?.placeRelative(0, body.height)
-            }
-        }
+    ) {
+        FlatItemTextContent(
+            title = { Text(text.title) },
+            text = text.text?.let { message -> { Text(message) } },
+        )
     }
 }
 
+/**
+ * @param expanded whether the list of the account's devices, if it has one, is open.
+ * @param onMove called as the list starts and ends to open or close, which moves what is under it.
+ */
 @Composable
 internal fun SyncStatusAccountItem(
     account: SyncStatusState.Account,
     modifier: Modifier = Modifier,
+    expanded: Boolean = false,
+    onToggle: () -> Unit = {},
+    onMove: (moving: Boolean) -> Unit = {},
 ) {
-    FlatItemSimpleExpressive(
+    val native = account.native
+    if (native != null && native.devices.isNotEmpty()) {
+        SyncStatusExpandableAccountItem(
+            modifier = modifier,
+            account = account,
+            native = native,
+            expanded = expanded,
+            onToggle = onToggle,
+            onMove = onMove,
+        )
+        return
+    }
+    FlatItemLayoutExpressive(
         modifier = modifier,
         leading = {
-            Icon(
-                imageVector = account.type.iconImageVector,
-                contentDescription = null,
-                tint = LocalContentColor.current
-                    .combineAlpha(MediumEmphasisAlpha),
-            )
+            SyncStatusAccountIcon(account)
         },
-        title = {
-            Text(
-                text = account.title,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        },
-        text = {
-            Text(
-                text = account.host,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+        content = {
+            SyncStatusAccountText(account)
         },
         trailing = {
             SyncStatusAccountStatus(
@@ -267,12 +239,49 @@ internal fun SyncStatusAccountItem(
 }
 
 @Composable
-private fun SyncStatusAccountStatus(
+internal fun SyncStatusAccountIcon(
+    account: SyncStatusState.Account,
+) {
+    Icon(
+        imageVector = account.type.iconImageVector,
+        contentDescription = null,
+        tint = LocalContentColor.current
+            .combineAlpha(MediumEmphasisAlpha),
+    )
+}
+
+@Composable
+internal fun ColumnScope.SyncStatusAccountText(
+    account: SyncStatusState.Account,
+    extraLines: Int = 0,
+) {
+    FlatItemTextContent(
+        title = {
+            Text(
+                text = account.title,
+                maxLines = 1 + extraLines,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        text = {
+            val native = account.native
+            Text(
+                text = native?.let { nativeSyncPeersText(it.text, it.lastExchangeAt) } ?: account.host,
+                // A sentence, with the time or the device at its end.
+                maxLines = (if (native != null) 3 else 1) + extraLines,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+    )
+}
+
+@Composable
+internal fun SyncStatusAccountStatus(
     account: SyncStatusState.Account,
 ) {
     val text = when (account.status) {
-        DSyncStatus.Account.Status.UP_TO_DATE -> account.lastSyncTimestamp
-            ?.let { rememberLocalizedRelativeTime(it) }
+        DSyncStatus.Account.Status.UP_TO_DATE -> account.native?.title
+            ?: account.lastSyncTimestamp?.let { rememberLocalizedRelativeTime(it) }
 
         DSyncStatus.Account.Status.SYNCING -> stringResource(Res.string.syncstatus_status_syncing)
         DSyncStatus.Account.Status.SIGNED_OUT -> stringResource(Res.string.syncstatus_status_signed_out)

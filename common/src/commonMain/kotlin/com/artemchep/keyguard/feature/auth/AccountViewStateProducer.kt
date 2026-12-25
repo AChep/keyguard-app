@@ -1,7 +1,5 @@
 package com.artemchep.keyguard.feature.auth
 
-import com.artemchep.keyguard.common.model.SyncFailureCause
-import com.artemchep.keyguard.common.model.AccountTask
 import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToOneOrNull
 import kotlinx.coroutines.IO
@@ -17,13 +15,10 @@ import com.artemchep.keyguard.feature.auth.keepass.repairKeePassAction
 import com.artemchep.keyguard.provider.bitwarden.usecase.RepairKeePassAccount
 import com.artemchep.keyguard.feature.auth.certificate.ClientCertificateStatus
 import com.artemchep.keyguard.feature.auth.certificate.status
+import com.artemchep.keyguard.res.addaccount_mutual_tls_status_failed
 import com.artemchep.keyguard.res.client_certificate
 import com.artemchep.keyguard.res.client_certificate_not_configured
-import com.artemchep.keyguard.res.addaccount_mutual_tls_status_failed
 import androidx.compose.material.icons.outlined.Security
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -31,7 +26,6 @@ import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.automirrored.outlined.Login
 import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.automirrored.outlined.Send
-import androidx.compose.material.icons.outlined.ColorLens
 import androidx.compose.material.icons.outlined.Domain
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Folder
@@ -41,7 +35,6 @@ import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -54,9 +47,11 @@ import com.artemchep.keyguard.common.io.effectTap
 import com.artemchep.keyguard.common.io.launchIn
 import com.artemchep.keyguard.common.io.toIO
 import com.artemchep.keyguard.common.model.AccountId
+import com.artemchep.keyguard.common.model.AccountTask
 import com.artemchep.keyguard.common.model.DAccount
 import com.artemchep.keyguard.common.model.DFilter
 import com.artemchep.keyguard.common.model.DMeta
+import com.artemchep.keyguard.common.model.SyncFailureCause
 import com.artemchep.keyguard.common.model.SyncRecovery
 import com.artemchep.keyguard.common.model.DProfile
 import com.artemchep.keyguard.common.model.PutProfileHiddenRequest
@@ -86,23 +81,30 @@ import com.artemchep.keyguard.common.usecase.QueueSyncById
 import com.artemchep.keyguard.common.usecase.RemoveAccountById
 import com.artemchep.keyguard.common.usecase.SupervisorRead
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenToken
+import com.artemchep.keyguard.core.store.bitwarden.NativeAccountToken
 import com.artemchep.keyguard.feature.auth.bitwarden.BitwardenLoginRoute
+import com.artemchep.keyguard.feature.auth.storage.AccountStorageItems
 import com.artemchep.keyguard.feature.auth.storage.AccountStorageRoute
 import com.artemchep.keyguard.feature.auth.storage.accountStorageItems
 import com.artemchep.keyguard.feature.authrequest.AuthRequestsRoute
 import com.artemchep.keyguard.feature.authrequest.dropExpired
 import com.artemchep.keyguard.feature.auth.bitwarden.BitwardenLoginRouteFactory
 import com.artemchep.keyguard.feature.auth.bitwarden.sso.BitwardenSsoRoute
-import com.artemchep.keyguard.feature.colorpicker.ColorPickerRoute
-import com.artemchep.keyguard.feature.colorpicker.createColorPickerDialogIntent
+import com.artemchep.keyguard.feature.auth.nativeaccount.NativeAccountActions
+import com.artemchep.keyguard.feature.auth.nativeaccount.NativeAccountItems
+import com.artemchep.keyguard.feature.auth.nativeaccount.collections.nativeCollectionsCard
+import com.artemchep.keyguard.feature.auth.nativeaccount.collections.nativeCollectionsNowFlow
+import com.artemchep.keyguard.feature.auth.nativeaccount.nativeAccountItemsFlow
+import com.artemchep.keyguard.feature.auth.nativeaccount.nativeSharingItemsFlow
+import com.artemchep.keyguard.feature.auth.nativeaccount.sync.nativeVaultHeroFlow
 import com.artemchep.keyguard.feature.confirmation.ConfirmationRoute
 import com.artemchep.keyguard.feature.confirmation.ConfirmationRouteFactory
 import com.artemchep.keyguard.feature.confirmation.createConfirmationDialogIntent
 import com.artemchep.keyguard.feature.crashlytics.crashlyticsTap
 import com.artemchep.keyguard.feature.emailleak.EmailLeakRoute
 import com.artemchep.keyguard.feature.equivalentdomains.EquivalentDomainsRoute
-import com.artemchep.keyguard.feature.export.ExportRoute
 import com.artemchep.keyguard.feature.home.settings.accounts.model.AccountType
+import com.artemchep.keyguard.feature.home.settings.accounts.model.addableAccountTypes
 import com.artemchep.keyguard.feature.home.vault.VaultRouteFactory
 import com.artemchep.keyguard.feature.home.vault.by
 import com.artemchep.keyguard.feature.home.vault.collections.CollectionsRoute
@@ -133,6 +135,14 @@ import com.artemchep.keyguard.feature.sync.isAvailable
 import com.artemchep.keyguard.platform.CurrentPlatform
 import com.artemchep.keyguard.platform.util.hasBrowser
 import com.artemchep.keyguard.platform.util.hasWatch
+import com.artemchep.keyguard.provider.nativeaccount.host.NativeHostStatements
+import com.artemchep.keyguard.provider.nativeaccount.keep.NativeKeptCopyDiscard
+import com.artemchep.keyguard.provider.nativeaccount.keys.NativeWaitingKit
+import com.artemchep.keyguard.provider.nativeaccount.people.NativeAccountPeople
+import com.artemchep.keyguard.provider.nativeaccount.people.NativeDevicePresence
+import com.artemchep.keyguard.provider.nativeaccount.people.NativeStorageUsage
+import com.artemchep.keyguard.provider.nativeaccount.people.NativeVaultFingerprints
+import com.artemchep.keyguard.provider.nativeaccount.sync.NativeSyncStatus
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.ui.AnimatedTotalCounterBadge
@@ -148,8 +158,6 @@ import com.artemchep.keyguard.ui.icons.KeyguardOrganization
 import com.artemchep.keyguard.ui.icons.KeyguardPremium
 import com.artemchep.keyguard.ui.icons.SyncIcon
 import com.artemchep.keyguard.ui.icons.icon
-import com.artemchep.keyguard.ui.icons.iconSmall
-import com.artemchep.keyguard.ui.theme.isDark
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
@@ -164,7 +172,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.toList
 import org.koin.compose.currentKoinScope
-import com.artemchep.keyguard.ui.theme.toColor
 
 @Composable
 fun accountState(
@@ -203,11 +210,36 @@ fun accountState(
         getAuthRequests = get(),
         repairKeePass = get(),
         accountId = accountId,
+        nativeHost = get(),
+        nativePeople = get(),
+        nativeKit = get(),
+        nativeKeptCopyDiscard = get(),
+        nativePresence = get(),
+        nativeSync = get(),
+        nativeFingerprints = get(),
+        nativeStorage = get(),
     )
 }
 
+/** The items of the account's screen that its sections and native accounts add. */
+private data class AccountExtraItems(
+    val securityActions: List<VaultViewItem.Action>,
+    val nativeSharing: List<VaultViewItem>,
+    val nativeAccount: NativeAccountItems,
+    val nativeHeroShown: Boolean,
+    val storage: AccountStorageItems,
+)
+
+private data class AccountRows(
+    val accountName: VaultViewItem.Value?,
+    val items: List<VaultViewItem>,
+    val meta: DMeta?,
+    val syncing: Boolean,
+    val subtitle: String?,
+)
+
 private data class AccountCounters(
-    val ciphers: Int,
+    val vault: AccountVaultCounts = AccountVaultCounts(0, 0),
     val sends: Int,
     val organizations: Int,
     val collections: Int,
@@ -251,6 +283,14 @@ fun accountState(
     getAuthRequests: GetAuthRequests,
     repairKeePass: RepairKeePassAccount,
     accountId: AccountId,
+    nativeHost: NativeHostStatements? = null,
+    nativePeople: NativeAccountPeople? = null,
+    nativeKit: NativeWaitingKit? = null,
+    nativeKeptCopyDiscard: NativeKeptCopyDiscard? = null,
+    nativePresence: NativeDevicePresence? = null,
+    nativeSync: NativeSyncStatus? = null,
+    nativeFingerprints: NativeVaultFingerprints? = null,
+    nativeStorage: NativeStorageUsage? = null,
 ): AccountViewState = produceScreenState(
     initial = AccountViewState(),
     key = "account:$accountId",
@@ -291,6 +331,14 @@ fun accountState(
         getAuthRequests = getAuthRequests,
         repairKeePass = repairKeePass,
         accountId = accountId,
+        nativeHost = nativeHost,
+        nativePeople = nativePeople,
+        nativeKit = nativeKit,
+        nativeKeptCopyDiscard = nativeKeptCopyDiscard,
+        nativePresence = nativePresence,
+        nativeSync = nativeSync,
+        nativeFingerprints = nativeFingerprints,
+        nativeStorage = nativeStorage,
     )
 }
 
@@ -327,6 +375,20 @@ suspend fun RememberStateFlowScope.accountStateProducer(
     getAuthRequests: GetAuthRequests,
     repairKeePass: RepairKeePassAccount,
     accountId: AccountId,
+    /** The host's commands and the people of a native account; without them, its sharing is not shown. */
+    nativeHost: NativeHostStatements? = null,
+    nativePeople: NativeAccountPeople? = null,
+    /** The recovery kit's code and the discarding of kept copies; without them, those are not shown. */
+    nativeKit: NativeWaitingKit? = null,
+    nativeKeptCopyDiscard: NativeKeptCopyDiscard? = null,
+    /** How this device reaches the other devices of a native account; without it, none shows as connected. */
+    nativePresence: NativeDevicePresence? = null,
+    /** How the sync of a native account is doing; without it, the screen does not say. */
+    nativeSync: NativeSyncStatus? = null,
+    /** The fingerprint of a native account's vault; without it, it is not offered. */
+    nativeFingerprints: NativeVaultFingerprints? = null,
+    /** What a native account takes on this device; without it, it is not shown. */
+    nativeStorage: NativeStorageUsage? = null,
 ): Flow<AccountViewState> {
     fun doReLogin(
         accountId: AccountId,
@@ -428,10 +490,8 @@ suspend fun RememberStateFlowScope.accountStateProducer(
             .distinctUntilChanged()
 
         val ciphersCountFlow = getCiphers()
-            .mapCount {
-                it.accountId == accountId.id &&
-                        it.deletedDate == null
-            }
+            .map { accountVaultCounts(it, accountId) }
+            .distinctUntilChanged()
         val sendsCountFlow = getSends()
             .mapCount {
                 it.accountId == accountId.id
@@ -447,7 +507,7 @@ suspend fun RememberStateFlowScope.accountStateProducer(
                         !it.deleted
             }
         val collectionsCountFlow = getCollections()
-            .mapCount { it.accountId == accountId.id }
+            .mapCount { it.accountId == accountId.id && !it.hidden }
         val organizationsCountFlow = getOrganizations()
             .mapCount { it.accountId == accountId.id }
 
@@ -474,32 +534,23 @@ suspend fun RememberStateFlowScope.accountStateProducer(
             flowOf(null)
         }
 
-        combine(
-            ciphersCountFlow,
+        val counts = combine(
             sendsCountFlow,
             organizationsCountFlow,
             collectionsCountFlow,
             equivalentDomainsCountFlow,
             foldersCountFlow,
-        ) { counts ->
-            val ciphersCount = counts[0]
-            val sendsCount = counts[1]
-            val organizationsCount = counts[2]
-            val collectionsCount = counts[3]
-            val equivalentDomainsCount = counts[4]
-            val foldersCount = counts[5]
+        ) { sends, organizations, collections, domains, folders ->
             AccountCounters(
-                ciphers = ciphersCount,
-                sends = sendsCount,
-                organizations = organizationsCount,
-                collections = collectionsCount,
-                equivalentDomains = equivalentDomainsCount,
-                folders = foldersCount,
+                sends = sends,
+                organizations = organizations,
+                collections = collections,
+                equivalentDomains = domains,
+                folders = folders,
             )
-        }.combine(authRequestsCountFlow) { counters, authRequestsCount ->
-            counters.copy(
-                authRequests = authRequestsCount,
-            )
+        }
+        combine(counts, ciphersCountFlow, authRequestsCountFlow) { counters, vault, authRequests ->
+            counters.copy(vault = vault, authRequests = authRequests)
         }
     }
 
@@ -514,6 +565,8 @@ suspend fun RememberStateFlowScope.accountStateProducer(
     val tokenFlow = db.get().bind().accountQueries.getByAccountId(accountId.id).asFlow()
         .mapToOneOrNull(Dispatchers.IO)
         .map { it?.data_ }
+        .distinctUntilChanged()
+        .shareInScreenScope()
     fun restoreAccess() {
         navigate(NavigationIntent.NavigateToRoute(KeePassAccessRoute(accountId)))
     }
@@ -597,7 +650,7 @@ suspend fun RememberStateFlowScope.accountStateProducer(
         .map { it?.type }
         .distinctUntilChanged()
         .flatMapLatest { type ->
-            if (type == null) return@flatMapLatest flowOf(emptyList())
+            if (type == null || type == AccountType.NATIVE) return@flatMapLatest flowOf(AccountStorageItems())
             accountStorageItems(
                 AccountStorageRoute(accountId.id, type),
                 db,
@@ -606,22 +659,123 @@ suspend fun RememberStateFlowScope.accountStateProducer(
                 getOrganizations,
                 vaultRouteFactory,
                 sendRouteFactory,
-            ).onStart { emit(emptyList()) }
+            ).onStart { emit(AccountStorageItems()) }
         }
     val syncingFlow = syncSupervisor.get(AccountTask.SYNC)
         .map { accountId in it }
         .distinctUntilChanged()
+    // Where a native account is offered at all.
+    val nativeShownFlow = accountFlow
+        .map { it?.type == AccountType.NATIVE && AccountType.NATIVE in addableAccountTypes() }
+        .distinctUntilChanged()
+    val securityActionsFlow = certificateFlow
+        .map { certificate -> listOfNotNull(certificate) }
+    // The summary, devices and sharing rows read the same account snapshots.
+    val peopleFlow = nativePeople?.peopleNow(accountId.id)?.shareInScreenScope()
+    val presenceFlow = nativePresence?.presence(accountId.id)?.shareInScreenScope()
+    // On an active device of the host of a shareable native account: its people.
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val nativeSharingFlow = nativeShownFlow
+        .flatMapLatest { shown ->
+            if (!shown || peopleFlow == null) {
+                return@flatMapLatest flowOf(emptyList())
+            }
+            nativeSharingItemsFlow(
+                accountId = accountId.id,
+                tokenFlow = tokenFlow.map { it as? NativeAccountToken },
+                people = peopleFlow,
+            )
+        }
+    // On an active device of a shareable native account: the collections its person can read.
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val nativeCollectionsFlow = nativeShownFlow
+        .flatMapLatest { shown ->
+            if (!shown || nativeHost == null || peopleFlow == null) {
+                return@flatMapLatest flowOf(null)
+            }
+            nativeCollectionsNowFlow(
+                accountId = accountId.id,
+                tokenFlow = tokenFlow.map { it as? NativeAccountToken },
+                people = peopleFlow,
+                collections = getCollections(),
+                ciphers = getCiphers(),
+            ).map { now -> nativeCollectionsCard(accountId.id, now, nativeHost, confirmationRouteFactory) }
+        }
+    // On a native account: its devices, kept copies, its fingerprint, keys and recovery kit, and
+    // what it takes on this device.
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val nativeAccountFlow = nativeShownFlow
+        .flatMapLatest { shown ->
+            if (!shown || nativeHost == null || peopleFlow == null) {
+                return@flatMapLatest flowOf(NativeAccountItems())
+            }
+            nativeAccountItemsFlow(
+                actions = NativeAccountActions(
+                    accountId = accountId.id,
+                    people = nativePeople,
+                    host = nativeHost,
+                    kit = nativeKit,
+                    discard = nativeKeptCopyDiscard,
+                    formatDate = dateFormatter::formatDateTime,
+                    confirmationRouteFactory = confirmationRouteFactory,
+                    peopleNow = peopleFlow,
+                    presence = presenceFlow,
+                    fingerprints = nativeFingerprints,
+                    storage = nativeStorage,
+                    formatDay = dateFormatter::formatDate,
+                ),
+                tokenFlow = tokenFlow.map { it as? NativeAccountToken },
+            )
+        }
+        .shareInScreenScope()
+    // On a native account: how its sync is doing, at the top.
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val nativeHeroFlow = nativeShownFlow
+        .flatMapLatest { shown ->
+            if (!shown || peopleFlow == null || nativeSync == null) {
+                return@flatMapLatest flowOf(null)
+            }
+            nativeVaultHeroFlow(
+                people = peopleFlow,
+                snapshots = nativeSync.status(accountId.id, presenceFlow),
+                tokenFlow = tokenFlow.map { it as? NativeAccountToken },
+                // The hero says it syncs.
+                onSyncNow = {
+                    queueSyncById(accountId)
+                        .launchIn(appScope)
+                },
+            )
+        }
+        // One reading of the sync for the hero and the items, which then agree.
+        .shareInScreenScope()
+    // The hero says why the last sync failed, and why this version cannot change the account.
+    val nativeHeroShownFlow = nativeHeroFlow
+        .map { it != null }
+        .distinctUntilChanged()
+    val extraItemsFlow = combine(
+        securityActionsFlow,
+        nativeSharingFlow,
+        nativeAccountFlow,
+        nativeHeroShownFlow,
+        storageFlow,
+    ) { securityActions, nativeSharing, nativeAccount, nativeHeroShown, storage ->
+        AccountExtraItems(securityActions, nativeSharing, nativeAccount, nativeHeroShown, storage)
+    }
     val itemsFlow = combine(
         combine(metaFlow.prepare(), syncingFlow) { meta, syncing -> meta to syncing },
         accountFlow.prepare(),
         profileFlow.prepare(),
         countersFlow.prepare(),
-        combine(certificateFlow, storageFlow) { certificate, storage -> certificate to storage },
-    ) { (meta, syncing), account, profile, counters, (certificate, storage) ->
+        extraItemsFlow,
+    ) { (meta, syncing), account, profile, counters, extra ->
+        val nativeAccount = extra.nativeAccount
         val items = buildItemsFlow(
             accountId = accountId,
-            certificate = certificate,
-            storage = storage,
+            securityActions = extra.securityActions + nativeAccount.security,
+            nativeSharing = extra.nativeSharing,
+            nativeAccount = nativeAccount,
+            nativeHeroShown = extra.nativeHeroShown,
+            storage = extra.storage.rows,
             scope = this,
             confirmationRouteFactory = confirmationRouteFactory,
             vaultRouteFactory = vaultRouteFactory,
@@ -635,25 +789,43 @@ suspend fun RememberStateFlowScope.accountStateProducer(
             syncing = syncing,
             counters = counters,
             copyText = copyText,
-            putAccountNameById = putAccountNameById,
-            putAccountColorById = putAccountColorById,
             putAccountMasterPasswordHintById = putAccountMasterPasswordHintById,
             queueSyncById = queueSyncById,
             getFingerprint = getFingerprint,
             dateFormatter = dateFormatter,
             getGravatarUrl = getGravatarUrl,
         ).toList()
-        items
-            .transformShapes()
+        val subtitle = when (account?.type) {
+            AccountType.KEEPASS -> {
+                val version = profile?.serverVersion?.takeIf { it.isNotBlank() }
+                    ?.let { translate(Res.string.account_kdbx_version, it) }
+                val size = extra.storage.databaseSize
+                if (version != null && size != null) {
+                    translate(Res.string.account_storage_detail, version, size)
+                } else version ?: size
+            }
+            AccountType.BITWARDEN -> profile?.email?.takeIf { it.isNotBlank() } ?: account.username
+            else -> null
+        }
+        AccountRows(
+            accountName = profile?.name?.takeIf { it.isNotBlank() }?.let { accountNameItem(this, it, copyText) },
+            items = items.transformShapes(),
+            meta = meta,
+            syncing = syncing,
+            subtitle = subtitle,
+        )
     }
     val actionsFlow = combine(
         accountFlow,
         profileFlow,
         metaFlow,
         syncingFlow,
-    ) { accountOrNull, profileOrNull, meta, syncing ->
+        combine(nativeAccountFlow, nativeHeroFlow, ::Pair),
+    ) { accountOrNull, profileOrNull, meta, syncing, (nativeAccount, nativeHero) ->
         val failure = meta?.lastSyncResult as? DMeta.LastSyncResult.Failure
-        val canSync = !syncing && failure?.recovery?.allowsManualSync != false
+        val canSync = !syncing && failure?.recovery?.allowsManualSync != false &&
+            // The hero offers no sync on a device that can no longer sync the account.
+            (nativeHero == null || nativeHero.onSyncNow != null)
         buildContextItems {
             section {
                 if (accountOrNull == null) {
@@ -677,6 +849,25 @@ suspend fun RememberStateFlowScope.accountStateProducer(
                     },
                     title = Res.string.sync.wrap(),
                     onClick = if (canSync) ::doSyncAccountById.partially1(accountOrNull.id) else null,
+                )
+                this += nativeAccount.helpRecover
+            }
+            section {
+                if (profileOrNull == null) return@section
+                this += accountEditActions(
+                    scope = this@accountStateProducer,
+                    profile = profileOrNull,
+                    confirmationRouteFactory = confirmationRouteFactory,
+                    putAccountNameById = putAccountNameById,
+                    putAccountColorById = putAccountColorById,
+                )
+            }
+            section {
+                if (accountOrNull == null || CurrentPlatform.hasWatch()) return@section
+                this += ImportRoute.actionOrNull(
+                    translator = this@accountStateProducer,
+                    accountId = accountOrNull.id,
+                    navigate = this@accountStateProducer::navigate,
                 )
             }
             section {
@@ -751,7 +942,8 @@ suspend fun RememberStateFlowScope.accountStateProducer(
         actionsFlow,
         itemsFlow,
         primaryActionFlow,
-    ) { accountOrNull, actions, items, primaryAction ->
+        combine(nativeHeroFlow, nativeCollectionsFlow, ::Pair),
+    ) { accountOrNull, actions, rows, primaryAction, (nativeHero, nativeCollections) ->
         if (accountOrNull == null) {
             return@combine AccountViewState.Content.NotFound
         }
@@ -772,13 +964,26 @@ suspend fun RememberStateFlowScope.accountStateProducer(
                     navigate(intent)
                 }
             }
+        val sync = accountSyncState(
+            type = accountOrNull.type,
+            meta = rows.meta,
+            syncing = rows.syncing,
+            subtitle = rows.subtitle,
+            // Apple and Wear show the same action outside the Compose sync card.
+            repair = primaryAction,
+            onSync = { doSyncAccountById(accountId) },
+        )
         AccountViewState.Content.Data(
             data = accountOrNull,
             actions = actions,
-            items = items,
+            items = rows.items,
+            accountName = rows.accountName,
             primaryAction = primaryAction,
+            sync = sync,
             onOpenWebVault = onOpenWebVault,
             onOpenLocalVault = onOpenLocalVault,
+            nativeHero = nativeHero,
+            nativeCollections = nativeCollections,
         )
     }
         .map { content ->
@@ -790,8 +995,12 @@ suspend fun RememberStateFlowScope.accountStateProducer(
 
 @OptIn(ExperimentalMaterial3Api::class)
 private fun buildItemsFlow(
-    certificate: VaultViewItem.Action?,
     storage: List<VaultViewItem>,
+    securityActions: List<VaultViewItem.Action>,
+    nativeSharing: List<VaultViewItem>,
+    nativeAccount: NativeAccountItems,
+    /** The hero of a native account is above the items: it says why a sync failed, and its notice. */
+    nativeHeroShown: Boolean,
     accountId: AccountId,
     scope: RememberStateFlowScope,
     confirmationRouteFactory: ConfirmationRouteFactory,
@@ -807,14 +1016,15 @@ private fun buildItemsFlow(
     counters: AccountCounters,
     getGravatarUrl: GetGravatarUrl,
     copyText: CopyText,
-    putAccountNameById: PutAccountNameById,
-    putAccountColorById: PutAccountColorById,
     putAccountMasterPasswordHintById: PutAccountMasterPasswordHintById,
     queueSyncById: QueueSyncById,
     getFingerprint: GetFingerprintByAccount,
     dateFormatter: DateFormatter,
 ): Flow<VaultViewItem> = flow {
-    if (meta != null) {
+    // This version of the app is too old for the native account: said first, once.
+    if (!nativeHeroShown) nativeAccount.notice?.let { emit(it) }
+    nativeAccount.pairingWarnings.forEach { emit(it) }
+    if (meta != null && showsSyncFailure(meta, nativeHeroShown, nativeAccount.notice != null)) {
         when (val syncResult = meta.lastSyncResult) {
             is DMeta.LastSyncResult.Success -> {
                 // Show nothing.
@@ -823,7 +1033,7 @@ private fun buildItemsFlow(
             is DMeta.LastSyncResult.Failure -> {
                 val time = dateFormatter.formatDateTime(syncResult.timestamp)
                 val model = VaultViewItem.Error(
-                    id = "error",
+                    id = AccountItemIds.ERROR,
                     name = scope.translate(Res.string.syncstatus_status_failed),
                     message = syncResult.recovery.messageResource(syncResult.cause)?.let { scope.translate(it) }
                         ?: syncResult.reason ?: scope.translate(Res.string.syncstatus_issue_retry_text),
@@ -846,14 +1056,6 @@ private fun buildItemsFlow(
         }
     }
     if (profile != null) {
-        emitName(
-            scope = scope,
-            profile = profile,
-            copyText = copyText,
-            confirmationRouteFactory = confirmationRouteFactory,
-            putAccountNameById = putAccountNameById,
-            putAccountColorById = putAccountColorById,
-        )
         emitEmail(
             scope = scope,
             profile = profile,
@@ -878,17 +1080,15 @@ private fun buildItemsFlow(
         )
         emit(inactiveTfaItem)
     }
-    if (meta != null) {
-        val syncTimestamp = meta.lastSyncTimestamp
-        if (syncTimestamp != null) {
-            val syncDate = dateFormatter.formatDateTime(syncTimestamp)
-            val syncInfoText = scope.translate(Res.string.account_last_synced_at, syncDate)
-            val syncInfoItem = VaultViewItem.Label(
-                id = "sync.timestamp",
-                text = AnnotatedString(syncInfoText),
-            )
-            emit(syncInfoItem)
-        }
+    val syncTimestamp = shownLastSync(account?.type, meta)
+    if (syncTimestamp != null) {
+        val syncDate = dateFormatter.formatDateTime(syncTimestamp)
+        val syncInfoText = scope.translate(Res.string.account_last_synced_at, syncDate)
+        val syncInfoItem = VaultViewItem.Label(
+            id = AccountItemIds.SYNC_TIMESTAMP,
+            text = AnnotatedString(syncInfoText),
+        )
+        emit(syncInfoItem)
     }
 
     if (!profile?.description.isNullOrEmpty()) {
@@ -900,52 +1100,16 @@ private fun buildItemsFlow(
         emit(descriptionItem)
     }
 
-    if (!CurrentPlatform.hasWatch()) {
-        val quickActionItems = buildContextItems {
-            section {
-                if (counters.ciphers > 0) {
-                    this += ExportRoute.actionOrNull(
-                        translator = scope,
-                        accountId = accountId,
-                        individual = true,
-                        navigate = scope::navigate,
-                    )
-                    if (counters.organizations > 0) {
-                        this += ExportRoute.actionOrNull(
-                            translator = scope,
-                            accountId = accountId,
-                            individual = false,
-                            navigate = scope::navigate,
-                        )
-                    }
-                }
-            }
-            section {
-                this += ImportRoute.actionOrNull(
-                    translator = scope,
-                    accountId = accountId,
-                    navigate = scope::navigate,
-                )
-            }
-        }
-        if (quickActionItems.isNotEmpty()) {
-            val quickActions = VaultViewItem.QuickActions(
-                id = "quick_actions",
-                actions = quickActionItems,
-            )
-            emit(quickActions)
-        }
-    }
-
     if (account != null) {
         val ff0 = VaultViewItem.Action(
-            id = "ciphers",
+            id = AccountItemIds.CIPHERS,
+            counter = counters.vault.total,
             title = scope.translate(Res.string.items),
             leading = {
                 BadgedBox(
                     badge = {
                         AnimatedTotalCounterBadge(
-                            count = counters.ciphers,
+                            count = counters.vault.total,
                         )
                     },
                 ) {
@@ -964,7 +1128,8 @@ private fun buildItemsFlow(
         emit(ff0)
         if (account.type == AccountType.BITWARDEN) {
             val sendsItem = VaultViewItem.Action(
-                id = "sends",
+                id = AccountItemIds.SENDS,
+                counter = counters.sends,
                 title = scope.translate(Res.string.sends),
                 leading = {
                     BadgedBox(
@@ -991,7 +1156,8 @@ private fun buildItemsFlow(
         }
     }
     val ff = VaultViewItem.Action(
-        id = "folders",
+        id = AccountItemIds.FOLDERS,
+        counter = counters.folders,
         title = scope.translate(Res.string.folders),
         leading = {
             BadgedBox(
@@ -1021,7 +1187,8 @@ private fun buildItemsFlow(
     emit(ff)
     if (account?.type == AccountType.BITWARDEN) {
         val ff2 = VaultViewItem.Action(
-            id = "collections",
+            id = AccountItemIds.COLLECTIONS,
+            counter = counters.collections,
             title = scope.translate(Res.string.collections),
             leading = {
                 BadgedBox(
@@ -1051,7 +1218,8 @@ private fun buildItemsFlow(
         )
         emit(ff2)
         val ff3 = VaultViewItem.Action(
-            id = "organizations",
+            id = AccountItemIds.ORGANIZATIONS,
+            counter = counters.organizations,
             title = scope.translate(Res.string.organizations),
             leading = {
                 BadgedBox(
@@ -1082,7 +1250,7 @@ private fun buildItemsFlow(
     }
     if (!CurrentPlatform.hasWatch()) {
         val watchtowerSectionItem = VaultViewItem.Section(
-            id = "watchtower.section",
+            id = AccountItemIds.WATCHTOWER_SECTION,
         )
         emit(watchtowerSectionItem)
         val watchtowerItem = VaultViewItem.Action(
@@ -1110,6 +1278,42 @@ private fun buildItemsFlow(
         emit(watchtowerItem)
     }
 
+    emitWithSection(
+        provideSection = {
+            VaultViewItem.Section(
+                id = AccountItemIds.SECTION_NATIVE_SHARING,
+                text = scope.translate(Res.string.native_sharing_title),
+            )
+        },
+    ) {
+        nativeSharing.forEach { emit(it) }
+    }
+
+    emitWithSection(
+        provideSection = {
+            VaultViewItem.Section(
+                id = AccountItemIds.SECTION_NATIVE_DEVICES,
+                text = scope.translate(Res.string.native_devices_title),
+            )
+        },
+    ) {
+        nativeAccount.devices.forEach { emit(it) }
+    }
+
+    emitWithSection(
+        provideSection = {
+            VaultViewItem.Section(
+                id = "section.native.kept",
+                text = scope.translate(Res.string.native_kept_title),
+            )
+        },
+    ) {
+        nativeAccount.kept.forEach { emit(it) }
+    }
+
+    // Keep exports in the same position even when the account has no Security rows.
+    counters.vault.exports(scope, accountId, scope::navigate)?.let { emit(it) }
+
     //
     // Security
     //
@@ -1122,7 +1326,7 @@ private fun buildItemsFlow(
             )
         },
     ) {
-        if (certificate != null) emit(certificate)
+        securityActions.forEach { emit(it) }
         if (profile == null) return@emitWithSection
         emitFingerprint(
             scope = scope,
@@ -1145,8 +1349,19 @@ private fun buildItemsFlow(
     }
 
     if (account != null && storage.isNotEmpty()) {
-        emit(VaultViewItem.Section("section.storage", scope.translate(Res.string.storage_title)))
+        emit(VaultViewItem.Section(AccountItemIds.SECTION_STORAGE, scope.translate(Res.string.storage_title)))
         storage.forEach { emit(it) }
+    }
+
+    emitWithSection(
+        provideSection = {
+            VaultViewItem.Section(
+                id = AccountItemIds.SECTION_NATIVE_STORAGE,
+                text = scope.translate(Res.string.storage_title),
+            )
+        },
+    ) {
+        nativeAccount.storage.forEach { emit(it) }
     }
 
     //
@@ -1213,148 +1428,11 @@ private fun buildItemsFlow(
     if (!serverVersion.isNullOrBlank() && versionRes != null) {
         val versionText = scope.translate(versionRes, serverVersion)
         val versionItem = VaultViewItem.Label(
-            id = "version_server",
+            id = AccountItemIds.VERSION_SERVER,
             text = AnnotatedString(versionText),
         )
         emit(versionItem)
     }
-}
-
-private suspend fun FlowCollector<VaultViewItem>.emitName(
-    scope: RememberStateFlowScope,
-    profile: DProfile,
-    copyText: CopyText,
-    confirmationRouteFactory: ConfirmationRouteFactory,
-    putAccountNameById: PutAccountNameById,
-    putAccountColorById: PutAccountColorById,
-) {
-    val name = profile.name
-
-    suspend fun onClick() {
-        val intent = scope.createConfirmationDialogIntent(
-            confirmationRouteFactory = confirmationRouteFactory,
-            icon = icon(Icons.Outlined.Edit),
-            item = ConfirmationRoute.Args.Item.StringItem(
-                key = "name",
-                title = scope.translate(Res.string.account_name),
-                value = name,
-                // You can have an empty account name.
-                canBeEmpty = true,
-            ),
-            title = scope.translate(Res.string.account_action_change_name_title),
-        ) { name ->
-            val profileIdsToNames = mapOf(
-                AccountId(profile.accountId) to name,
-            )
-            putAccountNameById(profileIdsToNames)
-                .launchIn(scope.appScope)
-        }
-        scope.navigate(intent)
-    }
-
-    fun onEditColor() {
-        val intent = scope.createColorPickerDialogIntent(
-            args = ColorPickerRoute.Args(
-                color = profile.accentColor.dark,
-            ),
-        ) { color ->
-            val profileIdsToColors = mapOf(
-                AccountId(profile.accountId) to color,
-            )
-            putAccountColorById(profileIdsToColors)
-                .launchIn(scope.appScope)
-        }
-        scope.navigate(intent)
-    }
-
-    val id = "name"
-    val nameEditActionItem = FlatItemAction(
-        id = "account.name.edit",
-        icon = Icons.Outlined.Edit,
-        title = Res.string.account_action_change_name_title.wrap(),
-        onClick = scope.onClick {
-            onClick()
-        },
-    )
-    val colorEditActionItem = FlatItemAction(
-        id = "account.name.editColor",
-        leading = iconSmall(Icons.Outlined.Edit, Icons.Outlined.ColorLens),
-        trailing = {
-            val accentColor = if (MaterialTheme.colorScheme.isDark) {
-                profile.accentColor.dark
-            } else {
-                profile.accentColor.light
-            }.toColor()
-            Box(
-                Modifier
-                    .background(accentColor, CircleShape)
-                    .size(24.dp),
-            )
-        },
-        title = Res.string.account_action_change_color_title.wrap(),
-        onClick = ::onEditColor,
-    )
-    val leading: @Composable RowScope.() -> Unit = {
-        val backgroundColor = if (MaterialTheme.colorScheme.isDark) {
-            profile.accentColor.dark
-        } else {
-            profile.accentColor.light
-        }.toColor()
-        Box(
-            modifier = Modifier
-                .size(24.dp)
-                .clip(CircleShape)
-                .background(backgroundColor),
-        )
-    }
-    val nameItem = if (name.isBlank()) {
-        VaultViewItem.Value(
-            id = id,
-            elevation = 1.dp,
-            title = scope.translate(Res.string.account_name),
-            value = "",
-            leading = leading,
-            dropdown = listOfNotNull(
-                // action to edit current name
-                nameEditActionItem,
-                colorEditActionItem,
-            ),
-        )
-    } else {
-        VaultViewItem.Value(
-            id = id,
-            elevation = 1.dp,
-            title = scope.translate(Res.string.account_name),
-            value = name,
-            leading = leading,
-            dropdown = buildContextItems {
-                section {
-                    this += copyText.FlatItemAction(
-                        id = "account.name.copy",
-                        title = Res.string.copy.wrap(),
-                        value = name,
-                    )
-                }
-                section {
-                    this += LargeTypeRoute.showInLargeTypeActionOrNull(
-                        translator = scope,
-                        text = name,
-                        navigate = scope::navigate,
-                    )
-                    this += LargeTypeRoute.showInLargeTypeActionAndLockOrNull(
-                        translator = scope,
-                        text = name,
-                        navigate = scope::navigate,
-                    )
-                }
-                section {
-                    this += nameEditActionItem
-                    this += colorEditActionItem
-                }
-            },
-        )
-    }
-    emit(nameItem)
 }
 
 private suspend fun FlowCollector<VaultViewItem>.emitEmail(
@@ -1363,7 +1441,7 @@ private suspend fun FlowCollector<VaultViewItem>.emitEmail(
     getGravatarUrl: GetGravatarUrl,
     copyText: CopyText,
 ) {
-    val id = "email"
+    val id = AccountItemIds.EMAIL
     val email = profile.email
     if (email.isNotBlank()) {
         val gravatarUrl = getGravatarUrl(email)
@@ -1409,7 +1487,6 @@ private suspend fun FlowCollector<VaultViewItem>.emitEmail(
         }
         val emailItem = VaultViewItem.Value(
             id = id,
-            elevation = 1.dp,
             title = scope.translate(Res.string.email),
             value = email,
             leading = {
@@ -1534,7 +1611,7 @@ private suspend fun FlowCollector<VaultViewItem>.emitAuthRequests(
     }
 
     val authRequestsItem = VaultViewItem.Action(
-        id = "auth_requests",
+        id = AccountItemIds.AUTH_REQUESTS,
         title = scope.translate(Res.string.auth_requests_title),
         leading = {
             BadgedBox(

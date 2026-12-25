@@ -20,6 +20,7 @@ access.otp,Hasło jednorazowe,Kod jednorazowy,,Use Hasło jednorazowe for OTP. K
 access.passkey,Klucz dostępu,Klucze dostępu,,Google and Bitwarden use klucz dostępu while Apple uses plain klucz so keep the longer term everywhere,R0256 R0257 R0261
 access.password,Hasło,,,,R0261
 access.pin,PIN,,,,
+access.recovery_code,Kod odzyskiwania,,Kod parowania|Hasło jednorazowe,The user saves this code privately. A helper shows a separate pairing code.,V0728
 access.security_key,Klucz bezpieczeństwa,,,,R0256 R0257
 access.sign_in,Zaloguj się,,,,R0256
 access.sign_out,Wyloguj się,,,,R0256
@@ -460,6 +461,8 @@ vault.item,Element,,,,
 vault.linked_app,Połączona aplikacja,,,,
 vault.local,Sejf lokalny,,,,
 vault.personal,Mój sejf,,,,
+vault.private,Sejf prywatny,,Mój sejf|Sejf lokalny,One person can use this vault on several devices.,
+vault.shared,Sejf współdzielony,,,The owner chooses which collections to share with guests. AutoFill storage has a separate glossary entry.,
 vault.shared_storage,Sejf współdzielony,,,Keyguard and its AutoFill extension on this device share access to this storage. Sharing with other people is a separate feature.,
 vault.suggested,Sugerowane elementy,,,,
 vault.view,Sejf,,,,

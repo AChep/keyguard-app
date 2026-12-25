@@ -283,7 +283,7 @@ internal class AccountsController(
             is AccountViewState.Content.Data -> {
                 val data = content.data
                 val items = buildVaultItemSnapshots(
-                    items = content.items,
+                    items = content.itemsWithName,
                     leContext = leContext,
                     actionHandlers = actionHandlers,
                 )
@@ -325,7 +325,7 @@ internal class AccountsController(
                 AccountDetailSnapshot(
                     loaded = true,
                     notFound = false,
-                    title = data.username?.takeIf { it.isNotBlank() } ?: data.host,
+                    title = content.accountName?.value ?: data.username?.takeIf { it.isNotBlank() } ?: data.host,
                     host = data.host,
                     email = data.username,
                     accountType = data.type.name,

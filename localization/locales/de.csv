@@ -20,6 +20,7 @@ access.otp,Einmalpasswort,,,,V0561
 access.passkey,Passkey,,,Use Passkey throughout Keyguard. Hauptschlüssel appears in some Microsoft prompts and can be ambiguous elsewhere.,R0073 R0074 R0078 V0560 V0563
 access.password,Passwort,,,,
 access.pin,PIN,,,,
+access.recovery_code,Wiederherstellungscode,,Kopplungscode|Einmalpasswort,The user saves this code privately. A helper shows a separate pairing code.,V0713
 access.security_key,Sicherheitsschlüssel,,,,R0073 R0074 R0079
 access.sign_in,Anmelden,,,,
 access.sign_out,Abmelden,,,,
@@ -460,6 +461,8 @@ vault.item,Element,,,,
 vault.linked_app,Verknüpfte App,,,,
 vault.local,Lokaler Tresor,,,,
 vault.personal,Mein Tresor,,,,
+vault.private,Privater Tresor,,Mein Tresor|Lokaler Tresor,One person can use this vault on several devices.,
+vault.shared,Geteilter Tresor,,,The owner chooses which collections to share with guests. AutoFill storage has a separate glossary entry.,
 vault.shared_storage,Gemeinsam genutzter Tresor,,,Keyguard and its AutoFill extension on this device share access to this storage. Sharing with other people is a separate feature.,
 vault.suggested,Vorgeschlagene Elemente,,,,
 vault.view,Tresor,,,,

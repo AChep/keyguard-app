@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -76,9 +78,13 @@ internal fun KeyguardDeviceItem(
                 KeyguardStatusDot(
                     color = health.color(),
                 )
+            } else if (!device.isThisDevice && device.dropdown.isNotEmpty()) {
+                Icon(Icons.Filled.MoreVert, contentDescription = null)
             }
         },
         dropdown = device.dropdown,
+        // The status is still relevant when there are no actions.
+        enabled = true,
     )
 }
 

@@ -1,8 +1,10 @@
 package com.artemchep.keyguard.feature.keyguardsync.devices
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -50,15 +52,16 @@ internal fun KeyguardDevicesRemovedNote(
 
 /**
  * The [devices] of the group, and what adds one: [onAddDevice] if there is one, else a
- * popup that asks which of the two devices shows the code, see [addDeviceActions]. With
- * neither there is no add item. A [leading] item, such as the person the devices are of,
+ * popup that asks which of the two devices shows the code, see [addDeviceActions]. A null
+ * [addDeviceTitle] hides the row. With a title and no actions the row stays disabled.
+ * A [leading] item, such as the person the devices are of,
  * goes first; it, the devices and the add item read as one group.
  */
 @Composable
 internal fun KeyguardDevicesList(
     devices: List<KeyguardDevicesState.Device>,
-    addDeviceTitle: String,
-    addDeviceActions: List<ContextItem>,
+    addDeviceTitle: String? = null,
+    addDeviceActions: List<ContextItem> = emptyList(),
     onAddDevice: (() -> Unit)? = null,
     leading: (@Composable () -> Unit)? = null,
 ) {
@@ -73,7 +76,7 @@ internal fun KeyguardDevicesList(
                 )
             }
         }
-        if (onAddDevice != null || addDeviceActions.isNotEmpty()) {
+        if (addDeviceTitle != null) {
             item("add") {
                 KeyguardDevicesAddItem(
                     title = addDeviceTitle,
@@ -147,7 +150,10 @@ internal fun KeyguardDevicesHeader(
 ) {
     Row(
         modifier = modifier
-            .padding(horizontal = Dimens.textHorizontalPadding),
+            .fillMaxWidth()
+            .padding(horizontal = Dimens.textHorizontalPadding)
+            .padding(bottom = 16.dp),
+        horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         KeyguardStatusDot(

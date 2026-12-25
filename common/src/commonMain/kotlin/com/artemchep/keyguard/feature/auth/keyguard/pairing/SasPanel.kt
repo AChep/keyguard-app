@@ -48,8 +48,12 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -94,55 +98,76 @@ import org.jetbrains.compose.resources.stringResource
 fun SasPanel(
     step: PairingStep.Verify,
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = Dimens.textHorizontalPadding),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        if (step.confirmed) {
-            SasMatched()
-        } else {
-            val title = if (step.bothShow) {
-                Res.string.app_link_pairing_sas_compare_title
-            } else {
-                Res.string.app_link_pairing_sas_title
+    val title = if (step.bothShow) {
+        Res.string.app_link_pairing_sas_compare_title
+    } else {
+        Res.string.app_link_pairing_sas_title
+    }
+    PairingVerificationPanel(
+        prompt = stringResource(title),
+        digits = step.sas,
+        matched = step.confirmed,
+        details = {
+            SasPeerLabel(peerLabel = step.peerLabel)
+            val text = when {
+                !step.confirmed -> Res.string.app_link_pairing_sas_compare_text
+                step.entered -> Res.string.app_link_pairing_sas_matched_text
+                else -> Res.string.app_link_pairing_sas_waiting_text
             }
             Text(
-                text = stringResource(title),
-                style = MaterialTheme.typography.titleMedium,
+                text = stringResource(text),
+                style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center,
             )
-        }
-        Spacer(Modifier.height(16.dp))
-        PairingSasDigits(
-            sas = step.sas,
-            matched = step.confirmed,
-        )
-        Spacer(Modifier.height(12.dp))
-        SasPeerLabel(
-            peerLabel = step.peerLabel,
-        )
-        Spacer(Modifier.height(16.dp))
-        val text = when {
-            !step.confirmed -> Res.string.app_link_pairing_sas_compare_text
-            // The user of the other device still confirms there.
-            step.entered -> Res.string.app_link_pairing_sas_matched_text
-            else -> Res.string.app_link_pairing_sas_waiting_text
-        }
-        Text(
-            text = stringResource(text),
-            style = MaterialTheme.typography.bodyMedium,
-            textAlign = TextAlign.Center,
+        },
+    ) {
+        SasButtons(
+            rejectText = if (step.confirmed) Res.string.cancel else Res.string.no,
+            onReject = step.onReject,
+            approveText = Res.string.app_link_pairing_sas_match_yes,
+            onApprove = step.onApprove,
         )
     }
-    Spacer(Modifier.height(24.dp))
-    SasButtons(
-        rejectText = if (step.confirmed) Res.string.cancel else Res.string.no,
-        onReject = step.onReject,
-        approveText = Res.string.app_link_pairing_sas_match_yes,
-        onApprove = step.onApprove,
-    )
+}
+
+/** The display side of a pairing. Each flow decides when confirmation becomes available. */
+@Composable
+internal fun PairingVerificationPanel(
+    prompt: String,
+    digits: String,
+    matched: Boolean = false,
+    animate: Boolean = true,
+    details: @Composable () -> Unit,
+    actions: @Composable () -> Unit,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = Dimens.textHorizontalPadding),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            if (matched) {
+                SasMatched()
+            } else {
+                Text(
+                    text = prompt,
+                    modifier = Modifier.semantics {
+                        heading()
+                        liveRegion = LiveRegionMode.Polite
+                    },
+                    style = MaterialTheme.typography.titleMedium,
+                    textAlign = TextAlign.Center,
+                )
+            }
+            PairingSasDigits(sas = digits, matched = matched, animate = animate)
+            details()
+        }
+        Spacer(Modifier.height(24.dp))
+        actions()
+    }
 }
 
 /**
@@ -347,7 +372,7 @@ fun PairingSasDigits(
                     index = index,
                     animate = animate,
                     matched = matched,
-                    modifier = if (animate) Modifier else Modifier.weight(1f, fill = false),
+                    modifier = Modifier.weight(1f, fill = false),
                 )
             }
         }

@@ -20,6 +20,7 @@ access.otp,Mot de passe à usage unique,OTP,,Spell out where space allows. TOTP 
 access.passkey,Clé d'accès,Clé d’accès,Clé d'authentification (passkey),"Both apostrophes occur in the UI. Use the same noun in the field, creation and error messages.",R0144 R0145 R0149 R0150 R0417 R0420
 access.password,Mot de passe,,,"Standard term used by Bitwarden, Apple and Google.",R0420
 access.pin,Code PIN,,,,
+access.recovery_code,Code de récupération,,Code d'association|Mot de passe à usage unique,The user saves this code privately. A helper shows a separate pairing code.,V0719
 access.security_key,Clé de sécurité,,,Physical authenticator. Used by Google. Distinct from Clé d'accès.,R0145
 access.sign_in,Se connecter,,,Reflexive verb as UI action. Also for phone and SSO flows.,R0144
 access.sign_out,Se déconnecter,,,Disconnects this account. Locking keeps the account connected.,
@@ -460,6 +461,8 @@ vault.item,Élément,,,Any vault entry. Bitwarden uses Élément.,
 vault.linked_app,Application liée,,,,
 vault.local,Coffre-fort local,,,,
 vault.personal,Mon coffre-fort,,,,
+vault.private,Coffre-fort privé,Coffre privé,Mon coffre-fort|Coffre-fort local,One person can use this vault on several devices.,
+vault.shared,Coffre-fort partagé,Coffre partagé,,The owner chooses which collections to share with guests. AutoFill storage has a separate glossary entry.,
 vault.shared_storage,Coffre-fort partagé,Coffre partagé,,Keyguard and its AutoFill extension on this device share access to this storage. Sharing with other people is a separate feature.,
 vault.suggested,Éléments suggérés,,,,
 vault.view,Coffre-fort,Coffre,,Keep the established Keyguard tab name. Bitwarden shortens this to Coffre.,

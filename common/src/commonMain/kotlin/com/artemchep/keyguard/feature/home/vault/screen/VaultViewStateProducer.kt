@@ -173,6 +173,8 @@ import com.artemchep.keyguard.common.usecase.DownloadAttachment
 import com.artemchep.keyguard.common.usecase.PrepareAttachmentContent
 import com.artemchep.keyguard.common.usecase.FavouriteCipherById
 import com.artemchep.keyguard.common.usecase.GetAccounts
+import com.artemchep.keyguard.feature.auth.nativeaccount.review.NativeReviewRoute
+import com.artemchep.keyguard.feature.home.settings.accounts.model.AccountType
 import com.artemchep.keyguard.common.usecase.GetAppIcons
 import com.artemchep.keyguard.common.usecase.GetCanWrite
 import com.artemchep.keyguard.common.usecase.GetCheckPinPasswords
@@ -335,6 +337,7 @@ import com.artemchep.keyguard.ui.icons.ChevronIcon
 import com.artemchep.keyguard.ui.icons.FaviconIcon
 import com.artemchep.keyguard.ui.icons.IconBox
 import com.artemchep.keyguard.ui.icons.IconBoxContainer
+import com.artemchep.keyguard.ui.icons.KeyguardConflicts
 import com.artemchep.keyguard.ui.icons.KeyguardTwoFa
 import com.artemchep.keyguard.ui.icons.icon
 import com.artemchep.keyguard.ui.icons.iconSmall
@@ -1539,6 +1542,19 @@ suspend fun RememberStateFlowScope.vaultViewScreenStateProducer(
                         null
                     },
                     actions = listOfNotNull(
+                        if (accountOrNull.type == AccountType.NATIVE && !hasCanNotSeePassword) {
+                            FlatItemAction(
+                                id = "cipher.native.conflicts",
+                                icon = Icons.Outlined.KeyguardConflicts,
+                                title = Res.string.native_conflicts_title.wrap(),
+                                onClick = {
+                                    val route = NativeReviewRoute.Item(accountId, itemId, canEdit)
+                                    navigate(NavigationIntent.NavigateToRoute(route))
+                                },
+                            ).verify(verify)
+                        } else {
+                            null
+                        },
                         cipherEnableConfirmAccessAction(
                             rePromptCipherById = rePromptCipherById,
                             ciphers = listOf(secretOrNull),

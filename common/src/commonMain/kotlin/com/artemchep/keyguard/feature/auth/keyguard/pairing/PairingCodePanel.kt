@@ -19,11 +19,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Timer
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -48,10 +45,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.common.model.BarcodeImageFormat
 import com.artemchep.keyguard.common.model.BarcodeImageRequest
+import com.artemchep.keyguard.feature.auth.keyguard.CopyCodeButton
 import com.artemchep.keyguard.feature.barcodetype.BarcodeImage
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.app_link_pairing_code_sensitive_note
-import com.artemchep.keyguard.res.app_link_pairing_copy_code
 import com.artemchep.keyguard.res.app_link_pairing_expires_in
 import com.artemchep.keyguard.res.app_link_pairing_new_code
 import com.artemchep.keyguard.res.app_link_pairing_show_code_text
@@ -161,26 +158,7 @@ private fun PairingCodeText(
         )
     }
     Spacer(Modifier.height(8.dp))
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = Dimens.buttonHorizontalPadding),
-        horizontalArrangement = Arrangement.Center,
-    ) {
-        FilledTonalButton(
-            shapes = ButtonDefaults.shapes(),
-            onClick = onCopy,
-        ) {
-            Icon(
-                imageVector = Icons.Outlined.ContentCopy,
-                contentDescription = null,
-            )
-            Spacer(Modifier.size(ButtonDefaults.IconSpacing))
-            Text(
-                text = stringResource(Res.string.app_link_pairing_copy_code),
-            )
-        }
-    }
+    CopyCodeButton(onCopy = onCopy)
 }
 
 @Composable

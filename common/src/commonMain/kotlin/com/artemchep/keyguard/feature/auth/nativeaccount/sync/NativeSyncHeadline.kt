@@ -1,0 +1,103 @@
+package com.artemchep.keyguard.feature.auth.nativeaccount.sync
+
+import com.artemchep.keyguard.common.model.SyncFailureCause
+import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDevicesState
+import com.artemchep.keyguard.feature.nativeaccount.model.Id
+import com.artemchep.keyguard.provider.keyguard.transport.RelayHoldState
+import com.artemchep.keyguard.provider.nativeaccount.sync.NativeOutboxWait
+import com.artemchep.keyguard.provider.nativeaccount.sync.NativeSyncSnapshot
+
+/**
+ * The first applicable sync status on the account screen. Show [InSync] only when the
+ * link is running, the relay is reachable and nothing awaits delivery to an active device.
+ */
+internal sealed interface NativeSyncHeadline {
+    val health: KeyguardDevicesState.Health
+
+    /** This device was removed from the account: it syncs nothing more. */
+    data object Removed : NativeSyncHeadline {
+        override val health get() = KeyguardDevicesState.Health.ERROR
+    }
+
+    /** This version of the app is below the account's minimum. */
+    data object TooOld : NativeSyncHeadline {
+        override val health get() = KeyguardDevicesState.Health.ERROR
+    }
+
+    /** A sync of the account runs now. */
+    data object Syncing : NativeSyncHeadline {
+        override val health get() = KeyguardDevicesState.Health.WARNING
+    }
+
+    /** The last sync of the account failed, or its link keeps failing on its own: another try may do. */
+    data object Failed : NativeSyncHeadline {
+        override val health get() = KeyguardDevicesState.Health.ERROR
+    }
+
+    /** The link has not reached the relay for a while, for [cause]: it tries again. */
+    data class RelayFailed(val cause: SyncFailureCause) : NativeSyncHeadline {
+        override val health get() = KeyguardDevicesState.Health.ERROR
+    }
+
+    /** No link runs: the app is in the background, or the vault is locked. */
+    data object Paused : NativeSyncHeadline {
+        override val health get() = KeyguardDevicesState.Health.NEUTRAL
+    }
+
+    /** The account has no other active device: there is nobody to sync with. */
+    data object Alone : NativeSyncHeadline {
+        override val health get() = KeyguardDevicesState.Health.NEUTRAL
+    }
+
+    /** A link runs and has not reached the relay yet: neither its connection nor a room is up. */
+    data object Connecting : NativeSyncHeadline {
+        override val health get() = KeyguardDevicesState.Health.NEUTRAL
+    }
+
+    /** Changes wait to be sent to the active [devices], most first. */
+    data class Waiting(val devices: List<NativeOutboxWait>) : NativeSyncHeadline {
+        override val health get() = KeyguardDevicesState.Health.WARNING
+    }
+
+    /** The last bounded sync did not settle with a device or bring new mail. */
+    data object NoExchange : NativeSyncHeadline {
+        override val health get() = KeyguardDevicesState.Health.NEUTRAL
+    }
+
+    /** A link runs and reaches the relay, and nothing waits to be sent. */
+    data object InSync : NativeSyncHeadline {
+        override val health get() = KeyguardDevicesState.Health.OK
+    }
+}
+
+/**
+ * The headline of the sync of a native account, from what its link and tables show now
+ * ([snapshot]): this device [stopped] or is [tooOld] first; then a sync that runs, a last sync that
+ * failed, a relay out of reach for a while, no link, no other active device among the [peers], a
+ * link that has not reached the relay yet, and changes that wait for one of them. A link with nobody
+ * to sync with reaches for nothing, so being alone comes before connecting; what waits shows once
+ * the link could send it.
+ */
+@Suppress("ReturnCount", "CyclomaticComplexMethod") // One return for each row of the table.
+internal fun nativeSyncHeadline(
+    snapshot: NativeSyncSnapshot,
+    stopped: Boolean,
+    tooOld: Boolean,
+    peers: Set<Id>,
+): NativeSyncHeadline {
+    if (stopped) return NativeSyncHeadline.Removed
+    if (tooOld) return NativeSyncHeadline.TooOld
+    if (snapshot.syncing) return NativeSyncHeadline.Syncing
+    val linkFailure = snapshot.relayFailure.takeIf { snapshot.running }
+    if (snapshot.syncFailure != null || linkFailure == SyncFailureCause.SYNC) return NativeSyncHeadline.Failed
+    if (linkFailure != null) return NativeSyncHeadline.RelayFailed(linkFailure)
+    if (!snapshot.running) return NativeSyncHeadline.Paused
+    if (peers.isEmpty()) return NativeSyncHeadline.Alone
+    val reached = snapshot.relay is RelayHoldState.Open || snapshot.rooms.values.any { it.joined }
+    if (!reached) return NativeSyncHeadline.Connecting
+    // What waits for a device that was removed goes with it: it is nobody's to wait for.
+    val waiting = snapshot.outbox.filter { it.device in peers && it.count > 0 }
+    if (waiting.isNotEmpty()) return NativeSyncHeadline.Waiting(waiting.sortedByDescending { it.count })
+    if (snapshot.lastSync?.done == false) return NativeSyncHeadline.NoExchange
+    return NativeSyncHeadline.InSync
+}

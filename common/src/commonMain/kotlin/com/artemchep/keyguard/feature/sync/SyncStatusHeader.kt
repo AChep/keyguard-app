@@ -255,15 +255,30 @@ private fun syncStatusSubtitle(
         state.problemCount,
     )
 
-    DSyncStatus.State.UP_TO_DATE -> {
-        val timestamp = state.lastSyncTimestamp
-        if (timestamp != null) {
-            stringResource(
-                Res.string.syncstatus_last_synced,
-                rememberLocalizedRelativeTime(timestamp),
-            )
-        } else {
-            stringResource(Res.string.syncstatus_never_synced)
+    DSyncStatus.State.UP_TO_DATE -> when (val exchange = state.exchange) {
+        null -> {
+            val timestamp = state.lastSyncTimestamp
+            if (timestamp != null) {
+                stringResource(
+                    Res.string.syncstatus_last_synced,
+                    rememberLocalizedRelativeTime(timestamp),
+                )
+            } else {
+                stringResource(Res.string.syncstatus_never_synced)
+            }
         }
+
+        // An empty line, so the title does not move once it is known.
+        DSyncStatus.Exchange.Unknown -> ""
+
+        DSyncStatus.Exchange.Never -> stringResource(Res.string.syncstatus_never_synced)
+
+        DSyncStatus.Exchange.Connected -> stringResource(Res.string.native_sync_last_exchange_just_now)
+
+        is DSyncStatus.Exchange.Met -> rememberLocalizedRelativeTime(
+            instant = exchange.at,
+            format = Res.string.native_sync_last_exchange,
+            justNow = Res.string.native_sync_last_exchange_just_now,
+        )
     }
 }

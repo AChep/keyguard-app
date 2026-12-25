@@ -11,9 +11,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /** The [notes], a title and a text each, under an info icon. */
 @Composable
-internal fun KeyguardDevicesInfoSection(
-    notes: List<Pair<StringResource, StringResource>>,
-) {
+internal fun KeyguardDevicesInfoSection(notes: List<Pair<StringResource, StringResource>>) {
     InfoNote(modifier = Modifier.padding(top = 32.dp)) {
         notes.forEach { (title, text) ->
             InfoParagraph(stringResource(title), stringResource(text))

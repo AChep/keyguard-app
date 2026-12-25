@@ -133,13 +133,13 @@
         "name": "Vietnamese"
       }
     ],
-    "translated": 568803,
-    "target": 647568,
-    "approved": 1050,
+    "translated": 677140,
+    "target": 767288,
+    "approved": 1236,
     "voted": 0,
     "positiveVotes": 90,
-    "negativeVotes": 2,
-    "winning": 562
+    "negativeVotes": 1,
+    "winning": 726
   },
   {
     "user": {
@@ -265,8 +265,8 @@
         "name": "Russian"
       }
     ],
-    "translated": 227,
-    "target": 199,
+    "translated": 230,
+    "target": 202,
     "approved": 0,
     "voted": 0,
     "positiveVotes": 0,
@@ -359,7 +359,7 @@
     "voted": 5,
     "positiveVotes": 0,
     "negativeVotes": 0,
-    "winning": 0
+    "winning": 1
   },
   {
     "user": {
@@ -877,7 +877,7 @@
     "voted": 0,
     "positiveVotes": 2,
     "negativeVotes": 1,
-    "winning": 0
+    "winning": 3
   },
   {
     "user": {
@@ -2093,8 +2093,8 @@
         "name": "French"
       }
     ],
-    "translated": 11889,
-    "target": 13825,
+    "translated": 12814,
+    "target": 14856,
     "approved": 0,
     "voted": 0,
     "positiveVotes": 0,
@@ -2187,7 +2187,7 @@
     "voted": 0,
     "positiveVotes": 0,
     "negativeVotes": 0,
-    "winning": 0
+    "winning": 2
   },
   {
     "user": {

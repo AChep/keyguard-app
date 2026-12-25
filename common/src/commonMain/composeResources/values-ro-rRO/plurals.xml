@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <plurals name="account_storage_visible_files_plural">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> visible file</item>
-        <item quantity="few"><xliff:g id="count" example="3">%1$d</xliff:g> visible files</item>
-        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> visible files</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> fișier vizibil</item>
+        <item quantity="few"><xliff:g id="count" example="3">%1$d</xliff:g> fișiere vizibile</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> de fișiere vizibile</item>
     </plurals>
     <plurals name="storage_files_plural">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> file</item>
-        <item quantity="few"><xliff:g id="count" example="3">%1$d</xliff:g> files</item>
-        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> files</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> fișier</item>
+        <item quantity="few"><xliff:g id="count" example="3">%1$d</xliff:g> fișiere</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> de fișiere</item>
     </plurals>
     <plurals name="emailleak_breach_accounts_count_plural">
         <item quantity="one"><xliff:g id="number" example="1">%1$s</xliff:g> cont</item>
@@ -96,14 +96,19 @@
         <item quantity="other"><xliff:g id="number">%1$d</xliff:g> de chei GPG</item>
     </plurals>
     <plurals name="skipped_unsupported_environments_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> unsupported environment</item>
-        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> unsupported environments</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> unsupported environments</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> mediu neacceptat</item>
+        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> medii neacceptate</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> de medii neacceptate</item>
     </plurals>
     <plurals name="skipped_attachments_note">
         <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> atașament</item>
         <item quantity="few"><xliff:g id="number">%1$d</xliff:g> atașamente</item>
         <item quantity="other"><xliff:g id="number">%1$d</xliff:g> de atașamente</item>
+    </plurals>
+    <plurals name="skipped_item_icons_note">
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> pictogramă de element</item>
+        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> pictograme de elemente</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> de pictograme de elemente</item>
     </plurals>
     <plurals name="skipped_password_history_note">
         <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> parolă anterioară salvată</item>
@@ -111,9 +116,9 @@
         <item quantity="other"><xliff:g id="number">%1$d</xliff:g> de parole anterioare salvate</item>
     </plurals>
     <plurals name="skipped_environment_variable_references_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> item reference in an environment</item>
-        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> item references in environments</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> item references in environments</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> referință la un element într-un mediu</item>
+        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> referințe la elemente în medii</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> de referințe la elemente în medii</item>
     </plurals>
     <plurals name="skipped_environment_references_note">
         <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> mediu cu referințe netransferabile la elemente</item>
@@ -131,9 +136,9 @@
         <item quantity="other"><xliff:g id="number">%1$d</xliff:g> de elemente</item>
     </plurals>
     <plurals name="skipped_undecryptable_entries_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> entry no key in your vault can decrypt</item>
-        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> entries no key in your vault can decrypt</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> entries no key in your vault can decrypt</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> intrare pe care nicio cheie din seiful tău nu o poate decripta</item>
+        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> intrări pe care nicio cheie din seiful tău nu le poate decripta</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> de intrări pe care nicio cheie din seiful tău nu le poate decripta</item>
     </plurals>
     <plurals name="skipped_items_note">
         <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> element</item>
@@ -141,14 +146,14 @@
         <item quantity="other"><xliff:g id="number">%1$d</xliff:g> de elemente</item>
     </plurals>
     <plurals name="skipped_import_files_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> unrecognized export file</item>
-        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> unrecognized export files</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> unrecognized export files</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> fișier de export nerecunoscut</item>
+        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> fișiere de export nerecunoscute</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> de fișiere de export nerecunoscute</item>
     </plurals>
     <plurals name="skipped_malformed_csv_records_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> malformed CSV record. The import may be incomplete.</item>
-        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> malformed CSV records. The import may be incomplete.</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> malformed CSV records. The import may be incomplete.</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> înregistrare CSV malformată. Importul poate fi incomplet.</item>
+        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> înregistrări CSV malformate. Importul poate fi incomplet.</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> de înregistrări CSV malformate. Importul poate fi incomplet.</item>
     </plurals>
     <plurals name="skipped_accounts_note">
         <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> cont</item>
@@ -161,69 +166,69 @@
         <item quantity="other">Datele primite conțin <xliff:g id="number">%1$d</xliff:g> de conturi; toate elementele lor sunt importate în acest cont.</item>
     </plurals>
     <plurals name="import_review_folders_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> folder</item>
-        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> folders</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> folders</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> dosar</item>
+        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> dosare</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> de dosare</item>
     </plurals>
     <plurals name="import_review_logins_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> login</item>
-        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> logins</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> logins</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> set de date de conectare</item>
+        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> seturi de date de conectare</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> de seturi de date de conectare</item>
     </plurals>
     <plurals name="import_review_passkeys_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> passkey</item>
-        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> passkeys</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> passkeys</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> cheie de acces</item>
+        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> chei de acces</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> de chei de acces</item>
     </plurals>
     <plurals name="import_review_otp_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> one-time password</item>
-        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> one-time passwords</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> one-time passwords</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> parolă de unică folosință</item>
+        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> parole de unică folosință</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> de parole de unică folosință</item>
     </plurals>
     <plurals name="import_review_cards_note">
         <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> card</item>
-        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> cards</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> cards</item>
+        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> carduri</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> de carduri</item>
     </plurals>
     <plurals name="import_review_identities_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> identity</item>
-        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> identities</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> identities</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> identitate</item>
+        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> identități</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> de identități</item>
     </plurals>
     <plurals name="import_review_bank_accounts_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> bank account</item>
-        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> bank accounts</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> bank accounts</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> cont bancar</item>
+        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> conturi bancare</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> de conturi bancare</item>
     </plurals>
     <plurals name="import_review_drivers_licenses_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> driver's license</item>
-        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> driver's licenses</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> driver's licenses</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> permis de conducere</item>
+        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> permise de conducere</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> de permise de conducere</item>
     </plurals>
     <plurals name="import_review_passports_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> passport</item>
-        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> passports</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> passports</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> pașaport</item>
+        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> pașapoarte</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> de pașapoarte</item>
     </plurals>
     <plurals name="import_review_notes_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> note</item>
-        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> notes</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> notes</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> notă</item>
+        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> note</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> de note</item>
     </plurals>
     <plurals name="import_review_ssh_keys_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> SSH key</item>
-        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> SSH keys</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> SSH keys</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> cheie SSH</item>
+        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> chei SSH</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> de chei SSH</item>
     </plurals>
     <plurals name="import_review_gpg_keys_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> GPG key</item>
-        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> GPG keys</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> GPG keys</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> cheie GPG</item>
+        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> chei GPG</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> de chei GPG</item>
     </plurals>
     <plurals name="import_review_environments_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> environment</item>
-        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> environments</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> environments</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> mediu</item>
+        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> medii</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> de medii</item>
     </plurals>
     <plurals name="skipped_unsupported_credentials_note">
         <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> credențială neacceptată</item>
@@ -245,6 +250,11 @@
         <item quantity="few">și încă <xliff:g id="number">%1$d</xliff:g></item>
         <item quantity="other">și încă <xliff:g id="number">%1$d</xliff:g></item>
     </plurals>
+    <plurals name="skipped_unsupported_item_types_note">
+        <item quantity="one">Skipped <xliff:g id="number" example="1">%1$d</xliff:g> item because this vault doesn’t support its type.</item>
+        <item quantity="few">Skipped <xliff:g id="number">%1$d</xliff:g> items because this vault doesn’t support their types.</item>
+        <item quantity="other">Skipped <xliff:g id="number">%1$d</xliff:g> items because this vault doesn’t support their types.</item>
+    </plurals>
     <plurals name="import_success_text">
         <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> element a fost adăugat în cont.</item>
         <item quantity="few"><xliff:g id="number">%1$d</xliff:g> elemente au fost adăugate în cont.</item>
@@ -261,14 +271,14 @@
         <item quantity="other">E-mailuri de verificare solicitate pentru <xliff:g id="number">%1$s</xliff:g> de adrese</item>
     </plurals>
     <plurals name="import_backup_snapshot_items">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> item</item>
-        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> items</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> items</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> element</item>
+        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> elemente</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> de elemente</item>
     </plurals>
     <plurals name="import_backup_snapshot_attachments">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> attachment</item>
-        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> attachments</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> attachments</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> atașament</item>
+        <item quantity="few"><xliff:g id="number">%1$d</xliff:g> atașamente</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> de atașamente</item>
     </plurals>
     <!-- Automatic backups -->
     <plurals name="pref_item_automatic_backups_retention_keep_snapshot_count">
@@ -368,9 +378,34 @@
         <item quantity="other"><xliff:g id="count" example="4">%1$d</xliff:g> de căi</item>
     </plurals>
     <plurals name="changepassword_authority_not_resealed_plural">
-        <item quantity="one">This device can no longer add, remove or unlink linked devices.</item>
-        <item quantity="few">This device can no longer add, remove or unlink linked devices in <xliff:g id="count" example="2">%1$d</xliff:g> groups.</item>
-        <item quantity="other">This device can no longer add, remove or unlink linked devices in <xliff:g id="count" example="2">%1$d</xliff:g> groups.</item>
+        <item quantity="one">Acest dispozitiv nu mai poate adăuga, elimina sau disocia dispozitive asociate.</item>
+        <item quantity="few">Acest dispozitiv nu mai poate adăuga, elimina sau disocia dispozitive asociate în <xliff:g id="count" example="2">%1$d</xliff:g> grupuri.</item>
+        <item quantity="other">Acest dispozitiv nu mai poate adăuga, elimina sau disocia dispozitive asociate în <xliff:g id="count" example="2">%1$d</xliff:g> de grupuri.</item>
+    </plurals>
+    <plurals name="changepassword_native_accounts_need_attention_plural">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> account needs attention. Open “<xliff:g id="section" example="Key protection">%2$s</xliff:g>” to update it.</item>
+        <item quantity="few"><xliff:g id="count" example="2">%1$d</xliff:g> accounts need attention. Open “<xliff:g id="section" example="Key protection">%2$s</xliff:g>” to update them.</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> accounts need attention. Open “<xliff:g id="section" example="Key protection">%2$s</xliff:g>” to update them.</item>
+    </plurals>
+    <plurals name="phone_share_duration_timed_plural">
+        <item quantity="one">Permite solicitări timp de <xliff:g id="count" example="1">%1$d</xliff:g> minut</item>
+        <item quantity="few">Permite solicitări timp de <xliff:g id="count" example="3">%1$d</xliff:g> minute</item>
+        <item quantity="other">Permite solicitări timp de <xliff:g id="count" example="3">%1$d</xliff:g> de minute</item>
+    </plurals>
+    <plurals name="phone_share_selected_logins_plural">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> set de date de conectare selectat</item>
+        <item quantity="few"><xliff:g id="count" example="3">%1$d</xliff:g> seturi de date de conectare selectate</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> de seturi de date de conectare selectate</item>
+    </plurals>
+    <plurals name="web_share_fields_count_plural">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> câmp</item>
+        <item quantity="few"><xliff:g id="count" example="3">%1$d</xliff:g> câmpuri</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> de câmpuri</item>
+    </plurals>
+    <plurals name="web_share_attachments_count_plural">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> atașament</item>
+        <item quantity="few"><xliff:g id="count" example="3">%1$d</xliff:g> atașamente</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> de atașamente</item>
     </plurals>
     <plurals name="browser_extension_logins_truncated_plural">
         <item quantity="one">Se afișează primul set de date de conectare (<xliff:g id="count" example="1">%1$d</xliff:g>). Deschide Keyguard pentru restul.</item>
@@ -452,6 +487,12 @@
         <item quantity="few"><xliff:g id="number" example="2">%1$d</xliff:g> dosare nu s-au sincronizat</item>
         <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> de dosare nu s-au sincronizat</item>
     </plurals>
+    <!-- Send is the name of a Bitwarden sharing feature and a shared item. -->
+    <plurals name="syncstatus_issue_failed_sends_plural">
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> Send failed to sync</item>
+        <item quantity="few"><xliff:g id="number" example="2">%1$d</xliff:g> Sends failed to sync</item>
+        <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> Sends failed to sync</item>
+    </plurals>
     <plurals name="otp_migration_batch_progress">
         <item quantity="one"><xliff:g id="scanned" example="1">%1$d</xliff:g> din <xliff:g id="total" example="1">%2$d</xliff:g> cod QR scanat</item>
         <item quantity="few"><xliff:g id="scanned">%1$d</xliff:g> din <xliff:g id="total">%2$d</xliff:g> coduri QR scanate</item>
@@ -481,5 +522,114 @@
         <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> parolă de unică folosință a fost importată.</item>
         <item quantity="few"><xliff:g id="number">%1$d</xliff:g> parole de unică folosință au fost importate.</item>
         <item quantity="other"><xliff:g id="number">%1$d</xliff:g> de parole de unică folosință au fost importate.</item>
+    </plurals>
+    <!-- Collections and saving -->
+    <plurals name="native_collections_count_plural">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> collection</item>
+        <item quantity="few"><xliff:g id="count" example="3">%1$d</xliff:g> collections</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> collections</item>
+    </plurals>
+    <plurals name="native_people_access_plural">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> person has access</item>
+        <item quantity="few"><xliff:g id="count" example="3">%1$d</xliff:g> people have access</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> people have access</item>
+    </plurals>
+    <!-- Collection deletion -->
+    <plurals name="native_collection_delete_items_plural">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> item will be deleted.</item>
+        <item quantity="few"><xliff:g id="count" example="8">%1$d</xliff:g> items will be deleted.</item>
+        <item quantity="other"><xliff:g id="count" example="8">%1$d</xliff:g> items will be deleted.</item>
+    </plurals>
+    <!-- The total includes the items in Trash. -->
+    <plurals name="native_collection_delete_items_trashed_plural">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> item will be deleted, including <xliff:g id="trashed" example="1">%2$d</xliff:g> in the trash.</item>
+        <item quantity="few"><xliff:g id="count" example="10">%1$d</xliff:g> items will be deleted, including <xliff:g id="trashed" example="2">%2$d</xliff:g> in the trash.</item>
+        <item quantity="other"><xliff:g id="count" example="10">%1$d</xliff:g> items will be deleted, including <xliff:g id="trashed" example="2">%2$d</xliff:g> in the trash.</item>
+    </plurals>
+    <plurals name="native_collection_delete_trashed_plural">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> item in the trash will be deleted.</item>
+        <item quantity="few"><xliff:g id="count" example="2">%1$d</xliff:g> items in the trash will be deleted.</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> items in the trash will be deleted.</item>
+    </plurals>
+    <!-- People and person details -->
+    <plurals name="native_people_count_plural">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> person</item>
+        <item quantity="few"><xliff:g id="count" example="3">%1$d</xliff:g> people</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> people</item>
+    </plurals>
+    <!-- Devices -->
+    <plurals name="native_devices_count_plural">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> device</item>
+        <item quantity="few"><xliff:g id="count" example="3">%1$d</xliff:g> devices</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> devices</item>
+    </plurals>
+    <!-- The total number of devices determines the plural form. -->
+    <plurals name="native_devices_connected_plural">
+        <item quantity="one"><xliff:g id="connected" example="1">%1$d</xliff:g> of <xliff:g id="total" example="1">%2$d</xliff:g> device connected</item>
+        <item quantity="few"><xliff:g id="connected" example="1">%1$d</xliff:g> of <xliff:g id="total" example="2">%2$d</xliff:g> devices connected</item>
+        <item quantity="other"><xliff:g id="connected" example="1">%1$d</xliff:g> of <xliff:g id="total" example="2">%2$d</xliff:g> devices connected</item>
+    </plurals>
+    <plurals name="native_devices_connected_now_plural">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> connected now</item>
+        <item quantity="few"><xliff:g id="count" example="2">%1$d</xliff:g> connected now</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> connected now</item>
+    </plurals>
+    <!-- Removal previews -->
+    <plurals name="native_removal_not_received_plural">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> change has values that never arrived.</item>
+        <item quantity="few"><xliff:g id="count" example="2">%1$d</xliff:g> changes have values that never arrived.</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> changes have values that never arrived.</item>
+    </plurals>
+    <!-- People and device names -->
+    <plurals name="native_names_more_plural">
+        <item quantity="one"><xliff:g id="names" example="Pixel 9, MacBook">%1$s</xliff:g> and <xliff:g id="count" example="1">%2$d</xliff:g> more</item>
+        <item quantity="few"><xliff:g id="names" example="Pixel 9, MacBook">%1$s</xliff:g> and <xliff:g id="count" example="2">%2$d</xliff:g> more</item>
+        <item quantity="other"><xliff:g id="names" example="Pixel 9, MacBook">%1$s</xliff:g> and <xliff:g id="count" example="2">%2$d</xliff:g> more</item>
+    </plurals>
+    <!-- Sync status and relay -->
+    <!-- The peer may be a device name or the name of another person. -->
+    <plurals name="native_sync_waiting_for_plural">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> change waiting for <xliff:g id="peer" example="Pixel 9">%2$s</xliff:g></item>
+        <item quantity="few"><xliff:g id="count" example="12">%1$d</xliff:g> changes waiting for <xliff:g id="peer" example="Pixel 9">%2$s</xliff:g></item>
+        <item quantity="other"><xliff:g id="count" example="12">%1$d</xliff:g> changes waiting for <xliff:g id="peer" example="Pixel 9">%2$s</xliff:g></item>
+    </plurals>
+    <plurals name="native_sync_waiting_for_devices_plural">
+        <item quantity="one">Changes waiting for <xliff:g id="count" example="1">%1$d</xliff:g> device</item>
+        <item quantity="few">Changes waiting for <xliff:g id="count" example="2">%1$d</xliff:g> devices</item>
+        <item quantity="other">Changes waiting for <xliff:g id="count" example="2">%1$d</xliff:g> devices</item>
+    </plurals>
+    <!-- Activity and waiting changes -->
+    <plurals name="native_sync_changes_plural">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> change</item>
+        <item quantity="few"><xliff:g id="count" example="12">%1$d</xliff:g> changes</item>
+        <item quantity="other"><xliff:g id="count" example="12">%1$d</xliff:g> changes</item>
+    </plurals>
+    <!-- Mailbox -->
+    <plurals name="native_sync_mailbox_taken_plural">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> delivery received</item>
+        <item quantity="few"><xliff:g id="count" example="3">%1$d</xliff:g> deliveries received</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> deliveries received</item>
+    </plurals>
+    <!-- Objects rejected during the last relay mailbox check. -->
+    <plurals name="native_sync_mailbox_refused_plural">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> refused</item>
+        <item quantity="few"><xliff:g id="count" example="2">%1$d</xliff:g> refused</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> refused</item>
+    </plurals>
+    <plurals name="native_sync_mailbox_left_plural">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> left for a newer version</item>
+        <item quantity="few"><xliff:g id="count" example="2">%1$d</xliff:g> left for a newer version</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> left for a newer version</item>
+    </plurals>
+    <!-- Storage -->
+    <plurals name="native_storage_elsewhere_plural">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> file is only on other devices</item>
+        <item quantity="few"><xliff:g id="count" example="3">%1$d</xliff:g> files are only on other devices</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> files are only on other devices</item>
+    </plurals>
+    <plurals name="native_storage_elsewhere_short_plural">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> only on other devices</item>
+        <item quantity="few"><xliff:g id="count" example="3">%1$d</xliff:g> only on other devices</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> only on other devices</item>
     </plurals>
 </resources>

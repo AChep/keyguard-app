@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <plurals name="account_storage_visible_files_plural">
-        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> visible files</item>
+        <item quantity="other">표시되는 파일 <xliff:g id="count" example="3">%1$d</xliff:g>개</item>
     </plurals>
     <plurals name="storage_files_plural">
-        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> files</item>
+        <item quantity="other">파일 <xliff:g id="count" example="3">%1$d</xliff:g>개</item>
     </plurals>
     <plurals name="emailleak_breach_accounts_count_plural">
         <item quantity="other">계정 <xliff:g id="number">%1$s</xliff:g>개</item>
@@ -63,11 +63,14 @@
     <plurals name="skipped_attachments_note">
         <item quantity="other">첨부 파일 <xliff:g id="number">%1$d</xliff:g>개</item>
     </plurals>
+    <plurals name="skipped_item_icons_note">
+        <item quantity="other">항목 아이콘 <xliff:g id="number">%1$d</xliff:g>개</item>
+    </plurals>
     <plurals name="skipped_password_history_note">
         <item quantity="other">저장된 이전 비밀번호 <xliff:g id="number">%1$d</xliff:g>개</item>
     </plurals>
     <plurals name="skipped_environment_variable_references_note">
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> item references in environments</item>
+        <item quantity="other">환경 내 항목 참조 <xliff:g id="number">%1$d</xliff:g>개</item>
     </plurals>
     <plurals name="skipped_environment_references_note">
         <item quantity="other">전송할 수 없는 항목 참조가 있는 환경 <xliff:g id="number">%1$d</xliff:g>개</item>
@@ -79,16 +82,16 @@
         <item quantity="other">항목 <xliff:g id="number">%1$d</xliff:g>개</item>
     </plurals>
     <plurals name="skipped_undecryptable_entries_note">
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> entries no key in your vault can decrypt</item>
+        <item quantity="other">보관함의 어떤 키로도 복호화할 수 없는 항목 <xliff:g id="number">%1$d</xliff:g>개</item>
     </plurals>
     <plurals name="skipped_items_note">
         <item quantity="other">항목 <xliff:g id="number">%1$d</xliff:g>개</item>
     </plurals>
     <plurals name="skipped_import_files_note">
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> unrecognized export files</item>
+        <item quantity="other">인식할 수 없는 내보내기 파일 <xliff:g id="number">%1$d</xliff:g>개</item>
     </plurals>
     <plurals name="skipped_malformed_csv_records_note">
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> malformed CSV records. The import may be incomplete.</item>
+        <item quantity="other">형식이 잘못된 CSV 레코드 <xliff:g id="number">%1$d</xliff:g>개. 가져오기가 불완전할 수 있습니다.</item>
     </plurals>
     <plurals name="skipped_accounts_note">
         <item quantity="other">계정 <xliff:g id="number">%1$d</xliff:g>개</item>
@@ -100,7 +103,7 @@
         <item quantity="other">폴더 <xliff:g id="number">%1$d</xliff:g>개</item>
     </plurals>
     <plurals name="import_review_logins_note">
-        <item quantity="other">로그인 <xliff:g id="number">%1$d</xliff:g>개</item>
+        <item quantity="other">로그인 항목 <xliff:g id="number">%1$d</xliff:g>개</item>
     </plurals>
     <plurals name="import_review_passkeys_note">
         <item quantity="other">패스키 <xliff:g id="number">%1$d</xliff:g>개</item>
@@ -118,7 +121,7 @@
         <item quantity="other">은행 계좌 <xliff:g id="number">%1$d</xliff:g>개</item>
     </plurals>
     <plurals name="import_review_drivers_licenses_note">
-        <item quantity="other">운전 면허 <xliff:g id="number">%1$d</xliff:g>개</item>
+        <item quantity="other">운전면허증 <xliff:g id="number">%1$d</xliff:g>개</item>
     </plurals>
     <plurals name="import_review_passports_note">
         <item quantity="other">여권 <xliff:g id="number">%1$d</xliff:g>개</item>
@@ -146,6 +149,9 @@
     </plurals>
     <plurals name="skipped_and_more_note">
         <item quantity="other">외 <xliff:g id="number">%1$d</xliff:g>개</item>
+    </plurals>
+    <plurals name="skipped_unsupported_item_types_note">
+        <item quantity="other">Skipped <xliff:g id="number">%1$d</xliff:g> items because this vault doesn’t support their types.</item>
     </plurals>
     <plurals name="import_success_text">
         <item quantity="other"><xliff:g id="number">%1$d</xliff:g>개 항목을 계정에 추가했습니다.</item>
@@ -222,7 +228,22 @@
         <item quantity="other">레인 <xliff:g id="count" example="4">%1$d</xliff:g>개</item>
     </plurals>
     <plurals name="changepassword_authority_not_resealed_plural">
-        <item quantity="other">This device can no longer add, remove or unlink linked devices in <xliff:g id="count" example="2">%1$d</xliff:g> groups.</item>
+        <item quantity="other">이 기기는 더 이상 <xliff:g id="count" example="2">%1$d</xliff:g>개 그룹에서 연결된 기기를 추가, 제거하거나 연결 해제할 수 없습니다.</item>
+    </plurals>
+    <plurals name="changepassword_native_accounts_need_attention_plural">
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> accounts need attention. Open “<xliff:g id="section" example="Key protection">%2$s</xliff:g>” to update them.</item>
+    </plurals>
+    <plurals name="phone_share_duration_timed_plural">
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g>분 동안 요청 허용</item>
+    </plurals>
+    <plurals name="phone_share_selected_logins_plural">
+        <item quantity="other">로그인 항목 <xliff:g id="count" example="3">%1$d</xliff:g>개 선택됨</item>
+    </plurals>
+    <plurals name="web_share_fields_count_plural">
+        <item quantity="other">필드 <xliff:g id="count" example="3">%1$d</xliff:g>개</item>
+    </plurals>
+    <plurals name="web_share_attachments_count_plural">
+        <item quantity="other">첨부 파일 <xliff:g id="count" example="3">%1$d</xliff:g>개</item>
     </plurals>
     <plurals name="browser_extension_logins_truncated_plural">
         <item quantity="other">처음 <xliff:g id="count" example="50">%1$d</xliff:g>개의 로그인 항목을 표시합니다. 나머지는 Keyguard에서 확인하세요.</item>
@@ -272,6 +293,10 @@
     <plurals name="syncstatus_issue_failed_folders_plural">
         <item quantity="other">폴더 <xliff:g id="number" example="2">%1$d</xliff:g>개 동기화 실패</item>
     </plurals>
+    <!-- Send is the name of a Bitwarden sharing feature and a shared item. -->
+    <plurals name="syncstatus_issue_failed_sends_plural">
+        <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> Sends failed to sync</item>
+    </plurals>
     <plurals name="otp_migration_batch_progress">
         <item quantity="other">QR 코드 <xliff:g id="total">%2$d</xliff:g>개 중 <xliff:g id="scanned">%1$d</xliff:g>개 스캔됨</item>
     </plurals>
@@ -289,5 +314,76 @@
     </plurals>
     <plurals name="otp_migration_success_text">
         <item quantity="other">일회용 비밀번호 <xliff:g id="number">%1$d</xliff:g>개를 가져왔습니다.</item>
+    </plurals>
+    <!-- Collections and saving -->
+    <plurals name="native_collections_count_plural">
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> collections</item>
+    </plurals>
+    <plurals name="native_people_access_plural">
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> people have access</item>
+    </plurals>
+    <!-- Collection deletion -->
+    <plurals name="native_collection_delete_items_plural">
+        <item quantity="other"><xliff:g id="count" example="8">%1$d</xliff:g> items will be deleted.</item>
+    </plurals>
+    <!-- The total includes the items in Trash. -->
+    <plurals name="native_collection_delete_items_trashed_plural">
+        <item quantity="other"><xliff:g id="count" example="10">%1$d</xliff:g> items will be deleted, including <xliff:g id="trashed" example="2">%2$d</xliff:g> in the trash.</item>
+    </plurals>
+    <plurals name="native_collection_delete_trashed_plural">
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> items in the trash will be deleted.</item>
+    </plurals>
+    <!-- People and person details -->
+    <plurals name="native_people_count_plural">
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> people</item>
+    </plurals>
+    <!-- Devices -->
+    <plurals name="native_devices_count_plural">
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> devices</item>
+    </plurals>
+    <!-- The total number of devices determines the plural form. -->
+    <plurals name="native_devices_connected_plural">
+        <item quantity="other"><xliff:g id="connected" example="1">%1$d</xliff:g> of <xliff:g id="total" example="2">%2$d</xliff:g> devices connected</item>
+    </plurals>
+    <plurals name="native_devices_connected_now_plural">
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> connected now</item>
+    </plurals>
+    <!-- Removal previews -->
+    <plurals name="native_removal_not_received_plural">
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> changes have values that never arrived.</item>
+    </plurals>
+    <!-- People and device names -->
+    <plurals name="native_names_more_plural">
+        <item quantity="other"><xliff:g id="names" example="Pixel 9, MacBook">%1$s</xliff:g> and <xliff:g id="count" example="2">%2$d</xliff:g> more</item>
+    </plurals>
+    <!-- Sync status and relay -->
+    <!-- The peer may be a device name or the name of another person. -->
+    <plurals name="native_sync_waiting_for_plural">
+        <item quantity="other"><xliff:g id="count" example="12">%1$d</xliff:g> changes waiting for <xliff:g id="peer" example="Pixel 9">%2$s</xliff:g></item>
+    </plurals>
+    <plurals name="native_sync_waiting_for_devices_plural">
+        <item quantity="other">Changes waiting for <xliff:g id="count" example="2">%1$d</xliff:g> devices</item>
+    </plurals>
+    <!-- Activity and waiting changes -->
+    <plurals name="native_sync_changes_plural">
+        <item quantity="other"><xliff:g id="count" example="12">%1$d</xliff:g> changes</item>
+    </plurals>
+    <!-- Mailbox -->
+    <plurals name="native_sync_mailbox_taken_plural">
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> deliveries received</item>
+    </plurals>
+    <!-- Objects rejected during the last relay mailbox check. -->
+    <plurals name="native_sync_mailbox_refused_plural">
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> refused</item>
+    </plurals>
+    <plurals name="native_sync_mailbox_left_plural">
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> left for a newer version</item>
+    </plurals>
+    <!-- Storage -->
+    <plurals name="native_storage_elsewhere_plural">
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> files are only on other devices</item>
+    </plurals>
+    <plurals name="native_storage_elsewhere_short_plural">
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> only on other devices</item>
     </plurals>
 </resources>

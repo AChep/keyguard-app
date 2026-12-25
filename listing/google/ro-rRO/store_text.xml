@@ -4,7 +4,7 @@
     <!-- A one-line description of the app, at most 80 characters -->
     <string name="listing_store_google_summary">Parole: autocompletare, chei de acces, mod offline și verificări de securitate.</string>
     <!-- A name of the Yearly subscription plan -->
-    <string name="listing_store_google_subscription_yearly">Planificare anuală</string>
+    <string name="listing_store_google_subscription_yearly">Abonament anual</string>
     <!-- A name of the Quarterly subscription plan -->
     <string name="listing_store_google_subscription_quarterly">Planificare trimestrială</string>
     <!-- A name of the One-time purchase plan -->

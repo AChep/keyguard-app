@@ -24,7 +24,7 @@ jobs:
         with:
           persist-credentials: false
       - run: pip install -r .github/update_localization_contributors.requirements.txt
-      - uses: crowdin/github-action@5b9790df740c85af5412a3a3a91b24988d5d324f
+      - uses: crowdin/github-action@d651c77756acbe11a31d77a6fb79d8a239e1e05a
         with:
           upload_sources: true
           # We only want to upload the sources, nothing else is

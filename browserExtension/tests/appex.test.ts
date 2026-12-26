@@ -1,56 +1,49 @@
 // Safari's app extension: the popover where `action.openPopup()` can't open the popup.
 import { describe, expect, it } from "vitest";
-import { openActionPopup, openPopupOrPopover, type AppexMessage } from "../src/lib/native/appex";
+import { openActionPopup, type AppexMessage } from "../src/lib/native/appex";
 
-function fakeAppex(reply: unknown = { ok: true }) {
+const target = { windowId: 7, tabId: 3, current: () => true };
+
+function fakeBrowser(openPopup?: (...args: unknown[]) => Promise<void>, reply: unknown = { ok: true }) {
   const sent: AppexMessage[] = [];
-  const send = async (application: string, message: AppexMessage) => {
+  const sendNativeMessage = async (application: string, message: AppexMessage) => {
     expect(application).toBe("com.artemchep.keyguard");
     sent.push(message);
+    if (reply instanceof Error) throw reply;
     return reply;
   };
-  return { sent, send };
+  const windows = {
+    getLastFocused: async () => ({ id: 7, focused: true, tabs: [{ id: 3, active: true }] }),
+  };
+  return { sent, api: { action: { openPopup }, runtime: { sendNativeMessage }, windows } };
 }
 
-describe("openPopupOrPopover", () => {
-  it("opens the popup where the browser can", async () => {
-    const { sent, send } = fakeAppex();
-    let opened = 0;
-    await openPopupOrPopover({ openPopup: async () => void opened++ }, send);
-    expect(opened).toBe(1);
-    expect(sent).toEqual([]);
-  });
-
-  it("opens the popover without `openPopup`, or when it fails", async () => {
-    const { sent, send } = fakeAppex();
-    await openPopupOrPopover({}, send);
-    await openPopupOrPopover({ openPopup: () => Promise.reject(new Error("No active window")) }, send);
-    expect(sent).toEqual([{ command: "showPopover" }, { command: "showPopover" }]);
+describe("openActionPopup", () => {
+  it("opens the popover on Safari without openPopup", async () => {
+    const { sent, api } = fakeBrowser();
+    await openActionPopup(api, true);
+    expect(sent).toEqual([{ command: "showPopover" }]);
   });
 
   it("fails when the popover didn't open either", async () => {
-    await expect(openPopupOrPopover({}, fakeAppex({ ok: false, error: "no_window" }).send)).rejects.toThrow();
-    await expect(openPopupOrPopover({}, () => Promise.reject(new Error("No handler")))).rejects.toThrow();
+    for (const reply of [{ ok: false, error: "no_window" }, new Error("No handler")]) {
+      await expect(openActionPopup(fakeBrowser(undefined, reply).api, true)).rejects.toThrow();
+    }
   });
-});
 
-describe("openActionPopup", () => {
-  function fakeBrowser(openPopup: (...args: unknown[]) => Promise<void>) {
-    const { sent, send } = fakeAppex();
-    return { sent, api: { action: { openPopup }, runtime: { sendNativeMessage: send } } };
-  }
-
-  it("opens the popup, and never messages the handler outside Safari", async () => {
-    const { sent, api } = fakeBrowser(() => Promise.reject(new Error("No active window")));
-    await expect(openActionPopup(api, false)).rejects.toThrow();
-    expect(sent).toEqual([]);
+  it("never messages the handler outside Safari", async () => {
+    for (const openPopup of [undefined, () => Promise.reject(new Error("No active window"))]) {
+      const { sent, api } = fakeBrowser(openPopup);
+      await expect(openActionPopup(api, false)).rejects.toThrow();
+      expect(sent).toEqual([]);
+    }
   });
 
   it("opens the popup in the given window, on Safari too", async () => {
     for (const safari of [false, true]) {
       const options: unknown[] = [];
       const { sent, api } = fakeBrowser(async (...args: unknown[]) => void options.push(...args));
-      await openActionPopup(api, safari, 7);
+      await openActionPopup(api, safari, target);
       await openActionPopup(api, safari);
       expect(options, String(safari)).toEqual([{ windowId: 7 }, undefined]);
       expect(sent).toEqual([]);
@@ -62,4 +55,39 @@ describe("openActionPopup", () => {
     await openActionPopup(api, true);
     expect(sent).toEqual([{ command: "showPopover" }]);
   });
+
+  it("only falls back to Safari's active window if it is still the requested one", async () => {
+    const { sent, api } = fakeBrowser(() => Promise.reject(new Error("Popup unavailable")));
+    await openActionPopup(api, true, { ...target, windowId: 8 });
+    expect(sent).toEqual([]);
+    await openActionPopup(api, true, target);
+    expect(sent).toEqual([{ command: "showPopover" }]);
+  });
+
+  it("skips Safari's popover if the requested window closed", async () => {
+    const { sent, api } = fakeBrowser();
+    api.windows.getLastFocused = async () => {
+      throw new Error("No window with that id");
+    };
+    await openActionPopup(api, true, target);
+    expect(sent).toEqual([]);
+  });
+
+  it.each(["menu closed", "tab switched", "window lost focus"])(
+    "skips Safari's delayed fallback when the %s",
+    async (change) => {
+      const tab = { id: 3, active: true };
+      const win = { id: 7, focused: true, tabs: [tab] };
+      let current = true;
+      const { sent, api } = fakeBrowser(async () => {
+        if (change === "menu closed") current = false;
+        else if (change === "tab switched") tab.active = false;
+        else win.focused = false;
+        throw new Error("Popup unavailable");
+      });
+      api.windows.getLastFocused = async () => win;
+      await openActionPopup(api, true, { ...target, current: () => current });
+      expect(sent).toEqual([]);
+    },
+  );
 });

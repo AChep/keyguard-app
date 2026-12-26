@@ -271,11 +271,10 @@ export default defineBackground(() => {
       return siteIconUrl({ url, tabUrl: tab.url, favIconUrl: tab.favIconUrl, inPage }, siteIcons);
     },
     tabs,
-    // Firefox before 149 opens the popup only while it handles the user's
-    // input: the fill shortcut calls it before anything awaits, or else as a
-    // best effort, see PageController.fillCommand. Safari may open its
-    // popover instead.
-    openPopup: (windowId) => openActionPopup(browser, SAFARI, windowId),
+    // Firefox before 149 needs the user's input. The fill shortcut can call
+    // this directly. The inline menu can only ask over its port, so it
+    // shows toolbar instructions if the browser refuses.
+    openPopup: (target) => openActionPopup(browser, SAFARI, target),
     // The card beside the inline menu, and a login fill's one-time password, copy as the popup does: through the background.
     copyText: (text, current) => clipboard.write(text, current),
     // Firefox has no `documentId` in `tabs.sendMessage`, and rejects it.

@@ -4339,6 +4339,7 @@
     <string name="browser_extension_error_field_off_screen">The field is off screen. Scroll to it, then try again.</string>
     <string name="browser_extension_error_field_covered">Something on the page covers the field, so Keyguard didn’t fill it.</string>
     <string name="browser_extension_error_popup_covered">The page covers Keyguard. Close what’s open on the page, then try again.</string>
+    <string name="browser_extension_error_popup_unavailable">Open Keyguard from your browser’s toolbar or extensions menu.</string>
     <string name="browser_extension_error_frame_hidden">The page hides or covers the frame with this field.</string>
     <string name="browser_extension_error_frame_unchecked">Keyguard couldn’t check the page around this frame, so it didn’t fill it.</string>
     <string name="browser_extension_error_page_changed">The page changed. Try again.</string>

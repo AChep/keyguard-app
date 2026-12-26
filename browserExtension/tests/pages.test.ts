@@ -1549,18 +1549,151 @@ describe("inline menu", () => {
     expect(port.lastView()).toMatchObject({ kind: "items" });
   });
 
-  it("points to the popup when the extension isn't paired or the app isn't running", async () => {
-    const context = setup({ status: { kind: "not_paired", pairing: { phase: "idle" }, webSocket: false } });
+  it.each([
+    { kind: "unconfirmed", confirmation: { phase: "idle" } },
+    { kind: "not_paired", pairing: { phase: "idle" }, webSocket: false },
+    { kind: "app_unavailable" },
+  ] as const)("opens the toolbar popup in the menu's window for $kind", async (status) => {
+    const context = setup({ status });
     const { port } = await context.openMenu("username");
-    expect(port.lastView()).toEqual({
-      kind: "status",
-      status: { kind: "not_paired", pairing: { phase: "idle" }, webSocket: false },
+    expect(port.lastView()).toEqual({ kind: "status", status });
+    port.emit({ kind: "open_popup", windowId: 99 });
+    await settle();
+    expect(context.state.popups).toBe(1);
+    expect(context.state.popupWindow).toBe(TAB_WINDOW);
+    expect(context.requests).toEqual([]);
+  });
+
+  it("reports a refused popup so the menu can direct the user to the toolbar", async () => {
+    const context = setup({ status: { kind: "unconfirmed", confirmation: { phase: "idle" } } });
+    const cause = new Error("openPopup requires a user gesture");
+    context.state.openPopup.mockRejectedValue(cause);
+    const { port } = await context.openMenu("username");
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    try {
+      port.emit({ kind: "open_popup" });
+      await settle();
+      expect(warn).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ cause }));
+      expect(port.posted).toContainEqual({ kind: "error", error: "popup_unavailable" });
+      expect(port.posted.at(-1)).toEqual({ kind: "busy", busy: false });
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it("keeps the popup request and its toolbar guidance across identical reconnect failures", async () => {
+    const context = setup({ status: { kind: "connector_missing" } });
+    const { port } = await context.openMenu("username");
+    const retry = () => {
+      context.state.status = { kind: "connector_missing" };
+      context.pages.statusChanged();
+    };
+    context.state.tabLookup = async () => retry();
+    context.state.openPopup.mockRejectedValue(new Error("Popup unavailable"));
+    port.emit({ kind: "open_popup" });
+    await settle();
+    expect(context.state.popups).toBe(1);
+    expect(port.posted).toContainEqual({ kind: "error", error: "popup_unavailable" });
+    retry();
+    expect(port.posted.filter((event) => event.kind === "view")).toHaveLength(1);
+  });
+
+  it("drops a late popup refusal after the view changes", async () => {
+    const context = setup({ status: { kind: "app_unavailable" } });
+    const { port } = await context.openMenu("username");
+    context.state.openPopup.mockImplementation(async () => {
+      context.state.status = { kind: "locked", unlocking: false };
+      context.pages.statusChanged();
+      throw new Error("Popup unavailable");
     });
-    // The menu's page opens the popup itself, in the user's click: a message
-    // here would come too late for Firefox before 149.
+    port.emit({ kind: "open_popup" });
+    await settle();
+    const target = context.state.openPopup.mock.calls[0]?.[0];
+    expect(target?.tabId).toBe(port.sender.tab?.id);
+    expect(target?.current()).toBe(false);
+    expect(port.posted).not.toContainEqual(expect.objectContaining({ kind: "error" }));
+  });
+
+  it("points to the toolbar when the field's frame can't be checked", async () => {
+    const context = setup({ status: { kind: "app_unavailable" } });
+    const { port } = await context.openMenu("username");
+    context.state.contentScript = () => ({ ok: false, reason: "frame_unchecked" });
+    port.emit({ kind: "open_popup" });
+    await settle();
+    expect(port.posted).toContainEqual({ kind: "error", error: "popup_unavailable" });
+    expect(context.state.popups).toBe(0);
+  });
+
+  it("asks for another click if the page changed since the status menu opened", async () => {
+    const context = setup({ status: { kind: "app_unavailable" } });
+    const { port } = await context.openMenu("username");
+    context.state.contentScript = () => ({ ok: true, url: LOGIN_URL + "/password" });
     port.emit({ kind: "open_popup" });
     await settle();
     expect(context.state.popups).toBe(0);
+    expect(port.posted).toContainEqual({ kind: "error", error: "origin" });
+    port.emit({ kind: "open_popup" });
+    await settle();
+    expect(context.state.popups).toBe(1);
+  });
+
+  it("opens no toolbar popup from a covered menu or a view without the button", async () => {
+    const context = setup({ status: { kind: "app_unavailable" } });
+    const { port } = await context.openMenu("username");
+    context.state.contentScript = () => ({ ok: false, reason: "popup_covered" });
+    port.emit({ kind: "open_popup" });
+    await settle();
+    expect(port.posted).toContainEqual({ kind: "error", error: "popup_covered" });
+    context.state.contentScript = () => ({ ok: true });
+    context.state.status = { kind: "locked", unlocking: false };
+    context.pages.statusChanged();
+    port.emit({ kind: "open_popup" });
+    await settle();
+    expect(context.state.popups).toBe(0);
+  });
+
+  it.each([{ ok: true }, { ok: false, reason: "popup_covered" }])(
+    "ignores a stale popup guard result %o",
+    async (result) => {
+      const context = setup({ status: { kind: "app_unavailable" } });
+      const { port } = await context.openMenu("username");
+      const lookup = vi.fn(async () => undefined);
+      context.state.tabLookup = lookup;
+      context.state.contentScript = () => {
+        context.state.status = { kind: "locked", unlocking: false };
+        context.pages.statusChanged();
+        return result;
+      };
+      port.emit({ kind: "open_popup" });
+      await settle();
+      expect(port.lastView()).toMatchObject({ kind: "locked" });
+      expect(lookup).not.toHaveBeenCalled();
+      expect(port.posted).not.toContainEqual(expect.objectContaining({ kind: "error" }));
+      expect(context.state.popups).toBe(0);
+    },
+  );
+
+  it("skips the popup if the tab or the menu changes during the tab's lookup", async () => {
+    const changes = {
+      "not selected": (context: ReturnType<typeof setup>) => void (context.state.active = false),
+      "menu closed": (_context: ReturnType<typeof setup>, port: FakePort) => port.close(),
+      "tab closed": () => {
+        throw new Error("No tab with that id");
+      },
+      "another status": (context: ReturnType<typeof setup>) => {
+        context.state.status = { kind: "locked", unlocking: false };
+        context.pages.statusChanged();
+      },
+    };
+    for (const [name, change] of Object.entries(changes)) {
+      const context = setup({ status: { kind: "app_unavailable" } });
+      const { port } = await context.openMenu("username");
+      context.state.tabLookup = async () => change(context, port);
+      port.emit({ kind: "open_popup" });
+      await settle();
+      expect(context.state.popups, name).toBe(0);
+      expect(port.posted, name).not.toContainEqual(expect.objectContaining({ kind: "error" }));
+    }
   });
 
   it("marks a favorite in the menu, and leaves the flag out of the other items", async () => {

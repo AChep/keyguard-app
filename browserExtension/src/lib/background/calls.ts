@@ -13,8 +13,11 @@ import type { CallError } from "./api";
 
 /** A call failed; `code` is a [CallError]. */
 export class CallFailure extends Error {
-  constructor(readonly code: CallError) {
-    super(code);
+  constructor(
+    readonly code: CallError,
+    options?: ErrorOptions,
+  ) {
+    super(code, options);
     this.name = "CallFailure";
   }
 }

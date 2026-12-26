@@ -103,6 +103,7 @@ const ERRORS: Partial<Record<CallError, I18nKey>> = {
   busy: "browser_extension_error_busy",
   disconnected: "browser_extension_error_disconnected",
   pairing_mismatch: "browser_extension_error_pairing_mismatch",
+  popup_unavailable: "browser_extension_error_popup_unavailable",
   unauthorized: "browser_extension_error_unauthorized",
   unsupported_page: "browser_extension_page_unsupported_text",
 };

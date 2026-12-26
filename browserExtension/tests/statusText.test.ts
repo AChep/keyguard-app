@@ -36,6 +36,10 @@ describe("error texts", () => {
   it("has a text for codes that don't match over WebSocket", () => {
     expect(errorText("pairing_mismatch")).toBe("browser_extension_error_pairing_mismatch");
   });
+
+  it("shows toolbar instructions when the browser refuses to open the popup", () => {
+    expect(errorText("popup_unavailable")).toBe("browser_extension_error_popup_unavailable");
+  });
 });
 
 describe("status texts", () => {

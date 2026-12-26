@@ -6,8 +6,11 @@ import app.keemobile.kotpass.database.KeePassDatabase
 import app.keemobile.kotpass.database.encode
 import app.keemobile.kotpass.database.header.DatabaseHeader
 import app.keemobile.kotpass.database.header.KdfParameters
+import app.keemobile.kotpass.database.modifiers.modifyBinaries
 import app.keemobile.kotpass.database.modifiers.modifyMeta
 import app.keemobile.kotpass.database.modifiers.modifyParentGroup
+import app.keemobile.kotpass.models.BinaryData
+import app.keemobile.kotpass.models.BinaryReference
 import app.keemobile.kotpass.models.CustomIcon
 import app.keemobile.kotpass.models.Group
 import app.keemobile.kotpass.models.Meta
@@ -140,6 +143,22 @@ class KdbxImportTest {
     }
 
     @Test
+    fun `a binary shared by KeePass entries imports as two native files`() = runTest {
+        val binary = BinaryData.Uncompressed(false, "shared".encodeToByteArray())
+        val bytes = database(PASSWORD_CREDENTIALS, binaries = listOf(binary)) {
+            copy(
+                entries = listOf("one", "two").map { name ->
+                    buildEntry(title = name).copy(
+                        binaries = listOf(BinaryReference(binary.hash, "$name.txt")),
+                    )
+                },
+            )
+        }
+        service.open(ImportFormatId.KeePass, BytesImportInput(bytes), Password(PASSWORD))
+            .assertNativeFiles("one.txt" to "shared", "two.txt" to "shared")
+    }
+
+    @Test
     fun `an entry Keyguard writes imports as the item it was`() = runTest {
         val card = testBitwardenCipher(cipherId = Uuid.random().toString(), name = "Debit card").copy(
             type = BitwardenCipher.Type.Card,
@@ -251,6 +270,7 @@ class KdbxImportTest {
             credentials: Credentials,
             recycleBin: Uuid? = null,
             icons: Map<Uuid, CustomIcon> = emptyMap(),
+            binaries: List<BinaryData> = emptyList(),
             root: Group.() -> Group,
         ): ByteArray {
             val database = KeePassDatabase.Ver4x.create(
@@ -276,6 +296,7 @@ class KdbxImportTest {
                     )
                 }
                 .modifyParentGroup(root)
+                .modifyBinaries { binaries.associateByTo(linkedMapOf()) { it.hash } }
                 .encode()
         }
     }

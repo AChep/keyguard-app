@@ -37,19 +37,6 @@ class NativeAccountNotSupportedException : NativeSaveException("Native accounts 
 }
 
 /**
- * The request brings a file into a native account that is staged for an upload already, as an
- * import does: a native account seals a file from its source before its save, and an import of
- * files is not built yet.
- */
-class NativeAttachmentNotSupportedException :
-    NativeSaveException(
-        "Native accounts do not support importing attachments yet.",
-    ) {
-    override val title: TextHolder
-        get() = TextHolder.Res(Res.string.error_native_attachments_not_supported)
-}
-
-/**
  * The request moves an item between two collections of a native account, which writes where
  * it came from (`/movedFrom`): not built yet.
  */

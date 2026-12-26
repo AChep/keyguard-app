@@ -75,6 +75,13 @@ class KeyguardZipImporterTest {
     }
 
     @Test
+    fun `an encrypted export restores available attachments into a native account`() = runTest {
+        val archive = zip(PASSWORD, mapOf("vault.json" to VAULT, "attachments/a1/note.txt" to "hello"))
+        service.open(ImportFormatId.KeyguardZip, BytesImportInput(archive), Password(PASSWORD))
+            .assertNativeFiles("note.txt" to "hello")
+    }
+
+    @Test
     fun `an attachment gone from the archive since the review fails the extract`() = runTest {
         // The file the review planned from no longer holds the attachment.
         val archive = zip(

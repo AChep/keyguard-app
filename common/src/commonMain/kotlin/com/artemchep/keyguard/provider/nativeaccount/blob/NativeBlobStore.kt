@@ -117,6 +117,12 @@ fun nativeBlobIdOf(url: String?): Id? = url
     ?.removePrefix(NATIVE_BLOB_SCHEME)
     ?.let { hex -> runCatching { Id.parseHex(hex) }.getOrNull()?.takeIf { it.toString() == hex } }
 
+/** A held payload references this blob. Sealing alone does not create a reference. */
+internal fun Database.listsNativeBlob(
+    accountId: String,
+    id: Id,
+): Boolean = nativeBlobItemQueries.getByBlobId(accountId, id.toByteArray()).executeAsList().isNotEmpty()
+
 /**
  * A file sealed into a blob of the account [accountId], not listed by a
  * save yet: its file is in the account's blob directory and has its row, and the store keeps
@@ -257,8 +263,15 @@ class NativeBlobStore(
         } catch (e: Throwable) {
             withContext(NonCancellable) {
                 fileKey.fill(0)
-                moved?.let(::deleteQuietly)
-                ownedId?.let { disown(accountId, it.toString()) }
+                ownedId?.let { id ->
+                    moved?.let { path ->
+                        // The insert can commit and then throw while notifying observers.
+                        // No caller has received this file yet.
+                        deleteQuietly(path)
+                        deleteUnlistedRows(accountId, listOf(id))
+                    }
+                    disown(accountId, id.toString())
+                }
             }
             throw e
         } finally {
@@ -362,7 +375,22 @@ class NativeBlobStore(
         fileKey: ByteArray,
     ): NativeSealedBlob {
         if (!isHeld(accountId, blobId)) throw NativeCopyFileElsewhereException()
-        return open(accountId, blobId, fileKey).buffered().use { source -> seal(accountId, source) }
+        return sealAndClose(accountId, open(accountId, blobId, fileKey).buffered())
+    }
+
+    /** A copy owns its input. If closing it fails, the caller never receives the new blob. */
+    @Suppress("TooGenericExceptionCaught")
+    internal suspend fun sealAndClose(
+        accountId: String,
+        source: Source,
+    ): NativeSealedBlob {
+        var made: NativeSealedBlob? = null
+        return try {
+            source.use { seal(accountId, it).also { blob -> made = blob } }
+        } catch (e: Throwable) {
+            made?.let { discard(listOf(it)) }
+            throw e
+        }
     }
 
     /** `true` where the blob [blobId] of [accountId] is held: its row says so, and its file is here. */
@@ -864,25 +892,38 @@ class NativeBlobStore(
         sealed.forEach { disown(it.accountId, it.id.toString()) }
     }
 
-    /** The save that would list [sealed] is not written: the blobs, their rows and their keys go. */
+    /** Give up [sealed]. A failed notification can follow a successful save, so keep listed blobs. */
     suspend fun discard(sealed: Collection<NativeSealedBlob>) = withContext(NonCancellable + Dispatchers.IO) {
         sealed.groupBy { it.accountId }.forEach { (accountId, list) ->
-            runCatching {
-                db.mutate(TAG) { database ->
-                    database.transaction {
-                        list.forEach { blob ->
-                            database.nativeBlobQueries.deleteByBlobId(accountId, blob.id.toByteArray())
-                        }
-                    }
-                }.bind()
+            val removed = deleteUnlistedRows(accountId, list.map { it.id })
+            removed.forEach { id ->
+                // A failed directory lookup leaves the file for the next sweep.
+                runCatching { blobPath(accountId, id) }.getOrNull()?.let(::deleteQuietly)
             }
             list.forEach { blob ->
-                deleteQuietly(blobPath(accountId, blob.id))
                 blob.fileKey.fill(0)
                 disown(accountId, blob.id.toString())
             }
         }
     }
+
+    /**
+     * SQLDelight notifies queries before running afterCommit callbacks. Check the
+     * durable item index under the write lock. If the database is unavailable,
+     * leave the decision to [sweep] instead of deleting a possibly committed file.
+     */
+    private suspend fun deleteUnlistedRows(
+        accountId: String,
+        ids: List<Id>,
+    ): Set<Id> = runCatching {
+        db.mutate(TAG) { database ->
+            database.transactionWithResult {
+                val unlisted = ids.filterNotTo(mutableSetOf()) { id -> database.listsNativeBlob(accountId, id) }
+                unlisted.forEach { id -> database.nativeBlobQueries.deleteByBlobId(accountId, id.toByteArray()) }
+                unlisted
+            }
+        }.bind()
+    }.getOrDefault(emptySet())
 
     /**
      * Deletes what the account [accountId] keeps that no running operation owns: anything in its

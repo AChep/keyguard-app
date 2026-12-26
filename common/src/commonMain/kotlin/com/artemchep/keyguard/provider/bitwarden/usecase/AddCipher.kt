@@ -130,13 +130,7 @@ class AddCipherImpl(
 
                     is FolderInfo.Id -> folder.id
                 }
-                val own = CreateRequest.Ownership(
-                    accountId = value.accountId,
-                    folderId = folderId,
-                    organizationId = value.organizationId,
-                    collectionIds = value.collectionIds,
-                )
-                request.copy(ownership = own)
+                request.copy(ownership = value.resolve(folderId))
             }
         requestContext to requests
     }.flatMap { (requestContext, map) ->
@@ -304,6 +298,13 @@ class AddCipherImpl(
         return change.row.cipherId
     }
 }
+
+internal fun CreateRequest.Ownership2.resolve(folderId: String?) = CreateRequest.Ownership(
+    accountId = accountId,
+    folderId = folderId,
+    organizationId = organizationId,
+    collectionIds = collectionIds,
+)
 
 internal data class PreparedCipher(
     val cipher: BitwardenCipher,

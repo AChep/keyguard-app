@@ -134,6 +134,24 @@ class NativeAccountSaveRefusalTest {
     }
 
     @Test
+    fun `two new items in the same save cannot claim the same blob`() {
+        val blob = "01".repeat(32)
+        account.blobSealed(blob, fileSize = 2)
+        val file = BitwardenCipher.Attachment.Remote(
+            id = ids.drawn(1uL),
+            url = "kgblob:$blob",
+            fileName = "first",
+            keyBase64 = TEST_FILE_KEY_BASE64,
+            size = 2,
+        )
+        val first = noteRow("One").copy(attachments = listOf(file))
+        val second = noteRow("Two").copy(attachments = listOf(file.copy(id = ids.drawn(2uL), fileName = "second")))
+        val answer = account.save(NativeChange.NewItem(first), NativeChange.NewItem(second))
+        assertEquals(NativeRefusal.BlobOfAnotherItem, assertIs<NativeSaveAnswer.Refused>(answer).reason)
+        assertEquals(0, account.count("cipher"))
+    }
+
+    @Test
     fun `refused for a blob of another item, and for a value the device does not hold`() {
         val row = noteRow("Note")
         account.add(row)

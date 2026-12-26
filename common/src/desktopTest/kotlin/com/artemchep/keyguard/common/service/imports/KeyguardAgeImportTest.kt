@@ -16,21 +16,32 @@ import kotlinx.io.readString
 import kotlinx.io.writeString
 
 class KeyguardAgeImportTest {
-    @Test
-    fun parsesVaultAndExtractsSelectedAttachments() = runTest {
+    private suspend fun archive(): BytesImportInput {
         val output = Buffer()
         AgeZipWriter(output, AgePassword("secret")).use { writer ->
             writer.entry("vault.json") {
                 it.writeString(
                     """{"encrypted":false,"items":[
-                        {"id":"item","type":1,"name":"Example","login":{"username":"alice"}}
+                        {"id":"item","type":1,"name":"Example","login":{"username":"alice"},
+                         "attachments":[{"id":"attachment","fileName":"file.txt","size":16}]}
                     ]}""",
                 )
             }
             writer.entry("attachments/attachment/file.txt") { it.writeString("attachment bytes") }
             writer.finish()
         }
-        val input = BytesImportInput(output.readByteArray(), "export.zip.age")
+        return BytesImportInput(output.readByteArray(), "export.zip.age")
+    }
+
+    @Test
+    fun `an age encrypted export restores attachments into a native account`() = runTest {
+        importTestService().open(ImportFormatId.KeyguardZip, archive(), Password("secret"))
+            .assertNativeFiles("file.txt" to "attachment bytes")
+    }
+
+    @Test
+    fun parsesVaultAndExtractsSelectedAttachments() = runTest {
+        val input = archive()
         val service = importTestService()
         val session = service.open(ImportFormatId.KeyguardZip, input, Password("secret"))
         val result = assertIs<ImportResult.Success>(session.parse(null, IMPORT_TEST_NOW))

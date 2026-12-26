@@ -25,7 +25,9 @@ import com.artemchep.keyguard.platform.leParseUri
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.UploadTestMarkBackupAsDirty
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.UploadTestWatchdog
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadGarbageCollector
+import com.artemchep.keyguard.provider.bitwarden.upload.assertKeyCleared
 import com.artemchep.keyguard.provider.bitwarden.usecase.RemoveAccountByIdImpl
+import com.artemchep.keyguard.provider.keyguard.session.SerializedTestDatabaseManager
 import com.artemchep.keyguard.provider.nativeaccount.blob.NATIVE_BLOB_MAX_BYTES
 import com.artemchep.keyguard.provider.nativeaccount.blob.NATIVE_BLOB_MIN_BYTES
 import com.artemchep.keyguard.provider.nativeaccount.blob.NATIVE_FILE_MAX_BYTES
@@ -59,6 +61,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.io.Buffer
 import kotlinx.io.RawSource
+import kotlinx.io.buffered
 import kotlinx.io.readByteArray
 import java.nio.file.Files
 import java.nio.file.Path
@@ -294,6 +297,68 @@ class NativeAccountFilesTest {
         sync.at(purgedAt + 30.days + 1.minutes)
         assertEquals(listOf(keptBlob.toString()), blobFiles(harness))
         assertEquals(1L, harness.account.count("nativeBlob"))
+    }
+
+    @Test
+    fun `a copy whose source fails to close discards the new blob`() = runBlocking {
+        withNativeImportTarget { target ->
+            val source = object : RawSource by Buffer() {
+                override fun close() = error("Closing the original failed")
+            }
+            val failure = assertFailsWith<IllegalStateException> {
+                target.blobs.sealAndClose(target.accountId, source.buffered())
+            }
+            assertEquals("Closing the original failed", failure.message)
+            target.assertEmpty()
+        }
+    }
+
+    @Test
+    fun `a failed notification during sealing leaves no unclaimed blob row`() = runBlocking {
+        withNativeImportTarget { target ->
+            val query = target.database.nativeBlobQueries.getByAccountId(target.accountId)
+            val failure = assertFailsWith<IllegalStateException> {
+                query.withFailingListener(IllegalStateException("Blob observer failed")) {
+                    target.blobs.seal(target.accountId, Buffer())
+                }
+            }
+            assertEquals("Blob observer failed", failure.message)
+            target.assertEmpty()
+        }
+    }
+
+    @Test
+    fun `discard defers deletion to a sweep when it cannot check the vault`() = runBlocking {
+        val harness = NativeCommandsHarness()
+        try {
+            val accountId = harness.account.accountId
+            val blob = harness.blobs.seal(accountId, Buffer())
+            val manager = assertIs<SerializedTestDatabaseManager>(harness.manager)
+            manager.failNext("NativeBlobStore", IllegalStateException("Unavailable"))
+            harness.blobs.discard(listOf(blob))
+            assertKeyCleared(blob.fileKey)
+            assertTrue(blobPath(harness, blob).exists())
+            harness.blobs.sweep(accountId)
+            assertFalse(blobPath(harness, blob).exists())
+            assertEquals(0, harness.account.count("nativeBlob"))
+        } finally {
+            harness.closeImportTarget()
+        }
+    }
+
+    @Test
+    fun `discard clears every key and releases files for a sweep if the directory is unavailable`() = runBlocking {
+        val available = AtomicBoolean(true)
+        val harness = NativeCommandsHarness(onBlobDirectory = { check(available.get()) })
+        val accountId = harness.account.accountId
+        val files = List(2) { harness.blobs.seal(accountId, Buffer()) }
+        available.set(false)
+        harness.blobs.discard(files)
+        files.forEach { assertKeyCleared(it.fileKey) }
+        assertEquals(0, harness.account.count("nativeBlob"))
+        available.set(true)
+        harness.blobs.sweep(accountId)
+        assertTrue(blobFiles(harness).isEmpty())
     }
 
     @Test

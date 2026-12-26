@@ -312,6 +312,10 @@ class NativeSaver(
         private val folders get() = schema.folders
         private val keptCopies by lazy(LazyThreadSafetyMode.NONE) { NativeKeptCopies(database, store) }
         private val writes = linkedMapOf<ItemKey, ItemWrite>()
+
+        // A bulk import can introduce hundreds of blobs. Remember the first
+        // claim instead of parsing every other item's fields for each file.
+        private val blobClaims = mutableMapOf<Id, Pair<ItemKey, String>>()
         private val opened = mutableMapOf<Id, List<PayloadValue>?>()
 
         /** The values of the payloads of a kept copy, opened once for the save. */
@@ -895,10 +899,10 @@ class NativeSaver(
                     val here = row != null && row.state == NativeBlobState.HELD && row.size.toULong() == blob.size
                     if (!here && !isHeldElement(write, path, value, blob)) stop(NativeRefusal.FileNotSealed, path)
                     val others = store.blobItems(blob.id) - write.key
-                    val inSave = writes.values.any { other ->
-                        other !== write && other.set.any { (p, v) -> blobsOf(other, p, v).any { it.id == blob.id } }
+                    val (owner, firstPath) = blobClaims.getOrPut(blob.id) { write.key to path }
+                    if (others.isNotEmpty() || owner != write.key) {
+                        refuseLater(NativeRefusal.BlobOfAnotherItem, firstPath)
                     }
-                    if (others.isNotEmpty() || inSave) refuseLater(NativeRefusal.BlobOfAnotherItem, path)
                 }
             }
         }

@@ -17,10 +17,14 @@ import com.artemchep.keyguard.feature.nativeaccount.session.BLOB_ASKS_LIMIT
 import com.artemchep.keyguard.feature.nativeaccount.session.CloseWhy
 import com.artemchep.keyguard.feature.nativeaccount.write.WritePlace
 import com.artemchep.keyguard.feature.p2psync.transport.ByteStream
+import com.artemchep.keyguard.provider.nativeaccount.NativeImportFiles
+import com.artemchep.keyguard.provider.nativeaccount.NativeImportTarget
+import com.artemchep.keyguard.provider.nativeaccount.blob.NATIVE_RULE_FILE_MAX_BYTES
 import com.artemchep.keyguard.provider.nativeaccount.blob.NativeSealedBlob
 import com.artemchep.keyguard.provider.nativeaccount.blob.nativeBlobIdOf
 import com.artemchep.keyguard.provider.nativeaccount.blob.nativeBlobStoredSize
 import com.artemchep.keyguard.provider.nativeaccount.host.NativeHostAnswer
+import com.artemchep.keyguard.provider.nativeaccount.nativeFilePlan
 import com.artemchep.keyguard.provider.nativeaccount.newCipherId
 import com.artemchep.keyguard.provider.nativeaccount.noteRow
 import com.artemchep.keyguard.provider.nativeaccount.rows.NativeAccountRows
@@ -87,6 +91,31 @@ import kotlin.time.TimeSource
 @Suppress("TooManyFunctions", "LargeClass") // One test for each rule of the files between devices, and their helpers.
 class NativeBlobSyncTest {
     // ---------------------------------------------------------------- by the rule
+
+    @Test
+    fun `imported files sync by size and open on another device`() {
+        val a = firstDevice("A")
+        val b = pairDevice(a, "B")
+        val small = Random(1).nextBytes(200_000)
+        val large = Random(2).nextBytes(NATIVE_RULE_FILE_MAX_BYTES.toInt() + 1)
+        val target = NativeImportTarget(a)
+        val source = NativeImportFiles { ref -> Buffer().apply { write(if (ref == "small") small else large) } }
+        runBlocking { target.write(nativeFilePlan("small", "large"), source) }
+        val item = target.items().single()
+        settle(listOf(a, b))
+        assertSynced(a, b)
+
+        val (first, second) = attachmentsOf(b, item.cipherId)
+        assertEquals("small", first.fileName)
+        assertEquals("large", second.fileName)
+        assertEquals("held" to "rule", blobRow(b, checkNotNull(nativeBlobIdOf(first.url))))
+        assertContentEquals(small, assertIs<Either.Right<ByteArray>>(open(b, item.cipherId, first)).value)
+        val id = checkNotNull(nativeBlobIdOf(second.url))
+        assertEquals("held" to "pinned", blobRow(a, id))
+        assertNull(blobRow(b, id))
+        val opened = withLink(a, b) { open(b, item.cipherId, second, stallMillis = 20_000) }
+        assertContentEquals(large, assertIs<Either.Right<ByteArray>>(opened).value)
+    }
 
     @Test
     fun `a file of 12 bytes and one of 200,000 reach the other device, check and open`() {

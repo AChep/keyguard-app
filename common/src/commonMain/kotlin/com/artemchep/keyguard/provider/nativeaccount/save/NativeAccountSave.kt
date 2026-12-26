@@ -79,10 +79,13 @@ class NativeAccountSave(
         // A transaction inside the caller's: what it registers runs once the caller's commits.
         return database.transactionWithResult {
             val answer = saver.saveIn(database, accountId, save, clock.now(), this)
-            if (answer is NativeSaveAnswer.Saved) afterCommit { changed.changed(accountId) }
+            if (answer is NativeSaveAnswer.Saved) afterCommit { notifyCommitted(accountId) }
             answer
         }
     }
+
+    /** Notifies sync of a committed save, including when a query listener prevented the callback. */
+    internal fun notifyCommitted(accountId: String) = changed.changed(accountId)
 
     /** [NativeSaver.laterParts], for a caller that already holds the lock. */
     fun laterPartsInTransaction(

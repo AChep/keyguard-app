@@ -160,6 +160,8 @@ import com.artemchep.keyguard.feature.home.vault.search.query.parser.VaultSearch
 import com.artemchep.keyguard.platform.util.isRelease
 import com.artemchep.keyguard.provider.bitwarden.usecase.AddCipherImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.CommitImportPlanImpl
+import com.artemchep.keyguard.provider.bitwarden.usecase.NativeImportWriter
+import com.artemchep.keyguard.provider.bitwarden.usecase.NativeImportWriterImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.AddCredentialCipherImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.AddFolderImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.AddPrivilegedAppImpl
@@ -733,6 +735,8 @@ internal class VaultOperationsModule {
             scoped<TrashCipherByIdImpl>() bind TrashCipherById::class
 
             scoped<ArchiveCipherByIdImpl>() bind ArchiveCipherById::class
+
+            scoped<NativeImportWriterImpl>() bind NativeImportWriter::class
 
             scoped<CommitImportPlanImpl>() bind CommitImportPlan::class
 

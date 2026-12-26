@@ -1,12 +1,14 @@
 package com.artemchep.keyguard.provider.bitwarden.usecase
 
-import com.artemchep.keyguard.common.exception.NativeAttachmentNotSupportedException
+import com.artemchep.keyguard.common.exception.NativeFileUnreadableException
 import com.artemchep.keyguard.common.exception.NativeSaveRefusedException
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.io.ioEffect
 import com.artemchep.keyguard.common.model.DCollection
+import com.artemchep.keyguard.common.model.FolderHierarchyMode
 import com.artemchep.keyguard.common.service.crypto.CryptoGenerator
+import com.artemchep.keyguard.common.service.imports.ImportAttachmentSource
 import com.artemchep.keyguard.common.service.imports.ImportPlan
 import com.artemchep.keyguard.common.service.imports.mapping.IMPORT_DEFAULT_FOLDER_TITLE
 import com.artemchep.keyguard.common.service.text.Base64Service
@@ -30,25 +32,16 @@ import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.flow.first
 
 /**
- * Creates the planned folders and items in the target account: folders one
- * batch per hierarchy level (parents resolve before children), then every
- * item in a single [createCiphers] transaction. Items the source had archived
- * or trashed are created archived or trashed in that same write.
- *
- * A plan with folders and no items is a legitimate commit — the review offers
- * it — and [createCiphers] answers an empty request list without touching the
- * vault.
- *
- * Into a native account the items are one save of that account, in the
- * selected collection. An import with attachments fails before anything is
- * written. The result counts items the account's format cannot store
- * as skipped. Folders containing only skipped items are left out.
+ * Writes the selected items, including their archive and trash state. A native
+ * account skips unsupported kinds and folders used only by those items. With
+ * files, it commits folders and items in the same save. Other imports create
+ * the folders by level and then write all the items with [createCiphers].
  *
  * @param nativeKinds the kinds, as `/type` writes them, a native account
  * holds: its format's. A test narrows them to stand for a model with a kind
  * the format lacks.
  */
-class CommitImportPlanImpl(
+internal class CommitImportPlanImpl(
     private val resolveFolderHierarchyMode: ResolveFolderHierarchyMode,
     private val addFolder: AddFolder,
     private val addCipher: AddCipher,
@@ -57,6 +50,7 @@ class CommitImportPlanImpl(
     private val base64Service: Base64Service,
     private val getAccounts: GetAccounts,
     private val getCollections: GetCollections,
+    private val nativeImportWriter: NativeImportWriter,
     private val nativeKinds: Set<String> = FormatNames.V1.item.kinds.keys,
 ) : CommitImportPlan {
     override suspend fun destinations(accountIds: Set<String>): Map<String, List<DCollection>> {
@@ -72,53 +66,52 @@ class CommitImportPlanImpl(
         request: CommitImportPlanRequest,
     ): IO<CommitImportPlanResult> = ioEffect {
         val (plan, skipped, destination) = planFor(request)
-        val folderHierarchyMode = resolveFolderHierarchyMode(request.accountId)
-            .bind()
+        val batch = ImportBatch(
+            request = request.copy(plan = plan),
+            hierarchyMode = resolveFolderHierarchyMode(request.accountId).bind(),
+            destination = destination,
+        )
+        if (destination != null && batch.hasAttachments) {
+            nativeImportWriter.write(batch, request.attachments ?: throw NativeFileUnreadableException())
+        } else {
+            writeWithAddCipher(batch, request.attachments)
+        }
+        CommitImportPlanResult(
+            itemCount = plan.items.size,
+            folderCount = batch.folders.size,
+            skipped = skipped,
+        )
+    }
+
+    private suspend fun writeWithAddCipher(
+        batch: ImportBatch,
+        source: ImportAttachmentSource?,
+    ) {
         val staging = ImportAttachmentStaging(
-            accountId = request.accountId,
+            accountId = batch.accountId,
             pendingUploadCoordinator = pendingUploadCoordinator,
             cryptoGenerator = cryptoGenerator,
             base64Service = base64Service,
         )
-        val (requests, folderCount) = staging.discardOnFailure {
-            // Staged before anything is written, so a file that can no longer be
-            // read fails the import without leaving folders behind. The files
-            // are encrypted as they are read, never written out in plaintext.
-            val stagedAttachments = if (plan.items.all { it.attachments.isEmpty() }) {
-                plan.items.map { emptyList() }
+        val requests = staging.discardOnFailure {
+            // Stage before creating any folders so a failed read leaves none behind.
+            val stagedAttachments = if (batch.hasAttachments) {
+                checkNotNull(source) { "The source of a plan with attachments is no longer open." }
+                staging.stage(batch.plan, source)
             } else {
-                val source = checkNotNull(request.attachments) {
-                    "The source of a plan with attachments is no longer open."
-                }
-                staging.stage(plan, source)
+                null
             }
-            val targetFolder = request.folder.toPlannedFolderOrNull(plan)
             val folderIdByKey = createPlannedFolders(
-                folders = plan.folders + listOfNotNull(targetFolder),
-                accountId = request.accountId,
+                folders = batch.folders,
+                accountId = batch.accountId,
                 addFolder = addFolder,
-                hierarchyMode = folderHierarchyMode,
+                hierarchyMode = batch.hierarchyMode,
             )
-            val targetFolderId = when (val folder = request.folder) {
-                FolderInfo.None -> null
-                is FolderInfo.New -> folderIdByKey[targetFolder?.key]
-                is FolderInfo.Id -> folder.id
+            val requests = batch.createRequests(folderIdByKey)
+            if (stagedAttachments == null) return@discardOnFailure requests
+            requests.zip(stagedAttachments) { request, staged ->
+                if (staged.isEmpty()) request else request.copy(attachments = staged.toPersistentList())
             }
-            val requests = plan.toCreateRequests(
-                accountId = request.accountId,
-                folderIdByKey = folderIdByKey,
-                untitledTitle = request.untitledTitle,
-                folderId = targetFolderId,
-                destination = destination,
-            ).zip(stagedAttachments) { createRequest, staged ->
-                if (staged.isEmpty()) {
-                    return@zip createRequest
-                }
-                createRequest.copy(
-                    attachments = staged.toPersistentList(),
-                )
-            }
-            requests to folderIdByKey.size
         }
         // From here on the files are the vault's: it deletes them if writing the
         // items fails, and must keep them if it wrote the items and the call
@@ -129,11 +122,6 @@ class CommitImportPlanImpl(
             requests = requests,
             cryptoGenerator = cryptoGenerator,
         ).bind()
-        CommitImportPlanResult(
-            itemCount = requests.size,
-            folderCount = folderCount,
-            skipped = skipped,
-        )
     }
 
     private data class TargetPlan(
@@ -144,20 +132,15 @@ class CommitImportPlanImpl(
 
     /**
      * The plan to write into the request's account, with the items it leaves out:
-     * into a native account, the items of a kind its format holds. Fails before
-     * anything is written where a native account would take a file.
+     * into a native account, the items of a kind its format holds.
      */
     private suspend fun planFor(
         request: CommitImportPlanRequest,
     ): TargetPlan {
         val accountId = request.accountId.id
         val writable = destinations(setOf(accountId))[accountId] ?: return TargetPlan(request.plan)
-        // Before the attachment check, so a skipped item's file fails nothing.
+        // A skipped item's files must never be requested from the source.
         val (plan, skipped) = request.plan.withoutKindsOutside(nativeKinds)
-        if (plan.items.any { it.attachments.isNotEmpty() }) {
-            // A native account takes no file yet: fail before anything is written.
-            throw NativeAttachmentNotSupportedException()
-        }
         // Validate the reviewed destination again before writing even the first folder.
         val destination = if (plan.items.isEmpty()) null else writable.destination(request.collectionId)
         return TargetPlan(plan, skipped, destination)
@@ -168,6 +151,31 @@ class CommitImportPlanImpl(
         return singleOrNull { selected == null || it.id == selected }
             ?: throw NativeSaveRefusedException(NativeRefusal.NoEdit)
     }
+}
+
+/** The same folder, title and collection choices apply to both writers. */
+internal class ImportBatch(
+    private val request: CommitImportPlanRequest,
+    val hierarchyMode: FolderHierarchyMode,
+    private val destination: DCollection?,
+) {
+    val accountId = request.accountId
+    val plan = request.plan
+    private val targetFolder = request.folder.toPlannedFolderOrNull(plan)
+    val folders = plan.folders + listOfNotNull(targetFolder)
+    val hasAttachments = plan.items.any { it.attachments.isNotEmpty() }
+
+    fun createRequests(folderIdByKey: Map<String, String>) = plan.toCreateRequests(
+        accountId = accountId,
+        folderIdByKey = folderIdByKey,
+        untitledTitle = request.untitledTitle,
+        folderId = when (val folder = request.folder) {
+            FolderInfo.None -> null
+            is FolderInfo.New -> folderIdByKey[targetFolder?.key]
+            is FolderInfo.Id -> folder.id
+        },
+        destination = destination,
+    )
 }
 
 /**

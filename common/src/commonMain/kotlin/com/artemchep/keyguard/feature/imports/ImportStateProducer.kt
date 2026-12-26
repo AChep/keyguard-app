@@ -2,13 +2,8 @@ package com.artemchep.keyguard.feature.imports
 
 import androidx.compose.runtime.Composable
 import com.artemchep.keyguard.URL_DOCS_MIGRATING
-import com.artemchep.keyguard.common.exception.NativeAttachmentNotSupportedException
-import com.artemchep.keyguard.common.exception.NativeSaveRefusedException
 import com.artemchep.keyguard.feature.auth.keepass.KeePassLoginState
-import com.artemchep.keyguard.common.exception.PremiumException
 import com.artemchep.keyguard.common.io.bind
-import com.artemchep.keyguard.common.io.ioEffect
-import com.artemchep.keyguard.common.io.runCatchingNonFatal
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.common.model.displayName
@@ -25,7 +20,6 @@ import com.artemchep.keyguard.common.service.imports.ImportFormat
 import com.artemchep.keyguard.common.service.imports.ImportPlan
 import com.artemchep.keyguard.common.service.imports.ImportService
 import com.artemchep.keyguard.common.service.imports.ImportSkips
-import com.artemchep.keyguard.common.service.imports.impl.ImportTooLargeException
 import com.artemchep.keyguard.common.usecase.CommitImportPlan
 import com.artemchep.keyguard.common.usecase.CommitImportPlanRequest
 import com.artemchep.keyguard.common.usecase.CommitImportPlanResult
@@ -47,7 +41,6 @@ import com.artemchep.keyguard.feature.navigation.state.produceScreenState
 import com.artemchep.keyguard.platform.LeContext
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.res.Res
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -315,57 +308,19 @@ suspend fun RememberStateFlowScope.importScreenStateProducer(
         // The commit outlives the screen, so it takes the source over: a
         // screen closed mid-commit must not close the file or the backup
         // while the commit still reads its attachments.
-        val (importingReview, lease) = steps.claimCommit(review)
-            ?: return
+        val claim = steps.claimCommit(review) ?: return
         // The review is over, so the dump action is gone; drop the vault with it.
         transferFlow.dropPayload()
-        val io = ioEffect {
-            val step = try {
-                runCatchingNonFatal {
-                    val request = CommitImportPlanRequest(
-                        plan = review.selectedPlan,
-                        accountId = args.accountId,
-                        // The very string the review showed for a blank title, rather
-                        // than a second translation of a second resource.
-                        untitledTitle = review.untitledLabel,
-                        attachments = lease.source,
-                        collectionId = collectionId,
-                    )
-                    val result = commitImportPlan(request)
-                        .bind()
-                    Step.Done(
-                        itemCount = result.itemCount,
-                        folderCount = result.folderCount,
-                        skipped = result.skipped,
-                    )
-                }.getOrElse { e ->
-                    Step.Error(
-                        message = translate(e.commitErrorRes()),
-                        retry = null,
-                    )
-                }
-            } finally {
-                lease.release()
-            }
-            steps.move(importingReview, step)
-            // Nobody sees the step of a screen that closed mid-commit.
-            if (!screenScope.isActive) {
-                showClosedScreenCommitResult(step)
-            }
-        }
-        if (!commitExecutor.execute(io)) {
-            // This executor is dedicated to commits, so a refusal should only
-            // be possible if an earlier commit still owns it. The source is
-            // released, so the review can not be confirmed again: end it with
-            // an error rather than strand it on a spinner.
-            lease.release()
-            action {
-                val error = Step.Error(
-                    message = translate(Res.string.import_error_save),
-                    retry = null,
-                )
-                steps.move(importingReview, error)
-            }
+        executeImportCommit(steps, claim, commitExecutor) {
+            val request = CommitImportPlanRequest(
+                plan = review.selectedPlan,
+                accountId = args.accountId,
+                // Use exactly the title displayed in the review.
+                untitledTitle = review.untitledLabel,
+                attachments = claim.lease.source,
+                collectionId = collectionId,
+            )
+            commitImportPlan(request).bind()
         }
     }
 
@@ -671,14 +626,6 @@ internal fun backupLocationTemplates(
     BackupStoreConfig.S3(),
     BackupStoreConfig.GoogleDrive().takeIf { isGoogleDriveAvailable },
 )
-
-internal fun Throwable.commitErrorRes(): StringResource = when (this) {
-    is NativeSaveRefusedException -> title.data
-    is NativeAttachmentNotSupportedException -> Res.string.error_native_attachments_not_supported
-    is PremiumException -> Res.string.import_error_premium
-    is ImportTooLargeException -> Res.string.import_error_attachment_too_large
-    else -> Res.string.import_error_save
-}
 
 private fun Step.Password.toPasswordStage(
     actions: ImportStageActions,

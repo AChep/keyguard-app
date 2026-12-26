@@ -175,6 +175,17 @@ class ArchiveImportersTest {
     }
 
     @Test
+    fun `1password documents and field attachments import into a native account`() = runTest {
+        val archive = zip(
+            "export.data" to ONE_PUX_EXPORT,
+            "files/u2ofk6wq3hzr7mcx4tbj5pldna__codes.txt" to "backup codes",
+            "files/g7vb3ksl5qwe2hxn6rzt4mcypa__passport.pdf" to "%PDF",
+        )
+        importTestService().open(ImportFormatId.OnePassword, BytesImportInput(archive))
+            .assertNativeFiles("codes.txt" to "backup codes", "passport.pdf" to "%PDF")
+    }
+
+    @Test
     fun `1password attachments are extracted from the archive`() = runTest {
         val archive = zip(
             "export.data" to ONE_PUX_EXPORT,

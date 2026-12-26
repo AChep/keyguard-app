@@ -1,6 +1,6 @@
 package com.artemchep.keyguard.provider.bitwarden.usecase
 
-import com.artemchep.keyguard.common.exception.NativeAttachmentNotSupportedException
+import com.artemchep.keyguard.common.exception.NativeFileUnreadableException
 import com.artemchep.keyguard.common.exception.NativeSaveRefusedException
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.bind
@@ -43,6 +43,7 @@ import kotlinx.io.writeString
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
@@ -51,6 +52,7 @@ class CommitImportPlanImplTest {
     private val addFolder = CommitRecordingAddFolder()
     private val addCipher = CommitRecordingAddCipher()
     private val coordinator = CommitRecordingPendingUploadCoordinator()
+    private val nativeWrites = mutableListOf<Pair<ImportBatch, ImportAttachmentSource>>()
     private var accounts = listOf(createAccount(ACCOUNT_ID, AccountType.BITWARDEN))
     private fun collection(id: String, readOnly: Boolean = false) = DCollection(
         id = id,
@@ -83,6 +85,7 @@ class CommitImportPlanImplTest {
         getCollections = object : GetCollections {
             override fun invoke() = flowOf(collections)
         },
+        nativeImportWriter = NativeImportWriter { batch, source -> nativeWrites += batch to source },
         nativeKinds = nativeKinds,
     )
 
@@ -196,6 +199,25 @@ class CommitImportPlanImplTest {
     }
 
     @Test
+    fun `Bitwarden and KeePass still receive staged attachments`() = runTest {
+        val plan = plan(
+            items = listOf(
+                item(title = "Note").copy(attachments = listOf(ImportPlan.Attachment("a", "a.txt", null))),
+            ),
+        )
+        for (type in listOf(AccountType.BITWARDEN, AccountType.KEEPASS)) {
+            accounts = listOf(createAccount(ACCOUNT_ID, type))
+            commit(plan, attachments = CommitMemoryAttachmentSource("a" to "alpha"))
+            val attachment = addCipher.requests.last().single().attachments.single()
+            val staged = assertIs<CreateRequest.Attachment.Staged>(attachment)
+            assertEquals("a.txt", staged.name)
+            assertEquals(coordinator.staged.last(), staged.file)
+        }
+        assertTrue(nativeWrites.isEmpty())
+        assertTrue(coordinator.deleted.isEmpty())
+    }
+
+    @Test
     fun `a failed folder write discards the staged attachments and writes no items`() = runTest {
         addFolder.fail = true
         val plan = plan(
@@ -236,21 +258,41 @@ class CommitImportPlanImplTest {
     }
 
     @Test
-    fun `a plan with attachments into a native account fails before any write`() = runTest {
+    fun `native imports pass only retained items and folders to the file writer`() = runTest {
         accounts = listOf(createAccount(ACCOUNT_ID, AccountType.NATIVE))
+        nativeKinds = FormatNames.V1.item.kinds.keys - "Login"
+        collections = listOf(collection("a"), collection("b"))
         val plan = plan(
-            folders = listOf(ImportPlan.Folder("work", null, "Work")),
+            folders = listOf(
+                ImportPlan.Folder("work", null, "Work"),
+                ImportPlan.Folder("other", null, "Other"),
+            ),
             items = listOf(
                 item(title = "With file", folderKey = "work").copy(
                     attachments = listOf(ImportPlan.Attachment("a", "a.txt", null)),
                 ),
+                item(title = "Skipped", folderKey = "other", type = DSecret.Type.Login).copy(
+                    attachments = listOf(ImportPlan.Attachment("b", "b.txt", null)),
+                ),
             ),
         )
-
-        assertFailsWith<NativeAttachmentNotSupportedException> {
-            commit(plan, attachments = CommitMemoryAttachmentSource("a" to "alpha"))
+        val source = CommitMemoryAttachmentSource("a" to "alpha")
+        assertFailsWith<NativeFileUnreadableException> { commit(plan, collectionId = "a") }
+        assertFailsWith<NativeSaveRefusedException> {
+            commit(plan, attachments = source, collectionId = "gone")
         }
-
+        assertTrue(nativeWrites.isEmpty())
+        val result = commit(plan, attachments = source, collectionId = "b")
+        assertEquals(1, result.itemCount)
+        assertEquals(1, result.folderCount)
+        assertEquals(1, result.skipped?.count)
+        val (batch, received) = nativeWrites.single()
+        assertEquals(source, received)
+        assertEquals(listOf(plan.items.first()), batch.plan.items)
+        assertEquals(listOf(plan.folders.first()), batch.folders)
+        val request = batch.createRequests(mapOf("work" to "id")).single()
+        assertEquals(setOf("b"), request.ownership2?.collectionIds)
+        assertEquals(FolderInfo.Id("id"), request.ownership2?.folder)
         assertTrue(coordinator.staged.isEmpty())
         assertTrue(addFolder.ids.isEmpty())
         assertTrue(addCipher.requests.isEmpty())
@@ -299,6 +341,7 @@ class CommitImportPlanImplTest {
         assertEquals(listOf("Shared", "Parent", "Empty", "Deep"), addFolder.names)
         val written = addCipher.requests.single()
         assertEquals(listOf("Shared login", "Deep login"), written.map { it.title })
+        assertTrue(nativeWrites.isEmpty())
         assertEquals(
             listOf(FolderInfo.Id("folder-0"), FolderInfo.Id("folder-3")),
             written.map { it.ownership2?.folder },

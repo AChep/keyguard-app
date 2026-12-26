@@ -1,6 +1,6 @@
 package com.artemchep.keyguard.provider.nativeaccount
 
-import com.artemchep.keyguard.common.exception.NativeAttachmentNotSupportedException
+import com.artemchep.keyguard.common.exception.NativeSaveRefusedException
 import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.create.CreateRequest
@@ -17,6 +17,7 @@ import com.artemchep.keyguard.feature.nativeaccount.body.ItemIds
 import com.artemchep.keyguard.feature.nativeaccount.model.Id
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadFile
 import com.artemchep.keyguard.provider.bitwarden.usecase.FavouriteCipherByIdImpl
+import com.artemchep.keyguard.provider.nativeaccount.save.NativeRefusal
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.runBlocking
@@ -345,7 +346,7 @@ class NativeAccountEditTest {
     @Test
     fun `a staged file brought into a native account fails and writes nothing`() = runBlocking<Unit> {
         val row = stored()
-        // An import's file, staged for an upload already: an import of files is not built.
+        // An upload staged for another provider is not a native blob.
         val attachment = CreateRequest.Attachment.Staged(
             id = "file",
             name = "a.txt",
@@ -354,16 +355,18 @@ class NativeAccountEditTest {
         )
         val folders = account.count("folder")
         val signed = harness.signed {
-            assertFailsWith<NativeAttachmentNotSupportedException> {
+            val edit = assertFailsWith<NativeSaveRefusedException> {
                 writers.save(
                     row.cipherId,
                     writers.edited(writers.secretOf(row.cipherId)) { copy(attachments = persistentListOf(attachment)) },
                 )
             }
-            assertFailsWith<NativeAttachmentNotSupportedException> {
+            assertEquals(NativeRefusal.FileNotSealed, edit.reason)
+            val create = assertFailsWith<NativeSaveRefusedException> {
                 val request = writers.created(noteRow("New"), folder = FolderInfo.New("Made for it"))
                 writers.save(null, request.copy(attachments = persistentListOf(attachment)))
             }
+            assertEquals(NativeRefusal.FileNotSealed, create.reason)
         }
         assertEquals(emptyList(), signed)
         assertEquals(folders, account.count("folder"), "No folder is made for it.")

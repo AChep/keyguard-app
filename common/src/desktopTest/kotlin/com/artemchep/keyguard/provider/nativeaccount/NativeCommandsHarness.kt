@@ -1,13 +1,16 @@
 package com.artemchep.keyguard.provider.nativeaccount
 
 import com.artemchep.keyguard.common.io.IO
+import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.io.io
+import com.artemchep.keyguard.common.io.ioEffect
 import com.artemchep.keyguard.common.model.AccountId
 import com.artemchep.keyguard.common.service.backup.BackupConfigRepositoryImpl
 import com.artemchep.keyguard.common.service.database.vault.VaultDatabaseManager
 import com.artemchep.keyguard.common.service.keyvalue.impl.JsonKeyValueStore
 import com.artemchep.keyguard.common.usecase.GetCanWrite
 import com.artemchep.keyguard.common.usecase.GetWriteAccess
+import com.artemchep.keyguard.common.usecase.MarkBackupAsDirty
 import com.artemchep.keyguard.common.usecase.QueueSyncById
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.core.store.bitwarden.FileLocation
@@ -28,7 +31,11 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 /** TEST ONLY: writes to [db] as the app's commands do, by a person who may write, and queues no sync. */
-internal fun testModifyDatabase(db: VaultDatabaseManager) = ModifyDatabase(
+internal fun testModifyDatabase(
+    db: VaultDatabaseManager,
+    onQueueSync: (AccountId) -> Unit = {},
+    onMarkBackupAsDirty: suspend () -> Unit = {},
+) = ModifyDatabase(
     db = db,
     getCanWrite = object : GetCanWrite {
         override fun invoke() = flowOf(true)
@@ -37,9 +44,14 @@ internal fun testModifyDatabase(db: VaultDatabaseManager) = ModifyDatabase(
         override fun invoke() = flowOf(true)
     },
     queueSyncById = object : QueueSyncById {
-        override fun invoke(accountId: AccountId): IO<Unit> = io(Unit)
+        override fun invoke(accountId: AccountId): IO<Unit> = io(onQueueSync(accountId))
     },
-    markBackupAsDirty = UploadTestMarkBackupAsDirty,
+    markBackupAsDirty = object : MarkBackupAsDirty {
+        override fun invoke() = ioEffect {
+            onMarkBackupAsDirty()
+            UploadTestMarkBackupAsDirty().bind()
+        }
+    },
 )
 
 /**

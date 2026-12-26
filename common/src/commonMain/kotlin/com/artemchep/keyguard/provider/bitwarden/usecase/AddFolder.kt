@@ -14,6 +14,7 @@ import com.artemchep.keyguard.provider.nativeaccount.save.NativeSave
 import com.artemchep.keyguard.provider.nativeaccount.save.nativeAccountIds
 import com.artemchep.keyguard.provider.nativeaccount.save.requireSaved
 import kotlin.time.Clock
+import kotlin.time.Instant
 
 /**
  * @author Artem Chepurnyi
@@ -33,21 +34,7 @@ class AddFolderImpl(
         val dao = database.folderQueries
         val now = Clock.System.now()
 
-        val models = requests
-            .map { request ->
-                val folderId = cryptoGenerator.uuid()
-                BitwardenFolder(
-                    accountId = request.accountId.id,
-                    folderId = folderId,
-                    revisionDate = now,
-                    name = request.name,
-                    parentId = request.parentId,
-                    hierarchyMode = request.hierarchyMode,
-                    service = BitwardenService(
-                        version = BitwardenService.VERSION,
-                    ),
-                )
-            }
+        val models = requests.map { it.toFolder(cryptoGenerator.uuid(), now) }
         if (models.isEmpty()) {
             return@modifyDatabase ModifyDatabase.Result(
                 changedAccountIds = emptySet(),
@@ -86,3 +73,16 @@ class AddFolderImpl(
         )
     }
 }
+
+internal fun AddFolderRequest.toFolder(
+    folderId: String,
+    now: Instant,
+) = BitwardenFolder(
+    accountId = accountId.id,
+    folderId = folderId,
+    revisionDate = now,
+    name = name,
+    parentId = parentId,
+    hierarchyMode = hierarchyMode,
+    service = BitwardenService(version = BitwardenService.VERSION),
+)

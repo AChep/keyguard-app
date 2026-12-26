@@ -77,7 +77,7 @@ internal class ImportFlowTestSupport(testScope: CoroutineScope) {
         ),
     )
     val unreadable = ImportResult.Failure(ImportError.Unreadable)
-    private val scope = proxy<RememberStateFlowScope> { name, _ ->
+    val scope = proxy<RememberStateFlowScope> { name, _ ->
         when (name) {
             "getScreenScope", "getAppScope" -> testScope
             "translate" -> "Translated"

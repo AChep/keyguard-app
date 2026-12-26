@@ -45,13 +45,8 @@ support password entry during import.
 
 Unencrypted exports hold your passwords in plain text. Delete them after the import.
 
-Keyguard exports and backups, KeePass databases and 1Password 1PUX files can
-include attachments. Other formats import without them. The review lists
-what was skipped.
-
-Peer-to-peer accounts reject the entire import if a selected item includes
-an attachment. A shared vault also needs exactly one collection you can edit
-to receive the items.
+Keyguard imports attachments from Keyguard exports and backups, KeePass
+databases and 1Password 1PUX files. The review counts skipped attachments.
 
 Archived items stay archived, and items in the trash return to the trash.
 

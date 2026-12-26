@@ -1940,7 +1940,6 @@
     <string name="error_native_item_changed">The item changed. Open it again.</string>
     <string name="error_native_item_conflict">Open the item and select “<xliff:g id="action" example="Review conflicts">%1$s</xliff:g>” to resolve conflicting changes before editing this field.</string>
     <string name="error_native_not_supported">This vault doesn’t support this action yet.</string>
-    <string name="error_native_attachments_not_supported">This vault doesn’t support importing attachments yet.</string>
     <string name="error_native_move_not_supported">This vault doesn’t support moving items between collections yet.</string>
     <string name="error_native_purge_refused">This device cannot delete these items.</string>
 
@@ -2593,6 +2592,7 @@
     <string name="import_error_parse">The file isn't a <xliff:g id="format" example="Chrome">%1$s</xliff:g> export.</string>
     <string name="import_error_too_large">The file is too large to import.</string>
     <string name="import_error_attachment_too_large">An attachment is too large to import.</string>
+    <string name="import_error_attachment_unreadable">An attachment couldn’t be read or saved. Check the source and available storage, or deselect the item and try again.</string>
     <string name="import_error_unreadable">The file couldn't be read.</string>
     <string name="import_error_premium">Importing items requires Keyguard Premium.</string>
     <string name="import_error_wrong_password">Wrong password</string>

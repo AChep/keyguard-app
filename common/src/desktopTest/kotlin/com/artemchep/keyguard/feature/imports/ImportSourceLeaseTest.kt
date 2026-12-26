@@ -1,5 +1,7 @@
 package com.artemchep.keyguard.feature.imports
 
+import com.artemchep.keyguard.common.usecase.CommitImportPlanResult
+import com.artemchep.keyguard.feature.loading.LoadingTask
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -7,12 +9,114 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.job
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ImportSourceLeaseTest {
+    @Test
+    fun `an independently cancelled commit ends the review and releases its source`() = runTest {
+        val fixture = ImportFlowTestSupport(this)
+        val claim = fixture.claimFile()
+        val executor = LoadingTask(fixture.scope, this)
+        fixture.scope.executeImportCommit(fixture.steps, claim, executor) {
+            throw CancellationException("Read cancelled")
+        }
+        advanceUntilIdle()
+
+        assertIs<Step.Error>(fixture.steps.value)
+        assertFalse(executor.isExecutingFlow.value)
+        assertEquals(listOf("file:///tmp/export.json"), fixture.deletedFiles)
+    }
+
+    @Test
+    fun `cancelling just the running task clears the spinner without restoring a spent review`() = runTest {
+        val fixture = ImportFlowTestSupport(this)
+        val claim = fixture.claimFile()
+        val executor = LoadingTask(fixture.scope, this)
+        lateinit var task: Job
+        fixture.scope.executeImportCommit(fixture.steps, claim, executor) {
+            task = currentCoroutineContext().job
+            awaitCancellation()
+        }
+        runCurrent()
+        assertTrue(executor.isExecutingFlow.value)
+        task.cancel()
+        advanceUntilIdle()
+
+        assertFalse(executor.isExecutingFlow.value)
+        assertEquals(Step.Start, fixture.steps.value)
+        assertEquals(listOf("file:///tmp/export.json"), fixture.deletedFiles)
+    }
+
+    @Test
+    fun `cancelling the queued task before it starts ends a still visible review`() = runTest {
+        val owner = CoroutineScope(coroutineContext + Job())
+        try {
+            val fixture = ImportFlowTestSupport(owner)
+            val claim = fixture.claimFile()
+            val executor = LoadingTask(fixture.scope, owner)
+            var started = false
+            fixture.scope.executeImportCommit(fixture.steps, claim, executor) {
+                started = true
+                CommitImportPlanResult(1, 0)
+            }
+            owner.coroutineContext.job.children.single().cancel()
+            advanceUntilIdle()
+
+            assertFalse(started)
+            assertFalse(executor.isExecutingFlow.value)
+            assertIs<Step.Error>(fixture.steps.value)
+            assertEquals(listOf("file:///tmp/export.json"), fixture.deletedFiles)
+        } finally {
+            owner.cancel()
+        }
+    }
+
+    @Test
+    fun `locking before a commit starts releases the file and closes the backup`() = runTest {
+        val owner = CoroutineScope(coroutineContext + Job())
+        val fixture = ImportFlowTestSupport(owner)
+        val backup = fixture.TestBackup()
+        val claim = fixture.claimFile(backup)
+        val executor = LoadingTask(fixture.scope, owner)
+        var started = false
+        fixture.scope.executeImportCommit(fixture.steps, claim, executor) {
+            started = true
+            CommitImportPlanResult(1, 0)
+        }
+        owner.cancel()
+        advanceUntilIdle()
+
+        assertFalse(started)
+        assertFalse(executor.isExecutingFlow.value)
+        assertEquals(Step.Start, fixture.steps.value)
+        assertTrue(backup.closed)
+        assertEquals(listOf("file:///tmp/export.json"), fixture.deletedFiles)
+    }
+
+    private fun ImportFlowTestSupport.claimFile(
+        backup: ImportFlowTestSupport.TestBackup = TestBackup(),
+    ): ImportCommitClaim {
+        val review = Step.Review(
+            plan = attachmentResult.plan,
+            sourcePackageName = null,
+            untitledLabel = "Untitled",
+            held = setOf(Held.Source(backup), Held.FileCopy("file:///tmp/export.json")),
+        )
+        steps.set(review)
+        return assertNotNull(steps.claimCommit(review))
+    }
+
     @Test
     fun `a claimed file outlives the steps`() = runTest {
         val fixture = ImportFlowTestSupport(backgroundScope)

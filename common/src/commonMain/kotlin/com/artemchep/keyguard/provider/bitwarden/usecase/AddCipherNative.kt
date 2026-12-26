@@ -4,10 +4,10 @@
 package com.artemchep.keyguard.provider.bitwarden.usecase
 
 import com.artemchep.keyguard.common.exception.NativeAccountNotSupportedException
-import com.artemchep.keyguard.common.exception.NativeAttachmentNotSupportedException
 import com.artemchep.keyguard.common.exception.NativeFileTooLargeException
 import com.artemchep.keyguard.common.exception.NativeFileUnreadableException
 import com.artemchep.keyguard.common.exception.NativeMoveNotSupportedException
+import com.artemchep.keyguard.common.exception.NativeSaveRefusedException
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.create.CreateRequest
 import com.artemchep.keyguard.common.model.create.EditSource
@@ -27,6 +27,7 @@ import com.artemchep.keyguard.provider.nativeaccount.save.NativeAccountSave
 import com.artemchep.keyguard.provider.nativeaccount.save.NativeChange
 import com.artemchep.keyguard.provider.nativeaccount.save.NativePartChange
 import com.artemchep.keyguard.provider.nativeaccount.save.NativeRead
+import com.artemchep.keyguard.provider.nativeaccount.save.NativeRefusal
 import com.artemchep.keyguard.provider.nativeaccount.save.NativeRowKind
 import com.artemchep.keyguard.provider.nativeaccount.save.NativeSave
 import com.artemchep.keyguard.provider.nativeaccount.save.nativeAccountIds
@@ -34,8 +35,6 @@ import com.artemchep.keyguard.provider.nativeaccount.save.requireSaved
 import com.artemchep.keyguard.provider.nativeaccount.save.workedOutOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.withContext
 import kotlinx.serialization.builtins.serializer
 import kotlin.io.encoding.Base64
 import kotlin.time.Instant
@@ -94,14 +93,10 @@ private const val PASSWORD_HISTORY = "/passwordHistory"
 private const val URIS = "/login/uris"
 private const val FIDO2_CREDENTIALS = "/login/fido2Credentials"
 
-/**
- * Fails a request of a native account that brings a file staged for an upload already, as an
- * import does: a native account seals a file from its source before its save, and that is not
- * built for a staged one.
- */
+/** A staged upload cannot stand in for a sealed native blob. */
 internal fun requireNoStagedNativeFile(request: CreateRequest) {
     if (request.attachments.any { it is CreateRequest.Attachment.Staged }) {
-        throw NativeAttachmentNotSupportedException()
+        throw NativeSaveRefusedException(NativeRefusal.FileNotSealed)
     }
 }
 
@@ -153,11 +148,12 @@ internal fun Map<String?, CreateRequest>.nativeAccountsOf(database: Database): M
 /**
  * The files of one call that go into native accounts, sealed outside the lock and before the
  * save: each new file of a request into a blob of its account. Once the
- * save is written they are [release]d; where it is not, [discard] deletes them, so that no
+ * save is written they are [release]d; where it is not, [discardUnreleased] deletes them, so that no
  * blob is left that no item lists. A file the app copied for the picker is deleted once its
  * save is written, as a staged upload's is.
  */
-internal class NativeSealedFiles(private val blobs: NativeBlobStore) {
+internal class NativeSealedFiles(blobs: NativeBlobStore) {
+    private val batch = NativeBlobBatch(blobs)
     private val sealed = linkedMapOf<String?, MutableMap<String, NativeSealedBlob>>()
     private val sources = mutableListOf<Pair<FileService, String>>()
 
@@ -166,7 +162,6 @@ internal class NativeSealedFiles(private val blobs: NativeBlobStore) {
 
     /** The account of each source of a copy, as it was read before the lock: see [sourceAccountOf]. */
     private val sourceAccounts = linkedMapOf<String, String>()
-    private var released = false
 
     /** The blobs sealed for the request or the item [cipherId], by the id of the attachment. */
     fun of(cipherId: String?): Map<String, NativeSealedBlob> = sealed[cipherId].orEmpty()
@@ -221,13 +216,11 @@ internal class NativeSealedFiles(private val blobs: NativeBlobStore) {
         uri: String,
         accountId: String,
     ): NativeSealedBlob = try {
-        fileService.readFromFile(uri).use { source -> blobs.seal(accountId, source) }
+        fileService.readFromFile(uri).use { source -> batch.seal(accountId, source) }
     } catch (e: CancellationException) {
         throw e
-    } catch (e: NativeFileTooLargeException) {
-        throw e
     } catch (e: Throwable) {
-        throw NativeFileUnreadableException()
+        throw e.withoutFileDetails()
     }
 
     /**
@@ -248,7 +241,7 @@ internal class NativeSealedFiles(private val blobs: NativeBlobStore) {
                 val blobId = nativeBlobIdOf(attachment.url) ?: return@forEach
                 val key = attachment.keyBase64?.let(Base64::decode) ?: return@forEach
                 val blob = try {
-                    blobs.reseal(accountId, blobId, key)
+                    batch.reseal(accountId, blobId, key)
                 } finally {
                     key.fill(0)
                 }
@@ -258,29 +251,30 @@ internal class NativeSealedFiles(private val blobs: NativeBlobStore) {
 
     /** The save that lists the blobs is written. */
     fun release() {
-        released = true
-        val all = sealed.values.flatMap { it.values }
-        blobs.release(all)
-        all.forEach { it.fileKey.fill(0) }
+        batch.release()
         sources.forEach { (fileService, uri) -> runCatching { fileService.deleteManagedSourceFile(uri) } }
     }
 
-    /** The save is not written: the blobs go. Nothing once they are released. */
-    suspend fun discard() {
-        if (released) return
-        blobs.discard(sealed.values.flatMap { it.values })
-    }
-
-    /**
-     * Runs [block], which releases the blobs once its save is written, and discards them where
-     * it did not: it failed, was cancelled, or wrote nothing.
-     */
-    suspend fun <T> discardUnreleased(block: suspend () -> T): T = try {
-        block()
-    } finally {
-        withContext(NonCancellable) { discard() }
-    }
+    suspend fun <T> discardUnreleased(block: suspend () -> T): T = batch.discardUnreleased(block)
 }
+
+/**
+ * The error to report where a file could not be sealed. Any other than the size error may hold
+ * the file's name, path or address, so its replacement names nothing and carries no cause.
+ */
+internal fun Throwable.withoutFileDetails(): Throwable =
+    this as? NativeFileTooLargeException ?: NativeFileUnreadableException()
+
+internal fun NativeSealedBlob.toAttachment(
+    id: String,
+    name: String,
+) = BitwardenCipher.Attachment.Remote(
+    id = id,
+    url = url,
+    fileName = name,
+    keyBase64 = keyBase64,
+    size = fileSize,
+)
 
 /**
  * [this] row of a native account with each file the request brings as the attachment its
@@ -296,13 +290,7 @@ internal fun BitwardenCipher.withSealedFiles(sealed: Map<String, NativeSealedBlo
                 val blob = checkNotNull(sealed[attachment.id]) {
                     "A file of a native account is sealed before its save."
                 }
-                BitwardenCipher.Attachment.Remote(
-                    id = attachment.id,
-                    url = blob.url,
-                    fileName = attachment.fileName,
-                    keyBase64 = blob.keyBase64,
-                    size = blob.fileSize,
-                )
+                blob.toAttachment(attachment.id, attachment.fileName)
             }
         }
     },

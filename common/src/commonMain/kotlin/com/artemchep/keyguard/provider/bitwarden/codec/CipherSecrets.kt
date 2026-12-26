@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.provider.bitwarden.codec
 
+import com.artemchep.keyguard.common.exception.DecodeException
 import com.artemchep.keyguard.common.model.icon.EntryImage
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.provider.bitwarden.codec.blob.CborValue
@@ -41,12 +42,21 @@ internal fun BitwardenCipher.encrypt(
 internal fun BitwardenCipher.decrypt(
     item: FieldCrypto,
     global: FieldCrypto,
-): BitwardenCipher = transformSecrets(item, global)
-    .decodeTransportFields()
+): BitwardenCipher {
+    val itemCrypto = item.takeIf { keyBase64 != null }
+    val decryptedAttachments = attachments.map { attachment ->
+        when (attachment) {
+            is BitwardenCipher.Attachment.Remote -> attachment.decryptMetadata(itemCrypto, global)
+            is BitwardenCipher.Attachment.Local -> attachment
+        }
+    }
+    return transformSecrets(item, global, decryptedAttachments).decodeTransportFields()
+}
 
 private fun BitwardenCipher.transformSecrets(
     item: FieldCrypto,
     global: FieldCrypto,
+    transformedAttachments: List<BitwardenCipher.Attachment> = attachments.transform(item),
 ): BitwardenCipher = copy(
     // common
     keyBase64 = keyBase64?.let(global::transformKey),
@@ -54,7 +64,7 @@ private fun BitwardenCipher.transformSecrets(
     notes = item.transformString(notes),
     tags = tags.transform(item),
     fields = fields.transform(item),
-    attachments = attachments.transform(item),
+    attachments = transformedAttachments,
     passwordHistory = passwordHistory.transform(item),
     remoteEntity = null,
     // types
@@ -173,6 +183,20 @@ fun BitwardenCipher.Attachment.transform(
 ) = when (this) {
     is BitwardenCipher.Attachment.Remote -> transform(crypto)
     is BitwardenCipher.Attachment.Local -> transform(crypto)
+}
+
+// An edit can introduce an item key before the server deletes an attachment.
+// Its name and file key may still be encrypted together under the owner key.
+internal fun BitwardenCipher.Attachment.Remote.decryptMetadata(
+    item: FieldCrypto?,
+    owner: FieldCrypto,
+): BitwardenCipher.Attachment.Remote {
+    if (item == null) return transform(owner)
+    return try {
+        transform(item)
+    } catch (expected: DecodeException) {
+        transform(owner)
+    }
 }
 
 fun BitwardenCipher.Attachment.Remote.transform(

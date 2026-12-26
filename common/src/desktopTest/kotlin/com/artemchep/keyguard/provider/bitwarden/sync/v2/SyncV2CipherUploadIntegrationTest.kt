@@ -3048,6 +3048,82 @@ class SyncV2CipherUploadIntegrationTest {
     }
 
     @Test
+    fun `production CipherSyncOps removes legacy attachment when the edit introduces an item key`() = runTest {
+        val server = UploadTestServer()
+        val fixture = createProductionCipherOpsFixture(server)
+        val local = fixture.legacyAttachmentRemoval()
+        val base = requireNotNull(local.remoteEntity)
+        val original = base.toEncryptedCipherEntity(fixture.crypto, fixture.base64Service)
+        server.seedCipher(original)
+        // The attachment still exists under the owner key until the separate DELETE.
+        server.nextCipherPutResponse = local.toEncryptedCipherEntity(fixture.crypto, fixture.base64Service)
+            .copy(revisionDate = T4, attachments = original.attachments)
+
+        val outcome = assertIs<RemoteWriteOutcome.Upsert<BitwardenCipher>>(
+            fixture.ops.pushToServer(local, original, force = false),
+        )
+
+        assertEquals(listOf("removed"), server.deletedCipherAttachmentIds)
+        assertEquals("Edited", outcome.local.name)
+        assertEquals(local.keyBase64, outcome.local.keyBase64)
+        assertTrue(outcome.local.attachments.isEmpty())
+        assertTrue(outcome.local.pendingRemoteAttachmentDeletionIds().isEmpty())
+    }
+
+    @Test
+    fun `an incomplete put response cannot hide a pending attachment deletion`() = runTest {
+        val server = UploadTestServer()
+        val fixture = createProductionCipherOpsFixture(server)
+        val local = fixture.legacyAttachmentRemoval()
+        val original = requireNotNull(local.remoteEntity).toEncryptedCipherEntity(fixture.crypto, fixture.base64Service)
+        val accepted = local.toEncryptedCipherEntity(fixture.crypto, fixture.base64Service).copy(revisionDate = T4)
+        server.seedCipher(original)
+        server.nextCipherPutResponse = accepted
+        server.nextCipherGetResponse = accepted.copy(attachments = original.attachments)
+        server.corruptNextCipherGetResponse = true
+
+        val failure = assertCipherFailure {
+            fixture.ops.pushToServer(local, original, force = false)
+        }
+        val partial = assertNotNull(failure.partialRemoteLocal)
+        assertEquals(setOf("removed"), partial.pendingRemoteAttachmentDeletionIds())
+        assertTrue(server.deletedCipherAttachmentIds.isEmpty())
+    }
+
+    @Test
+    fun `sync recovers a legacy attachment deletion after a previous decode failure`() = runTest {
+        val server = UploadTestServer()
+        val fixture = createProductionCipherOpsFixture(server)
+        val local = fixture.legacyAttachmentRemoval()
+        val original = requireNotNull(local.remoteEntity).toEncryptedCipherEntity(fixture.crypto, fixture.base64Service)
+        server.seedCipher(
+            local.toEncryptedCipherEntity(fixture.crypto, fixture.base64Service)
+                .copy(revisionDate = T4, attachments = original.attachments),
+        )
+        val failed = local.copy(
+            service = local.service.copy(
+                remote = requireNotNull(local.service.remote).copy(revisionDate = T4),
+                error = BitwardenService.Error(code = BitwardenService.Error.CODE_DECODING_FAILED, revisionDate = T4),
+            ),
+        )
+        fixture.ops.saveLocal(failed, previousLocal = null)
+
+        assertEquals(1, fixture.syncCipher(failed).succeeded)
+        val refreshed = assertNotNull(fixture.ops.readLocal(local.cipherId))
+        assertNull(refreshed.service.error)
+        assertTrue(server.requests.isEmpty())
+        assertEquals(setOf("removed"), refreshed.pendingRemoteAttachmentDeletionIds())
+        assertTrue(refreshed.attachments.isEmpty())
+
+        assertEquals(1, fixture.syncCipher(refreshed).succeeded)
+        val saved = assertNotNull(fixture.ops.readLocal(local.cipherId))
+        assertEquals(listOf("removed"), server.deletedCipherAttachmentIds)
+        assertTrue(saved.pendingRemoteAttachmentDeletionIds().isEmpty())
+        assertNull(saved.service.error)
+        assertEquals("Edited", saved.name)
+    }
+
+    @Test
     fun `production CipherSyncOps restores legacy trashed cipher before uploading generated item key`() = runTest {
         val server = UploadTestServer()
         server.cipherPutAppliesRequestBody = true
@@ -3850,6 +3926,28 @@ private data class ProductionCipherOpsFixture(
             ),
         ),
     ).result
+
+    fun legacyAttachmentRemoval(): BitwardenCipher {
+        val removed = testAttachmentEntity(
+            id = "removed",
+            key = base64Service.encodeToString(ByteArray(64) { it.toByte() }),
+            size = 42L,
+        ).toLocalRemoteAttachment()
+        val base = testCipher(
+            localId = "cipher-local-1",
+            remoteId = "cipher-remote-1",
+            localRevisionDate = T0,
+            remoteRevisionDate = T0,
+            attachments = listOf(removed),
+        ).copy(keyBase64 = null)
+        return base.copy(
+            revisionDate = T2,
+            keyBase64 = cipherKeyBase64(),
+            name = "Edited",
+            attachments = emptyList(),
+            remoteEntity = base,
+        )
+    }
 
     fun seedReservedAttachment(pending: PendingUploadFile): BitwardenCipher {
         val attachment = BitwardenCipher.Attachment.Local(

@@ -20,7 +20,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -85,7 +85,7 @@ class OtpNotificationTest {
                         Notification.ProgressStyle::class.java.name,
                         extras.getString(Notification.EXTRA_TEMPLATE),
                     )
-                    assertNull(NotificationCompat.getShortCriticalText(notification))
+                    assertFalse(NotificationCompat.getShortCriticalText(notification).isNullOrEmpty())
                     assertEquals(Notification.VISIBILITY_SECRET, notification.visibility)
                     assertTrue(NotificationCompat.getLocalOnly(notification))
                     assertTrue(notification.actions.first().isAuthenticationRequired)

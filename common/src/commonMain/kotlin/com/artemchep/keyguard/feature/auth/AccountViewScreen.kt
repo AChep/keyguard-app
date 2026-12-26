@@ -16,14 +16,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.ExperimentalMaterialApi
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Launch
+import androidx.compose.material.icons.outlined.ArrowDropDown
+import androidx.compose.material.icons.outlined.PersonOff
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -40,31 +43,42 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.common.model.AccountId
+import com.artemchep.keyguard.common.model.DAccount
+import com.artemchep.keyguard.feature.EmptyView
 import com.artemchep.keyguard.feature.auth.nativeaccount.sync.NativeVaultHero
+import com.artemchep.keyguard.feature.home.settings.accounts.model.AccountType
+import com.artemchep.keyguard.feature.home.vault.component.FlatSurfaceExpressive
 import com.artemchep.keyguard.feature.home.vault.model.VaultViewItem
 import com.artemchep.keyguard.feature.navigation.NavigationIcon
-import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
+import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.ui.Avatar
 import com.artemchep.keyguard.ui.DisabledEmphasisAlpha
 import com.artemchep.keyguard.ui.DropdownMenuItemFlat
 import com.artemchep.keyguard.ui.FabState
 import com.artemchep.keyguard.ui.KeyguardDropdownMenu
-import com.artemchep.keyguard.ui.MediumEmphasisAlpha
 import com.artemchep.keyguard.ui.OptionallyKeepScreenOnEffect
 import com.artemchep.keyguard.ui.OptionsButton
 import com.artemchep.keyguard.ui.ScaffoldLazyColumn
+import com.artemchep.keyguard.ui.button.TooltipIconButton
 import com.artemchep.keyguard.ui.shimmer.shimmer
+import com.artemchep.keyguard.ui.skeleton.SkeletonItemAvatar
+import com.artemchep.keyguard.ui.skeleton.SkeletonText
+import com.artemchep.keyguard.ui.skeleton.skeletonItems
 import com.artemchep.keyguard.ui.theme.Dimens
 import com.artemchep.keyguard.ui.theme.combineAlpha
 import com.artemchep.keyguard.ui.toolbar.LargeToolbar
 import com.artemchep.keyguard.ui.toolbar.util.ToolbarBehavior
-import com.artemchep.keyguard.ui.tooltip.Tooltip
+import com.artemchep.keyguard.ui.wizard.WizardPreview
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -91,11 +105,9 @@ fun AccountViewScreen(
     val scrollBehavior = ToolbarBehavior.behavior()
     val content = state.content as? AccountViewState.Content.Data
     val betaLabel = content?.betaLabel()
-    val overview = if (content != null && (content.nativeHero != null || content.sync != null)) {
-        remember(content.data.type, content.items) { accountOverview(content.data.type, content.items) }
-    } else {
-        null
-    }
+    val overview = content?.rememberOverview()
+    // A fallback username without an email row must be readable in full.
+    val separateIdentity = LocalDensity.current.fontScale >= 1.5f || content?.needsFullIdentity(overview) == true
     ScaffoldLazyColumn(
         modifier = Modifier
             .nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -103,9 +115,15 @@ fun AccountViewScreen(
         topAppBarScrollBehavior = scrollBehavior,
         topBar = {
             BoxWithConstraints {
-                val compact = maxWidth < 360.dp * LocalDensity.current.fontScale
+                val compact = maxWidth < 480.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
                 LargeToolbar(
-                    title = { AccountViewTitle(state) },
+                    title = {
+                        if (separateIdentity || state.content is AccountViewState.Content.NotFound) {
+                            Text(stringResource(Res.string.account))
+                        } else {
+                            AccountViewTitle(state)
+                        }
+                    },
                     navigationIcon = { NavigationIcon() },
                     actions = {
                         val data = content ?: return@LargeToolbar
@@ -122,7 +140,32 @@ fun AccountViewScreen(
             }
         },
     ) {
-        val data = content ?: return@ScaffoldLazyColumn
+        val data = when (val body = state.content) {
+            AccountViewState.Content.Skeleton -> {
+                item("account_loading") { AccountSyncPlaceholder() }
+                skeletonItems(avatar = SkeletonItemAvatar.SMALL)
+                return@ScaffoldLazyColumn
+            }
+            AccountViewState.Content.NotFound -> {
+                item("missing") {
+                    EmptyView(
+                        icon = { Icon(Icons.Outlined.PersonOff, null) },
+                        text = { Text(stringResource(Res.string.account_not_found_title)) },
+                    )
+                }
+                return@ScaffoldLazyColumn
+            }
+            is AccountViewState.Content.Data -> body
+        }
+        if (separateIdentity) {
+            item(key = "account_identity") {
+                AccountViewTitle(
+                    state = state,
+                    modifier = Modifier.padding(horizontal = Dimens.contentPadding, vertical = 8.dp),
+                    wrap = true,
+                )
+            }
+        }
         val nativeHero = data.nativeHero
         if (nativeHero != null) {
             item(key = "native_hero") {
@@ -144,6 +187,15 @@ fun AccountViewScreen(
             item(key = betaLabel.id) { AccountRow(betaLabel) }
         }
     }
+}
+
+private fun AccountViewState.Content.Data.needsFullIdentity(overview: AccountOverview?): Boolean =
+    overview?.email == null && sync?.subtitle != null && sync.subtitle == headerName
+
+@Composable
+private fun AccountViewState.Content.Data.rememberOverview(): AccountOverview? {
+    if (nativeHero == null && sync == null) return null
+    return remember(data.type, items) { accountOverview(data.type, items) }
 }
 
 @Composable
@@ -180,11 +232,7 @@ private fun LaunchVaultButton(
 ) {
     val icon = Icons.AutoMirrored.Outlined.Launch
     if (compact) {
-        Tooltip(valueOrNull = label, tooltip = { Text(it) }) {
-            IconButton(onClick = onClick) {
-                Icon(icon, contentDescription = label)
-            }
-        }
+        TooltipIconButton(icon, label, onClick)
     } else {
         TextButton(onClick = onClick) {
             Icon(icon, contentDescription = null)
@@ -197,10 +245,78 @@ private fun LaunchVaultButton(
 @Composable
 private fun AccountViewTitle(
     state: AccountViewState,
+    modifier: Modifier = Modifier,
+    wrap: Boolean = false,
 ) = Row(
+    modifier = modifier,
+    horizontalArrangement = Arrangement.spacedBy(8.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
     val header = state.toAccountViewHeaderState()
+    val avatarByHost = wrap && header.host != null
+    if (!avatarByHost) AccountAvatar(header)
+    val actions = header.nameActions
+    var expanded by remember(header.name) { mutableStateOf(false) }
+    Column(
+        modifier = if (actions.isNotEmpty()) {
+            Modifier
+                .clip(MaterialTheme.shapes.small)
+                .clickable(
+                    role = Role.Button,
+                    onClickLabel = stringResource(Res.string.more_actions),
+                ) { expanded = true }
+                .heightIn(min = 48.dp)
+        } else {
+            Modifier
+        },
+        verticalArrangement = Arrangement.Center,
+    ) {
+        if (header.isLoading) {
+            TitlePlaceholder(0.28f, MaterialTheme.typography.labelSmall)
+            Spacer(Modifier.height(4.dp))
+            TitlePlaceholder(0.45f, MaterialTheme.typography.titleMedium)
+        } else {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (avatarByHost) AccountAvatar(header)
+                header.host?.let { host ->
+                    Text(
+                        text = host,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        overflow = TextOverflow.Ellipsis,
+                        maxLines = if (wrap) Int.MAX_VALUE else 1,
+                    )
+                }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    modifier = Modifier.weight(1f, fill = false),
+                    text = header.name.orEmpty(),
+                    style = MaterialTheme.typography.titleMedium,
+                    overflow = TextOverflow.Ellipsis,
+                    maxLines = if (wrap) Int.MAX_VALUE else 1,
+                )
+                if (actions.isNotEmpty()) {
+                    Icon(Icons.Outlined.ArrowDropDown, null, Modifier.size(20.dp))
+                }
+            }
+            if (actions.isNotEmpty()) {
+                KeyguardDropdownMenu(
+                    expanded = expanded,
+                    onDismissRequest = { expanded = false },
+                ) {
+                    actions.forEach { DropdownMenuItemFlat(action = it) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AccountAvatar(header: AccountViewHeaderState) {
     val shimmerColor = LocalContentColor.current
         .combineAlpha(DisabledEmphasisAlpha)
 
@@ -222,57 +338,25 @@ private fun AccountViewTitle(
             )
         }
     }
-    Spacer(
-        modifier = Modifier
-            .width(16.dp),
-    )
-    val actions = header.nameActions
-    var expanded by remember(header.name) { mutableStateOf(false) }
-    Column(
-        modifier = if (actions.isNotEmpty()) {
-            Modifier
-                .clip(MaterialTheme.shapes.small)
-                .clickable(onClickLabel = stringResource(Res.string.more_actions)) { expanded = true }
-                .heightIn(min = 48.dp)
-        } else {
-            Modifier
-        },
-        verticalArrangement = Arrangement.Center,
+}
+
+@Composable
+private fun AccountSyncPlaceholder() {
+    val loading = stringResource(Res.string.loading)
+    FlatSurfaceExpressive(
+        modifier = Modifier.padding(bottom = 8.dp).clearAndSetSemantics { contentDescription = loading },
     ) {
-        if (header.isLoading) {
-            TitlePlaceholder(0.28f, MaterialTheme.typography.labelSmall)
-            Spacer(Modifier.height(4.dp))
-            TitlePlaceholder(0.45f, MaterialTheme.typography.titleMedium)
-        } else {
-            Text(
-                text = header.host.orEmpty(),
-                style = MaterialTheme.typography.labelSmall,
-                color = LocalContentColor.current.combineAlpha(MediumEmphasisAlpha),
-                overflow = TextOverflow.Ellipsis,
-                maxLines = 1,
-                softWrap = false,
-            )
-            Text(
-                text = header.name.orEmpty(),
-                style = MaterialTheme.typography.titleMedium,
-                overflow = TextOverflow.Ellipsis,
-                maxLines = 1,
-            )
-            if (actions.isNotEmpty()) {
-                KeyguardDropdownMenu(
-                    expanded = expanded,
-                    onDismissRequest = { expanded = false },
-                ) {
-                    actions.forEach { DropdownMenuItemFlat(action = it) }
-                }
-            }
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)) {
+            SkeletonText(Modifier.width(88.dp).height(28.dp))
+            Spacer(Modifier.height(8.dp))
+            SkeletonText(Modifier.width(156.dp), style = MaterialTheme.typography.titleMedium)
         }
     }
 }
 
 @Composable
 private fun TitlePlaceholder(fraction: Float, style: TextStyle) {
-    Box(Modifier.height(IntrinsicSize.Min)) {
+    Box(Modifier.widthIn(max = 560.dp).height(IntrinsicSize.Min)) {
         Box(
             Modifier
                 .shimmer()
@@ -282,5 +366,31 @@ private fun TitlePlaceholder(fraction: Float, style: TextStyle) {
                 .background(LocalContentColor.current.combineAlpha(DisabledEmphasisAlpha)),
         )
         Text("", style = style)
+    }
+}
+
+@Preview
+@Composable
+private fun AccountViewPreview() {
+    WizardPreview {
+        val account = DAccount(
+            id = AccountId("preview"),
+            type = AccountType.BITWARDEN,
+            host = "vault.example.org",
+            username = "alex@example.org",
+            webVaultUrl = null,
+            localVaultUrl = null,
+        )
+        val data = AccountViewState.Content.Data(
+            data = account,
+            items = listOf(
+                VaultViewItem.Action(AccountItemIds.CIPHERS, title = stringResource(Res.string.items), counter = 124),
+                VaultViewItem.Action(AccountItemIds.FOLDERS, title = stringResource(Res.string.folders), counter = 8),
+            ),
+            actions = emptyList(),
+            onOpenWebVault = {},
+            sync = AccountSyncState(AccountSyncState.Status.New, null, null, onSync = {}),
+        )
+        AccountViewScreen(AccountViewState(data))
     }
 }

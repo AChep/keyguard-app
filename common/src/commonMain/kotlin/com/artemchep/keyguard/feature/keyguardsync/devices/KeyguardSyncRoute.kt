@@ -17,9 +17,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.CloudOff
+import androidx.compose.material.icons.outlined.Devices
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
@@ -71,8 +71,6 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
-private val RouteHeight = 148.dp
-
 /** The middle of the nodes, from the top. */
 private val RouteNodeY = 56.dp
 
@@ -84,10 +82,10 @@ private val RouteRelayNode = 56.dp
 
 private val RouteRelayIcon = 24.dp
 
-/** The size of the node that adds a device, where there is no other one. */
-private val RouteAddNode = 52.dp
+/** The placeholder for an account with no other device. */
+private val RouteEmptyNode = 52.dp
 
-private val RouteAddIcon = 22.dp
+private val RouteEmptyIcon = 22.dp
 
 /** The pill of the other devices around their stack: its height, and its room on each side. */
 private val RoutePeersHeight = 44.dp
@@ -158,16 +156,12 @@ internal fun KeyguardSyncRoute(
     val painters = RoutePainters(
         thisIcon = rememberVectorPainter(keyguardPlatformIcon(state.thisPlatform)),
         relayIcon = rememberVectorPainter(relayIcon),
-        addIcon = rememberVectorPainter(Icons.Outlined.Add),
+        emptyIcon = rememberVectorPainter(Icons.Outlined.Devices),
     )
-    BoxWithConstraints(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(if (direct) RouteTriangleHeight else RouteHeight)
-            .clearAndSetSemantics { },
-    ) {
+    val density = LocalDensity.current
+    BoxWithConstraints(modifier.fillMaxWidth().clearAndSetSemantics { }) {
         val scene = RouteScene.of(
-            density = LocalDensity.current,
+            density = density,
             width = constraints.maxWidth.toFloat(),
             peers = state.peerPlatforms.size,
             direct = direct,
@@ -176,16 +170,22 @@ internal fun KeyguardSyncRoute(
             shapes = shapes,
             painters = painters,
         )
-        Canvas(
-            modifier = Modifier
-                .matchParentSize(),
-        ) {
-            drawRoute(scene)
+        // The relay row below shows the full hostname. Let only that label truncate
+        // when the two device labels fit at the current font scale.
+        val labelStyle = MaterialTheme.typography.labelMedium
+        val measurer = rememberTextMeasurer()
+        val labelWidth = with(density) { (scene.side.toDp() - 8.dp).coerceAtLeast(0.dp) }
+        val labelWidthPx = with(density) { labelWidth.roundToPx() }
+        val showLabels = direct || listOf(state.thisLabel, state.peersLabel).all { label ->
+            measurer.measure(label, labelStyle, softWrap = false).size.width <= labelWidthPx
         }
-        KeyguardSyncRouteOverlay(
-            state = state,
-            scene = scene,
-        )
+        val height = when {
+            direct -> RouteTriangleHeight
+            showLabels -> RouteNodeY + RouteLabelTop + with(density) { labelStyle.lineHeight.toDp() } + DeviceStatusGap
+            else -> RouteNodeY + RouteThisNode / 2 + DeviceStatusGap
+        }
+        Canvas(Modifier.fillMaxWidth().height(height)) { drawRoute(scene) }
+        KeyguardSyncRouteOverlay(state, scene, labelWidth.takeIf { showLabels })
     }
 }
 
@@ -197,6 +197,7 @@ internal fun KeyguardSyncRoute(
 private fun BoxScope.KeyguardSyncRouteOverlay(
     state: KeyguardSyncRouteState,
     scene: RouteScene,
+    labelWidth: Dp?,
 ) {
     val density = LocalDensity.current
     if (scene.hasPeers) {
@@ -213,15 +214,13 @@ private fun BoxScope.KeyguardSyncRouteOverlay(
             )
         }
     }
+    if (labelWidth == null) return
     if (scene.direct) {
         KeyguardSyncRouteTriangleLabels(
             state = state,
             scene = scene,
         )
         return
-    }
-    val labelWidth = with(density) {
-        max(scene.side - 8.dp.toPx(), RouteLabelMinWidth.toPx()).toDp()
     }
     listOf(
         scene.thisCenter to state.thisLabel,
@@ -233,6 +232,7 @@ private fun BoxScope.KeyguardSyncRouteOverlay(
             top = with(density) { center.y + RouteLabelTop.toPx() },
             width = labelWidth,
             text = label,
+            maxLines = 1,
         )
     }
 }
@@ -309,8 +309,10 @@ private fun BoxScope.KeyguardSyncRouteLabel(
     top: Float,
     width: Dp,
     text: String,
+    maxLines: Int = ROUTE_LABEL_LINES,
 ) {
     KeyguardSyncRouteText(
+        maxLines = maxLines,
         modifier = Modifier
             .align(AbsoluteAlignment.TopLeft)
             .absoluteOffset {
@@ -327,6 +329,7 @@ private fun BoxScope.KeyguardSyncRouteLabel(
 private fun KeyguardSyncRouteText(
     text: String,
     modifier: Modifier = Modifier,
+    maxLines: Int = ROUTE_LABEL_LINES,
 ) {
     Text(
         modifier = modifier,
@@ -334,7 +337,7 @@ private fun KeyguardSyncRouteText(
         style = MaterialTheme.typography.labelMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center,
-        maxLines = ROUTE_LABEL_LINES,
+        maxLines = maxLines,
         overflow = TextOverflow.Ellipsis,
     )
 }
@@ -353,9 +356,16 @@ private class RouteMotion(
     val peersSolid: State<Float>,
     val directSolid: State<Float>,
     val sending: State<Float>,
+    val sendingToPeers: State<Float>,
     val receiving: State<Float>,
     val busy: State<Float>,
 )
+
+@Composable
+private fun animateRouteActivity(
+    active: Boolean,
+    spec: AnimationSpec<Float>,
+) = animateFloatAsState(if (active) 1f else 0f, spec)
 
 @Composable
 private fun rememberRouteMotion(state: KeyguardSyncRouteState): RouteMotion {
@@ -365,9 +375,10 @@ private fun rememberRouteMotion(state: KeyguardSyncRouteState): RouteMotion {
     val relaySolid = animateFloatAsState(state.relayHealth.solid, spec)
     val peersSolid = animateFloatAsState(state.peersHealth.solid, spec)
     val directSolid = animateFloatAsState(state.directHealth.solid, spec)
-    val sending = animateFloatAsState(if (state.sending || state.busy) 1f else 0f, spec)
-    val receiving = animateFloatAsState(if (state.receiving || state.busy) 1f else 0f, spec)
-    val busy = animateFloatAsState(if (state.busy) 1f else 0f, spec)
+    val sending = animateRouteActivity(state.sending || state.busy, spec)
+    val sendingToPeers = animateRouteActivity(state.sendingToPeers || state.busy, spec)
+    val receiving = animateRouteActivity(state.receiving || state.busy, spec)
+    val busy = animateRouteActivity(state.busy, spec)
     // Read as they cross 0 only: a frame of their animations does not compose again.
     val busyShows by remember(busy) { derivedStateOf { busy.value > 0f } }
     val dotsShow by remember(direct, relaySolid, peersSolid, directSolid, sending, receiving, busy) {
@@ -391,6 +402,7 @@ private fun rememberRouteMotion(state: KeyguardSyncRouteState): RouteMotion {
         peersSolid = peersSolid,
         directSolid = directSolid,
         sending = sending,
+        sendingToPeers = sendingToPeers,
         receiving = receiving,
         busy = busy,
     )
@@ -461,14 +473,14 @@ private fun rememberRouteColors(state: KeyguardSyncRouteState): RouteColors {
 private class RouteShapes {
     val thisNode = MaterialShapes.Cookie9Sided.toUnitPath()
     val relayNode = MaterialShapes.Puffy.toUnitPath()
-    val addNode = MaterialShapes.Cookie7Sided.toUnitPath()
+    val emptyNode = MaterialShapes.Cookie7Sided.toUnitPath()
     val linkPath = Path()
 }
 
 private class RoutePainters(
     val thisIcon: Painter,
     val relayIcon: Painter,
-    val addIcon: Painter,
+    val emptyIcon: Painter,
 )
 
 /**
@@ -541,7 +553,7 @@ private class RouteScene(
             val peersWidth = if (peers > 0) {
                 keyguardAvatarStackWidth(peers) + RoutePeersPadding * 2
             } else {
-                RouteAddNode
+                RouteEmptyNode
             }
             RouteScene(
                 thisCenter = Offset(middle - side, y),
@@ -550,7 +562,7 @@ private class RouteScene(
                 thisNode = RouteThisNode.toPx(),
                 relayNode = RouteRelayNode.toPx(),
                 peersWidth = peersWidth.toPx(),
-                peersHeight = if (peers > 0) RoutePeersHeight.toPx() else RouteAddNode.toPx(),
+                peersHeight = if (peers > 0) RoutePeersHeight.toPx() else RouteEmptyNode.toPx(),
                 hasPeers = peers > 0,
                 direct = direct,
                 width = width,
@@ -599,7 +611,14 @@ private fun DrawScope.drawLineLinks(scene: RouteScene) {
     // Dots only on a hop that is up: what waits for one that is down stays where it is.
     val progress = if (busy > 0f) motion.busyLoop.value else motion.loop.value
     drawRouteDots(toRelay, progress, colors.relayLink.value, relaySolid, motion)
-    drawRouteDots(toPeers, (progress + HOP_OFFSET) % 1f, colors.peersLink.value, peersSolid, motion)
+    drawRouteDots(
+        toPeers,
+        (progress + HOP_OFFSET) % 1f,
+        colors.peersLink.value,
+        peersSolid,
+        motion,
+        sending = motion.sendingToPeers.value,
+    )
     // The relay echoes while a sync runs.
     if (motion.enabled && busy > 0f) {
         drawEchoes(
@@ -683,6 +702,7 @@ private fun DrawScope.drawRouteDots(
     color: Color,
     solid: Float,
     motion: RouteMotion,
+    sending: Float = motion.sending.value,
 ) {
     // Still dots say nothing: none while nothing moves.
     if (!motion.enabled) return
@@ -693,7 +713,7 @@ private fun DrawScope.drawRouteDots(
         count = 2,
         radius = radius,
         color = color,
-        alpha = motion.sending.value * solid,
+        alpha = sending * solid,
     )
     drawLinkDots(
         link = link,
@@ -736,7 +756,7 @@ private fun DrawScope.drawRouteNodes(scene: RouteScene) {
     } else {
         // A device to add: an outline, dashed.
         drawUnitPath(
-            path = scene.shapes.addNode,
+            path = scene.shapes.emptyNode,
             center = scene.peersCenter,
             size = scene.peersHeight,
             color = colors.outline,
@@ -744,7 +764,7 @@ private fun DrawScope.drawRouteNodes(scene: RouteScene) {
             style = Stroke(width = 1.5f.dp.toPx()),
             dash = 4.dp.toPx(),
         )
-        drawRouteIcon(scene.painters.addIcon, scene.peersCenter, RouteAddIcon.toPx(), colors.outline)
+        drawRouteIcon(scene.painters.emptyIcon, scene.peersCenter, RouteEmptyIcon.toPx(), colors.outline)
     }
 }
 

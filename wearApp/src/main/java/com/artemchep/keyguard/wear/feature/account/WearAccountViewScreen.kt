@@ -37,9 +37,10 @@ import com.artemchep.keyguard.feature.auth.data
 import com.artemchep.keyguard.feature.auth.primaryAction
 import com.artemchep.keyguard.feature.auth.rememberAccountViewFabState
 import com.artemchep.keyguard.feature.auth.toAccountViewHeaderState
+import com.artemchep.keyguard.res.Res
+import com.artemchep.keyguard.res.account_not_found_title
 import com.artemchep.keyguard.ui.Avatar
 import com.artemchep.keyguard.ui.DisabledEmphasisAlpha
-import com.artemchep.keyguard.ui.MediumEmphasisAlpha
 import com.artemchep.keyguard.ui.OptionallyKeepScreenOnEffect
 import com.artemchep.keyguard.ui.shimmer.shimmer
 import com.artemchep.keyguard.ui.theme.combineAlpha
@@ -48,7 +49,9 @@ import com.artemchep.keyguard.wear.ui.DefaultEdgeButton
 import com.artemchep.keyguard.wear.ui.WearContextAction
 import com.artemchep.keyguard.wear.ui.WearDotsDivider
 import com.artemchep.keyguard.wear.ui.WearScaffoldScreen
+import com.artemchep.keyguard.wear.ui.wearViewLoadingSkeletonItems
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun AccountViewScreen(
@@ -99,6 +102,9 @@ fun AccountViewScaffold(
             )
         },
     ) { transformationSpec ->
+        if (state.content is AccountViewState.Content.Skeleton) {
+            wearViewLoadingSkeletonItems(transformationSpec)
+        }
         val items = content?.itemsWithName.orEmpty()
         items(
             items,
@@ -156,6 +162,10 @@ fun WearAccountViewHeader(
         modifier = modifier,
         transformation = transformation,
     ) {
+        if (state.content is AccountViewState.Content.NotFound) {
+            Text(stringResource(Res.string.account_not_found_title), textAlign = TextAlign.Center)
+            return@ListHeader
+        }
         val header = state.toAccountViewHeaderState()
         val shimmerColor = LocalContentColor.current
             .combineAlpha(DisabledEmphasisAlpha)
@@ -233,28 +243,27 @@ fun WearAccountViewHeader(
                         .fillMaxWidth()
                         .heightIn(min = 24.dp),
                 ) {
-                    Text(
-                        text = header.host.orEmpty(),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = LocalContentColor.current
-                            .combineAlpha(MediumEmphasisAlpha),
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Start,
-                        maxLines = 1,
-                    )
+                    header.host?.let { host ->
+                        Text(
+                            text = host,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            overflow = TextOverflow.Ellipsis,
+                            textAlign = TextAlign.Start,
+                            maxLines = 1,
+                        )
+                    }
                     Text(
                         modifier = Modifier.padding(top = 2.dp),
                         text = header.name.orEmpty(),
                         overflow = TextOverflow.Ellipsis,
                         textAlign = TextAlign.Start,
-                        maxLines = 1,
+                        maxLines = 2,
                     )
                 }
             }
 
-            AccountViewState.Content.NotFound -> {
-                // Keep the header minimal when the account does not exist.
-            }
+            AccountViewState.Content.NotFound -> Unit
         }
     }
 }

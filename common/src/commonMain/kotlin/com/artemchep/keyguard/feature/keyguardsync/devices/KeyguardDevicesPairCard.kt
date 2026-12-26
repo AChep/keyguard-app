@@ -1,12 +1,17 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
+
 package com.artemchep.keyguard.feature.keyguardsync.devices
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -19,14 +24,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
-import androidx.graphics.shapes.RoundedPolygon
 import com.artemchep.keyguard.ui.ContextItem
-import com.artemchep.keyguard.ui.DisabledEmphasisAlpha
 import com.artemchep.keyguard.ui.DropdownMenuItemFlat
 import com.artemchep.keyguard.ui.KeyguardDropdownMenu
-import com.artemchep.keyguard.ui.MediumEmphasisAlpha
 import com.artemchep.keyguard.ui.icons.ShapedIcon
-import com.artemchep.keyguard.ui.theme.combineAlpha
 
 /**
  * A card that adds a device to the group. A click runs [onClick] if there is one, else
@@ -38,20 +39,17 @@ import com.artemchep.keyguard.ui.theme.combineAlpha
 internal fun KeyguardDevicesPairCard(
     modifier: Modifier,
     icon: ImageVector,
-    shape: RoundedPolygon,
     title: String,
     text: String,
-    containerColor: Color,
-    contentColor: Color,
-    actions: List<ContextItem>,
+    containerColor: Color = MaterialTheme.colorScheme.primaryContainer,
+    contentColor: Color = MaterialTheme.colorScheme.onPrimaryContainer,
+    actions: List<ContextItem> = emptyList(),
     onClick: (() -> Unit)? = null,
 ) {
     val enabled = onClick != null || actions.isNotEmpty()
     val canExpand = onClick == null && actions.isNotEmpty()
     var expanded by remember(canExpand) { mutableStateOf(false) }
-    Box(
-        modifier = modifier,
-    ) {
+    Box(modifier.fillMaxWidth()) {
         Surface(
             modifier = Modifier
                 .fillMaxSize(),
@@ -64,15 +62,13 @@ internal fun KeyguardDevicesPairCard(
             },
             enabled = enabled,
             shape = MaterialTheme.shapes.extraLarge,
-            color = if (enabled) containerColor else containerColor.combineAlpha(DisabledEmphasisAlpha),
-            contentColor = if (enabled) contentColor else contentColor.combineAlpha(DisabledEmphasisAlpha),
+            color = if (enabled) containerColor else MaterialTheme.colorScheme.surfaceContainerLow,
+            contentColor = if (enabled) contentColor else MaterialTheme.colorScheme.onSurfaceVariant,
         ) {
             KeyguardDevicesPairCardContent(
                 icon = icon,
-                shape = shape,
                 title = title,
                 text = text,
-                contentColor = LocalContentColor.current,
             )
         }
         KeyguardDropdownMenu(
@@ -94,18 +90,17 @@ internal fun KeyguardDevicesPairCard(
 @Composable
 private fun KeyguardDevicesPairCardContent(
     icon: ImageVector,
-    shape: RoundedPolygon,
     title: String,
     text: String,
-    contentColor: Color,
 ) {
+    val contentColor = LocalContentColor.current
     Column(
         modifier = Modifier
             .padding(20.dp),
     ) {
         ShapedIcon(
             icon = icon,
-            shape = shape,
+            shape = MaterialShapes.Cookie9Sided,
             containerColor = contentColor.copy(alpha = PAIR_CARD_ICON_ALPHA),
             contentColor = contentColor,
             size = 48.dp,
@@ -119,8 +114,6 @@ private fun KeyguardDevicesPairCardContent(
         Text(
             text = text,
             style = MaterialTheme.typography.bodyMedium,
-            color = LocalContentColor.current
-                .combineAlpha(MediumEmphasisAlpha),
         )
     }
 }

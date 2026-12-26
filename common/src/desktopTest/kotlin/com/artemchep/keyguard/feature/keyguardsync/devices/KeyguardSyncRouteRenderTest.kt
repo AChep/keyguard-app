@@ -1,18 +1,24 @@
-@file:OptIn(ExperimentalComposeUiApi::class)
+@file:OptIn(ExperimentalComposeUiApi::class, InternalComposeUiApi::class)
 
 package com.artemchep.keyguard.feature.keyguardsync.devices
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.use
+import com.artemchep.keyguard.ui.assertWhole
+import com.artemchep.keyguard.ui.textLayout
+import com.artemchep.keyguard.ui.textNode
+import com.artemchep.keyguard.ui.withScene
 import com.artemchep.keyguard.ui.wizard.WizardPreview
 import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.skia.Bitmap
@@ -80,6 +86,7 @@ private val SYNCING = KeyguardSyncRouteState(
     peersLabel = "Your other devices",
     peersHealth = OK,
     sending = false,
+    sendingToPeers = false,
     receiving = false,
     busy = true,
 )
@@ -98,6 +105,21 @@ private val DIRECT = SYNCING.copy(directHealth = OK)
  * way through the motion, saved to `build/reports/sync-route`.
  */
 class KeyguardSyncRouteRenderTest {
+    @Test
+    fun aLongRelayNameKeepsBothDeviceLabelsVisible() {
+        val state = RELAY_DOWN.copy(
+            relayLabel = "custom-relay.with-a-long-hostname.example.com",
+            peersLabel = "2 devices",
+        )
+        withScene({ KeyguardSyncRoute(state, Modifier.width(360.dp)) }) {
+            assertWhole(textNode(state.thisLabel))
+            assertWhole(textNode(state.peersLabel))
+            val label = textNode(state.relayLabel).textLayout()
+            assertEquals(1, label.lineCount)
+            assertTrue(label.isLineEllipsized(0))
+        }
+    }
+
     @Test
     fun `the route without a direct link draws as one line`() {
         renderRoute(RouteVariant("line-390", SYNCING))

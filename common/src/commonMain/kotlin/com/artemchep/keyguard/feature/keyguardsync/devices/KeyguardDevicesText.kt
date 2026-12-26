@@ -84,6 +84,8 @@ suspend fun TranslatorScope.translateKeyguardRelayStorageStatus(
 data class KeyguardDevicesSummary(
     val total: Int,
     val upToDate: Int,
+    /** `true` if a peer is connecting or has an open session with changes pending. */
+    val pending: Boolean,
     /** `true` if this device was removed from the group. */
     val removed: Boolean,
     /** `true` if only devices that are no longer active removed this one, see [DKeyguardDevice.removedByRemoved]. */
@@ -105,10 +107,10 @@ fun keyguardDevicesHealth(
         KeyguardDevicesState.Health.WARNING
     }
 
-    DKeyguardRelayStatus.State.CONNECTED -> if (summary.upToDate == summary.total) {
-        KeyguardDevicesState.Health.OK
-    } else {
-        KeyguardDevicesState.Health.WARNING
+    DKeyguardRelayStatus.State.CONNECTED -> when {
+        summary.pending -> KeyguardDevicesState.Health.WARNING
+        summary.total > 0 && summary.upToDate == summary.total -> KeyguardDevicesState.Health.OK
+        else -> KeyguardDevicesState.Health.NEUTRAL
     }
 
     DKeyguardRelayStatus.State.OFFLINE -> KeyguardDevicesState.Health.NEUTRAL
@@ -125,8 +127,9 @@ fun keyguardDeviceHealth(
         KeyguardDevicesState.Health.WARNING
     }
 
-    DKeyguardPeerStatus.Connection.Connecting -> KeyguardDevicesState.Health.WARNING
-    DKeyguardPeerStatus.Connection.Offline -> KeyguardDevicesState.Health.NEUTRAL
+    DKeyguardPeerStatus.Connection.Connecting,
+    DKeyguardPeerStatus.Connection.Offline,
+    -> KeyguardDevicesState.Health.NEUTRAL
 }
 
 fun keyguardDevicesSummary(
@@ -140,6 +143,10 @@ fun keyguardDevicesSummary(
     return KeyguardDevicesSummary(
         total = others.size,
         upToDate = connections.count { it is DKeyguardPeerStatus.Connection.Connected && it.upToDate },
+        pending = connections.any {
+            it is DKeyguardPeerStatus.Connection.Connecting ||
+                (it is DKeyguardPeerStatus.Connection.Connected && !it.upToDate)
+        },
         removed = relay.revoked || devices.any { it.isThisDevice && it.revoked },
         removedByRemoved = devices.any { it.isThisDevice && it.removedByRemoved },
     )

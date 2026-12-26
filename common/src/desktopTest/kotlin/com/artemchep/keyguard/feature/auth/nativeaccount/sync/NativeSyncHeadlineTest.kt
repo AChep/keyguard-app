@@ -50,7 +50,13 @@ class NativeSyncHeadlineTest {
         stopped: Boolean = false,
         tooOld: Boolean = false,
         peers: Set<Id> = this.peers,
-    ) = nativeSyncHeadline(snapshot, stopped = stopped, tooOld = tooOld, peers = peers)
+    ) = nativeSyncHeadline(
+        snapshot = snapshot,
+        stopped = stopped,
+        tooOld = tooOld,
+        hasPeers = peers.isNotEmpty(),
+        outgoing = snapshot.outgoingTo(peers),
+    )
 
     // ---------------------------------------------------------------- each row
 

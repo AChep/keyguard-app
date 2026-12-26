@@ -11,7 +11,6 @@ import com.artemchep.keyguard.feature.home.vault.model.VaultViewItem
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.ui.DisabledEmphasisAlpha
-import com.artemchep.keyguard.ui.icons.ChevronIcon
 import com.artemchep.keyguard.ui.theme.combineAlpha
 import com.artemchep.keyguard.ui.theme.onWarningContainer
 import com.artemchep.keyguard.ui.theme.warning
@@ -44,14 +43,7 @@ fun VaultViewInactiveTotpItem(
                 style = MaterialTheme.typography.titleSmall,
             )
         },
-        trailing = if (item.chevron) {
-            // composable
-            {
-                ChevronIcon()
-            }
-        } else {
-            null
-        },
+        trailing = item.trailing,
         onClick = item.onClick,
     )
 }

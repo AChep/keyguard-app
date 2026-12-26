@@ -42,8 +42,8 @@ class MeshMenuSceneTest {
     @Test
     fun rtlMenusFollowTheNodesDrawnOnTheCanvas() {
         val peers = listOf("Alpha", "Bravo", "Charlie").map { syncDevice(it).device }
-        // The single peer is on the right. With three peers, the second is at the lower right.
-        listOf(1 to Offset(562f, 104f), 3 to Offset(578f, 140f)).forEach { (count, point) ->
+        // Up to two peers share a line. With three peers, the second is at the lower right.
+        listOf(1 to Offset(562f, 56f), 2 to Offset(598f, 56f), 3 to Offset(578f, 153f)).forEach { (count, point) ->
             withScene(
                 content = { KeyguardDevicesMesh("Here", "android", emptyList(), peers.take(count)) },
                 layoutDirection = LayoutDirection.Rtl,
@@ -51,6 +51,7 @@ class MeshMenuSceneTest {
                 mouseClick(point)
                 advanceTimeBy(300)
                 assertNotNull(menuOption(if (count == 1) "Alpha" else "Bravo"))
+                assertNotNull(menuOption("12ab 34cd"))
             }
         }
     }
@@ -79,7 +80,7 @@ class MeshMenuSceneTest {
         var peers by mutableStateOf(listOf(bravo, charlie))
         withScene({ KeyguardDevicesMesh("Here", "android", emptyList(), peers) }) {
             // The mesh is decorative. Only its popup exposes semantics.
-            mouseClick(Offset(450f, 32f))
+            mouseClick(Offset(302f, 56f))
             advanceTimeBy(300)
             assertNotNull(menuOption("Select Bravo"))
             peers = listOf(device("Alpha"), bravo, charlie)

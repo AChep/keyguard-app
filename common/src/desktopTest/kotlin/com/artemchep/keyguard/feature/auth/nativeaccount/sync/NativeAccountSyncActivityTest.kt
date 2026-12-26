@@ -1,6 +1,7 @@
 package com.artemchep.keyguard.feature.auth.nativeaccount.sync
 
 import androidx.compose.foundation.layout.Column
+import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDevicesState
 import com.artemchep.keyguard.ui.mergedNodes
 import com.artemchep.keyguard.ui.texts
 import com.artemchep.keyguard.ui.withScene
@@ -35,6 +36,27 @@ class NativeAccountSyncActivityTest {
     @Test
     fun `there is no heading with nothing under it`() {
         assertEquals(emptyList(), texts(syncState(listOf(pixel, laptop))))
+    }
+
+    @Test
+    fun `a device that cannot sync keeps its history without claiming that nothing waits`() {
+        val stopped = syncState(listOf(laptop), mailbox = syncMailbox()).copy(onSyncNow = null)
+        assertEquals(listOf(title, mailbox), texts(stopped))
+        assertEquals(emptyList(), texts(stopped.copy(mailbox = null)))
+    }
+
+    @Test
+    fun `a failed check does not give an all clear`() {
+        val failed = syncMailbox().copy(health = KeyguardDevicesState.Health.ERROR, title = "Check failed")
+        val incomplete = failed.copy(health = KeyguardDevicesState.Health.NEUTRAL, title = "Not checked yet")
+        assertEquals(
+            listOf(title, listOf("Last mailbox check", "Not checked yet")),
+            texts(syncState(listOf(laptop), mailbox = incomplete)),
+        )
+        assertEquals(
+            listOf(title, listOf("Last mailbox check", "Check failed")),
+            texts(syncState(listOf(laptop), mailbox = failed)),
+        )
     }
 
     private fun texts(state: NativeAccountSyncState): List<List<String>> {

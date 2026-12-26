@@ -90,7 +90,7 @@ struct KeyguardPairView: View {
 }
 
 /// Links a device: a menu asks which of the two devices shows the code, so the pairing
-/// starts right away. Dimmed while disabled.
+/// starts right away.
 struct KeyguardPairMenuRow: View {
     let title: String
     let text: String
@@ -105,11 +105,13 @@ struct KeyguardPairMenuRow: View {
             KeyguardPairMethodButtons(pair: pair)
         } label: {
             DetailRowLabel(
-                systemImage: systemImage, title: title, subtitle: text, disclosure: "chevron.up.chevron.down"
+                systemImage: isEnabled ? systemImage : "lock",
+                title: title,
+                subtitle: text,
+                disclosure: isEnabled ? "chevron.up.chevron.down" : nil
             )
             .touchTarget()
             .contentShape(Rectangle())
-            .opacity(isEnabled ? 1 : 0.5)
         }
         .menuStyle(.borderlessButton)
         .menuIndicator(.hidden)
@@ -152,7 +154,12 @@ struct KeyguardPremiumNote: View {
     let text: String
 
     var body: some View {
-        Label(text, systemImage: "star.circle")
-            .foregroundStyle(.orange)
+        Label {
+            Text(text)
+                .fixedSize(horizontal: false, vertical: true)
+        } icon: {
+            Image(systemName: "star.circle")
+                .foregroundStyle(.orange)
+        }
     }
 }

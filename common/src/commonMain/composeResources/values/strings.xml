@@ -3956,6 +3956,7 @@
     <string name="app_link_device_last_seen">Last seen <xliff:g id="time" example="5m ago">%1$s</xliff:g> via <xliff:g id="transport" example="relay">%2$s</xliff:g></string>
     <string name="app_link_device_last_seen_at">Last seen <xliff:g id="time" example="5m ago">%1$s</xliff:g></string>
     <string name="app_link_device_connected_via">Connected via <xliff:g id="transport" example="relay">%1$s</xliff:g></string>
+    <string name="app_link_device_behind_via">Not up to date. Connected via <xliff:g id="transport" example="relay">%1$s</xliff:g></string>
     <string name="app_link_device_never_seen">Never connected</string>
     <string name="app_link_transport_lan">local network</string>
     <string name="app_link_transport_stun">direct connection</string>
@@ -3968,7 +3969,7 @@
     <string name="app_link_unlink_title">Unlink this device</string>
     <string name="app_link_unlink_text">Keep the data on this device only.</string>
     <string name="app_link_unlink_confirm_text">This device stops syncing with your linked devices. Its data stays on this device.</string>
-    <string name="app_link_removed_this_device_text">This device was removed. Re-add it from another device.</string>
+    <string name="app_link_removed_relink_text">This device was removed. To reconnect, unlink this device, then link it again.</string>
     <string name="app_link_authority_password_title">Enter your app password</string>
     <string name="app_link_connection_title">Relay server</string>
     <string name="app_link_connection_default_relay">Keyguard relay</string>
@@ -4517,6 +4518,7 @@
     <string name="secret_scan_passphrase_wrong_message">Wrong passphrase for <xliff:g id="path" example="~/.ssh/id_ed25519">%1$s</xliff:g>. Cancel to skip this key.</string>
     <string name="auth_request_title">Access requested</string>
     <string name="auth_requests_title">Pending access requests</string>
+    <string name="auth_requests_refresh">Refresh requests</string>
     <string name="auth_requests_empty_label">No pending requests</string>
     <string name="auth_request_device">Device</string>
     <string name="auth_request_ip_address">IP address</string>

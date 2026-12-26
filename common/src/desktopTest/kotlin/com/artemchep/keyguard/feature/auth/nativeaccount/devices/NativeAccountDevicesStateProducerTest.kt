@@ -91,7 +91,7 @@ class NativeAccountDevicesStateProducerTest {
                 assertTrue(thisDevice.isThisDevice)
                 assertEquals("native_device_label:${shortId(a.device)}", thisDevice.label)
                 assertEquals(CurrentPlatform.keyguardPlatformName(), thisDevice.platform)
-                assertEquals(shortId(a.device), thisDevice.fingerprint)
+                assertNull(thisDevice.fingerprint)
                 assertNull(thisDevice.health)
                 assertNull(thisDevice.statusText)
                 assertNull(thisDevice.lastSeen)
@@ -101,7 +101,7 @@ class NativeAccountDevicesStateProducerTest {
                     state.peers.map { it.label },
                 )
                 assertEquals(listOf(phone, work, unnamed).map { it.device.toString() }, state.peers.map { it.id })
-                val fingerprints = listOf(phone, work, unnamed).map { shortId(it.device) }
+                val fingerprints = listOf(shortId(phone.device), shortId(work.device), null)
                 assertEquals(fingerprints, state.peers.map { it.fingerprint })
                 // An unknown platform shows as a device of any kind.
                 assertEquals(listOf("android", "linux", ""), state.peers.map { it.platform })
@@ -461,7 +461,7 @@ class NativeAccountDevicesStateProducerTest {
             screen.click(screen.devices(a).thisDevice.menuItem("remove_self"))
             assertEquals(true, a.peopleQuery().thisDevice(a.accountId).first()?.stopped)
             val state = screen.devices(a)
-            assertEquals(listOf(SimpleNote("native_device_this_removed_text", SimpleNote.Type.WARNING)), state.notes)
+            assertEquals(listOf(SimpleNote("native_device_this_removed_text", SimpleNote.Type.ERROR)), state.notes)
             assertNull(state.onAddDevice)
             assertNull(state.onRemoveThis)
             assertEquals("native_device_removed", state.thisDevice.statusText)

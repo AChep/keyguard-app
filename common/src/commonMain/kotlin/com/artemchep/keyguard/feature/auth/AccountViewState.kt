@@ -41,9 +41,12 @@ data class AccountViewState(
         ) : Content {
             companion object;
 
-            /** Apple and Wear offer copy and large type from a value row instead of a clickable title. */
+            /** Apple and Wear use plain list rows for the name actions and account badges. */
             val itemsWithName: List<VaultViewItem>
-                get() = if (accountName != null) listOf(accountName) + items else items
+                get() = buildList {
+                    accountName?.let { add(it) }
+                    items.mapTo(this) { it.withAccountStatus() }
+                }
 
             data class PrimaryAction(
                 val text: String = "",
@@ -52,4 +55,17 @@ data class AccountViewState(
             )
         }
     }
+}
+
+// The account producer refreshes the badge snapshots with each new profile.
+// Keep the value itself intact for copy and large type.
+private fun VaultViewItem.withAccountStatus(): VaultViewItem = when (this) {
+    is VaultViewItem.Value -> {
+        val labels = listOfNotNull(title, badge?.text) + badge2.mapNotNull { it.value?.text }
+        if (labels.size > 1) copy(title = labels.joinToString(" · ")) else this
+    }
+    is VaultViewItem.Action -> badge?.let {
+        copy(text = listOfNotNull(it.text, text).joinToString(" · "))
+    } ?: this
+    else -> this
 }

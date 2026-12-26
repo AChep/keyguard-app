@@ -26,12 +26,14 @@ import com.artemchep.keyguard.feature.navigation.state.onClick
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.app_link_device_added_by
 import com.artemchep.keyguard.res.app_link_device_added_on
+import com.artemchep.keyguard.res.app_link_device_behind_via
 import com.artemchep.keyguard.res.app_link_device_connected_via
 import com.artemchep.keyguard.res.app_link_device_never_seen
 import com.artemchep.keyguard.res.app_link_remove_confirm_added_text
 import com.artemchep.keyguard.res.app_link_remove_confirm_readd_note
 import com.artemchep.keyguard.res.app_link_remove_confirm_title
 import com.artemchep.keyguard.res.app_link_status_devices_up_to_date_plural
+import com.artemchep.keyguard.res.native_sync_connecting
 import com.artemchep.keyguard.res.remove
 import com.artemchep.keyguard.ui.FlatItemAction
 import com.artemchep.keyguard.ui.buildContextItems
@@ -376,7 +378,7 @@ private suspend fun TranslatorScope.keyguardDeviceState(
     }
     val lastSeen = connection?.let { keyguardDeviceLastSeen(it, peer) }
     val statusText = connection
-        ?.takeIf { lastSeen == null }
+        ?.takeIf { lastSeen == null || it == DKeyguardPeerStatus.Connection.Connecting }
         ?.let { keyguardDeviceStatusText(it) }
     return KeyguardDevicesState.Device(
         id = device.id,
@@ -414,11 +416,10 @@ private suspend fun TranslatorScope.keyguardDeviceStatusText(
     connection: DKeyguardPeerStatus.Connection,
 ): String = when (connection) {
     is DKeyguardPeerStatus.Connection.Connected -> translate(
-        Res.string.app_link_device_connected_via,
+        if (connection.upToDate) Res.string.app_link_device_connected_via else Res.string.app_link_device_behind_via,
         translate(connection.transport.textRes),
     )
 
-    DKeyguardPeerStatus.Connection.Connecting,
-    DKeyguardPeerStatus.Connection.Offline,
-    -> translate(Res.string.app_link_device_never_seen)
+    DKeyguardPeerStatus.Connection.Connecting -> translate(Res.string.native_sync_connecting)
+    DKeyguardPeerStatus.Connection.Offline -> translate(Res.string.app_link_device_never_seen)
 }

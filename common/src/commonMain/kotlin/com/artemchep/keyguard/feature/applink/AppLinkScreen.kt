@@ -1,9 +1,6 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
-
 package com.artemchep.keyguard.feature.applink
 
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -13,29 +10,28 @@ import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.Book
 import androidx.compose.material.icons.outlined.Link
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialShapes
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.common.model.DAppLinkSyncCategory
 import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.common.model.fold
+import com.artemchep.keyguard.common.model.getOrNull
 import com.artemchep.keyguard.feature.home.vault.component.ItemGroup
 import com.artemchep.keyguard.feature.home.vault.component.Section
 import com.artemchep.keyguard.feature.home.vault.component.SwitchItem
-import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDevicesHeader
 import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDevicesLeaveItem
 import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDevicesList
-import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDevicesMesh
 import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDevicesPairCard
 import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDevicesRemovedNote
 import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDevicesState
+import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDevicesStatusSkeleton
 import com.artemchep.keyguard.feature.localization.textResource
 import com.artemchep.keyguard.feature.navigation.NavigationIcon
 import com.artemchep.keyguard.res.Res
@@ -49,25 +45,32 @@ import com.artemchep.keyguard.ui.ContextItem
 import com.artemchep.keyguard.ui.FlatSimpleNote
 import com.artemchep.keyguard.ui.ScaffoldColumn
 import com.artemchep.keyguard.ui.SimpleNote
-import com.artemchep.keyguard.ui.skeleton.SkeletonItem
 import com.artemchep.keyguard.ui.theme.Dimens
 import com.artemchep.keyguard.ui.time.SharedRelativeTimeClock
 import com.artemchep.keyguard.ui.toolbar.LargeToolbar
 import com.artemchep.keyguard.ui.toolbar.util.ToolbarBehavior
+import com.artemchep.keyguard.ui.wizard.WizardPreview
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun AppLinkScreen() {
     val loadableState = produceAppLinkScreenState()
+    val devices = if (loadableState.getOrNull()?.content == AppLinkState.Content.Linked) {
+        produceAppLinkDevicesScreenState()
+    } else {
+        Loadable.Loading
+    }
     AppLinkContent(
         loadableState = loadableState,
+        devicesState = devices,
     )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AppLinkContent(
+internal fun AppLinkContent(
     loadableState: Loadable<AppLinkState>,
+    devicesState: Loadable<KeyguardDevicesState>,
 ) {
     val scrollBehavior = ToolbarBehavior.behavior()
     ScaffoldColumn(
@@ -90,11 +93,7 @@ private fun AppLinkContent(
         },
     ) {
         loadableState.fold(
-            ifLoading = {
-                repeat(2) {
-                    SkeletonItem()
-                }
-            },
+            ifLoading = { KeyguardDevicesStatusSkeleton() },
             ifOk = { state ->
                 when (val content = state.content) {
                     is AppLinkState.Content.Unlinked -> AppLinkUnlinked(
@@ -102,9 +101,12 @@ private fun AppLinkContent(
                         content = content,
                     )
 
-                    AppLinkState.Content.Linked -> SharedRelativeTimeClock {
-                        AppLinkLinked(state = state)
-                    }
+                    AppLinkState.Content.Linked -> devicesState.fold(
+                        ifLoading = { KeyguardDevicesStatusSkeleton() },
+                        ifOk = { devices ->
+                            SharedRelativeTimeClock { AppLinkLinked(state, devices) }
+                        },
+                    )
                 }
             },
         )
@@ -121,10 +123,8 @@ private fun AppLinkUnlinked(
     content: AppLinkState.Content.Unlinked,
 ) {
     AppLinkUnlinkedHero()
-    Spacer(Modifier.height(24.dp))
-    AppLinkPremiumNote(
-        premiumRequired = state.premiumRequired,
-    )
+    Spacer(Modifier.height(8.dp))
+    if (state.premiumRequired) AppLinkPremiumNote()
     AppLinkPairActions(
         linkActions = content.linkActions,
     )
@@ -143,52 +143,31 @@ private fun AppLinkUnlinked(
 @Composable
 private fun AppLinkLinked(
     state: AppLinkState,
+    devices: KeyguardDevicesState,
 ) {
-    val devicesState = produceAppLinkDevicesScreenState()
-    devicesState.fold(
-        ifLoading = {
-            repeat(2) {
-                SkeletonItem()
-            }
-        },
-        ifOk = { devices ->
-            val thisDevice = devices.devices.firstOrNull { it.isThisDevice }
-            val otherDevices = devices.devices.filterNot { it.isThisDevice }
-            KeyguardDevicesMesh(
-                thisLabel = state.thisDevice.label,
-                thisPlatform = state.thisDevice.platform,
-                thisDropdown = state.thisDevice.dropdown,
-                peers = otherDevices,
-            )
-            KeyguardDevicesHeader(header = devices.header)
-            AppLinkPremiumNote(
-                premiumRequired = state.premiumRequired,
-            )
-            KeyguardDevicesRemovedNote(
-                state = devices,
-            )
-            AppLinkOtherDevices(
-                devices = devices,
-                otherDevices = otherDevices,
-            )
-            AppLinkThisDeviceSection(
-                thisDevice = state.thisDevice,
-                fingerprint = thisDevice?.fingerprint,
-            )
-            AppLinkCategories(
-                categories = state.categories,
-            )
-            Section(
-                divider = false,
-            )
-            KeyguardDevicesLeaveItem(
-                title = devices.texts.leaveTitle,
-                text = devices.texts.leaveText,
-                onClick = devices.onLeave,
-            )
-            AppLinkHowItWorks()
-        },
+    val thisDevice = devices.devices.firstOrNull { it.isThisDevice }
+    val peers = devices.devices.filterNot { it.isThisDevice }
+    KeyguardDevicesRemovedNote(state = devices)
+    if (!devices.removed || peers.isNotEmpty()) {
+        AppLinkLinkedHero(state.thisDevice, devices.header, peers)
+    }
+    if (!devices.removed && state.premiumRequired) {
+        Spacer(Modifier.height(8.dp))
+        AppLinkPremiumNote()
+    }
+    AppLinkOtherDevices(devices, peers)
+    AppLinkThisDeviceSection(
+        thisDevice = state.thisDevice,
+        fingerprint = thisDevice?.fingerprint,
     )
+    AppLinkCategories(categories = state.categories)
+    Section(divider = false)
+    KeyguardDevicesLeaveItem(
+        title = devices.texts.leaveTitle,
+        text = devices.texts.leaveText,
+        onClick = devices.onLeave,
+    )
+    AppLinkHowItWorks()
 }
 
 @Composable
@@ -196,7 +175,12 @@ private fun AppLinkOtherDevices(
     devices: KeyguardDevicesState,
     otherDevices: List<KeyguardDevicesState.Device>,
 ) {
-    if (otherDevices.isEmpty() && devices.addDeviceActions.isEmpty()) {
+    if (otherDevices.isEmpty()) {
+        if (devices.addDeviceActions.isNotEmpty()) {
+            Spacer(Modifier.height(8.dp))
+            AppLinkPairActions(linkActions = devices.addDeviceActions)
+            Spacer(Modifier.height(8.dp))
+        }
         return
     }
     Section(
@@ -218,15 +202,10 @@ private fun AppLinkPairActions(
     linkActions: List<ContextItem>,
 ) {
     KeyguardDevicesPairCard(
-        modifier = Modifier
-            .padding(horizontal = Dimens.horizontalPadding)
-            .fillMaxWidth(),
-        icon = Icons.Outlined.AddLink,
-        shape = MaterialShapes.Cookie9Sided,
+        modifier = Modifier.padding(horizontal = Dimens.horizontalPadding),
+        icon = if (linkActions.isEmpty()) Icons.Outlined.Lock else Icons.Outlined.AddLink,
         title = stringResource(Res.string.app_link_link_device_title),
         text = stringResource(Res.string.app_link_link_device_text),
-        containerColor = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
         actions = linkActions,
     )
 }
@@ -263,12 +242,7 @@ private fun AppLinkCategories(
 }
 
 @Composable
-private fun AppLinkPremiumNote(
-    premiumRequired: Boolean,
-) {
-    if (!premiumRequired) {
-        return
-    }
+private fun AppLinkPremiumNote() {
     FlatSimpleNote(
         type = SimpleNote.Type.WARNING,
         text = stringResource(Res.string.app_link_premium_note),
@@ -282,4 +256,12 @@ private fun DAppLinkSyncCategory.icon() = when (this) {
     DAppLinkSyncCategory.URL_OVERRIDES -> Icons.Outlined.Link
     DAppLinkSyncCategory.URL_BLOCKS -> Icons.Outlined.Block
     DAppLinkSyncCategory.PRIVILEGED_APPS -> Icons.Outlined.Apps
+}
+
+@Preview
+@Composable
+private fun AppLinkLoadingPreview() {
+    WizardPreview {
+        AppLinkContent(Loadable.Loading, Loadable.Loading)
+    }
 }

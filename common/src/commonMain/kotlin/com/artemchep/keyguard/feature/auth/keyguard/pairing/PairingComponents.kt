@@ -24,13 +24,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.platform.LocalAnimationFactor
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.first
+import kotlin.math.min
 import kotlin.math.roundToInt
 
-// The pieces the linked devices screens build with: their motion clock and the icons of
-// the devices.
+// Shared geometry, motion and icons for pairing and linked devices.
+
+private val MaxHalfDistance = 112.dp
+private const val HALF_DISTANCE_RATIO = 0.27f
+
+/** Keep the devices in place as the pairing stage gives way to the first linked peer. */
+internal fun Density.pairHalfDistancePx(width: Int): Float = min(width * HALF_DISTANCE_RATIO, MaxHalfDistance.toPx())
 
 /** `true` if the app may animate; it may not while the system turned animations off. */
 @Composable

@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.apple.account
 
+import androidx.compose.ui.text.AnnotatedString
 import org.jetbrains.compose.resources.StringResource
 import com.artemchep.keyguard.apple.core.CoreControllers
 import com.artemchep.keyguard.apple.core.RemoteSettingsSheets
@@ -12,12 +13,15 @@ import com.artemchep.keyguard.feature.sync.messageResource
 import com.artemchep.keyguard.common.model.VaultState
 import com.artemchep.keyguard.common.usecase.GetSyncStatus
 import com.artemchep.keyguard.common.usecase.QueueSyncById
+import com.artemchep.keyguard.feature.auth.AccountSyncState
 import com.artemchep.keyguard.feature.auth.AccountViewState
 import com.artemchep.keyguard.feature.auth.accountStateProducer
 import com.artemchep.keyguard.feature.home.settings.accounts.AccountListState
 import com.artemchep.keyguard.feature.home.settings.accounts.accountListScreenStateProducer
 import com.artemchep.keyguard.feature.home.settings.accounts.model.AccountItem
+import com.artemchep.keyguard.feature.home.vault.model.VaultViewItem
 import com.artemchep.keyguard.res.Res
+import com.artemchep.keyguard.res.ready_status_beta_text
 import com.artemchep.keyguard.res.account_action_show_title
 import com.artemchep.keyguard.feature.localization.textResource
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
@@ -274,6 +278,12 @@ internal class AccountsController(
                 accountId = AccountId(accountId),
             )
 
+    private suspend fun AccountViewState.Content.Data.detailItems(leContext: LeContext): List<VaultViewItem> {
+        if (!data.type.beta) return itemsWithName
+        val text = textResource(Res.string.ready_status_beta_text, leContext)
+        return itemsWithName + VaultViewItem.Label("account.beta", text = AnnotatedString(text))
+    }
+
     private suspend fun buildAccountDetailSnapshot(
         state: AccountViewState,
         leContext: LeContext,
@@ -283,7 +293,7 @@ internal class AccountsController(
             is AccountViewState.Content.Data -> {
                 val data = content.data
                 val items = buildVaultItemSnapshots(
-                    items = content.itemsWithName,
+                    items = content.detailItems(leContext),
                     leContext = leContext,
                     actionHandlers = actionHandlers,
                 )
@@ -325,6 +335,7 @@ internal class AccountsController(
                 AccountDetailSnapshot(
                     loaded = true,
                     notFound = false,
+                    syncing = content.sync?.status == AccountSyncState.Status.Syncing,
                     title = content.accountName?.value ?: data.username?.takeIf { it.isNotBlank() } ?: data.host,
                     host = data.host,
                     email = data.username,

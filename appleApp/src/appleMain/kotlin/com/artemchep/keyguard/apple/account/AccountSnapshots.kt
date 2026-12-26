@@ -152,6 +152,7 @@ data class SyncStatusAccountSnapshot(
 data class AccountDetailSnapshot(
     val loaded: Boolean,
     val notFound: Boolean,
+    val syncing: Boolean,
     val title: String,
     val host: String?,
     val email: String?,
@@ -170,6 +171,7 @@ data class AccountDetailSnapshot(
         val empty = AccountDetailSnapshot(
             loaded = false,
             notFound = false,
+            syncing = false,
             title = "",
             host = null,
             email = null,

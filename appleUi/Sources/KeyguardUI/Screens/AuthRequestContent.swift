@@ -70,8 +70,8 @@ struct AuthRequestContent: View {
                     ProgressView()
                         .controlSize(.small)
                 } else {
-                    Button(L10n.sync, systemImage: "arrow.clockwise") { model.reload() }
-                        .help(L10n.sync)
+                    Button(L10n.authRequestsRefresh, systemImage: "arrow.clockwise") { model.reload() }
+                        .help(L10n.authRequestsRefresh)
                         .keyboardShortcut("r", modifiers: .command)
                 }
             }
@@ -270,10 +270,10 @@ private struct AuthRequestButtonLabel: View {
             if let countdown {
                 Text(verbatim: "(\(countdown))")
                     .monospacedDigit()
-                    .foregroundStyle(.secondary)
+                    .fixedSize()
             }
         }
-        .lineLimit(1)
+        .fixedSize(horizontal: false, vertical: true)
         #if os(iOS)
         .frame(maxWidth: .infinity)
         #endif

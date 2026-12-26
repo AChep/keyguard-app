@@ -2,6 +2,7 @@
 
 package com.artemchep.keyguard.feature.auth
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -14,7 +15,6 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.TextLayoutResult
 import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.feature.auth.AccountSyncState.Status
 import com.artemchep.keyguard.feature.auth.common.SwitchFieldModel
@@ -27,6 +27,7 @@ import com.artemchep.keyguard.feature.home.vault.model.VaultViewItem
 import com.artemchep.keyguard.feature.localization.TextHolder
 import com.artemchep.keyguard.test.createAccount
 import com.artemchep.keyguard.ui.FlatItemAction
+import com.artemchep.keyguard.ui.LocalComposeWindow
 import com.artemchep.keyguard.ui.advanceTimeBy
 import com.artemchep.keyguard.ui.clickMenuOption
 import com.artemchep.keyguard.ui.clickText
@@ -34,6 +35,8 @@ import com.artemchep.keyguard.ui.draw
 import com.artemchep.keyguard.ui.mergedNodes
 import com.artemchep.keyguard.ui.nodeWithText
 import com.artemchep.keyguard.ui.nodeWithTextOrNull
+import com.artemchep.keyguard.ui.sceneWindow
+import com.artemchep.keyguard.ui.textLayout
 import com.artemchep.keyguard.ui.textNode
 import com.artemchep.keyguard.ui.withScene
 import kotlin.test.Test
@@ -44,12 +47,6 @@ import kotlin.test.assertTrue
 
 class AccountControlsSceneTest {
     private fun ImageComposeScene.controls() = mergedNodes().map { it.config }
-
-    private fun ImageComposeScene.textLayout(text: String): TextLayoutResult {
-        val layouts = mutableListOf<TextLayoutResult>()
-        textNode(text).config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
-        return layouts.single()
-    }
 
     @Test
     fun accountHeaderUsesTheNameForEveryProviderAndFallsBackForUnnamedAccounts() {
@@ -84,7 +81,7 @@ class AccountControlsSceneTest {
             actions = emptyList(),
         )
         withScene({ AccountViewScreen(AccountViewState(details)) }) {
-            val fileLayout = textLayout(file)
+            val fileLayout = textNode(file).textLayout()
             assertEquals(1, fileLayout.lineCount)
             assertTrue(fileLayout.isLineEllipsized(0))
             assertNull(nodeWithTextOrNull("Account name"))
@@ -93,6 +90,47 @@ class AccountControlsSceneTest {
             advanceTimeBy(400)
             clickMenuOption("Copy")
             assertTrue(copied)
+        }
+    }
+
+    @Test
+    fun missingAccountReplacesTheLoadingState() {
+        var state by mutableStateOf(AccountViewState())
+        withScene({
+            CompositionLocalProvider(LocalComposeWindow provides sceneWindow) {
+                AccountViewScreen(state)
+            }
+        }) {
+            assertNull(nodeWithTextOrNull("Account not found"))
+            state = AccountViewState(AccountViewState.Content.NotFound)
+            draw()
+            nodeWithText("Account not found")
+        }
+    }
+
+    @Test
+    fun emailStatusStaysVisibleWhenSyncDetailsAreCollapsed() {
+        val email = VaultViewItem.Value(
+            id = AccountItemIds.EMAIL,
+            title = "Email",
+            value = "alex@example.com",
+            badge = VaultViewItem.Value.Badge("Email not verified", 0.5f),
+        )
+        val details = AccountViewState.Content.Data(
+            data = createAccount("id", AccountType.BITWARDEN),
+            items = listOf(
+                email,
+                VaultViewItem.Label(AccountItemIds.SYNC_TIMESTAMP, text = AnnotatedString("Yesterday")),
+                VaultViewItem.Action(AccountItemIds.CIPHERS, title = "Items", counter = 3),
+            ),
+            actions = emptyList(),
+            sync = AccountSyncState(Status.Synced, null, email.value, onSync = {}),
+        )
+        withScene({ AccountViewScreen(AccountViewState(details)) }) {
+            nodeWithText(email.value)
+            nodeWithText("Email not verified")
+            assertNull(nodeWithTextOrNull("Yesterday"))
+            assertTrue(controls().any { SemanticsActions.Expand in it })
         }
     }
 
@@ -109,7 +147,10 @@ class AccountControlsSceneTest {
                 assertNull(nodeWithTextOrNull("Beta"))
                 if (type.beta) {
                     assertTrue(textNode(message).boundsInRoot.top > textNode("Last row").boundsInRoot.top)
-                    assertEquals(textLayout("Last row").layoutInput.style, textLayout(message).layoutInput.style)
+                    assertEquals(
+                        textNode("Last row").textLayout().layoutInput.style,
+                        textNode(message).textLayout().layoutInput.style,
+                    )
                 } else {
                     assertNull(nodeWithTextOrNull(message))
                 }
@@ -197,7 +238,7 @@ class AccountControlsSceneTest {
             assertTrue(collapse().action!!.invoke())
             draw()
             assertTrue(controls().none { SemanticsActions.Collapse in it })
-            state = state.copy(status = Status.Failed)
+            state = state.copy(status = Status.SignIn)
             draw()
             assertTrue(controls().any { SemanticsActions.Collapse in it })
             rows = emptyList()

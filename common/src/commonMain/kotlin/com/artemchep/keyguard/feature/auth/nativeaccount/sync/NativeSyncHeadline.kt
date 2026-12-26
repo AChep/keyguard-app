@@ -9,7 +9,7 @@ import com.artemchep.keyguard.provider.nativeaccount.sync.NativeSyncSnapshot
 
 /**
  * The first applicable sync status on the account screen. Show [InSync] only when the
- * link is running, the relay is reachable and nothing awaits delivery to an active device.
+ * link is running, the relay is reachable and nothing waits in either direction.
  */
 internal sealed interface NativeSyncHeadline {
     val health: KeyguardDevicesState.Health
@@ -64,7 +64,12 @@ internal sealed interface NativeSyncHeadline {
         override val health get() = KeyguardDevicesState.Health.NEUTRAL
     }
 
-    /** A link runs and reaches the relay, and nothing waits to be sent. */
+    /** Changes have arrived but cannot be applied yet. */
+    data object Incoming : NativeSyncHeadline {
+        override val health get() = KeyguardDevicesState.Health.WARNING
+    }
+
+    /** A link runs and reaches the relay, and nothing waits in either direction. */
     data object InSync : NativeSyncHeadline {
         override val health get() = KeyguardDevicesState.Health.OK
     }
@@ -73,7 +78,7 @@ internal sealed interface NativeSyncHeadline {
 /**
  * The headline of the sync of a native account, from what its link and tables show now
  * ([snapshot]): this device [stopped] or is [tooOld] first; then a sync that runs, a last sync that
- * failed, a relay out of reach for a while, no link, no other active device among the [peers], a
+ * failed, a relay out of reach for a while, no link, no other active device, a
  * link that has not reached the relay yet, and changes that wait for one of them. A link with nobody
  * to sync with reaches for nothing, so being alone comes before connecting; what waits shows once
  * the link could send it.
@@ -83,7 +88,8 @@ internal fun nativeSyncHeadline(
     snapshot: NativeSyncSnapshot,
     stopped: Boolean,
     tooOld: Boolean,
-    peers: Set<Id>,
+    hasPeers: Boolean,
+    outgoing: List<NativeOutboxWait>,
 ): NativeSyncHeadline {
     if (stopped) return NativeSyncHeadline.Removed
     if (tooOld) return NativeSyncHeadline.TooOld
@@ -92,12 +98,18 @@ internal fun nativeSyncHeadline(
     if (snapshot.syncFailure != null || linkFailure == SyncFailureCause.SYNC) return NativeSyncHeadline.Failed
     if (linkFailure != null) return NativeSyncHeadline.RelayFailed(linkFailure)
     if (!snapshot.running) return NativeSyncHeadline.Paused
-    if (peers.isEmpty()) return NativeSyncHeadline.Alone
+    if (!hasPeers) return NativeSyncHeadline.Alone
     val reached = snapshot.relay is RelayHoldState.Open || snapshot.rooms.values.any { it.joined }
     if (!reached) return NativeSyncHeadline.Connecting
-    // What waits for a device that was removed goes with it: it is nobody's to wait for.
-    val waiting = snapshot.outbox.filter { it.device in peers && it.count > 0 }
-    if (waiting.isNotEmpty()) return NativeSyncHeadline.Waiting(waiting.sortedByDescending { it.count })
+    if (outgoing.isNotEmpty()) return NativeSyncHeadline.Waiting(outgoing.sortedByDescending { it.count })
     if (snapshot.lastSync?.done == false) return NativeSyncHeadline.NoExchange
+    if (snapshot.hasIncomingChanges) return NativeSyncHeadline.Incoming
     return NativeSyncHeadline.InSync
 }
+
+/** Ignore queued changes for devices that have left the account. */
+internal fun NativeSyncSnapshot.outgoingTo(peers: Set<Id>): List<NativeOutboxWait> =
+    outbox.filter { it.device in peers && it.count > 0 }
+
+internal val NativeSyncSnapshot.hasIncomingChanges: Boolean
+    get() = inbox.values.any { it > 0 } || overLimit.isNotEmpty()

@@ -25,6 +25,7 @@ import com.artemchep.keyguard.feature.confirmation.ConfirmationRouteFactoryDefau
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
 import com.artemchep.keyguard.feature.navigation.RouteResultReceiver
 import com.artemchep.keyguard.res.Res
+import com.artemchep.keyguard.res.app_link_device_behind_via
 import com.artemchep.keyguard.res.app_link_device_connected_via
 import com.artemchep.keyguard.res.app_link_device_never_seen
 import com.artemchep.keyguard.res.app_link_status_relay_storage_paused
@@ -32,6 +33,7 @@ import com.artemchep.keyguard.res.app_link_status_relay_storage_starting
 import com.artemchep.keyguard.res.app_link_status_relay_storage_waiting
 import com.artemchep.keyguard.res.app_link_status_relay_storage_waiting_plural
 import com.artemchep.keyguard.res.app_link_transport_relay
+import com.artemchep.keyguard.res.native_sync_connecting
 import com.artemchep.keyguard.ui.FlatItemAction
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -76,7 +78,7 @@ class KeyguardDevicesStateProducerTest {
         )
 
         assertEquals(
-            KeyguardDevicesSummary(total = 2, upToDate = 1, removed = false),
+            KeyguardDevicesSummary(total = 2, upToDate = 1, pending = true, removed = false),
             summary,
         )
         val removed = keyguardDevicesSummary(
@@ -97,18 +99,22 @@ class KeyguardDevicesStateProducerTest {
 
     @Test
     fun `the health follows the relay`() {
-        fun health(relay: DKeyguardRelayStatus.State, upToDate: Int) = keyguardDevicesHealth(
+        fun health(relay: DKeyguardRelayStatus.State, upToDate: Int, pending: Boolean = false) = keyguardDevicesHealth(
             relay = relay,
             summary = KeyguardDevicesSummary(
                 total = 3,
                 upToDate = upToDate,
+                pending = pending,
                 removed = false,
             ),
         )
 
         val connected = DKeyguardRelayStatus.State.CONNECTED
+        val alone = KeyguardDevicesSummary(total = 0, upToDate = 0, pending = false, removed = false)
+        assertEquals(KeyguardDevicesState.Health.NEUTRAL, keyguardDevicesHealth(connected, alone))
         assertEquals(KeyguardDevicesState.Health.OK, health(connected, upToDate = 3))
-        assertEquals(KeyguardDevicesState.Health.WARNING, health(connected, upToDate = 1))
+        assertEquals(KeyguardDevicesState.Health.WARNING, health(connected, upToDate = 1, pending = true))
+        assertEquals(KeyguardDevicesState.Health.NEUTRAL, health(connected, upToDate = 1))
         assertEquals(KeyguardDevicesState.Health.ERROR, health(DKeyguardRelayStatus.State.FAILED, 0))
         assertEquals(KeyguardDevicesState.Health.ERROR, health(DKeyguardRelayStatus.State.INCOMPATIBLE, 0))
         assertEquals(KeyguardDevicesState.Health.WARNING, health(DKeyguardRelayStatus.State.CONNECTING, 0))
@@ -145,7 +151,7 @@ class KeyguardDevicesStateProducerTest {
         assertTrue(Res.string.app_link_device_connected_via in harness.screen.translated)
         assertTrue(Res.string.app_link_device_never_seen in harness.screen.translated)
 
-        assertEquals(KeyguardDevicesState.Health.WARNING, state.header.health)
+        assertEquals(KeyguardDevicesState.Health.NEUTRAL, state.header.health)
         assertEquals(1, state.header.upToDate)
         assertEquals(2, state.header.total)
         assertNotNull(state.header.upToDateText)
@@ -159,6 +165,18 @@ class KeyguardDevicesStateProducerTest {
             ),
             state.texts,
         )
+    }
+
+    @Test
+    fun `a first connection is pending without showing a live session`() = runTest {
+        val harness = DevicesHarness(this)
+        harness.peers.value = PEERS + (DESK.id to peer(DESK.id, DKeyguardPeerStatus.Connection.Connecting))
+        val states = harness.states()
+        runCurrent()
+        val desk = states.ok().devices.single { it.id == DESK.id }
+        assertEquals(KeyguardDevicesState.Health.NEUTRAL, desk.health)
+        assertEquals(KeyguardDevicesState.Health.WARNING, states.ok().header.health)
+        assertTrue(Res.string.native_sync_connecting in harness.screen.translated)
     }
 
     @Test
@@ -180,8 +198,11 @@ class KeyguardDevicesStateProducerTest {
         assertEquals(TEST_TRANSLATED, phone.statusText)
 
         val desk = states.ok().devices.single { it.id == DESK.id }
-        assertEquals(KeyguardDevicesState.Health.WARNING, desk.health)
-        assertNull(desk.statusText)
+        assertTrue(Res.string.app_link_device_behind_via in harness.screen.translated)
+        assertEquals(KeyguardDevicesState.Health.WARNING, states.ok().header.health)
+        assertEquals(KeyguardDevicesState.Health.NEUTRAL, desk.health)
+        assertEquals(TEST_TRANSLATED, desk.statusText)
+        assertTrue(Res.string.native_sync_connecting in harness.screen.translated)
         assertEquals(
             KeyguardDevicesState.LastSeen(at = LAST_SEEN_AT, transportText = TEST_TRANSLATED),
             desk.lastSeen,

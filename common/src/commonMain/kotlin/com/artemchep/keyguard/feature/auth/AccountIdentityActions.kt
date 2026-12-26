@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.common.io.launchIn
 import com.artemchep.keyguard.common.model.AccentColors
 import com.artemchep.keyguard.common.model.AccountId
+import com.artemchep.keyguard.common.model.DAccount
 import com.artemchep.keyguard.common.model.DProfile
 import com.artemchep.keyguard.common.usecase.CopyText
 import com.artemchep.keyguard.common.usecase.PutAccountColorById
@@ -26,6 +27,7 @@ import com.artemchep.keyguard.feature.confirmation.createConfirmationDialogInten
 import com.artemchep.keyguard.feature.home.vault.model.VaultViewItem
 import com.artemchep.keyguard.feature.largetype.LargeTypeRoute
 import com.artemchep.keyguard.feature.localization.wrap
+import com.artemchep.keyguard.feature.navigation.NavigationIntent
 import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
 import com.artemchep.keyguard.feature.navigation.state.onClick
 import com.artemchep.keyguard.res.Res
@@ -39,6 +41,11 @@ import com.artemchep.keyguard.ui.icons.icon
 import com.artemchep.keyguard.ui.icons.iconSmall
 import com.artemchep.keyguard.ui.theme.isDark
 import com.artemchep.keyguard.ui.theme.toColor
+
+internal fun RememberStateFlowScope.openWebVaultAction(account: DAccount?): (() -> Unit)? {
+    val url = account?.webVaultUrl ?: return null
+    return { navigate(NavigationIntent.NavigateToBrowser(url)) }
+}
 
 internal fun accountEditActions(
     scope: RememberStateFlowScope,

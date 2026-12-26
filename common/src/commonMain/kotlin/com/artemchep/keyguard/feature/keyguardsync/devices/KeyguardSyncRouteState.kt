@@ -34,6 +34,8 @@ data class KeyguardSyncRouteState(
     val directHealth: KeyguardDevicesState.Health? = null,
     /** Changes wait to go from this device to the others. */
     val sending: Boolean,
+    /** A connected peer is among the recipients. Other changes can still go to the relay. */
+    val sendingToPeers: Boolean,
     /** Changes that came wait on this device for what comes after them. */
     val receiving: Boolean,
     /** A sync runs now: changes go both ways. */

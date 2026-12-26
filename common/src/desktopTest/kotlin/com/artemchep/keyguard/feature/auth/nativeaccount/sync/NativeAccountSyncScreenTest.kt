@@ -45,10 +45,11 @@ class NativeAccountSyncScreenTest {
     @Test
     fun `the expanded sync button exposes an accessible name and action`() {
         var clicks = 0
-        withScreen(syncState(listOf(phone)).copy(onSyncNow = { clicks++ })) {
+        withScreen(syncState(listOf(phone)).copy(onSyncNow = { clicks++ }), width = 1100) {
             val button = mergedNodes().single {
                 it.config.getOrNull(SemanticsProperties.ContentDescription) == listOf("Sync now")
             }
+            assertTrue(button.boundsInRoot.right <= 768f)
             assertFalse(SemanticsProperties.Disabled in button.config)
             button.config[SemanticsActions.OnClick].action!!()
             assertEquals(1, clicks)
@@ -56,12 +57,22 @@ class NativeAccountSyncScreenTest {
     }
 
     @Test
-    fun `the collapsed sync button announces that sync is already running`() {
-        withScreen(syncState(listOf(phone)).copy(syncing = true, onSyncNow = null)) {
+    fun `syncing keeps the device list in place and labels the disabled button`() {
+        val state = syncState(listOf(phone))
+        var idleTop = 0f
+        withScreen(state) {
+            idleTop = nodeWithText("OTHER DEVICES").boundsInRoot.top
+        }
+        val busy = state.copy(route = state.route.copy(busy = true), syncing = true, onSyncNow = null)
+        withScreen(busy) {
+            assertEquals(idleTop, nodeWithText("OTHER DEVICES").boundsInRoot.top)
             val button = mergedNodes().single {
                 it.config.getOrNull(SemanticsProperties.ContentDescription) == listOf("Syncing")
             }
             assertTrue(SemanticsProperties.Disabled in button.config)
+            assertNull(button.config.getOrNull(SemanticsActions.OnClick))
+            // A collapsed, icon-only indicator would be square.
+            assertTrue(button.boundsInRoot.width > button.boundsInRoot.height)
         }
     }
 
@@ -126,6 +137,7 @@ class NativeAccountSyncScreenTest {
         withScreen(syncState(emptyList(), onAddDevice = {})) {
             nodeWithText("Add a device")
             assertNull(nodeWithTextOrNull("OTHER DEVICES"))
+            assertNull(nodeWithTextOrNull("ACTIVITY"))
         }
     }
 
@@ -137,7 +149,10 @@ class NativeAccountSyncScreenTest {
             changes = "1204 changes",
             oldest = now - 9.days,
         )
-        withScreen(syncState(listOf(long, laptop)), width = 360, fontScale = 1.6f) {
+        withScreen(syncState(listOf(long, laptop)), width = 360, fontScale = 2f) {
+            val headline = nodeWithText("In sync")
+            assertTrue(SemanticsProperties.Heading in headline.config)
+            assertTrue(headline.boundsInRoot.bottom <= nodeWithText("OTHER DEVICES").boundsInRoot.top)
             listOf(long.device.label, "Last seen 1w ago", "Oldest change 1w ago", "1204 changes", "12 changes")
                 .forEach { assertWhole(textNode(it)) }
             assertTrue(

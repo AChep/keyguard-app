@@ -58,7 +58,7 @@ import kotlin.time.Instant
  * The hero of a native account on the account's screen, and its sync screen: what each says of a
  * snapshot of the sync, in the account's words, and where each leads.
  */
-@Suppress("TooManyFunctions") // The cases, and the screen's helpers.
+@Suppress("TooManyFunctions") // One test per sync scenario.
 class NativeAccountSyncStateProducerTest {
     private val at = Instant.fromEpochMilliseconds(1_700_000_000_000L)
 
@@ -252,6 +252,7 @@ class NativeAccountSyncStateProducerTest {
             assertNull(hero.onSyncNow)
             val state = screen.sync(a, live)
             assertEquals("native_sync_too_old", state.title)
+            assertEquals("native_sync_read_only", state.text)
             assertNull(state.onSyncNow)
         }
     }
@@ -362,6 +363,22 @@ class NativeAccountSyncStateProducerTest {
     }
 
     @Test
+    fun `outgoing dots only reach peers that have changes waiting for them`() = runBlocking {
+        val a = firstDevice("A")
+        val b = pairDevice(a, "B")
+        val c = pairDevice(a, "C")
+        withScreen { screen ->
+            val presence = NativePeerPresence(connected = true, lastMet = at)
+            val waiting = busySnapshot(b)
+            val other = screen.sync(a, waiting.copy(presence = mapOf(c.device to presence)))
+            assertTrue(other.route.sending)
+            assertEquals(false, other.route.sendingToPeers)
+            val recipient = screen.sync(a, waiting.copy(presence = mapOf(b.device to presence)))
+            assertTrue(recipient.route.sendingToPeers)
+        }
+    }
+
+    @Test
     fun `the sync screen shows what waits each way and the last check`() = runBlocking {
         val a = firstDevice("A")
         val b = pairDevice(a, "B", label = "Pixel 9", platform = "android")
@@ -411,6 +428,21 @@ class NativeAccountSyncStateProducerTest {
                 ),
                 state.mailbox,
             )
+        }
+    }
+
+    @Test
+    fun `incoming changes alone keep the account and sync screen out of the in sync state`() = runBlocking {
+        val a = firstDevice("A")
+        pairDevice(a, "B")
+        val snapshot = live.copy(inbox = mapOf(NativeInboxReason.Key to 2))
+        withScreen { screen ->
+            val state = screen.sync(a, snapshot)
+            assertEquals("native_sync_waiting_section_title", state.title)
+            assertEquals(state.title, screen.hero(a, snapshot).title)
+            assertEquals(KeyguardDevicesState.Health.WARNING, state.health)
+            assertTrue(state.route.receiving)
+            assertEquals("native_sync_waiting_key_title", state.waiting.single().title)
         }
     }
 
@@ -498,7 +530,7 @@ class NativeAccountSyncStateProducerTest {
             val mailbox = assertNotNull(failed.mailbox)
             assertEquals("native_sync_mailbox_failed", mailbox.title)
             assertEquals("native_sync_mailbox_limited", mailbox.text)
-            assertEquals(KeyguardDevicesState.Health.NEUTRAL, mailbox.health)
+            assertEquals(KeyguardDevicesState.Health.ERROR, mailbox.health)
 
             val incompatible = screen.sync(
                 a,
@@ -660,54 +692,52 @@ class NativeAccountSyncStateProducerTest {
             assertEquals(humanReadableByteCountSI(0), empty.total)
         }
     }
+}
 
-    // ---------------------------------------------------------------- helpers
-
-    private suspend fun withScreen(block: suspend (NativeFakeScreen) -> Unit) {
-        val screen = NativeFakeScreen()
-        try {
-            block(screen)
-            assertEquals(emptyList(), screen.errors.toList())
-        } finally {
-            screen.scope.cancel()
-        }
+private suspend fun withScreen(block: suspend (NativeFakeScreen) -> Unit) {
+    val screen = NativeFakeScreen()
+    try {
+        block(screen)
+        assertEquals(emptyList(), screen.errors.toList())
+    } finally {
+        screen.scope.cancel()
     }
+}
 
-    /** The account's type and how many devices it is on, as the hero says them. */
-    private fun SyncDevice.summaryText(devices: Int): String =
-        "generic_detail_pair:${token.type.labelRes.key},native_devices_count_plural:$devices"
+/** The account's type and how many devices it is on, as the hero says them. */
+private fun SyncDevice.summaryText(devices: Int): String =
+    "generic_detail_pair:${token.type.labelRes.key},native_devices_count_plural:$devices"
 
-    private suspend fun NativeFakeScreen.hero(
-        device: SyncDevice,
-        snapshot: NativeSyncSnapshot,
-        onSyncNow: () -> Unit = {},
-    ): NativeVaultHeroState = withTimeout(30.seconds) {
-        create()
-            .nativeVaultHeroFlow(
-                people = device.peopleQuery().peopleNow(device.accountId),
-                snapshots = flowOf(snapshot),
-                tokenFlow = flowOf(device.token),
-                onSyncNow = onSyncNow,
-            )
-            .mapNotNull { it }
-            .first()
-    }
+private suspend fun NativeFakeScreen.hero(
+    device: SyncDevice,
+    snapshot: NativeSyncSnapshot,
+    onSyncNow: () -> Unit = {},
+): NativeVaultHeroState = withTimeout(30.seconds) {
+    create()
+        .nativeVaultHeroFlow(
+            people = device.peopleQuery().peopleNow(device.accountId),
+            snapshots = flowOf(snapshot),
+            tokenFlow = flowOf(device.token),
+            onSyncNow = onSyncNow,
+        )
+        .mapNotNull { it }
+        .first()
+}
 
-    private suspend fun NativeFakeScreen.sync(
-        device: SyncDevice,
-        snapshot: NativeSyncSnapshot,
-        storage: NativeStorage? = null,
-    ): NativeAccountSyncState = withTimeout(30.seconds) {
-        create()
-            .nativeAccountSyncStateProducer(
-                accountId = device.accountId,
-                people = device.peopleQuery(),
-                snapshots = flowOf(snapshot),
-                tokenFlow = flowOf(device.token),
-                storage = flowOf(storage),
-                onSyncNow = {},
-            )
-            .mapNotNull { (it as? Loadable.Ok)?.value }
-            .first { storage == null || it.storage != null }
-    }
+private suspend fun NativeFakeScreen.sync(
+    device: SyncDevice,
+    snapshot: NativeSyncSnapshot,
+    storage: NativeStorage? = null,
+): NativeAccountSyncState = withTimeout(30.seconds) {
+    create()
+        .nativeAccountSyncStateProducer(
+            accountId = device.accountId,
+            people = device.peopleQuery(),
+            snapshots = flowOf(snapshot),
+            tokenFlow = flowOf(device.token),
+            storage = flowOf(storage),
+            onSyncNow = {},
+        )
+        .mapNotNull { (it as? Loadable.Ok)?.value }
+        .first { storage == null || it.storage != null }
 }

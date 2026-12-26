@@ -133,7 +133,8 @@ internal suspend fun RememberStateFlowScope.nativeDeviceState(
         id = row.device.toString(),
         label = nativeDeviceName(row.label, row.device),
         platform = nativeDevicePlatform(row),
-        fingerprint = shortId(row.device),
+        // The fallback label already contains the short ID.
+        fingerprint = row.label?.let { shortId(row.device) },
         isThisDevice = row.isThis,
         addedText = null,
         health = if (peer) nativePeerHealth(connected) else null,
@@ -153,7 +154,7 @@ private val NativeDeviceRemoval?.status
         NativeDeviceRemoval.Removed, null -> Res.string.native_device_removed
     }
 
-private fun nativePeerHealth(connected: Boolean): KeyguardDevicesState.Health =
+internal fun nativePeerHealth(connected: Boolean): KeyguardDevicesState.Health =
     if (connected) KeyguardDevicesState.Health.OK else KeyguardDevicesState.Health.NEUTRAL
 
 /** The allowed actions for another device on either screen. */

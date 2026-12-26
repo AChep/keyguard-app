@@ -58,6 +58,7 @@ class SyncStatusNativeAccountsTest {
             NativeSyncHeadline.Alone,
             NativeSyncHeadline.Connecting,
             waiting,
+            NativeSyncHeadline.Incoming,
             NativeSyncHeadline.NoExchange,
             NativeSyncHeadline.InSync,
         )
@@ -80,6 +81,8 @@ class SyncStatusNativeAccountsTest {
         // A sentence: too long for the side of the row.
         is NativeSyncHeadline.Waiting ->
             SyncStatusState.Native(null, "native_sync_waiting_for_plural:12,Pixel 9", null)
+
+        NativeSyncHeadline.Incoming -> SyncStatusState.Native(null, "native_sync_waiting_section_title", null)
 
         NativeSyncHeadline.Alone -> SyncStatusState.Native(null, "native_devices_alone_title", null)
 
@@ -260,7 +263,7 @@ class SyncStatusNativeAccountsTest {
             ),
         )
         val model = assertNotNull(nativeSyncModel(inputs))
-        return NativeSyncModel(inputs, model.own, model.peers, headline)
+        return NativeSyncModel(inputs, model.own, model.peers, headline, model.outgoing)
     }
 
     private suspend fun withScreen(block: suspend (NativeFakeScreen) -> Unit) {

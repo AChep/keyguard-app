@@ -74,6 +74,7 @@ internal fun syncState(
             peersLabel = if (devices.isEmpty()) "No other device" else "${devices.size} devices",
             peersHealth = health,
             sending = false,
+            sendingToPeers = false,
             receiving = false,
             busy = false,
         ),

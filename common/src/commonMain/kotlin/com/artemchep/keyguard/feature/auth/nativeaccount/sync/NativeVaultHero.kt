@@ -2,11 +2,8 @@
 
 package com.artemchep.keyguard.feature.auth.nativeaccount.sync
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -15,8 +12,6 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearWavyProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,20 +27,15 @@ import com.artemchep.keyguard.feature.auth.keyguard.pairing.rememberMotionEnable
 import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDevicesStack
 import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDevicesState
 import com.artemchep.keyguard.feature.keyguardsync.devices.color
-import com.artemchep.keyguard.feature.keyguardsync.devices.meshLook
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.native_sync_add_device
 import com.artemchep.keyguard.res.native_sync_last_exchange
 import com.artemchep.keyguard.res.native_sync_last_exchange_just_now
 import com.artemchep.keyguard.res.syncstatus_sync_now
-import com.artemchep.keyguard.ui.icons.ChevronIcon
 import com.artemchep.keyguard.ui.icons.SyncIcon
-import com.artemchep.keyguard.ui.theme.combineAlpha
 import com.artemchep.keyguard.ui.time.rememberLocalizedRelativeTime
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Instant
-
-private const val HERO_TRACK_ALPHA = 0.24f
 
 /** Show the connection and a single shortcut. The rest of the card opens sync details. */
 @Composable
@@ -53,11 +43,6 @@ internal fun NativeVaultHero(
     state: NativeVaultHeroState,
     modifier: Modifier = Modifier,
 ) {
-    val colors = MaterialTheme.colorScheme
-    val tone = when {
-        state.syncing || state.health == KeyguardDevicesState.Health.NEUTRAL -> colors.primaryContainer
-        else -> state.health.meshLook().container
-    }
     val subtitle = when (state.health) {
         KeyguardDevicesState.Health.OK,
         KeyguardDevicesState.Health.WARNING,
@@ -67,25 +52,22 @@ internal fun NativeVaultHero(
     }
     AccountSyncCard(
         modifier = modifier,
-        tone = tone,
+        health = if (state.syncing) KeyguardDevicesState.Health.NEUTRAL else state.health,
         title = state.title,
         subtitle = subtitle,
         onDetails = state.onDetails,
-        path = { SyncPath(state) },
+        path = { accent -> SyncPath(state, accent) },
         action = { SyncAction(state) },
     )
 }
 
 /** A session with a peer and a working relay are independent. Only draw a solid link for each live hop. */
 @Composable
-private fun SyncPath(state: NativeVaultHeroState) {
+private fun SyncPath(
+    state: NativeVaultHeroState,
+    accent: Color,
+) {
     val route = state.route
-    val colors = MaterialTheme.colorScheme
-    val accent = if (state.syncing || state.health == KeyguardDevicesState.Health.NEUTRAL) {
-        colors.primary
-    } else {
-        state.health.meshLook().content
-    }
     Row(
         modifier = Modifier.clearAndSetSemantics { },
         verticalAlignment = Alignment.CenterVertically,
@@ -131,10 +113,7 @@ private fun SyncLink(health: KeyguardDevicesState.Health) {
 @Composable
 private fun SyncAction(state: NativeVaultHeroState) {
     val onClick = state.onAddDevice ?: state.onSyncNow
-    if (onClick == null) {
-        ChevronIcon()
-        return
-    }
+    if (onClick == null && !state.syncing) return
     val add = state.onAddDevice != null
     val label = stringResource(if (add) Res.string.native_sync_add_device else Res.string.syncstatus_sync_now)
     AccountSyncButton(
@@ -142,27 +121,6 @@ private fun SyncAction(state: NativeVaultHeroState) {
         label = label,
         onClick = onClick,
     )
-}
-
-/** The wave of a sync that runs, in the [color] of the headline; none while nothing may move. */
-@Composable
-internal fun ColumnScope.NativeSyncProgress(
-    syncing: Boolean,
-    color: Color,
-    modifier: Modifier = Modifier,
-) {
-    val motionEnabled = rememberMotionEnabled()
-    AnimatedVisibility(
-        modifier = modifier,
-        visible = syncing && motionEnabled,
-    ) {
-        LinearWavyProgressIndicator(
-            modifier = Modifier
-                .fillMaxWidth(),
-            color = color,
-            trackColor = color.combineAlpha(HERO_TRACK_ALPHA),
-        )
-    }
 }
 
 /** How this device reaches the others: [peersText], else the time since it last exchanged with one. */

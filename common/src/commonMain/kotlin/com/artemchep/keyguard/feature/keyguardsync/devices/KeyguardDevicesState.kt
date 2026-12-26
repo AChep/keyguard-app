@@ -62,8 +62,8 @@ data class KeyguardDevicesState(
         /** How this device reaches the device; `null` for this device. */
         val health: Health?,
         /**
-         * How the device is connected, or that it never was; `null` for this
-         * device, and while [lastSeen] says when the devices last had a session.
+         * How the device is connected, or that it never was. While reconnecting,
+         * show this alongside [lastSeen].
          */
         val statusText: String?,
         val lastSeen: LastSeen?,

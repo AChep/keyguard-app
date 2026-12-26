@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.feature.home.vault.component.FlatItemLayoutExpressive
 import com.artemchep.keyguard.feature.home.vault.component.FlatItemSimpleExpressive
@@ -195,7 +196,11 @@ private fun AuthRequestActionsItem(
             if (item.confirming) {
                 ButtonLoadingIndicator()
             }
-            Text(item.confirmText)
+            Text(
+                text = item.confirmText,
+                modifier = Modifier.weight(1f, fill = false),
+                textAlign = TextAlign.Center,
+            )
             val countdown = rememberCountdownText(item.expirationDate)
             if (countdown != null) {
                 Spacer(
@@ -204,8 +209,6 @@ private fun AuthRequestActionsItem(
                 )
                 Text(
                     text = "($countdown)",
-                    color = LocalContentColor.current
-                        .combineAlpha(MediumEmphasisAlpha),
                     maxLines = 1,
                 )
             }

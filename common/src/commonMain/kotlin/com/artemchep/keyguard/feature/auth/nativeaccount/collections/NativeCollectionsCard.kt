@@ -1,5 +1,3 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
-
 package com.artemchep.keyguard.feature.auth.nativeaccount.collections
 
 import androidx.compose.foundation.layout.Arrangement
@@ -14,11 +12,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -53,16 +49,12 @@ internal fun NativeCollectionsCard(state: NativeCollectionsCardState) {
         is NativeCollectionsCardState.Content -> NativeCollectionsGroup(state)
 
         is NativeCollectionsCardState.Create -> KeyguardDevicesPairCard(
-            modifier = Modifier
-                .padding(horizontal = Dimens.contentPadding)
-                .fillMaxWidth(),
+            modifier = Modifier.padding(horizontal = Dimens.contentPadding),
             icon = Icons.Outlined.KeyguardCollection,
-            shape = MaterialShapes.Cookie9Sided,
             title = stringResource(Res.string.native_collection_new_title),
             text = stringResource(Res.string.native_collections_empty_text),
             containerColor = gridCardContainerColor(),
             contentColor = MaterialTheme.colorScheme.onSurface,
-            actions = emptyList(),
             onClick = state.onCreate,
         )
 

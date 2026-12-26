@@ -166,6 +166,6 @@ private suspend fun RememberStateFlowScope.nativeDevicesNotes(own: NativeOwnDevi
             this += SimpleNote(translate(Res.string.native_account_too_old), SimpleNote.Type.ERROR)
         }
         if (own.stopped) {
-            this += SimpleNote(translate(Res.string.native_device_this_removed_text), SimpleNote.Type.WARNING)
+            this += SimpleNote(translate(Res.string.native_device_this_removed_text), SimpleNote.Type.ERROR)
         }
     }.toPersistentList()

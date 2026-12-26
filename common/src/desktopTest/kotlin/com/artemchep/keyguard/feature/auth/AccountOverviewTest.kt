@@ -196,14 +196,14 @@ class AccountOverviewTest {
     }
 
     @Test
-    fun `details retain email and error information while pending requests stay visible`() {
+    fun `email and pending requests stay visible outside sync details`() {
         val email = VaultViewItem.Value("email", title = "Email", value = "alex@example.com")
         val error = VaultViewItem.Error("error", name = "Error", message = "Try again", timestamp = "Today")
         val time = VaultViewItem.Label(AccountItemIds.SYNC_TIMESTAMP, text = AnnotatedString("Yesterday"))
         val overview = accountOverview(
             AccountType.BITWARDEN,
             listOf(
-                error, email, VaultViewItem.InactiveTotp("inactive_tfa", chevron = true, onClick = {}),
+                error, email, VaultViewItem.InactiveTotp("inactive_tfa", onClick = {}),
                 time, action(AccountItemIds.CIPHERS, 2), VaultViewItem.Section("section.security"),
                 action(
                     AccountItemIds.AUTH_REQUESTS,
@@ -217,7 +217,8 @@ class AccountOverviewTest {
             ),
         )
         assertEquals(listOf("inactive_tfa", "auth_requests"), overview.notices.map { it.id })
-        assertEquals(listOf("error", "email", "sync.timestamp"), overview.details.map { it.id })
+        assertEquals(email, overview.email)
+        assertEquals(listOf("error", "sync.timestamp"), overview.details.map { it.id })
         assertEquals(listOf("section.info", "premium", "version_server"), overview.rows.map { it.id })
     }
 

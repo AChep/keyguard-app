@@ -141,7 +141,7 @@ internal class LinkGeometry(
     ): Path {
         path.rewind()
         if (to <= from) return path
-        val steps = LINK_STEPS
+        val steps = if (amplitude == 0f) 1 else LINK_STEPS
         val first = point(from)
         path.moveTo(first.x, first.y)
         for (i in 1..steps) {

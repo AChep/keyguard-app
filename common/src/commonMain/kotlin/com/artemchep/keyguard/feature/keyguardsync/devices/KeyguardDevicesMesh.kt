@@ -28,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Matrix
@@ -38,17 +39,17 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.round
 import com.artemchep.keyguard.feature.auth.keyguard.pairing.LinkGeometry
-import com.artemchep.keyguard.feature.auth.keyguard.pairing.PairingStage
-import com.artemchep.keyguard.feature.auth.keyguard.pairing.PairingStagePhase
 import com.artemchep.keyguard.feature.auth.keyguard.pairing.drawLink
 import com.artemchep.keyguard.feature.auth.keyguard.pairing.drawLinkDots
 import com.artemchep.keyguard.feature.auth.keyguard.pairing.drawUnitPath
 import com.artemchep.keyguard.feature.auth.keyguard.pairing.keyguardPlatformIcon
+import com.artemchep.keyguard.feature.auth.keyguard.pairing.pairHalfDistancePx
 import com.artemchep.keyguard.feature.auth.keyguard.pairing.rememberLoop
 import com.artemchep.keyguard.feature.auth.keyguard.pairing.rememberMotionEnabled
 import com.artemchep.keyguard.feature.auth.keyguard.pairing.toUnitPath
@@ -60,7 +61,9 @@ import com.artemchep.keyguard.ui.DropdownMinWidth
 import com.artemchep.keyguard.ui.DropdownScope
 import com.artemchep.keyguard.ui.FlatItemTextContent
 import com.artemchep.keyguard.ui.KeyguardDropdownMenu
+import com.artemchep.keyguard.ui.text.AutoSizeText
 import com.artemchep.keyguard.ui.theme.Dimens
+import com.artemchep.keyguard.ui.theme.monoFontFamily
 import com.artemchep.keyguard.ui.theme.ok
 import com.artemchep.keyguard.ui.theme.okContainer
 import com.artemchep.keyguard.ui.theme.onOkContainer
@@ -75,8 +78,6 @@ import kotlin.math.hypot
 import kotlin.math.min
 import kotlin.math.sin
 
-private val MeshHeight = 208.dp
-
 /** The size of a device on the mesh, and of its icon. */
 private class MeshNodeSize(
     val node: Dp,
@@ -90,15 +91,16 @@ private val MeshPeerNode = MeshNodeSize(node = 50.dp, icon = 22.dp)
 /** Both devices, while one peer sits beside this device. */
 private val MeshPairNode = MeshNodeSize(node = 72.dp, icon = 32.dp)
 
-private val MeshMaxHalfDistance = 112.dp
-
 private val MeshRadiusX = 148.dp
 
 private val MeshRadiusY = 72.dp
 
-private const val MESH_MAX_PEERS = 6
+/** A line of devices and the pairing stage occupy the same space. */
+internal val MeshLineHeight = MeshPairNode.node + DeviceStatusGap * 2
 
-private const val MESH_HALF_DISTANCE_RATIO = 0.27f
+private val MeshHeight = MeshRadiusY * 2 + MeshPeerNode.node + DeviceStatusGap * 2
+
+private const val MESH_MAX_PEERS = 6
 
 private const val MESH_RADIUS_X_RATIO = 0.36f
 
@@ -165,13 +167,10 @@ internal fun KeyguardDevicesMesh(
     modifier: Modifier = Modifier,
 ) {
     if (peers.isEmpty()) {
-        PairingStage(
-            modifier = modifier,
-            phase = PairingStagePhase.IDLE,
-        )
+        KeyguardDevicesAloneDiagram(modifier)
         return
     }
-    val shown = if (peers.size > MESH_MAX_PEERS) peers.take(MESH_MAX_PEERS - 1) else peers
+    val shown = visibleMeshPeers(peers)
     val overflow = peers.size - shown.size
     val looks = meshLooks(shown, overflow)
     val clock = rememberMeshClock()
@@ -182,10 +181,11 @@ internal fun KeyguardDevicesMesh(
         mesh = MaterialTheme.colorScheme.outlineVariant,
     )
 
+    val trim = meshBottomGap(looks.size)
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
-            .height(MeshHeight)
+            .height(if (looks.size <= 2) MeshLineHeight else MeshHeight - trim)
             .clearAndSetSemantics { },
         contentAlignment = Alignment.Center,
     ) {
@@ -197,23 +197,18 @@ internal fun KeyguardDevicesMesh(
             looks = looks,
             centerNode = if (single) MeshPairNode else MeshCenterNode,
             peerNode = if (single) MeshPairNode else MeshPeerNode,
-            halfDistancePx = min(
-                constraints.maxWidth * MESH_HALF_DISTANCE_RATIO,
-                with(density) { MeshMaxHalfDistance.toPx() },
-            ),
+            halfDistancePx = density.pairHalfDistancePx(constraints.maxWidth),
             radiusXPx = min(
                 constraints.maxWidth * MESH_RADIUS_X_RATIO,
                 with(density) { MeshRadiusX.toPx() },
             ),
             radiusYPx = with(density) { MeshRadiusY.toPx() },
+            centerShiftPx = with(density) { trim.toPx() / 2f },
             clock = clock,
             shapes = shapes,
             colors = colors,
         )
-        Canvas(
-            modifier = Modifier
-                .matchParentSize(),
-        ) {
+        Canvas(Modifier.matchParentSize()) {
             drawMesh(scene)
         }
         KeyguardDevicesMeshNodes(
@@ -223,6 +218,21 @@ internal fun KeyguardDevicesMesh(
             overflow = overflow,
         )
     }
+}
+
+/** Odd rings end between two peers. Trim that gap and shift the drawing and hit areas together. */
+private fun meshBottomGap(count: Int): Dp = if (count > 2 && count % 2 != 0) {
+    MeshRadiusY * (1f - cos(PI.toFloat() / count))
+} else {
+    0.dp
+}
+
+/** A connected device should not disappear into the overflow count. */
+private fun visibleMeshPeers(peers: List<KeyguardDevicesState.Device>): List<KeyguardDevicesState.Device> {
+    if (peers.size <= MESH_MAX_PEERS) return peers
+    return peers.sortedByDescending {
+        it.health == KeyguardDevicesState.Health.OK || it.health == KeyguardDevicesState.Health.WARNING
+    }.take(MESH_MAX_PEERS - 1)
 }
 
 /** This device on the mesh: its name, its platform, and the actions of its section. */
@@ -267,18 +277,24 @@ private fun KeyguardDevicesMeshNodes(
                 KeyguardDevicesMeshMenu(
                     title = device.label,
                     text = keyguardDeviceStatusText(device),
+                    fingerprint = device.fingerprint,
                     actions = device.dropdown,
                 )
             }
         }
     }
     if (overflow > 0) {
-        Text(
+        val label = MaterialTheme.typography.labelLarge
+        AutoSizeText(
             modifier = Modifier
-                .absoluteOffset { scene.peerOffset(scene.looks.lastIndex).round() },
-            // A count, as on a badge.
+                .absoluteOffset { scene.peerOffset(scene.looks.lastIndex).round() }
+                .size(scene.peerNode.node)
+                .padding(6.dp),
             text = "+$overflow",
-            style = MaterialTheme.typography.labelLarge,
+            maxLines = 1,
+            alignment = Alignment.Center,
+            maxTextSize = label.fontSize,
+            style = label.copy(textDirection = TextDirection.Ltr),
             color = scene.looks.last().content,
         )
     }
@@ -319,6 +335,8 @@ private fun KeyguardDevicesMeshNode(
                     shape = outline
                     clip = true
                 }
+                // Keyboard users reach the same menus through the named list rows.
+                .focusProperties { canFocus = false }
                 .clickable {
                     anchor = offset()
                     expanded = true
@@ -353,6 +371,7 @@ private fun DropdownScope.KeyguardDevicesMeshMenu(
     title: String,
     text: String?,
     actions: List<ContextItem>,
+    fingerprint: String? = null,
 ) {
     Column(
         modifier = Modifier
@@ -366,16 +385,16 @@ private fun DropdownScope.KeyguardDevicesMeshMenu(
             title = {
                 Text(
                     text = title,
-                    maxLines = 1,
+                    maxLines = 4,
                     overflow = TextOverflow.Ellipsis,
                 )
             },
-            text = if (text != null) {
-                // composable
+            text = if (fingerprint != null || text != null) {
                 {
-                    Text(
-                        text = text,
-                    )
+                    Column {
+                        if (fingerprint != null) Text(fingerprint, fontFamily = monoFontFamily)
+                        if (text != null) Text(text)
+                    }
                 }
             } else {
                 null
@@ -406,6 +425,7 @@ private fun meshLooks(
 
 /** The clocks of the mesh: the busy links, the drift of the peers and the spin of the shapes. */
 private class MeshClock(
+    val enabled: Boolean,
     val loop: State<Float>,
     val drift: State<Float>,
     val spin: State<Float>,
@@ -415,6 +435,7 @@ private class MeshClock(
 private fun rememberMeshClock(): MeshClock {
     val motionEnabled = rememberMotionEnabled()
     return MeshClock(
+        enabled = motionEnabled,
         loop = rememberLoop(MESH_LOOP_MILLIS, motionEnabled),
         drift = rememberLoop(MESH_DRIFT_MILLIS, motionEnabled),
         spin = rememberLoop(MESH_SPIN_MILLIS, motionEnabled),
@@ -465,20 +486,26 @@ private class MeshScene(
     val halfDistancePx: Float,
     val radiusXPx: Float,
     val radiusYPx: Float,
+    val centerShiftPx: Float,
     val clock: MeshClock,
     val shapes: MeshShapes,
     val colors: MeshColors,
 ) {
     private val single get() = count == 1
 
-    fun thisOffset(): Offset = if (single) Offset(-halfDistancePx, 0f) else Offset.Zero
+    fun thisOffset(): Offset = if (single) Offset(-halfDistancePx, 0f) else Offset(0f, centerShiftPx)
 
-    fun peerOffset(index: Int): Offset {
-        if (single) return Offset(halfDistancePx, 0f)
-        val turn = 2f * PI.toFloat()
-        val wobble = MESH_WOBBLE * sin(turn * (clock.drift.value + index.toFloat() / count))
-        val angle = -turn / 4f + turn * index / count + wobble
-        return Offset(cos(angle) * radiusXPx, sin(angle) * radiusYPx)
+    fun peerOffset(index: Int): Offset = when (count) {
+        1 -> Offset(halfDistancePx, 0f)
+
+        2 -> Offset(if (index == 0) -radiusXPx else radiusXPx, 0f)
+
+        else -> {
+            val turn = 2f * PI.toFloat()
+            val wobble = MESH_WOBBLE * sin(turn * (clock.drift.value + index.toFloat() / count))
+            val angle = -turn / 4f + turn * index / count + wobble
+            Offset(cos(angle) * radiusXPx, sin(angle) * radiusYPx + centerShiftPx)
+        }
     }
 
     fun spinDegrees() = clock.spin.value * FULL_TURN
@@ -545,7 +572,7 @@ private fun DrawScope.drawMeshLink(
         dash = 5.dp.toPx(),
         dashPhase = 0f,
     )
-    if (look.live) {
+    if (look.live && scene.clock.enabled) {
         // The sync goes both ways.
         drawLinkDots(
             link = link,

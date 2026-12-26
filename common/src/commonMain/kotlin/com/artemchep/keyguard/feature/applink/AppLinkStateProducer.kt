@@ -1,7 +1,7 @@
 package com.artemchep.keyguard.feature.applink
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Dns
+import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.runtime.Composable
 import com.artemchep.keyguard.common.model.DAppLinkState
@@ -212,7 +212,7 @@ private fun appLinkThisDeviceDropdown(
     )
     this += FlatItemAction(
         id = "connection",
-        icon = Icons.Outlined.Dns,
+        icon = Icons.Outlined.Cloud,
         title = Res.string.app_link_connection_title.wrap(),
         onClick = onConnection,
     )

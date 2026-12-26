@@ -19,10 +19,12 @@ import com.artemchep.keyguard.res.addaccount_mutual_tls_status_failed
 import com.artemchep.keyguard.res.client_certificate
 import com.artemchep.keyguard.res.client_certificate_not_configured
 import androidx.compose.material.icons.outlined.Security
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
+import androidx.compose.material.icons.automirrored.outlined.Launch
 import androidx.compose.material.icons.automirrored.outlined.Login
 import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.automirrored.outlined.Send
@@ -636,11 +638,13 @@ suspend fun RememberStateFlowScope.accountStateProducer(
                 badge = when (status) {
                     ClientCertificateStatus.EXPIRING_SOON -> Res.string.expiring_soon to 0.5f
                     ClientCertificateStatus.EXPIRED -> Res.string.expired to 0f
+                    ClientCertificateStatus.NOT_YET_VALID ->
+                        Res.string.attachment_preview_pem_status_not_yet_valid_title to 0f
                     else -> null
                 }?.let { (res, score) ->
                     VaultViewItem.Action.Badge(text = translate(res), score = score)
                 },
-                leading = { Icon(Icons.Outlined.Security, null) },
+                leading = { Icon(Icons.Outlined.VerifiedUser, null) },
                 trailing = { ChevronIcon() },
                 onClick = { navigate(NavigationIntent.NavigateToRoute(AccountClientCertificateRoute(accountId.id))) },
             )
@@ -948,14 +952,6 @@ suspend fun RememberStateFlowScope.accountStateProducer(
             return@combine AccountViewState.Content.NotFound
         }
 
-        val onOpenWebVault = accountOrNull.webVaultUrl
-            ?.let { webVaultUrl ->
-                // lambda
-                {
-                    val intent = NavigationIntent.NavigateToBrowser(webVaultUrl)
-                    navigate(intent)
-                }
-            }
         val onOpenLocalVault = accountOrNull.localVaultUrl
             ?.let { localVaultUrl ->
                 // lambda
@@ -980,7 +976,7 @@ suspend fun RememberStateFlowScope.accountStateProducer(
             accountName = rows.accountName,
             primaryAction = primaryAction,
             sync = sync,
-            onOpenWebVault = onOpenWebVault,
+            onOpenWebVault = openWebVaultAction(accountOrNull),
             onOpenLocalVault = onOpenLocalVault,
             nativeHero = nativeHero,
             nativeCollections = nativeCollections,
@@ -1055,27 +1051,20 @@ private fun buildItemsFlow(
             }
         }
     }
+    val onOpenWebVault = scope.openWebVaultAction(account)
     if (profile != null) {
         emitEmail(
             scope = scope,
+            onOpenWebVault = onOpenWebVault,
             profile = profile,
             getGravatarUrl = getGravatarUrl,
             copyText = copyText,
         )
     }
     if (account != null && profile?.twoFactorEnabled == false && CurrentPlatform.hasBrowser()) {
-        val onOpenWebVault = account.webVaultUrl
-            ?.let { webVaultUrl ->
-                // lambda
-                {
-                    val intent = NavigationIntent.NavigateToBrowser(webVaultUrl)
-                    scope.navigate(intent)
-                }
-            }
-
         val inactiveTfaItem = VaultViewItem.InactiveTotp(
             id = "inactive_tfa",
-            chevron = true,
+            trailing = webVaultIcon(onOpenWebVault),
             onClick = onOpenWebVault,
         )
         emit(inactiveTfaItem)
@@ -1379,7 +1368,7 @@ private fun buildItemsFlow(
         if (account == null || profile == null || CurrentPlatform.hasWatch()) return@emitWithSection
         emitPremium(
             scope = scope,
-            account = account,
+            onOpenWebVault = onOpenWebVault,
             profile = profile,
         )
         if (account.type == AccountType.BITWARDEN && profile.creationDate != null) {
@@ -1437,6 +1426,7 @@ private fun buildItemsFlow(
 
 private suspend fun FlowCollector<VaultViewItem>.emitEmail(
     scope: RememberStateFlowScope,
+    onOpenWebVault: (() -> Unit)?,
     profile: DProfile,
     getGravatarUrl: GetGravatarUrl,
     copyText: CopyText,
@@ -1518,13 +1508,13 @@ private suspend fun FlowCollector<VaultViewItem>.emitEmail(
                         navigate = scope::navigate,
                     )
                 }
-                if (profile.emailVerified == false) {
+                if (profile.emailVerified == false && onOpenWebVault != null) {
                     section {
                         this += FlatItemAction(
                             id = "account.email.verifyInstructions",
                             leading = icon(Icons.Outlined.VerifiedUser),
                             title = Res.string.account_action_email_verify_instructions_title.wrap(),
-                            onClick = null,
+                            onClick = onOpenWebVault,
                         )
                     }
                 }
@@ -1543,62 +1533,43 @@ private suspend fun FlowCollector<VaultViewItem>.emitEmail(
     }
 }
 
+private fun webVaultIcon(onOpen: (() -> Unit)?) =
+    if (onOpen != null) icon<RowScope>(Icons.AutoMirrored.Outlined.Launch) else null
+
 private suspend fun FlowCollector<VaultViewItem>.emitPremium(
     scope: RememberStateFlowScope,
-    account: DAccount,
+    onOpenWebVault: (() -> Unit)?,
     profile: DProfile,
 ) {
     if (profile.premium == null) {
         return
     }
 
-    val onOpenWebVault = account.webVaultUrl
-        ?.let { webVaultUrl ->
-            // lambda
-            {
-                val intent = NavigationIntent.NavigateToBrowser(webVaultUrl)
-                scope.navigate(intent)
-            }
-        }
-
-    val id = "premium"
-    val premiumItem = if (profile.premium || profile.premiumFromOrganization) {
-        val source = when {
-            profile.unofficialServer -> null
-            profile.premium -> Res.string.account_premium_personal
-            else -> Res.string.account_premium_organization
-        }
-        VaultViewItem.Action(
-            id = id,
-            title = scope.translate(Res.string.bitwarden_premium),
-            text = source?.let { scope.translate(it) },
-            leading = {
-                Icon(Icons.Outlined.KeyguardPremium, null)
-            },
-            trailing = {
-                ChevronIcon()
-            },
-            badge = VaultViewItem.Action.Badge(
-                text = scope.translate(Res.string.pref_item_premium_status_active),
-                score = 1f,
-            ),
-            onClick = onOpenWebVault,
-        )
-    } else {
-        VaultViewItem.Action(
-            id = id,
-            title = scope.translate(Res.string.bitwarden_premium),
-            text = scope.translate(Res.string.account_action_premium_purchase_instructions_title),
-            leading = {
-                Icon(Icons.Outlined.KeyguardPremium, null)
-            },
-            trailing = {
-                ChevronIcon()
-            },
-            onClick = onOpenWebVault,
-        )
+    val active = profile.premium || profile.premiumFromOrganization
+    val description = when {
+        !active -> Res.string.account_action_premium_purchase_instructions_title
+        profile.unofficialServer -> null
+        profile.premium -> Res.string.account_premium_personal
+        else -> Res.string.account_premium_organization
     }
-    emit(premiumItem)
+    emit(
+        VaultViewItem.Action(
+            id = "premium",
+            title = scope.translate(Res.string.bitwarden_premium),
+            text = description?.let { scope.translate(it) },
+            leading = { Icon(Icons.Outlined.KeyguardPremium, null) },
+            trailing = webVaultIcon(onOpenWebVault),
+            badge = if (active) {
+                VaultViewItem.Action.Badge(
+                    text = scope.translate(Res.string.pref_item_premium_status_active),
+                    score = 1f,
+                )
+            } else {
+                null
+            },
+            onClick = onOpenWebVault,
+        ),
+    )
 }
 
 private suspend fun FlowCollector<VaultViewItem>.emitAuthRequests(

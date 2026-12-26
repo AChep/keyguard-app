@@ -8,9 +8,6 @@ import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material.icons.outlined.Update
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
-import app.cash.sqldelight.coroutines.asFlow
-import app.cash.sqldelight.coroutines.mapToOneOrNull
-import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.io.launchIn
 import com.artemchep.keyguard.common.model.AccountId
 import com.artemchep.keyguard.common.model.Loadable
@@ -18,9 +15,11 @@ import com.artemchep.keyguard.common.model.SyncFailureCause
 import com.artemchep.keyguard.common.service.database.vault.VaultDatabaseManager
 import com.artemchep.keyguard.common.usecase.QueueSyncById
 import com.artemchep.keyguard.core.store.bitwarden.NativeAccountToken
+import com.artemchep.keyguard.feature.auth.nativeaccount.nativeDeviceName
 import com.artemchep.keyguard.feature.auth.nativeaccount.nativeDevicePlatform
+import com.artemchep.keyguard.feature.auth.nativeaccount.nativePeerHealth
+import com.artemchep.keyguard.feature.auth.nativeaccount.nativePersonName
 import com.artemchep.keyguard.feature.auth.nativeaccount.nativeTokenFlow
-import com.artemchep.keyguard.feature.auth.nativeaccount.shortId
 import com.artemchep.keyguard.feature.filepicker.humanReadableByteCountSI
 import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDevicesState
 import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardSyncRouteState
@@ -48,10 +47,8 @@ import com.artemchep.keyguard.res.app_link_status_relay_offline
 import com.artemchep.keyguard.res.app_link_this_device
 import com.artemchep.keyguard.res.generic_detail_pair
 import com.artemchep.keyguard.res.generic_list_separator
-import com.artemchep.keyguard.res.native_device_label
 import com.artemchep.keyguard.res.native_devices_count_plural
 import com.artemchep.keyguard.res.native_devices_how_sync_text
-import com.artemchep.keyguard.res.native_person_unnamed
 import com.artemchep.keyguard.res.native_storage_elsewhere_plural
 import com.artemchep.keyguard.res.native_storage_files
 import com.artemchep.keyguard.res.native_storage_items
@@ -75,6 +72,7 @@ import com.artemchep.keyguard.res.native_sync_no_exchange
 import com.artemchep.keyguard.res.native_sync_no_other_device
 import com.artemchep.keyguard.res.native_sync_over_limit
 import com.artemchep.keyguard.res.native_sync_over_limit_text
+import com.artemchep.keyguard.res.native_sync_read_only
 import com.artemchep.keyguard.res.native_sync_sending_section_title
 import com.artemchep.keyguard.res.native_sync_waiting_earlier_changes_text
 import com.artemchep.keyguard.res.native_sync_waiting_earlier_changes_title
@@ -87,8 +85,6 @@ import com.artemchep.keyguard.res.native_sync_waiting_removal_title
 import com.artemchep.keyguard.res.native_sync_waiting_section_title
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -178,6 +174,8 @@ private suspend fun RememberStateFlowScope.nativeAccountSyncState(
         health = summary.health,
         title = summary.title,
         text = when (model.headline) {
+            NativeSyncHeadline.TooOld -> translate(Res.string.native_sync_read_only)
+
             NativeSyncHeadline.Connecting,
             is NativeSyncHeadline.Waiting,
             NativeSyncHeadline.InSync,
@@ -212,9 +210,6 @@ internal suspend fun RememberStateFlowScope.nativeSyncRoute(
 ): KeyguardSyncRouteState {
     val currentRelay = relay ?: nativeSyncRelay(model)
     val snapshot = model.snapshot
-    val peers = model.peers.map { it.row.device }.toSet()
-    // Removal can reach the account before the last live transport snapshot clears.
-    val connected = !model.own.stopped && model.peers.any { snapshot.presence[it.row.device]?.connected == true }
     // The node where no other device is cannot be clicked: it says so, and offers nothing.
     val peersLabel = if (model.peers.isEmpty()) {
         translate(Res.string.native_sync_no_other_device)
@@ -228,9 +223,10 @@ internal suspend fun RememberStateFlowScope.nativeSyncRoute(
         relayHealth = if (model.own.stopped) KeyguardDevicesState.Health.NEUTRAL else currentRelay.health,
         peerPlatforms = model.peers.map { nativeDevicePlatform(it.row) }.toPersistentList(),
         peersLabel = peersLabel,
-        peersHealth = if (connected) KeyguardDevicesState.Health.OK else KeyguardDevicesState.Health.NEUTRAL,
-        sending = snapshot.outbox.any { it.device in peers && it.count > 0 },
-        receiving = snapshot.inbox.values.any { it > 0 } || snapshot.overLimit.isNotEmpty(),
+        peersHealth = nativePeerHealth(model.connectedPeers.isNotEmpty()),
+        sending = model.outgoing.isNotEmpty(),
+        sendingToPeers = model.outgoing.any { model.isConnected(it.device) },
+        receiving = snapshot.hasIncomingChanges,
         busy = model.headline == NativeSyncHeadline.Syncing,
     )
 }
@@ -313,10 +309,10 @@ private suspend fun RememberStateFlowScope.nativeSyncSenderName(
     id: Id,
 ): String {
     people.firstOrNull { it.id == id }?.let { person ->
-        return person.name ?: translate(Res.string.native_person_unnamed)
+        return nativePersonName(person)
     }
     val device = people.firstNotNullOfOrNull { person -> person.devices.firstOrNull { it.id == id } }
-    return device?.label ?: translate(Res.string.native_device_label, shortId(id))
+    return nativeDeviceName(device?.label, id)
 }
 
 private class NativeWaitLook(
@@ -380,16 +376,20 @@ private suspend fun RememberStateFlowScope.nativeSyncMailbox(
             ?.let { translate(Res.plurals.native_sync_mailbox_left_plural, it, it) },
     )
     return NativeAccountSyncState.Mailbox(
-        health = end.mailboxHealth,
+        health = end.mailboxHealth(incomplete = check?.incomplete == true),
         title = title,
         text = extras.takeIf { it.isNotEmpty() }?.joinToString(translate(Res.string.generic_list_separator)),
         at = check?.at,
     )
 }
 
-/** How a round that ended so went; null before the first. */
-private val NativeFetchEnd?.mailboxHealth: KeyguardDevicesState.Health
-    get() = if (this == NativeFetchEnd.Done) KeyguardDevicesState.Health.OK else KeyguardDevicesState.Health.NEUTRAL
+/** Unfinished work is reported separately from a failed mailbox check. */
+private fun NativeFetchEnd?.mailboxHealth(incomplete: Boolean): KeyguardDevicesState.Health = when (this) {
+    NativeFetchEnd.Done -> KeyguardDevicesState.Health.OK
+    NativeFetchEnd.NoAccount -> KeyguardDevicesState.Health.ERROR
+    NativeFetchEnd.Failed -> if (incomplete) KeyguardDevicesState.Health.NEUTRAL else KeyguardDevicesState.Health.ERROR
+    else -> KeyguardDevicesState.Health.NEUTRAL
+}
 
 /** What a round that ended so came to, where it took nothing; null before the first. */
 private val NativeFetchEnd?.mailboxTitle: StringResource

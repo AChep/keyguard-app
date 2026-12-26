@@ -1,6 +1,5 @@
 package com.artemchep.keyguard.feature.auth
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -27,15 +26,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.common.model.DAccount
 import com.artemchep.keyguard.feature.auth.AccountSyncState.Status
 import com.artemchep.keyguard.feature.auth.keyguard.pairing.rememberMotionEnabled
 import com.artemchep.keyguard.feature.home.settings.accounts.model.AccountType
-import com.artemchep.keyguard.feature.home.vault.component.VaultViewItem
 import com.artemchep.keyguard.feature.home.vault.model.VaultViewItem
 import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDevicesState
-import com.artemchep.keyguard.feature.keyguardsync.devices.meshLook
 import com.artemchep.keyguard.platform.CurrentPlatform
 import com.artemchep.keyguard.provider.keyguard.keyguardPlatformName
 import com.artemchep.keyguard.res.Res
@@ -49,7 +51,6 @@ import com.artemchep.keyguard.res.syncstatus_status_failed
 import com.artemchep.keyguard.res.syncstatus_status_syncing
 import com.artemchep.keyguard.res.syncstatus_sync_now
 import com.artemchep.keyguard.ui.icons.SyncIcon
-import com.artemchep.keyguard.ui.theme.Dimens
 import com.artemchep.keyguard.ui.time.rememberLocalizedRelativeTime
 import org.jetbrains.compose.resources.stringResource
 
@@ -64,47 +65,66 @@ internal fun ProviderSyncCard(
 ) {
     val status = state.status
     val failed = status.isFailure
-    val look = when (status) {
-        Status.SignIn, Status.Failed -> KeyguardDevicesState.Health.ERROR.meshLook()
-        Status.Synced -> KeyguardDevicesState.Health.OK.meshLook()
-        else -> null
+    val health = when (status) {
+        Status.SignIn, Status.Failed -> KeyguardDevicesState.Health.ERROR
+        Status.Synced -> KeyguardDevicesState.Health.OK
+        Status.New, Status.Syncing -> KeyguardDevicesState.Health.NEUTRAL
     }
+    var expanded by rememberSaveable(account.id.id, failed) { mutableStateOf(failed) }
+    val expandable = details.isNotEmpty()
+    val error = details.firstNotNullOfOrNull { it as? VaultViewItem.Error }
+    val syncedAt = details.firstNotNullOfOrNull { it as? VaultViewItem.Label }?.text
     val lastSync = state.lastSyncText()
-    var expanded by rememberSaveable(account.id.id, failed) { mutableStateOf(status == Status.Failed) }
-    val onDetails: (() -> Unit)? = if (details.isEmpty()) null else ({ expanded = !expanded })
-    // "Sign in" fits beside the headline. The names of the other repairs are too long for it.
-    val below = state.repair != null && status != Status.SignIn
-    Column(Modifier.padding(bottom = 8.dp)) {
-        AccountSyncCard(
-            tone = look?.container ?: MaterialTheme.colorScheme.primaryContainer,
-            title = status.title() ?: lastSync,
-            subtitle = if (failed) lastSync else state.subtitle,
-            onDetails = onDetails,
-            expanded = expanded.takeIf { onDetails != null },
-            path = {
-                ProviderSyncPath(
-                    type = account.type,
-                    status = status,
-                    accent = look?.content ?: MaterialTheme.colorScheme.primary,
-                )
-            },
-            action = { if (!below) ProviderSyncAction(state) },
-            footer = if (below) ({ ProviderSyncAction(state) }) else null,
-        )
-        AnimatedVisibility(visible = expanded && details.isNotEmpty()) {
-            SyncDetails(account, state, details)
-        }
-    }
+    val showDetails = expanded && expandable
+    val onRecover = state.onRecover
+    AccountSyncCard(
+        modifier = Modifier.padding(bottom = 8.dp),
+        health = health,
+        title = status.title(error, lastSync),
+        announceTitle = status != Status.Synced,
+        subtitle = state.subtitleText(syncedAt, lastSync),
+        onDetails = if (expandable) ({ expanded = !expanded }) else null,
+        expanded = expanded.takeIf { expandable },
+        path = { accent -> ProviderSyncPath(account.type, status, accent) },
+        action = {
+            if (!failed) {
+                AccountSyncButton(Icons.Outlined.Sync, stringResource(Res.string.syncstatus_sync_now), state.onSync)
+            }
+        },
+        footer = if (onRecover != null || showDetails) {
+            {
+                if (showDetails) SyncDetails(account.type, state, error, syncedAt)
+                if (onRecover != null) RecoveryButton(state.repair?.text, onRecover)
+            }
+        } else {
+            null
+        },
+    )
 }
 
-/** `null` where the time of the last sync says it. */
+/** Keep the failure time visible when details are collapsed. */
 @Composable
-private fun Status.title(): String? = when (this) {
+private fun Status.title(
+    error: VaultViewItem.Error?,
+    lastSync: String,
+): String = when (this) {
     Status.Syncing -> stringResource(Res.string.syncstatus_status_syncing)
+
     Status.SignIn -> stringResource(Res.string.account_sync_sign_in_required)
-    Status.Failed -> stringResource(Res.string.syncstatus_status_failed)
-    Status.New, Status.Synced -> null
+
+    Status.Failed -> if (error != null) {
+        stringResource(Res.string.account_sync_failed_at, error.timestamp)
+    } else {
+        stringResource(Res.string.syncstatus_status_failed)
+    }
+
+    Status.New, Status.Synced -> lastSync
 }
+
+private fun AccountSyncState.subtitleText(
+    syncedAt: AnnotatedString?,
+    lastSync: String,
+): String? = if (status.isFailure) syncedAt?.text ?: lastSync else subtitle
 
 @Composable
 private fun AccountSyncState.lastSyncText(): String = lastSyncedAt?.let { at ->
@@ -123,6 +143,7 @@ private fun ProviderSyncPath(
 ) {
     val failed = status.isFailure
     Row(
+        modifier = Modifier.clearAndSetSemantics { },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {
@@ -147,50 +168,49 @@ private fun ProviderSyncPath(
     }
 }
 
-@Composable
-private fun ProviderSyncAction(state: AccountSyncState) {
-    val repair = state.repair
-    val onClick = (if (repair != null) repair.onClick else state.onSync)
-        ?: return
-    if (!state.status.isFailure) {
-        AccountSyncButton(Icons.Outlined.Sync, stringResource(Res.string.syncstatus_sync_now), onClick)
-        return
+/** What a failed sync offers: its repair, else another sync. */
+private val AccountSyncState.onRecover: (() -> Unit)?
+    get() = when {
+        !status.isFailure -> null
+        repair != null -> repair.onClick
+        else -> onSync
     }
+
+@Composable
+private fun RecoveryButton(
+    text: String?,
+    onClick: () -> Unit,
+) {
     FilledTonalButton(
         onClick = onClick,
         colors = ButtonDefaults.filledTonalButtonColors(
             containerColor = MaterialTheme.colorScheme.surface,
             contentColor = MaterialTheme.colorScheme.primary,
         ),
-    ) { Text(repair?.text ?: stringResource(Res.string.retry)) }
+    ) { Text(text ?: stringResource(Res.string.retry)) }
 }
 
 @Composable
 private fun SyncDetails(
-    account: DAccount,
+    type: AccountType,
     state: AccountSyncState,
-    details: List<VaultViewItem>,
+    error: VaultViewItem.Error?,
+    syncedAt: AnnotatedString?,
 ) {
-    Column(
-        modifier = Modifier.padding(vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = Dimens.textHorizontalPadding),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            val style = MaterialTheme.typography.bodyMedium
-            val error = details.filterIsInstance<VaultViewItem.Error>().firstOrNull()
-            if (error != null) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        val style = MaterialTheme.typography.bodyMedium
+        if (error != null) {
+            if (state.status != Status.Failed) {
                 Text(stringResource(Res.string.account_sync_failed_at, error.timestamp), style = style)
-                error.message?.let { Text(it, style = style, color = MaterialTheme.colorScheme.error) }
             }
-            val lastSync = details.filterIsInstance<VaultViewItem.Label>().firstOrNull()
-            if (lastSync != null) Text(lastSync.text, style = style)
-            if (error != null && account.type == AccountType.KEEPASS) {
-                state.subtitle?.let { Text(it, style = style) }
-            }
+            error.message?.let { Text(it, style = style) }
         }
-        details.filterIsInstance<VaultViewItem.Value>().forEach { VaultViewItem(item = it) }
+        if (!state.status.isFailure) {
+            syncedAt?.let {
+                Text(it, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = style)
+            }
+        } else if (type == AccountType.KEEPASS) {
+            state.subtitle?.let { Text(it, style = style) }
+        }
     }
 }

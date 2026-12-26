@@ -46,7 +46,7 @@ import kotlinx.collections.immutable.ImmutableList
 import org.jetbrains.compose.resources.stringResource
 
 /** The narrowest queue whose counts are at the end of its rows, at the default font size. */
-private val queueMinWidth = 300.dp
+private val queueMinWidth = 400.dp
 
 /**
  * The last mailbox check, and what waits on this device or that nothing waits at all. What waits to
@@ -57,7 +57,13 @@ private val queueMinWidth = 300.dp
 internal fun NativeAccountSyncActivity(state: NativeAccountSyncState) {
     val mailbox = state.mailbox
     val waiting = state.waiting
-    val idle = waiting.isEmpty() && state.devices.all { it.changes == null }
+    // An empty queue is reassuring only if the device can sync and the last check succeeded.
+    val idle = state.onSyncNow != null &&
+        (state.devices.isNotEmpty() || mailbox != null) &&
+        state.health != KeyguardDevicesState.Health.ERROR &&
+        (mailbox == null || mailbox.health == KeyguardDevicesState.Health.OK) &&
+        waiting.isEmpty() &&
+        state.devices.all { it.changes == null }
     if (mailbox == null && waiting.isEmpty() && !idle) {
         return
     }

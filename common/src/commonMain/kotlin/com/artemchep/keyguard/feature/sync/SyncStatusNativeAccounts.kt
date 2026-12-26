@@ -85,6 +85,7 @@ internal suspend fun RememberStateFlowScope.syncStatusNative(model: NativeSyncMo
     val row = when (summary.headline) {
         // A sentence: too long for the side of the row.
         is NativeSyncHeadline.Waiting,
+        NativeSyncHeadline.Incoming,
         NativeSyncHeadline.Alone,
         -> SyncStatusState.Native(title = null, text = summary.title, lastExchangeAt = null)
 
@@ -112,7 +113,7 @@ internal suspend fun RememberStateFlowScope.syncStatusNative(model: NativeSyncMo
 private fun showsTitle(model: NativeSyncModel): Boolean = when (model.headline) {
     // Nothing waits, but nothing was ever exchanged either.
     NativeSyncHeadline.InSync -> model.peers.any { peer ->
-        val presence = model.snapshot.presence[peer.row.device]
+        val presence = model.presence[peer.row.device]
         presence != null && (presence.connected || presence.lastMet != null)
     }
 

@@ -15,23 +15,22 @@ import androidx.compose.material.icons.outlined.SyncDisabled
 import androidx.compose.material.icons.outlined.Update
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.artemchep.keyguard.core.store.bitwarden.NativeAccountToken
-import com.artemchep.keyguard.feature.auth.nativeaccount.NativeAccountOffers
 import com.artemchep.keyguard.feature.auth.nativeaccount.NativeDeviceRow
 import com.artemchep.keyguard.feature.auth.nativeaccount.NativeOwnDevices
 import com.artemchep.keyguard.feature.auth.nativeaccount.devices.openNativePairing
-import com.artemchep.keyguard.feature.auth.nativeaccount.nativeAccountOffers
 import com.artemchep.keyguard.feature.auth.nativeaccount.nativeDeviceName
 import com.artemchep.keyguard.feature.auth.nativeaccount.nativeDeviceOrder
 import com.artemchep.keyguard.feature.auth.nativeaccount.nativeOwnDevices
+import com.artemchep.keyguard.feature.auth.nativeaccount.nativePersonName
 import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDevicesState
 import com.artemchep.keyguard.feature.nativeaccount.model.Id
 import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
 import com.artemchep.keyguard.feature.sync.problemMessage
 import com.artemchep.keyguard.provider.bitwarden.mapper.labelRes
-import com.artemchep.keyguard.provider.nativeaccount.people.NativeAccountPeople
 import com.artemchep.keyguard.provider.nativeaccount.people.NativePeopleNow
 import com.artemchep.keyguard.provider.nativeaccount.people.NativePerson
 import com.artemchep.keyguard.provider.nativeaccount.people.NativeThisDevice
+import com.artemchep.keyguard.provider.nativeaccount.sync.NativeOutboxWait
 import com.artemchep.keyguard.provider.nativeaccount.sync.NativeSyncSnapshot
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.app_link_device_never_seen
@@ -43,7 +42,6 @@ import com.artemchep.keyguard.res.native_devices_alone_text
 import com.artemchep.keyguard.res.native_devices_alone_title
 import com.artemchep.keyguard.res.native_devices_connected_plural
 import com.artemchep.keyguard.res.native_devices_count_plural
-import com.artemchep.keyguard.res.native_person_unnamed
 import com.artemchep.keyguard.res.native_sync_connecting
 import com.artemchep.keyguard.res.native_sync_in_sync
 import com.artemchep.keyguard.res.native_sync_no_exchange
@@ -55,6 +53,7 @@ import com.artemchep.keyguard.res.native_sync_removed
 import com.artemchep.keyguard.res.native_sync_too_old
 import com.artemchep.keyguard.res.native_sync_waiting_for_devices_plural
 import com.artemchep.keyguard.res.native_sync_waiting_for_plural
+import com.artemchep.keyguard.res.native_sync_waiting_section_title
 import com.artemchep.keyguard.res.syncstatus_issue_retry_text
 import com.artemchep.keyguard.res.syncstatus_status_failed
 import com.artemchep.keyguard.res.syncstatus_status_syncing
@@ -113,8 +112,19 @@ internal class NativeSyncModel(
     val own: NativeOwnDevices,
     val peers: List<NativeSyncPeer>,
     val headline: NativeSyncHeadline,
+    val outgoing: List<NativeOutboxWait>,
 ) {
     val snapshot: NativeSyncSnapshot get() = inputs.snapshot
+
+    // Removal can reach the account before the last live transport snapshot clears.
+    val presence = if (own.stopped) {
+        snapshot.presence.mapValues { (_, peer) -> peer.copy(connected = false) }
+    } else {
+        snapshot.presence
+    }
+    val connectedPeers = peers.filter { isConnected(it.row.device) }
+
+    fun isConnected(device: Id): Boolean = presence[device]?.connected == true
 }
 
 /**
@@ -124,13 +134,15 @@ internal class NativeSyncModel(
 internal fun nativeSyncModel(inputs: NativeSyncInputs): NativeSyncModel? {
     val own = nativeOwnDevices(inputs.token, inputs.people, inputs.thisDevice) ?: return null
     val peers = nativeSyncPeers(inputs.people, own.thisDevice.device)
+    val outgoing = inputs.snapshot.outgoingTo(peers.mapTo(HashSet()) { it.row.device })
     val headline = nativeSyncHeadline(
         snapshot = inputs.snapshot,
         stopped = own.stopped,
         tooOld = own.tooOld,
-        peers = peers.mapTo(HashSet()) { it.row.device },
+        hasPeers = peers.isNotEmpty(),
+        outgoing = outgoing,
     )
-    return NativeSyncModel(inputs, own, peers, headline)
+    return NativeSyncModel(inputs, own, peers, headline, outgoing)
 }
 
 /** This device syncs now on a click: not while it syncs already, nor where it was removed or its app is too old. */
@@ -188,9 +200,8 @@ internal class NativeSyncSummary(
 
 internal suspend fun RememberStateFlowScope.nativeSyncSummary(model: NativeSyncModel): NativeSyncSummary {
     val headline = model.headline
-    val presence = model.snapshot.presence
-    val connected = model.peers.filter { !model.own.stopped && presence[it.row.device]?.connected == true }
-    val lastExchangeAt = model.peers.mapNotNull { presence[it.row.device]?.lastMet }.maxOrNull()
+    val connected = model.connectedPeers
+    val lastExchangeAt = model.peers.mapNotNull { model.presence[it.row.device]?.lastMet }.maxOrNull()
     val peersText = when {
         model.own.stopped || model.peers.isEmpty() -> null
 
@@ -222,14 +233,14 @@ internal suspend fun RememberStateFlowScope.nativeSyncSummary(model: NativeSyncM
 internal suspend fun RememberStateFlowScope.nativeSyncPeerName(peer: NativeSyncPeer): String = if (peer.person.isOwn) {
     nativeDeviceName(peer.row.label, peer.row.device)
 } else {
-    peer.person.name ?: translate(Res.string.native_person_unnamed)
+    nativePersonName(peer.person)
 }
 
 /** What a list calls [peer]: a device of this person by its name, another's with the person's. */
 internal suspend fun RememberStateFlowScope.nativeSyncPeerLabel(peer: NativeSyncPeer): String {
     val device = nativeDeviceName(peer.row.label, peer.row.device)
     if (peer.person.isOwn) return device
-    val person = peer.person.name ?: translate(Res.string.native_person_unnamed)
+    val person = nativePersonName(peer.person)
     return translate(Res.string.native_device_of_person, person, device)
 }
 
@@ -253,7 +264,8 @@ private suspend fun RememberStateFlowScope.nativeSyncTitle(model: NativeSyncMode
 
         is NativeSyncHeadline.Waiting -> {
             val devices = headline.devices
-            val peer = devices.singleOrNull()?.let { wait -> model.peers.firstOrNull { it.row.device == wait.device } }
+            val recipient = devices.singleOrNull()?.device
+            val peer = model.peers.firstOrNull { it.row.device == recipient }
             if (peer != null) {
                 val count = devices.single().count
                 translate(Res.plurals.native_sync_waiting_for_plural, count, count, nativeSyncPeerName(peer))
@@ -261,6 +273,8 @@ private suspend fun RememberStateFlowScope.nativeSyncTitle(model: NativeSyncMode
                 translate(Res.plurals.native_sync_waiting_for_devices_plural, devices.size, devices.size)
             }
         }
+
+        NativeSyncHeadline.Incoming -> translate(Res.string.native_sync_waiting_section_title)
 
         NativeSyncHeadline.NoExchange -> translate(Res.string.native_sync_no_exchange)
 
@@ -285,6 +299,7 @@ private suspend fun RememberStateFlowScope.nativeSyncText(model: NativeSyncModel
         NativeSyncHeadline.Syncing,
         NativeSyncHeadline.Connecting,
         is NativeSyncHeadline.Waiting,
+        NativeSyncHeadline.Incoming,
         NativeSyncHeadline.NoExchange,
         NativeSyncHeadline.InSync,
         -> {
@@ -308,6 +323,7 @@ internal val NativeSyncHeadline.icon: ImageVector
         NativeSyncHeadline.Paused -> Icons.Outlined.SyncDisabled
         NativeSyncHeadline.Alone -> Icons.Outlined.Devices
         NativeSyncHeadline.Connecting -> Icons.Outlined.CloudSync
+        NativeSyncHeadline.Incoming -> Icons.Outlined.Schedule
         is NativeSyncHeadline.Waiting -> Icons.Outlined.Schedule
         NativeSyncHeadline.NoExchange -> Icons.Outlined.CloudSync
         NativeSyncHeadline.InSync -> Icons.Outlined.CloudDone

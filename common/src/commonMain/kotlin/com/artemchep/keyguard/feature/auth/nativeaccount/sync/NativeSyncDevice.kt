@@ -27,12 +27,10 @@ data class NativeSyncDevice(
  * first and those it never met last. Equal ones stay in the order of the [model]'s peers.
  */
 internal suspend fun RememberStateFlowScope.nativeSyncDevices(model: NativeSyncModel): List<NativeSyncDevice> {
-    val waits = model.snapshot.outbox.filter { it.count > 0 }.associateBy { it.device }
-    // Removal can reach the account before the last live transport snapshot clears.
-    val presence = model.snapshot.presence
-        .mapValues { (_, now) -> if (model.own.stopped) now.copy(connected = false) else now }
+    val waits = model.outgoing.associateBy { it.device }
+    val presence = model.presence
     val (waiting, settled) = model.peers.partition { it.row.device in waits }
-    val (connected, away) = settled.partition { presence[it.row.device]?.connected == true }
+    val (connected, away) = settled.partition { model.isConnected(it.row.device) }
     val peers = waiting.sortedByDescending { waits.getValue(it.row.device).count } +
         connected +
         away.sortedByDescending { presence[it.row.device]?.lastMet }

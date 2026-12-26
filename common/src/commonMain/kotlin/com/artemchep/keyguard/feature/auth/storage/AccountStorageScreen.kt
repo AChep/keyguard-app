@@ -36,26 +36,27 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.collapse
-import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.common.model.getOrNull
 import com.artemchep.keyguard.feature.home.vault.component.FlatItemLayoutExpressive
 import com.artemchep.keyguard.feature.home.vault.component.FlatItemSimpleExpressive
 import com.artemchep.keyguard.feature.home.vault.component.FlatSurfaceExpressive
+import com.artemchep.keyguard.feature.home.vault.component.itemGroup
 import com.artemchep.keyguard.feature.navigation.NavigationIcon
 import com.artemchep.keyguard.provider.bitwarden.usecase.AccountStorage
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.ui.KeyguardSegment
 import com.artemchep.keyguard.ui.KeyguardSegmentedBarCompact
 import com.artemchep.keyguard.ui.ScaffoldLazyColumn
+import com.artemchep.keyguard.ui.expandCollapse
 import com.artemchep.keyguard.ui.grid.GridCard
 import com.artemchep.keyguard.ui.grid.ItemGrid
+import com.artemchep.keyguard.ui.icons.ChevronIcon
+import com.artemchep.keyguard.ui.skeleton.skeletonItems
 import com.artemchep.keyguard.ui.theme.Dimens
 import com.artemchep.keyguard.ui.theme.warning
 import com.artemchep.keyguard.ui.toolbar.LargeToolbar
@@ -92,20 +93,31 @@ internal fun AccountStorageContent(
             )
         },
     ) {
-        if (state == null) return@ScaffoldLazyColumn
-        item("summary") {
-            BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val available = maxWidth - Dimens.contentPadding * 2
-                val stacked = available < 320.dp * LocalDensity.current.fontScale
-                Column {
-                    FileSummary(state, stacked)
-                    SecondaryGrid(state)
-                    if (state.largest.isNotEmpty()) {
-                        LargestFiles(state, expanded, onToggle, stacked)
-                    }
+        if (state == null) {
+            skeletonItems()
+            return@ScaffoldLazyColumn
+        }
+        item("summary") { StorageLayout { stacked -> FileSummary(state, stacked) } }
+        item("secondary") { SecondaryGrid(state) }
+        if (state.largest.isNotEmpty()) {
+            item("largest") {
+                Spacer(Modifier.height(8.dp))
+                ChartHeading(expanded, onToggle)
+            }
+            if (expanded) {
+                itemGroup(state.largest) { file ->
+                    StorageLayout { stacked -> FileBar(file, stacked) }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun StorageLayout(content: @Composable (Boolean) -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val available = maxWidth - Dimens.contentPadding * 2
+        content(available < 320.dp * LocalDensity.current.fontScale)
     }
 }
 
@@ -114,7 +126,11 @@ private fun FileSummary(state: AccountStorageState, stacked: Boolean) {
     FlatSurfaceExpressive(elevation = 1.dp) {
         Column(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 8.dp)) {
             Column(Modifier.padding(horizontal = Dimens.contentPadding)) {
-                Text(stringResource(state.type.storageTitle))
+                Text(
+                    stringResource(state.type.storageTitle),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 Text(state.total, style = MaterialTheme.typography.headlineSmall)
                 if (state.parts.any { it.bytes > 0 }) {
                     Spacer(Modifier.height(12.dp))
@@ -164,10 +180,13 @@ private fun SecondaryGrid(state: AccountStorageState) {
 
 @Composable
 private fun StorageCell(cell: AccountStorageState.Row) {
-    Column(Modifier.padding(14.dp)) {
+    Column(Modifier.padding(horizontal = Dimens.contentPadding, vertical = 14.dp)) {
         Text(cell.title, style = MaterialTheme.typography.labelLarge)
         Spacer(Modifier.height(6.dp))
-        Text(cell.size, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Medium)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(cell.size, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+            if (cell.onClick != null) ChevronIcon(Modifier.size(18.dp))
+        }
         Text(
             cell.subtitle,
             style = MaterialTheme.typography.bodySmall,
@@ -176,7 +195,6 @@ private fun StorageCell(cell: AccountStorageState.Row) {
     }
 }
 
-private const val SIZE_COLUMN_FRACTION = 0.4f
 private val storageLeadingWidth = 20.dp
 
 /** Two cells next to each other from a 352 dp window. */
@@ -193,8 +211,14 @@ private fun StorageRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .heightIn(min = 36.dp)
+            .then(
+                if (onClick != null) {
+                    Modifier.clickable(role = Role.Button, onClick = onClick)
+                } else {
+                    Modifier.semantics(mergeDescendants = true) {}
+                },
+            )
+            .heightIn(min = if (onClick != null) 48.dp else 36.dp)
             .padding(horizontal = Dimens.contentPadding, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -202,46 +226,21 @@ private fun StorageRow(
             Box(Modifier.size(8.dp).background(dot, CircleShape))
         }
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(title, style = MaterialTheme.typography.bodyMedium)
             if (stacked) Text(size, style = MaterialTheme.typography.titleSmall)
         }
         if (!stacked) {
             Spacer(Modifier.width(8.dp))
-            Text(
-                size,
-                modifier = Modifier.fillMaxWidth(SIZE_COLUMN_FRACTION),
-                style = MaterialTheme.typography.titleSmall,
-                textAlign = TextAlign.End,
-            )
+            Text(size, style = MaterialTheme.typography.titleSmall)
         }
-    }
-}
-
-@Composable
-private fun LargestFiles(
-    state: AccountStorageState,
-    expanded: Boolean,
-    onToggle: () -> Unit,
-    stacked: Boolean,
-) {
-    ChartHeading(expanded, onToggle)
-    if (expanded) {
-        state.largest.forEach { file -> FileBar(file, stacked) }
-        Spacer(Modifier.height(8.dp))
+        if (onClick != null) ChevronIcon(Modifier.size(20.dp))
     }
 }
 
 @Composable
 private fun ChartHeading(expanded: Boolean, onToggle: () -> Unit) {
     FlatItemSimpleExpressive(
-        expressive = false,
-        rowModifier = Modifier.semantics {
-            val toggle = {
-                onToggle()
-                true
-            }
-            if (expanded) collapse(action = toggle) else expand(action = toggle)
-        },
+        rowModifier = Modifier.semantics { expandCollapse(expanded, onToggle) },
         title = {
             Text(
                 stringResource(Res.string.account_storage_largest),
@@ -262,8 +261,8 @@ private fun ChartHeading(expanded: Boolean, onToggle: () -> Unit) {
 @Composable
 private fun FileBar(file: AccountStorageState.LargestFile, stacked: Boolean) {
     FlatItemLayoutExpressive(
-        expressive = false,
         onClick = file.onClick,
+        trailing = { ChevronIcon() },
         content = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.width(storageLeadingWidth)) {
@@ -291,7 +290,13 @@ private fun FileBar(file: AccountStorageState.LargestFile, stacked: Boolean) {
                     Text(file.size, style = MaterialTheme.typography.titleSmall)
                 }
             }
-            if (stacked) Text(file.size, style = MaterialTheme.typography.titleSmall)
+            if (stacked) {
+                Text(
+                    file.size,
+                    Modifier.padding(start = storageLeadingWidth),
+                    style = MaterialTheme.typography.titleSmall,
+                )
+            }
             Spacer(Modifier.height(6.dp))
             Box(
                 Modifier

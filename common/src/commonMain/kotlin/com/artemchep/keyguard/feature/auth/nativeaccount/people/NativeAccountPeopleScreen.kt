@@ -1,9 +1,8 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
-
 package com.artemchep.keyguard.feature.auth.nativeaccount.people
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,9 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,10 +31,12 @@ import com.artemchep.keyguard.feature.home.vault.component.FlatDropdownSimpleExp
 import com.artemchep.keyguard.feature.home.vault.component.FlatItemSimpleExpressive
 import com.artemchep.keyguard.feature.home.vault.component.Section
 import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDeviceBadge
-import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDevicesHeader
 import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDevicesInfoSection
 import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDevicesList
 import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDevicesPairCard
+import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDevicesState
+import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardStatusDot
+import com.artemchep.keyguard.feature.keyguardsync.devices.color
 import com.artemchep.keyguard.feature.navigation.NavigationIcon
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.account_shared_vault
@@ -135,11 +134,27 @@ private fun LazyListScope.nativeAccountPeopleBody(state: NativeAccountPeopleStat
 @Composable
 private fun NativeAccountPeopleTop(state: NativeAccountPeopleState) {
     if (state.hasGuests) {
-        state.header?.let { KeyguardDevicesHeader(header = it) }
+        state.header?.let { NativePeopleHeader(it) }
     } else if (state.onInvite != null) {
         NativePeopleInviteCard(
             onClick = state.onInvite.takeUnless { state.busy },
         )
+    }
+}
+
+@Composable
+private fun NativePeopleHeader(header: KeyguardDevicesState.Header) {
+    val title = header.upToDateText ?: return
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = Dimens.textHorizontalPadding)
+            .padding(bottom = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        KeyguardStatusDot(color = header.health.color())
+        Text(title, style = MaterialTheme.typography.titleMedium)
     }
 }
 
@@ -150,11 +165,8 @@ private fun NativeAccountPeopleTop(state: NativeAccountPeopleState) {
 @Composable
 private fun NativePeopleInviteCard(onClick: (() -> Unit)?) {
     KeyguardDevicesPairCard(
-        modifier = Modifier
-            .padding(horizontal = Dimens.horizontalPadding)
-            .fillMaxWidth(),
+        modifier = Modifier.padding(horizontal = Dimens.horizontalPadding),
         icon = Icons.Outlined.PersonAdd,
-        shape = MaterialShapes.Cookie9Sided,
         title = stringResource(Res.string.native_pair_invite_title),
         text = stringResource(
             Res.string.native_people_invite_text,
@@ -162,9 +174,6 @@ private fun NativePeopleInviteCard(onClick: (() -> Unit)?) {
             stringResource(Res.string.account_shared_vault),
             stringResource(Res.string.native_pair_invited_title),
         ),
-        containerColor = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        actions = emptyList(),
         onClick = onClick,
     )
     Spacer(Modifier.height(8.dp))
@@ -229,13 +238,13 @@ private fun NativePersonItem(
 
 @Composable
 private fun NativePersonTitle(person: NativeAccountPeopleState.Person) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
+    FlowRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             modifier = Modifier
-                .weight(1f, fill = false)
                 .semantics { heading() },
             text = person.name,
             style = MaterialTheme.typography.titleMedium,

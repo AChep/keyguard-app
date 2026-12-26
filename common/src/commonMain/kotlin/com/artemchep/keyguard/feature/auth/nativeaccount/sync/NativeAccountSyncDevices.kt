@@ -111,9 +111,11 @@ internal fun NativeSyncDeviceContent(
                     )
                 },
                 text = {
-                    keyguardDeviceStatusText(device.device)?.let { Text(it) }
+                    val secondary = MaterialTheme.colorScheme.onSurfaceVariant
+                    keyguardDeviceStatusText(device.device)?.let { Text(it, color = secondary) }
                     if (!compact && device.oldest != null) {
                         Text(
+                            color = secondary,
                             text = rememberLocalizedRelativeTime(
                                 instant = device.oldest,
                                 format = Res.string.native_sync_oldest,

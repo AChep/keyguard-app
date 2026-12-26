@@ -78,7 +78,7 @@ fun ItemGrid(
     } else {
         measurables.maxOf { it.maxIntrinsicWidth(Constraints.Infinity) }
     }
-    val columns = columnsCount(width, gap, minCellWidth).coerceAtMost(maxColumns)
+    val columns = gridColumnCount(width, gap, minCellWidth).coerceAtMost(maxColumns)
     // Where each column starts. The pixels that do not divide by the
     // number of columns go to some of the cells, so the last one ends
     // where the rows of a list do.
@@ -114,7 +114,7 @@ fun ItemGrid(
 }
 
 /** At least one column, even if the cell is narrower than [minCellWidth]. */
-private fun Density.columnsCount(
+internal fun Density.gridColumnCount(
     width: Int,
     gap: Int,
     minCellWidth: Dp,

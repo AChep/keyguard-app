@@ -21,26 +21,48 @@ struct AccountDetailView: View {
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         #else
-        .navigationTitle(detail.title.isEmpty ? L10n.account : detail.title)
+        .navigationTitle(accountTitle)
         #endif
         .keepScreenAwake()
+    }
+
+    private var accountSymbol: String {
+        switch detail.accountType {
+        case "BITWARDEN": "cloud"
+        case "KEEPASS": "doc.badge.ellipsis"
+        case "NATIVE": "laptopcomputer.and.iphone"
+        default: "person.crop.circle"
+        }
+    }
+
+    private var accountTitle: String {
+        detail.title.isEmpty ? L10n.account : detail.title
+    }
+
+    private var accountSubtitle: String? {
+        detail.host == accountTitle ? nil : detail.host
     }
 
     @ViewBuilder
     private var accountForm: some View {
         #if os(iOS)
         DetailForm(items: detail.items, invoke: invoke) {
-            DetailIdentityHeader(
-                title: detail.title.isEmpty ? L10n.account : detail.title,
-                subtitle: detail.host
-            ) { size in
-                Image(systemName: "person.crop.circle")
-                    .resizable()
-                    .scaledToFit()
-                    .foregroundStyle(.tint)
-                    .frame(width: size, height: size)
-                    .accessibilityHidden(true)
+            VStack(spacing: 0) {
+                DetailIdentityHeader(
+                    title: accountTitle,
+                    subtitle: accountSubtitle
+                ) { size in
+                    Image(systemName: accountSymbol)
+                        .resizable()
+                        .scaledToFit()
+                        .foregroundStyle(.tint)
+                        .frame(width: size, height: size)
+                        .accessibilityHidden(true)
+                }
+                syncStatus
+                    .padding(.bottom, 12)
             }
+            .animation(.default, value: detail.syncing)
         }
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
@@ -49,26 +71,38 @@ struct AccountDetailView: View {
         }
         #else
         DetailScaffold(
-            title: detail.title.isEmpty ? L10n.account : detail.title,
-            subtitle: detail.host,
+            title: accountTitle,
+            subtitle: accountSubtitle,
             items: detail.items,
             invoke: invoke
         ) {
-            DetailHeaderSymbol(systemName: "person.crop.circle")
+            DetailHeaderSymbol(systemName: accountSymbol)
         } actions: {
+            syncStatus
             headerActions
         }
         #endif
     }
 
     @ViewBuilder
-    private var headerActions: some View {
-        if let action = detail.primaryAction {
+    private var syncStatus: some View {
+        if detail.syncing {
+            HStack(spacing: 6) {
+                ProgressView().controlSize(.small)
+                Text(L10n.syncstatusStatusSyncing)
+                    .font(.subheadline)
+            }
+            .accessibilityElement(children: .combine)
+        } else if let action = detail.primaryAction {
             Button(action.title) {
                 invoke(action.id)
             }
             .buttonStyle(.borderedProminent)
         }
+    }
+
+    @ViewBuilder
+    private var headerActions: some View {
         // The web vault is for a Bitwarden account; the local vault reveals a
         // KeePass account's database file.
         if let actionId = detail.openWebVaultActionId {

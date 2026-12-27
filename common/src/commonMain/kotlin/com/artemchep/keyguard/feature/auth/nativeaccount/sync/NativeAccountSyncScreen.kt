@@ -37,6 +37,7 @@ import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.common.model.fold
 import com.artemchep.keyguard.common.model.getOrNull
 import com.artemchep.keyguard.feature.auth.keyguard.pairing.rememberMotionEnabled
+import com.artemchep.keyguard.feature.home.vault.component.ItemGroup
 import com.artemchep.keyguard.feature.home.vault.component.Section
 import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDevicesInfoSection
 import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDevicesStatus
@@ -195,9 +196,12 @@ private fun NativeAccountSyncBody(state: NativeAccountSyncState) {
         Section(
             text = stringResource(Res.string.native_storage_section_title),
         )
-        NativeAccountSyncStorage(
-            storage = storage,
-        )
+        ItemGroup {
+            item { NativeAccountSyncStorage(storage) }
+            state.onAttachmentDownloadsChange?.let { change ->
+                item { NativeAttachmentDownloadSetting(state.attachmentDownloads, change) }
+            }
+        }
     }
     KeyguardDevicesInfoSection(
         notes = state.notes,

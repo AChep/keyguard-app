@@ -58,6 +58,8 @@ data class NativeAccountToken(
      * to each device added later. Each device may change its own.
      */
     val relayStorage: Boolean = true,
+    /** The attachment download rule of this device only. */
+    val attachmentDownloads: NativeAttachmentDownloads = NativeAttachmentDownloads.Default,
     /** Local state, never sent to a peer. */
     val repair: Set<Secret> = emptySet(),
     val approvalId: String? = null,
@@ -150,4 +152,23 @@ data class NativeAccountToken(
         "relayUrl=$relayUrl, " +
         "iceUrl=$iceUrl" +
         ")"
+}
+
+/** Maximum plaintext size for automatic peer downloads, independent of offline pins. */
+@Serializable
+@Suppress("MagicNumber") // The size choices shown on the Sync screen, in MiB.
+enum class NativeAttachmentDownloads(val maxMiB: Int) {
+    OnDemand(0),
+    UpTo1MiB(1),
+    UpTo4MiB(4),
+    UpTo16MiB(16),
+    UpTo32MiB(32),
+    All(100),
+    ;
+
+    val maxBytes: Long get() = maxMiB * 1024L * 1024L
+
+    companion object {
+        val Default = UpTo4MiB
+    }
 }

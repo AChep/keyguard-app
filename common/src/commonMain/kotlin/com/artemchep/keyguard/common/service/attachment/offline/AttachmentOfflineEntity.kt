@@ -1,6 +1,7 @@
 package com.artemchep.keyguard.common.service.attachment.offline
 
 import com.artemchep.keyguard.common.service.download.DownloadInfoEntity
+import com.artemchep.keyguard.feature.nativeaccount.model.Id
 import kotlin.time.Instant
 
 /**
@@ -32,6 +33,8 @@ data class AttachmentOfflineEntity(
      * The last failure to make a copy.
      */
     val error: DownloadInfoEntity.Error? = null,
+    /** Verified native content retained by this pin, independent of the device download rule. */
+    val nativeBlobId: Id? = null,
 ) {
     val tag: Tag
         get() = Tag(

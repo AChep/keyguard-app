@@ -1,6 +1,9 @@
 package com.artemchep.keyguard.common.service.attachment.offline
 
+import com.artemchep.keyguard.common.io.runCatchingNonFatal
 import com.artemchep.keyguard.common.service.download.DownloadWriter
+import com.artemchep.keyguard.common.service.logging.LogRepository
+import com.artemchep.keyguard.common.service.logging.postFailure
 import kotlinx.io.Source
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
@@ -88,4 +91,20 @@ class OfflineAttachmentNewCopy(
         writer.close()
         key.fill(0)
     }
+}
+
+/** The next sweep removes any file left behind after its binding was cleared. */
+internal suspend fun OfflineAttachmentFileStore.deleteQuietly(
+    accountId: String,
+    fileId: String,
+    logRepository: LogRepository,
+) {
+    runCatchingNonFatal { delete(accountId, fileId) }
+        .onFailure { e ->
+            logRepository.postFailure(
+                tag = "OfflineAttachmentFileStore",
+                message = "Failed to delete an offline attachment copy",
+                failure = e,
+            )
+        }
 }

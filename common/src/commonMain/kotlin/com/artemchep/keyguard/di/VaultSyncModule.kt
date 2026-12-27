@@ -48,6 +48,7 @@ import com.artemchep.keyguard.provider.keyguard.session.KeyguardSessionRegistry
 import com.artemchep.keyguard.provider.keyguard.sync.KeyguardSyncExchange
 import com.artemchep.keyguard.provider.nativeaccount.NativeAccountCleanup
 import com.artemchep.keyguard.provider.nativeaccount.NativeAccountFactory
+import com.artemchep.keyguard.provider.nativeaccount.blob.NativeAttachmentDownloadSettings
 import com.artemchep.keyguard.provider.nativeaccount.blob.NativeBlobStore
 import com.artemchep.keyguard.provider.nativeaccount.crypto.NativeAccountCryptoImpl
 import com.artemchep.keyguard.provider.nativeaccount.host.NativeHostStatements
@@ -220,6 +221,7 @@ internal class VaultSyncModule {
                     clock = Clock.System,
                 )
             }
+            scoped<NativeAttachmentDownloadSettings>()
             scoped<NativeApprovalStore> { nativeApprovalStore(get()) }
             scoped<NativeAccountCleanup> { NativeAccountCleanup(get(), get(), get(), get(), get()) }
             scoped<NativeApprovalStoreManager> {

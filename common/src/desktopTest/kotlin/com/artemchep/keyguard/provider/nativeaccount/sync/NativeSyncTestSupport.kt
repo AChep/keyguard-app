@@ -40,6 +40,7 @@ import com.artemchep.keyguard.provider.keyguard.session.SerializedTestDatabaseMa
 import com.artemchep.keyguard.provider.keyguard.sync.openDriver
 import com.artemchep.keyguard.provider.nativeaccount.NativeTestAccount
 import com.artemchep.keyguard.provider.nativeaccount.TEST_NOW
+import com.artemchep.keyguard.provider.nativeaccount.blob.NativeAttachmentDownloadSettings
 import com.artemchep.keyguard.provider.nativeaccount.blob.NativeBlobStore
 import com.artemchep.keyguard.provider.nativeaccount.crypto.nativePersonSigningKey
 import com.artemchep.keyguard.provider.nativeaccount.hasSupportedFormat
@@ -1150,3 +1151,6 @@ internal fun SyncDevice.lackHeaders(
     }
     return missing
 }
+
+internal val SyncDevice.downloadSettings: NativeAttachmentDownloadSettings
+    get() = NativeAttachmentDownloadSettings(manager, testNativeCrypto, sessions)

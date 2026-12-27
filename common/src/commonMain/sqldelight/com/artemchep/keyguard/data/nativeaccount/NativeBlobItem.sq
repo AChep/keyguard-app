@@ -27,3 +27,8 @@ DELETE FROM nativeBlobItem
 WHERE
     accountId == :accountId AND
     blobId == :blobId;
+
+getBlobIds:
+SELECT DISTINCT blobId
+FROM nativeBlobItem
+WHERE accountId = :accountId;

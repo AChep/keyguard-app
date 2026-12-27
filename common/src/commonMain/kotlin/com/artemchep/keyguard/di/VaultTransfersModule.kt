@@ -67,6 +67,7 @@ import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.codec.KeePassCi
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadGarbageCollector
 import com.artemchep.keyguard.provider.bitwarden.upload.impl.PendingUploadGarbageCollectorImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.ExportLogsImpl
+import com.artemchep.keyguard.provider.nativeaccount.blob.NativeAttachmentStore
 import org.koin.dsl.bind
 import org.koin.dsl.module
 import org.koin.plugin.module.dsl.scoped
@@ -85,13 +86,7 @@ internal class VaultTransfersModule {
 
             scoped<MarkBackupAsDirtyImpl>() bind MarkBackupAsDirty::class
 
-            scoped<NativeAttachmentSourceLoader> {
-                NativeAttachmentSourceLoaderImpl(
-                    db = get(),
-                    blobs = get(),
-                    onDemand = get(),
-                )
-            }
+            scoped<NativeAttachmentSourceLoaderImpl>() bind NativeAttachmentSourceLoader::class
 
             scoped<KeePassAttachmentSourceLoader> {
                 KeePassAttachmentSourceLoaderImpl(
@@ -178,6 +173,7 @@ internal class VaultTransfersModule {
                 )
             }
 
+            scoped<NativeAttachmentStore>()
             scoped<OfflineAttachmentFetcher> {
                 OfflineAttachmentFetcherImpl(
                     scope = get<WindowCoroutineScope>(),
@@ -186,6 +182,7 @@ internal class VaultTransfersModule {
                     // The real source, never the offline-first decorator:
                     // a fetch must not read back the copy it replaces.
                     downloadAttachmentMetadata = get<DownloadAttachmentMetadataImpl2>(),
+                    native = get(),
                     sourceLoader = get(),
                     fileStore = get(),
                     base64Service = get(),

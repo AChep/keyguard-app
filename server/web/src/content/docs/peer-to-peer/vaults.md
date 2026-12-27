@@ -121,6 +121,10 @@ device that showed the pairing code.
 In **Sync > Relay server**, turn off **Relay storage** to sync this device
 only while another device is online. Other devices keep their settings.
 
+In **Sync > Automatically download attachments**, choose which files to
+download on this device. The default is **Up to 4 MiB**. See
+[Attachments](/docs/attachments/).
+
 For missing items or files, see
 [Troubleshoot peer-to-peer sync](/docs/troubleshoot-peer-to-peer-sync/).
 

@@ -4,6 +4,7 @@ import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.data.Database
 import com.artemchep.keyguard.provider.keyguard.session.SerializedTestDatabaseManager
 import com.artemchep.keyguard.provider.nativeaccount.TEST_NOW
+import com.artemchep.keyguard.provider.nativeaccount.blob.NativeBlobFetchReason
 import com.artemchep.keyguard.provider.nativeaccount.blob.nativeBlobIdOf
 import com.artemchep.keyguard.provider.nativeaccount.newCipherId
 import com.artemchep.keyguard.provider.nativeaccount.noteRow
@@ -81,7 +82,7 @@ internal class AttachmentWorker(
         val id = checkNotNull(nativeBlobIdOf(file.url))
         val bytes = root.resolve("incoming").readBytes()
         blobs.wantOnDemand(accountId, id)
-        val fetch = checkNotNull(blobs.beginFetch(accountId, id, demanded = true))
+        val fetch = checkNotNull(blobs.beginFetch(accountId, id, reason = NativeBlobFetchReason.Manual))
         check(fetch.received == 0L && bytes.size.toLong() == fetch.size)
         fetch.write(bytes.copyOfRange(0, FOUR_MIB - 1))
         point.reached(CrashPoint.FETCH_BELOW_LIMIT)

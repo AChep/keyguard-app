@@ -9,6 +9,7 @@ import com.artemchep.keyguard.feature.nativeaccount.session.CloseWhy
 import com.artemchep.keyguard.feature.nativeaccount.session.Session
 import com.artemchep.keyguard.feature.nativeaccount.session.SessionOut
 import com.artemchep.keyguard.provider.nativeaccount.blob.NativeBlobFetch
+import com.artemchep.keyguard.provider.nativeaccount.blob.NativeBlobFetchReason
 import com.artemchep.keyguard.provider.nativeaccount.blob.NativeBlobStore
 import com.artemchep.keyguard.provider.nativeaccount.link.NativeLinks
 import kotlinx.coroutines.Dispatchers
@@ -17,6 +18,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -96,14 +98,16 @@ data class NativeBlobProgress(
  */
 @Suppress("TooManyFunctions") // The demands, the back-offs, the free starts and the progress, each asked and told.
 internal class NativeBlobFetches(private val clock: Clock) {
-    /**
-     * The blobs someone waits to open: for each who waits, the bound their open set for a fetch
-     * of it ([demand]).
-     */
-    private val demands = MutableStateFlow<Map<Pair<String, Id>, List<Long>>>(emptyMap())
+    /** Each waiter supplies its stall bound and whether the download counts toward intake. */
+    data class Demand(
+        val stallMillis: Long,
+        val automatic: Boolean,
+    )
+
+    private val demands = MutableStateFlow<Map<Pair<String, Id>, List<Demand>>>(emptyMap())
 
     /** Changes each time someone starts or stops waiting to open a blob: a session looks at its fetch then. */
-    val demandChanges: StateFlow<Map<Pair<String, Id>, List<Long>>> get() = demands
+    val demandChanges: StateFlow<Map<Pair<String, Id>, List<Demand>>> get() = demands
 
     /**
      * The free start of each peer and blob: when it was used. A blob whose earlier part does not
@@ -136,6 +140,13 @@ internal class NativeBlobFetches(private val clock: Clock) {
         accountId: String,
         blob: Id,
     ): Boolean = leftForToday.value[accountId to blob] == intakeDay(clock.now())
+
+    /** A rejected automatic pin can release its fetch slot immediately, even with no bytes received. */
+    fun progressFor(automatic: Boolean) = if (automatic) {
+        combine(progress, leftForToday) { bytes, _ -> bytes }
+    } else {
+        progress
+    }
 
     // Only reserve touches these, under the vault database lock shared by all sessions.
     private var paidDay: Long? = null
@@ -171,47 +182,50 @@ internal class NativeBlobFetches(private val clock: Clock) {
 
     /**
      * Someone waits to open [blob]: while they do, a fetch of it lets a peer that gives no byte
-     * go after [BLOB_OPEN_STALL_TIMES] times [stallMillis]. A new demand clears the back-offs of
+     * go after [BLOB_OPEN_STALL_TIMES] times its stall bound. A new demand clears the back-offs of
      * the blob once: each open asks each peer that is up at least once, as the peer may have the
      * file now.
      */
     fun demand(
         accountId: String,
         blob: Id,
-        stallMillis: Long,
+        demand: Demand,
     ) {
         forgetBackOffs(accountId, blob)
-        demands.update { it + ((accountId to blob) to it[accountId to blob].orEmpty() + stallMillis) }
+        demands.update { it + ((accountId to blob) to it[accountId to blob].orEmpty() + demand) }
     }
 
-    /** Undoes one [demand] of [stallMillis]. */
+    /** Removes one waiter. */
     fun undemand(
         accountId: String,
         blob: Id,
-        stallMillis: Long,
+        demand: Demand,
     ) = demands.update {
-        val left = it[accountId to blob].orEmpty() - stallMillis
+        val left = it[accountId to blob].orEmpty() - demand
         if (left.isNotEmpty()) it + ((accountId to blob) to left) else it - (accountId to blob)
     }
 
-    /** `true` while someone waits to open [blob]. */
-    fun isDemanded(
+    /** Use one snapshot. A manual open takes priority over a simultaneous automatic pin. */
+    fun reason(
         accountId: String,
         blob: Id,
-    ): Boolean = (accountId to blob) in demands.value
+    ): NativeBlobFetchReason {
+        val waiting = demands.value[accountId to blob] ?: return NativeBlobFetchReason.Sync
+        return if (waiting.any { !it.automatic }) NativeBlobFetchReason.Manual else NativeBlobFetchReason.OfflineRule
+    }
 
     /** The shortest bound set for [blob] by those who wait to open it ([demand]); null where nobody does. */
     fun demandStall(
         accountId: String,
         blob: Id,
-    ): Long? = demands.value[accountId to blob]?.minOrNull()
+    ): Long? = demands.value[accountId to blob]?.minOfOrNull { it.stallMillis }
 
     /** The shortest [demandStall] of a blob of [accountId]; null where nobody waits to open one. */
     fun shortestDemandStall(accountId: String): Long? = demands.value
         .filterKeys { it.first == accountId }
         .values
         .flatten()
-        .minOrNull()
+        .minOfOrNull { it.stallMillis }
 
     /**
      * Takes the free start of [peer] for [blob]: `true` where it has one, and then it is used;
@@ -379,8 +393,7 @@ internal class NativeSessionBlobs(
 
     private class Fetching(
         val fetch: NativeBlobFetch,
-        /** This fetch skipped automatic intake because someone was waiting for it. */
-        val onDemand: Boolean,
+        val reason: NativeBlobFetchReason,
         /** The sizes the held payloads list that were tried before, and whose bytes did not check. */
         val tried: Set<Long>,
         /** When the last byte came, or the fetch started. */
@@ -494,15 +507,21 @@ internal class NativeSessionBlobs(
 
     // ---------------------------------------------------------------- fetching
 
+    /** A transfer exempt from intake may continue only while a manual request is waiting. */
+    private fun Fetching.hasWaiter(): Boolean {
+        val current = fetches.reason(accountId, fetch.id)
+        return current.hasWaiter && (reason.automatic || !current.automatic)
+    }
+
     /** A new open may interrupt a background fetch. Only the last waiter can cancel an open. */
     private suspend fun mayStartFetch(): Boolean {
         val current = fetching ?: return true
         return when {
-            fetches.isDemanded(accountId, current.fetch.id) -> false
+            current.hasWaiter() -> false
 
-            current.onDemand -> {
-                // End the intake exemption. If the rule also wants this file it can resume
-                // through the normal intake check.
+            current.reason.hasWaiter || (checkDemand && !store.stillAutomatic(current.fetch)) -> {
+                // The last waiter left or the device lowered its limit. If another reason
+                // still applies, restart through its own network and intake checks.
                 pause(current)
                 true
             }
@@ -575,9 +594,10 @@ internal class NativeSessionBlobs(
         // All of it may have come before: only its id is left to check, and where it does not
         // check its file goes and it starts again from zero.
         repeat(2) {
-            val demanded = fetches.isDemanded(accountId, blob)
-            if (requireDemand && !demanded) return null
-            val fetch = store.beginFetch(accountId, blob, tried, demanded = demanded)
+            val reason = fetches.reason(accountId, blob)
+            if (requireDemand && !reason.hasWaiter) return null
+            if (reason.automatic && fetches.isLeftForToday(accountId, blob)) return null
+            val fetch = store.beginFetch(accountId, blob, tried, reason)
             if (fetch == null) {
                 wanted = wanted?.minus(blob)
                 return null
@@ -586,10 +606,10 @@ internal class NativeSessionBlobs(
                 // Only interrupt a background fetch after claiming the requested file. Another
                 // session may already own it. Cleanup must own the new handle before we suspend.
                 val previous = fetching
-                val started = Fetching(fetch, demanded, tried, timeSource.markNow())
+                val started = Fetching(fetch, reason, tried, timeSource.markNow())
                 fetching = started
                 if (previous != null) pause(previous)
-                if (!demanded && byRule(blob, fetch.size) != BlobIntake.Fetch) {
+                if (reason.automatic && byRule(blob, fetch.size) != BlobIntake.Fetch) {
                     wanted = wanted?.minus(blob)
                     pause(started)
                     return null
@@ -617,7 +637,7 @@ internal class NativeSessionBlobs(
     private suspend fun askMore(fetch: Fetching): List<SessionOut> {
         val full = fetch.ranges.size >= BLOB_RANGES_UNDER_WAY || session.blobAsksOpen >= BLOB_ASKS_LIMIT
         if (full || fetch.next >= fetch.fetch.size) return emptyList()
-        return if (fetch.onDemand && !fetches.isDemanded(accountId, fetch.fetch.id)) {
+        return if (fetch.reason.hasWaiter && !fetch.hasWaiter()) {
             notAsked(fetch)
         } else {
             askRanges(fetch)
@@ -699,9 +719,13 @@ internal class NativeSessionBlobs(
     private suspend fun startAgain(current: Fetching): List<SessionOut>? {
         val fetch = current.fetch
         if (fetch.resumedFrom > 0 && fetches.takeFreeStart(accountId, fetch.id, peer)) {
-            return start(fetch.id, current.tried, current.onDemand)
+            return start(fetch.id, current.tried, current.reason.hasWaiter)
         }
-        val other = if (fetch.resumedFrom > 0) null else start(fetch.id, current.tried + fetch.size, current.onDemand)
+        val other = if (fetch.resumedFrom > 0) {
+            null
+        } else {
+            start(fetch.id, current.tried + fetch.size, current.reason.hasWaiter)
+        }
         if (other == null && fetch.id !in unwritable) fetches.backOff(accountId, fetch.id, peer)
         return other
     }
@@ -717,7 +741,7 @@ internal class NativeSessionBlobs(
         pause(current)
         val blob = current.fetch.id
         if (blob !in unwritable) {
-            start(blob, current.tried + current.fetch.size, current.onDemand)?.let { return it }
+            start(blob, current.tried + current.fetch.size, current.reason.hasWaiter)?.let { return it }
             if (blob !in unwritable) fetches.backOff(accountId, blob, peer)
         }
         return fetchNext(byRule = false)
@@ -812,11 +836,12 @@ class NativeBlobOnDemand(
     suspend fun fetch(
         accountId: String,
         blob: Id,
+        automatic: Boolean = false,
         onProgress: (received: Long, size: Long) -> Unit = { _, _ -> },
     ): Boolean = coroutineScope {
         val holding = links?.let { links -> launch { links.hold(accountId) } }
         try {
-            sessions.fetchOnDemand(accountId, blob, stallMillis, onProgress)
+            sessions.fetchOnDemand(accountId, blob, stallMillis, automatic, onProgress)
         } finally {
             holding?.cancel()
         }

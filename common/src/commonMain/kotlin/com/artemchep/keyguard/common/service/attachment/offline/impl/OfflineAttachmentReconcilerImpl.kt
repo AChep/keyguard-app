@@ -15,7 +15,6 @@ import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmen
 import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentReconciler
 import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentService
 import com.artemchep.keyguard.common.service.attachment.offline.findOfflineAttachment
-import com.artemchep.keyguard.common.service.attachment.offline.hasCurrentCopy
 import com.artemchep.keyguard.common.service.attachment.offline.offlineAttachments
 import com.artemchep.keyguard.common.service.logging.LogRepository
 import com.artemchep.keyguard.common.service.logging.postFailure
@@ -172,14 +171,12 @@ class OfflineAttachmentReconcilerImpl(
                 val isKept = pin.keptBy != AttachmentOfflineKeptBy.RULE ||
                     eligibleTags == null ||
                     pin.tag in eligibleTags
-                // Its other pins wait for a network it allows.
-                val waitsForNetwork = pin.keptBy.followsNetworkGate && !ruleFetchesAllowed
-                val mayFetch = isKept && !waitsForNetwork
                 runCatchingUnlessCancelled {
                     reconcilePin(
                         pin = pin,
                         resetAttempts = resetAttempts,
-                        mayFetch = mayFetch,
+                        isKept = isKept,
+                        ruleFetchesAllowed = ruleFetchesAllowed,
                         ciphersById = offlineAll?.ciphersById,
                     )
                 }
@@ -293,7 +290,7 @@ class OfflineAttachmentReconcilerImpl(
 
     /**
      * Unpins the attachment if it is gone, and starts the fetch of a missing
-     * or out of date copy if [mayFetch]. Returns `true` if the pin stays.
+     * or out of date copy when possible. Returns `true` if the pin stays.
      *
      * Looks the item up in [ciphersById], the items the run read, if any.
      * The pin goes only if a new read of its item agrees, so an item or
@@ -302,7 +299,8 @@ class OfflineAttachmentReconcilerImpl(
     private suspend fun reconcilePin(
         pin: AttachmentOfflineEntity,
         resetAttempts: Boolean,
-        mayFetch: Boolean,
+        isKept: Boolean,
+        ruleFetchesAllowed: Boolean,
         ciphersById: Map<String, BitwardenCipher>?,
     ): Boolean {
         val attachment = ciphersById?.get(pin.localCipherId).findKeptAttachment(pin)
@@ -312,7 +310,7 @@ class OfflineAttachmentReconcilerImpl(
             return false
         }
         // A pin with no fetch keeps its error too.
-        if (mayFetch && !fileStore.hasCurrentCopy(pin, attachment)) {
+        if (isKept && fetcher.needsFetch(pin, attachment, ruleFetchesAllowed)) {
             fetchIfRetryable(pin, resetAttempts)
         }
         return true

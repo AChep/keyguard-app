@@ -10,6 +10,7 @@ import com.artemchep.keyguard.feature.nativeaccount.model.GrantLevel
 import com.artemchep.keyguard.feature.nativeaccount.model.Id
 import com.artemchep.keyguard.feature.nativeaccount.write.RemovalTarget
 import com.artemchep.keyguard.provider.keyguard.session.SerializedTestDatabaseManager
+import com.artemchep.keyguard.provider.nativeaccount.blob.NativeBlobFetchReason
 import com.artemchep.keyguard.provider.nativeaccount.keep.NativeKeptCopyDiscard
 import com.artemchep.keyguard.provider.nativeaccount.noteRow
 import com.artemchep.keyguard.provider.nativeaccount.save.NativeChange
@@ -141,7 +142,9 @@ class NativeKeptCopyCrashTest {
                 runBlocking {
                     val id = blobId(file)
                     device.blobs.wantOnDemand(device.accountId, id)
-                    val fetch = checkNotNull(device.blobs.beginFetch(device.accountId, id, demanded = true))
+                    val fetch = checkNotNull(
+                        device.blobs.beginFetch(device.accountId, id, reason = NativeBlobFetchReason.Manual),
+                    )
                     fetch.write(host.files().single().readBytes())
                     assertTrue(device.blobs.finishFetch(fetch))
                 }

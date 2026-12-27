@@ -5,6 +5,7 @@ import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.service.attachment.offline.impl.AttachmentOfflineRepositoryImpl
 import com.artemchep.keyguard.common.service.download.DownloadInfoEntity
 import com.artemchep.keyguard.data.Database
+import com.artemchep.keyguard.feature.nativeaccount.model.Id
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.UploadTestVaultDatabaseManager
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.createUploadTestDatabase
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.insertAccount
@@ -37,8 +38,8 @@ class AttachmentOfflineRepositoryImplTest {
     )
 
     @Test
-    fun `migration 34 creates the table the schema declares`() =
-        assertMigratesToSchema(table = "attachmentOffline", version = 34, ::createVersion34)
+    fun `migrations 34 and 41 create the table the schema declares`() =
+        assertMigratesToSchema(table = "attachmentOffline", version = 34, ::createVersion34, later = listOf(41L))
 
     @Test
     fun `stored size counts only downloaded copies of this account`() = runTest {
@@ -102,6 +103,22 @@ class AttachmentOfflineRepositoryImplTest {
             repository.removeByTagsIfKeptBy(listOf(pin.tag), AttachmentOfflineKeptBy.RULE).bind(),
         )
         assertEquals(listOf(expected), repository.getAll().bind())
+    }
+
+    @Test
+    fun `a late failure cannot overwrite a native file verified by another reader`() = runTest {
+        val pin = pin()
+        val blob = Id.of(ByteArray(32) { it.toByte() })
+        repository.insertIfAbsent(pin).bind()
+        // An ordinary open commits after the background fetch began but before its error lands.
+        database.attachmentOfflineQueries.bindNativeBlob(
+            blob.toByteArray(),
+            pin.localCipherId,
+            pin.attachmentId,
+            pin.pinId,
+        )
+        repository.updateError(pin.tag, pin.pinId, ERROR).bind()
+        assertEquals(pin.copy(nativeBlobId = blob), repository.getByTag(pin.tag).bind())
     }
 
     @Test

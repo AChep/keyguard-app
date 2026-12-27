@@ -11,13 +11,23 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import com.artemchep.keyguard.common.model.ShapeState
+import com.artemchep.keyguard.core.store.bitwarden.NativeAttachmentDownloads
+import com.artemchep.keyguard.feature.home.vault.component.FlatDropdownSimpleExpressive
 import com.artemchep.keyguard.feature.home.vault.component.FlatSurfaceExpressive
+import com.artemchep.keyguard.feature.localization.TextHolder
+import com.artemchep.keyguard.res.Res
+import com.artemchep.keyguard.res.native_attachment_download_all
+import com.artemchep.keyguard.res.native_attachment_download_limit
+import com.artemchep.keyguard.res.native_attachment_download_note
+import com.artemchep.keyguard.res.native_attachment_download_on_demand
+import com.artemchep.keyguard.res.native_attachment_download_title
+import com.artemchep.keyguard.ui.FlatItemAction
 import com.artemchep.keyguard.ui.KeyguardSegment
 import com.artemchep.keyguard.ui.KeyguardSegmentedBar
 import com.artemchep.keyguard.ui.KeyguardSegmentedBarCompact
 import com.artemchep.keyguard.ui.theme.Dimens
 import com.artemchep.keyguard.ui.theme.warning
+import org.jetbrains.compose.resources.stringResource
 
 // What a native account takes on this device: the sync screen's section, and the bar the account's
 // screen shows in its row.
@@ -27,7 +37,6 @@ import com.artemchep.keyguard.ui.theme.warning
 internal fun NativeAccountSyncStorage(storage: NativeAccountSyncState.Storage) {
     FlatSurfaceExpressive(
         elevation = 1.dp,
-        shapeState = ShapeState.ALL,
     ) {
         Column(
             modifier = Modifier
@@ -95,4 +104,38 @@ private fun NativeAccountSyncState.StorageKind.color(): Color = when (this) {
     NativeAccountSyncState.StorageKind.Items -> MaterialTheme.colorScheme.primary
     NativeAccountSyncState.StorageKind.Files -> MaterialTheme.colorScheme.tertiary
     NativeAccountSyncState.StorageKind.Waiting -> MaterialTheme.colorScheme.warning
+}
+
+@Composable
+internal fun NativeAttachmentDownloadSetting(
+    selected: NativeAttachmentDownloads,
+    onChange: (NativeAttachmentDownloads) -> Unit,
+) {
+    val choices = NativeAttachmentDownloads.entries.map { rule ->
+        FlatItemAction(
+            id = "native.downloads.$rule",
+            title = TextHolder.Value(rule.label()),
+            selected = rule == selected,
+            onClick = { onChange(rule) },
+        )
+    }
+    FlatDropdownSimpleExpressive(
+        elevation = 1.dp,
+        title = { Text(stringResource(Res.string.native_attachment_download_title)) },
+        text = { Text(selected.label()) },
+        dropdown = choices,
+    )
+    Text(
+        modifier = Modifier.padding(horizontal = Dimens.textHorizontalPadding, vertical = 8.dp),
+        text = stringResource(Res.string.native_attachment_download_note),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+@Composable
+private fun NativeAttachmentDownloads.label(): String = when (this) {
+    NativeAttachmentDownloads.OnDemand -> stringResource(Res.string.native_attachment_download_on_demand)
+    NativeAttachmentDownloads.All -> stringResource(Res.string.native_attachment_download_all)
+    else -> stringResource(Res.string.native_attachment_download_limit, maxMiB)
 }

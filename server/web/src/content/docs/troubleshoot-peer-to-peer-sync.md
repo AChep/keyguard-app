@@ -104,6 +104,11 @@ that has the file.
 1. Keep Keyguard open and unlocked on both devices at the same time.
 2. On the device missing the file, open the attachment to download it.
 
+Check **Sync > Automatically download attachments** for this device's
+limit. In a shared vault, an automatic download can also exceed the daily
+allowance. Open the file to download it by hand even when the daily
+allowance is spent.
+
 If copying the item failed, try again after the download finishes.
 
 ## "This vault needs a newer Keyguard"

@@ -1867,6 +1867,11 @@
 
     <!-- Storage -->
     <string name="native_storage_section_title">On this device</string>
+    <string name="native_attachment_download_title">Automatically download attachments</string>
+    <string name="native_attachment_download_on_demand">On demand only</string>
+    <string name="native_attachment_download_limit">Up to <xliff:g id="size" example="4">%1$d</xliff:g> MiB</string>
+    <string name="native_attachment_download_all">All attachments</string>
+    <string name="native_attachment_download_note">Applies to this vault on this device. Lowering the limit keeps existing files. Offline settings can download additional files.</string>
     <string name="native_storage_on_device"><xliff:g id="size" example="61 MB">%1$s</xliff:g> on this device</string>
     <string name="native_storage_items">Items &amp; history</string>
     <string name="native_storage_files">Files</string>

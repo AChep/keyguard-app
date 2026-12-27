@@ -1,10 +1,15 @@
 package com.artemchep.keyguard.provider.nativeaccount.blob
 
+import com.artemchep.keyguard.common.exception.NativeAttachmentElsewhereException
 import com.artemchep.keyguard.common.exception.NativeAttachmentUnreadableException
 import com.artemchep.keyguard.common.exception.NativeCopyFileElsewhereException
 import com.artemchep.keyguard.common.exception.NativeFileTooLargeException
 import com.artemchep.keyguard.common.io.bind
+import com.artemchep.keyguard.common.io.runCatchingUnlessCancelled
 import com.artemchep.keyguard.common.service.database.vault.VaultDatabaseManager
+import com.artemchep.keyguard.common.util.getHttpCode
+import com.artemchep.keyguard.common.util.useAndClear
+import com.artemchep.keyguard.core.store.bitwarden.NativeAttachmentDownloads
 import com.artemchep.keyguard.data.Database
 import com.artemchep.keyguard.feature.nativeaccount.codec.BlobIdStream
 import com.artemchep.keyguard.feature.nativeaccount.codec.Blobs
@@ -54,13 +59,10 @@ import kotlin.time.Duration.Companion.hours
 const val NATIVE_BLOB_SCHEME = "kgblob:"
 
 /** A file is at most 100 MiB before it is sealed. */
-const val NATIVE_FILE_MAX_BYTES: Long = 100L * 1024L * 1024L
+val NATIVE_FILE_MAX_BYTES: Long = NativeAttachmentDownloads.All.maxBytes
 
-/**
- * A file of at most 4 MiB goes to every device that reads it; a larger one is pinned on the
- * device that added it and fetched on demand by the others.
- */
-const val NATIVE_RULE_FILE_MAX_BYTES: Long = 4L * 1024L * 1024L
+/** The default automatic download limit, in plaintext bytes. */
+val NATIVE_RULE_FILE_MAX_BYTES: Long = NativeAttachmentDownloads.Default.maxBytes
 
 /**
  * The smallest blob, one empty piece, and the largest, of a file of 100 MiB.
@@ -105,11 +107,30 @@ fun nativeBlobStoredSize(fileSize: Long): Long {
     return fileSize + PIECE_TAG_SIZE * pieces
 }
 
-/**
- * `true` where a blob of [storedSize] bytes as stored is of a file of at most 4 MiB, which every
- * device of its readers keeps.
- */
-fun nativeBlobKeptByRule(storedSize: Long): Boolean = storedSize <= nativeBlobStoredSize(NATIVE_RULE_FILE_MAX_BYTES)
+/** Peer listings give sealed sizes. On demand excludes even an empty file. */
+internal fun nativeBlobKeptByRule(
+    storedSize: Long,
+    rule: NativeAttachmentDownloads,
+): Boolean = rule != NativeAttachmentDownloads.OnDemand &&
+    storedSize <= nativeBlobStoredSize(rule.maxBytes)
+
+/** An offline rule has a waiter like a manual open and counts toward intake like sync. */
+enum class NativeBlobFetchReason {
+    Sync,
+    OfflineRule,
+    Manual,
+    ;
+
+    val hasWaiter: Boolean get() = this != Sync
+    val automatic: Boolean get() = this != Manual
+}
+
+/** The caller owns the returned key and clears it after opening the file. */
+internal fun nativeAttachmentKey(encoded: String?): ByteArray = try {
+    Base64.decode(encoded ?: throw NativeAttachmentUnreadableException())
+} catch (_: IllegalArgumentException) {
+    throw NativeAttachmentUnreadableException()
+}
 
 /** The blob an attachment's `url` names, or null where it names none. */
 fun nativeBlobIdOf(url: String?): Id? = url
@@ -252,11 +273,7 @@ class NativeBlobStore(
                     blobId = sealed.id.toByteArray(),
                     size = sealed.storedSize,
                     state = NativeBlobState.HELD,
-                    keptBy = if (sealed.fileSize > NATIVE_RULE_FILE_MAX_BYTES) {
-                        NativeBlobKeptBy.PINNED
-                    } else {
-                        NativeBlobKeptBy.RULE
-                    },
+                    keptBy = NativeBlobKeptBy.PINNED,
                 )
             }.bind()
             NativeSealedBlob(accountId, sealed.id, fileKey, sealed.fileSize, sealed.storedSize)
@@ -363,6 +380,55 @@ class NativeBlobStore(
     }
 
     /**
+     * Reads for both downloads and offline verification. Only a confirmed mismatch
+     * of the sealed bytes warrants replacing a file. A wrong key leaves it intact.
+     */
+    internal suspend fun <T> readAttachment(
+        accountId: String,
+        id: Id,
+        fileKey: ByteArray,
+        read: suspend (Source) -> T,
+    ): T {
+        try {
+            val input = fileKey.useAndClear { open(accountId, id, it) }
+            return input.buffered().use { read(it) }
+        } catch (e: NativeAttachmentUnreadableException) {
+            runCatchingUnlessCancelled { invalidateIfMissing(accountId, id, failure = e) }
+                .onFailure(e::addSuppressed)
+            throw e
+        }
+    }
+
+    /**
+     * Recheck under the same claim as crash recovery. A file cannot be replaced during
+     * the check. The next fetch can recover a staged file or request a new one.
+     */
+    internal suspend fun invalidateIfMissing(
+        accountId: String,
+        id: Id,
+        failure: IOException? = null,
+    ) = withContext(Dispatchers.IO) {
+        withLocalClaim(accountId, id) {
+            val path = blobPath(accountId, id)
+            // A read that failed authentication needs a content check. For a file missing
+            // on open or during reconciliation a fresh existence check is enough.
+            val verify = failure is NativeAttachmentUnreadableException
+            if (SystemFileSystem.exists(path) && (!verify || matchesStoredId(path, id))) return@withLocalClaim
+            db.mutate(TAG) { database ->
+                database.transaction {
+                    database.nativeBlobQueries.updateState(NativeBlobState.WANTED, accountId, id.toByteArray())
+                    database.attachmentOfflineQueries.clearNativeBlob(
+                        errorCode = failure?.getHttpCode()?.toLong(),
+                        accountId = accountId,
+                        nativeBlobId = id.toByteArray(),
+                    )
+                }
+            }.bind()
+        }
+        Unit
+    }
+
+    /**
      * Seals the file of the blob [blobId] of [accountId] again into a new blob under a new file
      * key, for a copy of its item: it is read through [open] and never
      * held whole. A copy does not wait for a file that is on another device.
@@ -440,7 +506,7 @@ class NativeBlobStore(
                             blobId = blobId.toByteArray(),
                             size = size,
                             state = NativeBlobState.WANTED,
-                            keptBy = if (nativeBlobKeptByRule(size)) {
+                            keptBy = if (store.keepsAutomatically(size)) {
                                 NativeBlobKeptBy.RULE
                             } else {
                                 NativeBlobKeptBy.DEMAND
@@ -454,32 +520,41 @@ class NativeBlobStore(
         // A row that says held with no file: fetched again.
         val path = blobPath(accountId, blobId)
         if (want == NativeBlobWant.Held && !withContext(Dispatchers.IO) { SystemFileSystem.exists(path) }) {
-            db.mutate(TAG) { database ->
-                database.nativeBlobQueries.updateState(NativeBlobState.WANTED, accountId, blobId.toByteArray())
-            }.bind()
+            invalidateIfMissing(accountId, blobId, failure = NativeAttachmentElsewhereException())
             return NativeBlobWant.Wanted
         }
         return want
     }
 
+    /** A rule change can stop a transfer that an earlier queue already started. */
+    internal suspend fun stillAutomatic(fetch: NativeBlobFetch): Boolean = db.mutate(TAG) { database ->
+        val token = database.nativeAccountToken(fetch.accountId) ?: return@mutate false
+        nativeBlobKeptByRule(fetch.size, token.attachmentDownloads)
+    }.bind()
+
     /** The blobs of [accountId] that the device wants and fetches by itself: those kept by the rule. */
     suspend fun wantedByRule(accountId: String): List<Id> = db.mutate(TAG) { database ->
+        val rule = database.nativeAccountToken(accountId)?.attachmentDownloads ?: return@mutate emptyList()
+        // Repair a lost original under the same limit as a replica, preserving its ownership.
         database.nativeBlobQueries.getByState(accountId, NativeBlobState.WANTED).executeAsList()
-            .filter { it.keptBy == NativeBlobKeptBy.RULE }
+            .filter { it.keptBy != NativeBlobKeptBy.DEMAND && nativeBlobKeptByRule(it.size, rule) }
             .map { Id.of(it.blobId) }
     }.bind()
 
-    /** Keeps the blob [blobId] of [accountId] from a sweep while someone waits to open it; see [letGo]. */
-    fun hold(
+    /** Prevent eviction for the whole operation, including cancellation and failed opens. */
+    internal inline fun <T> withHold(
         accountId: String,
         blobId: Id,
-    ) = own(accountId, blobId.toString())
-
-    /** Undoes one [hold]. */
-    fun letGo(
-        accountId: String,
-        blobId: Id,
-    ) = disown(accountId, blobId.toString())
+        block: () -> T,
+    ): T {
+        val name = blobId.toString()
+        own(accountId, name)
+        return try {
+            block()
+        } finally {
+            disown(accountId, name)
+        }
+    }
 
     /**
      * Starts or goes on fetching the wanted blob [blobId] of [accountId]: the bytes go to a file
@@ -490,9 +565,9 @@ class NativeBlobStore(
      * [abandonFetch].
      *
      * The size asked for is one a held payload lists: the row's where it is one of them, else
-     * the first. It is the fetch's own, with why the blob is kept: the row takes them only once
-     * the blob is held. A whole file of it that a fetch left before a crash, moved into the blob
-     * directory before its row was marked ([keepMoved]) or still in the sealing directory
+     * the first. The row takes that size only once the blob is held. A whole file of it
+     * that a fetch left before a crash, moved into the blob directory before its row
+     * was marked ([keepMoved]) or still in the sealing directory
      * ([keepStaged]), is kept first where its id checks and the device may keep it at its
      * length, and then there is nothing to fetch: what an earlier fetch left is not cut to the
      * size asked for before that.
@@ -503,14 +578,14 @@ class NativeBlobStore(
         accountId: String,
         blobId: Id,
         tried: Set<Long> = emptySet(),
-        demanded: Boolean = false,
+        reason: NativeBlobFetchReason = NativeBlobFetchReason.Sync,
     ): NativeBlobFetch? = withRecovery(accountId, blobId) {
         val name = FETCH_PREFIX + blobId
         if (!tryOwn(accountId, name)) return@withRecovery null
         val fetch = try {
             val chosen = db.mutate(TAG) { database ->
-                database.transactionWithResult<Pair<Long, String>?> {
-                    sizeToFetch(database, accountId, blobId, tried, demanded)
+                database.transactionWithResult<Long?> {
+                    sizeToFetch(database, accountId, blobId, tried, reason)
                 }
             }.bind()
             when {
@@ -519,7 +594,7 @@ class NativeBlobStore(
                 keepMoved(accountId, blobId) || keepStaged(accountId, blobId) -> null
 
                 else -> handedOut(release = { it.close() }) {
-                    openFetch(accountId, blobId, chosen.first, chosen.second)
+                    openFetch(accountId, blobId, chosen)
                 }
             }
         } catch (e: Throwable) {
@@ -531,12 +606,10 @@ class NativeBlobStore(
     }
 
     /**
-     * The size to fetch the wanted blob [blobId] of [accountId] at, and why it is kept once
-     * held, inside the caller's transaction: the row's size where a held payload lists it and it
-     * is not in [tried], else the first such size another lists. A size above the rule's maximum
-     * is fetched only where someone waits to open the blob ([demanded]), and the blob is then
-     * kept as fetched on demand. Both are the fetch's own: the row takes them only once the
-     * blob is held ([finishFetch]), and a fetch that ends without it leaves the row as it was,
+     * The size to fetch the wanted blob [blobId] of [accountId] at. Use the row's size where a
+     * held payload lists it and it is not in [tried], else the first such size another lists.
+     * Only an open or offline pin can request a size above the device limit.
+     * The row takes the size only once the blob is held ([finishFetch]),
      * so that each session tries the sizes for itself. Null where the blob is not wanted, or
      * none is left.
      */
@@ -546,36 +619,25 @@ class NativeBlobStore(
         accountId: String,
         blobId: Id,
         tried: Set<Long>,
-        demanded: Boolean,
-    ): Pair<Long, String>? {
+        reason: NativeBlobFetchReason,
+    ): Long? {
         val row = database.nativeBlobQueries.getByBlobId(accountId, blobId.toByteArray()).executeAsOneOrNull()
             ?.takeIf { it.state == NativeBlobState.WANTED }
             ?: return null
         val store = storeOf(database, accountId) ?: return null
         fun allowed(size: Long) = size !in tried &&
-            (demanded || row.keptBy != NativeBlobKeptBy.RULE || nativeBlobKeptByRule(size))
-        val sizes = store.listedBlobSizes(blobId, automatic = !demanded) {
+            (reason.hasWaiter || store.keepsAutomatically(size))
+        val sizes = store.listedBlobSizes(blobId, automatic = reason.automatic) {
             it == row.size.toULong() && nativeBlobSizeFits(it) && allowed(row.size)
         }.filter(::nativeBlobSizeFits)
             .map { it.toLong() }
             .filter(::allowed)
-        val size = row.size.takeIf { it in sizes } ?: sizes.firstOrNull() ?: return null
-        return size to keptByAt(row.keptBy, size)
+        return row.size.takeIf { it in sizes } ?: sizes.firstOrNull()
     }
 
     /**
-     * Why a blob whose row says it is kept by [keptBy] is kept once held at [size]: one the rule
-     * keeps that is held at a size above the rule's maximum was fetched for an open, and is kept
-     * as fetched on demand. One fetched on demand stays so, at any size.
-     */
-    private fun keptByAt(
-        keptBy: String,
-        size: Long,
-    ): String = if (keptBy == NativeBlobKeptBy.RULE && !nativeBlobKeptByRule(size)) NativeBlobKeptBy.DEMAND else keptBy
-
-    /**
-     * Marks the wanted blob [blobId] of [accountId] held at [size], kept by [keptBy]: what the
-     * fetch that holds it now chose. The account may have lost access while the file
+     * Marks the wanted blob [blobId] of [accountId] held at [size].
+     * The account may have lost access while the file
      * was in flight. Recheck its listing under the same lock that marks it held.
      */
     private fun markFetched(
@@ -583,13 +645,22 @@ class NativeBlobStore(
         accountId: String,
         blobId: Id,
         size: Long,
-        keptBy: String,
     ): Boolean {
         val row = database.nativeBlobQueries.getByBlobId(accountId, blobId.toByteArray()).executeAsOneOrNull()
-        if (row?.state != NativeBlobState.WANTED || !mayKeepAt(database, accountId, blobId, size)) return false
+        val store = storeOf(database, accountId)
+        if (row?.state != NativeBlobState.WANTED || store == null || !mayKeepAt(database, store, blobId, size)) {
+            return false
+        }
+        // Use the current row and rule even if they changed during the transfer. A
+        // competing listing can also have led an open to a larger size than requested.
+        val reason = if (row.keptBy == NativeBlobKeptBy.RULE && !store.keepsAutomatically(size)) {
+            NativeBlobKeptBy.DEMAND
+        } else {
+            row.keptBy
+        }
         database.transaction {
-            if (size != row.size || keptBy != row.keptBy) {
-                database.nativeBlobQueries.updateSizeAndKeptBy(size, keptBy, accountId, blobId.toByteArray())
+            if (size != row.size || reason != row.keptBy) {
+                database.nativeBlobQueries.updateSizeAndKeptBy(size, reason, accountId, blobId.toByteArray())
             }
             // Fetched now: used now.
             database.nativeBlobQueries.markHeld(clock.now().toEpochMilliseconds(), accountId, blobId.toByteArray())
@@ -607,7 +678,7 @@ class NativeBlobStore(
      *
      * Its row is read again under the lock, and what is done is decided and done there: a row
      * that says held keeps its file (a fetch marked it after the caller read the row); a whole
-     * file of a row still wanted is marked held at its length ([markWhole]); a file that is not
+     * file of a row still wanted is marked held at its length ([markFetched]); a file that is not
      * whole goes, only while its row still does not say held.
      */
     private suspend fun keepMoved(
@@ -616,18 +687,16 @@ class NativeBlobStore(
     ): Boolean = withContext(Dispatchers.IO) {
         val path = blobPath(accountId, blobId)
         if (!SystemFileSystem.exists(path)) return@withContext false
-        val name = blobId.toString()
-        own(accountId, name)
-        try {
+        withHold(accountId, blobId) {
             // Outside the lock: the hash reads the whole file. The length it is whole at, if it is.
             val whole = SystemFileSystem.metadataOrNull(path)?.size
-                ?.takeIf { nativeBlobSizeFits(it.toULong()) && idOfFile(path) == blobId }
+                ?.takeIf { nativeBlobSizeFits(it.toULong()) && matchesStoredId(path, blobId) }
             db.mutate(TAG) { database ->
                 val row = database.nativeBlobQueries.getByBlobId(accountId, blobId.toByteArray()).executeAsOneOrNull()
                 when {
                     row?.state == NativeBlobState.HELD -> true
 
-                    whole != null && markWhole(database, accountId, blobId, whole) -> true
+                    whole != null && markFetched(database, accountId, blobId, whole) -> true
 
                     else -> {
                         if (whole == null) deleteQuietly(path)
@@ -635,8 +704,6 @@ class NativeBlobStore(
                     }
                 }
             }.bind()
-        } finally {
-            disown(accountId, name)
         }
     }
 
@@ -645,7 +712,7 @@ class NativeBlobStore(
      * sealing directory: all of its bytes came, and the fetch ended before it moved the file. It
      * may have been at another size the payloads list than the one asked for now, so the file's
      * own length is checked. Where the device may keep it at that length ([mayKeepAt]) and its
-     * id checks, it is moved into the blob directory and its row marked held ([markWhole]), as
+     * id checks, it is moved into the blob directory and its row marked held ([markFetched]), as
      * [finishFetch] would have; else it stays, for a fetch to go on from or start over. The
      * caller owns the fetch of the blob. Returns whether it is held now.
      */
@@ -661,14 +728,15 @@ class NativeBlobStore(
         // whole, outside it. A part of the blob has no such length, as a rule.
         val keepable = db.mutate(TAG) { database ->
             val row = database.nativeBlobQueries.getByBlobId(accountId, blobId.toByteArray()).executeAsOneOrNull()
-            row?.state == NativeBlobState.WANTED && mayKeepAt(database, accountId, blobId, length)
+            val store = storeOf(database, accountId)
+            row?.state == NativeBlobState.WANTED && store != null && mayKeepAt(database, store, blobId, length)
         }.bind()
         if (!keepable || idOfFile(staged) != blobId) return@withContext false
         val name = blobId.toString()
         own(accountId, name)
         try {
             val target = moveIn(accountId, name, staged)
-            val kept = db.mutate(TAG) { database -> markWhole(database, accountId, blobId, length) }.bind()
+            val kept = db.mutate(TAG) { database -> markFetched(database, accountId, blobId, length) }.bind()
             if (!kept) deleteQuietly(target)
             kept
         } finally {
@@ -677,25 +745,7 @@ class NativeBlobStore(
     }
 
     /**
-     * Marks the wanted blob [blobId] of [accountId] held at [length], the length of a whole file
-     * of it that a fetch left, kept as that fetch would have kept it ([keptByAt]), where the
-     * device may keep it at that length ([mayKeepAt]); inside the caller's hold of the lock.
-     * `false` where its row is not wanted, or the device may not.
-     */
-    private fun markWhole(
-        database: Database,
-        accountId: String,
-        blobId: Id,
-        length: Long,
-    ): Boolean {
-        val row = database.nativeBlobQueries.getByBlobId(accountId, blobId.toByteArray()).executeAsOneOrNull()
-            ?.takeIf { it.state == NativeBlobState.WANTED }
-            ?: return false
-        return markFetched(database, accountId, blobId, length, keptByAt(row.keptBy, length))
-    }
-
-    /**
-     * `true` where the device may keep a whole file of the blob [blobId] of [accountId] of
+     * `true` where the device may keep a whole file of the blob [blobId] in [store] of
      * [length] bytes, by what it holds now: a held payload of a collection it reads lists that
      * length (`NativeAccountStore.readBlobSizes`); or a kept copy holds the blob, and a held
      * payload lists that length. The payloads of a collection the device stopped reading stay
@@ -704,17 +754,27 @@ class NativeBlobStore(
      */
     private fun mayKeepAt(
         database: Database,
-        accountId: String,
+        store: NativeAccountStore,
         blobId: Id,
         length: Long,
     ): Boolean {
-        val store = storeOf(database, accountId) ?: return false
         val size = length.toULong()
         return size in store.readBlobSizes(blobId) { it == size } ||
             (
                 size in store.listedBlobSizes(blobId) { it == size } &&
                     NativeKeptCopies(database, store).holdsBlob(blobId)
                 )
+    }
+
+    /** A disappearing file is missing. A transient read error is no proof of damage. */
+    private fun matchesStoredId(
+        path: Path,
+        id: Id,
+    ): Boolean = try {
+        idOfFile(path) == id
+    } catch (e: IOException) {
+        if (SystemFileSystem.exists(path)) throw e
+        false
     }
 
     /** The id of the blob in the file [path], read piece by piece. */
@@ -735,7 +795,6 @@ class NativeBlobStore(
         accountId: String,
         blobId: Id,
         size: Long,
-        keptBy: String,
     ): NativeBlobFetch {
         val directory = sealingDirectory(accountId).path.toKotlinxIoPath()
         SystemFileSystem.createDirectories(directory)
@@ -751,7 +810,7 @@ class NativeBlobStore(
             // What an earlier fetch left is read once, piece by piece, for the id.
             if (received > 0) hashPrefix(path, received, id)
             val sink = SystemFileSystem.sink(path, append = received > 0).buffered()
-            return NativeBlobFetch(accountId, blobId, size, keptBy, received, received, path, sink, sha256, id)
+            return NativeBlobFetch(accountId, blobId, size, received, received, path, sink, sha256, id)
         } catch (e: Throwable) {
             sha256.close()
             throw e
@@ -791,7 +850,7 @@ class NativeBlobStore(
             }
             val target = moveIn(accountId, name, fetch.path)
             val kept = db.mutate(TAG) { database ->
-                markFetched(database, accountId, fetch.id, fetch.size, fetch.keptBy)
+                markFetched(database, accountId, fetch.id, fetch.size)
             }.bind()
             if (!kept) deleteQuietly(target)
             kept
@@ -1055,12 +1114,21 @@ class NativeBlobStore(
     internal suspend fun recoverWhole(
         accountId: String,
         blobId: Id,
-    ): Boolean = withRecovery(accountId, blobId) {
+    ): Boolean = withLocalClaim(accountId, blobId) {
+        onRecoveryClaim(blobId, true)
+        isHeld(accountId, blobId) || keepMoved(accountId, blobId) || keepStaged(accountId, blobId)
+    } ?: false
+
+    /** Serialize local checks and skip the file while a network transfer owns it. */
+    private suspend fun <T> withLocalClaim(
+        accountId: String,
+        blobId: Id,
+        block: suspend () -> T,
+    ): T? = withRecovery(accountId, blobId) {
         val name = FETCH_PREFIX + blobId
-        if (!tryOwn(accountId, name)) return@withRecovery false
+        if (!tryOwn(accountId, name)) return@withRecovery null
         try {
-            onRecoveryClaim(blobId, true)
-            isHeld(accountId, blobId) || keepMoved(accountId, blobId) || keepStaged(accountId, blobId)
+            block()
         } finally {
             disown(accountId, name)
         }
@@ -1104,17 +1172,20 @@ class NativeBlobStore(
         // A blob a kept copy holds stays until the copy is discarded, whatever the rules for
         // the others say.
         val kept = NativeKeptCopies(database, store).blobsKept()
+        // An offline pin protects a cache entry from expiry, never from losing its listing.
+        val offline = database.attachmentOfflineQueries.getNativeBlobIds(accountId).executeAsList()
+            .mapTo(mutableSetOf(), Id::of)
         database.nativeBlobQueries.getByAccountId(accountId).executeAsList().forEach { row ->
             val id = Id.of(row.blobId)
             if (isOwned(accountId, id.toString()) || isOwned(accountId, FETCH_PREFIX + id)) return@forEach
             if (id in kept) return@forEach
-            val cached = row.keptBy == NativeBlobKeptBy.DEMAND &&
-                (row.state != NativeBlobState.HELD || isUnused(row.usedAt, now))
-            val sizes = if (cached) emptyList() else store.listedBlobSizes(id).filter(::nativeBlobSizeFits)
+            val expired = row.keptBy == NativeBlobKeptBy.DEMAND && id !in offline &&
+                isExpired(row.state, row.usedAt, now)
+            val sizes = if (expired) emptyList() else store.listedBlobSizes(id).filter(::nativeBlobSizeFits)
             // A size above the rule's maximum is not one the rule keeps: nobody waits to open
             // this blob (it is not owned), so a row kept by the rule takes none of those.
             val fits = sizes.map { it.toLong() }
-                .filter { row.keptBy != NativeBlobKeptBy.RULE || nativeBlobKeptByRule(it) }
+                .filter { row.keptBy != NativeBlobKeptBy.RULE || store.keepsAutomatically(it) }
             when {
                 sizes.isEmpty() -> database.nativeBlobQueries.deleteByBlobId(accountId, row.blobId)
                 row.state == NativeBlobState.HELD -> Unit
@@ -1205,11 +1276,12 @@ class NativeBlobStore(
         }.bind()
     }
 
-    /** Not fetched or opened for [DEMAND_CACHE_TIME] before [now], by the time its row keeps. */
-    private fun isUnused(
+    /** An abandoned request or a file not fetched or opened for [DEMAND_CACHE_TIME]. */
+    private fun isExpired(
+        state: String,
         usedAt: Long?,
         now: Long,
-    ): Boolean = usedAt == null || now - usedAt > DEMAND_CACHE_TIME.inWholeMilliseconds
+    ): Boolean = state != NativeBlobState.HELD || usedAt == null || now - usedAt > DEMAND_CACHE_TIME.inWholeMilliseconds
 
     private fun list(directory: Path): List<Path> = if (SystemFileSystem.exists(directory)) {
         SystemFileSystem.list(directory).toList()
@@ -1342,14 +1414,12 @@ enum class NativeBlobWant {
  *
  * @property size the blob's size as stored, which a held payload lists: the one this fetch
  * tries, which its row takes once the blob is held.
- * @property keptBy why the blob is kept once held, chosen with [size].
  * @property received how many bytes of it are in the file.
  */
 class NativeBlobFetch internal constructor(
     val accountId: String,
     val id: Id,
     val size: Long,
-    internal val keptBy: String,
     /** The bytes an earlier fetch left, which this one went on from: not all of it came from one peer. */
     val resumedFrom: Long,
     received: Long,

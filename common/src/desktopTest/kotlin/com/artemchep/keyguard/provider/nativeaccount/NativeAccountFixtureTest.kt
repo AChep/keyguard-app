@@ -6,6 +6,7 @@ import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenFolder
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenService
 import com.artemchep.keyguard.core.store.bitwarden.NativeAccountToken
+import com.artemchep.keyguard.core.store.bitwarden.NativeAttachmentDownloads
 import com.artemchep.keyguard.data.Database
 import com.artemchep.keyguard.feature.nativeaccount.body.ItemIds
 import com.artemchep.keyguard.feature.nativeaccount.model.Id
@@ -60,6 +61,7 @@ class NativeAccountFixtureTest {
         val token = NativeFixtureJson.decodeFromString(NativeAccountToken.serializer(), dump.token)
 
         assertEquals(1uL, token.format)
+        assertEquals(NativeAttachmentDownloads.UpTo4MiB, token.attachmentDownloads)
         val driver = openDriver()
         Database.Schema.create(driver)
         val database = createUploadTestDatabase(driver)

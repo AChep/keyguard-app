@@ -853,7 +853,7 @@ class NativeSessions(
     internal fun started(accountId: String): Long = startedSink.value[accountId] ?: 0L
 
     /** Tells every session of [accountId] that the blobs it may fetch changed. */
-    private fun wakeBlobs(accountId: String) {
+    internal fun wakeBlobs(accountId: String) {
         running.value
             .filterKeys { it.first == accountId }
             .values
@@ -865,46 +865,63 @@ class NativeSessions(
      * from now on, and every session of the account that is up, or comes up, gives opens
      * priority over automatic fetches. Returns `true` once it is held, its id checked, and
      * `false` if unlisted, without a store or stalled for [stallMillis]. While queued, bytes of
-     * earlier opens restart the timer. [onProgress] reports only [blob].
+     * earlier opens restart the timer. [onProgress] reports only [blob]. An [automatic]
+     * offline request also stops as soon as the daily intake allowance is exhausted.
      */
-    @Suppress("ReturnCount") // Here already, not listed, held, or no byte for too long.
     suspend fun fetchOnDemand(
         accountId: String,
         blob: Id,
         stallMillis: Long,
+        automatic: Boolean = false,
         onProgress: (received: Long, size: Long) -> Unit,
     ): Boolean {
         val store = blobs ?: return false
-        store.hold(accountId, blob)
-        try {
+        return store.withHold(accountId, blob) {
+            if (automatic && fetches.isLeftForToday(accountId, blob)) {
+                return@withHold store.isHeld(accountId, blob)
+            }
             when (store.wantOnDemand(accountId, blob)) {
-                NativeBlobWant.Held -> return true
-                NativeBlobWant.NotListed -> return false
-                NativeBlobWant.Wanted -> if (store.recoverWhole(accountId, blob)) return true
+                NativeBlobWant.Held -> true
+
+                NativeBlobWant.NotListed -> false
+
+                NativeBlobWant.Wanted -> store.recoverWhole(accountId, blob) ||
+                    awaitBlob(store, accountId, blob, stallMillis, automatic, onProgress)
             }
-            val key = accountId to blob
-            // A fetch lets a silent peer go after two thirds of the open's bound, looked at every
-            // sixth: another is asked inside it.
-            val fetchStall = maxOf(1L, stallMillis / OPEN_STALL_PARTS)
-            fetches.demand(accountId, blob, fetchStall)
-            try {
-                val ahead = fetches.demanded(accountId).takeWhile { it != blob }.map { accountId to it }
-                var seen = fetches.progress.value
-                wakeBlobs(accountId)
-                while (true) {
-                    val last = seen[key]
-                    if (last?.held == true) return true
-                    last?.let { onProgress(it.received, it.size) }
-                    seen = withTimeoutOrNull(stallMillis) { bytesAfter(key, ahead, seen, onProgress) }
-                        ?: return store.isHeld(accountId, blob)
-                }
-            } finally {
-                fetches.undemand(accountId, blob, fetchStall)
-                fetches.forget(accountId, blob)
-                wakeBlobs(accountId)
+        }
+    }
+
+    private suspend fun awaitBlob(
+        store: NativeBlobStore,
+        accountId: String,
+        blob: Id,
+        stallMillis: Long,
+        automatic: Boolean,
+        onProgress: (Long, Long) -> Unit,
+    ): Boolean {
+        val key = accountId to blob
+        // A fetch lets a silent peer go after two thirds of the open's bound, looked at every
+        // sixth: another is asked inside it.
+        val fetchStall = maxOf(1L, stallMillis / OPEN_STALL_PARTS)
+        val demand = NativeBlobFetches.Demand(fetchStall, automatic)
+        fetches.demand(accountId, blob, demand)
+        try {
+            val ahead = fetches.demanded(accountId).takeWhile { it != blob }.map { accountId to it }
+            var seen = fetches.progress.value
+            wakeBlobs(accountId)
+            while (!automatic || !fetches.isLeftForToday(accountId, blob)) {
+                val last = seen[key]
+                if (last?.held == true) return true
+                last?.let { onProgress(it.received, it.size) }
+                seen = withTimeoutOrNull(stallMillis) {
+                    bytesAfter(key, ahead, seen, automatic, onProgress)
+                } ?: break
             }
+            return store.isHeld(accountId, blob)
         } finally {
-            store.letGo(accountId, blob)
+            fetches.undemand(accountId, blob, demand)
+            fetches.forget(accountId, blob)
+            wakeBlobs(accountId)
         }
     }
 
@@ -917,10 +934,12 @@ class NativeSessions(
         key: Pair<String, Id>,
         ahead: List<Pair<String, Id>>,
         seen: Map<Pair<String, Id>, NativeBlobProgress>,
+        automatic: Boolean,
         onProgress: (received: Long, size: Long) -> Unit,
     ): Map<Pair<String, Id>, NativeBlobProgress> {
         var last = seen[key]
-        return fetches.progress.first { progress ->
+        return fetches.progressFor(automatic).first { progress ->
+            if (automatic && fetches.isLeftForToday(key.first, key.second)) return@first true
             val next = progress[key]
             val previous = last
             val advanced = next != null && previous != null && next.received > previous.received

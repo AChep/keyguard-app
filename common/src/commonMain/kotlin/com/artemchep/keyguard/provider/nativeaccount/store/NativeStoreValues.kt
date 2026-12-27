@@ -88,15 +88,15 @@ internal object NativeBlobState {
 /** `nativeBlob.keptBy`. */
 internal object NativeBlobKeptBy {
     /**
-     * A file of at most 4 MiB, which every device of its readers keeps while a payload the
-     * device holds lists it.
+     * An automatic download. Held files stay while listed, even if the limit is lowered.
+     * Earlier versions also recorded small local originals this way.
      */
     const val RULE = "rule"
 
-    /** A larger file this device sealed: it stays here while a payload the device holds lists it. */
+    /** A file this device sealed: it stays here while a payload the device holds lists it. */
     const val PINNED = "pinned"
 
-    /** A larger file fetched when it was opened: a cache, which may go. */
+    /** A cached file. Independent offline pins protect it from expiry. */
     const val DEMAND = "demand"
 }
 

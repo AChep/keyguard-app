@@ -35,6 +35,7 @@ internal fun SqlDriver.undoMigrationsAfter35() {
     sql("DROP VIEW nativeEntryEnd")
     firstColumn("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE 'native%'")
         .forEach { sql("DROP TABLE $it") }
+    sql("ALTER TABLE attachmentOffline DROP COLUMN nativeBlobId")
     sql("ALTER TABLE folder DROP COLUMN revision")
     sql("ALTER TABLE collection DROP COLUMN revision")
     sql("DROP TABLE editorDraft")

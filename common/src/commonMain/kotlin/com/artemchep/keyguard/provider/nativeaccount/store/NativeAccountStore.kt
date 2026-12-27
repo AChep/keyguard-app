@@ -3,6 +3,7 @@
 package com.artemchep.keyguard.provider.nativeaccount.store
 
 import com.artemchep.keyguard.core.store.bitwarden.NativeAccountToken
+import com.artemchep.keyguard.core.store.bitwarden.NativeAttachmentDownloads
 import com.artemchep.keyguard.data.Database
 import com.artemchep.keyguard.data.nativeaccount.GetHeaderForPayload
 import com.artemchep.keyguard.data.nativeaccount.GetNamingChain
@@ -876,13 +877,7 @@ class NativeAccountStore(
         }
     }
 
-    /**
-     * Records that the payload of [header] lists [blobs]: a blob belongs to one item. A blob
-     * of a file of at most 4 MiB that the device has no row of, one that came with another
-     * device's payload, is wanted: the device fetches it from its peers. A larger one gets no
-     * row until it is opened, and a size no blob can have none at all: such a blob is never
-     * fetched.
-     */
+    /** Records every listing, even when this device does not fetch the file automatically. */
     private fun indexBlobs(
         header: EntryHeader,
         blobs: List<BlobRef>,
@@ -898,7 +893,7 @@ class NativeAccountStore(
                 item = item.item.toByteArray(),
             )
             // The size is another device's: checked before it is taken as a number.
-            if (nativeBlobSizeFits(blob.size) && nativeBlobKeptByRule(blob.size.toLong())) {
+            if (nativeBlobSizeFits(blob.size) && keepsAutomatically(blob.size.toLong())) {
                 database.nativeBlobQueries.insertOrIgnore(
                     accountId = accountId,
                     blobId = blob.id.toByteArray(),
@@ -907,6 +902,48 @@ class NativeAccountStore(
                     keptBy = NativeBlobKeptBy.RULE,
                 )
             }
+        }
+    }
+
+    internal fun keepsAutomatically(size: Long): Boolean = nativeBlobKeptByRule(size, token.attachmentDownloads)
+
+    /**
+     * Reconsider existing listings when this device changes its rule. Never evict an
+     * existing replica. A demoted request may still have a reader or a partial file,
+     * so let the ordinary demand cache sweep remove it once it is idle.
+     */
+    internal fun refreshBlobDownloads() {
+        val blobs = database.nativeBlobQueries
+        if (token.attachmentDownloads == NativeAttachmentDownloads.OnDemand) {
+            blobs.demoteAutomaticRequests(accountId)
+            return
+        }
+        withEntryKeys {
+            database.nativeBlobItemQueries.getBlobIds(accountId).executeAsList().forEach(::refreshBlobDownload)
+        }
+    }
+
+    private fun refreshBlobDownload(bytes: ByteArray) {
+        val blobs = database.nativeBlobQueries
+        val row = blobs.getByBlobId(accountId, bytes).executeAsOneOrNull()
+        // Missing originals still belong to this device. The queue checks their size at read time.
+        if (row?.keptBy == NativeBlobKeptBy.PINNED) return
+        if (row?.state == NativeBlobState.HELD) {
+            if (row.keptBy == NativeBlobKeptBy.DEMAND && keepsAutomatically(row.size)) {
+                blobs.updateSizeAndKeptBy(row.size, NativeBlobKeptBy.RULE, accountId, bytes)
+            }
+            return
+        }
+        fun eligible(size: ULong) = nativeBlobSizeFits(size) && keepsAutomatically(size.toLong())
+        val size = readBlobSizes(Id.of(bytes), automatic = true, until = ::eligible).firstOrNull(::eligible)?.toLong()
+        when {
+            size != null && row == null ->
+                blobs.insert(accountId, bytes, size, NativeBlobState.WANTED, NativeBlobKeptBy.RULE)
+
+            size != null -> blobs.updateSizeAndKeptBy(size, NativeBlobKeptBy.RULE, accountId, bytes)
+
+            row?.keptBy == NativeBlobKeptBy.RULE ->
+                blobs.updateSizeAndKeptBy(row.size, NativeBlobKeptBy.DEMAND, accountId, bytes)
         }
     }
 
@@ -1566,10 +1603,7 @@ class NativeAccountStore(
         blob: Id,
         automatic: Boolean = false,
         until: (ULong) -> Boolean = { false },
-    ): List<ULong> {
-        val giver = if (automatic && account.type.countsIntake) giverState() else null
-        return blobSizes(blob, blobItems(blob), until) { giver == null || giver.blobWriter(it) != null }
-    }
+    ): List<ULong> = blobSizes(blob, blobItems(blob), until, automatic)
 
     /**
      * Of [listedBlobSizes], those that a held payload of a collection the device reads now lists:
@@ -1579,13 +1613,14 @@ class NativeAccountStore(
      */
     fun readBlobSizes(
         blob: Id,
+        automatic: Boolean = false,
         until: (ULong) -> Boolean = { false },
     ): List<ULong> {
         val giver = giverState()
         if (!giver.state.isActive(device)) return emptyList()
         val read = blobItems(blob)
             .filter { mayRead(it.collection, giver.holdings, giver.state, giver.keys) }
-        return blobSizes(blob, read, until) { true }
+        return blobSizes(blob, read, until, automatic)
     }
 
     /** Preserve listing order. Inspect each held payload once, including competing sizes. */
@@ -1593,11 +1628,13 @@ class NativeAccountStore(
         blob: Id,
         items: Collection<ItemKey>,
         until: (ULong) -> Boolean,
-        eligible: (HeldHeader) -> Boolean,
+        automatic: Boolean,
     ): List<ULong> {
+        val giver = if (automatic && account.type.countsIntake) giverState() else null
+        fun eligible(entry: HeldHeader) = giver == null || giver.blobWriter(entry) != null
         val sizes = linkedSetOf<ULong>()
         for (item in items) {
-            visitHeldPayloads(heldEntries(item).filter(eligible), { it.header.id }) { _, payload ->
+            visitHeldPayloads(heldEntries(item).filter(::eligible), { it.header.id }) { _, payload ->
                 for (ref in payload.blobs) {
                     if (ref.id == blob && sizes.add(ref.size) && until(ref.size)) return sizes.toList()
                 }
@@ -1718,7 +1755,7 @@ class NativeAccountStore(
 
     private var arrivalOpener: EntryOpener? = null
 
-    /** One synchronous arrival phase under the vault lock. End it before judging new statements. */
+    /** Reuse working keys during one synchronous pass under the vault lock. End it before judging new statements. */
     internal fun <T> withEntryKeys(block: () -> T): T {
         check(arrivalOpener == null)
         return EntryOpener(null).use { opener ->

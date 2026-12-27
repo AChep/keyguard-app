@@ -4,6 +4,7 @@ import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.feature.nativeaccount.model.GrantLevel
 import com.artemchep.keyguard.feature.nativeaccount.model.Id
 import com.artemchep.keyguard.feature.nativeaccount.write.RemovalTarget
+import com.artemchep.keyguard.provider.nativeaccount.blob.NativeBlobFetchReason
 import com.artemchep.keyguard.provider.nativeaccount.blob.nativeBlobIdOf
 import com.artemchep.keyguard.provider.nativeaccount.blob.nativeBlobStoredSize
 import com.artemchep.keyguard.provider.nativeaccount.noteRow
@@ -68,7 +69,7 @@ class NativeSealCrashTest {
                     val files = items.single().data_.attachments.map { it as BitwardenCipher.Attachment.Remote }
                     assertEquals((FOUR_MIB - 1..FOUR_MIB + 1).toList(), files.map { it.size.toInt() }.sorted())
                     assertEquals(3, device.files().size)
-                    files.forEach { device.verify(it, if (it.size > FOUR_MIB) "pinned" else "rule") }
+                    files.forEach { device.verify(it, "pinned") }
                 } else {
                     assertTrue(items.isEmpty())
                     assertTrue(device.files().isEmpty())
@@ -162,7 +163,7 @@ class NativeFetchCrashTest {
             assertContentEquals(bytes.copyOf(prefix.size), prefix)
             assertFalse(blobs.recoverWhole(accountId, id))
             assertFalse(blobs.isHeld(accountId, id))
-            val fetch = checkNotNull(blobs.beginFetch(accountId, id, demanded = true))
+            val fetch = checkNotNull(blobs.beginFetch(accountId, id, reason = NativeBlobFetchReason.Manual))
             assertEquals(prefix.size.toLong(), fetch.received)
             fetch.write(bytes.copyOfRange(fetch.received.toInt(), bytes.size))
             assertTrue(blobs.finishFetch(fetch))
@@ -200,7 +201,9 @@ class NativeRevocationCrashTest {
             handOver(host, device)
             runBlocking {
                 device.blobs.wantOnDemand(device.accountId, id)
-                val fetch = checkNotNull(device.blobs.beginFetch(device.accountId, id, demanded = true))
+                val fetch = checkNotNull(
+                    device.blobs.beginFetch(device.accountId, id, reason = NativeBlobFetchReason.Manual),
+                )
                 val split = if (lastRange) bytes.size else FOUR_MIB
                 fetch.write(bytes.copyOfRange(0, split))
                 host.hostRemove(RemovalTarget.Revoke(host.grantOf(family, guest.person)))

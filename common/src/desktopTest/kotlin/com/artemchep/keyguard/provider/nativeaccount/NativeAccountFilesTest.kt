@@ -8,13 +8,9 @@ import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.io.ioUnit
 import com.artemchep.keyguard.common.model.AccountId
-import com.artemchep.keyguard.common.model.DownloadAttachmentRequestData
 import com.artemchep.keyguard.common.model.create.CreateRequest
 import com.artemchep.keyguard.common.model.create.StaleEditException
 import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentReconciler
-import com.artemchep.keyguard.common.service.download.DownloadProgress
-import com.artemchep.keyguard.common.service.download.DownloadWriter
-import com.artemchep.keyguard.common.service.download.NativeAttachmentSourceLoaderImpl
 import com.artemchep.keyguard.common.service.file.FileServiceImpl
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.feature.nativeaccount.codec.BlobRef
@@ -31,6 +27,7 @@ import com.artemchep.keyguard.provider.keyguard.session.SerializedTestDatabaseMa
 import com.artemchep.keyguard.provider.nativeaccount.blob.NATIVE_BLOB_MAX_BYTES
 import com.artemchep.keyguard.provider.nativeaccount.blob.NATIVE_BLOB_MIN_BYTES
 import com.artemchep.keyguard.provider.nativeaccount.blob.NATIVE_FILE_MAX_BYTES
+import com.artemchep.keyguard.provider.nativeaccount.blob.NativeBlobFetchReason
 import com.artemchep.keyguard.provider.nativeaccount.blob.NativeBlobWant
 import com.artemchep.keyguard.provider.nativeaccount.blob.NativeSealedBlob
 import com.artemchep.keyguard.provider.nativeaccount.blob.nativeBlobIdOf
@@ -55,7 +52,6 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
-import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
@@ -628,7 +624,7 @@ class NativeAccountFilesTest {
             assertNull(harness.blobs.beginFetch(accountId, ids[index]))
         }
         // The largest is fetched at its size, and no byte beyond it is written.
-        val fetch = assertNotNull(harness.blobs.beginFetch(accountId, ids[3]))
+        val fetch = assertNotNull(harness.blobs.beginFetch(accountId, ids[3], reason = NativeBlobFetchReason.Manual))
         assertEquals(NATIVE_BLOB_MAX_BYTES, fetch.size)
         harness.blobs.abandonFetch(fetch)
     }
@@ -992,24 +988,8 @@ class NativeAccountFilesTest {
         cipherId: String,
         attachment: BitwardenCipher.Attachment.Remote,
     ): ByteArray {
-        val source = DownloadAttachmentRequestData.NativeSource(
-            blobId = checkNotNull(nativeBlobIdOf(attachment.url)).toString(),
-            expectedSize = attachment.size,
-        )
-        val request = DownloadAttachmentRequestData(
-            localCipherId = cipherId,
-            remoteCipherId = cipherId,
-            attachmentId = attachment.id,
-            source = source,
-            name = attachment.fileName,
-            encryptionKey = null,
-        )
-        val output = Buffer()
-        val complete = NativeAttachmentSourceLoaderImpl(harness.manager, harness.blobs)
-            .fileLoader(request, source, DownloadWriter.SinkWriter(output))
-            .last()
-        assertIs<Either.Right<String?>>(assertIs<DownloadProgress.Complete>(complete).result)
-        return output.readByteArray()
+        val store = testNativeAttachmentStore(harness.manager, harness.blobs)
+        return assertIs<Either.Right<ByteArray>>(store.openAsDownload(cipherId, attachment)).value
     }
 
     private fun readAll(source: RawSource): ByteArray {

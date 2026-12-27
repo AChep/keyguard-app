@@ -315,8 +315,14 @@ the next requested offset and stay within the range.
 
 The receiver verifies the blob ID before keeping the file and each piece's
 tag before showing its contents. It can resume an interrupted download
-from saved bytes. Keyguard fetches files up to 4 MiB automatically and
-larger files on demand.
+from saved bytes.
+
+By default, each device fetches files up to 4 MiB
+automatically. The device can set a different limit for each account.
+
+Offline pins retain the same encrypted file for reading and sharing with
+authorized peers. Files fetched on demand can expire after 24 hours
+without use unless the device keeps them for another reason.
 
 ## Relay mailbox
 
@@ -408,8 +414,11 @@ Verified owner removals can exceed the statement allowance. Between your
 own devices, your verified edits and statements, answers and file ranges
 are exempt.
 
-Opening a file on demand spends no incoming allowance. Private vaults
-have no daily intake limits.
+Automatic offline downloads count toward the same allowance as automatic
+sync downloads. The full encrypted file must fit in the remaining allowance.
+
+Opening a file or making it available offline by hand spends no incoming
+allowance. Private vaults have no daily intake limits.
 :::
 
 A relay receipt confirms storage only. A live session has no acknowledgment

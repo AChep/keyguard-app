@@ -9,12 +9,14 @@ import androidx.compose.material.icons.outlined.Update
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.artemchep.keyguard.common.io.launchIn
+import com.artemchep.keyguard.common.io.runCatchingUnlessCancelled
 import com.artemchep.keyguard.common.model.AccountId
 import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.common.model.SyncFailureCause
 import com.artemchep.keyguard.common.service.database.vault.VaultDatabaseManager
 import com.artemchep.keyguard.common.usecase.QueueSyncById
 import com.artemchep.keyguard.core.store.bitwarden.NativeAccountToken
+import com.artemchep.keyguard.core.store.bitwarden.NativeAttachmentDownloads
 import com.artemchep.keyguard.feature.auth.nativeaccount.nativeDeviceName
 import com.artemchep.keyguard.feature.auth.nativeaccount.nativeDevicePlatform
 import com.artemchep.keyguard.feature.auth.nativeaccount.nativePeerHealth
@@ -29,6 +31,7 @@ import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
 import com.artemchep.keyguard.feature.navigation.state.produceScreenState
 import com.artemchep.keyguard.feature.sync.problemMessage
 import com.artemchep.keyguard.provider.keyguard.transport.RelayHoldState
+import com.artemchep.keyguard.provider.nativeaccount.blob.NativeAttachmentDownloadSettings
 import com.artemchep.keyguard.provider.nativeaccount.people.NativeAccountPeople
 import com.artemchep.keyguard.provider.nativeaccount.people.NativePerson
 import com.artemchep.keyguard.provider.nativeaccount.people.NativeStorage
@@ -85,12 +88,15 @@ import com.artemchep.keyguard.res.native_sync_waiting_removal_title
 import com.artemchep.keyguard.res.native_sync_waiting_section_title
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.koin.compose.currentKoinScope
 
@@ -103,6 +109,7 @@ internal fun produceNativeAccountSyncScreenState(accountId: String): Loadable<Na
             people = get(),
             sync = get(),
             storage = get(),
+            downloadSettings = get(),
             queueSyncById = get(),
         )
     }
@@ -114,6 +121,7 @@ internal fun produceNativeAccountSyncScreenState(
     people: NativeAccountPeople,
     sync: NativeSyncStatus,
     storage: NativeStorageUsage,
+    downloadSettings: NativeAttachmentDownloadSettings,
     queueSyncById: QueueSyncById,
 ): Loadable<NativeAccountSyncState> = produceScreenState(
     initial = Loadable.Loading,
@@ -124,6 +132,7 @@ internal fun produceNativeAccountSyncScreenState(
         people,
         sync,
         storage,
+        downloadSettings,
         queueSyncById,
     ),
 ) {
@@ -134,6 +143,7 @@ internal fun produceNativeAccountSyncScreenState(
         snapshots = sync.status(accountId),
         tokenFlow = tokenFlow,
         storage = storage.usage(accountId),
+        onAttachmentDownloadsChange = { rule -> downloadSettings.set(accountId, rule) },
         onSyncNow = {
             queueSyncById(AccountId(accountId))
                 .launchIn(appScope)
@@ -151,19 +161,32 @@ internal fun RememberStateFlowScope.nativeAccountSyncStateProducer(
     snapshots: Flow<NativeSyncSnapshot>,
     tokenFlow: Flow<NativeAccountToken?>,
     storage: Flow<NativeStorage?> = flowOf(null),
+    onAttachmentDownloadsChange: suspend (NativeAttachmentDownloads) -> Unit = {},
     onSyncNow: () -> Unit,
-): Flow<Loadable<NativeAccountSyncState>> = combine(
-    nativeSyncInputsFlow(people.peopleNow(accountId), snapshots, tokenFlow),
-    storage.onStart { emit(null) }.distinctUntilChanged(),
-) { inputs, stored ->
-    val model = inputs?.let(::nativeSyncModel)
-        ?: return@combine Loadable.Loading
-    Loadable.Ok(nativeAccountSyncState(model, stored, onSyncNow))
+): Flow<Loadable<NativeAccountSyncState>> {
+    // Finish the current transaction and keep only the latest pending choice, even on navigation away.
+    val choices = Channel<NativeAttachmentDownloads>(Channel.CONFLATED)
+    val choose: (NativeAttachmentDownloads) -> Unit = { choices.trySend(it) }
+    screenScope.coroutineContext.job.invokeOnCompletion { choices.close() }
+    appScope.launch {
+        for (rule in choices) {
+            runCatchingUnlessCancelled { onAttachmentDownloadsChange(rule) }.onFailure(::message)
+        }
+    }
+    return combine(
+        nativeSyncInputsFlow(people.peopleNow(accountId), snapshots, tokenFlow),
+        storage.onStart { emit(null) }.distinctUntilChanged(),
+    ) { inputs, stored ->
+        val model = inputs?.let(::nativeSyncModel)
+            ?: return@combine Loadable.Loading
+        Loadable.Ok(nativeAccountSyncState(model, stored, choose, onSyncNow))
+    }
 }
 
 private suspend fun RememberStateFlowScope.nativeAccountSyncState(
     model: NativeSyncModel,
     storage: NativeStorage?,
+    onAttachmentDownloadsChange: (NativeAttachmentDownloads) -> Unit,
     onSyncNow: () -> Unit,
 ): NativeAccountSyncState {
     val accountId = model.inputs.token.id
@@ -197,6 +220,8 @@ private suspend fun RememberStateFlowScope.nativeAccountSyncState(
         waiting = nativeSyncWaiting(model).toPersistentList(),
         mailbox = if (model.inputs.token.relayStorage) nativeSyncMailbox(model.snapshot) else null,
         storage = storage?.let { nativeStorageState(it) },
+        attachmentDownloads = model.inputs.token.attachmentDownloads,
+        onAttachmentDownloadsChange = onAttachmentDownloadsChange.takeUnless { model.own.stopped },
         notes = nativeSyncNotes,
         syncing = model.headline == NativeSyncHeadline.Syncing,
         onSyncNow = onSyncNow.takeIf { nativeSyncCanSyncNow(model) },

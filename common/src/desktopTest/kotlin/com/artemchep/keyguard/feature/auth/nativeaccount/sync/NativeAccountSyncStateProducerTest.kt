@@ -7,6 +7,7 @@ import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.common.model.SyncFailureCause
 import com.artemchep.keyguard.common.model.getOrNull
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenMeta
+import com.artemchep.keyguard.core.store.bitwarden.NativeAttachmentDownloads
 import com.artemchep.keyguard.feature.auth.nativeaccount.NativeAccountPairRoute
 import com.artemchep.keyguard.feature.auth.nativeaccount.NativeFakeScreen
 import com.artemchep.keyguard.feature.auth.nativeaccount.peopleQuery
@@ -37,6 +38,7 @@ import com.artemchep.keyguard.provider.nativeaccount.sync.firstDevice
 import com.artemchep.keyguard.provider.nativeaccount.sync.laterBuildSettings
 import com.artemchep.keyguard.provider.nativeaccount.sync.pairDevice
 import com.artemchep.keyguard.provider.nativeaccount.sync.takeByHand
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.first
@@ -276,6 +278,7 @@ class NativeAccountSyncStateProducerTest {
             assertNull(state.peersText)
             assertEquals(at, state.lastExchangeAt)
             assertNull(state.onSyncNow)
+            assertNull(state.onAttachmentDownloadsChange)
             // The other devices are still listed, and none of them as connected.
             val device = state.devices.single().device
             assertEquals(KeyguardDevicesState.Health.NEUTRAL, device.health)
@@ -694,6 +697,61 @@ class NativeAccountSyncStateProducerTest {
     }
 }
 
+class NativeAttachmentDownloadSettingTest {
+    @Test
+    fun `the download setting saves the active choice and the last pending choice on exit`() = runBlocking {
+        val device = firstDevice("A")
+        withScreen { screen ->
+            val writing = CompletableDeferred<Unit>()
+            val resume = CompletableDeferred<Unit>()
+            val saved = CompletableDeferred<Unit>()
+            val writes = mutableListOf<NativeAttachmentDownloads>()
+            val state = screen.sync(device, downloads = NativeAttachmentDownloads.UpTo16MiB) { rule ->
+                if (rule == NativeAttachmentDownloads.OnDemand) {
+                    writing.complete(Unit)
+                    resume.await()
+                }
+                writes += rule
+                if (rule == NativeAttachmentDownloads.UpTo1MiB) saved.complete(Unit)
+            }
+            assertEquals(NativeAttachmentDownloads.UpTo16MiB, state.attachmentDownloads)
+            val choose = assertNotNull(state.onAttachmentDownloadsChange)
+            choose(NativeAttachmentDownloads.OnDemand)
+            withTimeout(10.seconds) { writing.await() }
+            choose(NativeAttachmentDownloads.All)
+            choose(NativeAttachmentDownloads.UpTo4MiB)
+            choose(NativeAttachmentDownloads.UpTo1MiB)
+            screen.screenScope.cancel()
+            resume.complete(Unit)
+            withTimeout(10.seconds) { saved.await() }
+            assertEquals(listOf(NativeAttachmentDownloads.OnDemand, NativeAttachmentDownloads.UpTo1MiB), writes)
+        }
+    }
+
+    @Test
+    fun `a failed download setting write leaves the next choice usable`() = runBlocking {
+        val device = firstDevice("A")
+        withScreen { screen ->
+            val failure = IllegalStateException("Write failed")
+            val started = CompletableDeferred<Unit>()
+            val saved = CompletableDeferred<NativeAttachmentDownloads>()
+            val state = screen.sync(device) { rule ->
+                if (rule == NativeAttachmentDownloads.All) {
+                    started.complete(Unit)
+                    throw failure
+                }
+                saved.complete(rule)
+            }
+            val choose = assertNotNull(state.onAttachmentDownloadsChange)
+            choose(NativeAttachmentDownloads.All)
+            withTimeout(10.seconds) { started.await() }
+            choose(NativeAttachmentDownloads.OnDemand)
+            assertEquals(NativeAttachmentDownloads.OnDemand, withTimeout(10.seconds) { saved.await() })
+            assertEquals(failure, screen.messages.single())
+        }
+    }
+}
+
 private suspend fun withScreen(block: suspend (NativeFakeScreen) -> Unit) {
     val screen = NativeFakeScreen()
     try {
@@ -726,16 +784,19 @@ private suspend fun NativeFakeScreen.hero(
 
 private suspend fun NativeFakeScreen.sync(
     device: SyncDevice,
-    snapshot: NativeSyncSnapshot,
+    snapshot: NativeSyncSnapshot = NativeSyncSnapshot(),
     storage: NativeStorage? = null,
+    downloads: NativeAttachmentDownloads = device.token.attachmentDownloads,
+    save: suspend (NativeAttachmentDownloads) -> Unit = {},
 ): NativeAccountSyncState = withTimeout(30.seconds) {
     create()
         .nativeAccountSyncStateProducer(
             accountId = device.accountId,
             people = device.peopleQuery(),
             snapshots = flowOf(snapshot),
-            tokenFlow = flowOf(device.token),
+            tokenFlow = flowOf(device.token.copy(attachmentDownloads = downloads)),
             storage = flowOf(storage),
+            onAttachmentDownloadsChange = save,
             onSyncNow = {},
         )
         .mapNotNull { (it as? Loadable.Ok)?.value }

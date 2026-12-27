@@ -4,11 +4,13 @@ import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.io.runCatchingNonFatal
 import com.artemchep.keyguard.common.io.runCatchingUnlessCancelled
 import com.artemchep.keyguard.common.model.DownloadAttachmentRequest
+import com.artemchep.keyguard.common.service.attachment.offline.AttachmentFetch
 import com.artemchep.keyguard.common.service.attachment.offline.AttachmentOfflineEntity
 import com.artemchep.keyguard.common.service.attachment.offline.AttachmentOfflineRepository
 import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentFetcher
 import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentFileStore
 import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentNetworkGate
+import com.artemchep.keyguard.common.service.attachment.offline.deleteQuietly
 import com.artemchep.keyguard.common.service.attachment.offline.findOfflineAttachment
 import com.artemchep.keyguard.common.service.attachment.offline.hasCurrentCopy
 import com.artemchep.keyguard.common.service.attachment.offline.offlineAttachmentFingerprint
@@ -21,7 +23,11 @@ import com.artemchep.keyguard.common.service.logging.LogRepository
 import com.artemchep.keyguard.common.service.logging.postFailure
 import com.artemchep.keyguard.common.service.text.Base64Service
 import com.artemchep.keyguard.common.usecase.DownloadAttachmentMetadata
+import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
+import com.artemchep.keyguard.feature.nativeaccount.model.Id
 import com.artemchep.keyguard.provider.bitwarden.repository.BitwardenCipherRepository
+import com.artemchep.keyguard.provider.nativeaccount.blob.NativeAttachmentStore
+import com.artemchep.keyguard.provider.nativeaccount.blob.nativeBlobIdOf
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 import kotlinx.coroutines.CoroutineScope
@@ -62,6 +68,7 @@ class OfflineAttachmentFetcherImpl internal constructor(
     /** Holds the copies of the setting that keeps every attachment offline. */
     private val networkGate: OfflineAttachmentNetworkGate,
     private val logRepository: LogRepository,
+    private val native: NativeAttachmentStore,
 ) : OfflineAttachmentFetcher {
     companion object {
         private const val TAG = "OfflineAttachmentFetcher"
@@ -139,107 +146,113 @@ class OfflineAttachmentFetcherImpl internal constructor(
         job.cancelAndJoin()
     }
 
-    private suspend fun fetch(
-        tag: AttachmentOfflineEntity.Tag,
-    ) {
+    private suspend fun fetch(tag: AttachmentOfflineEntity.Tag) {
         semaphore.withPermit {
-            // The attachment may change while its copy is made, and a
-            // reconcile that asks for the new copy gets this fetch back:
-            // the fetch goes on while the copy it made is out of date.
-            // A failed check fails the fetch, not the pin.
-            var pin = repository.getByTag(tag).bind()
-            var round = 0
-            while (pin != null && round < MAX_FETCH_ROUNDS) {
-                // The network may change while the fetch waits for its turn
-                // or downloads. A pin of the setting ends here while the gate
-                // is closed, with no error: the reconciler starts it again.
-                if (pin.keptBy.followsNetworkGate && !networkGate.allowsRuleFetches.first()) {
-                    break
+            var pin = repository.getByTag(tag).bind() ?: return@withPermit
+            // A concurrent request joins this job. Recheck the latest pin and attachment
+            // after each attempt, including promotion from an automatic to a manual pin.
+            repeat(MAX_FETCH_ROUNDS) {
+                val attempt = runCatchingUnlessCancelled { fetchCopy(pin) }
+                val latest = repository.getByTag(tag).bind()
+                    ?.takeIf { it.pinId == pin.pinId } ?: return@withPermit
+                if (latest.keptBy == pin.keptBy) {
+                    attempt.onFailure { recordFailure(pin, it) }
+                    if (!attempt.getOrDefault(false)) return@withPermit
                 }
-                round += 1
-                val current = pin
-                pin = runCatchingUnlessCancelled { fetchCopy(current) }
-                    .onFailure { e -> recordFailure(current, e) }
-                    .map { outdatedPinOrNull(current) }
-                    .getOrNull()
+                pin = latest
             }
         }
     }
 
-    private suspend fun fetchCopy(
+    override suspend fun needsFetch(
         pin: AttachmentOfflineEntity,
-    ) {
-        val cipher = cipherRepository.getById(pin.localCipherId).bind()
-            // An item deleted on this device has nothing to fetch either.
-            ?.takeUnless { it.service.deleted }
-        // An attachment that is gone has nothing to fetch,
-        // the reconciler removes its pin.
-        val attachment = cipher?.findOfflineAttachment(pin.attachmentId)
-            ?: return
-        if (fileStore.hasCurrentCopy(pin, attachment)) {
-            return
-        }
-        // The attachment as it is now. If it changes during
-        // the fetch, the fetch makes another copy.
-        val fingerprint = offlineAttachmentFingerprint(attachment)
+        attachment: BitwardenCipher.Attachment.Remote,
+        ruleFetchesAllowed: Boolean,
+    ): Boolean = plan(pin, attachment, nativeBlobIdOf(attachment.url), ruleFetchesAllowed) != null
 
+    /** Reconciliation supplies one network snapshot for the batch. A queued job checks again at its turn. */
+    private suspend fun plan(
+        pin: AttachmentOfflineEntity,
+        attachment: BitwardenCipher.Attachment.Remote,
+        nativeId: Id?,
+        ruleFetchesAllowed: Boolean? = null,
+    ): AttachmentFetch? {
+        if (nativeId != null && native.checkHeld(pin, nativeId)) {
+            return AttachmentFetch.LocalOnly.takeUnless { pin.nativeBlobId == nativeId }
+        }
+        val download = when {
+            !pin.keptBy.followsNetworkGate -> AttachmentFetch.Manual
+            ruleFetchesAllowed ?: networkGate.allowsRuleFetches.first() -> AttachmentFetch.Rule
+            else -> null
+        }
+        return download?.takeUnless { nativeId == null && fileStore.hasCurrentCopy(pin, attachment) }
+    }
+
+    /** Returns whether a transfer or local retention was attempted. */
+    private suspend fun fetchCopy(pin: AttachmentOfflineEntity): Boolean {
+        val cipher = cipherRepository.getById(pin.localCipherId).bind()
+            ?.takeUnless { it.service.deleted }
+        val attachment = cipher?.findOfflineAttachment(pin.attachmentId)
+        val nativeId = nativeBlobIdOf(attachment?.url)
+        val fetch = attachment?.let { plan(pin, it, nativeId) } ?: return false
         val tag = pin.tag
+        fun publish(progress: DownloadProgress) {
+            if (progress !is DownloadProgress.Loading) return
+            mutableProgress.update { state ->
+                if (progress.isStepFrom(state[tag])) state + (tag to progress) else state
+            }
+        }
         mutableProgress.update { state -> state + (tag to DownloadProgress.Loading()) }
         try {
-            val request = DownloadAttachmentRequest.ByLocalCipherAttachment(
-                localCipherId = cipher.cipherId,
-                remoteCipherId = cipher.service.remote?.id,
-                attachmentId = attachment.id,
-            )
-            val copy = if (pin.keptBy.followsNetworkGate) {
-                downloadUntilNetworkStop(pin, request, fingerprint)
-            } else {
-                download(pin, request, fingerprint)
-            }
-            // The file exists now: committing it must not be cut
-            // short, or it would belong to no one.
-            if (copy != null) {
-                withContext(NonCancellable) {
-                    commit(pin, copy)
+            if (nativeId != null) {
+                val old = downloadIfAllowed(pin, fetch) {
+                    native.retain(pin, attachment, nativeId, fetch) { read, size ->
+                        publish(DownloadProgress.Loading(downloaded = read, total = size))
+                    }
                 }
+                if (old != null) fileStore.deleteQuietly(pin.accountId, old, logRepository)
+            } else {
+                val request = DownloadAttachmentRequest.ByLocalCipherAttachment(
+                    localCipherId = cipher.cipherId,
+                    remoteCipherId = cipher.service.remote?.id,
+                    attachmentId = attachment.id,
+                )
+                val copy = downloadIfAllowed(pin, fetch) {
+                    download(pin, request, offlineAttachmentFingerprint(attachment), ::publish)
+                }
+                // Once published, the file needs an owner even if the fetch was cancelled.
+                if (copy != null) withContext(NonCancellable) { commit(pin, copy) }
             }
+            return true
         } finally {
             mutableProgress.update { state -> state - tag }
         }
     }
 
-    /**
-     * Returns the pin, as it is now, if its copy is not of the attachment
-     * as it is now. Returns `null` if the pin is gone or is another one,
-     * which has a fetch of its own, or if the attachment is gone.
-     */
-    private suspend fun outdatedPinOrNull(
+    /** Local retention and manual requests do not depend on the network setting. */
+    private suspend fun <T> downloadIfAllowed(
         pin: AttachmentOfflineEntity,
-    ): AttachmentOfflineEntity? {
-        val latest = repository.getByTag(pin.tag).bind()
-            ?.takeIf { it.pinId == pin.pinId }
-            ?: return null
-        val attachment = cipherRepository.getById(pin.localCipherId).bind()
-            ?.findOfflineAttachment(pin.attachmentId)
-        val isOutdated = attachment != null &&
-            !fileStore.hasCurrentCopy(latest, attachment)
-        return latest.takeIf { isOutdated }
-    }
-
-    /**
-     * Downloads as [download] does, but stops once the network gate closes
-     * while the [pin] is still the same pin of the setting. Returns `null`
-     * if it stopped: the stop is no failure, and leaves no file.
-     */
-    private suspend fun downloadUntilNetworkStop(
-        pin: AttachmentOfflineEntity,
-        request: DownloadAttachmentRequest,
-        fingerprint: String,
-    ): AttachmentOfflineEntity.Copy? = coroutineScope {
-        val downloading = async { download(pin, request, fingerprint) }
-        val stopping = async { awaitNetworkStop(pin) }
+        fetch: AttachmentFetch,
+        download: suspend () -> T,
+    ): T? = coroutineScope {
+        if (fetch != AttachmentFetch.Rule) return@coroutineScope download()
+        val downloading = async { download() }
+        val stopping = async {
+            // A pin made by hand since the download started can continue on any network.
+            networkGate.allowsRuleFetches.first { allowed ->
+                if (allowed) {
+                    return@first false
+                }
+                // A pin that fails to read goes on downloading.
+                val latest = runCatchingUnlessCancelled { repository.getByTag(pin.tag).bind() }
+                    .getOrNull()
+                latest != null &&
+                    latest.pinId == pin.pinId &&
+                    latest.keptBy.followsNetworkGate
+            }
+        }
         // A download that is done wins: its copy is committed.
-        select {
+        select<T?> {
             downloading.onAwait { copy ->
                 stopping.cancel()
                 copy
@@ -252,47 +265,21 @@ class OfflineAttachmentFetcherImpl internal constructor(
     }
 
     /**
-     * Returns once the network gate closes while the [pin] is still the
-     * same pin of the setting. A pin made by hand since downloads on any
-     * network.
-     */
-    private suspend fun awaitNetworkStop(
-        pin: AttachmentOfflineEntity,
-    ) {
-        networkGate.allowsRuleFetches.first { allowed ->
-            if (allowed) {
-                return@first false
-            }
-            // A pin that fails to read goes on downloading.
-            val latest = runCatchingUnlessCancelled { repository.getByTag(pin.tag).bind() }
-                .getOrNull()
-            latest != null &&
-                latest.pinId == pin.pinId &&
-                latest.keptBy.followsNetworkGate
-        }
-    }
-
-    /**
      * Writes a new copy under a new key and returns it, not committed yet.
      */
     private suspend fun download(
         pin: AttachmentOfflineEntity,
         request: DownloadAttachmentRequest,
         fingerprint: String,
+        publish: (DownloadProgress) -> Unit,
     ): AttachmentOfflineEntity.Copy = withContext(Dispatchers.IO) {
         val metadata = downloadAttachmentMetadata(request).bind()
         // The loader verifies the content (the Bitwarden MAC, the KeePass
         // hash) and writes it straight into the sealed file under a new
         // key, which publishes nothing unless all of it is written.
         fileStore.newCopy(pin.accountId).use { copy ->
-            var published: DownloadProgress.Loading? = null
             sourceLoader.fileLoader(metadata, copy.writer)
-                .onEach { progress ->
-                    if (progress is DownloadProgress.Loading && progress.isStepFrom(published)) {
-                        published = progress
-                        mutableProgress.update { state -> state + (pin.tag to progress) }
-                    }
-                }
+                .onEach { publish(it) }
                 .awaitCompleteResult()
                 .onLeft { throw it }
             val plainSize = checkNotNull(copy.writer.plainSize) {
@@ -319,35 +306,29 @@ class OfflineAttachmentFetcherImpl internal constructor(
         if (previous == null) {
             // Unpinned during the fetch, pinned again, or the
             // commit failed: the new file belongs to no one.
-            deleteQuietly(pin.accountId, copy.fileId)
+            fileStore.deleteQuietly(pin.accountId, copy.fileId, logRepository)
         } else {
             val previousFileId = previous.offlineCopy?.fileId
             if (previousFileId != null && previousFileId != copy.fileId) {
-                deleteQuietly(previous.accountId, previousFileId)
+                fileStore.deleteQuietly(previous.accountId, previousFileId, logRepository)
             }
         }
         result.getOrThrow()
-    }
-
-    private suspend fun deleteQuietly(
-        accountId: String,
-        fileId: String,
-    ) {
-        // A file left behind is removed by the next sweep.
-        runCatchingNonFatal { fileStore.delete(accountId, fileId) }
-            .onFailure { e ->
-                logRepository.postFailure(
-                    tag = TAG,
-                    message = "Failed to delete an offline attachment copy",
-                    failure = e,
-                )
-            }
     }
 
     private suspend fun recordFailure(
         pin: AttachmentOfflineEntity,
         failure: Throwable,
     ) {
+        // Keep a readable legacy copy available even when its migration fails.
+        val readable = pin.offlineCopy != null && runCatchingUnlessCancelled {
+            val attachment = cipherRepository.getById(pin.localCipherId).bind()?.findOfflineAttachment(pin.attachmentId)
+            attachment != null && nativeBlobIdOf(attachment.url) != null && fileStore.hasCurrentCopy(pin, attachment)
+        }.onFailure(failure::addSuppressed).getOrDefault(false)
+        if (readable) {
+            logRepository.postFailure(TAG, "Failed to migrate an offline attachment", failure)
+            return
+        }
         val error = DownloadInfoEntity.Error.of(
             failure = failure,
             attempt = pin.error?.attempt ?: 0,

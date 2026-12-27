@@ -406,6 +406,11 @@ class OfflineAttachmentReconcilerTest {
 
         assertEquals(emptyList(), fixture.fetcher.launched)
         assertEquals(error, fixture.pin().error)
+
+        // A failed batch removal must not prevent cleanup of a deleted attachment.
+        fixture.putCipher(CONTENT, attachments = emptyList())
+        reconciler.reconcile().bind()
+        assertNull(fixture.repository.getByTag(TEST_TAG).bind())
     }
 
     @Test

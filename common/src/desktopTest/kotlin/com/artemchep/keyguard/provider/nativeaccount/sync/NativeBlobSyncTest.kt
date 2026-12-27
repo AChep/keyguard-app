@@ -4,11 +4,9 @@ import arrow.core.Either
 import com.artemchep.keyguard.common.exception.NativeAttachmentElsewhereException
 import com.artemchep.keyguard.common.exception.NativeCopyFileElsewhereException
 import com.artemchep.keyguard.common.io.bind
-import com.artemchep.keyguard.common.model.DownloadAttachmentRequestData
-import com.artemchep.keyguard.common.service.download.DownloadProgress
-import com.artemchep.keyguard.common.service.download.DownloadWriter
-import com.artemchep.keyguard.common.service.download.NativeAttachmentSourceLoaderImpl
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
+import com.artemchep.keyguard.core.store.bitwarden.NativeAccountToken
+import com.artemchep.keyguard.core.store.bitwarden.NativeAttachmentDownloads
 import com.artemchep.keyguard.feature.nativeaccount.codec.BlobRef
 import com.artemchep.keyguard.feature.nativeaccount.codec.PublicBytes
 import com.artemchep.keyguard.feature.nativeaccount.codec.SessionMessage
@@ -20,13 +18,16 @@ import com.artemchep.keyguard.feature.p2psync.transport.ByteStream
 import com.artemchep.keyguard.provider.nativeaccount.NativeImportFiles
 import com.artemchep.keyguard.provider.nativeaccount.NativeImportTarget
 import com.artemchep.keyguard.provider.nativeaccount.blob.NATIVE_RULE_FILE_MAX_BYTES
+import com.artemchep.keyguard.provider.nativeaccount.blob.NativeBlobFetchReason
 import com.artemchep.keyguard.provider.nativeaccount.blob.NativeSealedBlob
 import com.artemchep.keyguard.provider.nativeaccount.blob.nativeBlobIdOf
+import com.artemchep.keyguard.provider.nativeaccount.blob.nativeBlobKeptByRule
 import com.artemchep.keyguard.provider.nativeaccount.blob.nativeBlobStoredSize
 import com.artemchep.keyguard.provider.nativeaccount.host.NativeHostAnswer
 import com.artemchep.keyguard.provider.nativeaccount.nativeFilePlan
 import com.artemchep.keyguard.provider.nativeaccount.newCipherId
 import com.artemchep.keyguard.provider.nativeaccount.noteRow
+import com.artemchep.keyguard.provider.nativeaccount.openAsDownload
 import com.artemchep.keyguard.provider.nativeaccount.rows.NativeAccountRows
 import com.artemchep.keyguard.provider.nativeaccount.save.NativeChange
 import com.artemchep.keyguard.provider.nativeaccount.save.NativePartChange
@@ -34,6 +35,7 @@ import com.artemchep.keyguard.provider.nativeaccount.save.NativeRefusal
 import com.artemchep.keyguard.provider.nativeaccount.save.NativeSaveAnswer
 import com.artemchep.keyguard.provider.nativeaccount.store.NativeAccountStore
 import com.artemchep.keyguard.provider.nativeaccount.store.NativeBlobState
+import com.artemchep.keyguard.provider.nativeaccount.testNativeAttachmentStore
 import com.artemchep.keyguard.provider.nativeaccount.testNativeCrypto
 import com.artemchep.keyguard.provider.nativeaccount.text
 import com.artemchep.keyguard.provider.nativeaccount.usecase.SyncByNativeAccountTokenImpl
@@ -45,18 +47,17 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.io.Buffer
-import kotlinx.io.readByteArray
 import java.nio.file.Path
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.io.encoding.Base64
 import kotlin.io.path.createDirectories
+import kotlin.io.path.deleteExisting
 import kotlin.io.path.exists
 import kotlin.io.path.fileSize
 import kotlin.io.path.listDirectoryEntries
@@ -84,13 +85,130 @@ import kotlin.time.TimeSource
 
 /**
  * The files of a native account between its devices: devices on real databases, joined by
- * streams in memory, with real blob files in temporary directories. A file of at most 4 MiB
+ * streams in memory, with real blob files in temporary directories. By default a file of at most 4 MiB
  * goes to every device; a larger one is fetched when it is opened; a blob is kept only once its
  * id checks; a peer that misbehaves gets nothing of it kept.
  */
 @Suppress("TooManyFunctions", "LargeClass") // One test for each rule of the files between devices, and their helpers.
 class NativeBlobSyncTest {
     // ---------------------------------------------------------------- by the rule
+
+    @Test
+    fun `the device limit counts plaintext and on demand skips even empty files`() {
+        for (rule in NativeAttachmentDownloads.entries) {
+            val limit = rule.maxBytes
+            assertEquals(limit > 0, nativeBlobKeptByRule(nativeBlobStoredSize(limit), rule))
+            assertFalse(nativeBlobKeptByRule(nativeBlobStoredSize(limit + 1), rule))
+        }
+    }
+
+    @Test
+    fun `a live rule change downloads skipped files and lowering it preserves replicas and originals`() {
+        val a = firstDevice("A")
+        val b = pairDevice(a, "B")
+        runBlocking { b.downloadSettings.set(b.accountId, NativeAttachmentDownloads.OnDemand) }
+        b.restart()
+        val item = a.addItemWithFiles("New", "one" to ByteArray(100), "two" to ByteArray(1024 * 1024 + 1))
+        settle(listOf(a, b))
+        val (one, two) = attachmentsOf(b, item.cipherId).map { checkNotNull(nativeBlobIdOf(it.url)) }
+        assertNull(blobRow(b, one))
+        assertNull(blobRow(b, two))
+        withLink(a, b) {
+            b.downloadSettings.set(b.accountId, NativeAttachmentDownloads.UpTo1MiB)
+            withTimeout(10_000) { while (!b.blobs.isHeld(b.accountId, one)) delay(10) }
+            assertNull(blobRow(b, two))
+            assertTrue(NativeBlobOnDemand(b.sessions).fetch(b.accountId, two))
+            assertEquals("held" to "demand", blobRow(b, two))
+            b.downloadSettings.set(b.accountId, NativeAttachmentDownloads.All)
+            assertEquals("held" to "rule", blobRow(b, two))
+            b.downloadSettings.set(b.accountId, NativeAttachmentDownloads.OnDemand)
+        }
+        b.now += 25.hours
+        runBlocking { b.blobs.sweep(b.accountId) }
+        assertTrue(blobFile(b, one).exists())
+        assertTrue(blobFile(b, two).exists())
+        val original = b.addItemWithFiles("Local", "local" to ByteArray(23))
+        val id = checkNotNull(nativeBlobIdOf(attachmentsOf(b, original.cipherId).single().url))
+        assertEquals("held" to "pinned", blobRow(b, id))
+        val other = a.database.accountQueries.getByAccountId(a.accountId).executeAsOne().data_ as NativeAccountToken
+        assertEquals(NativeAttachmentDownloads.UpTo4MiB, other.attachmentDownloads)
+    }
+
+    @Test
+    fun `a newer vault format still allows local reads but no peer fetches`() {
+        val a = firstDevice("A")
+        val b = pairDevice(a, "B")
+        runBlocking { b.downloadSettings.set(b.accountId, NativeAttachmentDownloads.OnDemand) }
+        val bytes = Random(55).nextBytes(128)
+        val here = b.addItemWithFiles("Local", "here" to bytes)
+        val away = a.addItemWithFiles("Remote", "away" to Random(56).nextBytes(128))
+        settle(listOf(a, b))
+        val local = attachmentsOf(b, here.cipherId).single()
+        val remote = attachmentsOf(b, away.cipherId).single()
+        b.locked { database ->
+            val token = database.accountQueries.getByAccountId(b.accountId).executeAsOne().data_ as NativeAccountToken
+            database.accountQueries.insert(accountId = b.accountId, data = token.copy(format = 2uL))
+        }
+        assertContentEquals(bytes, assertIs<Either.Right<ByteArray>>(open(b, here.cipherId, local)).value)
+        val missing = open(b, away.cipherId, remote)
+        assertIs<NativeAttachmentElsewhereException>(assertIs<Either.Left<Throwable>>(missing).value)
+        assertNull(blobRow(b, checkNotNull(nativeBlobIdOf(remote.url))))
+    }
+
+    @Test
+    fun `sync repairs missing originals only under the current device limit`() {
+        val a = firstDevice("A")
+        val b = pairDevice(a, "B")
+        val file = a.addItemWithFiles("Local", "test" to Random(54).nextBytes(100_000))
+        val attachment = attachmentsOf(a, file.cipherId).single()
+        val id = checkNotNull(nativeBlobIdOf(attachment.url))
+        settle(listOf(a, b))
+        assertTrue(blobFile(b, id).exists())
+        blobFile(a, id).deleteExisting()
+        assertIs<Either.Left<Throwable>>(open(a, file.cipherId, attachment, stallMillis = 200))
+        assertEquals("wanted" to "pinned", blobRow(a, id))
+        assertTrue(runBlocking { id in a.blobs.wantedByRule(a.accountId) })
+        runBlocking { a.downloadSettings.set(a.accountId, NativeAttachmentDownloads.OnDemand) }
+        settle(listOf(a, b))
+        assertFalse(blobFile(a, id).exists())
+        runBlocking { a.downloadSettings.set(a.accountId, NativeAttachmentDownloads.UpTo1MiB) }
+        settle(listOf(a, b))
+        assertEquals("held" to "pinned", blobRow(a, id))
+        assertEquals(id, a.primitives.wholeBlobId(blobFile(a, id).readBytes()))
+    }
+
+    @Test
+    fun `lowering the limit withdraws queued fetches but leaves manual opens available`() {
+        val (a, b, id) = pairWithFile()
+        runBlocking {
+            b.downloadSettings.set(b.accountId, NativeAttachmentDownloads.OnDemand)
+            assertTrue(b.blobs.wantedByRule(b.accountId).isEmpty())
+            assertNull(b.blobs.beginFetch(b.accountId, id))
+        }
+        settle(listOf(a, b))
+        assertFalse(blobFile(b, id).exists())
+        withLink(a, b) {
+            assertTrue(NativeBlobOnDemand(b.sessions).fetch(b.accountId, id))
+        }
+        assertEquals("held" to "demand", blobRow(b, id))
+    }
+
+    @Test
+    fun `lowering the device limit pauses a running automatic download`() {
+        val (a, b, id) = pairWithFile(size = 4 * 1024 * 1024)
+        val lowered = CompletableDeferred<Unit>()
+        b.onBlobPiece = { _, _, _, _ ->
+            if (!lowered.isCompleted) {
+                b.downloadSettings.set(b.accountId, NativeAttachmentDownloads.OnDemand)
+                lowered.complete(Unit)
+            }
+        }
+        settle(listOf(a, b))
+        assertTrue(lowered.isCompleted)
+        assertFalse(blobFile(b, id).exists())
+        assertTrue(runBlocking { b.blobs.wantedByRule(b.accountId) }.isEmpty())
+        withLink(a, b) { assertTrue(NativeBlobOnDemand(b.sessions).fetch(b.accountId, id)) }
+    }
 
     @Test
     fun `imported files sync by size and open on another device`() {
@@ -201,7 +319,7 @@ class NativeBlobSyncTest {
         val id = checkNotNull(nativeBlobIdOf(attachment.url))
         runBlocking {
             b.blobs.wantOnDemand(b.accountId, id)
-            val fetch = checkNotNull(b.blobs.beginFetch(b.accountId, id, demanded = true))
+            val fetch = checkNotNull(b.blobs.beginFetch(b.accountId, id, reason = NativeBlobFetchReason.Manual))
             fetch.write(blobFile(a, id).readBytes())
             b.blobs.pauseFetch(fetch)
         }
@@ -223,7 +341,7 @@ class NativeBlobSyncTest {
             val id = checkNotNull(nativeBlobIdOf(attachmentsOf(b, item.cipherId).single().url))
             runBlocking {
                 b.blobs.wantOnDemand(b.accountId, id)
-                val fetch = checkNotNull(b.blobs.beginFetch(b.accountId, id, demanded = true))
+                val fetch = checkNotNull(b.blobs.beginFetch(b.accountId, id, reason = NativeBlobFetchReason.Manual))
                 fetch.write(blobFile(a, id).readBytes())
                 b.blobs.pauseFetch(fetch)
                 b.restart()
@@ -404,7 +522,7 @@ class NativeBlobSyncTest {
                 second.cancelAndJoin()
                 withTimeout(15_000) { awaitQuiet(counter, running) }
                 assertFalse(b.blobs.isHeld(b.accountId, id))
-                val resumed = assertNotNull(b.blobs.beginFetch(b.accountId, id, demanded = true))
+                val resumed = assertNotNull(b.blobs.beginFetch(b.accountId, id, reason = NativeBlobFetchReason.Manual))
                 try {
                     assertTrue(resumed.received in 1 until BLOB_RANGE_BYTES * BLOB_RANGES_UNDER_WAY)
                 } finally {
@@ -1524,24 +1642,8 @@ class NativeBlobSyncTest {
         attachment: BitwardenCipher.Attachment.Remote,
         stallMillis: Long = 2_000,
     ): Either<Throwable, ByteArray> = runBlocking {
-        val source = DownloadAttachmentRequestData.NativeSource(
-            blobId = checkNotNull(nativeBlobIdOf(attachment.url)).toString(),
-            expectedSize = attachment.size,
-        )
-        val request = DownloadAttachmentRequestData(
-            localCipherId = cipherId,
-            remoteCipherId = cipherId,
-            attachmentId = attachment.id,
-            source = source,
-            name = attachment.fileName,
-            encryptionKey = null,
-        )
-        val output = Buffer()
         val onDemand = NativeBlobOnDemand(device.sessions, stallMillis = stallMillis)
-        val complete = NativeAttachmentSourceLoaderImpl(device.manager, device.blobs, onDemand)
-            .fileLoader(request, source, DownloadWriter.SinkWriter(output))
-            .last()
-        assertIs<DownloadProgress.Complete>(complete).result.map { output.readByteArray() }
+        testNativeAttachmentStore(device.manager, device.blobs, onDemand).openAsDownload(cipherId, attachment)
     }
 
     private fun attachmentsOf(

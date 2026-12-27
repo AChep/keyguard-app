@@ -58,6 +58,11 @@ WHERE
     accountId == :accountId AND
     blobId == :blobId;
 
+demoteAutomaticRequests:
+UPDATE nativeBlob
+SET keptBy = 'demand'
+WHERE accountId = :accountId AND state = 'wanted' AND keptBy = 'rule';
+
 updateSize:
 UPDATE nativeBlob
 SET size = :size

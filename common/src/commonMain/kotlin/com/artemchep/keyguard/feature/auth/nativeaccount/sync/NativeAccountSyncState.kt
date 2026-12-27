@@ -2,6 +2,7 @@ package com.artemchep.keyguard.feature.auth.nativeaccount.sync
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.artemchep.keyguard.core.store.bitwarden.NativeAttachmentDownloads
 import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDevicesState
 import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardSyncRouteState
 import kotlinx.collections.immutable.ImmutableList
@@ -35,6 +36,8 @@ data class NativeAccountSyncState(
     val mailbox: Mailbox?,
     /** "On this device": what the account takes on this device; `null` while it is not known. */
     val storage: Storage? = null,
+    val attachmentDownloads: NativeAttachmentDownloads = NativeAttachmentDownloads.Default,
+    val onAttachmentDownloadsChange: ((NativeAttachmentDownloads) -> Unit)? = null,
     /** How sync works, a title and a text each. */
     val notes: ImmutableList<Pair<StringResource, StringResource>>,
     /** A sync of the account runs now, as the headline says: not on a device removed, or too old. */

@@ -134,6 +134,7 @@ import com.artemchep.keyguard.common.service.execute.ExecuteCommand
 import com.artemchep.keyguard.common.service.extract.LinkInfoExtractor
 import com.artemchep.keyguard.common.service.extract.LinkInfoExtractorRegistry
 import com.artemchep.keyguard.common.service.extract.LinkInfoRegistry
+import com.artemchep.keyguard.common.service.gpgagent.canEditGpgCertificate
 import com.artemchep.keyguard.common.service.gpgagent.chunkedGpgFingerprint
 import com.artemchep.keyguard.common.service.gpgagent.getGpgAgentFingerprint
 import com.artemchep.keyguard.common.service.gpgagent.getGpgAgentPrivateKeyArmored
@@ -1631,7 +1632,11 @@ suspend fun RememberStateFlowScope.vaultViewScreenStateProducer(
                             .takeIf {
                                 canEdit &&
                                         secretOrNull.type == DSecret.Type.GpgKey &&
-                                        secretOrNull.getGpgAgentPrivateKeyArmored()?.isNotBlank() == true &&
+                                        canEditGpgCertificate(
+                                            privateKeyArmored = secretOrNull.getGpgAgentPrivateKeyArmored(),
+                                            fingerprint = secretOrNull.getGpgAgentFingerprint(),
+                                            metadata = secretOrNull.parseGpgAgentMetadataOrNull(),
+                                        ) &&
                                         secretOrNull.getGpgAgentPublicKeyArmored()?.isNotBlank() == true &&
                                         gpgPublicKeyParser.isSupported &&
                                         changeGpgKeyExpirationById.isSupported

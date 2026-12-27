@@ -3,6 +3,7 @@ package com.artemchep.keyguard.feature.home.vault.add
 import com.artemchep.keyguard.common.model.GeneratedGpgKey
 import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.common.model.ToastMessage
+import com.artemchep.keyguard.common.model.canEditCertificate
 import com.artemchep.keyguard.common.model.create.CreateRequest
 import com.artemchep.keyguard.common.model.fileName
 import com.artemchep.keyguard.common.service.crypto.GpgKeyEditorImportReconciler
@@ -362,12 +363,12 @@ internal suspend fun RememberStateFlowScope.produceGpgKeySection(
                 )
 
                 else -> {
-                    val canEdit = value.privateKeyArmored.isNotBlank() &&
+                    val canEdit = value.canEditCertificate &&
                         gpgKeyExpirationService.isSupported &&
                         !loadedKeyInfo.revoked &&
                         !updateInProgress
                     val supportingText = when {
-                        value.privateKeyArmored.isBlank() ->
+                        !value.canEditCertificate ->
                             translate(Res.string.gpg_key_expiry_private_key_required)
 
                         !gpgKeyExpirationService.isSupported ->

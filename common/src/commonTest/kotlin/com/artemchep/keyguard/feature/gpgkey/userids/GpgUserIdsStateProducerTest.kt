@@ -11,6 +11,10 @@ import com.artemchep.keyguard.common.service.crypto.GpgUserIdUpdateResult
 import com.artemchep.keyguard.common.service.crypto.GpgUserIdReplacementServiceUnsupported
 import com.artemchep.keyguard.common.service.crypto.GpgUserIdRevocationServiceUnsupported
 import com.artemchep.keyguard.common.service.crypto.GpgKeyExpirationServiceUnsupported
+import com.artemchep.keyguard.common.service.gpgagent.GpgAgentCertificateMetadata
+import com.artemchep.keyguard.common.service.gpgagent.GpgAgentKeyComponentMetadata
+import com.artemchep.keyguard.common.service.gpgagent.GpgAgentKeyComponentRole
+import com.artemchep.keyguard.common.service.gpgagent.GpgAgentKeyMetadata
 import com.artemchep.keyguard.feature.home.vault.add.DraftGpgKeyMutationCoordinator
 import com.artemchep.keyguard.feature.home.vault.add.GpgKeyMutationGuard
 import com.artemchep.keyguard.feature.navigation.state.TranslatorScope
@@ -26,6 +30,7 @@ import com.artemchep.keyguard.common.service.crypto.GpgUserIdRevocationService
 import com.artemchep.keyguard.common.service.crypto.GpgUserIdRevocationRequest
 import com.artemchep.keyguard.common.service.crypto.GpgUserIdRevocationResult
 import com.artemchep.keyguard.res.Res
+import com.artemchep.keyguard.res.gpg_user_ids_private_required
 import com.artemchep.keyguard.res.gpg_user_ids_retry_at
 import com.artemchep.keyguard.res.retry
 import kotlin.test.Test
@@ -241,6 +246,27 @@ class GpgUserIdsStateProducerTest {
         val state = fixture.producer.state(original, cannotAdd, false, false, fixture.producer.editor.value)!!
         assertNull(state.add)
         assertTrue(state.identities.all { identity -> identity.actions.any { it.id.endsWith(":revoke") } })
+    }
+
+    @Test
+    fun `a key without its primary secret asks for the private key and offers no edits`() = runTest {
+        val fixture = fixture(revocationService = recordingRevocationService(mutableListOf()))
+        fixture.producer.open()
+        val primary = GpgAgentKeyComponentMetadata("FINGERPRINT", GpgAgentKeyComponentRole.PRIMARY, 22)
+        val subkey = GpgAgentKeyComponentMetadata(
+            "SUBKEY", GpgAgentKeyComponentRole.SUBKEY, 18, storedSecretMaterial = true,
+        )
+        fixture.sink.value = original.copy(
+            metadata = GpgAgentKeyMetadata(
+                listOf(GpgAgentCertificateMetadata("FINGERPRINT", listOf(primary, subkey))),
+            ),
+        )
+
+        val state = fixture.state()
+
+        assertEquals(Res.string.gpg_user_ids_private_required.toString(), state.message)
+        assertNull(state.add)
+        assertTrue(state.identities.all { it.actions.isEmpty() })
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.common.service.crypto
 
+import com.artemchep.keyguard.common.model.canEditCertificate
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentKeyMetadata
 import com.artemchep.keyguard.crypto.NativeGpgCertificateMaterialReconciler
 import com.artemchep.keyguard.crypto.NativeGpgKeyImportService
@@ -11,6 +12,7 @@ import com.artemchep.keyguard.test.generatedGpgKey
 import org.bouncycastle.openpgp.PGPSignature
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
@@ -67,6 +69,7 @@ class GpgKeyEditorImportReconcilerJvmTest {
         )
         assertEquals(parsedPublic.userIds.firstOrNull().orEmpty(), merged.userId)
         assertEquals(parsedPublic.algorithm, merged.typeLabel)
+        assertTrue(merged.canEditCertificate)
 
         val repeated = assertIs<GpgKeyEditorImportResult.Success>(
             subject(existing = merged, incoming = incoming),
@@ -105,6 +108,7 @@ class GpgKeyEditorImportReconcilerJvmTest {
             listOf(false, true),
             assertNotNull(imported.metadata).certificates.single().components.map { it.storedSecretMaterial },
         )
+        assertFalse(imported.canEditCertificate)
     }
 
     @Test

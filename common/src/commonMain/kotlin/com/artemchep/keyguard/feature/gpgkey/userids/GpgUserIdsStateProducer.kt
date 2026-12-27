@@ -1,6 +1,7 @@
 package com.artemchep.keyguard.feature.gpgkey.userids
 
 import com.artemchep.keyguard.common.model.GeneratedGpgKey
+import com.artemchep.keyguard.common.model.canEditCertificate
 import com.artemchep.keyguard.common.service.crypto.GpgPublicKeyInfo
 import com.artemchep.keyguard.common.service.crypto.GpgUserIdChange
 import com.artemchep.keyguard.common.service.crypto.GpgUserIdInfo
@@ -71,7 +72,7 @@ internal class GpgUserIdsStateProducer(
         val snapshot: GpgKeyMutationGuard.Snapshot?,
     ) {
         /** Each identity's own flags authorize its actions; this gates editing at all. */
-        val canEdit = key.privateKeyArmored.isNotBlank() && info != null && !loading && snapshot != null
+        val canEdit = key.canEditCertificate && info != null && !loading && snapshot != null
         val canModify = canEdit && info?.canModifyUserIds == true
         val available = canEdit && !busy
     }
@@ -139,7 +140,7 @@ internal class GpgUserIdsStateProducer(
                 Page.List -> {
                     when {
                         context.loading -> Res.string.loading
-                        context.key.privateKeyArmored.isBlank() -> Res.string.gpg_user_ids_private_required
+                        !context.key.canEditCertificate -> Res.string.gpg_user_ids_private_required
                         context.info == null -> Res.string.gpg_key_expiry_key_unreadable
                         !context.info.canModifyUserIds -> Res.string.gpg_user_ids_read_only
                         !coordinator.userIdUpdateSupported -> Res.string.gpg_user_ids_unavailable

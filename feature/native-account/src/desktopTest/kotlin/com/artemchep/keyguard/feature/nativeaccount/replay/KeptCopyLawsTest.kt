@@ -197,7 +197,7 @@ class KeptCopyLawsTest {
                     File(root, suite).listFiles { file -> file.extension == "json" }.orEmpty().sortedBy { it.name }
                         .map { "$suite/${it.name}" to it }
                 }
-                .filter { (_, file) -> file.readText().contains("\"ev\":\"copy\"") }
+                .filter { (_, file) -> file.readText().contains(""""ev":"copy"""") }
                 .map { (name, file) ->
                     val trace = Json.parseToJsonElement(file.readText()).jsonObject
                     // Recorded, not compared: the laws judge them by themselves, and the replay

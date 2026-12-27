@@ -118,7 +118,7 @@ class NativeAccountSaveListsTest {
         val made = json(BitwardenCipher.Login.Uri.serializer(), changed)
         val saved = saveParts(NativePartChange.Set("/login/uris/$a", made))
         val value = account.payload(saved.single()).getValue("/login/uris/$a")
-        assertTrue(value.contains("\"future\":{\"x\":1}"), "The member this build does not know stays.")
+        assertTrue(value.contains(""""future":{"x":1}"""), "The member this build does not know stays.")
         assertTrue(!value.contains("elementId"), "An element's value holds no id.")
 
         saveParts(NativePartChange.Set("/name", text("Renamed")))

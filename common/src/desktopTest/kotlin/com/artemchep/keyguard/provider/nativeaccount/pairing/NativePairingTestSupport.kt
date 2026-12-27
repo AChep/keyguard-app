@@ -385,7 +385,7 @@ internal fun SqlDriver.holds(secret: ByteArray): Boolean {
     val base64 = Base64.encode(secret)
     return tables().any { table ->
         columns(table).any { column ->
-            strings("SELECT hex(\"$column\"), CAST(\"$column\" AS TEXT) FROM \"$table\"", 2).any { row ->
+            strings("""SELECT hex("$column"), CAST("$column" AS TEXT) FROM "$table"""", 2).any { row ->
                 row[0]?.contains(hex) == true || row[1]?.contains(base64) == true
             }
         }
@@ -395,7 +395,7 @@ internal fun SqlDriver.holds(secret: ByteArray): Boolean {
 /** TEST ONLY: every value of every table of [driver], as hex, in one text: what a test searches for a secret. */
 internal fun SqlDriver.dumpHex(): String = tables().joinToString("\n") { table ->
     columns(table).joinToString("\n") { column ->
-        strings("SELECT hex(\"$column\") FROM \"$table\"", 1).joinToString(",") { it[0].orEmpty() }
+        strings("""SELECT hex("$column") FROM "$table"""", 1).joinToString(",") { it[0].orEmpty() }
     }
 }
 

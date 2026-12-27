@@ -303,9 +303,15 @@ class NativeCollectionChangesTest {
             confirm { args ->
                 assertEquals("native_access_change_action", args.title)
                 val message = args.message.orEmpty()
-                val levels = "native_access_change_levels:native_grant_level_edit,native_grant_level_view"
-                assertTrue(message.startsWith("native_access_change_title:Family,Ann\n\n$levels\n\n"), message)
-                val readers = message.split("\n\n").single { "native_removal_readers_after" in it }
+                val paragraphs = message.split("\n\n")
+                assertEquals(
+                    listOf(
+                        "native_access_change_title:Family,Ann",
+                        "native_access_change_levels:native_grant_level_edit,native_grant_level_view",
+                    ),
+                    paragraphs.take(2),
+                )
+                val readers = paragraphs.single { "native_removal_readers_after" in it }
                 assertTrue(readers.startsWith("native_removal_readers_after_titled:"), readers)
                 assertTrue("Ann" in readers && "Ben" in readers, readers)
                 // Ann reads on, so keeps no copy.

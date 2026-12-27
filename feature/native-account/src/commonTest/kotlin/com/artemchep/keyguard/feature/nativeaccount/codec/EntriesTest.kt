@@ -29,7 +29,7 @@ class EntriesTest {
     private val payload = PayloadFields(
         values = listOf(
             PayloadValue("/login/password", "\"correct horse\""),
-            PayloadValue("/login/uris/0", "{\"uri\":\"https://example.com\"}"),
+            PayloadValue("/login/uris/0", """{"uri":"https://example.com"}"""),
         ),
         blobs = listOf(BlobRef(id(5), 65_552u)),
     )

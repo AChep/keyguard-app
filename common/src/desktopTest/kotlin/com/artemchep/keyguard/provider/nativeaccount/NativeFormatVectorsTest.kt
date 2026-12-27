@@ -320,8 +320,11 @@ private val ITEMS: Map<String, BitwardenCipher> = mapOf(
     "environment" to cipher(BitwardenCipher.Type.Environment).copy(
         name = "Env",
         environment = BitwardenCipher.Environment(
-            document = "# Keyguard environment\nAPI_URL=\"https://api.example\"\n" +
+            document = listOf(
+                "# Keyguard environment",
+                """API_URL="https://api.example"""",
                 "PATH=C:\\bin\tTAB \u00e9 \uD83D\uDD11 \u0001",
+            ).joinToString("\n"),
         ),
     ),
     "bank-account" to cipher(BitwardenCipher.Type.BankAccount).copy(

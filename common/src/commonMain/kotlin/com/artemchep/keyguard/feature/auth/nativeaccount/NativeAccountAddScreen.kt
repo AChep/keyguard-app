@@ -29,9 +29,12 @@ import com.artemchep.keyguard.common.model.fold
 import com.artemchep.keyguard.common.model.getOrNull
 import com.artemchep.keyguard.core.store.bitwarden.NativeAccountToken
 import com.artemchep.keyguard.feature.navigation.NavigationIcon
+import com.artemchep.keyguard.platform.isPortable
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.add
 import com.artemchep.keyguard.res.addnative_guide_action
+import com.artemchep.keyguard.res.addnative_portable_copy_text
+import com.artemchep.keyguard.res.addnative_portable_copy_title
 import com.artemchep.keyguard.res.addnative_private_header_title
 import com.artemchep.keyguard.res.addnative_private_text
 import com.artemchep.keyguard.res.addnative_relay_storage_text
@@ -45,6 +48,8 @@ import com.artemchep.keyguard.ui.DefaultFab
 import com.artemchep.keyguard.ui.FabScope
 import com.artemchep.keyguard.ui.FabState
 import com.artemchep.keyguard.ui.FlatTextField
+import com.artemchep.keyguard.ui.InfoNote
+import com.artemchep.keyguard.ui.InfoParagraph
 import com.artemchep.keyguard.ui.KeyguardLoadingIndicator
 import com.artemchep.keyguard.ui.MediumEmphasisAlpha
 import com.artemchep.keyguard.ui.ScaffoldColumn
@@ -125,6 +130,7 @@ private fun NativeAccountAddContent(
                 Spacer(Modifier.height(16.dp))
                 NativeAccountRelayStorage(state.relayStorage, Res.string.addnative_relay_storage_text)
                 NativeAccountJoinButtons(type = type, state = state)
+                NativeAccountPortableNote()
             },
         )
     }
@@ -213,6 +219,21 @@ private fun NativeAccountJoinButton(
     ) {
         Text(
             text = text,
+        )
+    }
+}
+
+/**
+ * Only in the portable app: the device's identity is in the vault, so a copied app folder acts as
+ * the same device.
+ */
+@Composable
+private fun NativeAccountPortableNote() {
+    if (!isPortable) return
+    InfoNote(modifier = Modifier.padding(top = 32.dp)) {
+        InfoParagraph(
+            title = stringResource(Res.string.addnative_portable_copy_title),
+            text = stringResource(Res.string.addnative_portable_copy_text),
         )
     }
 }

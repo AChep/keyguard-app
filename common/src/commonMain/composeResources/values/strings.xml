@@ -1646,6 +1646,9 @@
     <string name="addnative_private_text">Only you can open this vault. You can’t share it later.</string>
     <string name="addnative_shared_text">You own this vault and choose who can view or edit each collection.</string>
     <string name="addnative_guide_action">How it works</string>
+    <!-- Shown in the portable app, which people can copy with its data -->
+    <string name="addnative_portable_copy_title">Don’t use two copies of the portable app</string>
+    <string name="addnative_portable_copy_text">The portable app keeps its data in its own folder. Copies of that folder count as one device and don’t sync with each other. To use this vault on another computer, add it there as a new device.</string>
     <string name="addnative_relay_storage_text">With relay storage on for both devices, the relay can hold encrypted changes for up to <xliff:g id="retention" example="7 days">%1$s</xliff:g>. Otherwise, both devices must be online to sync. New devices inherit this setting.</string>
 
     <!-- Pairing, invitations and recovery -->

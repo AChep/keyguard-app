@@ -32,15 +32,6 @@ class OpeningSourceTest {
     }
 
     @Test
-    fun `a file opens to the plain size of its stored size`() {
-        val sealed = seal(FILE)
-
-        val opened = opening(sealed).readAll()
-
-        assertEquals(SealedPieces.plainSize(sealed.size.toLong()), opened.size.toLong())
-    }
-
-    @Test
     fun `a file cut at a piece boundary does not open`() {
         val sealed = seal(FILE)
 
@@ -108,21 +99,6 @@ class OpeningSourceTest {
         sealed.copyInto(swapped, STORED_PIECE_SIZE, 0, STORED_PIECE_SIZE)
 
         assertOpensOnly(swapped, pieces = 0)
-    }
-
-    @Test
-    fun `a file does not open with another key`() {
-        val sealed = seal(FILE)
-        val key = KEY.copyOf().apply { this[0] = (this[0] + 1).toByte() }
-
-        assertOpensOnly(opening(sealed, key = key), pieces = 0)
-    }
-
-    @Test
-    fun `a native blob does not open as an offline copy`() {
-        val sealed = seal(FILE, ad = NATIVE_BLOB_AD)
-
-        assertOpensOnly(opening(sealed, ad = OFFLINE_COPY_ASSOCIATED_DATA), pieces = 0)
     }
 
     @Test

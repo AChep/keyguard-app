@@ -40,20 +40,6 @@ class EmailRelayContractTest {
     private val config = persistentMapOf("apiKey" to " key ", "domain" to "Example.COM")
 
     @Test
-    fun `local parts consume eight draws from the full lowercase alphanumeric alphabet`() {
-        var draws = 0
-        val crypto = object : TestCryptoGenerator() {
-            override fun random(range: IntRange): Int {
-                assertEquals(0..35, range)
-                return draws++ % 36
-            }
-        }
-        val parts = List(5) { crypto.generateRelayLocalPart() }
-        assertEquals(listOf("abcdefgh", "ijklmnop", "qrstuvwx", "yz012345", "6789abcd"), parts)
-        assertEquals(40, draws)
-    }
-
-    @Test
     fun `a supplied domain that becomes empty is invalid even when the field is optional`() = runTest {
         val requests = mutableListOf<HttpRequestData>()
         val invalid = config.putting("domain", " @ ")

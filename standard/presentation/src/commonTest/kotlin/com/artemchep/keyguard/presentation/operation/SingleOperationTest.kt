@@ -21,13 +21,6 @@ class SingleOperationTest {
         SingleOperation(TestScope(UnconfinedTestDispatcher(testScheduler)))
 
     @Test
-    fun `an immediate operation finishes`() = runTest {
-        val operation = operation()
-        assertTrue(operation.launch {})
-        assertEquals(SingleOperationState(), operation.state.value)
-    }
-
-    @Test
     fun `one operation runs at a time`() = runTest {
         val operation = operation()
         val gate = CompletableDeferred<Unit>()

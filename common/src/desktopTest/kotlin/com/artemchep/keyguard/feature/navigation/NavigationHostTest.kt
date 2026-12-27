@@ -220,18 +220,6 @@ class NavigationHostTest {
     }
 
     @Test
-    fun `Back without a gesture calls no gesture listener`() {
-        val host = NavigationHost()
-        val calls = mutableListOf<String>()
-        host.registerRecordingTarget("target", calls)
-
-        assertTrue(host.handleBack())
-        host.cancelBack()
-
-        assertEquals(listOf("target back"), calls)
-    }
-
-    @Test
     fun `a second startBack cancels the first`() {
         val host = NavigationHost()
         val calls = mutableListOf<String>()

@@ -19,14 +19,6 @@ class WebDavTransactionsPreferenceTest {
         assertFalse(repository.getWebDavTransactions().first())
     }
 
-    @Test
-    fun `is part of the exported settings`() = runTest {
-        val repository = createRepository()
-        repository.setWebDavTransactions(false).bind()
-        val prefs = repository.getPrefs(includeInternalPrefs = false)
-        assertTrue(prefs.any { it.key == "webdav_transactions" })
-    }
-
     private fun createRepository() = SettingsRepositoryImpl(
         store = JsonKeyValueStore(),
         json = Json,

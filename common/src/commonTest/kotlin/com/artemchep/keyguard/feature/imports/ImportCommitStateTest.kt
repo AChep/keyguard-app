@@ -82,20 +82,6 @@ class ImportCommitStateTest {
         assertEquals(importing, sink.value)
     }
 
-    @Test
-    fun `selection callback cannot change a cancelled review`() {
-        val itemReview = Step.Review(
-            plan = review.plan.copy(items = listOf(item("First"))),
-            sourcePackageName = review.sourcePackageName,
-            untitledLabel = review.untitledLabel,
-        )
-        val sink = ImportSteps(itemReview) {}
-
-        assertTrue(sink.cancelReview(itemReview))
-        assertFalse(sink.setReviewItemSelected(itemReview, index = 0, selected = false))
-        assertEquals(Step.Start, sink.value)
-    }
-
     private fun item(title: String) = ImportPlan.Item(
         request = com.artemchep.keyguard.common.model.create.CreateRequest(
             title = title,

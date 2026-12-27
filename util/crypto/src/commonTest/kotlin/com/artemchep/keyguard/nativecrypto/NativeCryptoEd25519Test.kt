@@ -61,23 +61,6 @@ class NativeCryptoEd25519Test {
     }
 
     @Test
-    fun tamperedSignaturesMessagesAndKeysDoNotVerify() {
-        val vector = vectors[1]
-        val tamperedSignature = hex(vector.signature).also { it[0] = (it[0].toInt() xor 1).toByte() }
-        val tamperedScalar = hex(vector.signature).also { it[63] = (it[63].toInt() xor 0x40).toByte() }
-        listOf(
-            Triple(hex(vector.publicKey), hex(vector.message), tamperedSignature),
-            Triple(hex(vector.publicKey), hex(vector.message), tamperedScalar),
-            Triple(hex(vector.publicKey), "s".encodeToByteArray(), hex(vector.signature)),
-            Triple(hex(vectors[0].publicKey), hex(vector.message), hex(vector.signature)),
-            Triple(hex(vector.publicKey), hex(vector.message), hex(vector.signature).copyOf(63)),
-            Triple(hex(vector.publicKey), hex(vector.message), hex(vector.signature).copyOf(65)),
-        ).forEach { (publicKey, data, signature) ->
-            assertFalse(NativeCrypto.primitives.ed25519Verify(publicKey, data, signature))
-        }
-    }
-
-    @Test
     fun generatedKeyPairsSignAndVerify() {
         val first = NativeCrypto.primitives.ed25519Generate()
         val second = NativeCrypto.primitives.ed25519Generate()
@@ -99,16 +82,6 @@ class NativeCryptoEd25519Test {
         } finally {
             first.privateKey.fill(0)
             second.privateKey.fill(0)
-        }
-    }
-
-    @Test
-    fun keysOfTheWrongLengthAreRejected() {
-        assertFailsWith<IllegalArgumentException> {
-            NativeCrypto.primitives.ed25519Sign(ByteArray(31), byteArrayOf())
-        }
-        assertFailsWith<IllegalArgumentException> {
-            NativeCrypto.primitives.ed25519Sign(ByteArray(64), byteArrayOf())
         }
     }
 

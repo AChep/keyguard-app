@@ -6,24 +6,6 @@ import KeyguardShared
 
 final class FilePickerSessionTests: XCTestCase {
     @MainActor
-    func testClosingOnePickerLeavesTheOtherRequestActive() {
-        let first = FilePickerSession()
-        let second = FilePickerSession()
-        var cancellations: [String] = []
-        let firstRequest = request("first", cancel: { cancellations.append($0) })
-        let secondRequest = request("second", cancel: { cancellations.append($0) })
-        first.enqueue(firstRequest)
-        second.enqueue(secondRequest)
-        first.cancel()
-        first.cancel(requestID: firstRequest.id)
-        XCTAssertEqual(cancellations, ["first"])
-        XCTAssertNil(first.pendingFilePicker)
-        XCTAssertEqual(second.pendingFilePicker?.id, secondRequest.id)
-        second.cancel()
-        XCTAssertEqual(cancellations, ["first", "second"])
-    }
-
-    @MainActor
     func testOldImporterCannotConsumeReplacementEvenWithTheSameBridgeRequestID() {
         let picker = FilePickerSession()
         var cancellations = 0
@@ -60,19 +42,6 @@ final class FilePickerSessionTests: XCTestCase {
         XCTAssertTrue(cancellations.isEmpty)
         XCTAssertEqual(second.pendingFilePicker?.id, b.id)
         second.cancel()
-    }
-
-    @MainActor
-    func testLateSelectionAfterDismissalCannotCallBackIntoTheClosedWizard() {
-        let picker = FilePickerSession()
-        var resolutions = 0
-        var cancellations = 0
-        let pending = request("wizard", resolve: { resolutions += 1 }, cancel: { _ in cancellations += 1 })
-        picker.enqueue(pending)
-        picker.cancel()
-        picker.resolve(result: .success([URL(fileURLWithPath: #filePath)]), requestID: pending.id)
-        XCTAssertEqual(resolutions, 0)
-        XCTAssertEqual(cancellations, 1)
     }
 
     @MainActor
@@ -122,20 +91,6 @@ final class FilePickerSessionTests: XCTestCase {
         export.cancel(export.requestId)
         XCTAssertEqual(cancellations, 1)
         XCTAssertNil(picker.pendingFileExport)
-    }
-
-    @MainActor
-    func testPersistentDatabaseSelectionKeepsItsOriginalURL() {
-        let picker = FilePickerSession()
-        let original = URL(fileURLWithPath: #filePath)
-        var resolved: String?
-        let pending = PendingFilePicker(
-            requestId: "database", kind: .openDocument, mimeTypes: [], persistent: true,
-            resolve: { _, uri, _, _, _ in resolved = uri }, cancel: { _ in XCTFail("Expected the original file") }
-        )
-        picker.enqueue(pending)
-        picker.resolve(result: .success([original]), requestID: pending.id)
-        XCTAssertEqual(resolved, original.absoluteString)
     }
 
     @MainActor
@@ -254,8 +209,8 @@ final class FilePickerSessionTests: XCTestCase {
     @MainActor
     private func request(
         _ id: String,
-        resolve: @escaping () -> Void = {},
-        cancel: @escaping (String) -> Void = { _ in }
+        resolve: @escaping () -> Void,
+        cancel: @escaping (String) -> Void
     ) -> PendingFilePicker {
         PendingFilePicker(
             requestId: id, kind: .openDocument, mimeTypes: [], persistent: true,

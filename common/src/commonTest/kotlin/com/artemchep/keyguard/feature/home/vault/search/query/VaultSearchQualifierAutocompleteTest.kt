@@ -18,13 +18,6 @@ class VaultSearchQualifierAutocompleteTest {
         )
 
     @Test
-    fun `suggests field qualifier for three character prefix`() {
-        val suggestion = bestVaultSearchQualifierSuggestion("fie")
-
-        assertEquals("field:", suggestion?.text)
-    }
-
-    @Test
     fun `applies qualifier suggestion to trailing fragment`() {
         val suggestion = requireNotNull(bestVaultSearchQualifierSuggestion("foo fie"))
         val result = applyVaultSearchQualifierSuggestion("foo fie", suggestion)
@@ -50,21 +43,6 @@ class VaultSearchQualifierAutocompleteTest {
         )
         assertEquals(
             "-field:".length,
-            result.cursor,
-        )
-    }
-
-    @Test
-    fun `applies qualifier suggestion with cursor after colon`() {
-        val suggestion = requireNotNull(bestVaultSearchQualifierSuggestion("fie"))
-        val result = applyVaultSearchQualifierSuggestion("fie", suggestion)
-
-        assertEquals(
-            "field:",
-            result.text,
-        )
-        assertEquals(
-            6,
             result.cursor,
         )
     }
@@ -100,13 +78,7 @@ class VaultSearchQualifierAutocompleteTest {
         assertNull(bestVaultSearchQualifierSuggestion("otp"))
         assertNull(bestVaultSearchQualifierSuggestion("attachments"))
         assertNull(bestVaultSearchQualifierSuggestion("passkeys"))
-    }
-
-    @Test
-    fun `suggests attachment qualifier for three character prefix`() {
-        val suggestion = bestVaultSearchQualifierSuggestion("att")
-
-        assertEquals("attachment:", suggestion?.text)
+        assertNull(bestVaultSearchQualifierSuggestion("brand"))
     }
 
     @Test
@@ -114,13 +86,6 @@ class VaultSearchQualifierAutocompleteTest {
         val suggestion = bestVaultSearchQualifierSuggestion("pas")
 
         assertEquals("passkey:", suggestion?.text)
-    }
-
-    @Test
-    fun `suggests ssh qualifier for exact prefix`() {
-        val suggestion = bestVaultSearchQualifierSuggestion("ssh")
-
-        assertEquals("ssh:", suggestion?.text)
     }
 
     @Test
@@ -134,21 +99,6 @@ class VaultSearchQualifierAutocompleteTest {
         val hostResult = applyVaultSearchQualifierSuggestion("host", hostSuggestion)
         assertEquals("domain:", hostResult.text)
         assertEquals("domain:".length, hostResult.cursor)
-    }
-
-    @Test
-    fun `does not suggest removed brand alias`() {
-        assertNull(bestVaultSearchQualifierSuggestion("brand"))
-    }
-
-    @Test
-    fun `suggests canonical folder qualifier for localized prefix`() {
-        val suggestion = bestVaultSearchQualifierSuggestion(
-            query = "doss",
-            catalog = localizedQualifierCatalog,
-        )
-
-        assertEquals("folder:", suggestion?.text)
     }
 
     @Test

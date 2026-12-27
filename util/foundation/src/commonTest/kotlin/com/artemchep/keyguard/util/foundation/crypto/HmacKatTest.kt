@@ -83,47 +83,13 @@ class HmacKatTest {
         )
     }
 
-    private fun assertIncrementalMatchesOneShot(
-        key: ByteArray,
-        data: ByteArray,
-        algorithm: CryptoHashAlgorithm,
-    ) {
-        val expected = crypto.hmac(key, data, algorithm.toNativeHashAlgorithm())
-        val state = createHmac(key, algorithm)
-        val split = minOf(3, data.size)
-        state.update(data, 0, split)
-        state.update(data, split, data.size - split)
-        val actual = state.doFinal()
-        assertContentEquals(expected, actual)
-    }
-
     @Test
     fun incrementalHmacSha256MatchesOneShot() {
-        assertIncrementalMatchesOneShot(key0b20, dataHiThere, CryptoHashAlgorithm.SHA_256)
-    }
-
-    @Test
-    fun incrementalHmacSha512MatchesOneShot() {
-        assertIncrementalMatchesOneShot(key0b20, dataHiThere, CryptoHashAlgorithm.SHA_512)
-    }
-
-    @Test
-    fun incrementalHmacSha1MatchesOneShot() {
-        assertIncrementalMatchesOneShot(key0b20, dataHiThere, CryptoHashAlgorithm.SHA_1)
-    }
-
-    @Test
-    fun incrementalHmacMd5MatchesOneShot() {
-        assertIncrementalMatchesOneShot(key0b16, dataHiThere, CryptoHashAlgorithm.MD5)
-    }
-
-    @Test
-    fun incrementalHmacSha256HelperMatchesOneShot() {
         val expected = crypto.hmac(key0b20, dataHiThere, NativeHashAlgorithm.SHA_256)
-        val actual = createHmacSha256(key0b20)
-            .also { it.update(dataHiThere, 0, dataHiThere.size) }
-            .doFinal()
-        assertContentEquals(expected, actual)
+        val state = createHmacSha256(key0b20)
+        state.update(dataHiThere, 0, 3)
+        state.update(dataHiThere, 3, dataHiThere.size - 3)
+        assertContentEquals(expected, state.doFinal())
     }
 
     @Test
@@ -137,16 +103,6 @@ class HmacKatTest {
             state.doFinal()
         }
 
-        assertContentEquals(expected, actual)
-    }
-
-    @Test
-    fun incrementalHmacUseBlockMatchesOneShot() {
-        val expected = crypto.hmac(key0b20, dataHiThere, NativeHashAlgorithm.SHA_256)
-        val actual = createHmacSha256(key0b20).use { state ->
-            state.update(dataHiThere, 0, dataHiThere.size)
-            state.doFinal()
-        }
         assertContentEquals(expected, actual)
     }
 

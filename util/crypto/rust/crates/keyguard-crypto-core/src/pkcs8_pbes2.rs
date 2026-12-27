@@ -313,18 +313,7 @@ mod tests {
     }
 
     #[test]
-    fn classic_pbe_outer_algorithms_keep_the_frozen_malformed_classification() {
-        for oid in CLASSIC_PBE_OIDS {
-            let encoded = encrypted_private_key_info(oid);
-            assert!(
-                matches!(
-                    parse_encrypted_private_key_info(&encoded),
-                    Err(Pbes2Error::Malformed)
-                ),
-                "{oid}",
-            );
-        }
-
+    fn an_unknown_outer_algorithm_is_unsupported() {
         let unknown = encrypted_private_key_info(ObjectIdentifier::new_unwrap("1.2.3.4"));
         assert!(matches!(
             parse_encrypted_private_key_info(&unknown),

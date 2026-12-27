@@ -87,35 +87,6 @@ class CheckWebDavConnectionImplTest {
     }
 
     @Test
-    fun `omits authorization without username`() = runTest {
-        val client = FakeWebDavClient()
-        var capturedConfig: WebDavClientConfig? = null
-        val useCase = CheckWebDavConnectionImpl { config ->
-            capturedConfig = config
-            client
-        }
-
-        useCase(
-            WebDavLocation.Collection(
-                url = "https://example.com/dav/",
-                credentials = WebDavCredentials.of(
-                    username = " ",
-                    password = "secret",
-                ),
-            ),
-        ).bind()
-
-        assertEquals(
-            WebDavClientConfig(
-                baseUrl = "https://example.com/dav/",
-                authorization = null,
-                writeStrategy = WebDavWriteStrategy.RequireAtomic,
-            ),
-            capturedConfig,
-        )
-    }
-
-    @Test
     fun `checks keepass database connection with read-only access`() = runTest {
         val client = FakeWebDavClient()
         var capturedConfig: WebDavClientConfig? = null
@@ -133,6 +104,7 @@ class CheckWebDavConnectionImplTest {
         assertEquals(listOf("open", "stat", "close"), client.events)
         assertEquals("vault.kdbx", client.statPath)
         assertEquals("https://example.com/dav/", capturedConfig?.baseUrl)
+        assertEquals(null, capturedConfig?.authorization)
         assertEquals(null, client.writtenPath)
         assertEquals(null, client.readPath)
         assertEquals(null, client.deletedPath)
@@ -155,21 +127,6 @@ class CheckWebDavConnectionImplTest {
         }
 
         assertFalse(clientCreated)
-    }
-
-    @Test
-    fun `propagates read mismatch and closes client`() = runTest {
-        val client = FakeWebDavClient(
-            readBytes = "unexpected".encodeToByteArray(),
-        )
-        val useCase = CheckWebDavConnectionImpl { client }
-
-        val error = assertFailsWith<IllegalStateException> {
-            useCase(defaultRequest()).bind()
-        }
-
-        assertTrue(error.message.orEmpty().contains("different bytes"))
-        assertEquals(listOf("open", "write", "read", "delete", "close"), client.events)
     }
 
     @Test

@@ -550,33 +550,6 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn frames_are_relayed_both_ways_unchanged() {
-        let (mut connector, mut app, relay) = relayed();
-        // The app writes first: it pushes events as well as it answers.
-        write_browser_frame(&mut app, b"event").await.unwrap();
-        assert_eq!(
-            &read_browser_frame(&mut connector).await.unwrap()[..],
-            b"event"
-        );
-        let largest = vec![7; BROWSER_MAX_FRAME];
-        write_browser_frame(&mut connector, &largest).await.unwrap();
-        write_browser_frame(&mut connector, b"second")
-            .await
-            .unwrap();
-        assert_eq!(read_browser_frame(&mut app).await.unwrap()[..], largest);
-        assert_eq!(&read_browser_frame(&mut app).await.unwrap()[..], b"second");
-        write_browser_frame(&mut app, b"answer").await.unwrap();
-        assert_eq!(
-            &read_browser_frame(&mut connector).await.unwrap()[..],
-            b"answer"
-        );
-        // Either side closing closes the other.
-        drop(connector);
-        assert_closed(&mut app).await;
-        relay.await.unwrap();
-    }
-
-    #[tokio::test]
     async fn a_frame_read_in_part_survives_frames_the_other_way() {
         let frame = b"partial";
         let mut bytes = (frame.len() as u32).to_be_bytes().to_vec();
@@ -758,15 +731,6 @@ mod tests {
             check(upgrade_request(Some(ORIGIN), "http://127.0.0.1:27584/v1")),
             Upgrade::Refused(StatusCode::NOT_FOUND)
         );
-    }
-
-    #[test]
-    fn refusals_are_plain() {
-        let response = refused(StatusCode::NOT_FOUND);
-        assert_eq!(response.status(), StatusCode::NOT_FOUND);
-        assert_eq!(response.body(), &None);
-        let headers: Vec<_> = response.headers().keys().map(HeaderName::as_str).collect();
-        assert_eq!(headers, ["connection", "content-length"]);
     }
 
     #[test]

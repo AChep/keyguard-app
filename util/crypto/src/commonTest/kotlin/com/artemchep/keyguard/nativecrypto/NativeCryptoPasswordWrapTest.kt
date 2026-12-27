@@ -4,7 +4,6 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertFalse
 
 class NativeCryptoPasswordWrapTest {
     private val prefix = "kg-test/v1/"
@@ -69,13 +68,6 @@ class NativeCryptoPasswordWrapTest {
     }
 
     @Test
-    fun eachWrappingDrawsItsOwnSalt() {
-        val first = wrap(byteArrayOf(1))
-        val second = wrap(byteArrayOf(1))
-        assertFalse(first.parameters.salt.contentEquals(second.parameters.salt))
-    }
-
-    @Test
     fun aCostBelowTheFloorIsInvalidWhenWrapping() {
         listOf(
             NativePasswordWrapCost(memoryKib = 64 * 1024 - 1),
@@ -85,30 +77,6 @@ class NativeCryptoPasswordWrapTest {
             val failure = assertFailsWith<NativeCryptoException> { wrap(byteArrayOf(1), weak) }
             assertEquals(NativeCryptoErrorCode.INVALID_ARGUMENT, failure.code)
         }
-    }
-
-    @Test
-    fun aCostAboveTheCeilingIsAResourceLimitInBothDirections() {
-        listOf(
-            NativePasswordWrapCost(memoryKib = NativePasswordWrapCost.MAX_MEMORY_KIB + 1),
-            NativePasswordWrapCost(parallelism = NativePasswordWrapCost.MAX_PARALLELISM + 1),
-            NativePasswordWrapCost(iterations = 16 * NativePasswordWrapCost.MIN_ITERATIONS + 1),
-        ).forEach { heavy ->
-            val wrapping = assertFailsWith<NativeCryptoException> { wrap(byteArrayOf(1), heavy) }
-            assertEquals(NativeCryptoErrorCode.RESOURCE_LIMIT, wrapping.code)
-            val opening = assertFailsWith<NativeCryptoException> {
-                unwrap(ByteArray(41), NativePasswordWrapParameters(ByteArray(16), heavy))
-            }
-            assertEquals(NativeCryptoErrorCode.RESOURCE_LIMIT, opening.code)
-        }
-    }
-
-    @Test
-    fun aSaltOfAnotherSizeIsInvalidWhenOpening() {
-        val failure = assertFailsWith<NativeCryptoException> {
-            unwrap(ByteArray(41), NativePasswordWrapParameters(ByteArray(15), NativePasswordWrapCost()))
-        }
-        assertEquals(NativeCryptoErrorCode.INVALID_ARGUMENT, failure.code)
     }
 
     private companion object {

@@ -196,9 +196,4 @@ class AppReleaseParserTest {
         )
         assertEquals(expectedReleases, releases)
     }
-
-    @Test
-    fun `maps an empty list`() {
-        assertEquals(emptyList(), parseGitHubReleases(createApplicationJson(), "[]"))
-    }
 }

@@ -24,12 +24,9 @@ class GpgIdentifiersTest {
     }
 
     @Test
-    fun `fingerprint URI round-trips`() {
-        assertEquals(fingerprint, fingerprint.toGpgFingerprintUriOrNull()?.parseGpgFingerprintUriOrNull())
-    }
-
-    @Test
     fun `parse accepts any scheme case and drops parameters`() {
+        // Parameters are optional: Keyguard's own QR codes have none.
+        assertEquals(fingerprint, "OPENPGP4FPR:$fingerprint".parseGpgFingerprintUriOrNull())
         assertEquals(
             fingerprint,
             " openpgp4fpr:${fingerprint.lowercase()}#a=alice%40example.com&n=Alice ".parseGpgFingerprintUriOrNull(),

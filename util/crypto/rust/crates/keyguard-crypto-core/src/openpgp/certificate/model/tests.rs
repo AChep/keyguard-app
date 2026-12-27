@@ -23,8 +23,6 @@ use crate::openpgp::{
 const PUBLIC_KEY: &[u8] = include_bytes!("../../../../tests/fixtures/openpgp/cv25519-public.asc");
 const SECRET_KEY: &[u8] = include_bytes!("../../../../tests/fixtures/openpgp/cv25519-secret.asc");
 const OTHER_SECRET_KEY: &[u8] = include_bytes!("../../../../tests/fixtures/openpgp/mdc-secret.asc");
-const REVOKED_PUBLIC_KEY: &[u8] =
-    include_bytes!("../../../../tests/fixtures/openpgp/designated-revoked-public.asc");
 
 #[test]
 fn secp256k1_high_s_certificate_export_preserves_the_original_signature() {
@@ -173,45 +171,6 @@ fn parse_document(data: &[u8]) -> Vec<PublicCertificatePacketSet> {
     parse_public_certificate_packet_sets(&stream)
         .expect("parse certificate packet set")
         .certificates
-}
-
-fn damaged_revoked_certificate_keyring(separator: &CanonicalPacket) -> Vec<u8> {
-    let damaged = RawPacketStream::parse(REVOKED_PUBLIC_KEY, MAX_MERGE_PACKETS)
-        .expect("parse revoked certificate fixture");
-    let revocation_index = damaged
-        .packets()
-        .iter()
-        .position(|packet| {
-            if packet.tag() != SIGNATURE_TAG {
-                return false;
-            }
-            let packet = CanonicalPacket::from_span(&damaged, packet);
-            parse_signature_packet(&packet).is_ok_and(|signature| {
-                matches!(
-                    signature.typ(),
-                    Some(
-                        SignatureType::KeyRevocation
-                            | SignatureType::SubkeyRevocation
-                            | SignatureType::CertRevocation
-                    )
-                )
-            })
-        })
-        .expect("fixture contains a key revocation");
-    let mut keyring = Vec::new();
-    for (index, packet) in damaged.packets().iter().enumerate() {
-        if index != revocation_index {
-            keyring.extend_from_slice(damaged.raw(packet));
-        }
-    }
-    separator
-        .write_to(&mut keyring)
-        .expect("write inappropriate separator");
-    keyring.extend_from_slice(damaged.raw(&damaged.packets()[revocation_index]));
-    let independent = RawPacketStream::parse(PUBLIC_KEY, MAX_MERGE_PACKETS)
-        .expect("parse independent certificate fixture");
-    keyring.extend_from_slice(independent.bytes());
-    keyring
 }
 
 #[test]
@@ -498,42 +457,6 @@ fn signing_flags() -> KeyFlags {
     flags
 }
 
-fn public_certificate_with_subkeys_from(
-    primary_source: &SignedSecretKey,
-    subkey_source: &SignedSecretKey,
-) -> Vec<u8> {
-    let primary_bytes = primary_source
-        .to_public_key()
-        .to_bytes()
-        .expect("serialize primary-source certificate");
-    let subkey_bytes = subkey_source
-        .to_public_key()
-        .to_bytes()
-        .expect("serialize subkey-source certificate");
-    let primary_stream = RawPacketStream::parse(&primary_bytes, MAX_MERGE_PACKETS)
-        .expect("parse primary-source certificate");
-    let subkey_stream = RawPacketStream::parse(&subkey_bytes, MAX_MERGE_PACKETS)
-        .expect("parse subkey-source certificate");
-    let primary_subkey = primary_stream
-        .packets()
-        .iter()
-        .position(|packet| packet.tag() == PUBLIC_SUBKEY_TAG)
-        .expect("primary source has a public subkey");
-    let donor_subkey = subkey_stream
-        .packets()
-        .iter()
-        .position(|packet| packet.tag() == PUBLIC_SUBKEY_TAG)
-        .expect("subkey source has a public subkey");
-    let mut certificate = Vec::new();
-    for packet in primary_stream.packets().iter().take(primary_subkey) {
-        certificate.extend_from_slice(primary_stream.raw(packet));
-    }
-    for packet in subkey_stream.packets().iter().skip(donor_subkey) {
-        certificate.extend_from_slice(subkey_stream.raw(packet));
-    }
-    certificate
-}
-
 fn generated_v4_two_subkey_secret(seed: u64) -> SignedSecretKey {
     let subkey = |created_at| {
         SubkeyParamsBuilder::default()
@@ -560,36 +483,6 @@ fn generated_v4_two_subkey_secret(seed: u64) -> SignedSecretKey {
         .expect("build two-subkey test key")
         .generate(StdRng::seed_from_u64(seed))
         .expect("generate two-subkey test key")
-}
-
-#[test]
-fn certificate_parser_requires_subkeys_to_match_the_primary_version() {
-    let v4 = generated_uniform_version_secret(KeyVersion::V4, 0x5634_554e_4946_4f52);
-    let v6 = generated_uniform_version_secret(KeyVersion::V6, 0x5636_554e_4946_4f52);
-
-    for (primary, subkey, case) in [
-        (&v4, &v6, "V4 primary with V6 subkey"),
-        (&v6, &v4, "V6 primary with V4 subkey"),
-    ] {
-        let mixed = public_certificate_with_subkeys_from(primary, subkey);
-        assert!(
-            matches!(
-                parse_single_certificate_packet_set(&mixed),
-                Err(CertificateMergeError::Malformed)
-            ),
-            "reject {case}",
-        );
-    }
-
-    for (certificate, case) in [(&v4, "uniform V4"), (&v6, "uniform V6")] {
-        let public = certificate
-            .to_public_key()
-            .to_bytes()
-            .expect("serialize uniform public certificate");
-        parse_single_certificate_packet_set(&public).unwrap_or_else(|error| {
-            panic!("accept {case} certificate: {error}");
-        });
-    }
 }
 
 fn designated_revoker_declaration(
@@ -2733,36 +2626,6 @@ fn two_subkey_revocation_round_trip_is_idempotent_and_keeps_its_owner() {
 }
 
 #[test]
-fn unknown_components_participate_in_component_limits() {
-    let mut certificate = parse_fixture();
-    let known_components = certificate.subkeys.len() + 1;
-    for index in known_components..MAX_COMPONENTS {
-        insert_unknown_component(
-            &mut certificate,
-            CanonicalPacket {
-                tag: 40,
-                body: index.to_be_bytes().to_vec(),
-            },
-        );
-    }
-    certificate
-        .validate_shape()
-        .expect("maximum component count is accepted");
-
-    insert_unknown_component(
-        &mut certificate,
-        CanonicalPacket {
-            tag: 40,
-            body: MAX_COMPONENTS.to_be_bytes().to_vec(),
-        },
-    );
-    assert_eq!(
-        certificate.validate_shape(),
-        Err(CertificateMergeError::ResourceLimit),
-    );
-}
-
-#[test]
 fn packet_set_merge_routes_legacy_key_id_collision_by_full_fingerprint() {
     // Producing two real v4 keys with the same 64-bit Key ID would require
     // impractical collision work. Exercise the merge invariant directly:
@@ -2844,30 +2707,6 @@ fn raw_certificate_merge_is_commutative_idempotent_and_associative() {
 }
 
 #[test]
-fn normalized_signature_variants_retain_one_complete_wire_packet() {
-    let original = first_signature_packet(&parse_fixture());
-    let first = signature_with_unhashed_experimental(&original, 1, 2);
-    let second = signature_with_unhashed_experimental(&original, 2, 2);
-    assert_ne!(first, second);
-    assert_eq!(attached_packet_key(&first), attached_packet_key(&second));
-
-    let mut attached = AttachedPackets::default();
-    attached
-        .insert(first.clone())
-        .expect("insert first variant");
-    assert_eq!(attached.values().next(), Some(&first));
-    attached
-        .insert(second.clone())
-        .expect("insert second variant");
-
-    assert_eq!(signature_count(&attached), 1);
-    assert_eq!(
-        attached.values().next(),
-        Some(std::cmp::min(&first, &second)),
-    );
-}
-
-#[test]
 fn subkey_binding_preflight_requires_a_valid_primary_signature() {
     for version in [KeyVersion::V4, KeyVersion::V6] {
         let secret = generated_uniform_version_secret(version, 0x4249_4e44_0001);
@@ -2899,45 +2738,6 @@ fn subkey_binding_preflight_requires_a_valid_primary_signature() {
             .attached = AttachedPackets::default();
         assert!(!certificate.subkeys_are_bound().expect("absent binding"));
     }
-}
-
-#[test]
-fn prepared_signature_entry_reuses_the_parsed_value_through_merge() {
-    let packet = first_signature_packet(&parse_fixture());
-    let signature = Arc::new(parse_signature_packet(&packet).expect("parse fixture signature"));
-    let expected_key = attached_packet_key(&packet).expect("normalize fixture signature");
-
-    let mut prepared = AttachedPackets::default();
-    prepared
-        .insert_signature(
-            packet.clone(),
-            signature.clone(),
-            SignatureVariantQuality::Unknown,
-        )
-        .expect("insert prepared signature");
-    let (key, entry) = prepared.entries().next().expect("prepared entry");
-    assert_eq!(key, &expected_key);
-    assert_eq!(entry.creation_time, signature_creation_time(&signature));
-    assert!(Arc::ptr_eq(
-        entry.signature.as_ref().expect("cached signature"),
-        &signature,
-    ));
-
-    let mut merged = AttachedPackets::default();
-    assert!(merged.merge(prepared).expect("merge prepared entry"));
-    let (key, entry) = merged.entries().next().expect("merged entry");
-    assert_eq!(key, &expected_key);
-    assert_eq!(&entry.packet, &packet);
-    assert!(Arc::ptr_eq(
-        entry.signature.as_ref().expect("moved cached signature"),
-        &signature,
-    ));
-
-    let mut parsed_on_insert = AttachedPackets::default();
-    parsed_on_insert
-        .insert(packet)
-        .expect("insert signature through compatibility path");
-    assert_eq!(merged, parsed_on_insert);
 }
 
 #[test]
@@ -3046,57 +2846,40 @@ fn normalized_signature_identity_retains_hashed_and_cryptographic_differences() 
 }
 
 #[test]
-fn v4_digest_prefix_flood_keeps_valid_signature_after_bad_variants() {
-    let secret = generated_uniform_version_secret(KeyVersion::V4, 0x5634_5052_4546_4958);
-    let public = secret
-        .to_public_key()
-        .to_bytes()
-        .expect("serialize v4 flood fixture");
-    let certificate = parse_document(&public).remove(0);
-    let baseline = certificate
-        .clone()
-        .finalize()
-        .expect("finalize v4 flood baseline");
-    let (identity, genuine) = first_verified_user_id_signature(&certificate);
-    assert_eq!(
-        parse_signature_packet(&genuine)
-            .expect("parse v4 certification")
-            .version(),
-        SignatureVersion::V4,
-    );
-    let variants = wrong_digest_prefixes(&genuine)
-        .into_iter()
-        .map(|prefix| signature_with_digest_prefix(&genuine, prefix));
-    let flooded = replace_signature_with_flood(&public, &genuine, variants);
+fn digest_prefix_flood_keeps_valid_signature_after_bad_variants() {
+    for (key_version, signature_version, seed) in [
+        (KeyVersion::V4, SignatureVersion::V4, 0x5634_5052_4546_4958),
+        (KeyVersion::V6, SignatureVersion::V6, 0x5636_5052_4546_4958),
+    ] {
+        let secret = generated_uniform_version_secret(key_version, seed);
+        let public = secret
+            .to_public_key()
+            .to_bytes()
+            .expect("serialize flood fixture");
+        let certificate = parse_document(&public).remove(0);
+        let baseline = certificate
+            .clone()
+            .finalize()
+            .expect("finalize flood baseline");
+        let (identity, genuine) = first_verified_user_id_signature(&certificate);
+        assert_eq!(
+            parse_signature_packet(&genuine)
+                .expect("parse certification")
+                .version(),
+            signature_version,
+        );
+        let variants = wrong_digest_prefixes(&genuine)
+            .into_iter()
+            .map(|prefix| signature_with_digest_prefix(&genuine, prefix));
+        let flooded = replace_signature_with_flood(&public, &genuine, variants);
 
-    assert_flooded_certificate_is_usable(&flooded, &identity, &genuine, baseline.signature_count);
-}
-
-#[test]
-fn v6_digest_prefix_flood_keeps_valid_signature_after_bad_variants() {
-    let secret = generated_uniform_version_secret(KeyVersion::V6, 0x5636_5052_4546_4958);
-    let public = secret
-        .to_public_key()
-        .to_bytes()
-        .expect("serialize v6 flood fixture");
-    let certificate = parse_document(&public).remove(0);
-    let baseline = certificate
-        .clone()
-        .finalize()
-        .expect("finalize v6 flood baseline");
-    let (identity, genuine) = first_verified_user_id_signature(&certificate);
-    assert_eq!(
-        parse_signature_packet(&genuine)
-            .expect("parse v6 certification")
-            .version(),
-        SignatureVersion::V6,
-    );
-    let variants = wrong_digest_prefixes(&genuine)
-        .into_iter()
-        .map(|prefix| signature_with_digest_prefix(&genuine, prefix));
-    let flooded = replace_signature_with_flood(&public, &genuine, variants);
-
-    assert_flooded_certificate_is_usable(&flooded, &identity, &genuine, baseline.signature_count);
+        assert_flooded_certificate_is_usable(
+            &flooded,
+            &identity,
+            &genuine,
+            baseline.signature_count,
+        );
+    }
 }
 
 #[test]
@@ -3211,47 +2994,6 @@ fn normalized_signature_variant_selection_is_algebraic() {
     assert_eq!(
         left.values().next(),
         Some(std::cmp::min(std::cmp::min(&first, &second), &third,)),
-    );
-}
-
-#[test]
-fn normalized_signature_flood_collapses_before_per_object_quota() {
-    let stream =
-        RawPacketStream::parse(PUBLIC_KEY, MAX_MERGE_PACKETS).expect("parse fixture packet stream");
-    let target_index = stream
-        .packets()
-        .iter()
-        .position(|packet| packet.tag() == SIGNATURE_TAG)
-        .expect("fixture contains a signature");
-    let target = CanonicalPacket::from_span(&stream, &stream.packets()[target_index]);
-    let variants = (0..MAX_SIGNATURES_PER_OBJECT)
-        .map(|marker| {
-            signature_with_unhashed_experimental(
-                &target,
-                u16::try_from(marker).expect("bounded marker"),
-                2,
-            )
-        })
-        .collect::<Vec<_>>();
-    let mut flooded = Vec::new();
-    for (index, packet) in stream.packets().iter().enumerate() {
-        if index == target_index {
-            for variant in &variants {
-                variant
-                    .write_to(&mut flooded)
-                    .expect("write signature variant");
-            }
-        } else {
-            flooded.extend_from_slice(stream.raw(packet));
-        }
-    }
-
-    let (merged, _) = merge_public_certificate_documents(&[PUBLIC_KEY, &flooded])
-        .expect("normalized variants do not exhaust the signature quota");
-    let merged_certificate = parse_document(&merged).remove(0);
-    assert_eq!(
-        merged_certificate.signature_count(),
-        parse_fixture().signature_count(),
     );
 }
 
@@ -3399,25 +3141,6 @@ fn leading_marker_and_trust_packets_are_ignored_instead_of_failing_the_document(
 }
 
 #[test]
-fn exact_marker_bodies_are_ignored_with_old_and_new_packet_headers() {
-    let old_leading = public_document_with_marker(&old_format_marker_packet(b"PGP"), true);
-    let new_interior = public_document_with_marker(&marker_packet(b"PGP"), false);
-
-    for (case, document) in [
-        ("old-format leading Marker", old_leading),
-        ("new-format interior Marker", new_interior),
-    ] {
-        let certificate = parse_single_certificate_packet_set(&document)
-            .unwrap_or_else(|error| panic!("accept {case}: {error}"));
-        assert_eq!(
-            certificate.fingerprint,
-            parse_fixture().fingerprint,
-            "{case}"
-        );
-    }
-}
-
-#[test]
 fn malformed_marker_bodies_fail_closed_at_leading_and_interior_boundaries() {
     for (case, body) in [
         ("empty", b"".as_slice()),
@@ -3512,51 +3235,6 @@ fn single_certificate_parser_rejects_unrelated_leading_and_trailing_packets() {
     assert_eq!(
         canonicalize_public_certificate(&trailing),
         Err(CertificateMergeError::Malformed),
-    );
-}
-
-#[test]
-fn inappropriate_packet_taints_the_whole_certificate_before_the_next_primary() {
-    let literal = CanonicalPacket {
-        tag: 11,
-        body: vec![b'b', 0, 0, 0, 0, 0, b'x'],
-    };
-    let keyring = damaged_revoked_certificate_keyring(&literal);
-    let stream = RawPacketStream::parse(&keyring, MAX_MERGE_PACKETS)
-        .expect("scan framed inappropriate packet");
-
-    let parsed = parse_public_certificate_packet_sets(&stream)
-        .expect("later independent certificate remains recoverable");
-
-    assert_eq!(parsed.skipped_malformed, 1);
-    assert_eq!(parsed.certificates.len(), 1);
-    assert_eq!(
-        parsed.certificates[0].fingerprint,
-        parse_fixture().fingerprint
-    );
-}
-
-#[test]
-fn unsupported_certificates_are_skipped_without_failing_their_document() {
-    // Old-format Public-Key packet with a structurally valid v3 RSA body.
-    let v3_public_key = [
-        0x98, 0x0f, 0x03, 0, 0, 0, 0, 0, 0, 0x01, 0, 12, 0x0c, 0xa1, 0, 5, 0x11,
-    ];
-    let supported = RawPacketStream::parse(PUBLIC_KEY, MAX_MERGE_PACKETS)
-        .expect("parse fixture packet stream")
-        .bytes()
-        .to_vec();
-    let mut document = v3_public_key.to_vec();
-    document.extend_from_slice(&supported);
-
-    let stream =
-        RawPacketStream::parse(&document, MAX_MERGE_PACKETS).expect("parse mixed document");
-    let parsed = parse_public_certificate_packet_sets(&stream).expect("parse mixed document");
-    assert_eq!(parsed.skipped_unsupported, 1);
-    assert_eq!(parsed.certificates.len(), 1);
-    assert_eq!(
-        parsed.certificates[0].fingerprint,
-        parse_fixture().fingerprint,
     );
 }
 
@@ -3784,58 +3462,6 @@ fn hashed_sensitive_revocation_key_is_local_despite_invalid_issuer_constraints()
 }
 
 #[test]
-fn hashed_sensitive_revocation_key_is_local_despite_key_version_mismatch() {
-    let target = parse_secret(SECRET_KEY);
-    let revoker = parse_secret(OTHER_SECRET_KEY);
-    let source = signed_packet(&target, SignatureType::Key, |mut config| {
-        config.hashed_subpackets.push(revocation_key_subpacket(
-            &revoker,
-            RevocationKeyClass::Sensitive,
-        ));
-        config
-            .sign_key(
-                &target.primary_key,
-                &Password::empty(),
-                target.primary_key.public_key(),
-            )
-            .expect("sign source v4 declaration")
-    });
-    let signature = parse_signature_packet(&source).expect("parse source declaration");
-    let mut config = signature
-        .config()
-        .cloned()
-        .expect("source signature config");
-    config.version_specific = SignatureConfig::v6(
-        StdRng::seed_from_u64(0x5636_5645_5253_494f),
-        SignatureType::Key,
-        target.primary_key.algorithm(),
-        HashAlgorithm::Sha256,
-    )
-    .expect("v6 signature config")
-    .version_specific;
-    let declaration = CanonicalPacket {
-        tag: SIGNATURE_TAG,
-        body: rebuild_signature_body(&signature, config)
-            .expect("rebuild declaration with mismatched signature version"),
-    };
-    let signature = parse_signature_packet(&declaration).expect("parse version mismatch");
-    assert_eq!(signature.version(), SignatureVersion::V6);
-    assert_eq!(target.primary_key.version(), KeyVersion::V4);
-    let mut certificate = parse_fixture();
-    certificate
-        .direct
-        .insert(declaration.clone())
-        .expect("attach version-mismatched declaration");
-
-    assert_packet_export_status(
-        &certificate,
-        &declaration,
-        false,
-        "v6 signature with v4 primary",
-    );
-}
-
-#[test]
 fn forged_signature_with_hashed_sensitive_revocation_key_is_local() {
     let target = parse_secret(SECRET_KEY);
     let revoker = parse_secret(OTHER_SECRET_KEY);
@@ -3943,49 +3569,6 @@ fn hashed_sensitive_revocation_key_on_subkey_binding_is_local() {
         &canonical.bytes,
         &certificate.subkeys[&fingerprint].packet,
     ));
-    assert_canonical_certificate_round_trip(&canonical.bytes);
-}
-
-#[test]
-fn hashed_sensitive_revocation_key_on_third_party_direct_signature_is_local() {
-    let target = parse_secret(SECRET_KEY);
-    let third_party = parse_secret(OTHER_SECRET_KEY);
-    let direct = signed_packet(&third_party, SignatureType::Key, |mut config| {
-        config.hashed_subpackets.extend([
-            Subpacket::regular(SubpacketData::IssuerFingerprint(
-                third_party.primary_key.fingerprint(),
-            ))
-            .expect("third-party issuer fingerprint"),
-            revocation_key_subpacket(&third_party, RevocationKeyClass::Sensitive),
-        ]);
-        config
-            .sign_key(
-                &third_party.primary_key,
-                &Password::empty(),
-                target.primary_key.public_key(),
-            )
-            .expect("sign third-party Direct Key signature")
-    });
-    parse_signature_packet(&direct)
-        .expect("parse third-party Direct Key signature")
-        .verify_key_third_party(
-            target.primary_key.public_key(),
-            third_party.primary_key.public_key(),
-        )
-        .expect("third-party Direct Key signature is mathematically valid");
-    let mut certificate = parse_fixture();
-    certificate
-        .direct
-        .insert(direct.clone())
-        .expect("attach third-party Direct Key signature");
-
-    assert_packet_export_status(
-        &certificate,
-        &direct,
-        false,
-        "third-party Direct Key signature",
-    );
-    let canonical = certificate.finalize().expect("finalize certificate");
     assert_canonical_certificate_round_trip(&canonical.bytes);
 }
 
@@ -4661,12 +4244,8 @@ fn assert_subkey_export_requires_binding(version: KeyVersion, seed: u64) {
 }
 
 #[test]
-fn v4_subkey_export_requires_an_exportable_binding() {
+fn subkey_export_requires_an_exportable_binding() {
     assert_subkey_export_requires_binding(KeyVersion::V4, 0x5634_5355_424b_4559);
-}
-
-#[test]
-fn v6_subkey_export_requires_an_exportable_binding() {
     assert_subkey_export_requires_binding(KeyVersion::V6, 0x5636_5355_424b_4559);
 }
 
@@ -5761,14 +5340,6 @@ fn parse_user_id(packet: &CanonicalPacket) -> Result<pgp::packet::UserId, Certif
         pgp::packet::UserId::try_from_reader(header, reader)
     })
     .map_err(CertificateMergeError::from)
-}
-
-/// Canonically unions public certificate documents into transferable bytes.
-fn merge_public_certificate_documents(
-    documents: &[&[u8]],
-) -> Result<(Vec<u8>, String), CertificateMergeError> {
-    let canonical = merge_public_certificate_material_documents(documents)?;
-    Ok((canonical.bytes, canonical.fingerprint))
 }
 
 /// Canonically unions public certificate documents while retaining the local

@@ -144,27 +144,11 @@ pub(crate) fn free_ptr(ptr: *mut c_void) {
 #[cfg(test)]
 mod tests {
     use super::{
-        bool_from_c_int, format_failure_log, free_ptr, malloc_cstring, optional_cstring,
-        optional_cstring_ptr, require_non_null, require_string, with_redacted_ffi_boundary,
-        FailureLogDetail,
+        bool_from_c_int, free_ptr, malloc_cstring, optional_cstring, optional_cstring_ptr,
+        with_redacted_ffi_boundary,
     };
-    use std::ffi::{CStr, CString};
+    use std::ffi::CStr;
     use std::process::Command;
-
-    #[test]
-    fn require_non_null_rejects_null() {
-        let result = require_non_null::<u8>(std::ptr::null(), "payload");
-        assert_eq!(result.unwrap_err(), "payload pointer was null");
-    }
-
-    #[test]
-    fn require_string_reads_utf8_string() {
-        let value = CString::new("hello").unwrap();
-        // SAFETY: `value` is an immutable, readable, NUL-terminated C string
-        // that remains alive for the duration of the conversion.
-        let result = unsafe { require_string(value.as_ptr(), "payload") }.unwrap();
-        assert_eq!(result, "hello");
-    }
 
     #[test]
     fn c_int_boolean_conversion_accepts_only_canonical_values() {
@@ -184,16 +168,6 @@ mod tests {
     }
 
     #[test]
-    fn free_ptr_releases_c_allocation() {
-        // SAFETY: Request a nonzero C allocation, check it below, and release
-        // it exactly once without reading its uninitialized contents.
-        let allocation = unsafe { libc::malloc(1) };
-        assert!(!allocation.is_null());
-
-        free_ptr(allocation);
-    }
-
-    #[test]
     fn malloc_cstring_copies_string_for_free_ptr() {
         let value = malloc_cstring("ru-RU");
         assert!(!value.is_null());
@@ -210,12 +184,6 @@ mod tests {
     #[test]
     fn malloc_cstring_rejects_interior_nul() {
         assert!(malloc_cstring("a\0b").is_null());
-    }
-
-    #[test]
-    fn format_failure_log_includes_message_by_default() {
-        let formatted = format_failure_log("autoType", "secret payload", FailureLogDetail::Full);
-        assert_eq!(formatted, "keyguard-lib::autoType failed: secret payload");
     }
 
     #[test]

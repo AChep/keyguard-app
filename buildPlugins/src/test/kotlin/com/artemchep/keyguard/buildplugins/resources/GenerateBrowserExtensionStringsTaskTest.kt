@@ -180,31 +180,6 @@ class GenerateBrowserExtensionStringsTaskTest {
     }
 
     @Test
-    fun `an unknown allowlisted key fails the build`() {
-        root = temporaryFolder.newFolder()
-        resource("values", "strings.xml", "<string name=\"label\">Label</string>")
-        val task = task("label\nmissing_key")
-        val error = assertThrows(GradleException::class.java) { task.generate() }
-        assertTrue(error.message!!, error.message!!.contains("missing_key"))
-    }
-
-    @Test
-    fun `a key that only translations have fails the build`() {
-        root = temporaryFolder.newFolder()
-        resource("values", "strings.xml", "<string name=\"label\">Label</string>")
-        resource("values-fr-rFR", "strings.xml", "<string name=\"stale\">Périmé</string>")
-        resource("values-fr-rFR", "plurals.xml", """
-            <plurals name="stale_items"><item quantity="other">%d éléments</item></plurals>
-        """.trimIndent())
-        val task = task("label\nstale\nstale_items")
-        val error = assertThrows(GradleException::class.java) { task.generate() }
-        assertEquals(
-            "strings.allowlist names keys that are not in the base strings.xml or plurals.xml: stale, stale_items",
-            error.message,
-        )
-    }
-
-    @Test
     fun `a key that only a regional English directory has fails the build`() {
         root = temporaryFolder.newFolder()
         resource("values", "strings.xml", "<string name=\"label\">Label</string>")

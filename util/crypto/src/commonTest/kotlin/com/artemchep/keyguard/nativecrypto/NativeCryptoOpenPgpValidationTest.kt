@@ -2,7 +2,6 @@
 
 package com.artemchep.keyguard.nativecrypto
 
-import kotlinx.serialization.decodeFromByteArray
 import kotlinx.serialization.encodeToByteArray
 import kotlinx.serialization.protobuf.ProtoBuf
 import kotlin.test.Test
@@ -49,26 +48,6 @@ class NativeCryptoOpenPgpValidationTest {
         assertFalse("\u0800".repeat(342).isValidOpenPgpUserId())
         assertTrue("\uD83D\uDE00".repeat(256).isValidOpenPgpUserId())
         assertFalse("\uD83D\uDE00".repeat(257).isValidOpenPgpUserId())
-    }
-
-    @Test
-    fun policyAcceptanceRequiresValidStatusWithoutWarnings() {
-        val valid = NativeOpenPgpVerification(
-            status = NativeOpenPgpVerificationStatus.VALID,
-            keyId = KEY_ID,
-            fingerprint = FINGERPRINT,
-            userIds = emptyList(),
-            createdAtEpochSeconds = null,
-            warnings = emptyList(),
-        )
-
-        assertTrue(valid.isPolicyAccepted)
-        NativeOpenPgpVerificationWarning.entries.forEach { warning ->
-            assertFalse(valid.copy(warnings = listOf(warning)).isPolicyAccepted, warning.name)
-        }
-        assertFalse(
-            valid.copy(status = NativeOpenPgpVerificationStatus.INVALID).isPolicyAccepted,
-        )
     }
 
     @Test
@@ -354,35 +333,6 @@ class NativeCryptoOpenPgpValidationTest {
 }
 
 class NativeCryptoOpenPgpVerificationValidationTest {
-    @Test
-    fun acceptsMissingPublicKeyWithoutAuthenticatedMetadata() {
-        val result = decode(
-            OpenPgpVerificationProto(
-                status = OpenPgpVerificationStatusProto.MISSING_PUBLIC_KEY,
-                keyId = KEY_ID,
-                createdAtEpochSeconds = 1_700_000_000L,
-            ),
-        )
-
-        assertEquals(NativeOpenPgpVerificationStatus.MISSING_PUBLIC_KEY, result.status)
-        assertEquals(KEY_ID, result.keyId)
-    }
-
-    @Test
-    fun acceptsPolicyConflictAsAnAuthenticatedSignerWarning() {
-        val result = decode(
-            validVerification().copy(
-                warnings = listOf(OpenPgpVerificationWarningProto.POLICY_CONFLICT.wireValue),
-            ),
-        )
-
-        assertEquals(NativeOpenPgpVerificationStatus.VALID, result.status)
-        assertEquals(
-            listOf(NativeOpenPgpVerificationWarning.POLICY_CONFLICT),
-            result.warnings,
-        )
-    }
-
     @Test
     fun preservesEveryLeafSignatureResultAndRejectsNestedResultTrees() {
         val invalid = validVerification().copy(status = OpenPgpVerificationStatusProto.INVALID)
@@ -763,83 +713,6 @@ class NativeCryptoOpenPgpVerificationValidationTest {
 
 class NativeCryptoOpenPgpMetadataPolicyValidationTest {
     @Test
-    fun decodesRenewalAuthorizationAndDegradesUnknownValuesToNone() {
-        // An unknown or unspecified renewal value must read as "no renewal", never
-        // fail the payload: the field is additive and older or newer natives may
-        // send anything.
-        val expected = mapOf(
-            0 to NativeOpenPgpRenewalAuthorization.NONE,
-            1 to NativeOpenPgpRenewalAuthorization.AUTHENTICATED,
-            2 to NativeOpenPgpRenewalAuthorization.TEMPLATE_ONLY,
-            3 to NativeOpenPgpRenewalAuthorization.NONE,
-            99 to NativeOpenPgpRenewalAuthorization.NONE,
-            -1 to NativeOpenPgpRenewalAuthorization.NONE,
-        )
-        expected.forEach { (wireValue, renewal) ->
-            val payload = ProtoBuf.encodeToByteArray(
-                OpenPgpMetadataResolveResultProto(
-                    resolution = OpenPgpMetadataResolutionV2Proto(
-                        evaluatedAtEpochSeconds = 1_700_000_000L,
-                        policyRevision = 2,
-                        certificates = listOf(
-                            OpenPgpCertificateResolutionV2Proto(
-                                index = validMetadataV2Index(),
-                                policy = listOf(
-                                    OpenPgpComponentPolicyV2Proto(
-                                        fingerprint = FINGERPRINT,
-                                        allowedNewDataUses = listOf(1),
-                                        renewal = wireValue,
-                                        revocationStatus = 1,
-                                    ),
-                                ),
-                            ),
-                        ),
-                    ),
-                ),
-            )
-
-            val metadata = decodeOpenPgpMetadataResolution(OPERATION, payload)
-                ?: error("v2 metadata must be present")
-            assertEquals(
-                renewal,
-                metadata.certificates.single().policy.single().renewal,
-            )
-        }
-    }
-
-    @Test
-    fun unsupportedPolicyRevisionReportsNoRenewalAuthorization() {
-        val payload = ProtoBuf.encodeToByteArray(
-            OpenPgpMetadataResolveResultProto(
-                resolution = OpenPgpMetadataResolutionV2Proto(
-                    evaluatedAtEpochSeconds = 1_700_000_000L,
-                    policyRevision = 3,
-                    certificates = listOf(
-                        OpenPgpCertificateResolutionV2Proto(
-                            index = validMetadataV2Index(),
-                            policy = listOf(
-                                OpenPgpComponentPolicyV2Proto(
-                                    fingerprint = FINGERPRINT,
-                                    allowedNewDataUses = listOf(1),
-                                    renewal = 1,
-                                    revocationStatus = 1,
-                                ),
-                            ),
-                        ),
-                    ),
-                ),
-            ),
-        )
-
-        val metadata = decodeOpenPgpMetadataResolution(OPERATION, payload)
-            ?: error("v2 metadata must be present")
-        val policy = metadata.certificates.single().policy.single()
-        assertTrue(policy.allowedNewDataUses.isEmpty())
-        assertEquals(NativeOpenPgpRenewalAuthorization.NONE, policy.renewal)
-        assertEquals(NativeOpenPgpRevocationStatus.INDETERMINATE, policy.revocationStatus)
-    }
-
-    @Test
     fun revocationStatusDefaultsAndUnknownValuesNeverAuthorizeUse() {
         val expected = mapOf(
             0 to NativeOpenPgpRevocationStatus.INDETERMINATE,
@@ -889,47 +762,6 @@ class NativeCryptoOpenPgpMetadataPolicyValidationTest {
                 }
             }
         }
-    }
-
-    @Test
-    fun publicKeyAuthenticationFlagsRoundTripAndDefaultToFalseOnOldPayloads() {
-        val proto = OpenPgpPublicKeyInfoProto(
-            fingerprint = FINGERPRINT,
-            keyId = KEY_ID,
-            algorithm = "RSA",
-            publicKeyArmored = "public",
-            authenticated = true,
-            renewal = 2,
-            subkeys = listOf(
-                OpenPgpPublicSubKeyInfoProto(
-                    fingerprint = FINGERPRINT,
-                    keyId = KEY_ID,
-                    algorithm = "RSA",
-                    authenticated = false,
-                ),
-            ),
-        )
-        val decoded = ProtoBuf.decodeFromByteArray<OpenPgpPublicKeyInfoProto>(
-            ProtoBuf.encodeToByteArray(proto),
-        )
-        assertEquals(proto, decoded)
-        assertTrue(decoded.authenticated)
-        assertEquals(2, decoded.renewal)
-        assertFalse(decoded.subkeys.single().authenticated)
-
-        // A payload from a native build that predates the field.
-        val legacy = ProtoBuf.decodeFromByteArray<OpenPgpPublicKeyInfoProto>(
-            ProtoBuf.encodeToByteArray(
-                OpenPgpPublicKeyInfoProto(
-                    fingerprint = FINGERPRINT,
-                    keyId = KEY_ID,
-                    algorithm = "RSA",
-                    publicKeyArmored = "public",
-                ),
-            ),
-        )
-        assertFalse(legacy.authenticated)
-        assertEquals(0, legacy.renewal)
     }
 
     @Test

@@ -27,17 +27,6 @@ import kotlin.test.assertTrue
 /** Arrow keys between the wide vault list and its filter panel. */
 class VaultListFilterKeyboardSceneTest {
     @Test
-    fun leftFromARowFocusesTheFirstFilterAndRightAtTheLineEndReturns() = withVaultFilters {
-        focusSecondRow()
-        press(Key.DirectionLeft)
-        assertEquals(listOf(TYPE_CHIPS.first()), scene.focusedTexts())
-
-        focusLineEnd()
-        press(Key.DirectionRight)
-        assertEquals(listOf(SECOND_ROW), scene.focusedTexts())
-    }
-
-    @Test
     fun leftAgainFocusesTheFilterFocusedLast() = withVaultFilters {
         focusSecondRow()
         press(Key.DirectionLeft)

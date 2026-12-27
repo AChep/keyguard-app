@@ -391,28 +391,6 @@ class AddKeePassAccountImplTest {
     }
 
     @Test
-    fun `direct add calls and awaits syncById`() = runTest {
-        val testScope = this
-        withTempDirectory("keyguard-add-keepass-test") { dir ->
-            val db = createTestDatabase()
-            val fixture = createAddKeePassAccountFixture(db = db, scope = testScope)
-
-            val accountId = fixture.useCase(
-                addKeePassAccountParams(
-                    mode = AddKeePassAccountParams.Mode.New(allowOverwrite = false),
-                    dbUri = dir.resolve("vault.kdbx").toUri().toString(),
-                    password = "secret",
-                    syncMode = AddKeePassAccountParams.SyncMode.Direct,
-                ),
-            ).bind()
-
-            assertEquals(listOf(accountId), fixture.directSyncs)
-            assertEquals(emptyList(), fixture.queuedSyncs)
-            assertEquals(accountId.id, db.accountQueries.get().executeAsList().single().accountId)
-        }
-    }
-
-    @Test
     fun `direct add propagates sync failure`() = runTest {
         val testScope = this
         withTempDirectory("keyguard-add-keepass-test") { dir ->

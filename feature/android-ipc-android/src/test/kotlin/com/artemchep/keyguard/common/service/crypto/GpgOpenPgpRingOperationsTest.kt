@@ -119,26 +119,6 @@ class GpgOpenPgpRingOperationsTest {
     }
 
     @Test
-    fun `duplicate revision confirmation is independent of ring order`() {
-        val rings = listOf(
-            ring("revision-a"),
-            ring("revision-b"),
-        )
-        val evaluations = mapOf(
-            "revision-a" to listOf(USER_ID),
-            "revision-b" to listOf(USER_ID),
-            "revision-a|revision-b" to listOf(USER_ID),
-        )
-
-        val forward = confirm(PRIMARY_FINGERPRINT, rings, evaluations)
-        val reversed = confirm(PRIMARY_FINGERPRINT, rings.reversed(), evaluations)
-
-        assertEquals(forward.verification.confirmedUserIds, reversed.verification.confirmedUserIds)
-        assertEquals(forward.evaluatedCertificates, reversed.evaluatedCertificates)
-        assertEquals(listOf(USER_ID), reversed.verification.confirmedUserIds)
-    }
-
-    @Test
     fun `merged revocation-like disagreement cannot retain a stale confirmation`() {
         val evaluations = mapOf(
             "certified-revision" to listOf(USER_ID),

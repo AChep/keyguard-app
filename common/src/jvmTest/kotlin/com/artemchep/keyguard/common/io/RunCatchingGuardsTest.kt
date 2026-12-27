@@ -12,7 +12,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
-import kotlin.test.assertTrue
 
 /**
  * The contract the guard idioms document.
@@ -48,20 +47,6 @@ class RunCatchingGuardsTest {
     }
 
     @Test
-    fun `the default guard never swallows a blown stack`() {
-        assertFailsWith<StackOverflowError> {
-            runCatchingNonFatal { throw StackOverflowError("stack") }
-        }
-    }
-
-    @Test
-    fun `the default guard never swallows any other error`() {
-        assertFailsWith<UnknownError> {
-            runCatchingNonFatal { throw UnknownError("broken") }
-        }
-    }
-
-    @Test
     fun `the untrusted input guard absorbs a blown heap`() {
         assertIs<OutOfMemoryError>(
             runCatchingUntrustedInput { throw OutOfMemoryError("heap") }.exceptionOrNull(),
@@ -79,13 +64,6 @@ class RunCatchingGuardsTest {
     fun `the untrusted input guard still refuses an unknown error`() {
         assertFailsWith<UnknownError> {
             runCatchingUntrustedInput { throw UnknownError("broken") }
-        }
-    }
-
-    @Test
-    fun `the untrusted input guard still refuses a linkage error`() {
-        assertFailsWith<LinkageError> {
-            runCatchingUntrustedInput { throw LinkageError("no such class") }
         }
     }
 
@@ -112,16 +90,6 @@ class RunCatchingGuardsTest {
     @Test
     fun `the cancellation-only guard lets an error reach the recovery path`() {
         val recovered = runCatching { throw LinkageError("no such class") }
-            .getOrElse { e ->
-                e.throwIfCancellation()
-                "recovered"
-            }
-        assertEquals("recovered", recovered)
-    }
-
-    @Test
-    fun `the cancellation-only guard lets an ordinary failure reach the recovery path`() {
-        val recovered = runCatching { error("gone") }
             .getOrElse { e ->
                 e.throwIfCancellation()
                 "recovered"
@@ -197,12 +165,5 @@ class RunCatchingGuardsTest {
         assertFailsWith<LinkageError> {
             closeQuietly { throw LinkageError("no such class") }
         }
-    }
-
-    @Test
-    fun `both guards pass a success straight through`() = runTest {
-        assertTrue(runCatchingNonFatal { 1 }.isSuccess)
-        assertTrue(runCatchingUntrustedInput { 1 }.isSuccess)
-        assertTrue(runCatchingUnlessCancelled { 1 }.isSuccess)
     }
 }

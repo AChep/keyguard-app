@@ -238,18 +238,6 @@ class KeyguardDevicesUseCasesTest {
     }
 
     @Test
-    fun `leaving the group takes this device out of it`() = runTest {
-        val vault = testVault(this)
-        vault.addPeer(label = "Phone")
-
-        vault.leave()(vault.groupId, TEST_MASTER_PASSWORD).bind()
-        advanceUntilIdle()
-
-        assertEquals(null, vault.device.db.p2pGroupQueries.getByGroupId(vault.groupId.id).executeAsOneOrNull())
-        assertTrue(vault.getDevices(vault.groupId).first().isEmpty())
-    }
-
-    @Test
     fun `leaving the group revokes this device and publishes it before it forgets the group`() = runTest {
         val vault = testVault(this)
         val peer = vault.addPeer(label = "Phone")

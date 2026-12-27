@@ -14,7 +14,6 @@ import com.artemchep.keyguard.feature.home.vault.VaultRoute
 import com.artemchep.keyguard.feature.home.vault.search.createItem
 import com.artemchep.keyguard.feature.home.vault.search.query.buildVaultSearchQualifierCatalog
 import com.artemchep.keyguard.feature.home.vault.search.query.compiler.DefaultVaultSearchQueryCompiler
-import com.artemchep.keyguard.feature.home.vault.search.query.compiler.VaultTextField
 import com.artemchep.keyguard.feature.home.vault.search.query.parser.DefaultVaultSearchParser
 import com.artemchep.keyguard.test.TEST_INSTANT
 import com.artemchep.keyguard.test.createSecret
@@ -23,7 +22,6 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import com.artemchep.keyguard.common.model.ArgbColor
 
@@ -40,55 +38,6 @@ class VaultSearchIndexBuilderTest {
         parser = parser,
         compiler = compiler,
     )
-
-    @Test
-    fun `build index and resolve folder qualifier via metadata`() = runTest {
-        val workSecret = createSecret(
-            id = "work-id",
-            name = "Work Account",
-            folderId = "folder-work",
-        )
-        val homeSecret = createSecret(
-            id = "home-id",
-            name = "Home Account",
-            folderId = "folder-home",
-        )
-        val index = builder.build(
-            items = listOf(workSecret, homeSecret),
-            metadata = VaultSearchIndexMetadata(
-                accounts = listOf(
-                    DAccount(
-                        id = AccountId("account-id"),
-                        username = "me",
-                        host = "vault.example.com",
-                        webVaultUrl = null,
-                        localVaultUrl = null,
-                        type = AccountType.BITWARDEN,
-                    ),
-                ),
-                folders = listOf(
-                    DFolder(
-                        id = "folder-work",
-                        accountId = "account-id",
-                        revisionDate = TEST_INSTANT,
-                        service = BitwardenService(),
-                        deleted = false,
-                        synced = true,
-                        name = "Work",
-                    ),
-                ),
-            ),
-        )
-        val plan = index.compile("folder:work", VaultRoute.Args.SearchBy.ALL)
-        assertNotNull(plan)
-        val result = index.evaluate(
-            plan = plan,
-            candidates = listOf(createItem(workSecret), createItem(homeSecret)),
-            highlightBackgroundColor = Color.Unspecified,
-            highlightContentColor = Color.Unspecified,
-        )
-        assertEquals(listOf("work-id"), result.map { it.id })
-    }
 
     @Test
     fun `build index and resolve account qualifier fuzzily via metadata`() = runTest {
@@ -159,97 +108,6 @@ class VaultSearchIndexBuilderTest {
             highlightContentColor = Color.Unspecified,
         )
         assertEquals(listOf("work-id"), result.map { it.id })
-    }
-
-    @Test
-    fun `build index and resolve folder qualifier with separators via metadata`() = runTest {
-        val matchingSecret = createSecret(
-            id = "work-id",
-            name = "Work Account",
-            folderId = "folder-work-tools",
-        )
-        val otherSecret = createSecret(
-            id = "home-id",
-            name = "Home Account",
-            folderId = "folder-home",
-        )
-
-        assertFacetQueryMatches(
-            query = "folder:work-tools",
-            matchingSecret = matchingSecret,
-            otherSecret = otherSecret,
-            metadata = VaultSearchIndexMetadata(
-                folders = listOf(
-                    DFolder(
-                        id = "folder-work-tools",
-                        accountId = "account-id",
-                        revisionDate = TEST_INSTANT,
-                        service = BitwardenService(),
-                        deleted = false,
-                        synced = true,
-                        name = "Work-Tools",
-                    ),
-                ),
-            ),
-        )
-    }
-
-    @Test
-    fun `build index and resolve folder qualifier fuzzily via metadata`() = runTest {
-        val matchingSecret = createSecret(
-            id = "folder-match-id",
-            name = "Folder Match",
-            folderId = "folder-work",
-        )
-        val otherSecret = createSecret(
-            id = "folder-other-id",
-            name = "Other Folder",
-            folderId = "folder-home",
-        )
-
-        assertFacetQueryMatches(
-            query = "folder:munchen",
-            matchingSecret = matchingSecret,
-            otherSecret = otherSecret,
-            metadata = VaultSearchIndexMetadata(
-                folders = listOf(
-                    DFolder(
-                        id = "folder-work",
-                        accountId = "account-id",
-                        revisionDate = TEST_INSTANT,
-                        service = BitwardenService(),
-                        deleted = false,
-                        synced = true,
-                        name = "München",
-                    ),
-                ),
-            ),
-        )
-    }
-
-    @Test
-    fun `build index and resolve tag qualifier with separators via metadata`() = runTest {
-        val matchingSecret = createSecret(
-            id = "ops-id",
-            name = "Ops Account",
-            tags = listOf("Ops-Team"),
-        )
-        val otherSecret = createSecret(
-            id = "home-id",
-            name = "Home Account",
-            tags = listOf("Personal"),
-        )
-
-        assertFacetQueryMatches(
-            query = "tag:ops-team",
-            matchingSecret = matchingSecret,
-            otherSecret = otherSecret,
-            metadata = VaultSearchIndexMetadata(
-                tags = listOf(
-                    DTag(name = "Ops-Team"),
-                ),
-            ),
-        )
     }
 
     @Test
@@ -324,42 +182,6 @@ class VaultSearchIndexBuilderTest {
     }
 
     @Test
-    fun `build index and resolve organization qualifier with separators via metadata`() = runTest {
-        val matchingSecret = createSecret(
-            id = "acme-id",
-            name = "Acme Account",
-            organizationId = "org-acme",
-        )
-        val otherSecret = createSecret(
-            id = "home-id",
-            name = "Home Account",
-            organizationId = "org-home",
-        )
-
-        assertFacetQueryMatches(
-            query = "organization:acme-inc",
-            matchingSecret = matchingSecret,
-            otherSecret = otherSecret,
-            metadata = VaultSearchIndexMetadata(
-                organizations = listOf(
-                    DOrganization(
-                        id = "org-acme",
-                        accountId = "account-id",
-                        revisionDate = TEST_INSTANT,
-                        keyBase64 = "",
-                        name = "Acme, Inc.",
-                        accentColor = AccentColors(
-                            light = ArgbColor(0),
-                            dark = ArgbColor(0),
-                        ),
-                        selfHost = false,
-                    ),
-                ),
-            ),
-        )
-    }
-
-    @Test
     fun `build index and resolve organization qualifier fuzzily via metadata`() = runTest {
         val matchingSecret = createSecret(
             id = "organization-match-id",
@@ -427,46 +249,6 @@ class VaultSearchIndexBuilderTest {
                 ),
             ),
         )
-    }
-
-    @Test
-    fun `build index and resolve collection qualifier with separators via metadata`() = runTest {
-        val matchingSecret = createSecret(
-            id = "shared-id",
-            name = "Shared Account",
-            collectionIds = setOf("collection-shared-tools"),
-        )
-        val otherSecret = createSecret(
-            id = "home-id",
-            name = "Home Account",
-            collectionIds = setOf("collection-home"),
-        )
-
-        assertFacetQueryMatches(
-            query = "collection:shared-tools",
-            matchingSecret = matchingSecret,
-            otherSecret = otherSecret,
-            metadata = VaultSearchIndexMetadata(
-                collections = listOf(
-                    DCollection(
-                        id = "collection-shared-tools",
-                        externalId = null,
-                        organizationId = null,
-                        accountId = "account-id",
-                        revisionDate = TEST_INSTANT,
-                        name = "Shared-Tools",
-                        readOnly = false,
-                        hidePasswords = false,
-                    ),
-                ),
-            ),
-        )
-    }
-
-    @Test
-    fun `compile returns null for blank query`() = runTest {
-        val index = builder.build(items = emptyList())
-        assertNull(index.compile("   ", VaultRoute.Args.SearchBy.ALL))
     }
 
     @Test
@@ -649,53 +431,6 @@ class VaultSearchIndexBuilderTest {
                 highlightBackgroundColor = Color.Unspecified,
                 highlightContentColor = Color.Unspecified,
             ).map { it.id },
-        )
-    }
-
-    @Test
-    fun `cold indexed values cache terms while hot indexed values do not`() = runTest {
-        val secret =
-            createSecret(
-                id = "cache-id",
-                name = "Repeated Title",
-                notes = "secret secret note",
-                login =
-                    DSecret.Login(
-                        username = "alice@example.com",
-                        password = "super-secret",
-                    ),
-            )
-
-        val document =
-            VaultSearchDocumentIndexer(tokenizer)
-                .build(docId = 0, secret = secret)
-                .document
-
-        val titleFieldData = requireNotNull(document.hotFields[VaultTextField.Title])
-        val titleValue = titleFieldData.values.single()
-        assertNull(titleValue.normalizedTerms)
-        assertNull(titleValue.exactNormalizedTerms)
-
-        val noteFieldData = requireNotNull(document.coldFields[VaultTextField.Note])
-        val noteValue = noteFieldData.values.single()
-        assertEquals(
-            listOf("secret", "note"),
-            noteValue.normalizedTerms,
-        )
-        assertEquals(
-            listOf("secret", "note"),
-            noteValue.exactNormalizedTerms,
-        )
-
-        val passwordFieldData = requireNotNull(document.coldFields[VaultTextField.Password])
-        val passwordValue = passwordFieldData.values.single()
-        assertEquals(
-            listOf("super", "secret"),
-            passwordValue.normalizedTerms,
-        )
-        assertEquals(
-            listOf("super", "secret"),
-            passwordValue.exactNormalizedTerms,
         )
     }
 

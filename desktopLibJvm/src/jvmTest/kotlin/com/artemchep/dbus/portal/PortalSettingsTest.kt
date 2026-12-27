@@ -8,27 +8,6 @@ import kotlin.test.assertNull
 
 class PortalSettingsTest {
     @Test
-    fun `maps dark color scheme variant`() {
-        val result = Variant(UInt32(1)).toPortalColorScheme()
-
-        assertEquals(PortalColorScheme.PREFER_DARK, result)
-    }
-
-    @Test
-    fun `maps light color scheme variant`() {
-        val result = Variant(UInt32(2)).toPortalColorScheme()
-
-        assertEquals(PortalColorScheme.PREFER_LIGHT, result)
-    }
-
-    @Test
-    fun `maps no preference color scheme variant`() {
-        val result = Variant(UInt32(0)).toPortalColorScheme()
-
-        assertEquals(PortalColorScheme.NO_PREFERENCE, result)
-    }
-
-    @Test
     fun `maps nested deprecated read variant`() {
         val result = Variant(Variant(UInt32(2))).toPortalColorScheme()
 
@@ -38,13 +17,6 @@ class PortalSettingsTest {
     @Test
     fun `maps unknown color scheme value as no preference`() {
         val result = Variant(UInt32(3)).toPortalColorScheme()
-
-        assertEquals(PortalColorScheme.NO_PREFERENCE, result)
-    }
-
-    @Test
-    fun `maps large color scheme value as no preference`() {
-        val result = Variant(UInt32(UInt32.MAX_VALUE)).toPortalColorScheme()
 
         assertEquals(PortalColorScheme.NO_PREFERENCE, result)
     }

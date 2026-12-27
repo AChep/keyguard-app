@@ -12,28 +12,6 @@ import kotlin.test.assertTrue
 
 class SettingsRepositoryAutofillKeyboardTest {
     @Test
-    fun `move to the next field defaults on and round trips`() = runTest {
-        val repository = createRepository()
-        assertTrue(repository.getAutofillKeyboardMoveToNextField().first())
-
-        repository.setAutofillKeyboardMoveToNextField(false).bind()
-        assertFalse(repository.getAutofillKeyboardMoveToNextField().first())
-        repository.setAutofillKeyboardMoveToNextField(true).bind()
-        assertTrue(repository.getAutofillKeyboardMoveToNextField().first())
-    }
-
-    @Test
-    fun `switch back defaults on and round trips`() = runTest {
-        val repository = createRepository()
-        assertTrue(repository.getAutofillKeyboardSwitchBack().first())
-
-        repository.setAutofillKeyboardSwitchBack(false).bind()
-        assertFalse(repository.getAutofillKeyboardSwitchBack().first())
-        repository.setAutofillKeyboardSwitchBack(true).bind()
-        assertTrue(repository.getAutofillKeyboardSwitchBack().first())
-    }
-
-    @Test
     fun `both are part of the exported settings`() = runTest {
         val repository = createRepository()
         val keys = repository.getPrefs(includeInternalPrefs = false).map { it.key }

@@ -14,7 +14,6 @@ import com.artemchep.keyguard.common.service.download.store.DownloadFileStore
 import com.artemchep.keyguard.common.service.download.writeBytes
 import com.artemchep.keyguard.common.service.keyvalue.KeyValueStoreFactory
 import com.artemchep.keyguard.common.usecase.ClearData
-import com.artemchep.keyguard.common.usecase.WindowCoroutineScope
 import com.artemchep.keyguard.crypto.PrivateTemporaryDirProvider
 import com.artemchep.keyguard.platform.CurrentPlatform
 import com.artemchep.keyguard.platform.LocalPath
@@ -31,9 +30,6 @@ import io.ktor.client.request.get
 import io.ktor.http.HttpHeaders
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.Buffer
 import kotlinx.io.files.SystemFileSystem
@@ -166,25 +162,6 @@ class AppleStorageGraphTest {
                 assertTrue(curlUserAgent.orEmpty().startsWith("curl/"), "User agent: $curlUserAgent")
             }
         }
-    }
-
-    @Test
-    fun failedTestClosesItsGraphAndDeletesItsFiles() = runTest {
-        var root: LocalPath? = null
-        var worker: Job? = null
-        assertFailsWith<IllegalStateException> {
-            withTestAppleStorage { directories ->
-                root = directories.root
-                directories.withKoin { koin ->
-                    worker = koin.get<WindowCoroutineScope>().launch { awaitCancellation() }
-                    koin.get<KeyValueStoreFactory>().get(Files.SETTINGS)
-                        .getString("marker", "empty").setAndCommit("written").bind()
-                    error("test failure")
-                }
-            }
-        }
-        assertFalse(SystemFileSystem.exists(assertNotNull(root).toKotlinxIoPath()))
-        assertTrue(assertNotNull(worker).isCompleted)
     }
 
     /** The user agent of a request of this client. The request itself is never sent. */

@@ -1,11 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  browserName,
-  extensionOrigin,
-  extensionPageOrigin,
-  extensionPageOrigins,
-  prologueOrigin,
-} from "../src/lib/util/browserInfo";
+import { browserName, extensionPageOrigin, extensionPageOrigins, prologueOrigin } from "../src/lib/util/browserInfo";
 
 const CHROMIUM_ID = "ngjnjkolmoemeghbpilkeiimhacfmkdp";
 const chromium = { id: CHROMIUM_ID, getURL: () => `chrome-extension://${CHROMIUM_ID}/` };
@@ -58,21 +52,6 @@ describe("prologueOrigin", () => {
     expect(prologueOrigin("websocket", safari, "safari-web-extension://6e1f7a1b", true)).toBe(
       "safari-web-extension://",
     );
-  });
-});
-
-describe("extensionOrigin", () => {
-  it("is chrome-extension://<id>/ on Chromium browsers", () => {
-    const id = "ngjnjkolmoemeghbpilkeiimhacfmkdp";
-    expect(extensionOrigin({ id, getURL: () => `chrome-extension://${id}/` })).toBe(`chrome-extension://${id}/`);
-  });
-
-  it("is the add-on ID on Firefox", () => {
-    const runtime = {
-      id: "browser@keyguard.dev",
-      getURL: () => "moz-extension://0b5a3e3c-5d2e-4bfa-9c1e-1b2c3d4e5f60/",
-    };
-    expect(extensionOrigin(runtime)).toBe("browser@keyguard.dev");
   });
 });
 

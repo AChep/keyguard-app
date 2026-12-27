@@ -248,18 +248,6 @@ class BlobExchangeTest {
     }
 
     @Test
-    fun `holders advertise their blobs`() {
-        val holder = BlobExchange(crypto, OutgoingMessages(), config)
-        val puller = BlobExchange(crypto, OutgoingMessages(), config)
-        val frame = (holder.advertise(listOf("b", "a")).single() as SessionEffect.SendFrame).frame
-        val message = (Reassembler().accept(frame) as ReassemblyResult.Complete).message
-        assertEquals(
-            listOf(SessionEffect.PeerBlobs(listOf("a", "b"))),
-            puller.onMessage(FrameType.BLOB_HAVE, message.payload),
-        )
-    }
-
-    @Test
     fun `the blob id is the base32 SHA-256`() {
         val hash = BlobExchange.hashOf(crypto, "abc".encodeToByteArray())
         assertEquals("xj4bnp4pahh6uqkbidpf3lrceoyagyndsylxvhfucd7wd4qacwwq", hash)

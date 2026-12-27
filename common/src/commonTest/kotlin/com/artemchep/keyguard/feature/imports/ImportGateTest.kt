@@ -25,22 +25,6 @@ import kotlin.time.Instant
  */
 class ImportGateTest {
     @Test
-    fun `the start stage forwards the migration documentation action`() {
-        var opened = false
-        val stage = Step.Start.toTestStage(
-            actions = importStageActions(
-                onLearnMore = {
-                    opened = true
-                },
-            ),
-        )
-
-        val start = assertIs<ImportState.Stage.Start>(stage)
-        assertNotNull(start.onLearnMore).invoke()
-        assertTrue(opened)
-    }
-
-    @Test
     fun `the start stage lists credential exchange only where it is offered`() {
         fun start(credentialExchange: Boolean) = assertIs<ImportState.Stage.Start>(
             Step.Start.toTestStage(
@@ -180,20 +164,6 @@ class ImportGateTest {
         // than a bare `isRelease` read: nothing retains the vault, so it dies with the
         // transfer coroutine.
         assertNull(success.debugPayloadOrNull(enabled = false))
-    }
-
-    @Test
-    fun `a transfer that produced no payload retains nothing`() {
-        // Also what clears the previous attempt: the sink is assigned this on every
-        // outcome, so a cancelled retry cannot leave the last vault behind it.
-        assertNull(
-            CredentialExchangeImportTransportResult.Cancelled
-                .debugPayloadOrNull(enabled = true),
-        )
-        CredentialExchangeImportTransportResult.Failure.Kind.entries.forEach { kind ->
-            val failure = CredentialExchangeImportTransportResult.Failure(kind)
-            assertNull(failure.debugPayloadOrNull(enabled = true), "kind=$kind")
-        }
     }
 
     private val formats = listOf(

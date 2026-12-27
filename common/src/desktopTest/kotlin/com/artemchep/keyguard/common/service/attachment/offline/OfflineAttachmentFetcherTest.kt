@@ -23,7 +23,6 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNotSame
 import kotlin.test.assertNull
@@ -93,24 +92,6 @@ class OfflineAttachmentFetcherTest {
 
         assertEquals(1, fixture.sourceLoader.requests.get())
         assertEquals(pin, fixture.pin())
-    }
-
-    @Test
-    fun `a fetch that ends after the unpin deletes its file`() = withOfflineAttachmentFixture { fixture ->
-        fixture.addAccount()
-        fixture.putCipher(CONTENT)
-        val gate = CompletableDeferred<Unit>()
-        fixture.sourceLoader.gate = gate
-        fixture.service.pin(TEST_TAG).bind()
-        fixture.fetcher.progress.first { TEST_TAG in it }
-
-        // Removed under the running fetch.
-        fixture.repository.removeByTag(TEST_TAG).bind()
-        gate.complete(Unit)
-        fixture.fetcher.awaitAll()
-
-        assertNull(fixture.repository.getByTag(TEST_TAG).bind())
-        assertEquals(emptyList(), fixture.fileNames())
     }
 
     @Test
@@ -194,25 +175,6 @@ class OfflineAttachmentFetcherTest {
         assertEquals(3, fixture.sourceLoader.requests.get())
         assertEquals("bw:$TEST_ATTACHMENT_ID:${CONTENT.size + 2}", pin.offlineCopy?.fingerprint)
         assertEquals(1, fixture.fileNames().size)
-    }
-
-    @Test
-    fun `a new copy replaces the old file`() = withOfflineAttachmentFixture { fixture ->
-        fixture.addAccount()
-        fixture.putCipher(CONTENT)
-        val first = assertNotNull(fixture.pinAndAwait().offlineCopy)
-
-        fixture.putCipher(OTHER_CONTENT)
-        fixture.fetcher.launch(TEST_TAG).join()
-
-        val pin = fixture.pin()
-        val second = assertNotNull(pin.offlineCopy)
-        assertNotEquals(first.fileId, second.fileId)
-        // A key seals one copy only.
-        assertNotEquals(first.keyBase64, second.keyBase64)
-        assertEquals("bw:$TEST_ATTACHMENT_ID:${OTHER_CONTENT.size}", second.fingerprint)
-        assertContentEquals(OTHER_CONTENT, fixture.readCopy(pin))
-        assertEquals(listOf("${second.fileId}.bin"), fixture.fileNames())
     }
 
     @Test

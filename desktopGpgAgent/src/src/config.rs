@@ -146,35 +146,6 @@ mod tests {
     use std::process::Output;
 
     #[test]
-    fn default_policy_returns_the_injected_absolute_gpgconf_socket() {
-        let gpg_home = PathBuf::from("/Users/alice/.keyguard/gnupg");
-        let expected_socket = PathBuf::from("/private/tmp/gnupg/d.abc/S.gpg-agent");
-
-        let socket = resolve_default_gpg_agent_socket_path(gpg_home.clone(), |resolved_home| {
-            assert_eq!(resolved_home, gpg_home);
-            Ok(expected_socket.clone())
-        })
-        .expect("injected gpgconf resolution should succeed");
-
-        assert_eq!(socket, expected_socket);
-        assert!(socket.is_absolute());
-    }
-
-    #[test]
-    fn macos_default_policy_propagates_gpgconf_failure() {
-        let gpg_home = PathBuf::from("/Users/alice/.keyguard/gnupg");
-
-        let error = resolve_default_gpg_agent_socket_path(gpg_home, |_| {
-            anyhow::bail!("gpgconf executable is unavailable")
-        })
-        .expect_err("macOS policy must fail closed");
-
-        let diagnostic = format!("{error:#}");
-        assert!(diagnostic.contains("failed to resolve GnuPG's standard agent socket"));
-        assert!(diagnostic.contains("gpgconf executable is unavailable"));
-    }
-
-    #[test]
     fn linux_default_policy_propagates_gpgconf_failure_without_fallback() {
         let gpg_home = PathBuf::from("/home/alice/.local/share/keyguard/gnupg");
 

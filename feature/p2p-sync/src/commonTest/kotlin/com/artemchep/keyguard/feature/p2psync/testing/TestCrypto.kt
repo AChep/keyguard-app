@@ -7,8 +7,8 @@ import kotlin.random.Random
 /**
  * TEST ONLY. A pure-Kotlin [P2pCrypto] for unit tests.
  *
- * SHA-256, HMAC-SHA256 and HKDF-SHA256 are real (and checked against the RFC vectors in
- * `TestCryptoTest`). Ed25519 is FAKE: the "public key" is SHA-256 of the private key and a
+ * SHA-256, HMAC-SHA256 and HKDF-SHA256 are real (the fixed digits of `SasDerivationTest`
+ * check them). Ed25519 is FAKE: the "public key" is SHA-256 of the private key and a
  * "signature" is an HMAC under the public key, so anyone holding the public key can forge
  * one. It only lets tests tell valid signatures from tampered ones. Never use it outside
  * tests.
@@ -42,8 +42,8 @@ class TestCrypto(seed: Int = 0) : P2pCrypto {
     /** TEST ONLY: the fake Ed25519 public key of [privateKey]. */
     fun fakeEd25519PublicKey(privateKey: ByteArray): ByteArray = sha256(privateKey)
 
-    /** TEST ONLY: HMAC-SHA256 of [data] under [key]. */
-    internal fun hmac(key: ByteArray, data: ByteArray): ByteArray {
+    /** HMAC-SHA256 of [data] under [key]. */
+    private fun hmac(key: ByteArray, data: ByteArray): ByteArray {
         val block = if (key.size > Sha256.BLOCK_SIZE) Sha256.digest(key) else key
         val padded = block.copyOf(Sha256.BLOCK_SIZE)
         val inner = ByteArray(Sha256.BLOCK_SIZE) { (padded[it].toInt() xor 0x36).toByte() }

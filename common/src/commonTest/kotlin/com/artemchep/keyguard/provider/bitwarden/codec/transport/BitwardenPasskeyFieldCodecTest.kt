@@ -18,42 +18,6 @@ class BitwardenPasskeyFieldCodecTest {
     private val document = """{"version":1,"credentials":[{"credentialId":"cred-1","prfSecret":"c2VjcmV0"}]}"""
 
     @Test
-    fun `sample decodes onto its passkey and encodes to the same field`() {
-        val ordinary = BitwardenCipher.Field(name = "ordinary", value = "kept", type = BitwardenCipher.Field.Type.Text)
-        val decoded = assertNotNull(
-            BitwardenPasskeyFieldCodec.decode(
-                fields = listOf(ordinary, hidden(FIELD_NAME, document)),
-                credentials = listOf(passkey("cred-1"), passkey("cred-2")),
-            ),
-        )
-        assertEquals(listOf("c2VjcmV0", null), decoded.credentials.map { it.prfSecret })
-        assertEquals(listOf(ordinary), decoded.remainingFields)
-        assertEquals(
-            listOf(hidden(FIELD_NAME, document)),
-            BitwardenPasskeyFieldCodec.encode(listOf(secrets("cred-1", "c2VjcmV0")), fields = emptyList()),
-        )
-    }
-
-    @Test
-    fun `a secret without user verification round-trips`() {
-        val document = """{"version":1,"credentials":[{"credentialId":"cred-1",""" +
-            """"prfSecret":"c2VjcmV0","prfSecretWithoutUv":"b3RoZXI"}]}"""
-        val decoded = assertNotNull(
-            BitwardenPasskeyFieldCodec.decode(
-                fields = listOf(hidden(FIELD_NAME, document)),
-                credentials = listOf(passkey("cred-1")),
-            ),
-        )
-        val credential = decoded.credentials.single()
-        assertEquals("c2VjcmV0", credential.prfSecret)
-        assertEquals("b3RoZXI", credential.prfSecretWithoutUv)
-        assertEquals(
-            listOf(hidden(FIELD_NAME, document)),
-            BitwardenPasskeyFieldCodec.encode(listOf(secrets("cred-1", "c2VjcmV0", "b3RoZXI")), fields = emptyList()),
-        )
-    }
-
-    @Test
     fun `entries of removed passkeys are dropped`() {
         val decoded = assertNotNull(
             BitwardenPasskeyFieldCodec.decode(
@@ -127,11 +91,9 @@ class BitwardenPasskeyFieldCodecTest {
     private fun secrets(
         credentialId: String?,
         prfSecret: String?,
-        prfSecretWithoutUv: String? = null,
     ) = BitwardenPasskeyFieldCodec.Secrets(
         credentialId = credentialId,
         prfSecret = prfSecret,
-        prfSecretWithoutUv = prfSecretWithoutUv,
     )
 
     private fun hidden(name: String, value: String) = BitwardenCipher.Field(

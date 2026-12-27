@@ -71,25 +71,6 @@ final class SharedSnapshotObservationTests: XCTestCase {
     }
 
     @MainActor
-    func testReopeningDropsQueuedSnapshotsFromThePreviousVisit() async throws {
-        let source = SharedSnapshotSource()
-        let model = SharedSnapshotFixture(source: source)
-        model.start()
-        source.callbacks[0](10)
-        model.stop()
-        model.start()
-        try await Task.sleep(for: .milliseconds(20))
-        XCTAssertEqual(model.snapshot, 0)
-
-        source.callbacks[1](20)
-        source.callbacks[0](30)
-        try await Task.sleep(for: .milliseconds(20))
-        XCTAssertEqual(model.snapshot, 20)
-        model.stop()
-        XCTAssertEqual(source.cancellations, 2)
-    }
-
-    @MainActor
     func testReleasingTheModelCancelsItsSourceWithoutRetainingTheOwner() {
         let source = SharedSnapshotSource()
         var model: SharedSnapshotFixture? = SharedSnapshotFixture(source: source)

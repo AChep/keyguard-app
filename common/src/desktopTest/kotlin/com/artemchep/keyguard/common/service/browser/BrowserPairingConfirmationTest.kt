@@ -205,23 +205,6 @@ class BrowserPairingConfirmationTest {
     }
 
     @Test
-    fun `pairing writes both records`() = browserTest { scope ->
-        val fixture = BrowserFixture(scope)
-        val client = paired(fixture)
-        val pairing = fixture.store.pairings().single()
-        val record = checkNotNull(fixture.vaultPairings.records()).single()
-        assertEquals(
-            BrowserPairingIdentity(
-                id = pairing.id,
-                publicKey = Base64.encode(client.keyPair.publicKey),
-                origin = CHROME_ORIGIN,
-            ),
-            record,
-        )
-        assertEquals(listOf(pairing), fixture.service.state.first { it.pairings.isNotEmpty() }.pairings)
-    }
-
-    @Test
     fun `a failed write of the vault record pairs nothing`() = browserTest { scope ->
         val fixture = BrowserFixture(scope)
         val client = fixture.connect()

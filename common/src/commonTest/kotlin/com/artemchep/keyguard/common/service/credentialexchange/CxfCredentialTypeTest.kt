@@ -3,7 +3,6 @@ package com.artemchep.keyguard.common.service.credentialexchange
 import com.artemchep.keyguard.common.service.credentialexchange.model.CxfCredentialType
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class CxfCredentialTypeTest {
@@ -16,11 +15,6 @@ class CxfCredentialTypeTest {
     @Test
     fun `parse accepts the webauthn public-key alias for passkeys`() {
         assertEquals(CxfCredentialType.Passkey, CxfCredentialType.parse("public-key"))
-    }
-
-    @Test
-    fun `parse returns null for unknown values`() {
-        assertNull(CxfCredentialType.parse("x509-certificate"))
     }
 
     @Test

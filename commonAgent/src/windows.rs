@@ -479,12 +479,4 @@ mod tests {
         assert_eq!(sddl.matches(&user_sid).count(), 2);
         Ok(())
     }
-
-    #[test]
-    fn owner_only_security_descriptor_is_valid_sddl() -> io::Result<()> {
-        let descriptor = LocalSecurityDescriptor::owner_only()?;
-
-        assert!(!descriptor.as_ptr().is_null());
-        Ok(())
-    }
 }

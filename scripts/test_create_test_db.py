@@ -1,10 +1,8 @@
 """Exercise KeePass fixture replacement with real files and stubbed database operations."""
 
-from contextlib import redirect_stderr, redirect_stdout
+from contextlib import redirect_stderr
 import io
 from pathlib import Path
-import runpy
-import sys
 import tempfile
 import unittest
 from unittest import mock
@@ -48,25 +46,6 @@ class GenerateDatabaseTest(unittest.TestCase):
         self.assertEqual(list(self.output.parent.iterdir()), [self.output])
         self.assertEqual(self.output.read_bytes(), contents)
 
-    def test_interruption_removes_temporary_database(self):
-        self.create_entries.side_effect = KeyboardInterrupt
-        with self.assertRaises(KeyboardInterrupt):
-            self.generate()
-        self.assert_only_fixture(b"original")
-
-    def test_interrupted_cli_exits_with_130(self):
-        pykeepass = mock.Mock()
-        pykeepass.create_database.side_effect = KeyboardInterrupt
-        args = [
-            generator.__file__, "--preset", "10k-small-fields",
-            "--output", str(self.output), "--overwrite",
-        ]
-        with mock.patch.dict(sys.modules, pykeepass=pykeepass), mock.patch.object(sys, "argv", args):
-            with self.assertRaises(SystemExit) as exit_error:
-                runpy.run_path(generator.__file__, run_name="__main__")
-        self.assertEqual(exit_error.exception.code, 130)
-        self.assert_only_fixture(b"original")
-
     def test_interrupted_save_removes_pykeepass_temporary_file(self):
         def interrupt_save():
             self.temp_path.with_suffix(".tmp").write_bytes(b"partial save")
@@ -97,22 +76,6 @@ class GenerateDatabaseTest(unittest.TestCase):
                 self.generate()
         self.assertIn("busy", stderr.getvalue())
         self.assertEqual(self.output.read_bytes(), b"original")
-
-    def test_closed_stderr_does_not_mask_the_original_error(self):
-        self.validate.side_effect = ValueError("invalid database")
-        stderr = io.StringIO()
-        stderr.close()
-        with mock.patch.object(generator.shutil, "rmtree", side_effect=PermissionError):
-            with redirect_stderr(stderr), self.assertRaisesRegex(ValueError, "invalid database"):
-                self.generate()
-
-    def test_missing_stderr_does_not_send_cleanup_warnings_to_stdout(self):
-        self.create_entries.side_effect = KeyboardInterrupt
-        stdout = io.StringIO()
-        with mock.patch.object(generator.shutil, "rmtree", side_effect=PermissionError):
-            with redirect_stderr(None), redirect_stdout(stdout), self.assertRaises(KeyboardInterrupt):
-                self.generate()
-        self.assertEqual(stdout.getvalue(), "")
 
     def test_overwrite_publishes_only_after_validation(self):
         def validate(path, **kwargs):

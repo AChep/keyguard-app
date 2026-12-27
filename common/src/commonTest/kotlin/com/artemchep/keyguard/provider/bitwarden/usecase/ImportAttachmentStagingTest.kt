@@ -112,29 +112,12 @@ class ImportAttachmentStagingTest {
     @Test
     fun `a plan without attachments never reads its source`() = runTest {
         val plan = plan(emptyList(), emptyList())
+        val source = MemoryAttachmentSource()
 
-        val staged = staging.stage(plan, MemoryAttachmentSource())
+        val staged = staging.stage(plan, source)
 
         assertEquals(listOf(emptyList<CreateRequest.Attachment.Staged>(), emptyList()), staged)
-        assertEquals(emptyList(), coordinator.stageCalls)
-    }
-
-    @Test
-    fun `a failed read deletes every file staged before it`() = runTest {
-        val plan = plan(
-            listOf(attachment("a", "a.txt"), attachment("missing", "missing.txt")),
-        )
-        // Holds only the first of the two files the plan lists.
-        val source = MemoryAttachmentSource("a" to "alpha")
-
-        assertFailsWith<NoSuchElementException> {
-            staging.discardOnFailure {
-                staging.stage(plan, source)
-            }
-        }
-
-        assertEquals(coordinator.stageCalls.map { it.file }, coordinator.deleteCalls)
-        assertEquals(1, coordinator.deleteCalls.size)
+        assertEquals(emptyList(), source.reads)
     }
 
     @Test

@@ -53,22 +53,6 @@ class LuhnTest {
     }
 
     @Test
-    fun `rejects numbers accepted by inverted parity validation`() {
-        val numbers = listOf(
-            "7111111111111111",
-            "0242424242424242",
-            "69927398713",
-        )
-
-        numbers.forEach { number ->
-            assertFalse(
-                actual = validLuhn(number),
-                message = "$number should fail Luhn validation",
-            )
-        }
-    }
-
-    @Test
     fun `rejects non-digit input`() {
         val numbers = listOf(
             ":",

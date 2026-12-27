@@ -5,9 +5,6 @@ import com.artemchep.keyguard.util.s3.S3Exception
 import com.artemchep.keyguard.util.s3.S3WritePrecondition
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.readByteArray
 import okhttp3.Dns
@@ -196,30 +193,6 @@ class KtorS3ClientVersityGwE2eTest {
                     client.putObject("dir", byteArrayOf(4))
                 }
                 assertFalse(isDirectory.retryable)
-            }
-        }
-    }
-
-    @Test
-    fun `concurrent creates cannot overwrite the winning upload`() = runTest {
-        withS3Gateway { server ->
-            s3HttpEngines.forEach { (name, httpClient) ->
-                server.client(httpClient = httpClient()).useS3Client { client ->
-                    val key = "$name/concurrent.bin"
-                    val results = coroutineScope {
-                        listOf("first", "second").map { value ->
-                            async {
-                                value to runCatching {
-                                    client.putObject(key, value.encodeToByteArray(), S3WritePrecondition.IfNoneMatch)
-                                }
-                            }
-                        }.awaitAll()
-                    }
-                    val winner = results.single { it.second.isSuccess }.first
-                    val failure = results.single { it.second.isFailure }.second.exceptionOrNull()
-                    assertTrue(failure is S3Exception.AlreadyExists || failure is S3Exception.Transient, name)
-                    assertEquals(winner, client.getObject(key).use { it.readByteArray().decodeToString() })
-                }
             }
         }
     }

@@ -4,7 +4,7 @@ import KeyguardShared
 
 /// Retires like Kotlin's content: `expire()` stands in for expiry or a vault lock.
 final class AttachmentDragTestContent: AttachmentDragContent, @unchecked Sendable {
-    let name: String
+    let name = "attachment.bin"
     private let data: Data
     private let writeError: CocoaError?
     private let beforeRead: @Sendable () -> Void
@@ -18,12 +18,10 @@ final class AttachmentDragTestContent: AttachmentDragContent, @unchecked Sendabl
     private var readOnMain = false
 
     init(
-        name: String = "attachment.bin",
         data: Data = Data([1, 2, 3]),
         writeError: CocoaError? = nil,
         beforeRead: @escaping @Sendable () -> Void = {}
     ) {
-        self.name = name
         self.data = data
         self.writeError = writeError
         self.beforeRead = beforeRead
@@ -57,7 +55,7 @@ final class AttachmentDragTestContent: AttachmentDragContent, @unchecked Sendabl
         return .data(data)
     }
 
-    /// Lets the manual probe drop a real file; the production file policy is Kotlin's.
+    /// Writes a real file; the production file policy is Kotlin's.
     func write(to destination: URL, cancellation: AttachmentDragReadCancellationSnapshot) throws {
         lock.withLock { writes += 1 }
         if cancellation.cancelled { throw CocoaError(.userCancelled) }
@@ -92,7 +90,7 @@ final class AttachmentDragTestPreparation: AttachmentDragPreparation, @unchecked
 
 /// Completes when a test calls `complete`, or at once with a fresh `content()` when given one.
 final class AttachmentDragTestPreparer: AttachmentDragPreparing, @unchecked Sendable {
-    let name: String
+    let name = "attachment.bin"
     let promisedFileName: String?
     let handle: AttachmentDragTestPreparation
     private let lock = NSLock()
@@ -102,13 +100,11 @@ final class AttachmentDragTestPreparer: AttachmentDragPreparing, @unchecked Send
     private let onPrepare: @Sendable () -> Void
 
     init(
-        name: String = "attachment.bin",
         promisedFileName: String? = nil,
         content: (@Sendable () -> any AttachmentDragContent)? = nil,
         onPrepare: @escaping @Sendable () -> Void = {},
         onCancel: @escaping @Sendable () -> Void = {}
     ) {
-        self.name = name
         self.promisedFileName = promisedFileName
         self.content = content
         self.onPrepare = onPrepare

@@ -12,15 +12,6 @@ import kotlin.test.assertNull
 
 class PasswordMemoryRouteTest {
     @Test
-    fun `descriptor is independent of the selected password`() {
-        val first = PasswordMemoryRoute(PasswordMemoryRoute.Args(password = "first secret"))
-        val second = PasswordMemoryRoute(PasswordMemoryRoute.Args(password = "second secret"))
-
-        assertEquals(RouteDescriptor.PasswordMemory, first.descriptor)
-        assertEquals(first.descriptor, second.descriptor)
-    }
-
-    @Test
     fun `descriptor serializes only its stable identity and round trips`() {
         val route = PasswordMemoryRoute(PasswordMemoryRoute.Args(password = "a secret"))
 

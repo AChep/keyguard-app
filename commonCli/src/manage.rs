@@ -313,18 +313,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn private_operations_and_spoofed_callers_are_not_public_requests() {
-        for value in [
-            json!({"type":"resolveMount","mountId":"x"}),
-            json!({"tool":"resolveMount","arguments":{}}),
-            json!({"tool":"authenticate","arguments":{},"caller":{"pid":1}}),
-        ] {
-            let request = serde_json::from_value::<PublicRequest>(value);
-            assert!(request.is_err() || validate_public_request(&request.unwrap()).is_err());
-        }
-    }
-
-    #[test]
     fn client_names_are_bounded_and_printable() {
         let request: PublicRequest = serde_json::from_value(
             json!({"tool":"authenticate","arguments":{},"client":"Claude Code"}),

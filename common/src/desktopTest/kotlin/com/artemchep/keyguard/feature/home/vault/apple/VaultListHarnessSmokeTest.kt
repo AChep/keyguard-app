@@ -21,7 +21,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
-import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.cancel
@@ -355,22 +354,6 @@ class VaultListHarnessSmokeTest {
             )
             // The full list still renders below the placeholder.
             assertEquals(fixtureIds, items.cipherIds().toSet())
-        }
-    }
-
-    @Test
-    fun `translator resolves shared strings or falls back to stable keys`() {
-        kotlinx.coroutines.runBlocking {
-            val resolved = JvmTestTranslator.translate(
-                Res.string.account,
-            )
-            assertTrue(resolved.isNotBlank())
-            // Either the real catalog resolved ("Account") or the
-            // deterministic fallback returned the resource key.
-            println(
-                "[vault-list-harness] translation mode: " +
-                        if (resolved == "account") "fallback-keys" else "compose-resources ('$resolved')",
-            )
         }
     }
 

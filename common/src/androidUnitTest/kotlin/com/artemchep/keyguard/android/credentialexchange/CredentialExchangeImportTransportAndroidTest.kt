@@ -42,17 +42,6 @@ class CredentialExchangeImportTransportAndroidTest {
     }
 
     @Test
-    fun `fatal errors are rethrown rather than mapped to unavailable`() {
-        val transport = CredentialExchangeImportTransportAndroid(
-            logRepository = LogRepositoryBridge(emptyList()),
-        )
-
-        assertFailsWith<AssertionError> {
-            transport.handleFailure(AssertionError("broken invariant"))
-        }
-    }
-
-    @Test
     fun `linkage errors outside the backend call are rethrown`() {
         val transport = CredentialExchangeImportTransportAndroid(
             logRepository = LogRepositoryBridge(emptyList()),

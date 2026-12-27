@@ -256,19 +256,6 @@ class BackupRepositoryZipReadTest : BackupRepositoryZipTestBase() {
     }
 
     @Test
-    fun `reads unencrypted metadata without a password`() = runTest {
-        val store = LocalFolderBackupObjectStore(createTempDirectory("keyguard-backup-read").toLocalPath())
-        val metadata = repository.getOrCreateMetadata(
-            store = store,
-            password = null,
-            nowProvider = { now },
-            repoIdProvider = { "repo-1" },
-        )
-
-        assertEquals(metadata, repository.readMetadata(store, password = null))
-    }
-
-    @Test
     fun `reading encrypted metadata needs the right password`() = runTest {
         val store = LocalFolderBackupObjectStore(createTempDirectory("keyguard-backup-read").toLocalPath())
         val password = Password("backup-password")

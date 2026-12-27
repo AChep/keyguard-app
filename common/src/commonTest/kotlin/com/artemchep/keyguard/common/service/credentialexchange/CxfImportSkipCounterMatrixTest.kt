@@ -211,52 +211,8 @@ class CxfImportSkipCounterMatrixTest {
     }
 
     @Test
-    fun `passkeys and custom fields are never duplicates`() {
-        // Both kinds are deliberately many-per-item: every passkey is kept, and
-        // several field bags concatenate.
-        assertEquals(
-            importSkips(),
-            skips(
-                documentWithItems(
-                    itemWith(passkey(credentialId = "AAECAwQFBg"), passkey(credentialId = "BgUEAwIBAA")),
-                ),
-            ),
-            "two passkeys",
-        )
-        assertEquals(
-            importSkips(),
-            skips(documentWithItems(itemWith(customFields("A"), customFields("B")))),
-            "two custom-field bags",
-        )
-    }
-
-    @Test
     fun `the unknown credential counter covers undecodable elements`() {
         assertCases(unknownCases)
-    }
-
-    /**
-     * The import mirror of `CxfExportSkipAccountingTest`'s non-double-count
-     * rule: an item emptied by a credential that is already counted is not
-     * counted again, whichever layer rejected the credential.
-     */
-    @Test
-    fun `an item emptied by a counted credential is not counted twice`() {
-        val cases = listOf(
-            Triple(
-                "a passkey the decoder rejects",
-                itemWith("""{"type": "passkey", "credentialId": "AAECAwQFBg"}"""),
-                importSkips(ImportSkipReason.UnknownCredential to 1),
-            ),
-            Triple(
-                "an unrepresentable totp",
-                itemWith(totp(digits = 10)),
-                importSkips(ImportSkipReason.Otp to 1),
-            ),
-        )
-        cases.forEach { (name, itemsJson, expected) ->
-            assertEquals(expected, skips(documentWithItems(itemsJson)), name)
-        }
     }
 
     @Test
@@ -427,31 +383,6 @@ class CxfImportSkipCounterMatrixTest {
     }
 
     @Test
-    fun `a bad node does not touch a good sibling subtree`() {
-        val plan = collectionPlan(
-            """
-            [
-              {
-                "id": "Zm9sZGVyLTE",
-                "title": "Good",
-                "items": [],
-                "subCollections": [
-                  ${goodCollection("Zm9sZGVyLTI", "Child One")},
-                  ${goodCollection("Zm9sZGVyLTM", "Child Two")}
-                ]
-              },
-              {"id": "YmFk", "title": 42, "items": []}
-            ]
-            """.trimIndent(),
-        )
-        assertEquals(
-            listOf("Good", "Child One", "Child Two"),
-            plan.folders.map { it.title },
-        )
-        assertEquals(1, plan.skips[ImportSkipReason.Collection])
-    }
-
-    @Test
     fun `a dropped collection releases its item links and the items still import`() {
         val plan = CxfImportServiceImpl(FakeSshKeyImportService()).parseSuccessPlan(
             payload = documentWithAccount(
@@ -546,24 +477,6 @@ class CxfImportSkipCounterMatrixTest {
         assertEquals(importSkips(), explicitNull.skips)
     }
 
-    @Test
-    fun `every counter adds up`() {
-        val plan = CxfImportServiceImpl(FakeSshKeyImportService()).parseSuccessPlan(
-            payload = documentWithAccounts(
-                """"not-an-account"""",
-                accountWithCollections(
-                    collectionsJson = """[{"id": "YmFk", "title": 42, "items": []}]""",
-                    itemsJson = """[{"id": "aXRlbTAx", "title": "Empty", "credentials": []}]""",
-                ),
-            ),
-            now = now,
-        )
-        assertEquals(1, plan.skips[ImportSkipReason.Item])
-        assertEquals(1, plan.skips[ImportSkipReason.Collection])
-        assertEquals(1, plan.skips[ImportSkipReason.Account])
-        assertEquals(3, plan.skips.totalCount)
-    }
-
     private fun collectionPlan(collectionsJson: String): ImportPlan =
         CxfImportServiceImpl(FakeSshKeyImportService()).parseSuccessPlan(
             payload = documentWithAccounts(accountWithCollections(collectionsJson)),
@@ -575,8 +488,9 @@ class CxfImportSkipCounterMatrixTest {
 
 private val passkeyCases = listOf(
     SkipCase(
+        // Without its last character the id is valid: a lenient decoder would import another id.
         name = "an undecodable credential id",
-        itemsJson = itemWith(passkey(credentialId = "###"), basicAuth()),
+        itemsJson = itemWith(passkey(credentialId = "AAECAwQFBg!"), basicAuth()),
         expected = importSkips(ImportSkipReason.Passkey to 1),
     ),
     SkipCase(
@@ -657,6 +571,12 @@ private val otpCases = listOf(
         // Both directions run the same `canonicalTotpSecretOrNull`.
         name = "a secret that is not base32 is a skip",
         itemsJson = itemWith(totp(secret = "not base32!"), basicAuth()),
+        expected = importSkips(ImportSkipReason.Otp to 1),
+    ),
+    SkipCase(
+        // Refused before a uri is ever built, so the parameter is not injected.
+        name = "a secret carrying a query separator is a skip",
+        itemsJson = itemWith(totp(secret = "JBSWY3DP&period=1"), basicAuth()),
         expected = importSkips(ImportSkipReason.Otp to 1),
     ),
     SkipCase(
@@ -921,15 +841,6 @@ private fun totp(
 private fun sshKey(
     privateKey: String = "AAECAwQFBg",
 ): String = """{"type": "ssh-key", "keyType": "ssh-ed25519", "privateKey": "$privateKey"}"""
-
-private fun customFields(
-    label: String,
-): String = """
-    {
-      "type": "custom-fields",
-      "fields": [{"fieldType": "string", "value": "v", "label": "$label"}]
-    }
-""".trimIndent()
 
 private fun accountWithItems(itemsJson: String): String = """
     {

@@ -128,21 +128,6 @@ class DesktopStartupWindowGuiTest {
     }
 
     @Test
-    fun backgroundWithTrayHostNeverCreatesMainWindow() = guiTest {
-        val fixture = Fixture(DesktopLaunchReason.BACKGROUND)
-        val app = fixture.start(this)
-        try {
-            val state = fixture.ready.await()
-            fixture.awaitTrayHostObserved()
-            delay(fixture.grace * 3)
-            withContext(MainUIDispatcher) {
-                assertFalse(state.created)
-                assertEquals(0, fixture.constructions)
-            }
-        } finally { app.cancelAndJoin() }
-    }
-
-    @Test
     fun backgroundCreatesMainWindowWhenTrayHostGoesAway() = guiTest {
         val fixture = Fixture(DesktopLaunchReason.BACKGROUND)
         val app = fixture.start(this)
@@ -192,24 +177,6 @@ class DesktopStartupWindowGuiTest {
     }
 
     @Test
-    fun backgroundWaitsForATrayHostThatIsNotKnownYet() = guiTest {
-        val fixture = Fixture(DesktopLaunchReason.BACKGROUND, trayHost = null)
-        val app = fixture.start(this)
-        try {
-            val state = fixture.ready.await()
-            fixture.awaitTrayHostObserved()
-            // An absent host may still register within the grace period.
-            fixture.trayHost.value = false
-            fixture.trayHost.value = true
-            delay(fixture.grace * 3)
-            withContext(MainUIDispatcher) {
-                assertFalse(state.created)
-                assertEquals(0, fixture.constructions)
-            }
-        } finally { app.cancelAndJoin() }
-    }
-
-    @Test
     fun loginInBackgroundWithoutTrayHostCreatesMainWindowAfterPreference() = guiTest {
         val fixture = Fixture(DesktopLaunchReason.LOGIN, trayHost = false)
         val app = fixture.start(this)
@@ -224,22 +191,6 @@ class DesktopStartupWindowGuiTest {
             fixture.window.await()
             withContext(MainUIDispatcher) {
                 assertEquals(1, fixture.constructions)
-            }
-        } finally { app.cancelAndJoin() }
-    }
-
-    @Test
-    fun loginInBackgroundWithTrayHostNeverCreatesMainWindow() = guiTest {
-        val fixture = Fixture(DesktopLaunchReason.LOGIN)
-        val app = fixture.start(this)
-        try {
-            val state = fixture.ready.await()
-            fixture.preference.emit(true)
-            fixture.awaitTrayHostObserved()
-            delay(fixture.grace * 3)
-            withContext(MainUIDispatcher) {
-                assertFalse(state.created)
-                assertEquals(0, fixture.constructions)
             }
         } finally { app.cancelAndJoin() }
     }

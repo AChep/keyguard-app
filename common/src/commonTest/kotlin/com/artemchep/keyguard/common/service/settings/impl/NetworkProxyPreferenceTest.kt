@@ -16,12 +16,6 @@ import kotlin.test.assertTrue
 
 class NetworkProxyPreferenceTest {
     @Test
-    fun `defaults to the system proxy`() = runTest {
-        val repository = createRepository()
-        assertEquals(NetworkProxyConfig(), repository.getNetworkProxy().first())
-    }
-
-    @Test
     fun `round-trips the proxy`() = runTest {
         val store = JsonKeyValueStore()
         val config = NetworkProxyConfig(

@@ -83,7 +83,6 @@ class AgentApprovalConfirmAccessTest {
         state: () -> ElevatedAccessState,
         busy: () -> Boolean = { false },
         subject: AgentApprovalChoiceItem? = AgentApprovalChoiceItem("GitHub", "artem • Personal"),
-        onBack: () -> Unit = {},
         test: ImageComposeScene.() -> Unit,
     ) {
         val guard = AgentApprovalInputGuard()
@@ -121,7 +120,7 @@ class AgentApprovalConfirmAccessTest {
                                 subject = subject,
                                 expiresAt = null,
                                 busy = busy(),
-                                onBack = onBack,
+                                onBack = {},
                             )
                         }
                     }
@@ -139,18 +138,6 @@ class AgentApprovalConfirmAccessTest {
         } finally {
             scope.cancel()
             koin.close()
-        }
-    }
-
-    @Test
-    fun `back returns to the request`() {
-        var backs = 0
-        withConfirmAccess(
-            state = { state() },
-            onBack = { backs++ },
-        ) {
-            click("Back")
-            assertEquals(1, backs)
         }
     }
 

@@ -37,11 +37,7 @@ internal class BitwardenSyncV2TestServer(
     var syncFoldersOverride: List<FolderEntity>? = null
 
     var revisionDate: String = "2024-01-01T00:00:00Z"
-    var revisionDateFailure: TestHttpFailure? = null
-    var syncFailure: TestHttpFailure? = null
     val syncFailures = ArrayDeque<TestHttpFailure>()
-    var syncException: Throwable? = null
-    var nextFolderPutFailure: TestHttpFailure? = null
     val folderPutFailures = ArrayDeque<TestHttpFailure>()
 
     private var nextFolderIndex = 1
@@ -54,7 +50,6 @@ internal class BitwardenSyncV2TestServer(
                     method = request.method,
                     url = request.url.toString(),
                     route = request.attributes.getOrNull(routeAttribute),
-                    authorization = request.headers[HttpHeaders.Authorization],
                     cacheControl = request.headers[HttpHeaders.CacheControl],
                     body = body,
                 )
@@ -89,10 +84,6 @@ internal class BitwardenSyncV2TestServer(
         return folder
     }
 
-    fun clearRequests() {
-        requests.clear()
-    }
-
     fun bumpRevision(suffix: String = folders.values.maxOfOrNull { it.revisionDate.toString() } ?: revisionDate) {
         revisionDate = suffix
     }
@@ -100,25 +91,15 @@ internal class BitwardenSyncV2TestServer(
     private fun MockRequestHandleScope.handle(request: RecordedBitwardenRequest) = when {
         request.method == HttpMethod.Get &&
             request.path == "/api/accounts/revision-date" -> {
-            val failure = revisionDateFailure
-            if (failure != null) {
-                failureResponse(failure)
-            } else {
-                respondText(
-                    content = revisionDate,
-                    contentType = ContentType.Text.Plain,
-                )
-            }
+            respondText(
+                content = revisionDate,
+                contentType = ContentType.Text.Plain,
+            )
         }
 
         request.method == HttpMethod.Get &&
             request.path == "/api/sync" -> {
-            val exception = syncException
-            if (exception != null) {
-                throw exception
-            }
             val failure = syncFailures.removeFirstOrNullCompat()
-                ?: syncFailure
             if (failure != null) {
                 failureResponse(failure)
             } else {
@@ -150,10 +131,8 @@ internal class BitwardenSyncV2TestServer(
 
         request.method == HttpMethod.Put &&
             request.path.startsWith("/api/folders/") -> {
-            val failure = nextFolderPutFailure
-                ?: folderPutFailures.removeFirstOrNullCompat()
+            val failure = folderPutFailures.removeFirstOrNullCompat()
             if (failure != null) {
-                nextFolderPutFailure = null
                 failureResponse(failure)
             } else {
                 val id = request.path.removePrefix("/api/folders/")
@@ -242,7 +221,6 @@ internal class BitwardenSyncV2TestServer(
         val method: HttpMethod,
         val url: String,
         val route: String?,
-        val authorization: String?,
         val cacheControl: String?,
         val body: String,
     ) {

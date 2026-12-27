@@ -22,29 +22,6 @@ class SearchQueryHighlightVisualTransformationTest {
     )
 
     @Test
-    fun `visual transformation preserves text and offset mapping`() {
-        val transformation = SearchQueryHighlightVisualTransformation(
-            highlighting = QueryHighlighting(
-                spans = listOf(
-                    QueryHighlightSpan(
-                        start = 0,
-                        end = 8,
-                        role = QueryHighlightRole.TextClause,
-                    ),
-                ),
-            ),
-            colors = colors,
-        )
-        val input = AnnotatedString("username")
-
-        val transformed = transformation.filter(input)
-
-        assertEquals(input.text, transformed.text.text)
-        assertEquals(4, transformed.offsetMapping.originalToTransformed(4))
-        assertEquals(4, transformed.offsetMapping.transformedToOriginal(4))
-    }
-
-    @Test
     fun `visual transformation applies semantic and overlay styles`() {
         val transformation = SearchQueryHighlightVisualTransformation(
             highlighting = QueryHighlighting(

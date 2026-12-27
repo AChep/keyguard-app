@@ -387,25 +387,18 @@ mod tests {
         assert!(validate_guard(&config, "fixture-user", "fixture-user", &marker).is_err());
     }
     #[test]
-    fn commands_keep_literal_arguments_and_reject_protocol_injection() {
-        let mut config = config();
-        let request_text = request(&config).unwrap();
-        let fields: Vec<_> = request_text.split('\0').collect();
-        assert_eq!(fields[0], "xdg");
-        assert_eq!(fields[3], config.launcher);
-        // The task ID field is always present, and empty outside Windows.
-        assert_eq!(fields[4], "");
-        assert_eq!(fields[5..], ["--launch-at-login", "literal $;"]);
-        config.arguments.push("bad\0field".into());
-        assert!(request(&config).is_err());
-        config.arguments.clear();
-        config.launcher = "relative".into();
-        assert!(request(&config).is_err());
-    }
-
-    #[test]
     fn windows_and_msix_send_one_windows_target_with_its_task() {
         let mut config = config();
+        // The other backends: the core takes their requests as well.
+        for (backend, arguments) in [
+            ("xdg", vec![]),
+            ("macos", vec![]),
+            ("flatpak", vec!["keyguard".into()]),
+        ] {
+            config.backend = backend.into();
+            config.arguments = arguments;
+            assert_core_accepts(&config);
+        }
         config.arguments.clear();
         config.backend = "windows".into();
         config.launcher = env::temp_dir().join("fixture.exe").display().to_string();
@@ -421,36 +414,5 @@ mod tests {
         config.launcher.clear();
         assert!(request(&config).unwrap().starts_with("windows\0"));
         assert_core_accepts(&config);
-    }
-
-    #[test]
-    fn macos_and_flatpak_send_the_full_header() {
-        let mut config = config();
-        config.arguments.clear();
-        config.backend = "macos".into();
-        assert_eq!(request(&config).unwrap(), "macos\0\0\0\0");
-        assert_core_accepts(&config);
-        config.backend = "flatpak".into();
-        config.arguments = vec!["keyguard".into()];
-        let request_text = request(&config).unwrap();
-        let fields: Vec<_> = request_text.split('\0').collect();
-        assert_eq!(fields.len(), 6);
-        assert_eq!(fields[4], "");
-        assert_eq!(fields[5], "keyguard");
-        assert_core_accepts(&config);
-    }
-
-    #[test]
-    fn package_identities_fit_msix_and_flatpak_constraints() {
-        let config = config();
-        let msix = fixture_id("msix", &config.run_id);
-        assert!(msix.len() <= 50);
-        assert!(msix.starts_with("Keyguard.Test."));
-        let flatpak = fixture_id("flatpak", &config.run_id);
-        assert!(
-            flatpak
-                .split('.')
-                .all(|part| part.starts_with(|ch: char| ch.is_ascii_alphabetic()))
-        );
     }
 }

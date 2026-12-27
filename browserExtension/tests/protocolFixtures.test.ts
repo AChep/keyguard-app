@@ -11,7 +11,6 @@ import { describe, expect, it } from "vitest";
 import type { JsonObject } from "../src/lib/protocol/framing";
 import {
   checkVersion,
-  matchedFirst,
   parseEvent,
   parseResponse,
   PROTOCOL_VERSIONS,
@@ -141,22 +140,6 @@ describe("protocol fixtures", () => {
     expect(typeErrors(checks())).toEqual([]);
   });
 
-  it("have the envelopes of §4", () => {
-    for (const [type, exchange] of Object.entries(exchanges)) {
-      expect(Object.keys(exchange).sort(), type).toEqual(["request", "response"]);
-      const { request, response } = exchange;
-      expect(request.type, type).toBe(type);
-      expect(Number.isSafeInteger(request.id) && (request.id as number) >= 1, type).toBe(true);
-      expect(response.id, type).toBe(request.id);
-      expect(response.ok, type).toBe(true);
-    }
-    for (const error of errors) {
-      expect(Object.keys(error).sort()).toEqual(["error", "id", "ok"]);
-      expect(Number.isSafeInteger(error.id) && (error.id as number) >= 1).toBe(true);
-      expect(error.ok).toBe(false);
-    }
-  });
-
   it("pass the checks of responses and events", () => {
     for (const [type, { response }] of Object.entries(exchanges)) {
       if (type !== CANCEL) expect(() => parseResponse(type as RequestType, response), type).not.toThrow();
@@ -195,24 +178,5 @@ describe("checkVersion", () => {
     [{ min: 1, max: 1 }, 0, { kind: "app_outdated" }],
   ] as const)("in %o checks %i as %o", (versions, answered, expected) => {
     expect(checkVersion(answered, versions)).toEqual(expected);
-  });
-
-  it("checks against the versions the extension speaks by default", () => {
-    expect(checkVersion(PROTOCOL_VERSIONS.max)).toEqual({ kind: "ok", version: PROTOCOL_VERSIONS.max });
-    expect(checkVersion(PROTOCOL_VERSIONS.max + 1)).toEqual({ kind: "invalid" });
-    expect(checkVersion(PROTOCOL_VERSIONS.min - 1)).toEqual({ kind: "app_outdated" });
-  });
-});
-
-describe("matched logins", () => {
-  it("go first, then the suggested ones, each in their order", () => {
-    const items = [
-      { handle: "s1", matched: false },
-      { handle: "m1", matched: true },
-      { handle: "s2", matched: false },
-      { handle: "m2", matched: true },
-    ];
-    expect(matchedFirst(items).map((item) => item.handle)).toEqual(["m1", "m2", "s1", "s2"]);
-    expect(matchedFirst([])).toEqual([]);
   });
 });

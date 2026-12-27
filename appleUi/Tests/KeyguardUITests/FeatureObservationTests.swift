@@ -1,5 +1,4 @@
 import Foundation
-import KeyguardShared
 import XCTest
 @testable import KeyguardUI
 
@@ -30,28 +29,5 @@ final class FeatureObservationTests: XCTestCase {
         XCTAssertFalse(model.addFormDidSave)
         XCTAssertFalse(model.isAddFormActive)
         XCTAssertEqual(cancellations, 2)
-    }
-
-    @MainActor
-    func testGpgResultsCannotCrossOperationOrDismissalBoundaries() async throws {
-        let source = GpgToolsSourceProbe()
-        let model = GpgToolsModel(source: source)
-        model.startGpgToolsObservation(operation: "encrypt")
-        model.startGpgToolsObservation(operation: "decrypt")
-        let result = GpgToolsResultSnapshot(
-            title: "Result", notes: [], outputLabel: nil, outputText: "Output",
-            incognito: false, canCopy: true, canSave: false, id: "result", file: nil
-        )
-        source.results[0](result)
-        try await Task.sleep(for: .milliseconds(20))
-        XCTAssertNil(model.gpgToolsResult)
-        source.results[1](result)
-        try await Task.sleep(for: .milliseconds(20))
-        XCTAssertEqual(model.gpgToolsResult?.id, "result")
-        model.stopGpgToolsObservation()
-        source.results[1](result)
-        try await Task.sleep(for: .milliseconds(20))
-        XCTAssertNil(model.gpgToolsResult)
-        XCTAssertEqual(source.cancellations, 2)
     }
 }

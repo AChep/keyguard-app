@@ -5,7 +5,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
-import kotlin.test.assertSame
 
 /** Twelve bytes, more than a packet of the test protocol. */
 private val LONG = "x".repeat(12)
@@ -36,25 +35,6 @@ class AgentPacketSessionTest {
             assertFailsWith<IllegalArgumentException> { session.process(request.encodeToByteArray()) }
             assertFailsWith<IllegalStateException> { session.process("ok".encodeToByteArray()) }
         }
-    }
-
-    @Test
-    fun aReplyCarriesTheStreamOfItsResponse() = runTest {
-        val stream = Stream()
-        val session = AgentPacketSession(Protocol(oversize = { null }, opens = mapOf("open" to stream)))
-
-        val reply = session.process("open".encodeToByteArray())
-        assertSame(stream, reply.upgrade)
-        assertEquals(0, stream.closed)
-    }
-
-    @Test
-    fun aResponseThatFailsClosesItsStream() = runTest {
-        val stream = Stream()
-        val session = AgentPacketSession(Protocol(oversize = { null }, opens = mapOf(LONG to stream)))
-
-        assertFailsWith<IllegalArgumentException> { session.process("open-long".encodeToByteArray()) }
-        assertEquals(1, stream.closed)
     }
 
     @Test

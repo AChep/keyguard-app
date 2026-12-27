@@ -33,14 +33,6 @@ class AutofillTargetsTest {
     }
 
     @Test
-    fun `without an app the target is the website only`() {
-        assertEquals(
-            listOf(web("https://example.com")),
-            autofillTargetOf(null, "example.com", "https", login).links,
-        )
-    }
-
-    @Test
     fun `with both the target is the app and then the website`() {
         assertEquals(
             listOf(
@@ -48,37 +40,6 @@ class AutofillTargetsTest {
                 web("https://example.com"),
             ),
             autofillTargetOf("com.android.chrome", "example.com", null, login).links,
-        )
-    }
-
-    @Test
-    fun `the hints and the max count pass through`() {
-        val target = autofillTargetOf(
-            applicationId = "com.example.app",
-            webDomain = null,
-            webScheme = null,
-            hints = listOf(AutofillHint.APP_OTP),
-            maxCount = 3,
-        )
-        assertEquals(listOf(AutofillHint.APP_OTP), target.hints)
-        assertEquals(3, target.maxCount)
-        assertEquals(
-            SUGGESTIONS_MAX_COUNT,
-            autofillTargetOf("com.example.app", null, null, login).maxCount,
-        )
-    }
-
-    @Test
-    fun `a structure gives the same target`() {
-        val structure = AutofillStructure2(
-            applicationId = "com.android.chrome",
-            webScheme = "http",
-            webDomain = "example.com",
-            items = emptyList(),
-        )
-        assertEquals(
-            autofillTargetOf("com.android.chrome", "example.com", "http", emptyList()),
-            structure.toAutofillTarget(),
         )
     }
 

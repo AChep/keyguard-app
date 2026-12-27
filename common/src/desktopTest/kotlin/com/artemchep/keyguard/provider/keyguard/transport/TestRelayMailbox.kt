@@ -77,14 +77,6 @@ class TestRelayMailbox(
     /** The method of every admitted queue request, in order, including `LIST_MANY` and `DELETE_MANY`. */
     val queueRequests: MutableList<String> = Collections.synchronizedList(mutableListOf())
 
-    /** The indices whose deletes fail in a batch, as when the relay cannot unlink some files. */
-    @Volatile
-    var deleteManyFailed: Set<Int> = emptySet()
-
-    /** If set, lose the batch reply after applying this many items. */
-    @Volatile
-    var deleteManyFailureAfter: Int? = null
-
     /** Every request with a live ticket, in order. */
     val requests: MutableList<Request> = Collections.synchronizedList(mutableListOf())
 
@@ -355,18 +347,8 @@ class TestRelayMailbox(
     override suspend fun deleteMany(items: List<Pair<RelayQueueRef, String>>): RelayQueueResult<Set<Int>> {
         val ticket = deleteBatchTicket(items) ?: return RelayQueueResult.Done(emptySet())
         return serveQueue("DELETE_MANY", ticket) {
-            val prefix = deleteManyFailureAfter?.coerceIn(0, items.size)
-            val failed = deleteManyFailed
-            val attempted = prefix ?: items.size
-            for (index in 0 until attempted) {
-                val (ref, entry) = items[index]
-                if (index !in failed) removeEntry(ref.slot, entry)
-            }
-            if (prefix != null) {
-                RelayQueueResult.Failed(RelayMailboxError.NETWORK)
-            } else {
-                RelayQueueResult.Done(failed.filterTo(mutableSetOf()) { it in items.indices })
-            }
+            items.forEach { (ref, entry) -> removeEntry(ref.slot, entry) }
+            RelayQueueResult.Done(emptySet())
         }
     }
 

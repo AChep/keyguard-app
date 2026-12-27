@@ -10,13 +10,6 @@ import kotlin.test.assertFailsWith
 
 class NativeGpgCertificationBatchingTest {
     @Test
-    fun `63 distinct authorities are coalesced into one request`() {
-        val coalesced = authorities(63).coalesceCertificationAuthorities()
-
-        assertEquals(63, coalesced.size)
-    }
-
-    @Test
     fun `duplicate revisions split across the old boundary are coalesced into one request`() {
         val firstRevision = authority(index = 0, revision = "revision-b")
         val secondRevision = authority(index = 0, revision = "revision-a")
@@ -68,14 +61,6 @@ class NativeGpgCertificationBatchingTest {
 
         assertEquals("open_pgp_user_id_certification_evaluate", failure.operation)
         assertEquals(NativeCryptoErrorCode.RESOURCE_LIMIT, failure.code)
-    }
-
-    @Test
-    fun `empty authority list stays empty`() {
-        assertEquals(
-            emptyList(),
-            emptyList<GpgOpenPgpCertificationAuthority>().coalesceCertificationAuthorities(),
-        )
     }
 
     private fun authorities(

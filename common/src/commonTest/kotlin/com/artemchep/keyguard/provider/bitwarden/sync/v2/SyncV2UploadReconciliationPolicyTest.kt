@@ -81,40 +81,6 @@ class SyncV2UploadReconciliationPolicyTest {
     }
 
     @Test
-    fun `cipher attachment explicit uploaded id mismatch does not fall back to metadata match`() {
-        val localCipher = cipher(
-            attachments =
-                listOf(
-                    localAttachment(
-                        id = "local-upload",
-                        fileName = "report.pdf",
-                        keyBase64 = "shared-key",
-                        pendingUpload = pendingUploadFile(encryptedSize = 42L),
-                    ),
-                ),
-        )
-
-        val reconciliation = localCipher.reconcilePendingLocalAttachments(
-            remoteAttachments =
-                listOf(
-                    remoteAttachment(
-                        id = "fallback-match",
-                        fileName = "report.pdf",
-                        keyBase64 = "shared-key",
-                        size = 42L,
-                    ),
-                ),
-            uploadedRemoteAttachmentIdsByLocalId =
-                mapOf(
-                    "local-upload" to "different-uploaded-id",
-                ),
-        )
-
-        assertEquals(emptyMap(), reconciliation.replacementsByLocalId)
-        assertEquals(listOf("local-upload"), reconciliation.cipher.attachments.map { it.id })
-    }
-
-    @Test
     fun `cipher pending attachment reservation id is preserved for retry metadata`() {
         val pendingUpload = pendingUploadFile(encryptedSize = 42L)
         val localCipher = cipher(

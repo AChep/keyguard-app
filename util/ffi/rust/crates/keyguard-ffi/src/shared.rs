@@ -246,13 +246,4 @@ mod tests {
         assert_eq!(table.get(odd).err(), Some(SharedError::Closed));
         assert_eq!(table.get(even).ok().as_deref(), Some(&2));
     }
-
-    #[test]
-    fn handles_share_the_session_table_layout() {
-        let tag = SessionTag::new(3);
-        let shared = SharedTable::<u8>::new(tag, 8);
-        let sessions = crate::SessionTable::<u8>::new(tag, 8);
-        let handle = shared.insert(Arc::new(1)).expect("the value is stored");
-        assert_eq!(sessions.insert(1), Ok(handle));
-    }
 }

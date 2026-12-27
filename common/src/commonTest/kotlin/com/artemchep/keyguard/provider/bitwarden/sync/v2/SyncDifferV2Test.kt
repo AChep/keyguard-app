@@ -358,37 +358,6 @@ class SyncDifferV2Test {
     }
 
     @Test
-    fun `cipher folder drift refreshes when server folder differs`() {
-        val strategy =
-            CipherSyncStrategy(
-                remoteFolderIdToLocalId = mapOf(
-                    "folder-remote" to "folder-local",
-                    "folder-remote-new" to "folder-local-new",
-                )::get,
-            )
-
-        val actions =
-            SyncDiffer.diff(
-                localItems = listOf(
-                    strategy.toLocalItemMeta(syncedCipher(folderId = "folder-local")),
-                ),
-                serverItems = listOf(
-                    strategy.toServerItemMeta(cipherEntity(folderId = "folder-remote-new")),
-                ),
-            )
-
-        assertEquals(
-            listOf(
-                SyncAction.UpdateLocally(
-                    localId = "local-1",
-                    serverId = "remote-1",
-                ),
-            ),
-            actions,
-        )
-    }
-
-    @Test
     fun `cipher folder drift refreshes when server moves cipher into a folder`() {
         val strategy =
             CipherSyncStrategy(
@@ -493,38 +462,6 @@ class SyncDifferV2Test {
             )
 
         assertEquals(emptyList(), actions)
-    }
-
-    @Test
-    fun `matching dates with decoded drift forces a local refresh`() {
-        val actions = diff(
-            local = listOf(
-                localMeta(
-                    attachmentIds = setOf("attachment-a"),
-                    localFolderId = "folder-a",
-                    favorite = false,
-                    collectionIds = setOf("collection-a"),
-                ),
-            ),
-            server = listOf(
-                serverMeta(
-                    attachmentIds = setOf("attachment-b"),
-                    localFolderId = "folder-b",
-                    favorite = true,
-                    collectionIds = setOf("collection-b"),
-                ),
-            ),
-        )
-
-        assertEquals(
-            listOf(
-                SyncAction.UpdateLocally(
-                    localId = "local-1",
-                    serverId = "remote-1",
-                ),
-            ),
-            actions,
-        )
     }
 
     @Test

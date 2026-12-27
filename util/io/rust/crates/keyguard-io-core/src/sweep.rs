@@ -248,23 +248,12 @@ mod tests {
                 ..SweepReport::default()
             }
         );
-    }
 
-    #[test]
-    fn outcome_counters_saturate_without_losing_failures() {
-        let mut report = SweepReport {
-            removed: u64::MAX,
-            removal_failed: u64::MAX,
-            ..SweepReport::default()
-        };
-        let error = io::Error::other("removal failed");
-        let expected_failure = FileSystemFailure::from_io_error(&error);
-        report.record_outcome(CandidateOutcome::Removed);
-        report.record_outcome(CandidateOutcome::RemovalFailed(error));
-        assert_eq!(report.removed, u64::MAX);
-        assert_eq!(report.removal_failed, u64::MAX);
-        assert_eq!(report.status, SweepStatus::Incomplete);
-        assert_eq!(report.first_failure, Some(expected_failure));
+        let mut removal_only = SweepReport::default();
+        removal_only.record_outcome(CandidateOutcome::RemovalFailed(io::Error::other(
+            "removal failed",
+        )));
+        assert_eq!(removal_only.status, SweepStatus::Incomplete);
     }
 
     #[test]

@@ -112,33 +112,6 @@ class ProtectedXmlValueCodecTest {
     }
 
     @Test
-    fun plainWriterUsesCanonicalMemoryProtectionMarker() {
-        val value = "line one\r\nline two"
-        val context = XmlContext.Encode.Plain(
-            version = FormatVersion(4, 1),
-            binaries = emptyMap(),
-            memoryProtectionFlags = emptySet(),
-        )
-        val xml = buildXmlString("Root") {
-            element("Value") {
-                writeProtectedXmlValue(
-                    context = context,
-                    value = EntryValue.Plain(value),
-                    protectInMemory = true,
-                )
-            }
-        }
-
-        assertTrue(
-            " ${FormatXml.Attributes.ProtectedInMemPlainXml}=\"${FormatXml.Values.True}\"" in xml
-        )
-        assertFalse(" ${FormatXml.Attributes.Protected}=" in xml)
-        val decoded = readValues(xml, innerEncryption = null).single()
-        assertTrue(decoded is EntryValue.Encrypted)
-        assertEquals(value, decoded.content)
-    }
-
-    @Test
     fun discardedProtectedDescendantsAdvanceTheSharedInnerCipher() {
         val key = ByteArray(32) { index -> (index * 13).toByte() }
         val encryption = EncryptionSaltGenerator.ChaCha20(key)

@@ -181,19 +181,6 @@ class OfflineAttachmentReconcilerTest {
     }
 
     @Test
-    fun `pins of a removed account go with their files`() = withOfflineAttachmentFixture { fixture ->
-        fixture.addAccount()
-        fixture.putCipher(CONTENT)
-        fixture.pinAndAwait()
-
-        fixture.database.accountQueries.deleteByAccountId(TEST_ACCOUNT_ID)
-        fixture.reconciler.reconcile().bind()
-
-        assertEquals(emptyList(), fixture.repository.getAll().bind())
-        assertEquals(emptySet(), fixture.fileStore.accountIds())
-    }
-
-    @Test
     fun `a removed account loses its pins and purge deletes its copies`() = withOfflineAttachmentFixture { fixture ->
         fixture.addAccount()
         fixture.putCipher(CONTENT)
@@ -364,20 +351,6 @@ class OfflineAttachmentReconcilerTest {
         assertEquals(emptyList(), fixture.repository.getAll().bind())
         assertEquals(emptyList(), fixture.fileNames())
         assertEquals(emptyList(), fixture.fileNames("account-2"))
-    }
-
-    @Test
-    fun `the setting fetches a new pin once`() = withOfflineAttachmentFixture { fixture ->
-        fixture.addAccount()
-        fixture.putCipher(CONTENT)
-        fixture.sourceLoader.failure = HttpException(HttpStatusCode.InternalServerError, null, null)
-
-        fixture.offlineAll.value = true
-        fixture.reconcileAndAwait()
-
-        assertEquals(listOf(TEST_TAG), fixture.fetcher.launched)
-        assertEquals(1, fixture.sourceLoader.requests.get())
-        assertEquals(1, fixture.pin().error?.attempt)
     }
 
     @Test

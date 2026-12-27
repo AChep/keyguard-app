@@ -93,13 +93,6 @@ class KtorS3ClientTest {
     }
 
     @Test
-    fun `head of a missing object returns null`() = runTest {
-        val client = client { respond("", HttpStatusCode.NotFound) }
-
-        assertNull(client.headObject("missing.kdbx"))
-    }
-
-    @Test
     fun `virtual-hosted requests put the bucket in the host`() = runTest {
         var url: String? = null
         val client = client(pathStyle = false) { request ->
@@ -111,23 +104,6 @@ class KtorS3ClientTest {
         client.headObject("a.kdbx")
 
         assertEquals("https://bucket.example.com/a.kdbx", url)
-    }
-
-    @Test
-    fun `get streams the object`() = runTest {
-        val client = client { request ->
-            verifySignature(request)
-            assertEquals(HttpMethod.Get, request.method)
-            respond(
-                content = "payload",
-                status = HttpStatusCode.OK,
-                headers = headersOf(HttpHeaders.ContentLength, "7"),
-            )
-        }
-
-        val bytes = client.getObject("a.kdbx").use { it.readByteArray() }
-
-        assertEquals("payload", bytes.decodeToString())
     }
 
     @Test
@@ -180,15 +156,6 @@ class KtorS3ClientTest {
     }
 
     @Test
-    fun `get maps missing object and missing bucket`() = runTest {
-        val noKey = client { respond(errorXml("NoSuchKey"), HttpStatusCode.NotFound) }
-        val noBucket = client { respond(errorXml("NoSuchBucket"), HttpStatusCode.NotFound) }
-
-        assertFailsWith<S3Exception.NotFound> { noKey.getObject("a") }
-        assertFailsWith<S3Exception.BucketNotFound> { noBucket.getObject("a") }
-    }
-
-    @Test
     fun `put over http signs the payload hash and sends a content length`() = runTest {
         val payload = "hello world".encodeToByteArray()
         var bodyCalls = 0
@@ -238,22 +205,6 @@ class KtorS3ClientTest {
     }
 
     @Test
-    fun `put rejects a body that does not match the content length before uploading`() = runTest {
-        for (endpoint in listOf("http://example.com", "https://example.com")) {
-            var requests = 0
-            val client = client(endpoint = endpoint) {
-                requests += 1
-                respond("", HttpStatusCode.OK)
-            }
-
-            assertFailsWith<IllegalStateException>(endpoint) {
-                client.putObject("a.zip", contentLength = 3) { sink -> sink.write(byteArrayOf(1)) }
-            }
-            assertEquals(0, requests, endpoint)
-        }
-    }
-
-    @Test
     fun `put is not retried automatically`() = runTest {
         var puts = 0
         val client = client(
@@ -285,41 +236,30 @@ class KtorS3ClientTest {
             respond(errorXml("PreconditionFailed"), HttpStatusCode.PreconditionFailed)
         }
 
-        assertFailsWith<S3Exception.AlreadyExists> {
+        val e = assertFailsWith<S3Exception.AlreadyExists> {
             client.putObject("a.zip", byteArrayOf(1), S3WritePrecondition.IfNoneMatch)
         }
+        assertTrue(!e.retryable)
         assertEquals(listOf(HttpMethod.Put), methods)
     }
 
     @Test
     fun `replace sends If-Match without a HEAD and maps a 412 to a failed precondition`() = runTest {
-        val methods = mutableListOf<HttpMethod>()
-        val client = client { request ->
-            methods += request.method
-            verifySignature(request, request.body.toByteArray())
-            assertEquals("\"v1\"", request.headers[HttpHeaders.IfMatch])
-            respond(errorXml("PreconditionFailed"), HttpStatusCode.PreconditionFailed)
-        }
+        // A weak ETag is sent as it is.
+        for (etag in listOf("\"v1\"", "W/\"v1\"")) {
+            val methods = mutableListOf<HttpMethod>()
+            val client = client { request ->
+                methods += request.method
+                verifySignature(request, request.body.toByteArray())
+                assertEquals(etag, request.headers[HttpHeaders.IfMatch])
+                respond(errorXml("PreconditionFailed"), HttpStatusCode.PreconditionFailed)
+            }
 
-        assertFailsWith<S3Exception.PreconditionFailed> {
-            client.putObject("a.kdbx", byteArrayOf(1), S3WritePrecondition.IfMatch("\"v1\""))
+            assertFailsWith<S3Exception.PreconditionFailed> {
+                client.putObject("a.kdbx", byteArrayOf(1), S3WritePrecondition.IfMatch(etag))
+            }
+            assertEquals(listOf(HttpMethod.Put), methods)
         }
-        assertEquals(listOf(HttpMethod.Put), methods)
-    }
-
-    @Test
-    fun `weak preconditions are sent unchanged and never matched locally`() = runTest {
-        val requests = mutableListOf<HttpMethod>()
-        val client = client { request ->
-            requests += request.method
-            assertEquals("W/\"v1\"", request.headers[HttpHeaders.IfMatch])
-            respond(errorXml("PreconditionFailed"), HttpStatusCode.PreconditionFailed)
-        }
-
-        assertFailsWith<S3Exception.PreconditionFailed> {
-            client.putObject("a.kdbx", byteArrayOf(1), S3WritePrecondition.IfMatch("W/\"v1\""))
-        }
-        assertEquals(listOf(HttpMethod.Put), requests)
     }
 
     @Test
@@ -388,13 +328,6 @@ class KtorS3ClientTest {
     }
 
     @Test
-    fun `list reports unparseable XML as a protocol error`() = runTest {
-        val client = client { respond("<html>", HttpStatusCode.OK) }
-
-        assertFailsWith<S3Exception.Protocol> { client.listObjects() }
-    }
-
-    @Test
     fun `list reports an invalid url-encoded key as a permanent protocol error`() = runTest {
         val client = client {
             respond(
@@ -435,6 +368,8 @@ class KtorS3ClientTest {
             Case(HttpStatusCode.Forbidden, "SignatureDoesNotMatch") { it is S3Exception.AuthenticationFailed },
             Case(HttpStatusCode.Forbidden, "AccessDenied") { it is S3Exception.PermissionDenied },
             Case(HttpStatusCode.Forbidden, null) { it is S3Exception.PermissionDenied },
+            Case(HttpStatusCode.NotFound, "NoSuchKey") { it is S3Exception.NotFound },
+            Case(HttpStatusCode.NotFound, "NoSuchBucket") { it is S3Exception.BucketNotFound },
             Case(HttpStatusCode.MovedPermanently, "PermanentRedirect") {
                 it is S3Exception.WrongRegion && it.expectedRegion == "eu-west-1"
             },

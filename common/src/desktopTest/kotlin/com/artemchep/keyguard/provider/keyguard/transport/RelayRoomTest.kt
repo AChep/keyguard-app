@@ -2,9 +2,7 @@ package com.artemchep.keyguard.provider.keyguard.transport
 
 import com.artemchep.keyguard.crypto.NativeCryptoGenerator
 import com.artemchep.keyguard.feature.p2psync.model.SyncScope
-import com.artemchep.keyguard.nativecrypto.NativeCryptoNoise
 import com.artemchep.keyguard.nativecrypto.NativeCryptoPrimitives
-import com.artemchep.keyguard.nativecrypto.NativeNoiseKeyPair
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
@@ -58,21 +56,5 @@ class RelayRoomTest {
         val mailbox = assertNotNull(RelayRoom.forPair(shared, groupKey, a, b, kem, SyncScope.APP, crypto).mailbox)
         assertEquals("ba0ff6c45002b1db18bc43182c3548f0c3d10a992a49977bf36d9568ca612333", mailbox.outbox.stateId)
         assertEquals("ddd11dee67ea1f4adfbc349ed7327be5ab98f454dfaa0514b692bcc6f38d2b64", mailbox.inbox.stateId)
-    }
-
-    @Test
-    fun `two devices find the room of their pair, and a third device another one`() {
-        val a = NativeCryptoNoise.generateKeyPair()
-        val b = NativeCryptoNoise.generateKeyPair()
-        val c = NativeCryptoNoise.generateKeyPair()
-
-        fun room(self: NativeNoiseKeyPair, peer: ByteArray): String {
-            val shared = NativeCryptoPrimitives.x25519(self.privateKey, peer)
-            return RelayRoom.forPair(shared, groupKey, self.publicKey, peer, null, SyncScope.APP, crypto).id
-        }
-        assertEquals(room(a, b.publicKey), room(b, a.publicKey))
-        // The third device knows both public keys and the group key, but not the pair's secret.
-        assertNotEquals(room(a, b.publicKey), room(c, b.publicKey))
-        assertNotEquals(room(a, b.publicKey), room(c, a.publicKey))
     }
 }

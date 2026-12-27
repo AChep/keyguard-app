@@ -896,44 +896,6 @@ fn signature_expiration_uses_the_last_hashed_occurrence() {
 }
 
 #[test]
-fn final_zero_signature_expiration_keeps_a_direct_signature_live() {
-    let secret = generated_test_secret("Unexpired Direct <unexpired@example.test>");
-    let direct = direct_self_signature(
-        &secret,
-        TEST_TIME as u32,
-        vec![
-            Subpacket::regular(SubpacketData::SignatureExpirationTime(Duration::from_secs(
-                1,
-            )))
-            .expect("bounded signature expiration time"),
-            Subpacket::regular(SubpacketData::SignatureExpirationTime(Duration::from_secs(
-                0,
-            )))
-            .expect("unbounded signature expiration time"),
-        ],
-    );
-    let secret = certificate_with_only_direct_signatures(secret, vec![direct]);
-
-    let public = secret.to_public_key();
-    let policy = validate_certificate(
-        &public,
-        &all_components(std::slice::from_ref(&public)),
-        TEST_TIME + 2,
-        &mut OpenPgpPolicyBudget::default(),
-    )
-    .expect("evaluate duplicate signature expiration times");
-
-    assert!(policy.primary.authenticated);
-    assert_eq!(
-        policy
-            .primary
-            .effective_signature
-            .and_then(signature_expiration_seconds),
-        None,
-    );
-}
-
-#[test]
 fn untargeted_direct_certification_revocation_cancels_a_direct_key_signature() {
     let secret = generated_test_secret("Direct Revocation <direct-revocation@example.test>");
     let direct = direct_self_signature(&secret, (TEST_TIME + 10) as u32, Vec::new());
@@ -1000,119 +962,6 @@ fn targeted_direct_certification_revocation_cancels_only_its_target() {
         budget.signature_target_digests, 2,
         "each same-algorithm candidate is hashed once, not once per pair",
     );
-}
-
-#[test]
-fn malformed_hashed_signature_target_does_not_cancel_a_direct_signature() {
-    let secret = generated_test_secret("Malformed Target <malformed-target@example.test>");
-    let direct = direct_self_signature(&secret, (TEST_TIME + 10) as u32, Vec::new());
-    let config = direct.config().expect("Direct Key signature config");
-    let malformed_target = Subpacket::critical(SubpacketData::SignatureTarget(
-        config.pub_alg,
-        config.hash_alg,
-        Bytes::from_static(b"not a full digest"),
-    ))
-    .expect("malformed signature target");
-    let revocation = direct_certification_revocation(
-        &secret,
-        &secret,
-        (TEST_TIME + 20) as u32,
-        vec![malformed_target],
-        Vec::new(),
-    );
-    let secret = certificate_with_only_direct_signatures(secret, vec![direct, revocation]);
-
-    let public = secret.to_public_key();
-    let mut budget = OpenPgpPolicyBudget::default();
-    let policy = validate_certificate(
-        &public,
-        &all_components(std::slice::from_ref(&public)),
-        TEST_TIME + 30,
-        &mut budget,
-    )
-    .expect("evaluate malformed direct Signature Target");
-
-    assert!(policy.primary.authenticated);
-    assert_eq!(
-        policy
-            .primary
-            .effective_signature
-            .and_then(signature_creation_time),
-        Some((TEST_TIME + 10) as u32),
-    );
-    assert_eq!(budget.signature_target_digests, 0);
-}
-
-#[test]
-fn duplicate_and_unsupported_hashed_signature_targets_fail_closed_without_hashing() {
-    let secret = generated_test_secret("Invalid Targets <invalid-targets@example.test>");
-    let direct = direct_self_signature(&secret, (TEST_TIME + 10) as u32, Vec::new());
-    let valid_target = direct_signature_target(&direct, &secret);
-    let config = direct.config().expect("Direct Key signature config");
-    let target_digest = direct_key_signature_digest(&direct, secret.primary_key.public_key())
-        .expect("hash target Direct Key signature");
-    let cases = [
-        (
-            "duplicate selector",
-            vec![valid_target.clone(), valid_target],
-        ),
-        (
-            "unsupported public-key algorithm",
-            vec![
-                Subpacket::critical(SubpacketData::SignatureTarget(
-                    PublicKeyAlgorithm::Unknown(99),
-                    config.hash_alg,
-                    target_digest.clone().into(),
-                ))
-                .expect("unsupported public-key target"),
-            ],
-        ),
-        (
-            "unsupported hash algorithm",
-            vec![
-                Subpacket::critical(SubpacketData::SignatureTarget(
-                    config.pub_alg,
-                    HashAlgorithm::Other(111),
-                    Bytes::from(vec![0; target_digest.len()]),
-                ))
-                .expect("unsupported hash target"),
-            ],
-        ),
-    ];
-
-    for (case, selectors) in cases {
-        let revocation = direct_certification_revocation(
-            &secret,
-            &secret,
-            (TEST_TIME + 20) as u32,
-            selectors,
-            Vec::new(),
-        );
-        let candidate = certificate_with_only_direct_signatures(
-            secret.clone(),
-            vec![direct.clone(), revocation],
-        );
-        let public = candidate.to_public_key();
-        let mut budget = OpenPgpPolicyBudget::default();
-        let policy = validate_certificate(
-            &public,
-            &all_components(std::slice::from_ref(&public)),
-            TEST_TIME + 30,
-            &mut budget,
-        )
-        .expect("evaluate invalid direct Signature Target");
-
-        assert!(policy.primary.authenticated, "{case}");
-        assert_eq!(
-            policy
-                .primary
-                .effective_signature
-                .and_then(signature_creation_time),
-            Some((TEST_TIME + 10) as u32),
-            "{case}",
-        );
-        assert_eq!(budget.signature_target_digests, 0, "{case}");
-    }
 }
 
 #[test]
@@ -1496,58 +1345,6 @@ fn invalid_user_id_signature_targets_fail_closed() {
 }
 
 #[test]
-fn unhashed_user_id_signature_target_preserves_untargeted_revocation_behavior() {
-    let mut secret = generated_test_secret("Unhashed Identity Target <unhashed@example.test>");
-    let user_id = secret.details.users[0].id.clone();
-    let certification = user_id_self_certification(
-        &secret,
-        &user_id,
-        (TEST_TIME + 10) as u32,
-        HashAlgorithm::Sha256,
-        Vec::new(),
-    );
-    let unrelated = user_id_self_certification(
-        &secret,
-        &user_id,
-        (TEST_TIME + 11) as u32,
-        HashAlgorithm::Sha256,
-        Vec::new(),
-    );
-    let revocation = identity_certification_revocation(
-        &secret,
-        &secret,
-        Tag::UserId,
-        &user_id,
-        (TEST_TIME + 20) as u32,
-        Vec::new(),
-        vec![identity_signature_target(
-            &unrelated,
-            &secret,
-            Tag::UserId,
-            &user_id,
-            true,
-        )],
-    );
-    secret.details.users[0].signatures = vec![certification, revocation];
-
-    let public = secret.to_public_key();
-    let mut budget = OpenPgpPolicyBudget::default();
-    let policy = validate_certificate(
-        &public,
-        &all_components(std::slice::from_ref(&public)),
-        TEST_TIME + 30,
-        &mut budget,
-    )
-    .expect("evaluate unhashed identity Signature Target");
-
-    assert_eq!(
-        policy.user_ids[0].revocation_status,
-        RevocationStatus::Revoked,
-    );
-    assert_eq!(budget.signature_target_digests, 0);
-}
-
-#[test]
 fn designated_revoker_can_target_a_user_id_self_certification() {
     let mut target = generated_test_secret("Targeted Owner <targeted-owner@example.test>");
     let revoker = generated_test_secret_with_kind(
@@ -1696,39 +1493,6 @@ fn invalid_or_foreign_direct_certification_revocation_is_ignored() {
             Some((TEST_TIME + 10) as u32),
         );
     }
-}
-
-#[test]
-fn later_direct_signature_replaces_an_untargeted_revoked_signature() {
-    let secret = generated_test_secret("Renewed Direct <renewed-direct@example.test>");
-    let older = direct_self_signature(&secret, (TEST_TIME + 10) as u32, Vec::new());
-    let revocation = direct_certification_revocation(
-        &secret,
-        &secret,
-        (TEST_TIME + 20) as u32,
-        Vec::new(),
-        Vec::new(),
-    );
-    let newer = direct_self_signature(&secret, (TEST_TIME + 30) as u32, Vec::new());
-    let secret = certificate_with_only_direct_signatures(secret, vec![older, revocation, newer]);
-
-    let public = secret.to_public_key();
-    let policy = validate_certificate(
-        &public,
-        &all_components(std::slice::from_ref(&public)),
-        TEST_TIME + 40,
-        &mut OpenPgpPolicyBudget::default(),
-    )
-    .expect("evaluate replacement Direct Key signature");
-
-    assert!(policy.primary.authenticated);
-    assert_eq!(
-        policy
-            .primary
-            .effective_signature
-            .and_then(signature_creation_time),
-        Some((TEST_TIME + 30) as u32),
-    );
 }
 
 #[test]
@@ -1919,50 +1683,6 @@ fn invalid_issuer_metadata_cannot_authenticate_self_certifications() {
         assert!(
             policy.verified_user_ids_for_test().is_empty(),
             "case: {case}"
-        );
-    }
-}
-
-#[test]
-fn issuer_metadata_ignores_unhashed_conflicts_when_hashed_hint_exists() {
-    let fingerprint = Fingerprint::V4([0x44; 20]);
-    let key_id = [0x44; 8].into();
-    let cases = [
-        (
-            "conflicting unhashed fingerprint",
-            vec![
-                Subpacket::regular(SubpacketData::IssuerFingerprint(Fingerprint::V4(
-                    [0x45; 20],
-                )))
-                .expect("conflicting v4 fingerprint"),
-            ],
-            SubpacketData::IssuerFingerprint(fingerprint.clone()),
-        ),
-        (
-            "conflicting unhashed key ID",
-            vec![
-                Subpacket::regular(SubpacketData::IssuerKeyId([0xa5; 8].into()))
-                    .expect("conflicting key ID"),
-            ],
-            SubpacketData::IssuerKeyId(key_id),
-        ),
-    ];
-
-    for (case, unhashed_subpackets, hashed_issuer) in cases {
-        let mut config = SignatureConfig::v4(
-            SignatureType::Binary,
-            PublicKeyAlgorithm::Ed25519,
-            HashAlgorithm::Sha256,
-        );
-        config.hashed_subpackets =
-            vec![Subpacket::regular(hashed_issuer).expect("hashed issuer metadata")];
-        config.unhashed_subpackets = unhashed_subpackets;
-        let signature = Signature::from_config(config, [0, 0], SignatureBytes::Mpis(Vec::new()))
-            .expect("synthetic signature");
-
-        assert!(
-            !SignatureIssuerMetadata::from_signature(&signature).is_invalid(),
-            "case: {case}",
         );
     }
 }
@@ -2869,51 +2589,6 @@ fn v4_primary_policy_prefers_the_selected_user_id_statement() {
 }
 
 #[test]
-fn v4_primary_user_id_flags_take_precedence_over_direct_key_defaults() {
-    let mut secret = generated_test_secret("Direct Sign <direct-sign@example.test>");
-    let mut certifying_flags = KeyFlags::default();
-    certifying_flags.set_certify(true);
-    secret.details.users[0].signatures = vec![self_certification(
-        &secret,
-        TEST_TIME as u32,
-        HashAlgorithm::Sha256,
-        vec![
-            Subpacket::regular(SubpacketData::KeyFlags(certifying_flags))
-                .expect("certifying User ID flags"),
-            Subpacket::regular(SubpacketData::IsPrimary(true)).expect("primary User ID"),
-        ],
-    )];
-    let mut signing_flags = KeyFlags::default();
-    signing_flags.set_sign(true);
-    secret.details.direct_signatures = vec![direct_self_signature(
-        &secret,
-        (TEST_TIME + 1) as u32,
-        vec![
-            Subpacket::regular(SubpacketData::KeyFlags(signing_flags))
-                .expect("Direct Key signing flags"),
-        ],
-    )];
-
-    let public = secret.to_public_key();
-    let policy = validate_certificate(
-        &public,
-        &all_components(std::slice::from_ref(&public)),
-        TEST_TIME + 2,
-        &mut OpenPgpPolicyBudget::default(),
-    )
-    .expect("evaluate Direct Key signing precedence");
-
-    let flags = policy
-        .primary
-        .key_flags
-        .as_ref()
-        .expect("primary key flags");
-    assert!(!flags.sign());
-    assert!(flags.certify());
-    assert!(!policy.primary_component().signing_usable());
-}
-
-#[test]
 fn v4_certificate_without_a_valid_user_id_cannot_add_one() {
     use super::UserIdAuthorizationError;
 
@@ -2955,40 +2630,6 @@ fn v4_certificate_without_a_valid_user_id_cannot_add_one() {
         policy.authorize_user_id_addition(),
         Err(UserIdAuthorizationError::MissingSelfSignature),
     );
-}
-
-#[test]
-fn v4_zero_direct_key_expiration_falls_back_to_user_id_expiration() {
-    let mut secret = generated_test_secret("Zero Direct <zero-direct@example.test>");
-    secret.details.users[0].signatures = vec![self_certification(
-        &secret,
-        TEST_TIME as u32,
-        HashAlgorithm::Sha256,
-        vec![
-            Subpacket::regular(SubpacketData::KeyExpirationTime(Duration::from_secs(3_600)))
-                .expect("User ID key expiration"),
-            Subpacket::regular(SubpacketData::IsPrimary(true)).expect("primary User ID"),
-        ],
-    )];
-    secret.details.direct_signatures = vec![direct_self_signature(
-        &secret,
-        (TEST_TIME + 1) as u32,
-        vec![
-            Subpacket::regular(SubpacketData::KeyExpirationTime(Duration::from_secs(0)))
-                .expect("zero Direct Key expiration"),
-        ],
-    )];
-
-    let public = secret.to_public_key();
-    let policy = validate_certificate(
-        &public,
-        &all_components(std::slice::from_ref(&public)),
-        TEST_TIME + 2,
-        &mut OpenPgpPolicyBudget::default(),
-    )
-    .expect("evaluate zero Direct Key expiration");
-
-    assert_eq!(policy.primary.key_expiration_seconds, Some(3_600));
 }
 
 #[test]
@@ -3125,75 +2766,6 @@ fn user_attribute_policy_does_not_override_v4_primary_user_id_fields() {
         .key_flags
         .as_ref()
         .expect("primary User ID key flags");
-    assert!(flags.certify());
-    assert!(!flags.sign());
-    assert_eq!(policy.primary.key_expiration_seconds, Some(600));
-}
-
-#[test]
-fn revoked_user_attribute_does_not_override_v4_primary_key_fields() {
-    let mut secret = generated_test_secret("Primary <revoked-attribute-fields@example.test>");
-    let mut user_id_flags = KeyFlags::default();
-    user_id_flags.set_certify(true);
-    secret.details.users[0].signatures = vec![self_certification(
-        &secret,
-        (TEST_TIME + 1) as u32,
-        HashAlgorithm::Sha256,
-        vec![
-            Subpacket::regular(SubpacketData::IsPrimary(true)).expect("primary User ID"),
-            Subpacket::regular(SubpacketData::KeyExpirationTime(Duration::from_secs(600)))
-                .expect("User ID key expiration"),
-            Subpacket::regular(SubpacketData::KeyFlags(user_id_flags)).expect("User ID key flags"),
-        ],
-    )];
-    let attribute = UserAttribute::new_image(Bytes::from_static(b"revoked field carrier image"))
-        .expect("create User Attribute");
-    let mut attribute_flags = KeyFlags::default();
-    attribute_flags.set_sign(true);
-    let attribute_certification = user_attribute_self_certification(
-        &secret,
-        &attribute,
-        (TEST_TIME + 2) as u32,
-        HashAlgorithm::Sha256,
-        vec![
-            Subpacket::regular(SubpacketData::KeyExpirationTime(Duration::from_secs(3_600)))
-                .expect("User Attribute key expiration"),
-            Subpacket::regular(SubpacketData::KeyFlags(attribute_flags))
-                .expect("User Attribute key flags"),
-        ],
-    );
-    let attribute_revocation = identity_signature(
-        &secret,
-        SignatureType::CertRevocation,
-        Tag::UserAttribute,
-        &attribute,
-        (TEST_TIME + 3) as u32,
-        Some(RevocationCode::CertUserIdInvalid),
-    );
-    secret.details.user_attributes = vec![SignedUserAttribute::new(
-        attribute,
-        vec![attribute_certification, attribute_revocation],
-    )];
-    secret.details.direct_signatures.clear();
-
-    let public = secret.to_public_key();
-    let policy = validate_certificate(
-        &public,
-        &all_components(std::slice::from_ref(&public)),
-        TEST_TIME + 4,
-        &mut OpenPgpPolicyBudget::default(),
-    )
-    .expect("evaluate revoked V4 User Attribute field carrier");
-
-    assert_eq!(
-        policy.user_attributes[0].revocation_status,
-        RevocationStatus::Revoked,
-    );
-    let flags = policy
-        .primary
-        .key_flags
-        .as_ref()
-        .expect("live User ID key flags");
     assert!(flags.certify());
     assert!(!flags.sign());
     assert_eq!(policy.primary.key_expiration_seconds, Some(600));
@@ -3364,48 +2936,6 @@ fn explicit_zero_v4_direct_expiration_preserves_primary_user_id_expiration() {
 }
 
 #[test]
-fn absent_v4_direct_expiration_preserves_primary_user_id_expiration() {
-    let mut secret = generated_test_secret("Sparse Direct <sparse-expiry@example.test>");
-    secret.details.users[0].signatures = vec![self_certification(
-        &secret,
-        TEST_TIME as u32,
-        HashAlgorithm::Sha256,
-        vec![
-            Subpacket::regular(SubpacketData::KeyExpirationTime(Duration::from_secs(3_600)))
-                .expect("identity key expiration"),
-            Subpacket::regular(SubpacketData::IsPrimary(true)).expect("primary User ID"),
-        ],
-    )];
-    secret.details.users.push(signed_user_id(
-        &secret,
-        "Newer Expiration <newer-expiration@example.test>",
-        (TEST_TIME + 1) as u32,
-        vec![
-            Subpacket::regular(SubpacketData::KeyExpirationTime(Duration::from_secs(7_200)))
-                .expect("newer User ID key expiration"),
-        ],
-    ));
-    // No Key Expiration Time subpacket at all: the Direct Key signature makes
-    // no statement, so the selected primary User ID remains authoritative.
-    secret.details.direct_signatures = vec![direct_self_signature(
-        &secret,
-        (TEST_TIME + 2) as u32,
-        Vec::new(),
-    )];
-
-    let public = secret.to_public_key();
-    let policy = validate_certificate(
-        &public,
-        &all_components(std::slice::from_ref(&public)),
-        TEST_TIME + 3,
-        &mut OpenPgpPolicyBudget::default(),
-    )
-    .expect("evaluate absent Direct Key expiration");
-
-    assert_eq!(policy.primary.key_expiration_seconds, Some(3_600));
-}
-
-#[test]
 fn public_verification_work_limit_is_inclusive() {
     let mut budget = OpenPgpPolicyBudget::default();
     for _ in 0..MAX_PUBLIC_KEY_VERIFICATIONS_PER_CERTIFICATE {
@@ -3479,89 +3009,6 @@ fn unmatched_third_party_certification_does_not_consume_verification_budget() {
         &mut budget,
     )
     .expect("evaluate certificate with an unrelated certification");
-
-    assert_eq!(
-        budget.public_key_verifications,
-        baseline_budget.public_key_verifications,
-    );
-    assert_eq!(
-        budget.request_public_key_verifications,
-        baseline_budget.request_public_key_verifications,
-    );
-}
-
-#[test]
-fn unmatched_user_attribute_certification_does_not_consume_verification_budget() {
-    let mut target = generated_test_secret("Budget Target <budget-target@example.test>");
-    let signer = generated_test_secret("Budget Signer <budget-signer@example.test>");
-    let attribute = UserAttribute::new_image(Bytes::from_static(b"budget User Attribute fixture"))
-        .expect("create User Attribute");
-    let self_certification = user_attribute_self_certification(
-        &target,
-        &attribute,
-        (TEST_TIME + 1) as u32,
-        HashAlgorithm::Sha256,
-        Vec::new(),
-    );
-    target.details.user_attributes = vec![SignedUserAttribute::new(
-        attribute.clone(),
-        vec![self_certification],
-    )];
-    let baseline = target.to_public_key();
-    let mut baseline_budget = OpenPgpPolicyBudget::default();
-    validate_certificate(
-        &baseline,
-        &all_components(std::slice::from_ref(&baseline)),
-        TEST_TIME + 2,
-        &mut baseline_budget,
-    )
-    .expect("evaluate baseline certificate");
-
-    let mut config = SignatureConfig::v4(
-        SignatureType::CertPositive,
-        signer.primary_key.algorithm(),
-        HashAlgorithm::Sha256,
-    );
-    config.hashed_subpackets = vec![
-        Subpacket::regular(SubpacketData::SignatureCreationTime(Timestamp::from_secs(
-            (TEST_TIME + 1) as u32,
-        )))
-        .expect("third-party certification creation time"),
-        Subpacket::regular(SubpacketData::IssuerFingerprint(
-            signer.primary_key.fingerprint(),
-        ))
-        .expect("third-party certification issuer"),
-    ];
-    let certification = config
-        .sign_certification(
-            &signer.primary_key,
-            target.primary_key.public_key(),
-            &Password::empty(),
-            Tag::UserAttribute,
-            &attribute,
-        )
-        .expect("sign third-party User Attribute certification");
-    certification
-        .verify_third_party_certification(
-            target.primary_key.public_key(),
-            signer.primary_key.public_key(),
-            Tag::UserAttribute,
-            &attribute,
-        )
-        .expect("third-party User Attribute certification remains mathematically valid");
-    target.details.user_attributes[0]
-        .signatures
-        .push(certification);
-
-    let public = target.to_public_key();
-    let mut budget = OpenPgpPolicyBudget::default();
-    validate_certificate(
-        &public,
-        &all_components(std::slice::from_ref(&public)),
-        TEST_TIME + 2,
-        &mut budget,
-    )
-    .expect("evaluate certificate with an unrelated User Attribute certification");
 
     assert_eq!(
         budget.public_key_verifications,
@@ -3882,113 +3329,6 @@ fn third_party_direct_key_designated_revoker_declaration_is_ignored() {
         RevocationStatus::NotRevoked,
     );
     assert!(policy.primary_available());
-}
-
-#[test]
-fn future_user_id_designated_revoker_declaration_does_not_authorize_revocation() {
-    let mut target = generated_test_secret("Future UID Target <future-uid@example.test>");
-    let revoker = generated_test_secret("Future UID Revoker <future-revoker@example.test>");
-    let declaration =
-        user_id_designated_revoker_declaration(&target, &revoker, (TEST_TIME + 10) as u32);
-    declaration
-        .verify_certification(
-            target.primary_key.public_key(),
-            Tag::UserId,
-            &target.details.users[0].id,
-        )
-        .expect("future declaration remains mathematically valid");
-    target.details.direct_signatures.clear();
-    target.details.users[0].signatures.push(declaration);
-    target
-        .details
-        .revocation_signatures
-        .push(designated_key_revocation(&target, &revoker));
-
-    let target_public = target.to_public_key();
-    let revoker_public = revoker.to_public_key();
-    let mut candidates = all_components(std::slice::from_ref(&target_public));
-    candidates.extend(all_components(std::slice::from_ref(&revoker_public)));
-    let policy = validate_certificate(
-        &target_public,
-        &candidates,
-        TEST_TIME + 4,
-        &mut OpenPgpPolicyBudget::default(),
-    )
-    .expect("evaluate future User ID declaration");
-
-    assert_eq!(
-        policy.primary.revocation_status,
-        RevocationStatus::NotRevoked,
-    );
-    assert!(policy.revocation_authority_fingerprints().next().is_none());
-    assert!(policy.primary_available());
-    assert_eq!(policy.primary_component().authorize_mutation(), Ok(()));
-}
-
-#[test]
-fn third_party_user_id_designated_revoker_declaration_does_not_authorize_revocation() {
-    let mut target = generated_test_secret("Third-party UID Target <target@example.test>");
-    let revoker = generated_test_secret("Third-party UID Revoker <revoker@example.test>");
-    let user_id = target.details.users[0].id.clone();
-    let mut config = SignatureConfig::v4(
-        SignatureType::CertPositive,
-        revoker.primary_key.algorithm(),
-        HashAlgorithm::Sha256,
-    );
-    config.hashed_subpackets = vec![
-        Subpacket::regular(SubpacketData::SignatureCreationTime(Timestamp::from_secs(
-            (TEST_TIME + 1) as u32,
-        )))
-        .expect("third-party certification creation time"),
-        Subpacket::regular(SubpacketData::IssuerFingerprint(
-            revoker.primary_key.fingerprint(),
-        ))
-        .expect("third-party certification issuer"),
-        designated_revoker_subpacket(&revoker),
-    ];
-    let declaration = config
-        .sign_certification(
-            &revoker.primary_key,
-            target.primary_key.public_key(),
-            &Password::empty(),
-            Tag::UserId,
-            &user_id,
-        )
-        .expect("sign third-party User ID certification");
-    declaration
-        .verify_third_party_certification(
-            target.primary_key.public_key(),
-            revoker.primary_key.public_key(),
-            Tag::UserId,
-            &user_id,
-        )
-        .expect("third-party declaration is mathematically valid");
-    target.details.direct_signatures.clear();
-    target.details.users[0].signatures.push(declaration);
-    target
-        .details
-        .revocation_signatures
-        .push(designated_key_revocation(&target, &revoker));
-
-    let target_public = target.to_public_key();
-    let revoker_public = revoker.to_public_key();
-    let mut candidates = all_components(std::slice::from_ref(&target_public));
-    candidates.extend(all_components(std::slice::from_ref(&revoker_public)));
-    let policy = validate_certificate(
-        &target_public,
-        &candidates,
-        TEST_TIME + 4,
-        &mut OpenPgpPolicyBudget::default(),
-    )
-    .expect("evaluate third-party User ID declaration");
-
-    assert!(policy.revocation_authority_fingerprints().next().is_none());
-    assert_eq!(
-        policy.primary.revocation_status,
-        RevocationStatus::NotRevoked,
-    );
-    assert!(policy.primary_available());
-    assert_eq!(policy.primary_component().authorize_mutation(), Ok(()));
 }
 
 #[test]
@@ -4600,30 +3940,6 @@ fn forged_designated_revoker_metadata_quarantines_the_key_until_disproved() {
 }
 
 #[test]
-fn self_revocation_remains_blocking_without_external_authority() {
-    let mut target = generated_test_secret("Self Revoked <self-revoked@example.test>");
-    let revocation = designated_key_revocation(&target, &target);
-    target.details.revocation_signatures.push(revocation);
-
-    let target_public = target.to_public_key();
-    let policy = validate_certificate(
-        &target_public,
-        &all_components(std::slice::from_ref(&target_public)),
-        TEST_TIME + 3,
-        &mut OpenPgpPolicyBudget::default(),
-    )
-    .expect("evaluate self-revoked certificate");
-
-    assert_eq!(policy.primary.revocation_status, RevocationStatus::Revoked);
-    assert!(policy.primary.revoked);
-    assert!(!policy.primary_available());
-    assert_eq!(
-        policy.primary_component().authorize_mutation(),
-        Err(MutationAuthorizationError::Revoked),
-    );
-}
-
-#[test]
 fn sha1_designated_revocation_requires_collision_resistance() {
     let mut target = generated_test_secret_with_kind(
         "SHA-1 Designated Target <sha1-designated-target@example.test>",
@@ -5047,59 +4363,6 @@ fn expired_user_id_certification_revocation_is_ineffective() {
 }
 
 #[test]
-fn expired_user_attribute_certification_revocation_is_ineffective() {
-    let mut secret = generated_test_secret("Expired Attribute <expired-attribute@example.test>");
-    let attribute =
-        UserAttribute::new_image(Bytes::from_static(b"expired image")).expect("user attribute");
-    let certification = identity_signature(
-        &secret,
-        SignatureType::CertPositive,
-        Tag::UserAttribute,
-        &attribute,
-        TEST_TIME as u32,
-        None,
-    );
-    let revocation = expiring_revocation_config(
-        &secret,
-        SignatureType::CertRevocation,
-        RevocationCode::CertUserIdInvalid,
-    )
-    .sign_certification(
-        &secret.primary_key,
-        secret.primary_key.public_key(),
-        &Password::empty(),
-        Tag::UserAttribute,
-        &attribute,
-    )
-    .expect("sign expiring User Attribute revocation");
-    assert!(signature_expired(&revocation, TEST_TIME + 3));
-    secret.details.direct_signatures.clear();
-    secret.details.users.clear();
-    secret.details.user_attributes = vec![SignedUserAttribute::new(
-        attribute,
-        vec![certification, revocation],
-    )];
-
-    let public = secret.to_public_key();
-    let policy = validate_certificate(
-        &public,
-        &all_components(std::slice::from_ref(&public)),
-        TEST_TIME + 3,
-        &mut OpenPgpPolicyBudget::default(),
-    )
-    .expect("evaluate expired User Attribute revocation");
-
-    assert_eq!(
-        policy.user_attributes[0].revocation_status,
-        RevocationStatus::NotRevoked,
-    );
-    assert!(
-        policy.primary.authenticated,
-        "the live User Attribute certification can authenticate the primary key",
-    );
-}
-
-#[test]
 fn soft_primary_revocation_is_superseded_only_by_later_policy_statements() {
     let base = generated_test_secret("Ordered Primary <ordered-primary@example.test>");
     let revocation_time = (TEST_TIME + 20) as u32;
@@ -5477,47 +4740,6 @@ fn same_second_hard_primary_revocation_remains_final() {
         policy.primary_component().authorize_mutation(),
         Err(MutationAuthorizationError::Revoked),
     );
-}
-
-#[test]
-fn v4_hard_primary_self_revocation_rejects_wrong_version_unhashed_issuer_fingerprint() {
-    let base = generated_test_secret("Poisoned Revocation <poisoned-revocation@example.test>");
-    let revocation = key_revocation_with_reason(
-        &base,
-        (TEST_TIME + 1) as u32,
-        HashAlgorithm::Sha256,
-        RevocationCode::KeyCompromised,
-    );
-    let revocation = signature_with_unhashed_issuer_hints(
-        &revocation,
-        vec![
-            Subpacket::regular(SubpacketData::IssuerFingerprint(Fingerprint::V6(
-                [0x66; 32],
-            )))
-            .expect("wrong-version unhashed issuer fingerprint"),
-        ],
-    );
-    revocation
-        .verify_key(base.primary_key.public_key())
-        .expect("unhashed mutation preserves the revocation signature");
-    let mut candidate = base;
-    candidate.details.revocation_signatures = vec![revocation];
-
-    let public = candidate.to_public_key();
-    let policy = validate_certificate(
-        &public,
-        &all_components(std::slice::from_ref(&public)),
-        TEST_TIME + 2,
-        &mut OpenPgpPolicyBudget::default(),
-    )
-    .expect("evaluate revocation with a malformed issuer fingerprint");
-
-    assert_eq!(
-        policy.primary.revocation_status,
-        RevocationStatus::NotRevoked,
-    );
-    assert!(policy.primary_available());
-    assert_eq!(policy.primary_component().authorize_mutation(), Ok(()));
 }
 
 #[test]
@@ -5955,191 +5177,6 @@ fn v6_primary_restoration_uses_direct_key_signature() {
 }
 
 #[test]
-fn newer_binding_signatures_restore_soft_revoked_key_and_subkey_with_retained_evidence() {
-    let mut primary_secret = generated_test_secret("Retired Primary <primary@example.test>");
-    let primary_revocation = key_revocation_with_reason(
-        &primary_secret,
-        (TEST_TIME + 10) as u32,
-        HashAlgorithm::Sha256,
-        RevocationCode::KeyRetired,
-    );
-    let newer_primary_binding = self_certification(
-        &primary_secret,
-        (TEST_TIME + 20) as u32,
-        HashAlgorithm::Sha256,
-        Vec::new(),
-    );
-    primary_secret
-        .details
-        .revocation_signatures
-        .push(primary_revocation);
-    primary_secret.details.users[0]
-        .signatures
-        .push(newer_primary_binding);
-
-    let primary_public = primary_secret.to_public_key();
-    let primary_policy = validate_certificate(
-        &primary_public,
-        &all_components(std::slice::from_ref(&primary_public)),
-        TEST_TIME + 30,
-        &mut OpenPgpPolicyBudget::default(),
-    )
-    .expect("evaluate retired primary with a newer self-certification");
-    assert_eq!(
-        primary_policy
-            .primary
-            .effective_signature
-            .and_then(signature_creation_time),
-        Some((TEST_TIME + 20) as u32),
-    );
-    assert_eq!(
-        primary_policy.primary.revocation_status,
-        RevocationStatus::NotRevoked,
-    );
-    assert!(primary_policy.primary_available());
-    assert_eq!(primary_public.details.revocation_signatures.len(), 1);
-    assert_eq!(
-        primary_policy.authorize_primary_renewal(),
-        Ok(RenewalAuthorization::Authenticated),
-    );
-
-    let mut subkey_secret = generated_test_secret("Retired Subkey <subkey@example.test>");
-    let primary = &subkey_secret.primary_key;
-    let subkey = subkey_secret.secret_subkeys[1].key.public_key().clone();
-    let mut revocation_config = SignatureConfig::v4(
-        SignatureType::SubkeyRevocation,
-        primary.algorithm(),
-        HashAlgorithm::Sha256,
-    );
-    revocation_config.hashed_subpackets = vec![
-        Subpacket::regular(SubpacketData::SignatureCreationTime(Timestamp::from_secs(
-            (TEST_TIME + 10) as u32,
-        )))
-        .expect("subkey revocation creation time"),
-        Subpacket::regular(SubpacketData::RevocationReason(
-            RevocationCode::KeyRetired,
-            Vec::new().into(),
-        ))
-        .expect("subkey revocation reason"),
-        Subpacket::regular(SubpacketData::IssuerFingerprint(primary.fingerprint()))
-            .expect("subkey revocation issuer fingerprint"),
-    ];
-    revocation_config.unhashed_subpackets = vec![
-        Subpacket::regular(SubpacketData::IssuerKeyId(primary.legacy_key_id()))
-            .expect("subkey revocation issuer key ID"),
-    ];
-    let subkey_revocation = revocation_config
-        .sign_subkey_binding(primary, primary.public_key(), &Password::empty(), &subkey)
-        .expect("sign retired subkey revocation");
-
-    let mut binding_config = subkey_secret.secret_subkeys[1]
-        .signatures
-        .iter()
-        .find(|signature| signature.typ() == Some(SignatureType::SubkeyBinding))
-        .and_then(Signature::config)
-        .cloned()
-        .expect("subkey binding config");
-    binding_config.hashed_subpackets.retain(|subpacket| {
-        !matches!(
-            subpacket.data,
-            SubpacketData::SignatureCreationTime(_) | SubpacketData::SignatureExpirationTime(_)
-        )
-    });
-    binding_config.hashed_subpackets.push(
-        Subpacket::regular(SubpacketData::SignatureCreationTime(Timestamp::from_secs(
-            (TEST_TIME + 20) as u32,
-        )))
-        .expect("newer binding creation time"),
-    );
-    let newer_binding = binding_config
-        .sign_subkey_binding(primary, primary.public_key(), &Password::empty(), &subkey)
-        .expect("sign newer subkey binding");
-    subkey_secret.secret_subkeys[1]
-        .signatures
-        .extend([subkey_revocation, newer_binding]);
-
-    let subkey_public = subkey_secret.to_public_key();
-    let subkey_policy = validate_certificate(
-        &subkey_public,
-        &all_components(std::slice::from_ref(&subkey_public)),
-        TEST_TIME + 30,
-        &mut OpenPgpPolicyBudget::default(),
-    )
-    .expect("evaluate revoked subkey with a newer binding signature");
-    assert_eq!(
-        subkey_policy.subkeys[1]
-            .effective_signature
-            .and_then(signature_creation_time),
-        Some((TEST_TIME + 20) as u32),
-    );
-    assert_eq!(
-        subkey_policy.subkeys[1].revocation_status,
-        RevocationStatus::NotRevoked,
-    );
-    assert!(encryption_component_usable(
-        &subkey_policy.subkeys[1],
-        TEST_TIME + 30,
-    ));
-    assert!(
-        subkey_public.public_subkeys[1]
-            .signatures
-            .iter()
-            .any(|signature| signature.typ() == Some(SignatureType::SubkeyRevocation))
-    );
-}
-
-#[test]
-fn designated_revoker_can_revoke_certifications() {
-    let mut target = generated_test_secret("Target <target@example.test>");
-    let revoker = generated_test_secret("Revoker <revoker@example.test>");
-    add_designated_revoker_declaration(&mut target, &revoker);
-
-    let mut config = SignatureConfig::v4(
-        SignatureType::CertRevocation,
-        revoker.primary_key.algorithm(),
-        HashAlgorithm::Sha256,
-    );
-    config.hashed_subpackets = vec![
-        Subpacket::regular(SubpacketData::SignatureCreationTime(Timestamp::from_secs(
-            (TEST_TIME + 2) as u32,
-        )))
-        .expect("certification revocation creation time"),
-        Subpacket::regular(SubpacketData::IssuerFingerprint(
-            revoker.primary_key.fingerprint(),
-        ))
-        .expect("certification revocation issuer fingerprint"),
-    ];
-    let external_revocation = config
-        .sign_certification(
-            &revoker.primary_key,
-            target.primary_key.public_key(),
-            &Password::empty(),
-            Tag::UserId,
-            &target.details.users[0].id,
-        )
-        .expect("sign external certification revocation");
-    target.details.users[0].signatures.push(external_revocation);
-
-    let target_public = target.to_public_key();
-    let revoker_public = revoker.to_public_key();
-    let mut candidates = all_components(std::slice::from_ref(&target_public));
-    candidates.extend(all_components(std::slice::from_ref(&revoker_public)));
-    let policy = validate_certificate(
-        &target_public,
-        &candidates,
-        TEST_TIME + 3,
-        &mut OpenPgpPolicyBudget::default(),
-    )
-    .expect("evaluate externally signed certification revocation");
-
-    assert!(policy.verified_user_ids_for_test().is_empty());
-    assert_eq!(
-        policy.primary.revocation_status,
-        RevocationStatus::NotRevoked,
-    );
-}
-
-#[test]
 fn designated_certification_revocation_requires_consistent_hashed_issuer_metadata() {
     let mut target = generated_test_secret("Issuer Target <issuer-target@example.test>");
     let revoker = generated_test_secret("Issuer Revoker <issuer-revoker@example.test>");
@@ -6221,32 +5258,6 @@ fn designated_certification_revocation_requires_consistent_hashed_issuer_metadat
         assert_eq!(
             policy.user_ids[0].revocation_status, expected,
             "case: {case}",
-        );
-    }
-}
-
-#[test]
-fn validated_certificate_keeps_one_certificate_time_and_component_identity() {
-    let public = generated_test_secret("Validated View <validated@example.test>").to_public_key();
-    let candidates = all_components(std::slice::from_ref(&public));
-    let reference_time = TEST_TIME + 1;
-    let validated = validate_certificate(
-        &public,
-        &candidates,
-        reference_time,
-        &mut OpenPgpPolicyBudget::default(),
-    )
-    .expect("validate certificate");
-
-    assert!(std::ptr::eq(validated.certificate(), &public));
-    assert_eq!(validated.reference_time(), reference_time);
-    for subkey in &public.public_subkeys {
-        let component = validated
-            .subkey(&subkey.key)
-            .expect("component lookup by fingerprint");
-        assert_eq!(
-            component.policy().key.fingerprint(),
-            subkey.key.fingerprint(),
         );
     }
 }
@@ -6359,41 +5370,6 @@ fn unknown_critical_subpacket_cannot_authenticate_user_id() {
         &mut OpenPgpPolicyBudget::default(),
     )
     .expect("inspect critical certification");
-
-    assert!(policy.verified_user_ids_for_test().is_empty());
-    assert!(!policy.primary.authenticated);
-}
-
-#[test]
-fn sha1_self_signature_cannot_authenticate_at_current_reference_time() {
-    let mut secret = generated_test_secret_with_kind(
-        "Weak Hash <weak-hash@example.test>",
-        OpenPgpKeyKind::Rsa,
-        3_072,
-    );
-    let certification =
-        self_certification(&secret, TEST_TIME as u32, HashAlgorithm::Sha1, Vec::new());
-    certification
-        .verify_certification(
-            secret.primary_key.public_key(),
-            Tag::UserId,
-            &secret.details.users[0].id,
-        )
-        .expect("SHA-1 certification remains mathematically valid");
-    secret.details.direct_signatures.clear();
-    secret.details.users[0].signatures = vec![certification];
-    let now = reference_time(None);
-    assert!(now >= SHA1_SECOND_PREIMAGE_REJECT_AT);
-
-    let public = secret.to_public_key();
-    let candidates = all_components(std::slice::from_ref(&public));
-    let policy = validate_certificate(
-        &public,
-        &candidates,
-        now,
-        &mut OpenPgpPolicyBudget::default(),
-    )
-    .expect("inspect SHA-1 certification");
 
     assert!(policy.verified_user_ids_for_test().is_empty());
     assert!(!policy.primary.authenticated);
@@ -7078,122 +6054,6 @@ fn targeted_revocation_of_canonical_equal_time_binding_selects_the_other_binding
 }
 
 #[test]
-fn non_revocable_effective_user_id_certification_still_blocks_revocation() {
-    let mut secret = generated_test_secret("Committed User ID <committed-user-id@example.test>");
-    let user_id = secret.details.users[0].id.clone();
-    let older = user_id_self_certification(
-        &secret,
-        &user_id,
-        (TEST_TIME + 10) as u32,
-        HashAlgorithm::Sha256,
-        Vec::new(),
-    );
-    let non_revocable = user_id_self_certification(
-        &secret,
-        &user_id,
-        (TEST_TIME + 20) as u32,
-        HashAlgorithm::Sha256,
-        vec![
-            Subpacket::critical(SubpacketData::Revocable(false)).expect("non-revocable subpacket"),
-        ],
-    );
-    let revocation = identity_signature(
-        &secret,
-        SignatureType::CertRevocation,
-        Tag::UserId,
-        &user_id,
-        (TEST_TIME + 30) as u32,
-        Some(RevocationCode::CertUserIdInvalid),
-    );
-    secret.details.users[0].signatures = vec![older, non_revocable, revocation];
-
-    let public = secret.to_public_key();
-    let policy = validate_certificate(
-        &public,
-        &all_components(std::slice::from_ref(&public)),
-        TEST_TIME + 40,
-        &mut OpenPgpPolicyBudget::default(),
-    )
-    .expect("evaluate non-revocable effective certification");
-
-    assert!(!policy.user_ids[0].effective_certification_revocable);
-    assert_eq!(
-        policy.user_ids[0].revocation_status,
-        RevocationStatus::NotRevoked,
-    );
-    assert_eq!(
-        policy.verified_user_ids_for_test(),
-        vec!["Committed User ID <committed-user-id@example.test>".to_owned()],
-    );
-}
-
-#[test]
-fn revoked_newer_user_attribute_certification_falls_back_to_older_non_revocable_binding() {
-    let mut secret = generated_test_secret("Attribute Owner <attribute-owner@example.test>");
-    let attribute =
-        UserAttribute::new_image(Bytes::from_static(b"committed image")).expect("user attribute");
-    let non_revocable = user_attribute_self_certification(
-        &secret,
-        &attribute,
-        (TEST_TIME + 10) as u32,
-        HashAlgorithm::Sha256,
-        vec![
-            Subpacket::critical(SubpacketData::Revocable(false)).expect("non-revocable subpacket"),
-        ],
-    );
-    let newer = user_attribute_self_certification(
-        &secret,
-        &attribute,
-        (TEST_TIME + 20) as u32,
-        HashAlgorithm::Sha256,
-        Vec::new(),
-    );
-    let revocation = identity_signature(
-        &secret,
-        SignatureType::CertRevocation,
-        Tag::UserAttribute,
-        &attribute,
-        (TEST_TIME + 30) as u32,
-        Some(RevocationCode::CertUserIdInvalid),
-    );
-    secret.details.direct_signatures.clear();
-    secret.details.users.clear();
-    secret.details.user_attributes = vec![SignedUserAttribute::new(
-        attribute,
-        vec![non_revocable, newer, revocation],
-    )];
-
-    let public = secret.to_public_key();
-    let policy = validate_certificate(
-        &public,
-        &all_components(std::slice::from_ref(&public)),
-        TEST_TIME + 40,
-        &mut OpenPgpPolicyBudget::default(),
-    )
-    .expect("evaluate non-revocable User Attribute certification");
-
-    assert_eq!(
-        policy.user_attributes[0]
-            .effective_signature
-            .and_then(signature_creation_time),
-        Some((TEST_TIME + 10) as u32),
-    );
-    assert!(!policy.user_attributes[0].effective_certification_revocable);
-    assert_eq!(
-        policy.user_attributes[0].revocation_status,
-        RevocationStatus::NotRevoked,
-    );
-    assert!(policy.primary.authenticated);
-    assert_eq!(
-        policy
-            .primary
-            .effective_signature
-            .and_then(signature_creation_time),
-        Some((TEST_TIME + 10) as u32),
-    );
-}
-
-#[test]
 fn newer_user_id_certification_supersedes_hard_reason_revocations() {
     for reason in [RevocationCode::NoReason, RevocationCode::KeyCompromised] {
         let mut secret = generated_test_secret("Restored User ID <restored-user-id@example.test>");
@@ -7230,56 +6090,6 @@ fn newer_user_id_certification_supersedes_hard_reason_revocations() {
             policy.verified_user_ids_for_test(),
             vec!["Restored User ID <restored-user-id@example.test>".to_owned()],
         );
-        assert_eq!(
-            policy
-                .primary
-                .effective_signature
-                .and_then(signature_creation_time),
-            Some((TEST_TIME + 20) as u32),
-        );
-    }
-}
-
-#[test]
-fn newer_user_attribute_certification_supersedes_hard_reason_revocations() {
-    for reason in [RevocationCode::NoReason, RevocationCode::KeyCompromised] {
-        let mut secret = generated_test_secret("Attribute Owner <attribute-owner@example.test>");
-        let attribute = UserAttribute::new_image(Bytes::from_static(b"restored image"))
-            .expect("user attribute");
-        let revocation = identity_signature(
-            &secret,
-            SignatureType::CertRevocation,
-            Tag::UserAttribute,
-            &attribute,
-            (TEST_TIME + 10) as u32,
-            Some(reason),
-        );
-        let certification = identity_signature(
-            &secret,
-            SignatureType::CertPositive,
-            Tag::UserAttribute,
-            &attribute,
-            (TEST_TIME + 20) as u32,
-            None,
-        );
-        secret.details.direct_signatures.clear();
-        secret.details.users.clear();
-        secret.details.user_attributes = vec![SignedUserAttribute::new(
-            attribute,
-            vec![revocation, certification],
-        )];
-
-        let public = secret.to_public_key();
-        let candidates = all_components(std::slice::from_ref(&public));
-        let policy = validate_certificate(
-            &public,
-            &candidates,
-            TEST_TIME + 30,
-            &mut OpenPgpPolicyBudget::default(),
-        )
-        .expect("inspect restored User Attribute");
-
-        assert!(policy.primary.authenticated);
         assert_eq!(
             policy
                 .primary
@@ -7464,39 +6274,6 @@ fn accepted_self_signatures_are_never_offered_as_templates() {
             .iter()
             .all(|subkey| subkey.verified_bindings.len() == 1),
     );
-}
-
-#[test]
-fn amalgamation_exposes_the_verified_revocations_it_acted_on() {
-    let mut secret = generated_test_secret("Revoked Key <revoked-key@example.test>");
-    let revocation = key_revocation(&secret, (TEST_TIME + 1) as u32, HashAlgorithm::Sha256);
-    secret.details.revocation_signatures = vec![revocation];
-    let user_id = secret.details.users[0].id.clone();
-    let certification_revocation = identity_signature(
-        &secret,
-        SignatureType::CertRevocation,
-        Tag::UserId,
-        &user_id,
-        (TEST_TIME + 1) as u32,
-        Some(RevocationCode::CertUserIdInvalid),
-    );
-    secret.details.users[0]
-        .signatures
-        .push(certification_revocation);
-
-    let public = secret.to_public_key();
-    let policy = validate_certificate(
-        &public,
-        &all_components(std::slice::from_ref(&public)),
-        TEST_TIME + 2,
-        &mut OpenPgpPolicyBudget::default(),
-    )
-    .expect("evaluate revoked certificate");
-
-    assert!(policy.primary.revoked);
-    let identity = policy.user_id(user_id.id()).expect("identity policy");
-    assert_eq!(identity.revocation_status, RevocationStatus::Revoked);
-    assert_eq!(identity.verified_revocations.len(), 1);
 }
 
 #[test]

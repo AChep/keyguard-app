@@ -14,13 +14,10 @@ import kotlin.test.assertNull
  */
 class RecordExceptionTest {
     @Test
-    fun `recordException does not propagate a reporter failure`() {
+    fun `recordException recordLog and crashlyticsSetEnabled do not propagate a reporter failure`() {
         recordException(IllegalStateException("reported failure"))
-    }
-
-    @Test
-    fun `recordLog does not propagate a reporter failure`() {
         recordLog("breadcrumb")
+        crashlyticsSetEnabled(false)
     }
 
     @Test
@@ -31,10 +28,5 @@ class RecordExceptionTest {
     @Test
     fun `crashlyticsIsEnabledFlow degrades to unknown`() = runTest {
         assertNull(crashlyticsIsEnabledFlow().first())
-    }
-
-    @Test
-    fun `crashlyticsSetEnabled does not propagate a reporter failure`() {
-        crashlyticsSetEnabled(false)
     }
 }

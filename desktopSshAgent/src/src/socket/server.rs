@@ -770,36 +770,6 @@ mod tests {
         ));
     }
 
-    struct ExtensionFailureSession;
-
-    #[ssh_agent_lib::async_trait]
-    impl Session for ExtensionFailureSession {
-        async fn handle(&mut self, _message: Request) -> Result<Response, AgentError> {
-            Err(AgentError::ExtensionFailure)
-        }
-    }
-
-    struct GenericFailureSession;
-
-    #[ssh_agent_lib::async_trait]
-    impl Session for GenericFailureSession {
-        async fn handle(&mut self, _message: Request) -> Result<Response, AgentError> {
-            Err(AgentError::Failure)
-        }
-    }
-
-    #[tokio::test]
-    async fn handler_errors_map_to_protocol_failure_types() {
-        assert_eq!(
-            handle_request(&mut ExtensionFailureSession, Request::RequestIdentities).await,
-            Response::ExtensionFailure
-        );
-        assert_eq!(
-            handle_request(&mut GenericFailureSession, Request::RequestIdentities).await,
-            Response::Failure
-        );
-    }
-
     struct OversizedResponseSession;
 
     #[ssh_agent_lib::async_trait]

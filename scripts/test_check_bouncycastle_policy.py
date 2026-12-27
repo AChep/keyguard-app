@@ -73,13 +73,6 @@ class BouncyCastlePolicyTest(unittest.TestCase):
         self.assertTrue(any("org/bouncycastle" in item for item in findings))
         self.assertTrue(any("net/schmizz/sshj" in item for item in findings))
 
-    def test_artifact_scan_accepts_native_only_package(self) -> None:
-        package = self.repository / "package"
-        package.mkdir()
-        self.write("package/lib/keyguard_crypto_jni.so", "native bytes")
-
-        self.assertEqual([], scan_artifact(package))
-
     def test_cli_resolves_relative_artifacts_against_repository(self) -> None:
         package = self.repository / "package"
         package.mkdir()

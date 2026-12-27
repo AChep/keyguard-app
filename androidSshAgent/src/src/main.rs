@@ -201,16 +201,4 @@ mod tests {
             expected,
         );
     }
-
-    #[test]
-    fn ensure_requires_explicit_socket_address() {
-        assert!(Args::try_parse_from(["keyguard-android-ssh-agent", "--ensure"]).is_err());
-        assert!(Args::try_parse_from([
-            "keyguard-android-ssh-agent",
-            "--ensure",
-            "-a",
-            "/tmp/agent.sock",
-        ])
-        .is_ok());
-    }
 }

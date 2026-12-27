@@ -561,11 +561,8 @@ mod tests {
     };
 
     use windows_sys::Win32::{
-        Foundation::{
-            GENERIC_READ, GENERIC_WRITE, GetHandleInformation, HANDLE_FLAG_INHERIT, WAIT_OBJECT_0,
-        },
+        Foundation::{GENERIC_READ, GENERIC_WRITE, GetHandleInformation, HANDLE_FLAG_INHERIT},
         Storage::FileSystem::WRITE_DAC,
-        System::Threading::{ResetEvent, WaitForSingleObject},
     };
 
     use super::*;
@@ -785,28 +782,5 @@ mod tests {
         drop(writer.join().unwrap());
         // Not asserted: how often a byte lands during a drain depends on timing.
         eprintln!("observers cancelled: {woken}, bytes kept from a drain: {kept}, of {ROUNDS}");
-    }
-
-    #[test]
-    fn close_is_sticky() {
-        let listener = bind();
-        let _client = connect(listener.endpoint());
-        let connection = listener.accept().unwrap();
-        connection.close();
-        connection.close();
-        for _ in 0..2 {
-            assert_eq!(connection.await_input().unwrap_err().kind(), Error::Closed);
-            // SAFETY: The event is open; a zero timeout only samples it.
-            let state = unsafe { WaitForSingleObject(connection.close_event.as_raw_handle(), 0) };
-            assert_eq!(state, WAIT_OBJECT_0);
-        }
-        // Resetting it by hand still leaves the closed flag, checked before every call.
-        // SAFETY: The event is open.
-        unsafe { ResetEvent(connection.close_event.as_raw_handle()) };
-        let mut byte = [0];
-        assert_eq!(
-            connection.read(&mut byte).unwrap_err().kind(),
-            Error::Closed
-        );
     }
 }

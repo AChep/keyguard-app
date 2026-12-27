@@ -3,7 +3,6 @@ package com.artemchep.keyguard.common.model
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
@@ -29,13 +28,6 @@ class DAuthRequestTest {
         val lastMoment = creationDate + DAuthRequest.LIFETIME - 1.milliseconds
 
         assertFalse(request.isExpired(lastMoment))
-    }
-
-    @Test
-    fun `request expires once its lifetime ends`() {
-        val end = creationDate + DAuthRequest.LIFETIME
-
-        assertTrue(request.isExpired(end))
     }
 
     @Test

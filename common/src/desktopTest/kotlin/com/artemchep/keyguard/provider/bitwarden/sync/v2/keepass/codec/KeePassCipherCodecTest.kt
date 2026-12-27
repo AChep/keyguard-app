@@ -19,7 +19,6 @@ import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.core.store.bitwarden.ElementId
 import com.artemchep.keyguard.core.store.bitwarden.KeePassIcon
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.UploadTestPasswordStrength
-import com.artemchep.keyguard.provider.bitwarden.sync.v2.UploadTestUnusedFileService
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.buildEntry
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.createTestCipherCodec
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.testBase32Service
@@ -32,7 +31,6 @@ import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadFile
 import com.artemchep.keyguard.provider.bitwarden.upload.assertKeyCleared
 import kotlinx.coroutines.test.runTest
 import java.security.MessageDigest
-import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -601,13 +599,6 @@ class KeePassCipherCodecAttachmentTest {
     }
 
     @Test
-    fun `encode clears attachment key when staged read is cancelled`() = runTest {
-        assertEncodeClearsAttachmentKey<CancellationException>(
-            readFailure = CancellationException("cancelled"),
-        )
-    }
-
-    @Test
     fun `encode keeps attachment key cleared when staged size does not match`() = runTest {
         assertEncodeClearsAttachmentKey<IllegalArgumentException>(
             plainSizeDelta = 1L,
@@ -790,7 +781,7 @@ private fun createCodec(
 private const val TARGET_REMOTE_ID = "b0eebc99-9c0b-4ef8-bb6d-6bb9bd380a12"
 private val REVISION_DATE = Instant.parse("2024-01-01T00:00:00Z")
 
-/** A bank account with an empty member, leading zeros and a field of the user. */
+/** A bank account with an empty plain and an empty concealed member, leading zeros and a field of the user. */
 private fun bankAccountCipher() = testBitwardenCipher(cipherId = TARGET_REMOTE_ID).copy(
     revisionDate = REVISION_DATE,
     type = BitwardenCipher.Type.BankAccount,
@@ -801,7 +792,7 @@ private fun bankAccountCipher() = testBitwardenCipher(cipherId = TARGET_REMOTE_I
         accountNumber = "000123",
         branchNumber = "007",
         pin = "0042",
-        swiftCode = "BANKUS33",
+        swiftCode = "",
         iban = "DE89370400440532013000",
     ),
     fields = listOf(

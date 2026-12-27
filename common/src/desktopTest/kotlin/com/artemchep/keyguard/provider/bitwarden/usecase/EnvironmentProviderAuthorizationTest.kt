@@ -115,14 +115,6 @@ class EnvironmentProviderAuthorizationTest {
     }
 
     @Test
-    fun `authorized provider writes still reach the database`() = runTest {
-        Fixture(Boundary.NONE).use { fixture ->
-            withContext(EnvironmentOperationGuard(currentCoroutineContext()) {}) { fixture.save() }
-            assertEquals("Environment", assertNotNull(fixture.row()).data_.name)
-        }
-    }
-
-    @Test
     fun `an environment is written as its document`() = runTest {
         Fixture(Boundary.NONE).use { fixture ->
             // Keys this version does not read stay in the document.

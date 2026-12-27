@@ -380,20 +380,6 @@ fn a_wrong_psk_fails_and_ends_the_session() {
 }
 
 #[test]
-fn a_key_pair_is_derived_from_its_private_key() {
-    let generated = keys();
-    let encoded = bytes(invoke(native_request::Operation::NoiseKeyPair(
-        NoiseKeyPairRequest {
-            private_key: generated.private.clone(),
-        },
-    )))
-    .unwrap();
-    let derived = NoiseKeyPairResult::decode(encoded.as_slice()).unwrap();
-    assert_eq!(derived.private_key, generated.private);
-    assert_eq!(derived.public_key, generated.public);
-}
-
-#[test]
 fn failed_handle_delivery_closes_only_the_new_transport() {
     let (initiator, responder) = finished_xx();
     let request = NativeRequest {

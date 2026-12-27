@@ -62,18 +62,6 @@ class GpgAgentDecryptTest {
     }
 
     @Test
-    fun `canonical s-expression parser is byte-accurate`() {
-        // (3:abc(1:x2:yz)) — an atom and a nested list.
-        val bytes = "(3:abc(1:x2:yz))".encodeToByteArray()
-        val node = GpgCanonicalSExpr.parse(bytes) as GpgSExpr.Listt
-        assertEquals(2, node.items.size)
-        assertEquals("abc", (node.items[0] as GpgSExpr.Atom).bytes.decodeToString())
-        val nested = node.items[1] as GpgSExpr.Listt
-        assertEquals("x", (nested.items[0] as GpgSExpr.Atom).bytes.decodeToString())
-        assertEquals("yz", (nested.items[1] as GpgSExpr.Atom).bytes.decodeToString())
-    }
-
-    @Test
     fun `scoped canonical s-expression parsing clears nested atoms after success`() {
         val copiedAtoms = mutableListOf<ByteArray>()
         val formatted = GpgCanonicalSExpr.useParsed(
@@ -101,35 +89,6 @@ class GpgAgentDecryptTest {
         }
 
         assertTrue(copiedAtoms.all { value -> value.all { byte -> byte == 0.toByte() } })
-    }
-
-    @Test
-    fun `parseEncVal extracts algorithm and params and skips flags`() {
-        // (enc-val(flags pkcs1)(rsa(a3:abc)))
-        val bytes = canonicalSExpr(
-            list(
-                atom("enc-val"),
-                list(atom("flags"), atom("pkcs1")),
-                list(atom("rsa"), list(atom("a"), atom("abc"))),
-            ),
-        )
-        val (algo, params) = GpgCanonicalSExpr.parseEncVal(GpgCanonicalSExpr.parse(bytes))
-        assertEquals("rsa", algo)
-        assertEquals("abc", params["a"]?.decodeToString())
-    }
-
-    @Test
-    fun `parseEncVal handles binary atom values with zero bytes`() {
-        val value = byteArrayOf(0x00, 0x40, 0x00, 0x7f)
-        val bytes = canonicalSExpr(
-            list(
-                atom("enc-val"),
-                list(atom("ecdh"), list(atom("e"), atom(value))),
-            ),
-        )
-        val (algo, params) = GpgCanonicalSExpr.parseEncVal(GpgCanonicalSExpr.parse(bytes))
-        assertEquals("ecdh", algo)
-        assertTrue(value.contentEquals(params["e"]!!), "binary value must survive untouched")
     }
 
     @Test

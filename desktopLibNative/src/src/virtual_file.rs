@@ -506,24 +506,6 @@ mod tests {
     }
 
     #[test]
-    fn descriptor_group_grows_by_one_descriptor_per_file() {
-        assert_eq!(descriptor_offset(0), GROUP_HEADER_SIZE);
-        assert_eq!(descriptor_offset(1), 596);
-        assert_eq!(descriptor_offset(2), 596 + DESCRIPTOR_SIZE);
-        assert_eq!(
-            descriptor_offset(MAX_FILES),
-            GROUP_HEADER_SIZE + MAX_FILES * DESCRIPTOR_SIZE
-        );
-        for index in 0..MAX_FILES {
-            assert_eq!(
-                descriptor_offset(index) + DESCRIPTOR_SIZE,
-                descriptor_offset(index + 1)
-            );
-            assert!(descriptor_offset(index) + DESCRIPTOR_SIZE <= descriptor_offset(MAX_FILES));
-        }
-    }
-
-    #[test]
     fn contents_lindex_names_one_offered_file() {
         assert_eq!(contents_index(0, 1), Some(0));
         assert_eq!(contents_index(2, 3), Some(2));

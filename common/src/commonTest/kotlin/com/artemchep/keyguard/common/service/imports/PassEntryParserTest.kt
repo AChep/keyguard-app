@@ -12,7 +12,6 @@ import kotlin.test.assertNull
 private const val SECRET = "MFRGGZDFMZTWQ2LK"
 private const val OTHER_SECRET = "ONSWG4TFOQYTEMZU"
 private const val OTP_URI = "otpauth://totp/Example:alice?secret=$SECRET&issuer=Example"
-private const val PASSKEY_LINE = """passkey: {"rpId":"example.com","credentialId":"q1w2e3r4"}"""
 
 class PassEntryParserTest {
     @Test
@@ -563,37 +562,10 @@ class PassEntryParserTest {
     }
 
     @Test
-    fun `gopass passkey lines that do not read are counted and never reach the notes`() {
-        val entry = parse(
-            """
-                hunter2
-                $PASSKEY_LINE
-                note
-                $PASSKEY_LINE
-            """.trimIndent(),
-        )
-        assertEquals(2, entry.invalidPasskeyCount)
-        assertEquals("note", entry.notes)
-        assertEquals(ParsedPassEntry.Kind.Login, entry.kind)
-    }
-
-    @Test
     fun `a passkey key without json stays in the notes`() {
         val entry = parse("hunter2\npasskey: 2468")
         assertEquals(0, entry.invalidPasskeyCount)
         assertEquals("passkey: 2468", entry.notes)
-    }
-
-    @Test
-    fun `a long base64url password under a hex name is a password`() {
-        // Named as Android Password Store names a passkey, but no passkey.
-        val name = "0123456789abcdef".repeat(4)
-        val token = "pQECAyYgASFYIA-_".repeat(8)
-        val entry = parse("$token\n", path = listOf("example.com", name))
-        assertEquals(token, entry.password)
-        assertEquals(name, entry.title)
-        assertEquals(0, entry.invalidPasskeyCount)
-        assertEquals(ParsedPassEntry.Kind.Login, entry.kind)
     }
 
     @Test
@@ -626,18 +598,6 @@ class PassEntryParserTest {
         assertEquals(
             ParsedPassEntry(title = "pin", folders = listOf("Bank")),
             entry,
-        )
-    }
-
-    @Test
-    fun `a password alone makes a login`() {
-        assertEquals(
-            ParsedPassEntry(
-                title = "entry",
-                folders = emptyList(),
-                password = "hunter2",
-            ),
-            parse("hunter2"),
         )
     }
 

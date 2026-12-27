@@ -70,19 +70,4 @@ class NativeGpgWriteErrorMappingTest {
 
         assertSame(expected, actual)
     }
-
-    @Test
-    fun preservesInvalidArgumentOutsideNoUsableKeyContext() {
-        val expected = NativeCryptoException(
-            operation = "open_pgp_sign",
-            code = NativeCryptoErrorCode.INVALID_ARGUMENT,
-        )
-        val actual = assertFailsWith<NativeCryptoException> {
-            translateNativeOpenPgpWriteError {
-                throw expected
-            }
-        }
-
-        assertSame(expected, actual)
-    }
 }

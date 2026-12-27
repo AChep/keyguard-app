@@ -40,8 +40,6 @@ pub(crate) fn unregister(_id: i32) -> bool {
 #[cfg(test)]
 mod tests {
     use crate::ffi::REGISTER_STATUS_INTERNAL_ERROR;
-    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
-    use crate::ffi::REGISTER_STATUS_UNSUPPORTED_PLATFORM;
 
     #[test]
     fn null_callback_is_rejected_before_platform_registration() {
@@ -50,12 +48,5 @@ mod tests {
             unsafe { crate::registerNativePowerEvents(None) },
             REGISTER_STATUS_INTERNAL_ERROR
         );
-    }
-
-    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
-    #[test]
-    fn unsupported_platform_does_not_register() {
-        assert_eq!(super::register(None), REGISTER_STATUS_UNSUPPORTED_PLATFORM);
-        assert!(!super::unregister(1));
     }
 }

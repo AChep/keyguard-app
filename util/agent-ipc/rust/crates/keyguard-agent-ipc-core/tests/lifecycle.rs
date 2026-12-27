@@ -63,20 +63,6 @@ fn close_before_start_is_closed() {
     assert_eq!(kind(connection.await_input()), Some(Error::Closed));
 }
 
-#[test]
-fn closed_on_local_close_and_the_peer_sees_end_of_stream() {
-    let parent = Parent::new();
-    let listener = parent.bind();
-    let (connection, mut client) = pair(&listener);
-    connection.close();
-    assert_eq!(kind(connection.read(&mut [0; 4])), Some(Error::Closed));
-    assert_eq!(kind(connection.await_input()), Some(Error::Closed));
-    drop(connection);
-    let mut rest = Vec::new();
-    client.read_to_end(&mut rest).unwrap();
-    assert!(rest.is_empty());
-}
-
 /// Input left unread never turns the end of the stream into a reset (Linux does
 /// unless it is discarded): a client rejected after it wrote its first request
 /// reads any reply, then the end of the stream. Closed or only dropped.

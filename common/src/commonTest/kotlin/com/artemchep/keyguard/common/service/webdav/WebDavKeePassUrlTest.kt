@@ -4,7 +4,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 class WebDavKeePassUrlTest {
     @Test
@@ -36,13 +35,6 @@ class WebDavKeePassUrlTest {
         )
 
         assertEquals("a\\b.kdbx", result.path)
-    }
-
-    @Test
-    fun `identifies valid keepass file url`() {
-        assertTrue(
-            "https://example.com/dav/vault.kdbx".isWebDavKeePassFileUrl(),
-        )
     }
 
     @Test

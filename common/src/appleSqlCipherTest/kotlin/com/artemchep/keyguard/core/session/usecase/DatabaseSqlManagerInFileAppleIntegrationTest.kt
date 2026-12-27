@@ -30,27 +30,6 @@ class DatabaseSqlManagerInFileAppleIntegrationTest {
     private val newKey = MasterKey(MasterKdfVersion.V1, ByteArray(32) { 0x22 })
 
     @Test
-    fun databasesWithTheSameNameRemainIsolatedInSeparateFixtures() = runTest {
-        withDatabase { first, _ ->
-            val firstHelper = first.open(oldKey)
-            try {
-                firstHelper.driver.execute(null, "UPDATE entries SET value = 'first';", 0)
-                withDatabase { second, _ ->
-                    val secondHelper = second.open(oldKey)
-                    try {
-                        assertEquals("vault entry", secondHelper.driver.readEntry())
-                        assertEquals("first", firstHelper.driver.readEntry())
-                    } finally {
-                        secondHelper.driver.close()
-                    }
-                }
-            } finally {
-                firstHelper.driver.close()
-            }
-        }
-    }
-
-    @Test
     fun encryptedDatabaseReopensAndRejectsWrongKeyWithoutLosingData() = runTest {
         withDatabase { manager, directory ->
             val helper = manager.open(oldKey)

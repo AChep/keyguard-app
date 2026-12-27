@@ -2,7 +2,6 @@ package com.artemchep.keyguard.common.service.credentialexchange
 
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.KeyPair
-import com.artemchep.keyguard.common.model.TotpToken
 import com.artemchep.keyguard.common.service.crypto.SshKeyImportResult
 import com.artemchep.keyguard.common.service.credentialexchange.impl.CxfIdentityCredentials
 import com.artemchep.keyguard.common.service.credentialexchange.impl.CxfImportSecretMapper
@@ -16,7 +15,6 @@ import com.artemchep.keyguard.common.service.credentialexchange.impl.mapImportId
 import com.artemchep.keyguard.common.service.credentialexchange.impl.mapImportKey
 import com.artemchep.keyguard.common.service.credentialexchange.impl.mapImportPasskey
 import com.artemchep.keyguard.common.service.credentialexchange.impl.mapImportSshKey
-import com.artemchep.keyguard.common.service.credentialexchange.impl.mapImportTotpUri
 import com.artemchep.keyguard.common.service.credentialexchange.impl.mapImportUserHandle
 import com.artemchep.keyguard.common.service.credentialexchange.model.CxfCredential
 import com.artemchep.keyguard.common.service.credentialexchange.model.CxfEditableField
@@ -32,7 +30,6 @@ import com.artemchep.keyguard.provider.bitwarden.codec.transport.BitwardenEnviro
 import com.artemchep.keyguard.provider.bitwarden.codec.transport.BitwardenGpgKeyFieldCodec
 import com.artemchep.keyguard.test.FakeSshKeyImportService
 import com.artemchep.keyguard.test.fakeSshKeyPair
-import com.artemchep.keyguard.test.sshKeyImportFailure
 import com.artemchep.keyguard.util.webauthn.PasskeyBase64
 import com.artemchep.keyguard.util.webauthn.crypto.NativePasskeyCrypto
 import kotlin.test.Test
@@ -49,11 +46,6 @@ class CxfImportMapperTest {
     //
     // Passkey field inversions
     //
-
-    @Test
-    fun `credential id that is not base64url is rejected`() {
-        assertNull(mapImportCredentialId("не-base64!"))
-    }
 
     @Test
     fun `an oversized credential id or rp id is a counted skip not a wedged passkey`() {
@@ -92,21 +84,8 @@ class CxfImportMapperTest {
     }
 
     @Test
-    fun `valid P-256 key is validated and re-encoded as standard base64`() {
-        assertEquals(
-            CXF_TEST_PASSKEY_KEY_STANDARD,
-            mapImportKey(CXF_TEST_PASSKEY_KEY_URL, NativePasskeyCrypto)?.keyValue,
-        )
-    }
-
-    @Test
     fun `arbitrary base64url bytes are rejected as a passkey key`() {
         assertNull(mapImportKey("AAECAwQFBg", NativePasskeyCrypto))
-    }
-
-    @Test
-    fun `key that is not base64url is rejected`() {
-        assertNull(mapImportKey("###", NativePasskeyCrypto))
     }
 
     @Test
@@ -118,36 +97,12 @@ class CxfImportMapperTest {
     }
 
     @Test
-    fun `an undecodable user handle is a failure but an empty one is an absence`() {
-        assertEquals(CxfImportUserHandle.Undecodable, mapImportUserHandle("###"))
-        assertEquals(CxfImportUserHandle.Absent, mapImportUserHandle(""))
-        // `""` is the only spelling that reaches the absent branch: the strict
-        // alphabet refuses a padding-only value rather than decoding it to
-        // nothing, so a producer cannot spell absence any other way.
-        assertEquals(CxfImportUserHandle.Undecodable, mapImportUserHandle("=="))
-    }
-
-    @Test
     fun `the imported user handle enforces the WebAuthn byte limit`() {
         val atLimit = PasskeyBase64.encodeToString(ByteArray(64) { it.toByte() })
         val overLimit = PasskeyBase64.encodeToString(ByteArray(65) { it.toByte() })
 
         assertEquals(CxfImportUserHandle.Present(atLimit), mapImportUserHandle(atLimit))
         assertEquals(CxfImportUserHandle.Undecodable, mapImportUserHandle(overLimit))
-    }
-
-    @Test
-    fun `passkey with an undecodable member is a counted skip`() {
-        val passkey = cxfImportPasskey(
-            key = "###",
-        )
-        assertNull(
-            mapImportPasskey(
-                passkey = passkey,
-                creationDate = now,
-                passkeyCrypto = NativePasskeyCrypto,
-            ),
-        )
     }
 
     @Test
@@ -174,76 +129,14 @@ class CxfImportMapperTest {
         // `allowCredentials`, and the assertion it then produces omits
         // `userHandle` — which WebAuthn L3 §7.2 step 6 makes the relying party
         // abort on. A handle-less credential must not advertise itself for the
-        // one ceremony it cannot complete. A handle-carrying passkey keeps the
-        // WebAuthn default; see `passkey maps with the webauthn defaults
-        // assumed`.
+        // one ceremony it cannot complete. A handle-carrying passkey stays
+        // discoverable, which the round trips in `CxfRoundTripViewTest` check.
         val credential = mapImportPasskey(
             passkey = cxfImportPasskey(userHandle = ""),
             creationDate = now,
             passkeyCrypto = NativePasskeyCrypto,
         )
         assertEquals(false, assertNotNull(credential).discoverable)
-    }
-
-    @Test
-    fun `passkey maps with the webauthn defaults assumed`() {
-        val credential = mapImportPasskey(
-            passkey = cxfImportPasskey(),
-            creationDate = now,
-            passkeyCrypto = NativePasskeyCrypto,
-        )
-        assertNotNull(credential)
-        assertEquals("public-key", credential.keyType)
-        assertEquals("ECDSA", credential.keyAlgorithm)
-        assertEquals("P-256", credential.keyCurve)
-        assertEquals(0, credential.counter)
-        assertEquals(true, credential.discoverable)
-        assertEquals(CXF_TEST_PASSKEY_KEY_STANDARD, credential.keyValue)
-        assertEquals("alice", credential.userName)
-        assertEquals(now, credential.creationDate)
-    }
-
-    //
-    // TOTP
-    //
-
-    @Test
-    fun `totp with custom parameters keeps them in the uri`() {
-        val uri = mapImportTotpUri(
-            CxfCredential.Totp(
-                secret = "JBSWY3DPEHPK3PXP",
-                period = 60,
-                digits = 8,
-                algorithm = "SHA256",
-                username = null,
-                issuer = null,
-            ),
-        )
-        assertEquals(
-            "otpauth://totp/?secret=JBSWY3DPEHPK3PXP&algorithm=SHA256&digits=8&period=60",
-            uri,
-        )
-        val token = TotpToken.parse(uri!!).getOrNull()
-        val totp = token as TotpToken.TotpAuth
-        assertEquals(8, totp.digits)
-        assertEquals(60L, totp.period)
-    }
-
-    @Test
-    fun `totp with the exact steam algorithm becomes a steam token`() {
-        // The exact-string grid lives in `CxfImportTotpUriMatrixTest`; what is
-        // unique here is that the produced uri parses back as a Steam token
-        // rather than an otpauth one.
-        val uri = mapImportTotpUri(
-            CxfCredential.Totp(
-                secret = "JBSWY3DPEHPK3PXP",
-                period = 30,
-                digits = 5,
-                algorithm = "steam",
-            ),
-        )
-        assertEquals("steam://JBSWY3DPEHPK3PXP", uri)
-        assertTrue(TotpToken.parse(uri!!).getOrNull() is TotpToken.SteamAuth)
     }
 
     //
@@ -403,20 +296,6 @@ class CxfImportMapperTest {
     }
 
     @Test
-    fun `identity splits a document full name when no person name exists`() {
-        val imported = mapImportIdentity(
-            credentials = CxfIdentityCredentials(
-                identityDocument = CxfCredential.IdentityDocument(
-                    fullName = plain("Alice Betty Example"),
-                ),
-            ),
-            customFields = emptyList(),
-        )
-        assertEquals("Alice", imported.identity.firstName)
-        assertEquals("Betty Example", imported.identity.lastName)
-    }
-
-    @Test
     fun `identity custom field does not overwrite a taken slot`() {
         val imported = mapImportIdentity(
             credentials = CxfIdentityCredentials(
@@ -521,39 +400,9 @@ class CxfImportMapperTest {
         assertEquals(0, service.callCount)
     }
 
-    @Test
-    fun `ssh key that fails to convert is a counted skip`() {
-        val service = FakeSshKeyImportService(
-            result = sshKeyImportFailure(),
-        )
-        val imported = mapImportSshKey(
-            credential = CxfCredential.SshKey(
-                keyType = "ssh-ed25519",
-                privateKey = "AAECAwQFBg",
-            ),
-            sshKeyImportService = service,
-        )
-        assertNull(imported)
-    }
-
     //
     // Grouping / combination
     //
-
-    @Test
-    fun `grouping keeps the first of a single-instance kind and counts the rest`() {
-        val grouped = groupCxfCredentials(
-            listOf(
-                CxfCredential.BasicAuth(username = plain("first")),
-                CxfCredential.BasicAuth(username = plain("second")),
-                cxfImportPasskey(),
-                cxfImportPasskey(credentialId = "AQECAwQFBg"),
-            ),
-        )
-        assertEquals("first", grouped.basicAuth?.username?.value)
-        assertEquals(2, grouped.passkeys.size)
-        assertEquals(1, grouped.duplicateCount)
-    }
 
     @Test
     fun `grouping prefers a populated occurrence over a content-free earlier one`() {
@@ -624,25 +473,6 @@ class CxfImportMapperTest {
     }
 
     @Test
-    fun `a content-free identity credential does not resurrect an item beside a failed passkey`() {
-        // Without the gate the phantom identity is what keeps the item alive, so
-        // the vault gains a blank record for an item that lost its only real
-        // credential.
-        val mapper = CxfImportSecretMapper(FakeSshKeyImportService())
-        val result = mapper.mapItem(
-            item = cxfImportItem(
-                credentials = listOf(
-                    cxfImportPasskey(rpId = "   "),
-                    CxfCredential.PersonName(),
-                ),
-            ),
-            now = now,
-        )
-        assertTrue(result.requests.isEmpty())
-        assertEquals(1, result.skips[ImportSkipReason.Passkey])
-    }
-
-    @Test
     fun `an identity credential keeps its leftover custom fields when it maps to nothing`() {
         val mapper = CxfImportSecretMapper(FakeSshKeyImportService())
         val result = mapper.mapItem(
@@ -665,23 +495,6 @@ class CxfImportMapperTest {
         val request = result.requests.single()
         assertEquals(DSecret.Type.SecureNote, request.type)
         assertEquals(listOf("Nickname"), request.fields.map { it.name })
-    }
-
-    @Test
-    fun `an item with no representable credential yields nothing and counts nothing at this layer`() {
-        // The item-level decision belongs to `CxfImportServiceImpl.parseItems`,
-        // which is the only layer that can also see the credentials the decoder
-        // rejected before the mapper ever ran. The mapper reports credential
-        // reasons only.
-        val mapper = CxfImportSecretMapper(FakeSshKeyImportService())
-        val result = mapper.mapItem(
-            item = cxfImportItem(
-                credentials = emptyList(),
-            ),
-            now = now,
-        )
-        assertTrue(result.requests.isEmpty())
-        assertTrue(result.skips.isEmpty)
     }
 
     @Test

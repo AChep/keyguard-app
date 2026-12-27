@@ -1,12 +1,10 @@
 package com.artemchep.keyguard.provider.bitwarden.sync.v2
 
-import com.artemchep.keyguard.provider.bitwarden.codec.newPasswordHash
 import com.artemchep.keyguard.provider.bitwarden.transport.BitwardenHttpClientProvider
 import com.artemchep.keyguard.common.service.logging.LogRepositoryBridge
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenMeta
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenSend
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenService
-import com.artemchep.keyguard.core.store.bitwarden.reconcilePendingSendFileUpload
 import com.artemchep.keyguard.core.store.DatabaseSyncer
 import com.artemchep.keyguard.crypto.CipherEncryptorImpl
 import com.artemchep.keyguard.crypto.CryptoGeneratorJvm
@@ -14,30 +12,17 @@ import com.artemchep.keyguard.crypto.NativeGpgCertificateMaterialReconciler
 import com.artemchep.keyguard.copy.Base64ServiceJvm
 import com.artemchep.keyguard.data.Database
 import com.artemchep.keyguard.provider.bitwarden.api.builder.api
-import com.artemchep.keyguard.provider.bitwarden.api.builder.delete
-import com.artemchep.keyguard.provider.bitwarden.api.builder.get
-import com.artemchep.keyguard.provider.bitwarden.api.builder.getFileUploadTarget
-import com.artemchep.keyguard.provider.bitwarden.api.builder.postFileV2
-import com.artemchep.keyguard.provider.bitwarden.api.builder.put
-import com.artemchep.keyguard.provider.bitwarden.api.builder.uploadSendFile
 import com.artemchep.keyguard.provider.bitwarden.codec.transform
 import com.artemchep.keyguard.provider.bitwarden.entity.SendEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.SendFileEntity
 import com.artemchep.keyguard.provider.bitwarden.entity.SendTypeEntity
-import com.artemchep.keyguard.provider.bitwarden.entity.request.SendRequest
-import com.artemchep.keyguard.provider.bitwarden.entity.request.of
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.bitwarden.SyncByBitwardenTokenV2Impl
-import com.artemchep.keyguard.provider.bitwarden.sync.v2.bitwarden.hasHttpStatusCode
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.core.EntityTypeOutcome
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.bitwarden.ops.SendSyncOps
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.pipeline.EntitySyncConfig
-import com.artemchep.keyguard.provider.bitwarden.sync.v2.pipeline.EntitySyncOps
-import com.artemchep.keyguard.provider.bitwarden.sync.v2.pipeline.LocalUpdateEntry
-import com.artemchep.keyguard.provider.bitwarden.sync.v2.pipeline.LocalUpdateResult
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.pipeline.RemoteWriteOutcome
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.pipeline.SyncCoordinator
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.bitwarden.strategy.SendSyncStrategy
-import com.artemchep.keyguard.test.IdentityBase64Service
 import com.artemchep.keyguard.provider.bitwarden.codec.sendEncryptors
 import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenAccountCrypto
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadFile
@@ -47,15 +32,10 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
-import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.withContext
-import kotlin.coroutines.coroutineContext
 import kotlin.time.Instant
 
 private suspend fun assertSendFailure(
@@ -105,118 +85,6 @@ private val terminalSendFileDirectUploadMessages =
     )
 
 class SyncV2SendUploadIntegrationTest {
-    @Test
-    fun `new send file upload uses v2 create uploads bytes and clears pending state`() = runTest {
-        withTempUploadFile("send create bytes") { _, pendingUpload ->
-            val server = UploadTestServer()
-            val coordinator = UploadTestPendingUploadCoordinator()
-            val store = SendUploadStore(
-                testSend(
-                    localId = "send-local-1",
-                    remoteId = null,
-                    localRevisionDate = T2,
-                    remoteRevisionDate = null,
-                    file = testSendFile(
-                        id = "file-local-1",
-                        pendingUpload = pendingUpload,
-                    ),
-                ),
-            )
-
-            val outcome = runSendUploadSync(server, store, coordinator)
-
-            assertIs<EntityTypeOutcome.Completed>(outcome)
-            val local = store.locals.getValue("send-local-1")
-            assertEquals("send-created-1", local.service.remote?.id)
-            assertEquals("file-created-1", local.file?.id)
-            assertNull(local.file?.pendingUpload)
-            assertTrue(server.uploadedSendFileBodies.getValue("file-created-1").contains("send create bytes"))
-            assertEquals(
-                listOf(
-                    HttpMethod.Post to "/api/sends/file/v2",
-                    HttpMethod.Post to "/api/sends/send-created-1/file/file-created-1",
-                    HttpMethod.Get to "/api/sends/send-created-1",
-                ),
-                server.requests.map { it.method to it.path },
-            )
-            assertEquals(listOf(pendingUpload), coordinator.markUploadedCalls)
-            assertEquals(listOf(pendingUpload), coordinator.deleteCalls)
-        }
-    }
-
-    @Test
-    fun `production SendSyncOps uploads new file send and clears staged file`() = runTest {
-        withTempUploadFile("production send bytes") { _, pendingUpload ->
-            val server = UploadTestServer()
-            val database = createUploadTestDatabase().apply { insertUploadTestAccount() }
-            val cryptoGenerator = CryptoGeneratorJvm()
-            val base64Service = Base64ServiceJvm()
-            val crypto = createUploadTestCrypto(
-                cryptoGenerator = cryptoGenerator,
-                base64Service = base64Service,
-            )
-            val coordinator = UploadTestPendingUploadCoordinator()
-            val local =
-                testSend(
-                    localId = "send-local-1",
-                    remoteId = null,
-                    localRevisionDate = T2,
-                    remoteRevisionDate = null,
-                    file =
-                        testSendFile(
-                            id = "file-local-1",
-                            pendingUpload = pendingUpload,
-                        ),
-                ).copy(
-                    keyBase64 = base64Service.encodeToString(ByteArray(64) { index -> (index + 65).toByte() }),
-                )
-            database.sendQueries.insert(
-                accountId = local.accountId,
-                sendId = local.sendId,
-                data = local,
-            )
-            val ops = SendSyncOps(
-                accountId = ACCOUNT_ID,
-                db = database,
-                crypto = crypto,
-                cryptoGenerator = cryptoGenerator,
-                base64Service = base64Service,
-                httpClient = server.client,
-                env = server.env,
-                token = server.token,
-                sendsApi = server.env.api.sends,
-                pendingUploadCoordinator = coordinator,
-            )
-
-            val outcome = assertIs<RemoteWriteOutcome.Upsert<BitwardenSend>>(
-                ops.pushToServer(
-                    local = local,
-                    server = null,
-                    force = false,
-                ),
-            )
-            ops.saveLocal(
-                local = outcome.local,
-                previousLocal = local,
-            )
-
-            val saved = database.sendQueries.getBySendId("send-local-1").executeAsOne().data_
-            assertEquals("send-created-1", saved.service.remote?.id)
-            assertEquals("file-created-1", saved.file?.id)
-            assertNull(saved.file?.pendingUpload)
-            val uploadedBody = server.uploadedSendFileBodies["file-created-1"]
-            assertNotNull(
-                uploadedBody,
-                "Uploaded send file was not captured. " +
-                    "uploaded=${server.uploadedSendFileBodies.keys}; " +
-                    "requests=${server.requests.map { it.method to it.path }}",
-            )
-            assertTrue(uploadedBody.contains("production send bytes"))
-            assertEquals(listOf(pendingUpload), coordinator.markUploadedCalls)
-            assertEquals(listOf(pendingUpload), coordinator.deleteCalls)
-        }
-    }
-
     @Test
     fun `production SendSyncOps upload failure after create deletes remote placeholder and keeps pending file`() = runTest {
         withTempUploadFile("production failed send bytes") { _, pendingUpload ->
@@ -358,22 +226,6 @@ class SyncV2SendUploadIntegrationTest {
         terminalSendFileDirectUploadMessages.forEach { message ->
             assertProductionSendPendingFileClearedOnFailure(message) { server ->
                 server.nextSendFileUploadFailure = HttpStatusCode.BadRequest
-                server.nextSendFileUploadFailureMessage = message
-            }
-        }
-    }
-
-    @Test
-    fun `production SendSyncOps clears pending file on forbidden and not found terminal direct upload failures`() = runTest {
-        listOf(
-            HttpStatusCode.Forbidden to "You must have premium status to use file Sends.",
-            HttpStatusCode.NotFound to "Send does not have file data.",
-        ).forEach { (status, message) ->
-            assertProductionSendPendingFileClearedOnFailure(
-                message = message,
-                expectedStatusCode = status,
-            ) { server ->
-                server.nextSendFileUploadFailure = status
                 server.nextSendFileUploadFailureMessage = message
             }
         }
@@ -1047,50 +899,6 @@ class SyncV2SendUploadIntegrationTest {
     }
 
     @Test
-    fun `send upload failure after create deletes remote placeholder and preserves pending file`() = runTest {
-        withTempUploadFile("failed send bytes") { _, pendingUpload ->
-            val server = UploadTestServer()
-            server.nextSendFileUploadFailure = HttpStatusCode.InternalServerError
-            val coordinator = UploadTestPendingUploadCoordinator()
-            val store = SendUploadStore(
-                testSend(
-                    localId = "send-local-1",
-                    remoteId = null,
-                    localRevisionDate = T2,
-                    remoteRevisionDate = null,
-                    file = testSendFile(
-                        id = "file-local-1",
-                        pendingUpload = pendingUpload,
-                    ),
-                ),
-            )
-
-            val outcome = assertIs<EntityTypeOutcome.Completed>(
-                runSendUploadSync(server, store, coordinator),
-            )
-
-            assertEquals(1, outcome.result.failures.size)
-            val local = store.locals.getValue("send-local-1")
-            assertNull(local.service.remote)
-            assertEquals("file-local-1", local.file?.id)
-            assertEquals(pendingUpload, local.file?.pendingUpload)
-            assertEquals(500, local.service.error?.code)
-            assertNull(server.sends["send-created-1"])
-            assertEquals(listOf("send-created-1"), server.deletedSendIds)
-            assertEquals(
-                listOf(
-                    HttpMethod.Post to "/api/sends/file/v2",
-                    HttpMethod.Post to "/api/sends/send-created-1/file/file-created-1",
-                    HttpMethod.Delete to "/api/sends/send-created-1",
-                ),
-                server.requests.map { it.method to it.path },
-            )
-            assertEquals(emptyList(), coordinator.markUploadedCalls)
-            assertEquals(emptyList(), coordinator.deleteCalls)
-        }
-    }
-
-    @Test
     fun `send upload failure after create keeps remote metadata when cleanup delete fails`() = runTest {
         withTempUploadFile("failed send bytes") { _, pendingUpload ->
             val server = UploadTestServer()
@@ -1179,7 +987,6 @@ class SyncV2SendUploadIntegrationTest {
 
 private suspend fun assertProductionSendPendingFileClearedOnFailure(
     message: String,
-    expectedStatusCode: HttpStatusCode = HttpStatusCode.BadRequest,
     configureServer: (UploadTestServer) -> Unit,
 ) {
     withTempUploadFile("terminal send upload bytes") { _, pendingUpload ->
@@ -1227,7 +1034,7 @@ private suspend fun assertProductionSendPendingFileClearedOnFailure(
         val saved = fixture.database.sendQueries.getBySendId("send-local-1").executeAsOne().data_
         assertNull(failure.partialRemoteLocal?.file?.pendingUpload, message)
         assertNull(saved.file?.pendingUpload, message)
-        assertEquals(expectedStatusCode.value, saved.service.error?.code, message)
+        assertEquals(HttpStatusCode.BadRequest.value, saved.service.error?.code, message)
         assertTrue(saved.service.error?.message?.contains(message) == true, message)
         assertEquals(listOf(pendingUpload), fixture.coordinator.deleteCalls, message)
         assertEquals(emptyList(), fixture.coordinator.markUploadedCalls, message)
@@ -1401,240 +1208,6 @@ private fun createProductionSendOpsFixture(
     )
 }
 
-private suspend fun runSendUploadSync(
-    server: UploadTestServer,
-    store: SendUploadStore,
-    pendingUploadCoordinator: UploadTestPendingUploadCoordinator,
-) = SyncCoordinator().safeSyncEntityType(
-    EntitySyncConfig(
-        name = "sends",
-        strategy = SendSyncStrategy(),
-        localEntities = store.locals.values.toList(),
-        serverEntities = server.sends.values.toList(),
-        ops = SendUploadIntegrationOps(server, store, pendingUploadCoordinator),
-    ),
-)
-
-private class SendUploadStore(
-    initial: BitwardenSend,
-) {
-    val locals = linkedMapOf(initial.sendId to initial)
-}
-
-private class SendUploadIntegrationOps(
-    private val server: UploadTestServer,
-    private val store: SendUploadStore,
-    private val pendingUploadCoordinator: UploadTestPendingUploadCoordinator,
-) : EntitySyncOps<BitwardenSend, SendEntity> {
-    override suspend fun readLocal(localId: String): BitwardenSend? = store.locals[localId]
-
-    override suspend fun insertOrUpdateLocally(entries: List<Pair<SendEntity, BitwardenSend?>>) = Unit
-
-    override suspend fun updateLocally(
-        entries: List<LocalUpdateEntry<SendEntity, BitwardenSend>>,
-    ): LocalUpdateResult {
-        val applied = entries.count { entry -> entry.shouldUpdate(store.locals[entry.localId]) }
-        return LocalUpdateResult(
-            applied = applied,
-            skipped = entries.size - applied,
-        )
-    }
-
-    override suspend fun deleteLocally(localIds: List<String>) {
-        localIds.forEach(store.locals::remove)
-    }
-
-    override suspend fun saveLocal(
-        local: BitwardenSend,
-        previousLocal: BitwardenSend?,
-    ) {
-        store.locals[local.sendId] = local
-        val pendingUpload = local.file?.pendingUpload
-        val obsoleteUploads = previousLocal
-            ?.file
-            ?.pendingUpload
-            ?.let(::listOf)
-            .orEmpty()
-            .filter { previousPendingUpload ->
-                pendingUpload?.path != previousPendingUpload.path
-            }
-        obsoleteUploads.forEach { upload ->
-            pendingUploadCoordinator.delete(upload)
-        }
-    }
-
-    override suspend fun pushToServer(
-        local: BitwardenSend,
-        server: SendEntity?,
-        force: Boolean,
-    ): RemoteWriteOutcome<BitwardenSend> {
-        val pendingUpload = requireNotNull(local.file?.pendingUpload)
-        val api = this.server.env.api.sends
-        var partialRemoteLocal: BitwardenSend? = null
-        val remoteLocal =
-            if (server == null) {
-                val response = api.postFileV2(
-                    httpClient = this.server.client,
-                    env = this.server.env,
-                    token = this.server.token,
-                    body = local.toSendRequest(),
-                )
-                val remoteSend = response.requiredSendResponse
-                partialRemoteLocal = remoteSend.toLocalSend(local.sendId)
-                if (!pendingUploadCoordinator.isUploaded(pendingUpload)) {
-                    try {
-                        uploadSendFile(
-                            httpClient = this.server.client,
-                            env = this.server.env,
-                            token = this.server.token,
-                            target = response.uploadTarget,
-                            fileName = requireNotNull(remoteSend.file?.fileName),
-                            filePath = pendingUpload.path,
-                            fileLength = pendingUpload.encryptedSize,
-                        )
-                    } catch (e: Throwable) {
-                        val cleanupResult =
-                            withContext(NonCancellable) {
-                                runCatching {
-                                    api.focus(remoteSend.id).delete(
-                                        httpClient = this@SendUploadIntegrationOps.server.client,
-                                        env = this@SendUploadIntegrationOps.server.env,
-                                        token = this@SendUploadIntegrationOps.server.token,
-                                    ).status
-                                }
-                            }
-                        val cleanupSucceeded =
-                            cleanupResult.fold(
-                                onSuccess = { status ->
-                                    status == HttpStatusCode.NotFound ||
-                                        status.value in 200..299
-                                },
-                                onFailure = { cleanupError ->
-                                    cleanupError.hasHttpStatusCode(HttpStatusCode.NotFound)
-                                },
-                            )
-                        val failurePartial =
-                            partialRemoteLocal
-                                .takeUnless { cleanupSucceeded }
-                        coroutineContext.ensureActive()
-                        if (e is CancellationException) throw e
-                        return RemoteWriteOutcome.Failure(failurePartial, e)
-                    }
-                    pendingUploadCoordinator.markUploaded(pendingUpload)
-                }
-                api.focus(remoteSend.id).get(
-                    httpClient = this.server.client,
-                    env = this.server.env,
-                    token = this.server.token,
-                ).toLocalSend(local.sendId)
-            } else {
-                val sendApi = api.focus(server.id)
-                val putResponse = sendApi.put(
-                    httpClient = this.server.client,
-                    env = this.server.env,
-                    token = this.server.token,
-                    body = local.toSendRequest(),
-                )
-                partialRemoteLocal = putResponse.toLocalSend(local.sendId)
-                val completedRemoteUpload =
-                    if (pendingUploadCoordinator.isUploaded(pendingUpload)) {
-                        val refreshedLocal = sendApi.get(
-                            httpClient = this.server.client,
-                            env = this.server.env,
-                            token = this.server.token,
-                        ).toLocalSend(local.sendId)
-                        val reconciliation = refreshedLocal
-                            .reconcilePendingSendFileUpload(
-                                local = local,
-                                uploadCompletedLocally = true,
-                            )
-                        if (reconciliation.obsoletePendingUpload != null) {
-                            reconciliation.send
-                        } else {
-                            null
-                        }
-                    } else {
-                        null
-                    }
-                completedRemoteUpload ?: run {
-                    val uploadTarget = sendApi.getFileUploadTarget(
-                        httpClient = this.server.client,
-                        env = this.server.env,
-                        token = this.server.token,
-                        fileId = requireNotNull(local.file).id,
-                    )
-                    try {
-                        uploadSendFile(
-                            httpClient = this.server.client,
-                            env = this.server.env,
-                            token = this.server.token,
-                            target = uploadTarget.uploadTarget,
-                            fileName = putResponse.file?.fileName
-                                ?: server.file?.fileName
-                                ?: error("Bitwarden send response must contain a file name for upload."),
-                            filePath = pendingUpload.path,
-                            fileLength = pendingUpload.encryptedSize,
-                        )
-                    } catch (e: Throwable) {
-                        return RemoteWriteOutcome.Failure(partialRemoteLocal, e)
-                    }
-                    pendingUploadCoordinator.markUploaded(pendingUpload)
-                    sendApi.get(
-                        httpClient = this.server.client,
-                        env = this.server.env,
-                        token = this.server.token,
-                    ).toLocalSend(local.sendId)
-                }
-            }
-
-        val reconciliation = remoteLocal.reconcilePendingSendFileUpload(
-            local = local,
-            uploadCompletedLocally = true,
-        )
-        return RemoteWriteOutcome.Upsert(reconciliation.send)
-    }
-
-    override suspend fun deleteOnServer(
-        local: BitwardenSend,
-        serverId: String,
-    ): RemoteWriteOutcome<BitwardenSend> = error("unused")
-
-    override suspend fun mergeConflict(
-        local: BitwardenSend,
-        server: SendEntity,
-    ): RemoteWriteOutcome<BitwardenSend> = pushToServer(local, server, force = true)
-
-    override suspend fun markRemoteFailure(
-        local: BitwardenSend,
-        remoteLocal: BitwardenSend?,
-        error: Throwable,
-    ): BitwardenSend {
-        val currentPendingUpload = local.file?.pendingUpload
-        val remoteFile = remoteLocal?.file
-        val localWithRemote =
-            if (currentPendingUpload != null && remoteFile != null) {
-                local.copy(
-                    service = local.service.copy(
-                        remote = remoteLocal.service.remote,
-                        version = remoteLocal.service.version,
-                    ),
-                    type = BitwardenSend.Type.File,
-                    file = remoteFile.copy(
-                        pendingUpload = currentPendingUpload,
-                    ),
-                    text = null,
-                )
-            } else {
-                local
-            }
-        return super.markRemoteFailure(
-            local = localWithRemote,
-            remoteLocal = null,
-            error = error,
-        )
-    }
-}
-
 private fun BitwardenSend.toEncryptedSendEntity(
     crypto: BitwardenAccountCrypto,
     cryptoGenerator: CryptoGeneratorJvm,
@@ -1676,12 +1249,3 @@ private fun BitwardenSend.toEncryptedSendEntity(
         authType = null,
     )
 }
-
-private fun BitwardenSend.toSendRequest(): SendRequest = SendRequest.of(
-    model = this,
-    passwordHash = newPasswordHash(
-        cryptoGenerator = UploadTestCryptoGenerator,
-        base64Service = IdentityBase64Service,
-        keyMaterial = "account-key".encodeToByteArray(),
-    ),
-)

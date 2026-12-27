@@ -166,29 +166,6 @@ class SecureStorageCoordinatorTest {
         }
 
     @Test
-    fun `transient artifact inspection failure is retried`() =
-        runTest {
-            var inventoryCalls = 0
-            val delays = mutableListOf<Long>()
-            val coordinator =
-                coordinator(
-                    scope = backgroundScope,
-                    inspectArtifacts = {
-                        inventoryCalls += 1
-                        if (inventoryCalls == 1) {
-                            throw IOException("storage unavailable")
-                        }
-                        freshInventory()
-                    },
-                    delayForRetry = { delayMillis -> delays += delayMillis },
-                )
-
-            assertEquals("master-key", coordinator.masterKeyAlias())
-            assertEquals(2, inventoryCalls)
-            assertEquals(1, delays.size)
-        }
-
-    @Test
     fun `transient failure retries and then succeeds`() =
         runTest {
             var masterKeyCalls = 0

@@ -41,6 +41,35 @@ class GpgKeyserverClientImplTest {
     }
 
     @Test
+    fun `VKS get by fingerprint uses by-fingerprint endpoint`() = runTest {
+        val requests = mutableListOf<RecordedRequest>()
+        val client = recordingClient(
+            requests = requests,
+            response = "-----BEGIN PGP PUBLIC KEY BLOCK-----",
+            contentType = ContentType.parse("application/pgp-keys"),
+        )
+
+        val result = GpgKeyserverClientImpl(client, singleKeyParser())
+            .getByFingerprint(
+                fingerprint = TEST_FINGERPRINT.lowercase(),
+                config = GpgKeyserverConfig(),
+            )
+            .bind()
+
+        assertEquals(TEST_FINGERPRINT, result?.fingerprint)
+        assertEquals(
+            listOf(
+                RecordedRequest(
+                    method = HttpMethod.Get,
+                    pathSegments = listOf("vks", "v1", "by-fingerprint", TEST_FINGERPRINT),
+                    route = GpgKeyserverClientImpl.ROUTE_VKS_BY_FINGERPRINT,
+                ),
+            ),
+            requests,
+        )
+    }
+
+    @Test
     fun `VKS get by email uses by-email endpoint and parses armored response`() = runTest {
         val requests = mutableListOf<RecordedRequest>()
         val parser = FakeParser(
@@ -75,96 +104,6 @@ class GpgKeyserverClientImplTest {
                     method = HttpMethod.Get,
                     pathSegments = listOf("vks", "v1", "by-email", "alice@example.com"),
                     route = GpgKeyserverClientImpl.ROUTE_VKS_BY_EMAIL,
-                ),
-            ),
-            requests,
-        )
-    }
-
-    @Test
-    fun `VKS get by fingerprint uses by-fingerprint endpoint and parses armored response`() = runTest {
-        val requests = mutableListOf<RecordedRequest>()
-        val parser = FakeParser(
-            result = GpgPublicKeyParseResult.Success(
-                keys = listOf(
-                    keyInfo(
-                        fingerprint = TEST_FINGERPRINT,
-                        userIds = listOf("Alice Example <alice@example.com>"),
-                        emails = listOf("alice@example.com"),
-                    ),
-                ),
-            ),
-        )
-        val client = recordingClient(
-            requests = requests,
-            response = "-----BEGIN PGP PUBLIC KEY BLOCK-----",
-            contentType = ContentType.parse("application/pgp-keys"),
-        )
-
-        val result = GpgKeyserverClientImpl(client, parser)
-            .getByFingerprint(
-                fingerprint = TEST_FINGERPRINT.lowercase(),
-                config = GpgKeyserverConfig(),
-            )
-            .bind()
-
-        assertEquals("-----BEGIN PGP PUBLIC KEY BLOCK-----", parser.armoredInputs.single())
-        assertEquals(TEST_FINGERPRINT, result?.fingerprint)
-        assertEquals(
-            listOf(
-                RecordedRequest(
-                    method = HttpMethod.Get,
-                    pathSegments = listOf("vks", "v1", "by-fingerprint", TEST_FINGERPRINT),
-                    route = GpgKeyserverClientImpl.ROUTE_VKS_BY_FINGERPRINT,
-                ),
-            ),
-            requests,
-        )
-    }
-
-    @Test
-    fun `HKP get by fingerprint uses lookup get endpoint and parses armored response`() = runTest {
-        val requests = mutableListOf<RecordedRequest>()
-        val parser = FakeParser(
-            result = GpgPublicKeyParseResult.Success(
-                keys = listOf(
-                    keyInfo(
-                        fingerprint = TEST_FINGERPRINT,
-                        userIds = listOf("Alice Example <alice@example.com>"),
-                        emails = listOf("alice@example.com"),
-                    ),
-                ),
-            ),
-        )
-        val client = recordingClient(
-            requests = requests,
-            response = "-----BEGIN PGP PUBLIC KEY BLOCK-----",
-            contentType = ContentType.parse("application/pgp-keys"),
-        )
-
-        val result = GpgKeyserverClientImpl(client, parser)
-            .getByFingerprint(
-                fingerprint = TEST_FINGERPRINT.lowercase(),
-                config = GpgKeyserverConfig(
-                    url = GpgKeyserverConfig.HKP_UBUNTU_URL,
-                    protocol = GpgKeyserverConfig.Protocol.HKP,
-                ),
-            )
-            .bind()
-
-        assertEquals("-----BEGIN PGP PUBLIC KEY BLOCK-----", parser.armoredInputs.single())
-        assertEquals(TEST_FINGERPRINT, result?.fingerprint)
-        assertEquals(
-            listOf(
-                RecordedRequest(
-                    method = HttpMethod.Get,
-                    pathSegments = listOf("pks", "lookup"),
-                    route = GpgKeyserverClientImpl.ROUTE_HKP_GET,
-                    query = mapOf(
-                        "op" to "get",
-                        "options" to "mr",
-                        "search" to "0x$TEST_FINGERPRINT",
-                    ),
                 ),
             ),
             requests,

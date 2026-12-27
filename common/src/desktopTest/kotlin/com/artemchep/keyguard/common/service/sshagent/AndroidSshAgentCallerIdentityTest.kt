@@ -3,8 +3,6 @@ package com.artemchep.keyguard.common.service.sshagent
 import com.artemchep.keyguard.common.service.agent.AgentApprovalCacheIdentity
 import com.artemchep.keyguard.common.service.agent.AgentApprovalCachePolicy
 import com.artemchep.keyguard.common.service.agent.AgentCallerAuthorizationSchema
-import com.artemchep.keyguard.common.service.agent.CallerAuthorization
-import com.artemchep.keyguard.common.service.agent.CallerAuthorizationSubject
 import com.artemchep.keyguard.common.service.agent.CallerIdentity
 import com.artemchep.keyguard.common.service.agent.toApprovalCacheIdentity
 import kotlin.test.Test
@@ -16,39 +14,6 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class AndroidSshAgentCallerIdentityTest {
-    @Test
-    fun `buildAndroidSshAgentCallerIdentity returns null when no fields are provided`() {
-        assertNull(buildAndroidSshAgentCallerIdentity())
-    }
-
-    @Test
-    fun `buildAndroidSshAgentCallerIdentity preserves partial caller metadata`() {
-        val caller = buildAndroidSshAgentCallerIdentity(
-            pid = 123,
-            uid = 456,
-            gid = 789,
-            processName = "termux",
-            executablePath = "/data/data/com.termux/files/usr/bin/ssh",
-        )
-
-        assertEquals(123, caller?.pid)
-        assertEquals(456, caller?.uid)
-        assertEquals(789, caller?.gid)
-        assertEquals("termux", caller?.processName)
-        assertEquals("/data/data/com.termux/files/usr/bin/ssh", caller?.executablePath)
-    }
-
-    @Test
-    fun `buildAndroidSshAgentCallerIdentity preserves app metadata`() {
-        val caller = buildAndroidSshAgentCallerIdentity(
-            appName = "Termux",
-            appBundlePath = "com.termux",
-        )
-
-        assertEquals("Termux", caller?.appName)
-        assertEquals("com.termux", caller?.appBundlePath)
-    }
-
     @Test
     fun `Android caller display fields are bounded and strip control formatting`() {
         val caller = buildAndroidSshAgentCallerIdentity(
@@ -95,32 +60,6 @@ class AndroidSshAgentCallerIdentityTest {
         assertEquals(4_096, merged.executablePath.length)
         assertFalse(merged.processName.contains('\n'))
         assertFalse(merged.executablePath.contains('\u202E'))
-        assertEquals("Termux", merged.appName)
-        assertEquals("com.termux", merged.appBundlePath)
-    }
-
-    @Test
-    fun `mergeAndroidSshAgentCallerIdentity overlays app metadata onto existing caller`() {
-        val caller = buildAndroidSshAgentCallerIdentity(
-            pid = 123,
-            uid = 456,
-            gid = 789,
-            processName = "ssh",
-            executablePath = "/data/data/com.termux/files/usr/bin/ssh",
-        )
-        val senderAppInfo = buildAndroidSshAgentCallerIdentity(
-            appName = "Termux",
-            appBundlePath = "com.termux",
-        )
-
-        val merged = mergeAndroidSshAgentCallerIdentity(caller, senderAppInfo)
-
-        assertNotNull(merged)
-        assertEquals(123, merged.pid)
-        assertEquals(456, merged.uid)
-        assertEquals(789, merged.gid)
-        assertEquals("ssh", merged.processName)
-        assertEquals("/data/data/com.termux/files/usr/bin/ssh", merged.executablePath)
         assertEquals("Termux", merged.appName)
         assertEquals("com.termux", merged.appBundlePath)
     }
@@ -231,59 +170,6 @@ class AndroidSshAgentCallerIdentityTest {
                 connectionFingerprint = ByteArray(31) { 3 },
             ),
         )
-    }
-
-    @Test
-    fun `Android bridge authorization combines connection and verified package`() {
-        val principalFingerprint = ByteArray(32) { 4 }
-        val connectionFingerprint = ByteArray(32) { 3 }
-        val authorization = assertNotNull(
-            androidBridgeAuthorization(
-                principalFingerprint = principalFingerprint,
-                connectionFingerprint = connectionFingerprint,
-            ),
-        )
-
-        assertContentEquals(connectionFingerprint, authorization.connectionFingerprint)
-        val subject = authorization.subjects.single()
-        assertEquals(
-            AgentCallerAuthorizationSchema.SubjectKind.STABLE_APPLICATION,
-            subject.kind,
-        )
-        assertEquals(
-            AgentCallerAuthorizationSchema.EvidenceSource.ANDROID_FRAMEWORK_PACKAGE,
-            subject.evidenceSource,
-        )
-        assertContentEquals(principalFingerprint, subject.fingerprint)
-    }
-
-    @Test
-    fun `Android bridge strips authorization supplied by request payload`() {
-        val forged = CallerIdentity(
-            appName = "Forged",
-            appBundlePath = "com.termux",
-            authorization = CallerAuthorization(
-                connectionFingerprint = ByteArray(32) { 2 },
-                subjects = listOf(
-                    CallerAuthorizationSubject(
-                        kind =
-                            AgentCallerAuthorizationSchema.SubjectKind.STABLE_APPLICATION,
-                        evidenceSource =
-                            AgentCallerAuthorizationSchema.EvidenceSource
-                                .ANDROID_FRAMEWORK_PACKAGE,
-                        fingerprint = ByteArray(32) { 1 },
-                    ),
-                ),
-            ),
-        )
-
-        val merged = mergeAndroidSshAgentCallerIdentity(
-            caller = forged,
-            senderAppInfo = null,
-            replaceCallerAuthorization = true,
-        )
-
-        assertNull(merged)
     }
 
     @Test

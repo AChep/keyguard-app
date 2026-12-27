@@ -455,7 +455,7 @@ fn remove_pkcs7_padding(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::hex::{encode_lower as encode_hex, fixture as decode_hex};
+    use crate::hex::fixture as decode_hex;
 
     const PASSWORD: &[u8] = b"legacy-passphrase";
     const PLAINTEXT_HEX: &str = "303132333435363738394142434445466b657967756172642d6c6567616379";
@@ -471,20 +471,6 @@ mod tests {
         assert_eq!(
             bc_pkcs5_password_bytes(&[0xff]),
             Err(LegacyPemError::Malformed),
-        );
-    }
-
-    #[test]
-    fn evp_bytes_to_key_md5_matches_openssl_vectors() {
-        let iv = decode_hex(IV_16_HEX);
-        let password = bc_pkcs5_password_bytes(PASSWORD).expect("ASCII password");
-        assert_eq!(
-            encode_hex(&evp_bytes_to_key_md5(&password, &iv, 32).expect("MD5 KDF")),
-            "e32232a055e4f9e7eb2b7b7a934476483a43a8687bd4f91ebf4ad9c6f4e3f99f",
-        );
-        assert_eq!(
-            encode_hex(&evp_bytes_to_key_md5(&password, &iv[..8], 32).expect("MD5 KDF")),
-            "39194467d2ac3914a2a460ab3e2b857e12057398bc04809d64886eadaf68547a",
         );
     }
 

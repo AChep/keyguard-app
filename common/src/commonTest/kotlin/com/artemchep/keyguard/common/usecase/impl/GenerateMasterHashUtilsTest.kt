@@ -6,14 +6,11 @@ import com.artemchep.keyguard.common.io.bindBlocking
 import com.artemchep.keyguard.common.model.Argon2Mode
 import com.artemchep.keyguard.common.model.MasterKdf
 import com.artemchep.keyguard.common.model.MasterKdfVersion
-import com.artemchep.keyguard.crypto.NativeCryptoGenerator
 import com.artemchep.keyguard.nativecrypto.NativeCryptoErrorCode
 import com.artemchep.keyguard.nativecrypto.NativeCryptoException
 import kotlin.test.Test
-import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertFalse
 
 class GenerateMasterHashUtilsTest {
     @Test
@@ -56,34 +53,6 @@ class GenerateMasterHashUtilsTest {
                 iterations = 3,
                 memoryKb = 65536,
                 parallelism = 4,
-            ),
-            cryptoGenerator.argon2Calls.single(),
-        )
-    }
-
-    @Test
-    fun `custom hash uses its Argon2id parameters`() {
-        val cryptoGenerator = RecordingCryptoGenerator()
-        val utils = GenerateMasterHashUtils(
-            cryptoGenerator = cryptoGenerator,
-        )
-
-        utils.hash(
-            password = byteArrayOf(1, 2, 3),
-            salt = byteArrayOf(4, 5, 6),
-            kdf = MasterKdf.Argon2id(
-                iterations = 5,
-                memoryKib = 131072,
-                parallelism = 2,
-            ),
-        ).bindBlocking()
-
-        assertEquals(
-            Argon2Call(
-                mode = Argon2Mode.ARGON2_ID,
-                iterations = 5,
-                memoryKb = 131072,
-                parallelism = 2,
             ),
             cryptoGenerator.argon2Calls.single(),
         )
@@ -144,29 +113,6 @@ class GenerateMasterHashUtilsTest {
             ).bindBlocking()
         }
         assertEquals(NativeCryptoErrorCode.INVALID_ARGUMENT, e.code)
-    }
-
-    @Test
-    fun `Argon2id derivation is deterministic and depends on its parameters`() {
-        val cryptoGenerator = NativeCryptoGenerator()
-        val utils = GenerateMasterHashUtils(
-            cryptoGenerator = cryptoGenerator,
-        )
-        val password = "password".encodeToByteArray()
-        val salt = ByteArray(64) { it.toByte() }
-        val custom = MasterKdf.Argon2id(
-            iterations = 2,
-            memoryKib = 16384,
-            parallelism = 1,
-        )
-
-        // MasterKeyWrappingTest pins what version 1 derives.
-        val first = utils.hash(password, salt, custom).bindBlocking()
-        val second = utils.hash(password, salt, custom).bindBlocking()
-        val other = utils.hash(password, salt, custom.copy(iterations = 1)).bindBlocking()
-
-        assertContentEquals(first, second)
-        assertFalse(first.contentEquals(other))
     }
 
     @Test

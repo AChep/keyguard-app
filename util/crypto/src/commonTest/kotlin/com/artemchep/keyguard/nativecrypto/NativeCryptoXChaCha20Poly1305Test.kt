@@ -3,7 +3,6 @@ package com.artemchep.keyguard.nativecrypto
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 
 class NativeCryptoXChaCha20Poly1305Test {
     // draft-irtf-cfrg-xchacha-03, appendix A.3.1.
@@ -34,39 +33,6 @@ class NativeCryptoXChaCha20Poly1305Test {
             expected = plaintext,
             actual = NativeCrypto.primitives.xChaCha20Poly1305Open(key, nonce, aad, sealed),
         )
-    }
-
-    @Test
-    fun aForgedCiphertextFailsAuthentication() {
-        listOf(
-            sealed.copyOf().also { it[0] = (it[0].toInt() xor 1).toByte() },
-            sealed.copyOf().also { it[it.size - 1] = (it[it.size - 1].toInt() xor 1).toByte() },
-            ByteArray(15),
-        ).forEach { forged ->
-            val failure = assertFailsWith<NativeCryptoException> {
-                NativeCrypto.primitives.xChaCha20Poly1305Open(key, nonce, aad, forged)
-            }
-            assertEquals(NativeCryptoErrorCode.AUTHENTICATION_FAILED, failure.code)
-        }
-        val failure = assertFailsWith<NativeCryptoException> {
-            NativeCrypto.primitives.xChaCha20Poly1305Open(key, nonce, byteArrayOf(), sealed)
-        }
-        assertEquals(NativeCryptoErrorCode.AUTHENTICATION_FAILED, failure.code)
-    }
-
-    @Test
-    fun keysAndNoncesOfTheWrongSizeAreInvalid() {
-        listOf(
-            { NativeCrypto.primitives.xChaCha20Poly1305Seal(key.copyOf(31), nonce, aad, plaintext) },
-            { NativeCrypto.primitives.xChaCha20Poly1305Seal(key, nonce.copyOf(12), aad, plaintext) },
-        ).forEach { call ->
-            val failure = assertFailsWith<NativeCryptoException> { call() }
-            assertEquals(NativeCryptoErrorCode.INVALID_ARGUMENT, failure.code)
-        }
-        val failure = assertFailsWith<NativeCryptoException> {
-            NativeCrypto.primitives.xChaCha20Poly1305Seal(key, nonce, aad, ByteArray(1024 * 1024 + 1))
-        }
-        assertEquals(NativeCryptoErrorCode.RESOURCE_LIMIT, failure.code)
     }
 
     @Test

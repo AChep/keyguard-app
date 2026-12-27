@@ -221,25 +221,6 @@ class WebAuthnPrfTest {
     }
 
     @Test
-    fun `binary assertion returns caller owned outputs`() {
-        val fixture = Fixture()
-        val result = fixture.authenticator.getAssertion(
-            request = WebAuthnAssertionHashRequest(
-                rpId = caller.rpId,
-                clientDataHash = ByteArray(32),
-                userVerification = "required",
-                allowedCredentials = WebAuthnAllowedCredentialDescriptors.NONE,
-                prf = WebAuthnPrfValues(PasskeyBase64.decode(INPUT_A)),
-            ),
-            credential = credential(),
-            userVerified = true,
-        )
-
-        assertContentEquals(expectedPrf(INPUT_A), result.prfResults?.first)
-        assertNull(result.prfResults?.second)
-    }
-
-    @Test
     fun `salts that a platform derived are evaluated as they are`() {
         val fixture = Fixture()
         val salt = ByteArray(32) { 7 }

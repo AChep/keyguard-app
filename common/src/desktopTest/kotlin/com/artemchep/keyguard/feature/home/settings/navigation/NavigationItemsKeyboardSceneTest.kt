@@ -29,7 +29,6 @@ import com.artemchep.keyguard.common.model.NavItemRef
 import com.artemchep.keyguard.feature.localization.TextHolder
 import com.artemchep.keyguard.feature.navigation.LocalNavigationEntry
 import com.artemchep.keyguard.feature.navigation.NavigationEntryImpl
-import com.artemchep.keyguard.ui.advanceTimeBy
 import com.artemchep.keyguard.ui.draw
 import com.artemchep.keyguard.ui.focused
 import com.artemchep.keyguard.ui.focusedNode
@@ -210,7 +209,7 @@ class NavigationItemsKeyboardSceneTest {
             assertEquals(InputMode.Touch, inputMode)
 
             shown = true
-            advanceTimeBy(1_000L)
+            settle()
             assertNull(focusedOrNull())
         }
     }

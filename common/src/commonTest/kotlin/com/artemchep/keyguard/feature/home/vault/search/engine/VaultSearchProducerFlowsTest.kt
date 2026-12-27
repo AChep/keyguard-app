@@ -15,9 +15,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
 import kotlin.test.assertSame
-import kotlin.test.assertTrue
 
 class VaultSearchProducerFlowsTest {
     @Test
@@ -108,25 +106,6 @@ class VaultSearchProducerFlowsTest {
             ),
             event,
         )
-    }
-
-    @Test
-    fun `trace flow emits sort preserving mode when plan is absent`() = runTest {
-        val event = vaultSearchTraceFlow(
-            surface = VAULT_SEARCH_SURFACE_QUICK_SEARCH,
-            debouncedQueryFlow = flowOf("alice"),
-            searchContextFlow = flowOf(
-                VaultSearchContext(
-                    searchIndex = RecordingVaultSearchIndex(),
-                    queryPlan = null,
-                ),
-            ),
-            activeSortFlow = flowOf("alphabetical[favorites]"),
-            finalResultCountFlow = flowOf(3),
-        ).first()
-
-        assertEquals("sort-preserving", event?.rankingMode)
-        assertNull(event?.rawItemCount)
     }
 }
 

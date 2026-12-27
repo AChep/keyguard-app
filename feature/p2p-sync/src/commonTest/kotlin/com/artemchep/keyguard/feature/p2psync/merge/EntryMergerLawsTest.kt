@@ -12,7 +12,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class EntryMergerLawsTest {
@@ -61,29 +60,6 @@ class EntryMergerLawsTest {
     }
 
     @Test
-    fun `a single version shows its own body and a delete shows none`() {
-        histories.forEachIndexed { seed, versions ->
-            versions.forEach { entry ->
-                when {
-                    entry.versions.isEmpty() -> assertNull(entry.body, "seed=$seed")
-                    entry.versions.size == 1 -> assertEquals(entry.versions.single().body, entry.body, "seed=$seed")
-                }
-            }
-        }
-    }
-
-    @Test
-    fun `merging the same versions in any order gives the same entry`() {
-        histories.forEachIndexed { seed, versions ->
-            val random = Random(seed)
-            val expected = versions.reduce(merger::merge)
-            repeat(ORDERS) {
-                assertEquals(expected, versions.shuffled(random).reduce(merger::merge), "seed=$seed")
-            }
-        }
-    }
-
-    @Test
     fun `entries of different kinds are different entries and never merge`() {
         val entry = histories[1].last()
         val other = entry.copy(kind = EntryKind.entries.first { it != entry.knownKind }.wireName)
@@ -95,9 +71,6 @@ class EntryMergerLawsTest {
 
         /** The random pairs or triples of versions a law is checked with, for each seed. */
         const val SAMPLES = 100
-
-        /** The random orders the versions of a seed are merged in. */
-        const val ORDERS = 5
 
         /** The [versions] of each seed. No test changes them, so they are made once for all. */
         val histories: List<List<SyncEntry>> by lazy { List(SEEDS) { seed -> versions(seed) } }

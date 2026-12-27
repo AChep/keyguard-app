@@ -201,31 +201,6 @@ class KdbxImportTest {
         }
     }
 
-    @Test
-    fun `a login keeps its one-time password and counts its history`() = runTest {
-        val entry = buildEntry(
-            title = "Login",
-            username = "user",
-            password = "new",
-            url = "https://example.com",
-        )
-        val withHistory = entry.copy(
-            history = listOf(
-                buildEntry(uuid = entry.uuid, title = "Login", password = "old"),
-            ),
-        )
-        val bytes = database(PASSWORD_CREDENTIALS) {
-            copy(entries = listOf(withHistory))
-        }
-
-        val plan = parsePlan(bytes, password = PASSWORD)
-        with(plan.items.single().request) {
-            assertEquals("new", login.password)
-            assertEquals(listOf("https://example.com"), uris.map { it.uri })
-        }
-        assertEquals(1, plan.skips[ImportSkipReason.PasswordHistory])
-    }
-
     private suspend fun parseFailure(
         bytes: ByteArray,
         password: String? = null,

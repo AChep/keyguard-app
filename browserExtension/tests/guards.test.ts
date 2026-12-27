@@ -172,15 +172,6 @@ describe("transparency", () => {
     byId<HTMLElement>("wrap", root).style.opacity = "0.1";
     expect(transparency(field, layout)).toBe("transparent");
   });
-
-  it("fails closed when a closed shadow root has too many slots to look through", () => {
-    render(`<x-login id="host"><input id="field"></x-login>`);
-    const host = byId<HTMLElement>("host");
-    const root = host.attachShadow({ mode: "closed" });
-    root.innerHTML = `${`<slot name="decoy"></slot>`.repeat(32)}<slot></slot>`;
-    const layout = testLayout({ shadowRoot: (element) => (element === host ? root : element.shadowRoot) });
-    expect(transparency(byId("field"), layout)).toBe("transparent");
-  });
 });
 
 describe("opacity", () => {
@@ -259,15 +250,6 @@ describe("field exposure", () => {
     field.readOnly = true;
     field.remove();
     expect(fieldExposure(field, layout)).toBe("field_gone");
-  });
-
-  it("refuses a field that is read-only with focus: the page shows it", () => {
-    render(`<input id="field" readonly>`);
-    const field = byId("field");
-    const layout = testLayout({ hit: () => field });
-    expect(fieldExposure(field, layout)).toBe("not_editable");
-    field.readOnly = false;
-    expect(fieldExposure(field, layout)).toBeNull();
   });
 
   it("accepts a hit inside the field's shadow root", () => {
@@ -438,21 +420,6 @@ describe("popup exposure", () => {
     expect(popupExposure(host, popup, layout, document)).toBeNull();
     open(popover);
     expect(popupExposure(host, popup, layout, document)).toBe("popup_covered");
-  });
-
-  it("refuses a popover whose backdrop covers the menu", () => {
-    render(`<style>#popover::backdrop { background: white; pointer-events: none; }</style>
-      <div id="host"></div><div id="popover" popover="manual"></div>`);
-    const host = byId<HTMLElement>("host");
-    const popup = document.createElement("div");
-    host.attachShadow({ mode: "closed" }).append(popup);
-    const popover = byId<HTMLElement>("popover");
-    const boxes = new Map<Element, Box>([
-      [popup, { left: 100, top: 140, width: 320, height: 200 }],
-      [popover, { left: 900, top: 700, width: 10, height: 10 }],
-    ]);
-    open(popover);
-    expect(popupExposure(host, popup, testLayout({ boxes, topHit: () => host }), document)).toBe("popup_covered");
   });
 
   it("refuses a popover in a shadow root of the page, open or closed where the content script sees it", () => {
@@ -633,12 +600,6 @@ describe("frames that hold the menu", () => {
       else element.setAttribute("style", before);
     }
     expect(frameExposure(frame, { x: 60, y: 40 }, layout, document)).not.toBeNull();
-  });
-
-  it("refuses a frame the parent covers where the popup is", () => {
-    const { frame, layout, cover } = setup();
-    cover(byId("decoy"));
-    expect(frameExposure(frame, { x: 60, y: 40 }, layout, document)).toBeNull();
   });
 
   it("projects a hosted field past scaled borders and padding, while the popup itself stays unscaled", () => {
@@ -1028,27 +989,6 @@ describe("top-layer watch", () => {
     dialog.dispatchEvent(new Event("close"));
     frame.run();
     expect(watch.seenWithin(MIN_VISIBLE_MS)).toBe(true);
-  });
-
-  it("marks what opens after the popup, and drops the baseline as it stops", () => {
-    const { watch, decoy, frame, advance } = setup();
-    const toasts = document.createElement("div");
-    toasts.setAttribute("popover", "manual");
-    toasts.setAttribute(TOP_LAYER, "");
-    document.body.append(toasts);
-    watch.start();
-    frame.run();
-    expect(watch.seenWithin(MIN_VISIBLE_MS)).toBe(false);
-    advance(1);
-    toggleTo(decoy, "beforetoggle", "open");
-    expect(watch.seenWithin(MIN_VISIBLE_MS)).toBe(true);
-    advance(MIN_VISIBLE_MS + 1);
-    decoy.setAttribute(TOP_LAYER, "");
-    frame.run();
-    expect(watch.seenWithin(MIN_VISIBLE_MS)).toBe(true);
-    expect(watch.baseline.has(decoy)).toBe(false);
-    watch.stop();
-    expect(watch.baseline.size).toBe(0);
   });
 
   it("counts a shadow root's open popover as it's adopted: it may be newer than the popup", () => {

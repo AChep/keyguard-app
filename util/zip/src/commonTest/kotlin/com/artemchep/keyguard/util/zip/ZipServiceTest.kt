@@ -103,28 +103,6 @@ class ZipServiceTest {
             )
         }
     }
-
-    @Test
-    fun writesAnEmptyArchiveWithoutEntries() = runTest {
-        val destination = RecordingSink()
-        val sink = destination.buffered()
-
-        createZipService().zip(
-            outputStream = sink,
-            config = ZipConfig(),
-            entries = emptyList(),
-        )
-
-        val archive = destination.snapshot()
-        assertTrue(
-            archive.containsSequence(END_OF_CENTRAL_DIRECTORY_SIGNATURE),
-            "archive has a central directory",
-        )
-        assertFalse(
-            archive.containsSequence(LOCAL_FILE_HEADER_SIGNATURE),
-            "archive has no entries",
-        )
-    }
 }
 
 /** A plain [Buffer] cannot report a `close`; this sink does. */

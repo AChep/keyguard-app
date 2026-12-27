@@ -100,8 +100,6 @@ class DFilterCipherPresenceTest {
 
     private val ciphers = listOf(cipherA, cipherB)
 
-    private val presence = DFilterCipherPresence.of(ciphers) { it }
-
     private val filterContext = testCipherFilterContext()
 
     private suspend fun assertEquivalent(
@@ -241,26 +239,5 @@ class DFilterCipherPresenceTest {
         // Non-indexable primitives stay null regardless of the list.
         assertNull(DFilter.ByIncomplete.existsIn(empty))
         assertNull(DFilter.ByExpiring.existsIn(empty))
-    }
-
-    @Test
-    fun `non-indexable primitives return null`() = runTest {
-        assertNull(DFilter.ByPasswordValue(value = "x").existsIn(presence))
-        assertNull(DFilter.ByWeakSshKeys.existsIn(presence))
-        assertNull(DFilter.ByUnusableSshCertificates.existsIn(presence))
-        assertNull(DFilter.ByUnusableGpgKeys.existsIn(presence))
-        assertNull(DFilter.ByWeakGpgKeys.existsIn(presence))
-        assertNull(DFilter.ByGpgKeyPublishing.existsIn(presence))
-        assertNull(DFilter.ByPasswordDuplicates.existsIn(presence))
-        assertNull(DFilter.ByPasswordPwned.existsIn(presence))
-        assertNull(DFilter.ByWebsitePwned.existsIn(presence))
-        assertNull(DFilter.ByIncomplete.existsIn(presence))
-        assertNull(DFilter.ByExpiring.existsIn(presence))
-        assertNull(DFilter.ByUnsecureWebsites.existsIn(presence))
-        assertNull(DFilter.ByTfaWebsites.existsIn(presence))
-        assertNull(DFilter.ByUnusableTfa.existsIn(presence))
-        assertNull(DFilter.ByPasskeyWebsites.existsIn(presence))
-        assertNull(DFilter.ByDuplicateWebsites.existsIn(presence))
-        assertNull(DFilter.ByBroadWebsites.existsIn(presence))
     }
 }

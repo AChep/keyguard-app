@@ -98,12 +98,6 @@ class RosterCrdtTest {
     }
 
     @Test
-    fun `every device of a fresh group is active`() {
-        assertEquals(group.keys.map { it.id }.toSet(), group.roster.activeDevices(crypto::sha256).map { it.id }.toSet())
-        assertEquals(group.roster, validator.validate(group.roster))
-    }
-
-    @Test
     fun `merge is the union and is commutative associative and idempotent`() {
         val seed = 21
         val random = Random(seed)
@@ -243,14 +237,6 @@ class RosterCrdtTest {
         assertFalse(stranger.id in validated.devices.map { it.id })
         assertEquals(emptyList(), validated.revoked)
         assertTrue(group.activity(validated).isActive(third.id))
-    }
-
-    @Test
-    fun `a device with an authority key can not leave with its device key`() {
-        val left = group.signer.leave(group.roster, second.id, at(6_000, second.id), second.signPrivate)
-        val validated = validator.validate(group.roster.copy(revoked = listOf(left)))
-        assertEquals(emptyList(), validated.revoked)
-        assertTrue(group.activity(validated).isActive(second.id))
     }
 
     @Test

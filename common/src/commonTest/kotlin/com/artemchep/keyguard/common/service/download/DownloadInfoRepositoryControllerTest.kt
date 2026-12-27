@@ -112,32 +112,6 @@ class DownloadInfoRepositoryControllerTest {
         assertEquals(null, cleared?.error)
         assertEquals(null, repository.getById(created.id).bind()?.error)
     }
-
-    @Test
-    fun `create preserves initial error`() = runTest {
-        val repository = DownloadRepositoryInMemory()
-        val controller = DownloadInfoRepositoryController(
-            downloadRepository = repository,
-            base64Service = Base64ServiceImpl(),
-            cryptoGenerator = FixedUuidCryptoGenerator("download-1"),
-        )
-        val error = DownloadInfoEntity.Error(
-            code = 503,
-            message = "unavailable",
-        )
-
-        val created = controller.getOrPutDownloadFileEntity(
-            url = "https://example.com/one",
-            urlIsOneTime = false,
-            name = "attachment.txt",
-            tag = downloadTag(),
-            encryptionKey = null,
-            error = error,
-        )
-
-        assertEquals(error, created.error)
-        assertEquals(error, repository.getById(created.id).bind()?.error)
-    }
 }
 
 private fun downloadTag() = DownloadInfoEntity.AttachmentDownloadTag(

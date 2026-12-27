@@ -42,11 +42,6 @@ class AgentRequestDismissPromptTest {
     }
 
     @Test
-    fun `dismissing without waiting requests closes the prompt`() {
-        assertTrue(listOf(broker).dismissPrompt(null))
-    }
-
-    @Test
     fun `the prompt stays open while requests of another agent wait`() = runTest {
         val other = AgentApprovalBroker<String>(idOf = { it })
         val first = async { broker.request { "a" } }

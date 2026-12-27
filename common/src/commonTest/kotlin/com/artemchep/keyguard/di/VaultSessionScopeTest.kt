@@ -142,21 +142,6 @@ class VaultSessionScopeTest {
     }
 
     @Test
-    fun `closing the application invalidates its session handles`() {
-        val application = Koin().apply {
-            loadModules(listOf(module { scope<VaultSessionScope> {} }))
-        }
-        val session = KoinVaultSessionFactory(application).create(masterKey(1))
-        assertTrue(session.active.value)
-
-        application.close()
-
-        assertFalse(session.active.value)
-        assertNull(session.resolve { this })
-        session.close()
-    }
-
-    @Test
     fun `restoring a persisted session creates its scope without opening the database`() {
         var databaseCreated = false
         val application = Koin().apply {

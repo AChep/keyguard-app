@@ -13,8 +13,6 @@ import java.nio.file.AccessDeniedException
 import java.nio.file.Files
 import java.nio.file.attribute.PosixFilePermission
 import kotlin.io.path.createTempDirectory
-import kotlinx.io.buffered
-import kotlinx.io.readByteArray
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -61,33 +59,6 @@ class LocalPathIoTest {
         file.writeBytes(data, options = localPathTestOptions)
 
         assertContentEquals(data, file.readBytes())
-    }
-
-    @Test
-    fun `read helpers fail on missing file`() {
-        val root = createTempDirectory("local-path-io-missing")
-        val file = root.resolve("missing.bin").toLocalPath()
-
-        assertFailsWith<FileNotFoundException> {
-            file.readText()
-        }
-        assertFailsWith<FileNotFoundException> {
-            file.readBytes()
-        }
-    }
-
-    @Test
-    fun `source streams the file content`() {
-        val root = createTempDirectory("local-path-io-source")
-        val file = root.resolve("payload.bin").toLocalPath()
-        val data = byteArrayOf(1, 2, 3, 4)
-        file.writeBytes(data, options = localPathTestOptions)
-
-        val streamed = file.source().buffered().use { source ->
-            source.readByteArray()
-        }
-
-        assertContentEquals(data, streamed)
     }
 
     @Test

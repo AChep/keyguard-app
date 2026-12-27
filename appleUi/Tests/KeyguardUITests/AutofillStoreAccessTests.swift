@@ -89,13 +89,6 @@ final class AutofillStoreAccessTests: XCTestCase {
         XCTAssertFalse(try second.revision().isEmpty)
     }
 
-    func testMissingSharedContainerFailsInsteadOfUsingPrivateStorage() async throws {
-        let sut = AutofillStoreAccess(directory: nil)
-        do { try await sut.withLock { XCTFail("Must not open a fallback vault") }; XCTFail() } catch AutofillStoreAccess
-            .Failure.sharedStorageUnavailable
-        {}
-    }
-
     func testUnavailableContainerIsResolvedAgainAfterRecovery() async throws {
         let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }

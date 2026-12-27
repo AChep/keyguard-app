@@ -122,20 +122,11 @@ mod tests {
     const LONG: jlong = 60_000;
 
     #[test]
-    fn the_first_wait_answers_at_once() {
-        let handle = open();
-        assert!(handle > 0, "{handle}");
-        let started = Instant::now();
-        let code = wait_change(handle, NONE, LONG);
-        assert!((0..=2).contains(&code));
-        assert!(started.elapsed() < Duration::from_secs(1));
-        close(handle);
-    }
-
-    #[test]
     fn close_wakes_a_blocked_wait_and_invalidates_the_handle() {
         let handle = open();
+        assert!(handle > 0, "{handle}");
         let current = wait_change(handle, NONE, 0);
+        assert!((0..=2).contains(&current), "{current}");
         let waiter = std::thread::spawn(move || {
             let code = wait_change(handle, current, LONG);
             (code, Instant::now())

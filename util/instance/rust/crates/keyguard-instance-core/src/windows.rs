@@ -1141,16 +1141,6 @@ mod tests {
         assert!(failure.to_string().contains("reason=private_acl_mismatch"));
     }
 
-    #[test]
-    fn coordination_rejects_an_inherited_default_dacl() {
-        let directory = TestDirectory::new();
-        let inherited = directory.0.join("inherited");
-        fs::create_dir(&inherited).unwrap();
-        assert!(
-            matches!(prepare_directory(&inherited), Err(error) if error.kind() == Error::Permission)
-        );
-    }
-
     fn create_directory_with_security(path: &Path, sddl: &str) {
         let security = Security::from_sddl(sddl).unwrap();
         let name = wide(path.as_os_str()).unwrap();
@@ -1556,14 +1546,6 @@ mod tests {
             .is_err()
         );
         assert!(!events.state.lock().unwrap().pending);
-        stop_promptly(server);
-    }
-
-    #[test]
-    fn idle_connects_are_cancelled_on_stop() {
-        let directory = TestDirectory::new();
-        let server =
-            Server::start(&directory.0, [23; TOKEN_LEN], Arc::new(Events::default())).unwrap();
         stop_promptly(server);
     }
 

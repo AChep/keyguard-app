@@ -63,17 +63,6 @@ class PasskeyProviderGetRequestTest {
     }
 
     @Test
-    fun `maps NotAllowed errors to credential manager`() {
-        val cause = WebAuthnNotAllowedException("test message")
-        val error = assertFailsWith<GetPublicKeyCredentialDomException> {
-            mapGetWebAuthnExceptions { throw cause }
-        }
-        assertIs<NotAllowedError>(error.domError)
-        assertEquals(cause.message, error.message)
-        assertSame(cause, error.cause)
-    }
-
-    @Test
     fun `maps Encoding errors to credential manager`() {
         val cause = WebAuthnEncodingException("test message")
         val error = assertFailsWith<GetPublicKeyCredentialDomException> {

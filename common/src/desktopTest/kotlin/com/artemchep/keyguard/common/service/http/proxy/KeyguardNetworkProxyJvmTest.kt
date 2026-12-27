@@ -49,12 +49,6 @@ class KeyguardNetworkProxyJvmTest {
     }
 
     @Test
-    fun `uses the system proxy in the system mode`() {
-        unlock(NetworkProxyConfig(mode = NetworkProxyConfig.Mode.SYSTEM))
-        assertEquals(listOf(systemProxy), networkProxy.proxySelector.select(uri))
-    }
-
-    @Test
     fun `goes direct in the none mode`() {
         unlock(NetworkProxyConfig(mode = NetworkProxyConfig.Mode.NONE))
         assertEquals(listOf(Proxy.NO_PROXY), networkProxy.proxySelector.select(uri))

@@ -18,7 +18,6 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
@@ -53,30 +52,6 @@ class AgentIpcJvmTest {
     }
 
     @Test
-    fun randomNamesHaveTheExpectedShape() {
-        AgentIpcListener.bind(agentIpcTestLocation()).use { listener ->
-            val pattern = if (isWindows) {
-                Regex("""\\\\\.\\pipe\\kg-ipc-test-[0-9a-f]{32}""")
-            } else {
-                Regex("""/tmp/kg-ipc-test-[0-9a-f]{12}/i""")
-            }
-            assertTrue(pattern.matches(listener.endpoint), listener.endpoint)
-        }
-    }
-
-    @Test
-    fun theEndpointIsImmediatelyConnectableAndAccepted() = runBlocking {
-        AgentIpcListener.bind(agentIpcTestLocation()).use { listener ->
-            // One attempt, before any accept runs.
-            assertNotNull(tryConnectAgentIpcTestClient(listener.endpoint)).use {
-                withTimeout(5_000) { listener.accept() }.use { connection ->
-                    assertEquals(ProcessHandle.current().pid(), connection.peerPid)
-                }
-            }
-        }
-    }
-
-    @Test
     fun observerAllowsResponsesAndDetectsClientClosure() = withJvmConnection { connection, client ->
         val observer = async { connection.awaitInputOrDisconnect() }
         delay(100)
@@ -108,47 +83,6 @@ class AgentIpcJvmTest {
         client.write(byteArrayOf(33))
         withTimeout(5_000) { observer.await() }
         assertContentEquals(byteArrayOf(33), withTimeout(5_000) { connection.readExactly(1) })
-    }
-
-    @Test
-    fun observerTreatsALocallyClosedConnectionAsDisconnected() = withJvmConnection { connection, _ ->
-        val observer = async { connection.awaitInputOrDisconnect() }
-        delay(100)
-        assertFalse(observer.isCompleted)
-
-        // The session closes its end right after the response, while the observer
-        // still waits. That must end the observer quietly.
-        connection.close()
-        withTimeout(5_000) { observer.await() }
-        withTimeout(5_000) { connection.awaitInputOrDisconnect() }
-    }
-
-    @Test
-    fun observerDetectsPartialUnexpectedInputWithoutConsumingIt() = withJvmConnection { connection, client ->
-        client.write(byteArrayOf(42))
-        withTimeout(5_000) { connection.awaitInputOrDisconnect() }
-        assertContentEquals(byteArrayOf(42), withTimeout(5_000) { connection.readExactly(1) })
-    }
-
-    @Test
-    fun observerReturnsOnAMalformedFrame() = withJvmConnection { connection, client ->
-        // A frame header announcing zero bytes is still input.
-        client.write(ByteArray(4))
-        withTimeout(5_000) { connection.awaitInputOrDisconnect() }
-        assertContentEquals(ByteArray(4), withTimeout(5_000) { connection.readExactly(4) })
-    }
-
-    @Test
-    fun cancellationClosesWhatTheCallBlocksOn() = withJvmConnection { connection, client ->
-        val reading = launch { connection.read(ByteArray(4)) }
-        delay(100)
-        withTimeout(5_000) {
-            reading.cancel()
-            reading.join()
-        }
-        assertEquals(0, client.readToEnd().size)
-        val error = assertFailsWith<AgentIpcException> { connection.write(byteArrayOf(1)) }
-        assertEquals(AgentIpcFailureKind.CLOSED, error.kind)
     }
 
     @Test

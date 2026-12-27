@@ -5,7 +5,6 @@ import com.artemchep.keyguard.android.companion.CompanionKeePassAddAccount
 import com.artemchep.keyguard.android.companion.runCompanionTransfer
 import com.artemchep.keyguard.common.exception.Readable
 import com.artemchep.keyguard.feature.auth.companion.CompanionAuthError
-import com.artemchep.keyguard.feature.auth.companion.CompanionAuthProvider
 import com.artemchep.keyguard.provider.bitwarden.usecase.internal.AddKeePassAccountParams
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -37,69 +36,43 @@ class CompanionAuthAddAccountTest {
     }
 
     @Test
-    fun `keepass open preflight runs before transfer`() = runTest {
-        val events = mutableListOf<String>()
-
-        val addAccount = CompanionKeePassAddAccount(
-            requestId = "request-id",
-            preflight = { params ->
-                events += "prepare:${params.mode}"
-            },
-            complete = { _, _, _ ->
-                events += "complete"
-            },
-            notifyError = { _, _ ->
-                events += "notify"
-            },
-        )
-
-        addAccount(
-            params = params(
-                mode = AddKeePassAccountParams.Mode.Open,
+    fun `keepass preflight runs before transfer in every mode`() = runTest {
+        val modes = listOf(
+            AddKeePassAccountParams.Mode.Open,
+            AddKeePassAccountParams.Mode.New(
+                allowOverwrite = false,
             ),
-        )()
-
-        assertEquals(
-            listOf(
-                "prepare:${AddKeePassAccountParams.Mode.Open}",
-                "complete",
-            ),
-            events,
         )
-    }
+        for (mode in modes) {
+            val events = mutableListOf<String>()
 
-    @Test
-    fun `keepass new preflight runs before transfer`() = runTest {
-        val events = mutableListOf<String>()
+            val addAccount = CompanionKeePassAddAccount(
+                requestId = "request-id",
+                preflight = { params ->
+                    events += "prepare:${params.mode}"
+                },
+                complete = { _, _, _ ->
+                    events += "complete"
+                },
+                notifyError = { _, _ ->
+                    events += "notify"
+                },
+            )
 
-        val addAccount = CompanionKeePassAddAccount(
-            requestId = "request-id",
-            preflight = { params ->
-                events += "prepare:${params.mode}"
-            },
-            complete = { _, _, _ ->
-                events += "complete"
-            },
-            notifyError = { _, _ ->
-                events += "notify"
-            },
-        )
-
-        addAccount(
-            params = params(
-                mode = AddKeePassAccountParams.Mode.New(
-                    allowOverwrite = false,
+            addAccount(
+                params = params(
+                    mode = mode,
                 ),
-            ),
-        )()
+            )()
 
-        assertEquals(
-            listOf(
-                "prepare:${AddKeePassAccountParams.Mode.New(allowOverwrite = false)}",
-                "complete",
-            ),
-            events,
-        )
+            assertEquals(
+                listOf(
+                    "prepare:$mode",
+                    "complete",
+                ),
+                events,
+            )
+        }
     }
 
     @Test

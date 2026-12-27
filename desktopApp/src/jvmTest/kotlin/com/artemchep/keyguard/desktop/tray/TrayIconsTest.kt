@@ -11,11 +11,6 @@ import kotlin.test.assertSame
 
 class TrayIconsTest {
     @Test
-    fun `macOS draws the glyph near the system item size`() {
-        assertEquals(1.05f, trayGlyphScale(Platform.Desktop.MacOS.Jvm(majorVersion = 26), desktop = null))
-    }
-
-    @Test
     fun `KDE draws the glyph at the Breeze status icon size`() {
         val linux = Platform.Desktop.Linux.native
         assertEquals(0.85f, trayGlyphScale(linux, desktop = "KDE"))

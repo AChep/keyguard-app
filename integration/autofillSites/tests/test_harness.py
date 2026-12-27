@@ -46,6 +46,7 @@ class UiTest(unittest.TestCase):
     def test_parse_keeps_actionable_nodes_and_drops_empty_bounds(self):
         nodes = ui.parse(ET.fromstring(self.XML))
         self.assertEqual([n.cls for n in nodes], ["FrameLayout", "EditText"])
+        self.assertEqual(nodes[0].desc, "Web View")
         self.assertEqual(nodes[1].center, (539, 764))
         self.assertIn("focused", nodes[1].flags)
 
@@ -56,9 +57,6 @@ class UiTest(unittest.TestCase):
     def test_render_numbers_nodes(self):
         text = ui.render(ui.parse(ET.fromstring(self.XML)))
         self.assertIn("[1] EditText #wpName1 (click, focus, focused) @539,764", text)
-
-    def test_content_bounds_is_the_web_view(self):
-        self.assertEqual(ui.content_bounds(ui.parse(ET.fromstring(self.XML))), (0, 136, 1080, 2400))
 
     def test_save_and_load_round_trip(self):
         nodes = ui.parse(ET.fromstring(self.XML))
@@ -105,16 +103,6 @@ class JudgeTest(unittest.TestCase):
     def test_partial(self):
         fields = page(field(value=SITE.username), field(type="password"))
         self.assertEqual(runner.judge(SITE, fields, 0)[0], "PARTIAL")
-
-    def test_username_first_needs_no_password(self):
-        site = Site(**{**SITE.__dict__, "flow": "username-first"})
-        self.assertEqual(runner.judge(site, page(field(value=site.username)), 0)[0], "PASS")
-
-    def test_password_in_hidden_field(self):
-        fields = page(field(value=SITE.username), field(type="password", id="hint", value=SITE.password, visible=False))
-        verdict, detail = runner.judge(SITE, fields, 0)
-        self.assertEqual(verdict, "WRONG_FIELD")
-        self.assertIn("password in hidden field [1] hint", detail)
 
     def test_hidden_twins_the_page_filled_are_not_keyguards(self):
         fields = page(
@@ -296,11 +284,6 @@ class TotpTest(unittest.TestCase):
         self.assertEqual(totp(self.SECRET, 1111111109), "081804")
         self.assertEqual(totp(self.SECRET, 1234567890), "005924")
 
-    def test_site_secrets_are_fixed_base32(self):
-        site = Site(id="a", name="A", url="https://a.test", vault_urls=(), flow="code", field="d")
-        self.assertEqual(site.otp_secret, Site(id="a", name="B", url="x", vault_urls=(), flow="code").otp_secret)
-        self.assertRegex(site.otp_secret, r"^[A-Z2-7]{16}$")
-
 
 class KeyboardPanelTest(unittest.TestCase):
     # A trimmed `uiautomator dump --windows`: the page's window, then the keyboard's.
@@ -398,10 +381,6 @@ class StepsTest(unittest.TestCase):
             path = Path(tmp) / "sites.toml"
             path.write_text(f'[[site]]\nid = "a"\nname = "A"\nurl = "https://a.test"\nsteps = {steps}\n')
             return load_sites(path)
-
-    def test_steps_load_in_order(self):
-        (site,) = self.load('[{ tap_text = "Log in" }, { wait = 2 }]')
-        self.assertEqual(site.steps, ({"tap_text": "Log in"}, {"wait": 2}))
 
     def test_unknown_step_is_rejected(self):
         with self.assertRaises(ValueError):

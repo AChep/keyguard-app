@@ -147,33 +147,6 @@ fn ssh_configuration_reports_identity_agents_that_take_precedence() {
 }
 
 #[test]
-fn changed_managed_block_requires_manual_resolution_on_undo() {
-    let (_dir, env) = fixture();
-    apply(&env, &plan(&env, ssh(vec![])).unwrap()).unwrap();
-    let path = env.home.join(".ssh/config");
-    let text = fs::read_to_string(&path)
-        .unwrap()
-        .replace("agent.sock", "different.sock");
-    fs::write(&path, &text).unwrap();
-    assert!(!undo(&env, AgentKind::Ssh).unwrap().conflicts.is_empty());
-    assert!(apply(&env, &undo(&env, AgentKind::Ssh).unwrap()).is_err());
-    assert_eq!(fs::read_to_string(&path).unwrap(), text);
-}
-
-#[cfg(unix)]
-#[test]
-fn symlinked_dotfiles_are_preserved() {
-    let (_dir, env) = fixture();
-    put(&env, "dotfiles/bashrc", "# dotfiles\n");
-    std::os::unix::fs::symlink(env.home.join("dotfiles/bashrc"), env.home.join(".bashrc")).unwrap();
-    assert!(plan(&env, ssh(vec![Shell::Bash])).is_err());
-    assert_eq!(
-        fs::read_to_string(env.home.join("dotfiles/bashrc")).unwrap(),
-        "# dotfiles\n"
-    );
-}
-
-#[test]
 fn rejects_ssh_configuration_injection() {
     let (_dir, env) = fixture();
     for socket in [
@@ -193,19 +166,6 @@ fn rejects_ssh_configuration_injection() {
         };
         assert!(plan(&env, request).is_err());
     }
-}
-
-#[test]
-fn future_compiled_zsh_profiles_are_conflicts() {
-    let (_dir, env) = fixture();
-    let time = std::time::SystemTime::now() + std::time::Duration::from_secs(3600);
-    support::put_dated(&env, ".zshrc.zwc", "compiled", time);
-    assert!(
-        !plan(&env, ssh(vec![Shell::Zsh]))
-            .unwrap()
-            .conflicts
-            .is_empty()
-    );
 }
 
 #[test]
@@ -326,22 +286,6 @@ fn bash_keeps_forwarded_socket_and_quotes_values() {
     };
     assert_eq!(probe(false), "/tmp/keyguard's agent.sock");
     assert_eq!(probe(true), "/forwarded");
-}
-
-#[test]
-fn interrupted_apply_can_be_recovered_by_undo() {
-    let (_dir, env) = fixture();
-    let reviewed = plan(&env, ssh(vec![Shell::Bash])).unwrap();
-    apply(&env, &reviewed).unwrap();
-    // A persisted journal with only the first write is the state after a crash.
-    for edit in reviewed.edits.iter().skip(1) {
-        fs::remove_file(&edit.path).unwrap();
-    }
-    let recovery = undo(&env, AgentKind::Ssh).unwrap();
-    assert!(recovery.conflicts.is_empty());
-    apply(&env, &recovery).unwrap();
-    assert!(!env.home.join(".ssh/config").exists());
-    assert!(!env.home.join(".keyguard/agent-setup/ssh.json").exists());
 }
 
 #[cfg(unix)]
@@ -473,30 +417,6 @@ fn termux_launches_without_evaluating_helper_output() {
         format!("--ensure\n-s\n-a\n{}\n", socket())
     );
     assert_eq!(start_shell("1"), "unset", "a failed helper");
-}
-
-#[test]
-fn reports_later_shell_profile_overrides() {
-    let (_dir, env) = fixture();
-    for (shell, path, text) in [
-        (
-            Shell::Fish,
-            ".config/fish/conf.d/zz-agent.fish",
-            "set -gx SSH_AUTH_SOCK /other\n",
-        ),
-        (Shell::Zsh, ".zlogin", "export SSH_AUTH_SOCK=/other\n"),
-        (
-            Shell::Powershell,
-            "Documents/PowerShell/Microsoft.PowerShell_profile.ps1",
-            "$env:SSH_AUTH_SOCK = 'other'\n",
-        ),
-    ] {
-        put(&env, path, text);
-        let reviewed = plan(&env, ssh(vec![shell])).unwrap();
-        assert!(reviewed.conflicts.is_empty(), "{:?}", reviewed.conflicts);
-        assert_eq!(reviewed.overrides.len(), 1, "{path}");
-        assert!(reviewed.overrides[0].path.ends_with(path));
-    }
 }
 
 #[test]

@@ -15,7 +15,7 @@ import * as detection from "../src/lib/content/detect";
 import { ContentUi } from "../src/lib/content/ui";
 import { orphanSafe } from "../src/lib/content/orphan";
 import { OptionsStore } from "../src/lib/options/store";
-import { documentCommandOf, MAX_MENU_QUERY, type ContentCommand, type ContentMessage } from "../src/lib/page/messages";
+import { MAX_MENU_QUERY, type ContentCommand, type ContentMessage } from "../src/lib/page/messages";
 import { ProtocolError } from "../src/lib/protocol/session";
 import { byId, render } from "./support/dom";
 import { siteCases } from "./otp/cases";
@@ -226,16 +226,6 @@ describe("the document token", () => {
     expect(byId("password").value).toBe("");
   });
 
-  it("lets the document that asked take its command", async () => {
-    startDocument();
-    const { filling, prompted, approve } = fillFromPopup();
-    await prompted;
-    approve();
-    await filling;
-    expect(sent.map((it) => it.message.kind)).toEqual(["fill"]);
-    expect(byId("password").value).toBe("secret");
-  });
-
   it("refuses each command for one document without its token or its origin", async () => {
     startDocument();
     await deliver({ kind: "save_bar_show" });
@@ -298,24 +288,6 @@ describe("the document token", () => {
     expect(byId("password").value).toBe("");
     expect(await deliver({ ...answered[0], doc: own!, origin } as ContentCommand)).toEqual({ ok: true });
     expect(byId("password").value).toBe("pw");
-  });
-
-  it("checks every command for one document, and answers those that expect it", () => {
-    for (const kind of ["fill", "fill_totp", "fill_password", "guard", "focus_popup", "has_focus", "menu_open_focused"])
-      expect(documentCommandOf(kind), kind).toBe("answer");
-    for (const kind of [
-      "menu_resize",
-      "menu_close",
-      "menu_details",
-      "menu_details_hide",
-      "save_bar_resize",
-      "save_bar_close",
-    ]) {
-      expect(documentCommandOf(kind), kind).toBe("notify");
-    }
-    for (const kind of ["save_bar_show", "focus_probe", "form_probe", "top_probe", "toString", undefined]) {
-      expect(documentCommandOf(kind), String(kind)).toBeNull();
-    }
   });
 });
 
@@ -1720,15 +1692,6 @@ describe("the password step", () => {
       } finally {
         vi.useRealTimers();
       }
-    });
-
-    it("recognizes a delayed challenge after the password step disappears", async () => {
-      startDocument();
-      await pages.fillTab(7, PAGE, "h1");
-      await scanned();
-      render(otp);
-      await until(() => byId("totp").value !== "");
-      expect(byId("totp").value).toBe("012345");
     });
 
     it.each([

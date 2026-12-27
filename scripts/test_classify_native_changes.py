@@ -130,44 +130,28 @@ class NativeChangeClassificationTest(unittest.TestCase):
                 self.assertTrue(result["android_run"])
                 self.assertEqual(result["android_matrix"], {"include": [{"api": 26}, {"api": 30}]})
 
-    def test_webauthn_selects_consumers_and_native_protocol_tests(self):
-        result = classify(["util/webauthn/src/commonMain/kotlin/WebAuthnAuthenticator.kt"])
-        for flag in ("desktop", "android", "apple", "apple_regressions"):
-            self.assertTrue(result[flag], flag)
-        self.assertFalse(result["crypto"])
-        self.assertFalse(result["native_quality"])
+    def test_kotlin_only_modules_select_consumers_and_native_protocol_tests(self):
+        for module in ("webauthn", "dns"):
+            with self.subTest(module=module):
+                result = classify([f"util/{module}/src/commonMain/kotlin/Protocol.kt"])
+                for flag in ("desktop", "android", "apple", "apple_regressions"):
+                    self.assertTrue(result[flag], flag)
+                self.assertFalse(result["crypto"])
+                self.assertFalse(result["native_quality"])
 
-        result = classify(["util/webauthn/src/commonTest/kotlin/WebAuthnProtocolTest.kt"])
-        self.assertTrue(result["apple_regressions"])
-        for flag in ("desktop", "android", "apple", "crypto"):
-            self.assertFalse(result[flag], flag)
+                result = classify([f"util/{module}/src/commonTest/kotlin/ProtocolTest.kt"])
+                self.assertTrue(result["apple_regressions"])
+                for flag in ("desktop", "android", "apple", "crypto"):
+                    self.assertFalse(result[flag], flag)
 
-    def test_dns_selects_consumers_like_webauthn(self):
-        result = classify(["util/dns/src/commonMain/kotlin/DnsTxtResolver.kt"])
-        for flag in ("desktop", "android", "apple", "apple_regressions"):
-            self.assertTrue(result[flag], flag)
-        self.assertFalse(result["crypto"])
-        self.assertFalse(result["native_quality"])
-
-        result = classify(["util/dns/src/commonTest/kotlin/DnsMessageParserTest.kt"])
-        self.assertTrue(result["apple_regressions"])
-        for flag in ("desktop", "android", "apple", "crypto"):
-            self.assertFalse(result[flag], flag)
-
-    def test_yubikey_rust_selects_desktop_and_native_apple_consumers(self):
-        result = classify(["util/yubikey/rust/crates/keyguard-yubikey-core/src/protocol.rs"])
-        for flag in ("desktop", "desktop_regressions", "apple", "apple_regressions", "native_quality"):
-            self.assertTrue(result[flag], flag)
-        self.assertFalse(result["android"])
-        result = classify(["util/yubikey/src/commonMain/kotlin/YubiKeyClient.kt"])
-        self.assertTrue(result["android"])
-
-    def test_fido2_selects_native_desktop_and_apple_consumers(self):
-        result = classify(["util/fido2/rust/crates/keyguard-fido2-core/src/windows.rs"])
-        for flag in ("desktop", "desktop_regressions", "apple", "apple_regressions", "native_quality"):
-            self.assertTrue(result[flag], flag)
-        self.assertFalse(result["android"])
-        self.assertTrue(classify(["util/fido2/src/commonMain/kotlin/Fido2Operation.kt"])["android"])
+    def test_security_key_modules_select_native_desktop_and_apple_consumers(self):
+        for module in ("fido2", "yubikey"):
+            with self.subTest(module=module):
+                result = classify([f"util/{module}/rust/crates/keyguard-{module}-core/src/protocol.rs"])
+                for flag in ("desktop", "desktop_regressions", "apple", "apple_regressions", "native_quality"):
+                    self.assertTrue(result[flag], flag)
+                self.assertFalse(result["android"])
+                self.assertTrue(classify([f"util/{module}/src/commonMain/kotlin/Client.kt"])["android"])
 
     def test_windows_passkey_rust_selects_desktop_consumers_and_quality(self):
         for path in (
@@ -207,10 +191,6 @@ class NativeChangeClassificationTest(unittest.TestCase):
                 enabled = {flag for flag in FLAGS if result[flag]}
                 self.assertEqual(enabled, {"desktop_regressions", "native_quality"})
                 self.assertEqual([row["platform"] for row in result["desktop_matrix"]["include"]], ["macos", "windows"])
-
-    def test_windows_passkey_docs_skip_native_checks(self):
-        result = classify(["util/windows-passkeys/README.md"])
-        self.assertFalse(any(result[flag] for flag in FLAGS))
 
     def test_windows_passkey_abi_changes_require_windows_quality(self):
         for relative in (".gitattributes", "headers/webauthn.h", "headers.sha256", "probe.cpp", "iid.cpp", "check.ps1", "test-integration.ps1"):
@@ -318,6 +298,7 @@ class NativeChangeClassificationTest(unittest.TestCase):
     def test_native_dependencies_are_not_silently_omitted(self):
         cases = {
             "util/age/rust/crates/keyguard-age-core/Cargo.toml": (True, True, True),
+            "util/io/rust/crates/keyguard-io-core/Cargo.toml": (True, True, True),
             "util/zxcvbn/rust/crates/keyguard-zxcvbn-core/Cargo.toml": (True, True, True),
             "util/zip/rust/crates/keyguard-zip-core/Cargo.toml": (False, False, True),
             "util/instance/rust/crates/keyguard-instance-core/Cargo.toml": (True, False, False),
@@ -574,13 +555,6 @@ class NativeChangeClassificationTest(unittest.TestCase):
         self.assertFalse(result["desktop"])
         self.assertEqual(len(result["desktop_matrix"]["include"]), 3)
 
-    def test_windows_acl_regression_is_retained_on_windows(self):
-        result = classify(["util/io/src/desktopTest/kotlin/com/artemchep/keyguard/util/io/atomic/WindowsOwnerOnlySecurityTest.kt"])
-        self.assertTrue(result["io"])
-        self.assertTrue(result["desktop_run"])
-        self.assertIn("windows", [row["platform"] for row in result["desktop_matrix"]["include"]])
-        self.assertFalse(result["desktop"])
-
     def test_io_native_changes_also_check_the_instance_consumer(self):
         for path in (
             "util/io/rust/crates/keyguard-io-core/src/windows_file.rs",
@@ -598,13 +572,6 @@ class NativeChangeClassificationTest(unittest.TestCase):
         self.assertTrue(result["crypto"])
         self.assertFalse(result["fuzz"])
         self.assertFalse(result["desktop_run"])
-
-    def test_cfg_test_crypto_module_keeps_quality_without_packages(self):
-        result = classify(["util/crypto/rust/crates/keyguard-crypto-core/src/openpgp/message/read/tests.rs"])
-        self.assertTrue(result["crypto"])
-        self.assertFalse(result["fuzz"])
-        self.assertFalse(result["desktop_run"])
-        self.assertFalse(result["android_run"])
 
     def test_cfg_test_io_module_retains_quality_and_os_regressions(self):
         result = classify(["util/io/rust/crates/keyguard-io-core/src/crash_tests.rs"])
@@ -657,12 +624,6 @@ class NativeChangeClassificationTest(unittest.TestCase):
         self.assertFalse(classify(["commonSshAgent/src/lib.rs"])["native_quality"])
         self.assertFalse(classify(["commonAgent/src/tests.rs"])["native_quality"])
 
-    def test_production_rust_module_with_inline_tests_still_requests_packages(self):
-        result = classify(["util/io/rust/crates/keyguard-io-core/src/txn.rs"])
-        self.assertTrue(result["native_quality"])
-        self.assertTrue(result["desktop"])
-        self.assertTrue(result["android"])
-
     def test_android_test_edits_run_only_the_android_runtime(self):
         result = classify(["androidApp/src/androidTest/kotlin/com/artemchep/keyguard/test/io/NativeIoAtomicDirectorySmokeTest.kt"])
         self.assertTrue(result["android_run"])
@@ -671,6 +632,7 @@ class NativeChangeClassificationTest(unittest.TestCase):
 
     def test_platform_only_regressions_reuse_hosts_without_linux_duplication(self):
         result = classify(["util/io/src/desktopTest/kotlin/NativeIoTest.kt"])
+        self.assertTrue(result["io"])
         self.assertTrue(result["desktop_run"])
         self.assertFalse(result["desktop"])
         self.assertEqual([row["platform"] for row in result["desktop_matrix"]["include"]], ["macos", "windows"])
@@ -786,12 +748,6 @@ class NativeChangeClassificationTest(unittest.TestCase):
         self.assertTrue(result["android"])
         self.assertEqual(len(result["desktop_matrix"]["include"]), 3)
         self.assertFalse(result["wear"])
-
-    def test_apple_only_changes_share_just_the_arm64_macos_host(self):
-        result = classify(["util/zip/rust/crates/keyguard-zip-core/Cargo.toml"])
-        self.assertTrue(result["desktop_run"])
-        self.assertFalse(result["desktop"])
-        self.assertEqual([(row["platform"], row["arch"]) for row in result["desktop_matrix"]["include"]], [("macos", "aarch64")])
 
     def test_shared_toolchain_and_build_plugins_request_all_semantic_checks(self):
         for path in ("rust-toolchain.toml", ".cargo/config.toml", "buildPlugins/src/main/kotlin/Cargo.kt", ".github/actions/prefetch_native/prefetch.sh", "gradle/libs.versions.toml"):

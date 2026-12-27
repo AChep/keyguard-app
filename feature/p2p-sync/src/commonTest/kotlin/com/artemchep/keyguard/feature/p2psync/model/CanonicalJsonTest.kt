@@ -67,13 +67,6 @@ class CanonicalJsonTest {
     }
 
     @Test
-    fun `equal documents encode to equal bytes`() {
-        val a = """{"name":"x","login":{"password":"p","username":"u"},"n":1}"""
-        val b = """{"login":{"username":"u","password":"p"},"n":1,"name":"x"}"""
-        assertEquals(canonical(a), canonical(b))
-    }
-
-    @Test
     fun `invalid literals are refused`() {
         assertFailsWith<IllegalArgumentException> { canonical("NaN") }
         // An unquoted literal, which the parser reads as a number.

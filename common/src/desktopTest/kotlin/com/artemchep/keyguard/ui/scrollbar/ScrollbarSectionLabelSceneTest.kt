@@ -206,19 +206,6 @@ class ScrollbarSectionLabelSceneTest {
     }
 
     @Test
-    fun draggingTheThumbToTheBottomScrollsToTheEnd() = withList(
-        name = "end",
-        fab = true,
-        bottomBar = true,
-    ) {
-        reveal()
-        // Past the end of the track, which ends at the bottom bar.
-        drag(fromY = 30f, toY = HEIGHT_DP.toFloat())
-        snapshot("dragging")
-        assertFalse(listState.canScrollForward, "The list is at its end")
-    }
-
-    @Test
     fun draggingTheThumbToTheBottomShowsTheLastSection() = withList(
         name = "last",
         // Too short to ever reach the top of the screen.

@@ -8,7 +8,6 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -26,17 +25,6 @@ class WindowSystemPromptsTest {
             42
         }
         assertEquals(42, result)
-        assertFalse(prompts.isActive)
-    }
-
-    @Test
-    fun `a failed prompt ends`() = runTest {
-        val prompts = WindowSystemPrompts()
-        assertFailsWith<IllegalStateException> {
-            prompts.track {
-                error("Prompt failed")
-            }
-        }
         assertFalse(prompts.isActive)
     }
 

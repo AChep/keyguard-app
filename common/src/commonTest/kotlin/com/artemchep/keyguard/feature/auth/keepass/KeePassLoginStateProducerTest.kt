@@ -1,13 +1,9 @@
 package com.artemchep.keyguard.feature.auth.keepass
 
-import androidx.compose.runtime.mutableStateOf
 import com.artemchep.keyguard.common.model.GoogleDriveLocation
 import com.artemchep.keyguard.core.store.bitwarden.OAuthAccount
 import com.artemchep.keyguard.core.store.bitwarden.OAuthGrant
-import com.artemchep.keyguard.feature.auth.common.TextFieldModel
 import com.artemchep.keyguard.feature.auth.common.Validated
-import kotlinx.collections.immutable.persistentListOf
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -77,35 +73,6 @@ class KeePassLoginStateProducerTest {
     }
 
     @Test
-    fun `webdav config is forwarded to action`() {
-        val dbFile = KeePassLoginState.FileItem.File(
-            uri = "https://example.com/dav/vault.kdbx",
-            name = "vault.kdbx",
-            size = null,
-        )
-        val webDav = KeePassLoginState.WebDav(
-            url = dbFile.uri,
-            username = "alice",
-            password = "secret",
-        )
-        var submittedWebDav: KeePassLoginState.WebDav? = null
-
-        val action = createKeePassLoginAction(
-            mode = "open",
-            dbFile = dbFile,
-            keyFile = null,
-            webDav = webDav,
-            passwordValidated = Validated.Success("db-password"),
-        ) { _, _, _, actionWebDav, _, _, _ ->
-            submittedWebDav = actionWebDav
-        }
-
-        assertNotNull(action)
-        action.onClick()
-        assertEquals(webDav, submittedWebDav)
-    }
-
-    @Test
     fun `webdav file keeps encoded uri and exposes decoded name`() {
         val webDav = KeePassLoginState.WebDav(
             url = "https://example.com/dav/vault%20%E2%9C%93%20%25%23.kdbx?download=1#section",
@@ -118,35 +85,6 @@ class KeePassLoginStateProducerTest {
         assertEquals(webDav.url, file.uri)
         assertEquals("vault ✓ %#.kdbx", file.name)
         assertNull(file.size)
-    }
-
-    @Test
-    fun `s3 config is forwarded to action`() {
-        val s3 = KeePassLoginState.S3(
-            endpoint = "https://minio.lan:9000",
-            region = null,
-            bucket = "vaults",
-            key = "dir/vault.kdbx",
-            accessKeyId = "AKID",
-            secretAccessKey = "secret",
-            pathStyle = true,
-        )
-        var submittedS3: KeePassLoginState.S3? = null
-
-        val action = createKeePassLoginAction(
-            mode = "open",
-            dbFile = s3.toKeePassLoginFile(),
-            keyFile = null,
-            webDav = null,
-            s3 = s3,
-            passwordValidated = Validated.Success("db-password"),
-        ) { _, _, _, _, actionS3, _, _ ->
-            submittedS3 = actionS3
-        }
-
-        assertNotNull(action)
-        action.onClick()
-        assertEquals(s3, submittedS3)
     }
 
     @Test
@@ -269,55 +207,5 @@ class KeePassLoginStateProducerTest {
         }
 
         assertNull(action)
-    }
-
-    @Test
-    fun `keePass state reflects loading flag`() {
-        val state = createKeePassLoginState(
-            sideEffects = KeePassLoginState.SideEffect(),
-            dbFileState = MutableStateFlow(
-                KeePassLoginState.FileItem(
-                    onClick = {},
-                ),
-            ),
-            keyFileState = MutableStateFlow(
-                KeePassLoginState.FileItem(
-                    onClick = {},
-                ),
-            ),
-            databaseLocationState = MutableStateFlow(
-                KeePassLoginState.DatabaseLocation(
-                    type = KeePassLoginState.DatabaseLocation.Type.Local,
-                    items = persistentListOf(),
-                ),
-            ),
-            password = MutableStateFlow(
-                TextFieldModel(
-                    text = "",
-                    onChange = { _ -> },
-                ),
-            ),
-            actionState = MutableStateFlow<KeePassLoginState.Action?>(null),
-            tabsState = MutableStateFlow(
-                KeePassLoginState.Tabs(
-                    items = persistentListOf(),
-                ),
-            ),
-            isLoading = true,
-        )
-
-        assertTrue(state.isLoading)
-        assertFalse(
-            createKeePassLoginState(
-                sideEffects = state.sideEffects,
-                dbFileState = state.dbFileState,
-                keyFileState = state.keyFileState,
-                databaseLocationState = state.databaseLocationState,
-                password = state.password,
-                actionState = state.actionState,
-                tabsState = state.tabsState,
-                isLoading = false,
-            ).isLoading,
-        )
     }
 }

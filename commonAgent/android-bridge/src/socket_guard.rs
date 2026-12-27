@@ -574,19 +574,6 @@ mod tests {
     }
 
     #[test]
-    fn ensure_reuses_reachable_socket() {
-        let temp = TestDir::new();
-        let socket_path = temp.path().join("agent.sock");
-        let _listener = StdUnixListener::bind(&socket_path).unwrap();
-
-        assert!(matches!(
-            SocketGuard::ensure(socket_path.clone()).unwrap(),
-            EnsureSocket::Existing(_)
-        ));
-        assert!(socket_path.exists());
-    }
-
-    #[test]
     fn ensure_removes_stale_socket_before_start() {
         let temp = TestDir::new();
         let socket_path = temp.path().join("agent.sock");

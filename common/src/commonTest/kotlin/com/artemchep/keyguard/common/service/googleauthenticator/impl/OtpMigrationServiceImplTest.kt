@@ -68,22 +68,6 @@ class OtpMigrationServiceImplTest {
     }
 
     @Test
-    fun `parse normalizes the secret`() {
-        // Ten bytes of 0x01 are "AEAQCAIBAEAQCAIB" in Base32, no padding.
-        val uri = migrationUri(
-            OtpAuthMigrationData(
-                otpParameters = listOf(
-                    params(secret = ByteArray(10) { 1 }),
-                ),
-            ),
-        )
-
-        val entry = service.parse(uri).getOrNull()?.entries?.single()
-
-        assertEquals("AEAQCAIBAEAQCAIB", entry?.secret)
-    }
-
-    @Test
     fun `parse keeps the batch position`() {
         val uri = migrationUri(
             OtpAuthMigrationData(

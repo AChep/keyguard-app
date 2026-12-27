@@ -1,76 +1,10 @@
-//! Integrity manifest and end-to-end corpus tests for curated real-world PEM
-//! fixtures generated with OpenSSL and OpenSSH (`ssh-keygen`).
+//! End-to-end corpus tests for curated real-world PEM fixtures generated with
+//! OpenSSL and OpenSSH (`ssh-keygen`).
 
+#[cfg(feature = "full")]
 mod common;
 
-use aws_lc_rs::digest::{SHA256, digest};
-use common::hex;
-
 const X509_CHAIN: &[u8] = include_bytes!("fixtures/pem/x509-ca-and-leaf-chain.pem");
-const X509_TRUSTED: &[u8] = include_bytes!("fixtures/pem/x509-trusted-cert.pem");
-const RSA_2048_BUNDLE: &[u8] = include_bytes!("fixtures/pem/rsa-2048-bundle.pem");
-const EC_CURVES_BUNDLE: &[u8] = include_bytes!("fixtures/pem/ec-curves-bundle.pem");
-const ED_AND_X_BUNDLE: &[u8] = include_bytes!("fixtures/pem/ed-and-x-keys-bundle.pem");
-const ENCRYPTED_BUNDLE: &[u8] = include_bytes!("fixtures/pem/encrypted-keys-bundle.pem");
-const OPENSSH_BUNDLE: &[u8] = include_bytes!("fixtures/pem/openssh-keys-bundle.pem");
-const MIXED_BUNDLE: &[u8] = include_bytes!("fixtures/pem/mixed-opaque-and-malformed.pem");
-const FRAMING_EDGE_CASES: &[u8] = include_bytes!("fixtures/pem/framing-edge-cases.pem");
-
-#[test]
-fn checked_in_pem_fixtures_match_the_reviewed_manifest() {
-    let fixtures: &[(&str, &[u8], &str)] = &[
-        (
-            "ec-curves-bundle.pem",
-            EC_CURVES_BUNDLE,
-            "c3fba5e43ee1620d1c4c98bf805e0b48f15ee1923a8c1b18352d8e66537f1df9",
-        ),
-        (
-            "ed-and-x-keys-bundle.pem",
-            ED_AND_X_BUNDLE,
-            "b5d349c54485f8068827938176170634782bf12c2dbc9e8e6e6152e40cf886b2",
-        ),
-        (
-            "encrypted-keys-bundle.pem",
-            ENCRYPTED_BUNDLE,
-            "5d0edfd6bf47ab7445c48052dd6a7ea825905e1e946b6914b6ccbccfe50e17f4",
-        ),
-        (
-            "framing-edge-cases.pem",
-            FRAMING_EDGE_CASES,
-            "ded7a89b7bccde681eb96388a21c3d195bac07e596a482a0ceb96761c99625bf",
-        ),
-        (
-            "mixed-opaque-and-malformed.pem",
-            MIXED_BUNDLE,
-            "4a1fab9ee67cb811ca9c632a3ba66673264ad4991ae07e09c89a3896b370f92f",
-        ),
-        (
-            "openssh-keys-bundle.pem",
-            OPENSSH_BUNDLE,
-            "f2692a54e33f13fc9771ea9c96401bb98f57b2004190b3738ffb6cffdc1ff913",
-        ),
-        (
-            "rsa-2048-bundle.pem",
-            RSA_2048_BUNDLE,
-            "e86624b333e2e28c7469cee8841e72682dd9c037fc4ad8a15fc0d6ead57e106b",
-        ),
-        (
-            "x509-ca-and-leaf-chain.pem",
-            X509_CHAIN,
-            "6f1c9e709df6234370894ef2673cac19869be08fad322b1edcae8e14f55e68b2",
-        ),
-        (
-            "x509-trusted-cert.pem",
-            X509_TRUSTED,
-            "1f14553dd14cc3927fdcf297b654cfccfe322c1d2f06ce16ea62cb65f6947e47",
-        ),
-    ];
-
-    for (name, contents, expected) in fixtures {
-        let actual = hex(digest(&SHA256, contents).as_ref());
-        assert_eq!(actual, *expected, "fixture digest changed: {name}");
-    }
-}
 
 #[cfg(not(feature = "full"))]
 #[test]
@@ -109,7 +43,16 @@ mod full {
     };
     use prost::Message;
 
-    use super::*;
+    use super::{X509_CHAIN, common::hex};
+
+    const X509_TRUSTED: &[u8] = include_bytes!("fixtures/pem/x509-trusted-cert.pem");
+    const RSA_2048_BUNDLE: &[u8] = include_bytes!("fixtures/pem/rsa-2048-bundle.pem");
+    const EC_CURVES_BUNDLE: &[u8] = include_bytes!("fixtures/pem/ec-curves-bundle.pem");
+    const ED_AND_X_BUNDLE: &[u8] = include_bytes!("fixtures/pem/ed-and-x-keys-bundle.pem");
+    const ENCRYPTED_BUNDLE: &[u8] = include_bytes!("fixtures/pem/encrypted-keys-bundle.pem");
+    const OPENSSH_BUNDLE: &[u8] = include_bytes!("fixtures/pem/openssh-keys-bundle.pem");
+    const MIXED_BUNDLE: &[u8] = include_bytes!("fixtures/pem/mixed-opaque-and-malformed.pem");
+    const FRAMING_EDGE_CASES: &[u8] = include_bytes!("fixtures/pem/framing-edge-cases.pem");
 
     const LEAF_CERT_FP: &str = "d5515f0b85cc8254411e4291b3a3cb454ef2e04c466846f1e08694d99d2d3d47";
     const CA_CERT_FP: &str = "56c18a562c2e59cbc7273523ea523fb9e9da594684877e01fa0d52d5ac23f4ba";

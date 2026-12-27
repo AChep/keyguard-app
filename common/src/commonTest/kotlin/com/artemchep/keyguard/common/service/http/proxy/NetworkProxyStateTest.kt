@@ -69,14 +69,6 @@ class NetworkProxyStateTest {
     }
 
     @Test
-    fun `is the system proxy in the system mode`() = runTest {
-        val fixture = Fixture()
-        val state = fixture.state(this)
-        fixture.sessions.value = unlocked("a")
-        assertNull(state.current())
-    }
-
-    @Test
     fun `never returns the setting of a previous session`() = runTest {
         val fixture = Fixture()
         val state = fixture.state(this)
@@ -113,6 +105,14 @@ class NetworkProxyStateTest {
 
         fixture.sessions.value = unlocked("b")
         assertEquals(socks, withTimeout(1.seconds) { current.await() })
+    }
+
+    @Test
+    fun `is the system proxy in the system mode`() = runTest {
+        val fixture = Fixture()
+        val state = fixture.state(this)
+        fixture.sessions.value = unlocked("a")
+        assertNull(state.current())
     }
 
     @Test

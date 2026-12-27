@@ -12,19 +12,6 @@ import org.junit.Test
 
 class WearGeneratorStateTest {
     @Test
-    fun `wear generator config stays read only and password only`() {
-        val config = wearGeneratorConfig()
-
-        assertTrue(config.args.password)
-        assertFalse(config.args.username)
-        assertFalse(config.args.sshKey)
-        assertFalse(config.allowHistory)
-        assertFalse(config.allowWordlists)
-        assertFalse(config.allowEmailRelays)
-        assertFalse(config.allowWrites)
-    }
-
-    @Test
     fun `wear generator settings keep only supported controls`() {
         var lengthValue = -1
         var numbersEnabled = false

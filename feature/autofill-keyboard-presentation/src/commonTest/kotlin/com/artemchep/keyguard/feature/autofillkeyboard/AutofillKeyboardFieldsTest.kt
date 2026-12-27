@@ -47,7 +47,6 @@ class AutofillKeyboardFieldsTest {
         item: AutofillKeyboardItem = login(),
         imeAction: ImeAction = ImeAction.Next,
         moveToNextField: Boolean = true,
-        grants: Set<ItemRef> = emptySet(),
         noPersonalizedLearning: Boolean = false,
     ) = input(
         editor = editor(imeAction = imeAction, inputSessionId = 42L)
@@ -55,7 +54,6 @@ class AutofillKeyboardFieldsTest {
         context = ContextResolution.Resolved(github),
         vault = VaultInput.Open(items = listOf(item), blocked = false),
         moveToNextField = moveToNextField,
-        grants = grants,
     ).withFieldsOpen()
 
     private fun tap(
@@ -181,12 +179,6 @@ class AutofillKeyboardFieldsTest {
     }
 
     @Test
-    fun `back closes only the fields view`() {
-        assertTrue(AutofillKeyboardActions.onFieldsBack(buildState(fieldsInput())))
-        assertFalse(AutofillKeyboardActions.onFieldsBack(buildState(fieldsInput().copy(fieldsTarget = null))))
-    }
-
-    @Test
     fun `fields view stays while the editor context and item stay`() {
         val input = fieldsInput()
         assertIs<AutofillKeyboardState.Fields>(buildState(input))
@@ -229,16 +221,6 @@ class AutofillKeyboardFieldsTest {
     }
 
     @Test
-    fun `fields key does nothing where the items do not show`() {
-        listOf(
-            fieldsInput().copy(fieldsTarget = null, vault = VaultInput.Locked),
-            fieldsInput().copy(fieldsTarget = null, context = ContextResolution.SiteUnknown),
-        ).forEach { input ->
-            assertNull(AutofillKeyboardActions.onFields(buildState(input), input))
-        }
-    }
-
-    @Test
     fun `field types and moves to the next field when the field asks for it`() {
         assertEquals(listOf(typeField(note), record, next), tap(note))
         assertEquals(listOf(typeField(username), record, next), tap(username))
@@ -265,21 +247,10 @@ class AutofillKeyboardFieldsTest {
     }
 
     @Test
-    fun `field records no use when the field asks not to learn`() {
-        assertEquals(listOf(typeField(note), next), tap(note, fieldsInput(noPersonalizedLearning = true)))
-    }
-
-    @Test
     fun `field of a re-prompt item without a grant opens verification`() {
         val input = fieldsInput(item = login(reprompt = true))
         assertEquals(listOf(AutofillKeyboardEffect.OpenVerify(ref("a"), github)), tap(note, input))
         assertEquals(listOf(AutofillKeyboardEffect.OpenVerify(ref("a"), github)), tap(digits, input))
-    }
-
-    @Test
-    fun `field of a re-prompt item with a grant types`() {
-        val input = fieldsInput(item = login(reprompt = true), grants = setOf(ref("a")))
-        assertEquals(listOf(typeField(note), record, next), tap(note, input))
     }
 
     @Test

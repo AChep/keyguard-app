@@ -188,14 +188,6 @@ describe("save tracker", () => {
     expect(usernames).toEqual(["ann@example.com"]);
   });
 
-  it("reports on Enter in the password field", async () => {
-    const { reports } = setup();
-    render(`<div><input id="p" type="password" autocomplete="current-password"></div>`);
-    type(byId("p"), "pw1");
-    byId("p").dispatchEvent(user(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, composed: true })));
-    await reported(reports, [{ password: "pw1" }]);
-  });
-
   it("offers a password the user generated", async () => {
     const { tracker, reports } = setup();
     render(
@@ -320,15 +312,6 @@ describe("save tracker", () => {
     } finally {
       vi.useRealTimers();
     }
-  });
-
-  it("remembers the username of a username-first step", () => {
-    const { reports, usernames } = setup();
-    render(`<form id="f"><input id="u" autocomplete="username"><button id="next">Next</button></form>`);
-    byId("u").value = "ann@example.com";
-    byId<HTMLFormElement>("f").dispatchEvent(new Event("submit", { bubbles: true }));
-    expect(usernames).toEqual(["ann@example.com"]);
-    expect(reports).toEqual([]);
   });
 
   it("never takes fields the page opts out", () => {

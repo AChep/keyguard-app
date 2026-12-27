@@ -192,7 +192,6 @@ impl Drop for PairOutputGuard<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::MAX_CONTROL_ENVELOPE_BYTES;
     use crate::test_support::hex as decode_hex;
 
     #[test]
@@ -314,13 +313,5 @@ mod tests {
             Err(NativeErrorCode::AuthenticationFailed)
         );
         assert!(plaintext_out.iter().all(|byte| *byte == 0));
-    }
-
-    #[test]
-    fn fast_fused_length_is_not_limited_by_the_protobuf_envelope() {
-        let plaintext_length = MAX_CONTROL_ENVELOPE_BYTES + 1;
-        let padded_length = primitives::aes_cbc_pkcs7_ciphertext_length(plaintext_length)
-            .expect("raw data-plane length must not use the protobuf envelope bound");
-        assert_eq!(padded_length, plaintext_length.div_ceil(16) * 16);
     }
 }

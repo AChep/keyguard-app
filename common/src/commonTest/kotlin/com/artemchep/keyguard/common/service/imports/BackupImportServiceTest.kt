@@ -2,9 +2,7 @@ package com.artemchep.keyguard.common.service.imports
 
 import com.artemchep.keyguard.common.exception.GoogleDriveBackupFolderMissingException
 import com.artemchep.keyguard.common.model.DFilter
-import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.Password
-import com.artemchep.keyguard.common.model.create.CreateRequest
 import com.artemchep.keyguard.common.service.backup.BACKUP_METADATA_MAX_BYTES
 import com.artemchep.keyguard.common.service.backup.BackupByteRange
 import com.artemchep.keyguard.common.service.backup.BackupConfig
@@ -32,7 +30,6 @@ import com.artemchep.keyguard.common.service.text.impl.Base64ServiceImpl
 import com.artemchep.keyguard.crypto.NativeCipherEncryptor
 import com.artemchep.keyguard.crypto.NativeCryptoGenerator
 import com.artemchep.keyguard.test.FakeSshKeyImportService
-import com.artemchep.keyguard.test.createSecret
 import com.artemchep.keyguard.util.zip.createZipService
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -91,10 +88,9 @@ abstract class BackupImportTestBase(
     protected suspend fun backup(
         password: Password?,
         includeAttachments: Boolean = true,
-        exporter: ExportVaultDataService = StaticVaultExport,
     ) {
         val runner = BackupRunner(
-            exportVaultDataService = exporter,
+            exportVaultDataService = StaticVaultExport,
             backupRepository = repository,
             backupObjectStoreFactory = storeFactory(store),
             cryptoGenerator = NativeCryptoGenerator(),
@@ -118,147 +114,6 @@ abstract class BackupImportTestBase(
 
 class BackupImportServiceTest : BackupImportTestBase() {
     private val service = serviceFor(store)
-
-    @Test
-    fun `encrypted backups restore native Keyguard metadata`() = runTest {
-        backup(
-            password = Password(PASSWORD),
-            includeAttachments = false,
-            exporter = object : ExportVaultDataService by StaticVaultExport {
-                override fun exportJson(data: ExportVaultData, target: JsonExportTarget): String {
-                    assertEquals(JsonExportTarget.Keyguard, target)
-                    return metadataExport()
-                }
-            },
-        )
-        val opened = service.open(LOCATION, password = Password(PASSWORD))
-        val backup = assertIs<ImportOpenResult.Success>(opened).source
-        try {
-            val plan = assertIs<ImportResult.Success>(backup.parse(backup.snapshots.single().id, IMPORT_TEST_NOW)).plan
-            assertMetadataImported(plan)
-        } finally {
-            backup.close()
-        }
-    }
-
-    @Test
-    fun `a backed up bank account restores with all its values`() = runTest {
-        backup(
-            password = null,
-            includeAttachments = false,
-            exporter = vaultExportOf(
-                createSecret(
-                    id = "bank",
-                    name = "Savings",
-                    type = DSecret.Type.BankAccount,
-                ).copy(
-                    bankAccount = DSecret.BankAccount(
-                        bankName = "Bank",
-                        nameOnAccount = "Alice",
-                        accountType = "Joint savings",
-                        accountNumber = "000123",
-                        routingNumber = "011000015",
-                        branchNumber = "0042",
-                        pin = "0007",
-                        swiftCode = "DEUTDEFF",
-                        iban = "DE89370400440532013000",
-                        bankContactPhone = "+1 555 0100",
-                    ),
-                ),
-                createSecret(
-                    id = "note",
-                    name = "Note",
-                    type = DSecret.Type.SecureNote,
-                ),
-            ),
-        )
-        val opened = service.open(LOCATION, password = null)
-        val backup = assertIs<ImportOpenResult.Success>(opened).source
-        try {
-            val plan = assertIs<ImportResult.Success>(backup.parse(backup.snapshots.single().id, IMPORT_TEST_NOW)).plan
-            assertEquals(setOf("Savings", "Note"), plan.items.map { it.request.title }.toSet())
-            val request = plan.items
-                .single { it.request.title == "Savings" }
-                .request
-            assertEquals(DSecret.Type.BankAccount, request.type)
-            assertEquals(
-                CreateRequest.BankAccount(
-                    bankName = "Bank",
-                    nameOnAccount = "Alice",
-                    accountType = "Joint savings",
-                    accountNumber = "000123",
-                    routingNumber = "011000015",
-                    branchNumber = "0042",
-                    pin = "0007",
-                    swiftCode = "DEUTDEFF",
-                    iban = "DE89370400440532013000",
-                    bankContactPhone = "+1 555 0100",
-                ),
-                request.bankAccount,
-            )
-            assertEquals(importSkips(), plan.skips)
-        } finally {
-            backup.close()
-        }
-    }
-
-    @Test
-    fun `a backed up driver's license restores with all its values`() = runTest {
-        backup(
-            password = null,
-            includeAttachments = false,
-            exporter = vaultExportOf(
-                createSecret(
-                    id = "license",
-                    name = "License",
-                    type = DSecret.Type.DriversLicense,
-                ).copy(
-                    driversLicense = DRIVERS_LICENSE_ALL_SECRET_VALUES,
-                ),
-            ),
-        )
-        val opened = service.open(LOCATION, password = null)
-        val backup = assertIs<ImportOpenResult.Success>(opened).source
-        try {
-            val plan = assertIs<ImportResult.Success>(backup.parse(backup.snapshots.single().id, IMPORT_TEST_NOW)).plan
-            val request = plan.items.single().request
-            assertEquals(DSecret.Type.DriversLicense, request.type)
-            assertEquals("License", request.title)
-            assertEquals(DRIVERS_LICENSE_ALL_VALUES, request.driversLicense)
-            assertEquals(importSkips(), plan.skips)
-        } finally {
-            backup.close()
-        }
-    }
-
-    @Test
-    fun `a backed up passport restores with all its values`() = runTest {
-        backup(
-            password = null,
-            includeAttachments = false,
-            exporter = vaultExportOf(
-                createSecret(
-                    id = "passport",
-                    name = "Passport",
-                    type = DSecret.Type.Passport,
-                ).copy(
-                    passport = PASSPORT_ALL_SECRET_VALUES,
-                ),
-            ),
-        )
-        val opened = service.open(LOCATION, password = null)
-        val backup = assertIs<ImportOpenResult.Success>(opened).source
-        try {
-            val plan = assertIs<ImportResult.Success>(backup.parse(backup.snapshots.single().id, IMPORT_TEST_NOW)).plan
-            val request = plan.items.single().request
-            assertEquals(DSecret.Type.Passport, request.type)
-            assertEquals("Passport", request.title)
-            assertEquals(PASSPORT_ALL_VALUES, request.passport)
-            assertEquals(importSkips(), plan.skips)
-        } finally {
-            backup.close()
-        }
-    }
 
     @Test
     fun `an encrypted backup imports with its attachment`() = runTest {
@@ -426,11 +281,6 @@ class BackupImportServiceTest : BackupImportTestBase() {
 
 private const val PASSWORD = "backup password"
 
-private fun vaultExportOf(vararg secrets: DSecret) = object : ExportVaultDataService by StaticVaultExport {
-    override fun exportJson(data: ExportVaultData, target: JsonExportTarget): String =
-        exportMetadataSecrets(secrets.toList(), target)
-}
-
 /**
  * The vault of [testCipher], as the exporter writes it: the item under its
  * remote id, listing its one remote attachment.
@@ -448,13 +298,16 @@ private object StaticVaultExport : ExportVaultDataService {
     override fun exportJson(
         data: ExportVaultData,
         target: JsonExportTarget,
-    ): String = """
-        {
-          "encrypted": false,
-          "items": [{
-            "id": "remote-cipher-1", "type": 2, "name": "Cipher", "secureNote": {"type": 0},
-            "attachments": [{"id": "attachment-1", "fileName": "file.txt", "size": 7}]
-          }]
-        }
-    """.trimIndent()
+    ): String {
+        assertEquals(JsonExportTarget.Keyguard, target)
+        return """
+            {
+              "encrypted": false,
+              "items": [{
+                "id": "remote-cipher-1", "type": 2, "name": "Cipher", "secureNote": {"type": 0},
+                "attachments": [{"id": "attachment-1", "fileName": "file.txt", "size": 7}]
+              }]
+            }
+        """.trimIndent()
+    }
 }

@@ -43,10 +43,7 @@ class GpgPublicKeyRepositoryImplTest {
         )
         val entries = listOf(publicOnly, signOnly, decryptOnly)
 
-        repository.replaceSnapshot(
-            publicKeys = entries,
-            certificationAuthorities = emptyList(),
-        ).invoke()
+        repository.replaceSnapshot(publicKeys = entries, certificationAuthorities = emptyList()).invoke()
 
         val rows = entries.map { entry ->
             GpgPublicKeyRow(

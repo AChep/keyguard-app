@@ -296,22 +296,7 @@ class GpgKeyserverStateRepositoryImplTest {
     }
 
     @Test
-    fun `a failed evidence evaluation leaves the saved state unchanged`() = runTest {
-        val repository = createRepository()
-        val initial = model("ABCDEF01", status = GpgKeyserverVerificationStatus.REVOKED).copy(
-            revocationEvidenceArmored = "retained signed evidence",
-        )
-        repository.put(initial).bind()
-
-        assertFailsWith<IllegalStateException> {
-            repository.update(initial.fingerprint) { _, _ -> error("Cannot evaluate incoming evidence") }.bind()
-        }
-
-        assertEquals(initial, repository.getByFingerprint(initial.fingerprint).first())
-    }
-
-    @Test
-    fun `put normalizes fingerprint and looks up state`() = runTest {
+    fun `put normalizes fingerprint looks up state and replaces the row`() = runTest {
         val repository = createRepository(cipherIds = listOf("cipher-a"))
 
         repository.put(
@@ -328,32 +313,16 @@ class GpgKeyserverStateRepositoryImplTest {
         assertEquals("ABCDEF01", byFingerprint?.fingerprint)
         assertEquals(GpgKeyserverVerificationStatus.VERIFIED, byFingerprint?.verificationStatus)
         assertEquals(listOf("ABCDEF01"), byCipher.map { it.fingerprint })
-    }
 
-    @Test
-    fun `put replaces existing state by normalized fingerprint`() = runTest {
-        val repository = createRepository()
-        repository.put(
-            model(
-                fingerprint = "ab cd ef 01",
-                status = GpgKeyserverVerificationStatus.NOT_FOUND,
-                sourceKeyserver = "https://old.example",
-            ),
-        )()
+        // The same key again replaces the whole row.
+        val replacement = model(
+            fingerprint = "ABCDEF01",
+            status = GpgKeyserverVerificationStatus.FOUND_UNVERIFIED,
+            sourceKeyserver = "https://new.example",
+        )
+        repository.put(replacement)()
 
-        repository.put(
-            model(
-                fingerprint = "ABCDEF01",
-                status = GpgKeyserverVerificationStatus.FOUND_UNVERIFIED,
-                sourceKeyserver = "https://new.example",
-            ),
-        )()
-
-        val state = repository.getAll().first().single()
-
-        assertEquals("ABCDEF01", state.fingerprint)
-        assertEquals(GpgKeyserverVerificationStatus.FOUND_UNVERIFIED, state.verificationStatus)
-        assertEquals("https://new.example", state.sourceKeyserver)
+        assertEquals(listOf(replacement), repository.getAll().first())
     }
 
     @Test
@@ -371,7 +340,6 @@ class GpgKeyserverStateRepositoryImplTest {
 
         assertEquals(emptyList(), repository.getAll().first())
     }
-
 }
 
 private fun metadataResolver(clock: Clock): GpgKeyMetadataResolver =

@@ -415,7 +415,6 @@
     <ID>LongMethod:BcGpgOpenPgpServiceTestOracle.kt:BcGpgOpenPgpServiceTestOracle$private fun findSigningSecretKey: PGPSecretKey?</ID>
     <ID>LongMethod:BiFlatTextField.kt:@Composable fun BiFlatContainer</ID>
     <ID>LongMethod:BitwardenCipher.kt:fun BitwardenCipher.Companion.getMergeRules</ID>
-    <ID>LongMethod:BitwardenCryptoBenchmarkTest.kt:BitwardenCryptoBenchmarkTest$private fun buildBenchmarkCases: List&lt;BenchmarkCase&gt;</ID>
     <ID>LongMethod:BitwardenLoginScreen.kt:@Composable fun ColumnScope.LoginContent</ID>
     <ID>LongMethod:BitwardenLoginStateProducer.kt:@OptIn(ExperimentalCoroutinesApi::class) suspend fun RememberStateFlowScope.bitwardenLoginStateProducer: Flow&lt;Loadable&lt;LoginState&gt;&gt;</ID>
     <ID>LongMethod:BitwardenLoginTwofaScreen.kt:@Composable private fun ColumnScope.LoginOtpScreenContentAuthenticator</ID>
@@ -449,8 +448,6 @@
     <ID>LongMethod:CipherLoginItems.kt:private fun RememberStateFlowScope.loginWatchtowerItems</ID>
     <ID>LongMethod:CipherMapping.kt:suspend fun BitwardenCipher.toDomain: DSecret</ID>
     <ID>LongMethod:CipherRequest.kt:fun CipherRequest.Companion.of</ID>
-    <ID>LongMethod:CipherSnapshotBenchmarkTest.kt:CipherSnapshotBenchmarkTest$@Test fun `initial load comparison with pre snapshot query for ten thousand ciphers`</ID>
-    <ID>LongMethod:CipherSnapshotBenchmarkTest.kt:CipherSnapshotBenchmarkTest$@Test fun `single change comparison with old full payload loader`</ID>
     <ID>LongMethod:CipherSnapshotLoader.kt:CipherSnapshotLoader$suspend fun load: CipherSnapshotLoadResult</ID>
     <ID>LongMethod:CipherSshKeyItems.kt:internal fun RememberStateFlowScope.cipherSshKeyItems</ID>
     <ID>LongMethod:CipherSyncOps.kt:CipherSyncOps$override suspend fun mergeConflict: RemoteWriteOutcome&lt;BitwardenCipher&gt;</ID>
@@ -695,16 +692,13 @@
     <ID>LongMethod:SyncDifferV2Test.kt:SyncDifferV2Test$@Test fun `cipher pending attachment retry pushes attachment drift without forcing cipher body`</ID>
     <ID>LongMethod:SyncScreen.kt:@Composable private fun TestK</ID>
     <ID>LongMethod:SyncStateProducer.kt:@Composable fun produceSyncState: Loadable&lt;SyncState&gt;</ID>
-    <ID>LongMethod:SyncV2CipherUploadIntegrationTest.kt:CipherUploadIntegrationOps$override suspend fun pushToServer: RemoteWriteOutcome&lt;BitwardenCipher&gt;</ID>
     <ID>LongMethod:SyncV2CipherUploadIntegrationTest.kt:SyncV2CipherUploadIntegrationTest$@Test fun `SyncByBitwardenTokenV2Impl keeps pending hard delete local when server rejects deletes`</ID>
     <ID>LongMethod:SyncV2CipherUploadIntegrationTest.kt:SyncV2CipherUploadIntegrationTest$@Test fun `SyncByBitwardenTokenV2Impl uses cipher bulk hard delete for pending local removals`</ID>
-    <ID>LongMethod:SyncV2CipherUploadIntegrationTest.kt:SyncV2CipherUploadIntegrationTest$@Test fun `cipher multiple pending attachments upload while preserving existing remote attachment`</ID>
     <ID>LongMethod:SyncV2CipherUploadIntegrationTest.kt:SyncV2CipherUploadIntegrationTest$@Test fun `cipher remote attachment deletion and pending upload are synced together`</ID>
     <ID>LongMethod:SyncV2CipherUploadIntegrationTest.kt:SyncV2CipherUploadIntegrationTest$@Test fun `production CipherSyncOps cleanup is scoped to saved cipher`</ID>
     <ID>LongMethod:SyncV2CipherUploadIntegrationTest.kt:SyncV2CipherUploadIntegrationTest$@Test fun `production CipherSyncOps decodes attachment refresh with response item key`</ID>
     <ID>LongMethod:SyncV2CipherUploadIntegrationTest.kt:SyncV2CipherUploadIntegrationTest$@Test fun `production CipherSyncOps merge conflict pushes three way password history merge`</ID>
     <ID>LongMethod:SyncV2CipherUploadIntegrationTest.kt:SyncV2CipherUploadIntegrationTest$@Test fun `production CipherSyncOps preserves other pending attachments on terminal upload failure`</ID>
-    <ID>LongMethod:SyncV2CipherUploadIntegrationTest.kt:SyncV2CipherUploadIntegrationTest$@Test fun `production CipherSyncOps preserves pending attachment when terminal upload cleanup fails`</ID>
     <ID>LongMethod:SyncV2CipherUploadIntegrationTest.kt:SyncV2CipherUploadIntegrationTest$@Test fun `production CipherSyncOps propagates attachment delete failure`</ID>
     <ID>LongMethod:SyncV2CipherUploadIntegrationTest.kt:SyncV2CipherUploadIntegrationTest$@Test fun `production CipherSyncOps propagates get failure after attachment delete`</ID>
     <ID>LongMethod:SyncV2CipherUploadIntegrationTest.kt:SyncV2CipherUploadIntegrationTest$@Test fun `production CipherSyncOps removes pending attachments when organization rejects attachments`</ID>
@@ -712,7 +706,6 @@
     <ID>LongMethod:SyncV2CipherUploadIntegrationTest.kt:private suspend fun assertProductionCipherPendingAttachmentClearedOnFailure</ID>
     <ID>LongMethod:SyncV2CipherUploadIntegrationTest.kt:private suspend fun assertProductionCipherPendingAttachmentPreservedOnFailure</ID>
     <ID>LongMethod:SyncV2PipelineIntegrationTest.kt:FolderSyncV2IntegrationRunner$suspend fun run: FolderSyncV2IntegrationResult</ID>
-    <ID>LongMethod:SyncV2SendUploadIntegrationTest.kt:SendUploadIntegrationOps$override suspend fun pushToServer: RemoteWriteOutcome&lt;BitwardenSend&gt;</ID>
     <ID>LongMethod:SyncV2SendUploadIntegrationTest.kt:SyncV2SendUploadIntegrationTest$@Test fun `SyncByBitwardenTokenV2Impl processes pending send upload when revision is unchanged`</ID>
     <ID>LongMethod:SyncV2SendUploadIntegrationTest.kt:SyncV2SendUploadIntegrationTest$@Test fun `production SendSyncOps cleanup is scoped to saved send`</ID>
     <ID>LongMethod:SyncV2SendUploadIntegrationTest.kt:SyncV2SendUploadIntegrationTest$@Test fun `production SendSyncOps delete forever deletes remote send and local row`</ID>
@@ -720,7 +713,6 @@
     <ID>LongMethod:SyncV2SendUploadIntegrationTest.kt:SyncV2SendUploadIntegrationTest$@Test fun `production SendSyncOps remote refresh preserves pending send upload`</ID>
     <ID>LongMethod:SyncV2SendUploadIntegrationTest.kt:SyncV2SendUploadIntegrationTest$@Test fun `production SendSyncOps remote refresh propagates upload marker cancellation`</ID>
     <ID>LongMethod:SyncV2SendUploadIntegrationTest.kt:SyncV2SendUploadIntegrationTest$@Test fun `production SendSyncOps upload failure after create deletes remote placeholder and keeps pending file`</ID>
-    <ID>LongMethod:SyncV2SendUploadIntegrationTest.kt:SyncV2SendUploadIntegrationTest$@Test fun `production SendSyncOps uploads new file send and clears staged file`</ID>
     <ID>LongMethod:SyncV2UploadReconciliationPolicyTest.kt:SyncV2UploadReconciliationPolicyTest$@Test fun `cipher attachment fallback requires matching key encrypted size and file name`</ID>
     <ID>LongMethod:SyncV2UploadTestFixtures.kt:UploadTestServer$private fun MockRequestHandleScope.handle</ID>
     <ID>LongMethod:SyncV2UploadTestFixtures.kt:internal fun BitwardenCipher.toEncryptedCipherEntity: CipherEntity</ID>
@@ -1416,7 +1408,6 @@
     <ID>MaxLineLength:GpgKeygripCalculatorJvm.kt:GpgKeygripCalculatorJvm$a = hex("01FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFC")</ID>
     <ID>MaxLineLength:GpgKeygripCalculatorJvm.kt:GpgKeygripCalculatorJvm$n = hex("01FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFA51868783BF2F966B7FCC0148F709A5D03BB5C9B8899C47AEBB6FB71E91386409")</ID>
     <ID>MaxLineLength:GpgKeygripCalculatorJvm.kt:GpgKeygripCalculatorJvm$p = hex("01FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF")</ID>
-    <ID>MaxLineLength:GpgOpenPgpServiceJvmTest.kt:GpgOpenPgpServiceJvmTest$val result = GpgCliTestSupport.runGpg(home, "--batch", "--verify", signatureFile.toString(), inputFile.toString())</ID>
     <ID>MaxLineLength:HibpRepositoryImplTest.kt:HibpRepositoryImplTest$url = "https://haveibeenpwned.com/api/v3/breachedaccount/$username?truncateResponse=false&amp;includeUnverified=false"</ID>
     <ID>MaxLineLength:KeePassTotpCodec.kt:KeePassTotpCodec$?:</ID>
     <ID>MaxLineLength:KeePassTotpCodec.kt:KeePassTotpCodec$add(KeePassFieldWrite(field.key, keepassEntryValue(totp.algorithm.hmacName, field.isConcealedByDefault(default = false))))</ID>
@@ -1448,21 +1439,10 @@
     <ID>MaxLineLength:Suggestions.kt:if</ID>
     <ID>MaxLineLength:SyncItemMeta.kt:LocalItemMeta$*</ID>
     <ID>MaxLineLength:SyncV2CipherUploadIntegrationTest.kt:SyncV2CipherUploadIntegrationTest$assertEquals(listOf(HttpMethod.Get to "/api/ciphers/cipher-remote-1"), server.requests.map { it.method to it.path })</ID>
-    <ID>MaxLineLength:SyncV2CipherUploadIntegrationTest.kt:SyncV2CipherUploadIntegrationTest$assertEquals(listOf(firstPending.copy(remoteId = "attachment-created-1")), coordinator.markUploadedCalls)</ID>
-    <ID>MaxLineLength:SyncV2CipherUploadIntegrationTest.kt:SyncV2CipherUploadIntegrationTest$assertEquals(listOf(pendingUpload.copy(remoteId = "attachment-created-1")), fixture.coordinator.markUploadedCalls)</ID>
-    <ID>MaxLineLength:SyncV2CipherUploadIntegrationTest.kt:SyncV2CipherUploadIntegrationTest$assertTrue(server.uploadedCipherAttachmentBodies.getValue("attachment-created-1").contains("cipher upload bytes"))</ID>
-    <ID>MaxLineLength:SyncV2CipherUploadIntegrationTest.kt:SyncV2CipherUploadIntegrationTest$assertTrue(server.uploadedCipherAttachmentBodies.getValue("attachment-created-1").contains("first cipher bytes"))</ID>
     <ID>MaxLineLength:SyncV2CipherUploadIntegrationTest.kt:SyncV2CipherUploadIntegrationTest$assertTrue(server.uploadedCipherAttachmentBodies.getValue("attachment-created-1").contains("mixed cipher bytes"))</ID>
     <ID>MaxLineLength:SyncV2CipherUploadIntegrationTest.kt:SyncV2CipherUploadIntegrationTest$assertTrue(server.uploadedCipherAttachmentBodies.getValue("attachment-created-1").contains("production cipher bytes"))</ID>
-    <ID>MaxLineLength:SyncV2CipherUploadIntegrationTest.kt:SyncV2CipherUploadIntegrationTest$assertTrue(server.uploadedCipherAttachmentBodies.getValue("attachment-created-1").contains("replacement cipher bytes"))</ID>
     <ID>MaxLineLength:SyncV2CipherUploadIntegrationTest.kt:SyncV2CipherUploadIntegrationTest$assertTrue(server.uploadedCipherAttachmentBodies.getValue("attachment-created-1").contains("response-key attachment bytes"))</ID>
-    <ID>MaxLineLength:SyncV2CipherUploadIntegrationTest.kt:SyncV2CipherUploadIntegrationTest$assertTrue(server.uploadedCipherAttachmentBodies.getValue("attachment-created-2").contains("second cipher bytes"))</ID>
-    <ID>MaxLineLength:SyncV2CipherUploadIntegrationTest.kt:SyncV2CipherUploadIntegrationTest$assertTrue(server.uploadedCipherAttachmentBodies.getValue("attachment-reserved-1").contains("renewed cipher bytes"))</ID>
     <ID>MaxLineLength:SyncV2CipherUploadIntegrationTest.kt:SyncV2CipherUploadIntegrationTest$fun</ID>
-    <ID>MaxLineLength:SyncV2CipherUploadIntegrationTest.kt:SyncV2CipherUploadIntegrationTest$keyBase64 = fixture.base64Service.encodeToString(ByteArray(64) { index -&gt; (index + 51).toByte() })</ID>
-    <ID>MaxLineLength:SyncV2CipherUploadIntegrationTest.kt:SyncV2CipherUploadIntegrationTest$keyBase64 = fixture.base64Service.encodeToString(ByteArray(64) { index -&gt; (index + 61).toByte() })</ID>
-    <ID>MaxLineLength:SyncV2CipherUploadIntegrationTest.kt:SyncV2CipherUploadIntegrationTest$keyBase64 = fixture.base64Service.encodeToString(ByteArray(64) { index -&gt; (index + 71).toByte() })</ID>
-    <ID>MaxLineLength:SyncV2CipherUploadIntegrationTest.kt:SyncV2CipherUploadIntegrationTest$keyBase64 = fixture.base64Service.encodeToString(ByteArray(64) { index -&gt; (index + 81).toByte() })</ID>
     <ID>MaxLineLength:SyncV2CipherUploadIntegrationTest.kt:SyncV2CipherUploadIntegrationTest$keyBase64 = fixture.base64Service.encodeToString(ByteArray(64) { index -&gt; (index + 91).toByte() })</ID>
     <ID>MaxLineLength:SyncV2CipherUploadIntegrationTest.kt:SyncV2CipherUploadIntegrationTest$val attachmentKeyBase64 = fixture.base64Service.encodeToString(ByteArray(64) { index -&gt; (index + 41).toByte() })</ID>
     <ID>MaxLineLength:SyncV2CipherUploadIntegrationTest.kt:SyncV2CipherUploadIntegrationTest$val attachmentKeyBase64 = fixture.base64Service.encodeToString(ByteArray(64) { index -&gt; (index + 43).toByte() })</ID>
@@ -1471,7 +1451,6 @@
     <ID>MaxLineLength:SyncV2PipelineIntegrationTest.kt:SyncV2PipelineIntegrationTest$fun</ID>
     <ID>MaxLineLength:SyncV2SendUploadIntegrationTest.kt:SyncV2SendUploadIntegrationTest$assertEquals("rev-stable", database.metaQueries.getByAccountId(ACCOUNT_ID).executeAsOne().data_.lastServerRevisionDate)</ID>
     <ID>MaxLineLength:SyncV2SendUploadIntegrationTest.kt:SyncV2SendUploadIntegrationTest$fun</ID>
-    <ID>MaxLineLength:SyncV2TestPlanCoverageTest.kt:"P-CONFLICT-SAME-FIELD" to "SyncDifferV2Test merge-conflict action; entity-specific merge behavior remains delegated to ops"</ID>
     <ID>MaxLineLength:Theme.kt:surfaceContainer = if (themeBlack &amp;&amp; isDarkColorScheme) scheme.surfaceContainerLow else scheme.surfaceContainer</ID>
     <ID>MaxLineLength:Theme.kt:surfaceContainerHigh = if (themeBlack &amp;&amp; isDarkColorScheme) scheme.surfaceContainerLow else scheme.surfaceContainerHigh</ID>
     <ID>MaxLineLength:Theme.kt:surfaceContainerHighest = if (themeBlack &amp;&amp; isDarkColorScheme) scheme.surfaceContainer else scheme.surfaceContainerHighest</ID>
@@ -1778,7 +1757,6 @@
     <ID>ReturnCount:SyncByBitwardenTokenV2Impl.kt:internal fun shouldSkipFullSyncForRevision: Boolean</ID>
     <ID>ReturnCount:SyncDiffer.kt:SyncDiffer$private fun diffExistingPair: DiffPairVerdict</ID>
     <ID>ReturnCount:SyncDiffer.kt:SyncDiffer$private fun resolveLocalGroup: LocalItemMeta?</ID>
-    <ID>ReturnCount:SyncV2SendUploadIntegrationTest.kt:SendUploadIntegrationOps$override suspend fun pushToServer: RemoteWriteOutcome&lt;BitwardenSend&gt;</ID>
     <ID>ReturnCount:TextReplaceRegexPlaceholder.kt:TextReplaceRegexPlaceholder$override fun get: IO&lt;String?&gt;?</ID>
     <ID>ReturnCount:TldServiceBenchmarkHarness.kt:JvmAllocationTracker.Companion$fun createOrNull: JvmAllocationTracker?</ID>
     <ID>ReturnCount:TldServiceImpl.kt:private fun Node.findDomainStart: Int</ID>
@@ -1891,9 +1869,7 @@
     <ID>TooGenericExceptionCaught:SyncByBitwardenTokenV2Impl.kt:e: Exception</ID>
     <ID>TooGenericExceptionCaught:SyncCoordinator.kt:SyncCoordinator$e: Throwable</ID>
     <ID>TooGenericExceptionCaught:SyncOpsUtil.kt:e: Throwable</ID>
-    <ID>TooGenericExceptionCaught:SyncV2CipherUploadIntegrationTest.kt:CipherUploadIntegrationOps$e: Throwable</ID>
     <ID>TooGenericExceptionCaught:SyncV2PipelineIntegrationTest.kt:FolderSyncV2IntegrationRunner$e: Throwable</ID>
-    <ID>TooGenericExceptionCaught:SyncV2SendUploadIntegrationTest.kt:SendUploadIntegrationOps$e: Throwable</ID>
     <ID>TooGenericExceptionCaught:TotpServiceImpl.kt:TotpServiceImpl$e: Throwable</ID>
     <ID>TooGenericExceptionCaught:WatchtowerSyncerImpl.kt:WatchtowerClient$e: Exception</ID>
     <ID>TooGenericExceptionCaught:WatchtowerSyncerImpl.kt:WatchtowerDuplicateUris$e: Throwable</ID>
@@ -1904,7 +1880,6 @@
     <ID>TooManyFunctions:AddCipher.kt:com.artemchep.keyguard.provider.bitwarden.usecase.AddCipher.kt</ID>
     <ID>TooManyFunctions:AddKeePassAccountImplTest.kt:AddKeePassAccountImplTest</ID>
     <ID>TooManyFunctions:AgentCallerAuthorizationTest.kt:AgentCallerAuthorizationTest</ID>
-    <ID>TooManyFunctions:AndroidSshAgentCallerIdentityTest.kt:AndroidSshAgentCallerIdentityTest</ID>
     <ID>TooManyFunctions:AndroidTreeBackupObjectStore.kt:AndroidTreeBackupObjectStore : BackupObjectStore</ID>
     <ID>TooManyFunctions:AndroidTreeBackupObjectStore.kt:AndroidTreeDocumentsContractClient : AndroidTreeDocumentClient</ID>
     <ID>TooManyFunctions:AppleFolderBackupObjectStore.kt:AppleFolderBackupObjectStore : BackupObjectStore</ID>
@@ -1921,7 +1896,6 @@
     <ID>TooManyFunctions:BaseActivity.kt:BaseActivity : AppCompatActivityKeyguardKoinOwner</ID>
     <ID>TooManyFunctions:BcGpgOpenPgpServiceTestOracle.kt:BcGpgOpenPgpServiceTestOracle : GpgOpenPgpService</ID>
     <ID>TooManyFunctions:BiometricPromptHostLinuxTest.kt:BiometricPromptHostLinuxTest</ID>
-    <ID>TooManyFunctions:BitwardenCryptoBenchmarkTest.kt:com.artemchep.keyguard.crypto.benchmark.BitwardenCryptoBenchmarkTest.kt</ID>
     <ID>TooManyFunctions:BitwardenLoginScreen.kt:com.artemchep.keyguard.feature.auth.bitwarden.BitwardenLoginScreen.kt</ID>
     <ID>TooManyFunctions:BitwardenLoginTwofaScreen.kt:com.artemchep.keyguard.feature.auth.bitwarden.twofactor.BitwardenLoginTwofaScreen.kt</ID>
     <ID>TooManyFunctions:BitwardenLoginTwofaStateProducer.kt:com.artemchep.keyguard.feature.auth.bitwarden.twofactor.BitwardenLoginTwofaStateProducer.kt</ID>
@@ -1961,7 +1935,6 @@
     <ID>TooManyFunctions:GpgCertificateInspectorJvm.kt:GpgCertificateInspectorJvm</ID>
     <ID>TooManyFunctions:GpgCertificateInspectorJvm.kt:com.artemchep.keyguard.crypto.GpgCertificateInspectorJvm.kt</ID>
     <ID>TooManyFunctions:GpgCertificateInspectorJvmTest.kt:GpgCertificateInspectorJvmTest</ID>
-    <ID>TooManyFunctions:GpgClearSignedTextTest.kt:GpgClearSignedTextTest</ID>
     <ID>TooManyFunctions:GpgKeyExpirationServiceJvm.kt:GpgKeyExpirationServiceJvm : GpgKeyExpirationService</ID>
     <ID>TooManyFunctions:GpgKeyExpirationServiceJvmTest.kt:GpgKeyExpirationServiceJvmTest</ID>
     <ID>TooManyFunctions:GpgKeyGeneratorJvmTest.kt:GpgKeyGeneratorJvmTest</ID>
@@ -2003,8 +1976,6 @@
     <ID>TooManyFunctions:SettingsReadRepository.kt:SettingsReadRepository</ID>
     <ID>TooManyFunctions:SettingsReadWriteRepository.kt:SettingsReadWriteRepository : SettingsReadRepository</ID>
     <ID>TooManyFunctions:SettingsRepositoryImpl.kt:SettingsRepositoryImpl : SettingsReadWriteRepository</ID>
-    <ID>TooManyFunctions:SshAgentIpcComponentTest.kt:SshAgentIpcComponentTest</ID>
-    <ID>TooManyFunctions:SshAgentMessagesTest.kt:SshAgentMessagesTest</ID>
     <ID>TooManyFunctions:AgentBridgeNotifications.kt:AgentBridgeNotifications</ID>
     <ID>TooManyFunctions:SshAgentRequestProcessingTest.kt:SshAgentRequestProcessingTest</ID>
     <ID>TooManyFunctions:AgentBridgeService.kt:AgentBridgeService : ServiceKeyguardKoinOwner</ID>

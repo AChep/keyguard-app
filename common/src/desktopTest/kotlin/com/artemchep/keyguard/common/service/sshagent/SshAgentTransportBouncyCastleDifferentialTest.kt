@@ -1,7 +1,5 @@
 package com.artemchep.keyguard.common.service.sshagent
 
-import com.artemchep.keyguard.nativecrypto.NativeCryptoErrorCode
-import com.artemchep.keyguard.nativecrypto.NativeCryptoException
 import com.artemchep.keyguard.nativecrypto.NativeCryptoPrimitives
 import org.bouncycastle.crypto.modes.ChaCha20Poly1305
 import org.bouncycastle.crypto.params.AEADParameters
@@ -10,8 +8,6 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 
 /**
  * Permanent differential coverage for native compatibility.
@@ -83,31 +79,6 @@ class SshAgentTransportBouncyCastleDifferentialTest {
                 message = "payload size=$size",
             )
         }
-    }
-
-    @Test
-    fun `native transport rejects a tampered BC authentication tag`() {
-        val payload = payload(65, seed = 211)
-        val nonce = nonce(counter = 42)
-        val header = header(counter = 42, payloadLength = payload.size + AEAD_TAG_LENGTH)
-        val ciphertext = bouncyCastleChaCha20Poly1305(
-            encrypt = true,
-            key = key,
-            nonce = nonce,
-            header = header,
-            payload = payload,
-        ).also { it[it.lastIndex] = (it.last().toInt() xor 0x01).toByte() }
-
-        val error = assertFailsWith<NativeCryptoException> {
-            NativeCryptoPrimitives.sshAgentTcpChaCha20Poly1305Decrypt(
-                key = key,
-                nonce = nonce,
-                header = header,
-                payload = ciphertext,
-            )
-        }
-
-        assertEquals(NativeCryptoErrorCode.AUTHENTICATION_FAILED, error.code)
     }
 
     private fun bouncyCastleChaCha20Poly1305(

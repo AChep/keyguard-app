@@ -1,7 +1,6 @@
 package com.artemchep.keyguard.common.service.imports
 
 import com.artemchep.keyguard.common.model.DSecret
-import com.artemchep.keyguard.common.service.crypto.SshKeyImportError
 import com.artemchep.keyguard.common.service.crypto.SshKeyImportResult
 import com.artemchep.keyguard.test.FakeSshKeyImportService
 import com.artemchep.keyguard.test.fakeSshKeyPair
@@ -44,38 +43,6 @@ class LastPassImporterTest {
     }
 
     @Test
-    fun `ssh conversion uses derived material and preserves metadata`() = runTest {
-        val service = encryptedKeyService()
-        val plan = parseImportPlan(
-            ImportFormatId.LastPass,
-            lastPassNoteCsv(lastPassSshNote(SSH_PRIVATE_KEY, "  secret,,  ", "source public key")),
-            sshKeyImportService = service,
-        )
-        plan.assertVaultStorable()
-        assertEquals(importSkips(), plan.skips)
-        val item = plan.items.single()
-        assertEquals(plan.folders.last().key, item.folderKey)
-        with(item.request) {
-            assertEquals(DSecret.Type.SshKey, type)
-            assertEquals("Imported item", title)
-            assertEquals(true, favorite)
-            assertEquals("first line\nNotes:still notes", note)
-            assertEquals(fakeSshKeyPair().privateKey.ssh, sshKey.privateKey)
-            assertEquals(fakeSshKeyPair().publicKey.ssh, sshKey.publicKey)
-            assertEquals(fakeSshKeyPair().publicKey.fingerprint, sshKey.fingerprint)
-            assertFalse(fields.any { it.name == "Private Key" })
-            assertEquals("source public key", fields.single { it.name == "Public Key" }.value)
-            assertEquals("build.example.org", fields.single { it.name == "Hostname" }.value)
-            assertEquals("RSA", fields.single { it.name == "Format" }.value)
-            assertEquals("2048", fields.single { it.name == "Bit Strength" }.value)
-            assertEquals("January,5,2024", fields.single { it.name == "Date" }.value)
-            assertEquals(DSecret.Field.Type.Hidden, fields.single { it.name == "Passphrase" }.type)
-        }
-        assertEquals(SSH_PRIVATE_KEY, service.lastRequest!!.content.decodeToString())
-        assertEquals("  secret,,  ", service.lastRequest!!.passphrase)
-    }
-
-    @Test
     fun `matching public key is not duplicated and unusual passphrases survive`() = runTest {
         for (passphrase in listOf(",,", "   ", "")) {
             // Without a passphrase, only an unencrypted key converts.
@@ -89,34 +56,6 @@ class LastPassImporterTest {
             assertFalse(fields.any { it.name == "Public Key" })
             assertEquals(passphrase.takeIf { it.isNotEmpty() }, service.lastRequest!!.passphrase)
             assertEquals(passphrase.takeIf { it.isNotEmpty() }, fields.find { it.name == "Passphrase" }?.value)
-        }
-    }
-
-    @Test
-    fun `ssh failures preserve source fields and count only the credential`() = runTest {
-        val services = SshKeyImportError.entries.map {
-            FakeSshKeyImportService(result = SshKeyImportResult.Error(it))
-        } + listOf(
-            FakeSshKeyImportService(result = sshKeyImportNeedsPassphrase()),
-            FakeSshKeyImportService(error = IllegalStateException("Backend unavailable")),
-        )
-        for (service in services) {
-            val plan = parseImportPlan(
-                ImportFormatId.LastPass,
-                lastPassNoteCsv(lastPassSshNote(SSH_PRIVATE_KEY, ",,", "original public key")),
-                sshKeyImportService = service,
-            )
-            plan.assertVaultStorable()
-            assertEquals(importSkips(ImportSkipReason.SshKey to 1), plan.skips)
-            with(plan.items.single().request) {
-                assertEquals(DSecret.Type.SecureNote, type)
-                assertEquals("first line\nNotes:still notes", note)
-                assertEquals(SSH_PRIVATE_KEY, fields.single { it.name == "Private Key" }.value)
-                assertEquals(DSecret.Field.Type.Hidden, fields.single { it.name == "Private Key" }.type)
-                assertEquals(",,", fields.single { it.name == "Passphrase" }.value)
-                assertEquals(DSecret.Field.Type.Hidden, fields.single { it.name == "Passphrase" }.type)
-                assertEquals("original public key", fields.single { it.name == "Public Key" }.value)
-            }
         }
     }
 

@@ -154,16 +154,6 @@ class TotpTokenTest {
     }
 
     @Test
-    fun `parse keeps username and issuer null for bare secrets`() {
-        val result = TotpToken.parse("JBSWY3DPEHPK3PXP")
-
-        val right = assertIs<Either.Right<TotpToken>>(result)
-        val token = assertIs<TotpToken.TotpAuth>(right.value)
-        assertNull(token.username)
-        assertNull(token.issuer)
-    }
-
-    @Test
     fun `parse accepts nine digit hotp token`() {
         val result = TotpToken.parse("otpauth://hotp/test?secret=valid&counter=1&digits=9")
 

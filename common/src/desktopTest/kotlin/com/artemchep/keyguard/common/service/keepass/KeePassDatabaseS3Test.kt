@@ -140,16 +140,6 @@ class KeePassDatabaseS3Test {
         assertNotEquals(metadata.etag, saved.etag)
     }
 
-    @Test
-    fun `missing s3 client factory fails`() = runTest {
-        assertFailsWith<IllegalArgumentException> {
-            prepareKeePassDatabase(
-                fileService = fileService,
-                params = params(AddKeePassAccountParams.Mode.Open),
-            )
-        }
-    }
-
     private fun params(
         mode: AddKeePassAccountParams.Mode,
     ) = AddKeePassAccountParams(

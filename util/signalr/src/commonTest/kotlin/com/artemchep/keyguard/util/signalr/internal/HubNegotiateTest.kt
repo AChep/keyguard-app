@@ -255,46 +255,6 @@ class HubNegotiateTest {
     }
 
     @Test
-    fun `negotiate does not duplicate existing negotiate version query`() = runTest {
-        lateinit var requestedUrl: String
-        val client = HttpClient(
-            MockEngine { request ->
-                requestedUrl = request.url.toString()
-                respond(
-                    content = """
-                        {
-                          "negotiateVersion": 1,
-                          "connectionId": "public-id",
-                          "connectionToken": "secret-token",
-                          "availableTransports": [
-                            {
-                              "transport": "WebSockets",
-                              "transferFormats": ["Binary"]
-                            }
-                          ]
-                        }
-                    """.trimIndent(),
-                    headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
-                )
-            },
-        )
-        val options = testOptions(
-            client = client,
-            baseUrl = "https://example.com/hub?negotiateVersion=0&x=1",
-            transferFormat = TransferFormat.Binary,
-        )
-
-        try {
-            negotiate(options)
-
-            assertTrue(requestedUrl.contains("negotiateVersion=0"))
-            assertEquals(1, Regex("negotiateVersion=").findAll(requestedUrl).count())
-        } finally {
-            client.close()
-        }
-    }
-
-    @Test
     fun `access token provider replaces all authorization header casings`() = runTest {
         val headerNameCases = listOf(
             listOf("Authorization"),

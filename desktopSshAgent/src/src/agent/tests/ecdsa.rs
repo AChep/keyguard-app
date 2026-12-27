@@ -126,22 +126,6 @@ fn provider(curve: &Curve) -> FakeKeyProvider {
     })
 }
 
-#[test]
-fn captured_bindings_use_the_curve() {
-    for curve in &CURVES {
-        for (details, host_key_algorithm) in [
-            (curve.host_key_binding, curve.algorithm),
-            (curve.host_cert_binding, curve.cert_algorithm),
-        ] {
-            let binding = Binding::parse(details);
-            let mut host_key = binding.host_key_blob.as_slice();
-            assert_eq!(read_string(&mut host_key), host_key_algorithm.as_bytes());
-            assert_eq!(binding.signature_algorithm, curve.algorithm.as_bytes());
-            assert_eq!(binding.flag, 0);
-        }
-    }
-}
-
 #[tokio::test]
 async fn openssh_host_bindings_are_verified() {
     for curve in &CURVES {

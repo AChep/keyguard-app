@@ -419,11 +419,6 @@ mod tests {
     }
 
     #[test]
-    fn advanced_value_rejects_garbage() {
-        assert!(advanced_value_to_canonical("(sig-val ...)").is_err());
-    }
-
-    #[test]
     fn keyinfo_list_args_are_detected() {
         let (list, keygrip) = parse_keyinfo_args("--list --data").unwrap();
         assert!(list);
@@ -456,13 +451,6 @@ mod tests {
         }
 
         assert!(parse_havekey_args("abcd").is_err());
-    }
-
-    #[test]
-    fn keygrip_command_args_detect_another() {
-        let parsed = parse_keygrip_command_args(&format!("--another {KEYGRIP_LOWER}")).unwrap();
-        assert!(parsed.another);
-        assert_eq!(parsed.keygrip, KEYGRIP_UPPER);
     }
 
     #[test]

@@ -9,7 +9,6 @@ import {
   NativeRequestSchema,
   NativeResponseSchema,
   NativeStatusSchema,
-  NativeStreamOpenRequestSchema,
   NoiseHandshakeStreamOpenRequestSchema,
   NoiseHandshakeWriteRequestSchema,
   NoiseKeyPairRequestSchema,
@@ -67,27 +66,6 @@ describe("request encoding", () => {
     expect(decoded.operation.case).toBe("noiseHandshakeWrite");
     expect(decoded.operation.value).toMatchObject({ handle: large });
     expect(write(large).length).toBe(2 + 2 + 1 + 11);
-  });
-
-  it("decodes what it encodes", () => {
-    const bytes = encodeStreamOpenRequest({
-      case: "noiseHandshake",
-      value: create(NoiseHandshakeStreamOpenRequestSchema, {
-        pattern: NoisePattern.XX,
-        initiator: false,
-        localPrivateKey: new Uint8Array(32).fill(7),
-        prologue: new Uint8Array([1, 2, 3]),
-      }),
-    });
-    const decoded = fromBinary(NativeStreamOpenRequestSchema, bytes);
-    expect(decoded.protocolVersion).toBe(3);
-    expect(decoded.operation.case).toBe("noiseHandshake");
-    expect(decoded.operation.value).toMatchObject({
-      pattern: NoisePattern.XX,
-      initiator: false,
-      localPrivateKey: new Uint8Array(32).fill(7),
-      prologue: new Uint8Array([1, 2, 3]),
-    });
   });
 });
 

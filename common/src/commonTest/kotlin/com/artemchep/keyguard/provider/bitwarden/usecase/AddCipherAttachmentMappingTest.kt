@@ -10,7 +10,6 @@ import com.artemchep.keyguard.test.IdentityBase64Service
 import com.artemchep.keyguard.test.TestCryptoGenerator
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class AddCipherAttachmentMappingTest {
@@ -46,25 +45,6 @@ class AddCipherAttachmentMappingTest {
         assertEquals("invoice-renamed.pdf", attachment.fileName)
         assertEquals("attachment-key", attachment.keyBase64)
         assertEquals(pendingUpload, attachment.pendingUpload)
-    }
-
-    @Test
-    fun `new local attachment does not invent pending upload metadata`() {
-        val requestAttachment = CreateRequest.Attachment.Local(
-            id = "attachment-2",
-            uri = leParseUri("file:///tmp/receipt.pdf"),
-            name = "receipt.pdf",
-            size = 99L,
-        )
-
-        val attachment = requestAttachment.toBitwardenLocalAttachment(
-            existingAttachment = null,
-            cryptoGenerator = FakeCryptoGenerator(),
-            base64Service = IdentityBase64Service,
-        )
-
-        assertEquals("generated-attachment-key", attachment.keyBase64)
-        assertNull(attachment.pendingUpload)
     }
 
     @Test

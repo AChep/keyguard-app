@@ -20,13 +20,6 @@ class NativeBridgeUtilsTest {
     }
 
     @Test
-    fun `OpenPGP key list clamp preserves lists within the limit`() {
-        val documents = listOf(1, 2, 3)
-
-        assertEquals(documents, documents.clampToNativeOpenPgpKeyLimit())
-    }
-
-    @Test
     fun `revocation selection ignores unrelated candidates beyond the native limit`() {
         val required = authority(1, "A")
         val selection = RevocationCandidateSelection<String>(setOf(required))

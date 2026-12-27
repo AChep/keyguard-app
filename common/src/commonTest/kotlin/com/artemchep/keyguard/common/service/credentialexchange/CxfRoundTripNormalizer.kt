@@ -36,8 +36,8 @@ private const val SHA256_FINGERPRINT_BYTES = 32
  * becomes a copy of the code under test. Those spellings are instead required to
  * be canonical in the fixture ([cxfFido2Credential], [cxfTotpAuth] and
  * [cxfCertFingerprint] default to canonical values), and every non-canonical
- * form is pinned by a focused test in `CxfRoundTripEncodingTest` with a literal
- * expected value.
+ * form is pinned with a literal expected value by the tests of the mapper that
+ * accepts it.
  *
  * It is *restating* a spelling that is banned, not borrowing one: where a value
  * is unavoidable the production function that produced it is imported —
@@ -52,7 +52,6 @@ private const val SHA256_FINGERPRINT_BYTES = 32
  */
 internal fun DSecret.toCxfRoundTripView(
     now: Instant,
-    folderTitle: String? = null,
 ): CxfRoundTripView {
     // (1) A trashed or archived item is not exported at all, and an item with
     // nothing representable comes back as nothing — all three are the empty
@@ -79,7 +78,6 @@ internal fun DSecret.toCxfRoundTripView(
         note = carried.note,
         favorite = favorite,
         tags = tags,
-        folderTitle = folderTitle,
         login = carried.login,
         passkeys = carried.passkeys,
         card = carried.card,

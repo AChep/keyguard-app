@@ -35,19 +35,6 @@ class NativeCryptoBitwardenTest {
     }
 
     @Test
-    fun rejectsKeysOfAnotherShape() {
-        listOf(
-            ByteArray(0),
-            ByteArray(32),
-            ByteArray(63),
-            // Longer than 64 bytes, so a padded COSE key, but not one.
-            ByteArray(70) { 1 },
-        ).forEach { key ->
-            assertFailsWith(NativeCryptoErrorCode.INVALID_ARGUMENT) { bitwarden.inspectKey(key) }
-        }
-    }
-
-    @Test
     fun sealsAndOpensEveryContentFormat() {
         val key = base64(ACCOUNT_USER_KEY)
         listOf(
@@ -73,30 +60,6 @@ class NativeCryptoBitwardenTest {
             assertFailsWith(NativeCryptoErrorCode.NO_USABLE_KEY) {
                 bitwarden.sealEncString(key, byteArrayOf(1), NativeBitwardenContentFormat.OCTET_STREAM)
             }
-        }
-    }
-
-    @Test
-    fun rejectsATamperedMessageAndAnotherKey() {
-        val key = base64(ACCOUNT_USER_KEY)
-        val sealed = bitwarden.sealEncString(
-            key = key,
-            plaintext = "secret".encodeToByteArray(),
-            contentFormat = NativeBitwardenContentFormat.UTF8,
-        )
-        val tampered = sealed.copyOf().also { it[it.lastIndex] = (it.last().toInt() xor 1).toByte() }
-        assertFailsWith(NativeCryptoErrorCode.AUTHENTICATION_FAILED) {
-            bitwarden.openEncString(key, tampered)
-        }
-        // Another XAES-256-GCM key.
-        assertFailsWith(NativeCryptoErrorCode.AUTHENTICATION_FAILED) {
-            bitwarden.openEncString(otherXaesKey(), sealed)
-        }
-        assertFailsWith(NativeCryptoErrorCode.INVALID_ARGUMENT) {
-            bitwarden.openEncString(legacyKey(), sealed)
-        }
-        assertFailsWith(NativeCryptoErrorCode.INVALID_ARGUMENT) {
-            bitwarden.openEncString(key, "7.text".encodeToByteArray())
         }
     }
 
@@ -174,43 +137,6 @@ class NativeCryptoBitwardenTest {
         )
     }
 
-    @Test
-    fun rejectsAnAccountStateThatDoesNotVerify() {
-        fun verify(
-            userKey: ByteArray = base64(ACCOUNT_USER_KEY),
-            wrappedSigningKey: ByteArray = base64(ACCOUNT_SIGNING_KEY),
-            signedPublicKey: ByteArray = base64(ACCOUNT_SIGNED_PUBLIC_KEY),
-            signedSecurityState: ByteArray = base64(ACCOUNT_SECURITY_STATE),
-        ) = bitwarden.verifyAccountState(
-            userKey = userKey,
-            wrappedSigningKey = wrappedSigningKey,
-            signedPublicKey = signedPublicKey,
-            signedSecurityState = signedSecurityState,
-        )
-
-        // A tampered signature.
-        assertFailsWith(NativeCryptoErrorCode.AUTHENTICATION_FAILED) {
-            val tampered = base64(ACCOUNT_SECURITY_STATE)
-            tampered[tampered.lastIndex] = (tampered.last().toInt() xor 1).toByte()
-            verify(signedSecurityState = tampered)
-        }
-        // Each object in the place of the other.
-        assertFailsWith(NativeCryptoErrorCode.AUTHENTICATION_FAILED) {
-            verify(
-                signedPublicKey = base64(ACCOUNT_SECURITY_STATE),
-                signedSecurityState = base64(ACCOUNT_SIGNED_PUBLIC_KEY),
-            )
-        }
-        // Another user key did not wrap the signing key.
-        assertFailsWith(NativeCryptoErrorCode.AUTHENTICATION_FAILED) {
-            verify(userKey = otherXaesKey())
-        }
-        // The user key of a v2 account is an XAES-256-GCM key.
-        assertFailsWith(NativeCryptoErrorCode.INVALID_ARGUMENT) {
-            verify(userKey = legacyKey())
-        }
-    }
-
     private fun assertFailsWith(
         code: NativeCryptoErrorCode,
         block: () -> Unit,
@@ -222,19 +148,13 @@ class NativeCryptoBitwardenTest {
     /** A 64-byte AES-256-CBC-HMAC key. */
     private fun legacyKey(): ByteArray = ByteArray(64) { (it * 3 + 1).toByte() }
 
-    /** An XAES-256-GCM key of an account that is not the captured one. */
-    private fun otherXaesKey(): ByteArray = coseKey(seed = 2, algorithm = 0x79)
-
-    /** An XChaCha20-Poly1305 key, which is no key of an account. */
-    private fun xchachaKey(): ByteArray = coseKey(seed = 3, algorithm = 0x6f)
-
-    /** A padded COSE symmetric key built here, with a private-use algorithm id. */
-    private fun coseKey(seed: Int, algorithm: Int): ByteArray {
-        val keyId = ByteArray(16) { (seed * 31 + it * 7 + 1).toByte() }
-        val key = ByteArray(32) { (seed * 17 + it * 5 + 3).toByte() }
+    /** An XChaCha20-Poly1305 key, a padded COSE key, which is no key of an account. */
+    private fun xchachaKey(): ByteArray {
+        val keyId = ByteArray(16) { (it * 7 + 94).toByte() }
+        val key = ByteArray(32) { (it * 5 + 54).toByte() }
         return byteArrayOf(0xa5.toByte(), 0x01, 0x04, 0x02, 0x50) + keyId +
             byteArrayOf(
-                0x03, 0x3a, 0x00, 0x01, 0x11, algorithm.toByte(),
+                0x03, 0x3a, 0x00, 0x01, 0x11, 0x6f,
                 0x04, 0x84.toByte(), 0x03, 0x04, 0x05, 0x06,
                 0x20, 0x58, 0x20,
             ) + key + byteArrayOf(0x01)

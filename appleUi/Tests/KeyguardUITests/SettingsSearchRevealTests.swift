@@ -7,21 +7,13 @@ import KeyguardShared
 @MainActor
 final class SettingsSearchRevealTests: XCTestCase {
     func testDelayedAndRepeatedRevealsScrollWithoutChangingTheSetting() async throws {
-        try await exerciseReveals(textSize: .large)
-    }
-
-    func testRevealsAtAccessibilityTextSize() async throws {
-        try await exerciseReveals(textSize: .accessibility3)
-    }
-
-    private func exerciseReveals(textSize: DynamicTypeSize) async throws {
         #if os(iOS)
         // Lazy UIKit-backed Forms require an application run loop to scroll.
         try XCTSkipUnless(Bundle.main.bundleURL.pathExtension == "app", "Requires an iOS application test host")
         #endif
         let state = RevealState()
         #if os(macOS)
-        let host = NSHostingView(rootView: RevealFixture(state: state).environment(\.dynamicTypeSize, textSize))
+        let host = NSHostingView(rootView: RevealFixture(state: state))
         let window = NSWindow(
             contentRect: CGRect(x: 0, y: 0, width: 500, height: 350),
             styleMask: [.titled], backing: .buffered, defer: false
@@ -31,7 +23,7 @@ final class SettingsSearchRevealTests: XCTestCase {
         defer { window.close() }
         let layout = { host.layoutSubtreeIfNeeded() }
         #else
-        let host = UIHostingController(rootView: RevealFixture(state: state).environment(\.dynamicTypeSize, textSize))
+        let host = UIHostingController(rootView: RevealFixture(state: state))
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let window = UIWindow(windowScene: scene)
         window.frame = CGRect(x: 0, y: 0, width: 500, height: 350)

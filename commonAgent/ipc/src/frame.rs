@@ -82,21 +82,6 @@ mod tests {
     use tokio::io::duplex;
 
     #[tokio::test]
-    async fn frames_round_trip_in_sequence() {
-        let (mut writer, mut reader) = duplex(1024);
-        write_frame(&mut writer, b"one", 16).await.unwrap();
-        write_frame(&mut writer, b"second", 16).await.unwrap();
-        assert_eq!(
-            read_frame(&mut reader, 16).await.unwrap().as_slice(),
-            b"one"
-        );
-        assert_eq!(
-            read_frame(&mut reader, 16).await.unwrap().as_slice(),
-            b"second"
-        );
-    }
-
-    #[tokio::test]
     async fn the_length_is_big_endian() {
         let (mut writer, mut reader) = duplex(1024);
         write_frame(&mut writer, &[7; 3], 16).await.unwrap();

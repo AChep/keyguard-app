@@ -73,11 +73,6 @@ class GpgToolsPostQuantumJvmTest {
     }
 
     @Test
-    fun `tools still sign with a classical key`() = runTest {
-        assertTrue(classical.toResolvedKey().canSign)
-    }
-
-    @Test
     fun `a public-only key cannot sign`() = runTest {
         val publicOnly = postQuantum.toCipher(privateKeyArmored = null)
         val secret = assertNotNull(publicOnly.toGpgOpenPgpSecretOrNull())

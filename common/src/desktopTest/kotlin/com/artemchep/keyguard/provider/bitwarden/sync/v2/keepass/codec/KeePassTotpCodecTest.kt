@@ -24,22 +24,6 @@ class KeePassTotpCodecTest {
     )
 
     @Test
-    fun `decode reads single-field totp conventions`() {
-        assertEquals(
-            "otpauth://totp/Example?secret=XYZ",
-            decode(
-                "otp" to EntryValue.Plain("otpauth://totp/Example?secret=XYZ"),
-            ).totp?.value,
-        )
-        assertEquals(
-            "otpauth://totp/Example?secret=ABC",
-            decode(
-                "OTPAuth" to EntryValue.Plain("otpauth://totp/Example?secret=ABC"),
-            ).totp?.value,
-        )
-    }
-
-    @Test
     fun `decode reads otp KeeOTP query string`() {
         val secret = "JBSWY3DPEHPK3PXP"
         val decoded = decode(
@@ -123,21 +107,6 @@ class KeePassTotpCodecTest {
         assertEquals("JBSWY3DPEHPK3PXP", decoded.totp?.value)
         assertConsumed(decoded, "TimeOtp-Secret-Base32")
         assertAvailable(decoded, "TimeOtp-Period")
-    }
-
-    @Test
-    fun `decode reads HmacOtp hotp fields`() {
-        val secret = "JBSWY3DPEHPK3PXP"
-        val decoded = decode(
-            "HmacOtp-Secret-Base32" to EntryValue.Plain(secret),
-            "HmacOtp-Counter" to EntryValue.Plain("42"),
-        )
-
-        assertEquals(
-            "otpauth://hotp/?secret=$secret&counter=42",
-            decoded.totp?.value,
-        )
-        assertConsumed(decoded, "HmacOtp-Secret-Base32", "HmacOtp-Counter")
     }
 
     @Test

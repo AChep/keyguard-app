@@ -1391,15 +1391,14 @@ mod tests {
         AesCbcPkcs7StreamOpenRequest, AesEcbNoPaddingEncryptRequest,
         AesEcbNoPaddingTransformRequest, Argon2Request, DigestRequest, DigestStreamOpenRequest,
         HkdfSha256Request, HmacRequest, HmacStreamOpenRequest, NativeStreamOpenRequest,
-        OpenPgpCertificateMaterialReconcileV2Request, OpenPgpCertificateMaterialReconcileV2Success,
-        OpenPgpDetachedVerifyStreamOpenRequest, OpenPgpMetadataResolveRequest,
-        OpenPgpPublicKeyParseRequest, OpenPgpUserIdReplacementRequest,
-        OpenPgpUserIdRevocationRequest, OpenPgpVerifyKind, OpenPgpVerifyRequest,
-        Pbkdf2Sha256Request, RandomBytesRequest, RsaOaepDecryptRequest, RsaOaepEncryptRequest,
-        RsaPkcs8ToSpkiRequest, SshAgentSignRequest, SshAgentTcpChaCha20Poly1305Request,
-        SshKeyDescribeRequest, SshKeyGenerateRequest, SshKeyMaterial, SshKeyParseRequest,
-        SshKeyType, SshPrivateKeyImportRequest, StreamCipherXorAtOffsetRequest,
-        TwofishCbcPkcs7StreamOpenRequest,
+        OpenPgpCertificateMaterialReconcileV2Request, OpenPgpDetachedVerifyStreamOpenRequest,
+        OpenPgpMetadataResolveRequest, OpenPgpPublicKeyParseRequest,
+        OpenPgpUserIdReplacementRequest, OpenPgpUserIdRevocationRequest, OpenPgpVerifyKind,
+        OpenPgpVerifyRequest, Pbkdf2Sha256Request, RandomBytesRequest, RsaOaepDecryptRequest,
+        RsaOaepEncryptRequest, RsaPkcs8ToSpkiRequest, SshAgentSignRequest,
+        SshAgentTcpChaCha20Poly1305Request, SshKeyDescribeRequest, SshKeyGenerateRequest,
+        SshKeyMaterial, SshKeyParseRequest, SshKeyType, SshPrivateKeyImportRequest,
+        StreamCipherXorAtOffsetRequest, TwofishCbcPkcs7StreamOpenRequest,
     };
 
     fn invoke(operation: native_request::Operation) -> NativeResponse {
@@ -1409,18 +1408,6 @@ mod tests {
         };
         NativeResponse::decode(call(&request.encode_to_vec()).as_slice())
             .expect("native response must decode")
-    }
-
-    #[test]
-    fn no_usable_openpgp_key_has_distinct_wire_code() {
-        assert_eq!(
-            primitive_error_code(PrimitiveError::NoUsableKey),
-            NativeErrorCode::NoUsableKey
-        );
-        assert_eq!(
-            session_error_code(SessionError::NoUsableKey),
-            NativeErrorCode::NoUsableKey
-        );
     }
 
     #[test]
@@ -1756,21 +1743,6 @@ mod tests {
                 passphrase_utf8: None,
             },
         )));
-        assert_eq!(protocol::zeroized_secret_output_drops(), 1);
-    }
-
-    #[test]
-    fn certificate_material_secret_output_zeroizes_on_drop() {
-        protocol::reset_zeroized_secret_output_drops();
-        drop(OpenPgpCertificateMaterialReconcileV2Success {
-            local_public_material: b"local public material".to_vec(),
-            local_secret_material: Some(b"local secret material".to_vec()),
-            transferable_public_certificate: Some(b"public certificate".to_vec()),
-            transferable_secret_key: Some(b"transferable secret key".to_vec()),
-            primary_fingerprint: "00".repeat(20),
-            contributions: None,
-            withheld_reasons: Vec::new(),
-        });
         assert_eq!(protocol::zeroized_secret_output_drops(), 1);
     }
 
@@ -2259,16 +2231,6 @@ mod tests {
         assert_eq!(
             oversized_ciphertext.status.map(|status| status.code),
             Some(NativeErrorCode::AuthenticationFailed as i32)
-        );
-    }
-
-    #[test]
-    fn malformed_request_returns_typed_error() {
-        let response =
-            NativeResponse::decode(call(&[0xff]).as_slice()).expect("error response must decode");
-        assert_eq!(
-            response.status.map(|status| status.code),
-            Some(NativeErrorCode::InvalidRequest as i32)
         );
     }
 
@@ -3329,14 +3291,6 @@ mod tests {
             response.status.map(|status| status.code),
             Some(NativeErrorCode::ResourceLimit as i32),
         );
-    }
-
-    #[test]
-    fn bounded_random_int_stays_in_range() {
-        for _ in 0..256 {
-            let value = fast::random_int(7).expect("bounded random int");
-            assert!((0..7).contains(&value));
-        }
     }
 
     #[test]

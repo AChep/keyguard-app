@@ -89,7 +89,7 @@ sq --home=none verify --signer-file mldsa65.cert --signature-file rfc9980-mldsa6
 
 These publicly known secrets must never be used outside tests.
 
-The SHA-256 manifest below is enforced by `openpgp_fixture_manifest.rs`:
+SHA-256 digests of the fixtures:
 
 ```text
 d2135b920a30c81539f82c932997c3efcc7847b7974d36c0c066ad66d6e0eb6c  benchmark-detached-signature-8m-5a.asc

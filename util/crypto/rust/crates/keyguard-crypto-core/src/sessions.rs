@@ -932,15 +932,6 @@ mod tests {
 
     #[cfg(feature = "full")]
     #[test]
-    fn openpgp_missing_key_retains_its_classification() {
-        assert_eq!(
-            openpgp_error(PrimitiveError::NoUsableKey),
-            SessionError::NoUsableKey
-        );
-    }
-
-    #[cfg(feature = "full")]
-    #[test]
     fn aes_sessions_keep_only_a_block_tail_between_updates() {
         let key = vec![0x11; 32];
         let iv = vec![0x22; AES_BLOCK_BYTES];

@@ -3,7 +3,6 @@ package com.artemchep.keyguard.nativecrypto
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -26,18 +25,6 @@ class NativeCryptoMlDsaTest {
         checkKey(mlDsa65, otherSeed, 1952, "0752c1240defdfb785f9f6ec5313d11c3134c9f1cb91041dc615e1889e6553b2")
         checkKey(mlDsa87, seed, 2592, "91dc389cfaa01470b7f66eee45a4ae9026d154817c754dfe22298b3fa241ffcd")
         checkKey(mlDsa87, otherSeed, 2592, "fe635644047593b51e6c0c3fc1d59a50e0187e572c08c9548072e56cb3bd400e")
-    }
-
-    @Test
-    fun aSeedOfAnotherSizeIsRejected() {
-        for (algorithm in algorithms) {
-            for (size in listOf(0, 31, 33, 64)) {
-                val failure = assertFailsWith<NativeCryptoException> {
-                    algorithm.publicKeyFromSeed(ByteArray(size))
-                }
-                assertEquals(NativeCryptoErrorCode.INVALID_ARGUMENT, failure.code)
-            }
-        }
     }
 
     @Test

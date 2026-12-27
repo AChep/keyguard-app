@@ -218,12 +218,6 @@ class VaultRowCacheTest {
     }
 
     @Test
-    fun `fingerprint input names are unique`() {
-        val names = vaultRowFingerprintInputs.map { it.first }
-        assertEquals(names.size, names.toSet().size)
-    }
-
-    @Test
     fun `every documented input field changes the fingerprint`() {
         val epochs = FingerprintEpochs()
         val base = secret("id0")

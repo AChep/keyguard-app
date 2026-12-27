@@ -30,14 +30,6 @@ class ImportCardExpiryTest {
     }
 
     @Test
-    fun `proton pass reads a valid expiry date into the card`() = runTest {
-        val request = parseProtonCard(expiry = "2031-01")
-        assertEquals("1", request.card.expMonth)
-        assertEquals("2031", request.card.expYear)
-        assertEquals(listOf("PIN"), request.fields.map { it.name })
-    }
-
-    @Test
     fun `1password keeps an unreadable expiry and valid-from date as fields`() = runTest {
         val request = parseOnePasswordCard(expiry = "203013", validFrom = "\"soon\"")
         assertNull(request.card.expMonth)

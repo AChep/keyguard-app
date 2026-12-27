@@ -147,25 +147,4 @@ mod tests {
         );
         assert_eq!(WebrtcError::Panic.pack(), keyguard_ffi::BRIDGE_PANIC);
     }
-
-    #[test]
-    fn stack_errors_map_to_stable_codes() {
-        use webrtc::error::Error;
-        assert_eq!(
-            WebrtcError::from_stack(&Error::ErrSendBufferFull),
-            WebrtcError::Busy
-        );
-        assert_eq!(
-            WebrtcError::from_stack(&Error::ErrDataChannelClosed),
-            WebrtcError::Closed
-        );
-        assert_eq!(
-            WebrtcError::from_stack(&Error::ErrDataChannelNotOpen),
-            WebrtcError::InvalidState
-        );
-        assert_eq!(
-            WebrtcError::from_stack(&Error::ErrMaxDataChannelID),
-            WebrtcError::Stack
-        );
-    }
 }

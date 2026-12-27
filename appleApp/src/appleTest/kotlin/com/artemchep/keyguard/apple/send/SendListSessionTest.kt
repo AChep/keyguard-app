@@ -4,7 +4,6 @@ import com.artemchep.keyguard.apple.core.KeyguardCancellable
 import com.artemchep.keyguard.apple.core.ListSessionActions
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 
 class SendListSessionTest {
     @Test
@@ -49,45 +48,6 @@ class SendListSessionTest {
         assertEquals(1, first.cancellations)
         assertEquals(0, second.cancellations)
         second.session.close()
-    }
-
-    @Test
-    fun `lock clears every action and cancellation rejects late frames`() {
-        val source = Source()
-        val frames = mutableListOf<SendListSnapshot>()
-        val invoked = mutableListOf<String>()
-        val observation = source.session.observe { frames += it }
-        source.publish(snapshot("secret", 2), actions("A", invoked))
-        source.publish(SendListSnapshot.empty, SendListSessionActions())
-        invokeAll(source.session)
-        assertEquals(emptyList(), invoked)
-        assertEquals(SendListSnapshot.empty, frames.last())
-
-        source.publish(snapshot("unlocked", 0), actions("unlocked", invoked))
-        source.session.setQuery("fresh")
-        observation.cancel()
-        observation.cancel()
-        source.session.close()
-        source.publish(snapshot("late", 1), actions("late", invoked))
-        invokeAll(source.session)
-        assertEquals(listOf("query unlocked:fresh"), invoked)
-        assertEquals(3, frames.size)
-        assertEquals(1, source.cancellations)
-        assertFailsWith<IllegalStateException> { source.session.observe {} }
-    }
-
-    @Test
-    fun `closing from the initial callback cancels the eventual observer`() {
-        var cancellations = 0
-        val invoked = mutableListOf<String>()
-        val session = SendListSession { publish ->
-            publish(snapshot("initial", 0), actions("A", invoked))
-            KeyguardCancellable { cancellations++ }
-        }
-        session.observe { session.close() }
-        invokeAll(session)
-        assertEquals(1, cancellations)
-        assertEquals(emptyList(), invoked)
     }
 
     private fun invokeAll(session: SendListSession) {

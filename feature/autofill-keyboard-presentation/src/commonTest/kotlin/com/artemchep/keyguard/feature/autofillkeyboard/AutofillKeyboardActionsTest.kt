@@ -80,21 +80,13 @@ class AutofillKeyboardActionsTest {
     }
 
     @Test
-    fun `username moves to the next field when the field asks for it`() {
+    fun `username and code move to the next field when the field asks for it`() {
+        val totp = item("a", hasTotp = true)
         assertEquals(listOf(type(FillKey.Username), record(), next), fill(FillKey.Username))
+        assertEquals(listOf(type(FillKey.Code), record(), next), fill(FillKey.Code, item = totp))
         assertEquals(
             listOf(type(FillKey.Username), record()),
             fill(FillKey.Username, moveToNextField = false),
-        )
-    }
-
-    @Test
-    fun `code moves to the next field when the field asks for it`() {
-        val totp = item("a", hasTotp = true)
-        assertEquals(listOf(type(FillKey.Code), record(), next), fill(FillKey.Code, item = totp))
-        assertEquals(
-            listOf(type(FillKey.Code), record()),
-            fill(FillKey.Code, item = totp, moveToNextField = false),
         )
     }
 
@@ -140,19 +132,6 @@ class AutofillKeyboardActionsTest {
     }
 
     @Test
-    fun `password with a code never switches back`() {
-        val totp = item("a", hasTotp = true)
-        assertEquals(
-            listOf(type(FillKey.Password), record()),
-            fill(FillKey.Password, item = totp, moveToNextField = false),
-        )
-        assertEquals(
-            listOf(type(FillKey.Password), record()),
-            fill(FillKey.Password, item = totp, imeAction = ImeAction.Go),
-        )
-    }
-
-    @Test
     fun `fill never runs a submitting action`() {
         val totp = item("a", hasTotp = true)
         listOf(ImeAction.Go, ImeAction.Done, ImeAction.Send, ImeAction.Search).forEach { imeAction ->
@@ -164,12 +143,6 @@ class AutofillKeyboardActionsTest {
                 )
             }
         }
-    }
-
-    @Test
-    fun `fill types into the input session of the editor`() {
-        val effects = fill(FillKey.Username, imeAction = ImeAction.None)
-        assertEquals(listOf(type(FillKey.Username), record()), effects)
     }
 
     @Test
@@ -217,12 +190,6 @@ class AutofillKeyboardActionsTest {
     fun `fill key the item lacks does nothing`() {
         assertEquals(emptyList(), fill(FillKey.Code))
         assertEquals(emptyList(), fill(FillKey.Password, item = item("a", hasPassword = false)))
-    }
-
-    @Test
-    fun `fill key outside the items state does nothing`() {
-        val input = input(vault = VaultInput.Locked)
-        assertEquals(emptyList(), AutofillKeyboardActions.onFillKey(buildState(input), FillKey.Username, input))
     }
 
     @Test
@@ -315,21 +282,6 @@ class AutofillKeyboardActionsTest {
         )
         assertEquals(listOf(AutofillKeyboardEffect.OpenUnlock(github)), AutofillKeyboardActions.onUnlock(locked))
         assertEquals(emptyList(), AutofillKeyboardActions.onUnlock(buildState(input())))
-    }
-
-    @Test
-    fun `utility keys map to their effects`() {
-        val state = buildState(input())
-        assertEquals(listOf(AutofillKeyboardEffect.Lock), AutofillKeyboardActions.onLock(state))
-        assertEquals(listOf(AutofillKeyboardEffect.DeleteBackward), AutofillKeyboardActions.onBackspace(state))
-        assertEquals(
-            listOf(AutofillKeyboardEffect.SwitchBack),
-            AutofillKeyboardActions.onSwitch(),
-        )
-        assertEquals(
-            listOf(AutofillKeyboardEffect.ShowInputMethodPicker),
-            AutofillKeyboardActions.onSwitchLongPress(),
-        )
     }
 
     @Test

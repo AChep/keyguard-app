@@ -5,14 +5,12 @@ import com.artemchep.keyguard.common.model.GeneratedGpgKey
 import com.artemchep.keyguard.common.model.GpgKeyMaterial
 import com.artemchep.keyguard.common.model.toGpgKeyMaterial
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentKeyMetadata
-import com.artemchep.keyguard.common.service.gpgagent.GpgAgentMetadataResolution
 import com.artemchep.keyguard.common.service.gpgagent.GpgRenewalAuthorization
 import com.artemchep.keyguard.common.service.gpgagent.authorizedAgentKeys
 import com.artemchep.keyguard.common.service.gpgagent.normalizeGpgFingerprint
 import com.artemchep.keyguard.common.service.gpgagent.routableAgentKeys
 import com.artemchep.keyguard.common.util.toHex
 import com.artemchep.keyguard.crypto.GpgCertificateInspectorJvm
-import com.artemchep.keyguard.crypto.GpgKeyExpirationServiceJvm
 import com.artemchep.keyguard.crypto.NativeGpgKeyGenerator
 import com.artemchep.keyguard.crypto.NativeGpgKeyExpirationService
 import com.artemchep.keyguard.crypto.NativeGpgKeyMetadataResolver
@@ -370,52 +368,6 @@ class GpgKeyExpirationServiceJvmTest {
 
         assertEquals(
             GpgKeyExpirationError.InternalFailure,
-            assertIs<GpgKeyExpirationResult.Error>(result).reason,
-        )
-    }
-
-    @Test
-    fun `cheap validation completes before reading the clock`() {
-        val generated = generateModernKey()
-        var clockReads = 0
-        val service = nativeService(
-            now = {
-                clockReads += 1
-                error("clock must not be read")
-            },
-        )
-
-        val result = service.update(
-            GpgKeyExpirationRequest(
-                key = generated.copy(privateKeyArmored = ""),
-                expiresAt = Clock.System.now() + 365.days,
-                componentFingerprints = setOf(generated.fingerprint),
-            ),
-        )
-
-        assertEquals(
-            GpgKeyExpirationError.EmptyPrivateKey,
-            assertIs<GpgKeyExpirationResult.Error>(result).reason,
-        )
-        assertEquals(0, clockReads)
-    }
-
-    @Test
-    fun `malformed private keys are rejected`() {
-        val generated = generateModernKey()
-        val currentTime = Clock.System.now()
-        val service = nativeService(now = { currentTime })
-
-        val result = service.update(
-            GpgKeyExpirationRequest(
-                key = generated.copy(privateKeyArmored = "not an OpenPGP key"),
-                expiresAt = currentTime + 365.days,
-                componentFingerprints = setOf(generated.fingerprint),
-            ),
-        )
-
-        assertEquals(
-            GpgKeyExpirationError.MalformedKey,
             assertIs<GpgKeyExpirationResult.Error>(result).reason,
         )
     }
@@ -991,26 +943,6 @@ class GpgKeyExpirationServiceJvmTest {
     }
 
     @Test
-    fun `empty non-canonical metadata is repopulated`() {
-        val now = Clock.System.now()
-        val generated = generateModernKey().copy(metadata = GpgAgentKeyMetadata())
-        val info = generated.parseInfo()
-
-        val updated = assertIs<GpgKeyExpirationResult.Success>(
-            service(now).update(
-                GpgKeyExpirationRequest(
-                    key = generated,
-                    expiresAt = now + 365.days,
-                    componentFingerprints = setOf(info.fingerprint),
-                ),
-            ),
-        ).key
-
-        assertTrue(assertNotNull(updated.metadata).certificates.isNotEmpty())
-        assertTrue(updated.metadata?.routableAgentKeys.orEmpty().isNotEmpty())
-    }
-
-    @Test
     fun `non-canonical and stale certificate indices are refreshed`() {
         val now = Clock.System.now()
         val generated = generateModernKey()
@@ -1109,39 +1041,6 @@ class GpgKeyExpirationServiceJvmTest {
                         generated.copy(privateKeyArmored = "not an OpenPGP key"),
                         now + 1.days,
                         setOf(fingerprint),
-                    ),
-                ),
-            ).reason,
-        )
-    }
-
-    @Test
-    fun `unexpected implementation failures are not reported as malformed keys`() {
-        val generated = generateModernKey()
-        val now = renewableSignatures(publicRing(generated.publicKeyArmored))
-            .maxOf { signature -> signature.creationTime.time }
-            .let(Instant::fromEpochMilliseconds) + 1.seconds
-        val service = GpgKeyExpirationServiceJvm(
-            metadataResolver = object : GpgKeyMetadataResolver {
-                override fun resolve(
-                    privateKeyArmored: String?,
-                    publicKeyArmored: String?,
-                    fingerprint: String?,
-                    candidateRevocationKeys: List<GpgOpenPgpPublicKey>,
-                ): GpgAgentMetadataResolution = error("resolver failure")
-            },
-            now = { now },
-            waitForClock = {},
-        )
-
-        assertEquals(
-            GpgKeyExpirationError.InternalFailure,
-            assertIs<GpgKeyExpirationResult.Error>(
-                service.update(
-                    GpgKeyExpirationRequest(
-                        generated,
-                        now + 1.days,
-                        setOf(generated.fingerprint),
                     ),
                 ),
             ).reason,

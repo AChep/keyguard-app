@@ -11,8 +11,6 @@
     <ID>LargeClass:NativeCryptoClientTest.kt:NativeCryptoClientTest</ID>
     <ID>LargeClass:NativeCryptoOpenPgp.kt:NativeCryptoOpenPgp</ID>
     <ID>LargeClass:NativeCryptoPrimitives.kt:NativeCryptoPrimitives</ID>
-    <ID>LongMethod:NativeCryptoClientTest.kt:NativeCryptoClientTest$@Test fun roundTripsTypedOpenPgpOperationsAndResults</ID>
-    <ID>LongMethod:NativeCryptoClientTest.kt:NativeCryptoClientTest$@Test fun roundTripsTypedOpenPgpWriteOperationsAndFinalDtos</ID>
     <ID>LongMethod:NativeCryptoLayerBenchmarkTest.kt:NativeCryptoLayerBenchmarkTest$private fun MutableList&lt;NativeCryptoLayerBenchmarkRun&gt;.addBitwardenCompositionBenchmarks</ID>
     <ID>LongMethod:NativeCryptoPrimitivesInputTest.kt:NativeCryptoPrimitivesInputTest$@Test fun rejectsInvalidKdbxCipherParametersBeforeCallingNativeCode</ID>
     <ID>LongMethod:NativeCryptoSmokeTest.kt:NativeCryptoSmokeTest$@Test fun fusedBitwardenFastAndProtobufPathsMatchGoldenAndAuthenticateBeforeDecrypt</ID>

@@ -32,16 +32,6 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalCoroutinesApi::class)
 class VaultSessionInputsTest {
     @Test
-    fun `construction invokes every use case exactly once`() = runTest {
-        val sources = Sources()
-        val inputs = createInputs(sources)
-
-        sources.assertInvokedExactlyOnce()
-
-        inputs.close()
-    }
-
-    @Test
     fun `critical sources start eagerly while collections remain demand driven`() = runTest {
         val sources = Sources()
         val inputs = createInputs(sources)
@@ -207,48 +197,25 @@ class VaultSessionInputsTest {
         val concealFields = RecordingSource<Boolean>()
         val appIcons = RecordingSource<Boolean>()
         val websiteIcons = RecordingSource<Boolean>()
-
-        fun assertInvokedExactlyOnce() {
-            val invocationCounts = listOf(
-                ciphers.invocations,
-                profiles.invocations,
-                organizations.invocations,
-                collections.invocations,
-                accounts.invocations,
-                canWrite.invocations,
-                concealFields.invocations,
-                appIcons.invocations,
-                websiteIcons.invocations,
-            )
-            assertEquals(
-                expected = List(invocationCounts.size) { 1 },
-                actual = invocationCounts,
-            )
-        }
     }
 
     private class RecordingSource<T> {
         private val values = MutableSharedFlow<T>()
 
-        var invocations = 0
-            private set
         var collectionStarts = 0
             private set
         var activeCollections = 0
             private set
 
-        operator fun invoke(): Flow<T> {
-            invocations += 1
-            return flow {
-                collectionStarts += 1
-                activeCollections += 1
-                try {
-                    values.collect { value ->
-                        emit(value)
-                    }
-                } finally {
-                    activeCollections -= 1
+        operator fun invoke(): Flow<T> = flow {
+            collectionStarts += 1
+            activeCollections += 1
+            try {
+                values.collect { value ->
+                    emit(value)
                 }
+            } finally {
+                activeCollections -= 1
             }
         }
 

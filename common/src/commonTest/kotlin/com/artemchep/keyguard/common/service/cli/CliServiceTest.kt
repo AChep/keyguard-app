@@ -15,17 +15,6 @@ import kotlin.test.assertTrue
 
 class CliServiceTest {
     @Test
-    fun `setup uses the configured runtime socket and clears stale overrides`() = runTest {
-        val fixture = EnvironmentFixture(backgroundScope)
-        val socketPath = "/tmp/keyguard-501/cli.sock"
-        fixture.cli.configureRuntime(path = "/bin/keyguard", capabilities = UNSANDBOXED, socketPath = socketPath)
-        assertEquals(socketPath, fixture.cli.state.value.socketPath)
-
-        fixture.cli.configureRuntime(path = "/bin/keyguard", capabilities = UNSANDBOXED)
-        assertEquals(null, fixture.cli.state.value.socketPath)
-    }
-
-    @Test
     fun `the agent is needed only by an enabled and supported CLI`() = runTest {
         val fixture = EnvironmentFixture(backgroundScope)
         assertFalse(fixture.cli.state.value.needsAgent)

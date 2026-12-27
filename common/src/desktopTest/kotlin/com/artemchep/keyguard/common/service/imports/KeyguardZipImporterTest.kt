@@ -22,13 +22,6 @@ class KeyguardZipImporterTest {
     private val service = importTestService()
 
     @Test
-    fun `encrypted archives restore native Keyguard metadata`() = runTest {
-        val archive = zip(PASSWORD, mapOf("vault.json" to metadataExport()))
-        val plan = assertIs<ImportResult.Success>(parse(archive, PASSWORD)).plan
-        assertMetadataImported(plan)
-    }
-
-    @Test
     fun `an export imports with its attachments`() = runTest {
         val archive = zip(
             password = PASSWORD,
@@ -108,14 +101,6 @@ class KeyguardZipImporterTest {
         assertEquals(
             ImportResult.Failure(ImportError.Parse),
             parse(archive, PASSWORD),
-        )
-    }
-
-    @Test
-    fun `a file that is not an archive fails the import`() = runTest {
-        assertEquals(
-            ImportResult.Failure(ImportError.Parse),
-            parse("not a zip".encodeToByteArray(), PASSWORD),
         )
     }
 

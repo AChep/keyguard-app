@@ -94,6 +94,14 @@ class CxfExportEmissionMatrixTest {
             expected = listOf("custom-fields"),
         ),
         EmissionCase(
+            name = "an identity with only a license number emits custom-fields",
+            secret = cxfSecret(
+                type = DSecret.Type.Identity,
+                identity = DSecret.Identity(licenseNumber = "DL123456"),
+            ),
+            expected = listOf("custom-fields"),
+        ),
+        EmissionCase(
             name = "a SecureNote-typed item carrying a card emits credit-card",
             secret = cxfSecret(
                 type = DSecret.Type.SecureNote,

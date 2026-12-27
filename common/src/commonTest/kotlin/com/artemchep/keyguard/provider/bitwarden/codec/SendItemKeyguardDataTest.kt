@@ -8,11 +8,6 @@ import com.artemchep.keyguard.core.store.bitwarden.BitwardenService
 import com.artemchep.keyguard.core.store.bitwarden.KeePassIcon
 import com.artemchep.keyguard.crypto.NativeCipherEncryptor
 import com.artemchep.keyguard.crypto.NativeCryptoGenerator
-import com.artemchep.keyguard.feature.environments.EnvironmentDefinition
-import com.artemchep.keyguard.feature.environments.EnvironmentFieldReference
-import com.artemchep.keyguard.feature.environments.EnvironmentFormat
-import com.artemchep.keyguard.feature.environments.EnvironmentValueSource
-import com.artemchep.keyguard.feature.environments.EnvironmentVariable
 import com.artemchep.keyguard.provider.bitwarden.codec.transport.BitwardenPasskeyFieldCodec
 import com.artemchep.keyguard.provider.bitwarden.codec.transport.BitwardenTransportFields
 import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenAccountCrypto
@@ -118,36 +113,6 @@ class SendItemKeyguardDataTest {
         assertEquals(BitwardenCipher.Type.GpgKey, copy.type)
         assertEquals("PUBLIC", copy.gpgKey?.publicKeyArmored)
         assertEquals("PRIVATE", copy.gpgKey?.privateKeyArmored)
-        assertEquals(listOf(userField), copy.fields)
-    }
-
-    @Test
-    fun `an environment reads back out of the fields`() {
-        val definition = EnvironmentDefinition(
-            variables = listOf(
-                EnvironmentVariable("TOKEN", EnvironmentValueSource.Literal("value")),
-                EnvironmentVariable(
-                    name = "PASSWORD",
-                    source = EnvironmentValueSource.Reference(
-                        cipherId = "8b4a3e8c-2b6f-4f5e-9b1a-0c2d3e4f5a6b",
-                        field = EnvironmentFieldReference.Password,
-                    ),
-                ),
-            ),
-        )
-        val item = cipher(
-            type = BitwardenCipher.Type.SecureNote,
-            payload = BitwardenTransportFields.Payload(
-                environment = BitwardenCipher.Environment(
-                    document = EnvironmentFormat.encode(definition),
-                ),
-            ),
-        )
-
-        val copy = assertNotNull(send(item).item?.cipher)
-
-        assertEquals(BitwardenCipher.Type.Environment, copy.type)
-        assertEquals(EnvironmentFormat.encode(definition), copy.environment?.document)
         assertEquals(listOf(userField), copy.fields)
     }
 

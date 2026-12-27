@@ -498,7 +498,7 @@ The counters contain no page text, field identifiers or values.
 Misses, partial fills and formatting errors count against coverage.
 Wrong destinations, unintended writes, policy violations, submissions and
 runner errors fail the command. Avoid tuning rules to individual validation
-cases. The regular test suite checks their metadata only.
+cases. The regular test suite doesn't use them.
 
 The 32 generated cases in `variations.ts` change identifiers, order, wrappers,
 spacing and labels. Run the same set before and after a classifier change.

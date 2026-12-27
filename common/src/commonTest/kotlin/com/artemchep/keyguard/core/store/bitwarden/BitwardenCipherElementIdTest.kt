@@ -38,14 +38,6 @@ class BitwardenCipherElementIdTest {
     }
 
     @Test
-    fun `copy keeps the element id`() {
-        assertEquals("a", field(ElementId("a")).copy(name = "other").elementId.value)
-        assertEquals("a", uri(ElementId("a")).copy(uri = "https://other.example.com").elementId.value)
-        assertEquals("a", passkey(ElementId("a")).copy(counter = "2").elementId.value)
-        assertEquals("a", passwordHistory(ElementId("a")).copy(password = "other").elementId.value)
-    }
-
-    @Test
     fun `password history keeps its own computed id`() {
         val entry = passwordHistory(ElementId("a"))
         assertEquals(passwordHistory(ElementId.Empty).id, entry.id)

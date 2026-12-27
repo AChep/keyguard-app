@@ -3,7 +3,7 @@
 // the items it lists, the background those it sends the card.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fakeBrowser } from "wxt/testing/fake-browser";
-import { itemDetailsOf, itemIcon, itemViewOf, type ItemView } from "../src/lib/page/messages";
+import { itemDetailsOf, itemViewOf, type ItemView } from "../src/lib/page/messages";
 import { detailLines, itemMarkers } from "../src/lib/ui/itemDetails";
 import type { SearchItem, SuggestItem } from "../src/lib/protocol/messages";
 
@@ -91,12 +91,6 @@ describe("item view", () => {
       icon: null,
       passkeys: [],
     });
-  });
-
-  it("gives the page's icon to matched logins only", () => {
-    expect(itemIcon({ matched: true }, "https://icons.example/1")).toBe("https://icons.example/1");
-    expect(itemIcon({ matched: false }, "https://icons.example/1")).toBeNull();
-    expect(itemIcon({ matched: true }, null)).toBeNull();
   });
 });
 

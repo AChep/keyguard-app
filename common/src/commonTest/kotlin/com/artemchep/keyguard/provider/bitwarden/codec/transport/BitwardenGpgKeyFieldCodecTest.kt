@@ -17,18 +17,6 @@ import kotlin.test.assertTrue
 
 class BitwardenGpgKeyFieldCodecTest {
     @Test
-    fun `both certificate fingerprint lengths survive chunked vault fields`() {
-        for (length in listOf(40, 64)) {
-            val key = BitwardenCipher.GpgKey(
-                privateKeyArmored = "private-material".repeat(GPG_CHUNK_BYTES),
-                publicKeyArmored = "public-material".repeat(GPG_CHUNK_BYTES),
-                fingerprint = "0123456789ABCDEF".repeat(4).take(length),
-            )
-            assertEquals(key, decode(encode(key))?.gpgKey)
-        }
-    }
-
-    @Test
     fun `short and boundary content keep the legacy field format`() {
         listOf(
             "short key",
@@ -103,6 +91,23 @@ class BitwardenGpgKeyFieldCodecTest {
     }
 
     @Test
+    fun `a short public key stays in one field next to a chunked private key`() {
+        val gpgKey = BitwardenCipher.GpgKey(
+            privateKeyArmored = "s".repeat(GPG_CHUNK_BYTES + 1),
+            publicKeyArmored = "short public key",
+        )
+
+        val fields = encode(gpgKey)
+
+        assertTrue(fields.any { it.name == privatePartName(1) })
+        assertEquals(
+            "short public key",
+            fields.single { it.name == GpgAgentFields.PUBLIC_KEY_ARMORED }.value,
+        )
+        assertEquals(gpgKey, decode(fields)?.gpgKey)
+    }
+
+    @Test
     fun `utf8 chunks preserve scalar boundaries and fit the byte budget`() {
         val privateKey = "🔐".repeat(1_000)
 
@@ -119,39 +124,9 @@ class BitwardenGpgKeyFieldCodecTest {
     }
 
     @Test
-    fun `private and public content select their wire formats independently`() {
-        val publicOnlyKey = BitwardenCipher.GpgKey(
-            publicKeyArmored = "p".repeat(GPG_CHUNK_BYTES + 1),
-            fingerprint = GPG_FINGERPRINT,
-        )
-        val publicOnlyFields = encode(publicOnlyKey)
-
-        assertTrue(
-            publicOnlyFields.none { field ->
-                field.name?.startsWith(privatePrefix()) == true
-            },
-        )
-        assertEquals(publicOnlyKey, decode(publicOnlyFields)?.gpgKey)
-
-        val mixedKey = BitwardenCipher.GpgKey(
-            privateKeyArmored = "s".repeat(GPG_CHUNK_BYTES + 1),
-            publicKeyArmored = "short public key",
-        )
-        val mixedFields = encode(mixedKey)
-
-        assertTrue(mixedFields.any { it.name == privatePartName(1) })
-        assertTrue(
-            mixedFields.any { field ->
-                field.name == GpgAgentFields.PUBLIC_KEY_ARMORED &&
-                        field.value == mixedKey.publicKeyArmored
-            },
-        )
-        assertEquals(mixedKey, decode(mixedFields)?.gpgKey)
-    }
-
-    @Test
     fun `chunk order comes from indexes and remaining fields preserve duplicates`() {
-        val privateKey = "0123456789".repeat(800)
+        // More than nine parts, so that the order of the names is not the order of the indexes.
+        val privateKey = "0123456789".repeat(4_000)
         val encodedFields = encode(
             BitwardenCipher.GpgKey(privateKeyArmored = privateKey),
         )

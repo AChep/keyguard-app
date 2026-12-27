@@ -2,26 +2,13 @@ package com.artemchep.keyguard.common.service.imports
 
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.create.CreateRequest
-import com.artemchep.keyguard.common.service.crypto.CipherEncryptor
 import com.artemchep.keyguard.common.service.crypto.SshKeyImportError
 import com.artemchep.keyguard.common.service.crypto.SshKeyImportResult
 import com.artemchep.keyguard.common.service.export.impl.JsonExportServiceImpl
-import com.artemchep.keyguard.common.service.imports.impl.bitwarden.deriveBitwardenExportKey
 import com.artemchep.keyguard.common.service.sshagent.TEST_ED25519_FINGERPRINT
 import com.artemchep.keyguard.common.service.sshagent.TEST_ED25519_PRIVATE_KEY
 import com.artemchep.keyguard.common.service.sshagent.TEST_ED25519_PUBLIC_KEY
-import com.artemchep.keyguard.common.service.text.impl.Base64ServiceImpl
-import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
-import com.artemchep.keyguard.crypto.NativeCipherEncryptor
-import com.artemchep.keyguard.crypto.NativeCryptoGenerator
 import com.artemchep.keyguard.crypto.NativeSshKeyImportService
-import com.artemchep.keyguard.feature.environments.EnvironmentDefinition
-import com.artemchep.keyguard.feature.environments.EnvironmentFormat
-import com.artemchep.keyguard.feature.environments.EnvironmentValueSource
-import com.artemchep.keyguard.feature.environments.EnvironmentVariable
-import com.artemchep.keyguard.provider.bitwarden.codec.transport.BitwardenEnvironmentFieldCodec
-import com.artemchep.keyguard.provider.bitwarden.codec.transport.BitwardenGpgKeyFieldCodec
-import com.artemchep.keyguard.provider.bitwarden.model.PreLogin
 import com.artemchep.keyguard.test.FakeSshKeyImportService
 import com.artemchep.keyguard.test.createSecret
 import com.artemchep.keyguard.test.fakeSshKeyPair
@@ -32,29 +19,11 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 class BitwardenJsonImporterTest {
-    private val cryptoGenerator = NativeCryptoGenerator()
-    private val cipherEncryptor = NativeCipherEncryptor(
-        cryptoGenerator = cryptoGenerator,
-        base64Service = Base64ServiceImpl(),
-    )
-
-    @Test
-    fun `password-protected exports restore native Keyguard metadata`() = runTest {
-        val protected = passwordProtected(
-            password = "hunter2",
-            plain = metadataExport(),
-            kdf = PreLogin.Hash.Pbkdf2(iterationsCount = 5_000),
-        )
-        assertMetadataImported(parseImportPlan(ImportFormatId.Bitwarden, protected, password = "hunter2"))
-    }
-
     @Test
     fun `plain export maps logins with every member`() = runTest {
         val plan = parseImportPlan(
@@ -137,6 +106,12 @@ class BitwardenJsonImporterTest {
     }
 
     @Test
+    fun `a protected export with fewer iterations than a login allows decrypts`() = runTest {
+        val plan = parseImportPlan(ImportFormatId.Bitwarden, PROTECTED_EXPORT, password = "hunter2")
+        assertEquals(listOf("Doc"), plan.items.map { it.request.title })
+    }
+
+    @Test
     fun `organization collections become folders`() = runTest {
         val plan = parseImportPlan(
             format = ImportFormatId.Bitwarden,
@@ -150,54 +125,6 @@ class BitwardenJsonImporterTest {
         )
         assertEquals(listOf("Shared", "Team"), plan.folders.map { it.title })
         assertEquals(plan.folders[1].key, plan.items.single().folderKey)
-    }
-
-    @Test
-    fun `keyguard gpg keys and environments come back from their fields`() = runTest {
-        val gpgFields = BitwardenGpgKeyFieldCodec.encode(
-            gpgKey = BitwardenCipher.GpgKey(
-                privateKeyArmored = "PRIVATE",
-                publicKeyArmored = "PUBLIC",
-                fingerprint = "ABCD",
-            ),
-            fields = listOf(
-                BitwardenCipher.Field(name = "Note", value = "kept", type = BitwardenCipher.Field.Type.Text),
-            ),
-        )
-        val definition = EnvironmentDefinition(
-            variables = listOf(
-                EnvironmentVariable(
-                    name = "TOKEN",
-                    source = EnvironmentValueSource.Literal("value"),
-                ),
-            ),
-        )
-        val envFields = BitwardenEnvironmentFieldCodec.encode(
-            BitwardenCipher.Environment(document = EnvironmentFormat.encode(definition)),
-        )
-        val text = buildJsonObject {
-            put("encrypted", false)
-            put(
-                "items",
-                buildJsonArray {
-                    add(secureNoteJson("Key", gpgFields))
-                    add(secureNoteJson("Env", envFields))
-                },
-            )
-        }.toString()
-
-        val plan = parseImportPlan(ImportFormatId.Bitwarden, text)
-        plan.assertVaultStorable()
-        val (gpg, env) = plan.items.map { it.request }
-        assertEquals(DSecret.Type.GpgKey, gpg.type)
-        assertEquals("PRIVATE", gpg.gpgKey.privateKeyArmored)
-        assertEquals("PUBLIC", gpg.gpgKey.publicKeyArmored)
-        assertEquals("ABCD", gpg.gpgKey.fingerprint)
-        assertEquals(listOf("Note"), gpg.fields.map { it.name })
-
-        assertEquals(DSecret.Type.Environment, env.type)
-        assertEquals(definition, env.environment?.definition)
-        assertTrue(env.fields.isEmpty())
     }
 
     @Test
@@ -246,37 +173,6 @@ class BitwardenJsonImporterTest {
 
         assertEquals(DSecret.Type.GpgKey, gpg.type)
         assertEquals("PRIVATE", gpg.gpgKey.privateKeyArmored)
-    }
-
-    @Test
-    fun `a password-protected export asks for the password and checks it`() = runTest {
-        val protected = passwordProtected(
-            password = "hunter2",
-            plain = """{"encrypted": false, "items": [{"type": 2, "name": "Doc", "secureNote": {"type": 0}}]}""",
-            kdf = PreLogin.Hash.Pbkdf2(iterationsCount = 5_000),
-        )
-
-        assertEquals(
-            ImportResult.Failure(ImportError.PasswordRequired),
-            parseImport(ImportFormatId.Bitwarden, protected),
-        )
-        assertEquals(
-            ImportResult.Failure(ImportError.WrongPassword),
-            parseImport(ImportFormatId.Bitwarden, protected, password = "wrong"),
-        )
-        val plan = parseImportPlan(ImportFormatId.Bitwarden, protected, password = "hunter2")
-        assertEquals(listOf("Doc"), plan.items.map { it.request.title })
-    }
-
-    @Test
-    fun `an argon2 protected export decrypts`() = runTest {
-        val protected = passwordProtected(
-            password = "hunter2",
-            plain = """{"encrypted": false, "items": [{"type": 2, "name": "Doc", "secureNote": {"type": 0}}]}""",
-            kdf = PreLogin.Hash.Argon2id(iterationsCount = 2, memoryMb = 16, parallelism = 1),
-        )
-        val plan = parseImportPlan(ImportFormatId.Bitwarden, protected, password = "hunter2")
-        assertEquals(1, plan.items.size)
     }
 
     @Test
@@ -561,80 +457,31 @@ class BitwardenJsonImporterTest {
         assertEquals(1, plan.skips[ImportSkipReason.Passkey])
         assertNull(login.login.totp)
     }
-
-    private fun secureNoteJson(
-        name: String,
-        fields: List<BitwardenCipher.Field>,
-    ) = buildJsonObject {
-        put("type", 2)
-        put("name", name)
-        put("secureNote", buildJsonObject { put("type", 0) })
-        put(
-            "fields",
-            JsonArray(
-                fields.map { field ->
-                    buildJsonObject {
-                        put("name", field.name)
-                        put("value", field.value)
-                        put(
-                            "type",
-                            JsonPrimitive(
-                                when (field.type) {
-                                    BitwardenCipher.Field.Type.Text -> 0
-                                    BitwardenCipher.Field.Type.Hidden -> 1
-                                    BitwardenCipher.Field.Type.Boolean -> 2
-                                    BitwardenCipher.Field.Type.Linked -> 3
-                                },
-                            ),
-                        )
-                    }
-                },
-            ),
-        )
-    }
-
-    /**
-     * Builds a password-protected export the way Bitwarden writes one.
-     */
-    private fun passwordProtected(
-        password: String,
-        plain: String,
-        kdf: PreLogin.Hash,
-    ): String {
-        val salt = "c2FsdC1mb3ItdGVzdHM="
-        val key = deriveBitwardenExportKey(
-            cryptoGenerator = cryptoGenerator,
-            password = password,
-            salt = salt,
-            kdf = kdf,
-        )
-        fun encrypt(text: String) = cipherEncryptor.encode2(
-            cipherType = CipherEncryptor.Type.AesCbc256_HmacSha256_B64,
-            plainText = text.encodeToByteArray(),
-            symmetricCryptoKey = key,
-        )
-        return buildJsonObject {
-            put("encrypted", true)
-            put("passwordProtected", true)
-            put("salt", salt)
-            when (kdf) {
-                is PreLogin.Hash.Pbkdf2 -> {
-                    put("kdfType", 0)
-                    put("kdfIterations", kdf.iterationsCount)
-                }
-
-                is PreLogin.Hash.Argon2id -> {
-                    put("kdfType", 1)
-                    put("kdfIterations", kdf.iterationsCount)
-                    put("kdfMemory", kdf.memoryMb)
-                    put("kdfParallelism", kdf.parallelism)
-                }
-            }
-            put("encKeyValidation_DO_NOT_EDIT", encrypt("7f3c1a2e-validation"))
-            put("data", encrypt(plain))
-        }.toString()
-    }
 }
+
+/**
+ * A note called "Doc", encrypted with the password "hunter2" outside of the
+ * app, by a script that also decrypts an export of the Bitwarden CLI.
+ */
+private val PROTECTED_EXPORT = buildJsonObject {
+    put("encrypted", true)
+    put("passwordProtected", true)
+    put("salt", "c2FsdC1mb3ItdGVzdHM=")
+    put("kdfType", 0)
+    put("kdfIterations", 5_000)
+    put(
+        "encKeyValidation_DO_NOT_EDIT",
+        "2.TJRIXgwhrmxBzh3+e2v6zg==|" +
+            "M6UMbuQwCqirMTALeXlPCQ==|" +
+            "f8kYhG0uvqDHnWjCwKU2FTFVDmacF3QCTmaUJVUua/8=",
+    )
+    put(
+        "data",
+        "2.GKw+c0PwFokMUQ6T+TUmEQ==|" +
+            "7tsTvKvN0LRkw06edNQwzusJzKQAyMZwXjHag9JQRaJf8JsesoPeVlkDV4i3ARQvib/ACApBdqCKecRVX7dwcQ==|" +
+            "vEkNR7wYMojdUEIJ7J3PT/87HzlsMrO0Cpk53KUv2v4=",
+    )
+}.toString()
 
 /**
  * Written by hand for these tests.

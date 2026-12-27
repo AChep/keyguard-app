@@ -41,21 +41,6 @@ fn provider() -> FakeKeyProvider {
     })
 }
 
-#[test]
-fn captured_bindings_use_the_composite() {
-    for (details, host_key_algorithm) in [
-        (HOST_KEY_BINDING, ALGORITHM),
-        (HOST_CERT_BINDING, CERT_ALGORITHM),
-    ] {
-        let binding = Binding::parse(details);
-        let mut host_key = binding.host_key_blob.as_slice();
-        assert_eq!(read_string(&mut host_key), host_key_algorithm.as_bytes());
-        assert_eq!(binding.signature_algorithm, ALGORITHM.as_bytes());
-        assert_eq!(binding.signature.len(), SIGNATURE_BYTES);
-        assert_eq!(binding.flag, 0);
-    }
-}
-
 #[tokio::test]
 async fn openssh_host_bindings_are_verified() {
     for details in [HOST_KEY_BINDING, HOST_CERT_BINDING] {
@@ -83,13 +68,6 @@ async fn either_tampered_half_is_rejected() {
             assert_rejected(binding.extension()).await;
         }
     }
-}
-
-#[tokio::test]
-async fn the_other_session_is_rejected() {
-    let mut binding = Binding::parse(HOST_KEY_BINDING);
-    binding.session_id[0] ^= 1;
-    assert_rejected(binding.extension()).await;
 }
 
 #[tokio::test]

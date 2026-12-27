@@ -80,6 +80,10 @@ class SshPublicKeySpkiParityTest {
                 "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTY=",
             )
         }
+        // A key type without support.
+        assertFailsWith<NativeCryptoException> {
+            NativeCryptoSsh.decodePublicKey("ssh-dss AAAAB3NzaC1kc3MAAAABAQAAAAEBAAAAAQEAAAABAQ==")
+        }
         val p256 = TestEcdsaCurve.P256
         val p384 = TestEcdsaCurve.P384
         val p384Body = toOpenSshPublicKey(p384, generateJcaEcPublicKey(p384))

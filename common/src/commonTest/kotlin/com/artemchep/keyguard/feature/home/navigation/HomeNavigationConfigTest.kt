@@ -163,25 +163,6 @@ class HomeNavigationConfigTest {
     }
 
     @Test
-    fun `normalization forces settings visible`() {
-        val config = normalizeHomeNavigationConfig(
-            config = NavItemsConfig(
-                items = listOf(
-                    NavItemSpec(
-                        ref = NavItemRef.BuiltIn(NavItemsConfigDefaults.BUILT_IN_SETTINGS),
-                        visible = false,
-                    ),
-                ),
-            ),
-        )
-
-        val settings = config.items.single {
-            it.ref == NavItemRef.BuiltIn(NavItemsConfigDefaults.BUILT_IN_SETTINGS)
-        }
-        assertTrue(settings.visible)
-    }
-
-    @Test
     fun `normalization forces vault visible`() {
         val config = normalizeHomeNavigationConfig(
             config = NavItemsConfig(
@@ -201,46 +182,27 @@ class HomeNavigationConfigTest {
     }
 
     @Test
-    fun `availability cannot hide settings`() {
-        val settingsRef = NavItemRef.BuiltIn(NavItemsConfigDefaults.BUILT_IN_SETTINGS)
-        val config = applyHomeNavigationAvailability(
-            config = NavItemsConfig(
-                items = listOf(
-                    NavItemSpec(
-                        ref = settingsRef,
+    fun `availability cannot hide vault or settings`() {
+        val keys = listOf(
+            NavItemsConfigDefaults.BUILT_IN_VAULT,
+            NavItemsConfigDefaults.BUILT_IN_SETTINGS,
+        )
+        keys.forEach { key ->
+            val ref = NavItemRef.BuiltIn(key)
+            val config = applyHomeNavigationAvailability(
+                config = NavItemsConfig(
+                    items = listOf(
+                        NavItemSpec(
+                            ref = ref,
+                        ),
                     ),
                 ),
-            ),
-            availability = mapOf(
-                settingsRef to false,
-            ),
-        )
-
-        val settings = config.items.single {
-            it.ref == settingsRef
-        }
-        assertTrue(settings.visible)
-    }
-
-    @Test
-    fun `availability cannot hide vault`() {
-        val vaultRef = NavItemRef.BuiltIn(NavItemsConfigDefaults.BUILT_IN_VAULT)
-        val config = applyHomeNavigationAvailability(
-            config = NavItemsConfig(
-                items = listOf(
-                    NavItemSpec(
-                        ref = vaultRef,
-                    ),
+                availability = mapOf(
+                    ref to false,
                 ),
-            ),
-            availability = mapOf(
-                vaultRef to false,
-            ),
-        )
+            )
 
-        val vault = config.items.single {
-            it.ref == vaultRef
+            assertTrue(config.items.single().visible, key)
         }
-        assertTrue(vault.visible)
     }
 }

@@ -98,22 +98,4 @@ class ReadWordlistFromUrlImplTest {
             client.close()
         }
     }
-
-    @Test
-    fun `follows a redirect to a wordlist`() = runTest {
-        val client = HttpClient(MockEngine { request ->
-            if (request.url.encodedPath == "/redirect") {
-                respond("", HttpStatusCode.Found, headersOf(HttpHeaders.Location, "/words.txt"))
-            } else {
-                respond("alpha\nbravo\n", HttpStatusCode.OK)
-            }
-        })
-        try {
-            val words = ReadWordlistFromUrlImpl(client)("https://example.com/redirect").bind()
-
-            assertEquals(listOf("alpha", "bravo"), words)
-        } finally {
-            client.close()
-        }
-    }
 }

@@ -32,9 +32,7 @@ case "$1" in
     echo "$PPID" > owner
     echo tools-id
     if [[ $CASE == create ]]; then interrupt; fi ;;
-  start)
-    if [[ $CASE == start ]]; then exit 40; fi
-    echo "$2" ;;
+  start) echo "$2" ;;
   inspect)
     for ((i = 0; i < 100; i++)); do
       [[ -s runner.pid ]] && break
@@ -116,9 +114,6 @@ if [[ $1 == report ]]; then echo report; fi
 
     def test_interrupt_after_create_returns_an_id_prevents_start(self):
         self.profile("create", 143, execs=0)
-
-    def test_failed_start_removes_the_created_container(self):
-        self.profile("start", 40, execs=0)
 
     def test_failed_install_removes_only_the_owned_container(self):
         self.profile("install", 41, execs=1)

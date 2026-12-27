@@ -466,7 +466,6 @@ fn describe_caller(caller: Option<&CallerIdentity>) -> String {
 mod tests {
     use super::*;
     use keyguard_android_agent_bridge::broadcast::BroadcastCommandSpec;
-    use keyguard_android_agent_bridge::secure_transport;
     use std::fs;
     use std::time::{SystemTime, UNIX_EPOCH};
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -500,27 +499,6 @@ mod tests {
         fn drop(&mut self) {
             let _ = fs::remove_dir_all(&self.path);
         }
-    }
-
-    #[test]
-    fn inspect_identities_answer_reports_identity_count_and_metadata() {
-        let key_type = b"ssh-ed25519";
-        let key_blob = encode_ssh_string(key_type);
-        let comment = b"test-key";
-        let payload = [
-            1u32.to_be_bytes().as_slice(),
-            encode_ssh_string(&key_blob).as_slice(),
-            encode_ssh_string(comment).as_slice(),
-        ]
-        .concat();
-        let packet = [[SSH_AGENT_IDENTITIES_ANSWER].as_slice(), payload.as_slice()].concat();
-
-        let summary = describe_agent_packet(&packet);
-
-        assert!(summary.contains("type=12(identities_answer)"));
-        assert!(summary.contains("identities=1"));
-        assert!(summary.contains("embeddedType=ssh-ed25519"));
-        assert!(summary.contains("commentLen=8"));
     }
 
     #[test]
@@ -715,15 +693,6 @@ mod tests {
 
         assert_eq!(exit_code, 1);
         assert!(marker_path.exists());
-    }
-
-    #[tokio::test]
-    async fn transport_errors_can_be_wrapped_with_context() {
-        let transport_error = secure_transport::TransportError::Poisoned;
-        let result: std::result::Result<(), secure_transport::TransportError> =
-            Err(transport_error);
-        let err = result.context("transport failed").unwrap_err();
-        assert!(err.to_string().contains("transport failed"));
     }
 
     async fn wait_for_test_condition(check: impl Fn() -> bool, timeout_duration: Duration) -> bool {

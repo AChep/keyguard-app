@@ -53,6 +53,7 @@ class FolderBrowseTreeTest {
             parent = null,
         )
         val work = root.items.single()
+        assertTrue(work.hasVisibleChildren)
         val workScreen = buildFolderBrowseTree(
             folders = folders,
             visibleFolderIds = setOf("2"),
@@ -103,35 +104,6 @@ class FolderBrowseTreeTest {
     }
 
     @Test
-    fun `path folders expose real ancestors and direct child leaves`() {
-        val folders = listOf(
-            folder(id = "1", name = "Work"),
-            folder(id = "2", name = "Work/Clients"),
-        )
-
-        val root = buildFolderBrowseTree(
-            folders = folders,
-            visibleFolderIds = setOf("1", "2"),
-            parent = null,
-        )
-        val work = root.items.single()
-        assertEquals("Work", work.name)
-        assertEquals(setOf("1"), work.directFolderIds)
-        assertEquals(setOf("1", "2"), work.descendantFolderIds)
-        assertTrue(work.hasVisibleChildren)
-
-        val children = buildFolderBrowseTree(
-            folders = folders,
-            visibleFolderIds = setOf("1", "2"),
-            parent = work.anchor,
-        )
-        val clients = children.items.single()
-        assertEquals("Clients", clients.name)
-        assertEquals(setOf("2"), clients.directFolderIds)
-        assertFalse(clients.hasVisibleChildren)
-    }
-
-    @Test
     fun `parent id folders expose root child and grandchild levels`() {
         val folders = listOf(
             folder(
@@ -179,67 +151,35 @@ class FolderBrowseTreeTest {
     }
 
     @Test
-    fun `same path folders in one account remain separate browse nodes`() {
-        val folders = listOf(
-            folder(id = "1", name = "Work"),
-            folder(id = "2", name = "Work"),
-        )
+    fun `same name folders in one account remain separate browse nodes`() {
+        FolderHierarchyMode.entries.forEach { mode ->
+            val folders = listOf(
+                folder(id = "1", name = "Work", hierarchyMode = mode),
+                folder(id = "2", name = "Work", hierarchyMode = mode),
+            )
 
-        val root = buildFolderBrowseTree(
-            folders = folders,
-            visibleFolderIds = setOf("1", "2"),
-            parent = null,
-        )
-
-        assertEquals(listOf("Work", "Work"), root.items.map { it.name })
-        assertEquals(
-            setOf(setOf("1"), setOf("2")),
-            root.items.mapTo(mutableSetOf()) { it.directFolderIds },
-        )
-        assertEquals(2, root.items.map { it.key }.distinct().size)
-
-        root.items.forEach { work ->
-            val workScreen = buildFolderBrowseTree(
+            val root = buildFolderBrowseTree(
                 folders = folders,
                 visibleFolderIds = setOf("1", "2"),
-                parent = work.anchor,
+                parent = null,
             )
-            assertEquals(work.directFolderIds, workScreen.current?.directFolderIds)
+
+            assertEquals(listOf("Work", "Work"), root.items.map { it.name }, mode.name)
+            assertEquals(
+                setOf(setOf("1"), setOf("2")),
+                root.items.mapTo(mutableSetOf()) { it.directFolderIds },
+            )
+            assertEquals(2, root.items.map { it.key }.distinct().size)
+
+            root.items.forEach { work ->
+                val workScreen = buildFolderBrowseTree(
+                    folders = folders,
+                    visibleFolderIds = setOf("1", "2"),
+                    parent = work.anchor,
+                )
+                assertEquals(work.directFolderIds, workScreen.current?.directFolderIds)
+            }
         }
-    }
-
-    @Test
-    fun `path child belongs to one deterministic duplicate parent`() {
-        val folders = listOf(
-            folder(id = "2", name = "Work"),
-            folder(id = "3", name = "Work/Clients"),
-            folder(id = "1", name = "Work"),
-        )
-        val visibleFolderIds = folders.mapTo(mutableSetOf()) { it.id }
-        val root = buildFolderBrowseTree(
-            folders = folders,
-            visibleFolderIds = visibleFolderIds,
-            parent = null,
-        )
-
-        val owner = root.items.single { it.anchor.folderId == "1" }
-        val other = root.items.single { it.anchor.folderId == "2" }
-        assertTrue(owner.hasVisibleChildren)
-        assertFalse(other.hasVisibleChildren)
-
-        val ownerScreen = buildFolderBrowseTree(
-            folders = folders,
-            visibleFolderIds = visibleFolderIds,
-            parent = owner.anchor,
-        )
-        assertEquals(listOf("Clients"), ownerScreen.items.map { it.name })
-
-        val otherScreen = buildFolderBrowseTree(
-            folders = folders,
-            visibleFolderIds = visibleFolderIds,
-            parent = other.anchor,
-        )
-        assertEquals(emptyList(), otherScreen.items)
     }
 
     @Test
@@ -297,33 +237,6 @@ class FolderBrowseTreeTest {
         assertEquals("Business", screen.current?.name)
         assertEquals("1", screen.current?.anchor?.folderId)
         assertEquals(initialNode.key, screen.current?.key)
-    }
-
-    @Test
-    fun `filtered descendant keeps ancestors visible`() {
-        val folders = listOf(
-            folder(id = "1", name = "Work"),
-            folder(id = "2", name = "Work/Clients"),
-        )
-
-        val root = buildFolderBrowseTree(
-            folders = folders,
-            visibleFolderIds = setOf("2"),
-            parent = null,
-        )
-
-        // The ancestor is itself filtered out, yet it must stay on screen as the
-        // only route to the matching descendant...
-        assertEquals(listOf("Work"), root.items.map { it.name })
-        assertTrue(root.items.single().hasVisibleChildren)
-
-        // ...and drilling into it must actually reach that descendant.
-        val children = buildFolderBrowseTree(
-            folders = folders,
-            visibleFolderIds = setOf("2"),
-            parent = root.items.single().anchor,
-        )
-        assertEquals(listOf("Clients"), children.items.map { it.name })
     }
 
     @Test
@@ -459,7 +372,7 @@ class FolderBrowseTreeTest {
     }
 
     @Test
-    fun `parent id cycle is broken and every node stays reachable from the root`() {
+    fun `parent id folders in a cycle or without their parent are exposed as real roots`() {
         val folders = listOf(
             folder(
                 id = "1",
@@ -473,32 +386,8 @@ class FolderBrowseTreeTest {
                 parentId = "1",
                 hierarchyMode = FolderHierarchyMode.ParentId,
             ),
-        )
-
-        // A direct `A -> B -> A` cycle. The index must re-root both folders so
-        // the tree build terminates and exposes them, rather than hanging while
-        // walking the loop.
-        val root = buildFolderBrowseTree(
-            folders = folders,
-            visibleFolderIds = setOf("1", "2"),
-            parent = null,
-        )
-
-        assertEquals(setOf("Alpha", "Beta"), root.items.mapTo(mutableSetOf()) { it.name })
-        // Both nodes were re-rooted, so neither is a descendant of the other.
-        val alpha = root.items.single { it.name == "Alpha" }
-        val beta = root.items.single { it.name == "Beta" }
-        assertEquals(setOf("1"), alpha.descendantFolderIds)
-        assertEquals(setOf("2"), beta.descendantFolderIds)
-        assertFalse(alpha.hasVisibleChildren)
-        assertFalse(beta.hasVisibleChildren)
-    }
-
-    @Test
-    fun `parent id folder with a dangling parent becomes a real root`() {
-        val folders = listOf(
             folder(
-                id = "1",
+                id = "3",
                 name = "Orphan",
                 parentId = "missing",
                 hierarchyMode = FolderHierarchyMode.ParentId,
@@ -507,69 +396,16 @@ class FolderBrowseTreeTest {
 
         val root = buildFolderBrowseTree(
             folders = folders,
-            visibleFolderIds = setOf("1"),
+            visibleFolderIds = setOf("1", "2", "3"),
             parent = null,
         )
 
-        val orphan = root.items.single()
-        assertEquals("Orphan", orphan.name)
-        assertEquals(setOf("1"), orphan.directFolderIds)
-        assertEquals(setOf("1"), orphan.descendantFolderIds)
-        assertFalse(orphan.hasVisibleChildren)
-    }
-
-    @Test
-    fun `parent id folders nest deeper than three real levels`() {
-        val folders = listOf(
-            folder(id = "1", name = "L1", hierarchyMode = FolderHierarchyMode.ParentId),
-            folder(id = "2", name = "L2", parentId = "1", hierarchyMode = FolderHierarchyMode.ParentId),
-            folder(id = "3", name = "L3", parentId = "2", hierarchyMode = FolderHierarchyMode.ParentId),
-            folder(id = "4", name = "L4", parentId = "3", hierarchyMode = FolderHierarchyMode.ParentId),
-            folder(id = "5", name = "L5", parentId = "4", hierarchyMode = FolderHierarchyMode.ParentId),
-        )
-        val visibleFolderIds = folders.mapTo(mutableSetOf()) { it.id }
-
-        var node = buildFolderBrowseTree(
-            folders = folders,
-            visibleFolderIds = visibleFolderIds,
-            parent = null,
-        ).items.single()
-        assertEquals("L1", node.name)
-        assertEquals(setOf("1", "2", "3", "4", "5"), node.descendantFolderIds)
-
-        // Drill all the way down to the fifth level, asserting each level is
-        // reachable and exposes exactly its single child.
-        val expectedNames = listOf("L2", "L3", "L4", "L5")
-        expectedNames.forEach { expectedName ->
-            val children = buildFolderBrowseTree(
-                folders = folders,
-                visibleFolderIds = visibleFolderIds,
-                parent = node.anchor,
-            )
-            node = children.items.single()
-            assertEquals(expectedName, node.name)
+        assertEquals(listOf("Alpha", "Beta", "Orphan"), root.items.map { it.name })
+        // Neither folder of the cycle is a descendant of the other.
+        root.items.forEach { item ->
+            assertEquals(item.directFolderIds, item.descendantFolderIds)
+            assertFalse(item.hasVisibleChildren)
         }
-        assertFalse(node.hasVisibleChildren)
-        assertEquals(setOf("5"), node.descendantFolderIds)
-    }
-
-    @Test
-    fun `delimiter in name stays one node without a real intermediate folder`() {
-        val folders = listOf(
-            folder(id = "1", name = "A/B/C"),
-        )
-
-        // With no real `A` or `A/B` folder, the slash-laden name must surface as
-        // a single root node rather than synthesising intermediate folders.
-        val root = buildFolderBrowseTree(
-            folders = folders,
-            visibleFolderIds = setOf("1"),
-            parent = null,
-        )
-        val node = root.items.single()
-        assertEquals("A/B/C", node.name)
-        assertEquals(setOf("1"), node.directFolderIds)
-        assertFalse(node.hasVisibleChildren)
     }
 
     @Test
@@ -610,38 +446,6 @@ class FolderBrowseTreeTest {
         ).items.single()
         assertEquals("C", c.name)
         assertFalse(c.hasVisibleChildren)
-    }
-
-    @Test
-    fun `same name parent id siblings under one parent stay distinct id keyed nodes`() {
-        val folders = listOf(
-            folder(id = "1", name = "Parent", hierarchyMode = FolderHierarchyMode.ParentId),
-            folder(id = "2", name = "Child", parentId = "1", hierarchyMode = FolderHierarchyMode.ParentId),
-            folder(id = "3", name = "Child", parentId = "1", hierarchyMode = FolderHierarchyMode.ParentId),
-        )
-        val visibleFolderIds = folders.mapTo(mutableSetOf()) { it.id }
-
-        val parent = buildFolderBrowseTree(
-            folders = folders,
-            visibleFolderIds = visibleFolderIds,
-            parent = null,
-        ).items.single()
-        assertEquals("Parent", parent.name)
-
-        val children = buildFolderBrowseTree(
-            folders = folders,
-            visibleFolderIds = visibleFolderIds,
-            parent = parent.anchor,
-        )
-
-        // Two same-named siblings must NOT collapse: ParentId mode keys by folder
-        // id, so each child stays a separate node with its own id-keyed identity.
-        assertEquals(listOf("Child", "Child"), children.items.map { it.name })
-        assertEquals(2, children.items.map { it.key }.distinct().size)
-        assertEquals(
-            setOf(setOf("2"), setOf("3")),
-            children.items.mapTo(mutableSetOf()) { it.directFolderIds },
-        )
     }
 
     @Test

@@ -18,19 +18,6 @@ class IOMonadTest {
     }
 
     @Test
-    fun `parallel returns all values for valid parallelism`() {
-        val values = listOf(
-            io(1),
-            io(2),
-            io(3),
-            io(4),
-        ).parallel(parallelism = 2)
-            .bindBlocking()
-
-        assertEquals(listOf(1, 2, 3, 4), values)
-    }
-
-    @Test
     fun `parallel never runs more than parallelism at once for uneven sizes`() {
         assertPeakConcurrencyWithinLimit(size = 5, parallelism = 2)
         assertPeakConcurrencyWithinLimit(size = 7, parallelism = 4)

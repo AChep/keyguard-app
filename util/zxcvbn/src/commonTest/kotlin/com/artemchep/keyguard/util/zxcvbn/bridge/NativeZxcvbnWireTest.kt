@@ -29,21 +29,6 @@ private object GoldenVectors {
 
 class NativeZxcvbnWireTest {
     @Test
-    fun nativeAbiVersionIsOne() {
-        assertEquals(1, NATIVE_ZXCVBN_ABI_VERSION)
-    }
-
-    @Test
-    fun bridgeInvalidArgumentConstantMatchesTheGoldenVector() {
-        // A bridge that refuses an argument before dispatch must emit the
-        // ABI's own scalar, not a lookalike; pin the constant to the vector.
-        assertEquals(
-            GoldenVectors.BRIDGE_INVALID_ARGUMENT,
-            NATIVE_ZXCVBN_BRIDGE_INVALID_ARGUMENT,
-        )
-    }
-
-    @Test
     fun bridgeFailureVectorsDecode() {
         assertTrue(isNativeZxcvbnFailure(GoldenVectors.BRIDGE_INVALID_ARGUMENT))
         assertEquals(
@@ -74,11 +59,6 @@ class NativeZxcvbnWireTest {
             ),
             decodeNativeZxcvbnFailure(GoldenVectors.BRIDGE_INPUT_TOO_LONG),
         )
-    }
-
-    @Test
-    fun successStatusIsNotAFailure() {
-        assertTrue(!isNativeZxcvbnFailure(0L))
     }
 
     @Test

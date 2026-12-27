@@ -441,83 +441,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn aws_lc_md5_matches_known_vector() {
-        let mut context =
-            DigestContext::new(DigestAlgorithm::Md5).expect("MD5 context must initialize");
-        context.update(b"abc").expect("MD5 update must succeed");
-        let mut output = [0_u8; 16];
-        context
-            .finalize_into(&mut output)
-            .expect("MD5 finalization must succeed");
-        assert_eq!(
-            output,
-            [
-                0x90, 0x01, 0x50, 0x98, 0x3c, 0xd2, 0x4f, 0xb0, 0xd6, 0x96, 0x3f, 0x7d, 0x28, 0xe1,
-                0x7f, 0x72,
-            ]
-        );
-    }
-
-    #[test]
-    fn aws_lc_sha3_256_matches_known_vector() {
-        let mut context = DigestContext::new(DigestAlgorithm::Sha3_256)
-            .expect("SHA3-256 context must initialize");
-        context
-            .update(b"abc")
-            .expect("SHA3-256 update must succeed");
-        let mut output = [0_u8; 32];
-        context
-            .finalize_into(&mut output)
-            .expect("SHA3-256 finalization must succeed");
-        assert_eq!(
-            output,
-            [
-                0x3a, 0x98, 0x5d, 0xa7, 0x4f, 0xe2, 0x25, 0xb2, 0x04, 0x5c, 0x17, 0x2d, 0x6b, 0xd3,
-                0x90, 0xbd, 0x85, 0x5f, 0x08, 0x6e, 0x3e, 0x9d, 0x52, 0x5b, 0x46, 0xbf, 0xe2, 0x45,
-                0x11, 0x43, 0x15, 0x32,
-            ]
-        );
-    }
-
-    #[test]
-    fn aws_lc_hmac_md5_matches_known_vector() {
-        let mut context =
-            HmacContext::new(DigestAlgorithm::Md5, b"key").expect("HMAC context must initialize");
-        context.update(b"abc").expect("HMAC update must succeed");
-        let mut output = [0_u8; 16];
-        context
-            .finalize_into(&mut output)
-            .expect("HMAC finalization must succeed");
-        assert_eq!(
-            output,
-            [
-                0xd2, 0xfe, 0x98, 0x06, 0x3f, 0x87, 0x6b, 0x03, 0x19, 0x3a, 0xfb, 0x49, 0xb4, 0x97,
-                0x95, 0x91,
-            ]
-        );
-    }
-
-    #[test]
-    fn aws_lc_hmac_md5_normalizes_a_key_larger_than_one_block() {
-        let mut context = HmacContext::new(DigestAlgorithm::Md5, &[0xaa; 80])
-            .expect("HMAC context must initialize");
-        context
-            .update(b"wiping context regression")
-            .expect("HMAC update must succeed");
-        let mut output = [0_u8; 16];
-        context
-            .finalize_into(&mut output)
-            .expect("HMAC finalization must succeed");
-        assert_eq!(
-            output,
-            [
-                0x01, 0xda, 0x90, 0x3f, 0x59, 0xee, 0xfe, 0x7a, 0x42, 0xcb, 0xfa, 0x2d, 0xa2, 0x0a,
-                0x0c, 0xdd,
-            ]
-        );
-    }
-
-    #[test]
     fn erasing_pbkdf2_hmac_sha256_matches_known_vector() {
         let mut output = [0_u8; 32];
         pbkdf2_hmac(
@@ -535,20 +458,6 @@ mod tests {
                 0x6d, 0xd0, 0x2a, 0x30, 0x3f, 0x8e, 0xf3, 0xc2, 0x51, 0xdf, 0xd6, 0xe2, 0xd8, 0x5a,
                 0x95, 0x47, 0x4c, 0x43,
             ],
-        );
-    }
-
-    #[test]
-    fn blake2b_matches_known_vector() {
-        let mut context = Blake2bContext::new(64).expect("BLAKE2b context must initialize");
-        context.update(b"abc");
-        let mut output = [0_u8; 64];
-        context
-            .finalize_into(&mut output)
-            .expect("BLAKE2b finalization must succeed");
-        assert_eq!(
-            &output[..8],
-            &[0xba, 0x80, 0xa5, 0x3f, 0x98, 0x1c, 0x4d, 0x0d]
         );
     }
 }

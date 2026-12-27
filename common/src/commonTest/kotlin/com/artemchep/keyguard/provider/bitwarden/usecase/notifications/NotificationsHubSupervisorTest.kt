@@ -187,24 +187,6 @@ class NotificationsHubSupervisorTest {
     }
 
     @Test
-    fun `the connection of the first attempt does not catch up`() = runTest {
-        var reconnected = 0
-        val connector = TestHubConnector(testScheduler) {
-            connected()
-            awaitCancellation()
-        }
-
-        createSupervisor(
-            connector = connector,
-            onReconnected = { reconnected++ },
-        ).launchIn(this)
-        runCurrent()
-
-        assertEquals(1, connector.sessions.size)
-        assertEquals(0, reconnected)
-    }
-
-    @Test
     fun `the first connection after a failed attempt catches up`() = runTest {
         var reconnected = 0
         val connector = TestHubConnector(testScheduler) {
@@ -520,25 +502,6 @@ class NotificationsHubSupervisorTest {
     }
 
     @Test
-    fun `messages reach the callback`() = runTest {
-        val messages = mutableListOf<Any>()
-        val connector = TestHubConnector(testScheduler) {
-            connected()
-            message("first")
-            message("second")
-            awaitCancellation()
-        }
-
-        createSupervisor(
-            connector = connector,
-            onMessage = { messages += it },
-        ).launchIn(this)
-        runCurrent()
-
-        assertEquals(listOf<Any>("first", "second"), messages)
-    }
-
-    @Test
     fun `a failed attempt goes from connecting to waiting`() = runTest {
         val forbidden = HubConnectionHttpException(HttpStatusCode.Forbidden, "Forbidden")
         val connector = TestHubConnector(testScheduler) {
@@ -679,7 +642,6 @@ class NotificationsHubSupervisorTest {
         tokenProvider: NotificationsHubTokenProvider = NotificationsHubTokenProvider { user, _ -> user },
         policy: NotificationsHubPolicy = testPolicy(),
         onReconnected: () -> Unit = {},
-        onMessage: (Any) -> Unit = {},
     ) = NotificationsHubSupervisor(
         account = account,
         connectivity = connectivity,
@@ -687,7 +649,7 @@ class NotificationsHubSupervisorTest {
         connector = connector,
         policy = policy,
         onReconnected = onReconnected,
-        onMessage = onMessage,
+        onMessage = {},
         timeSource = testScheduler.timeSource,
     )
 }

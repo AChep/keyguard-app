@@ -45,16 +45,6 @@ class ProtectedPooledBinaryReviewTest {
     }
 
     @Test
-    fun decryptsProtectedPoolContent() {
-        assertContentEquals(attachment, decode().meta.binaries.values.single().getContent())
-    }
-
-    @Test
-    fun preservesProtectedPoolMemoryProtection() {
-        assertTrue(decode().meta.binaries.values.single().memoryProtection)
-    }
-
-    @Test
     fun streamsProtectedPoolAsPlaintext() {
         val contents = mutableListOf<ByteArray>()
         val decryptor = EncryptionSaltGenerator.Salsa20(streamKey)

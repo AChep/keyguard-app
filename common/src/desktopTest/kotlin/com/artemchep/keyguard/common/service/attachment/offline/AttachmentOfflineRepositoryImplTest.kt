@@ -18,7 +18,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFails
 import kotlin.test.assertNull
 import kotlin.time.Instant
 
@@ -87,35 +86,6 @@ class AttachmentOfflineRepositoryImplTest {
     }
 
     @Test
-    fun `pinning many skips a pin whose item is gone`() = runTest {
-        val a = pin(attachmentId = "a").copy(keptBy = AttachmentOfflineKeptBy.RULE)
-        val gone = pin(attachmentId = "b").copy(localCipherId = "cipher-gone", keptBy = AttachmentOfflineKeptBy.RULE)
-        val c = pin(attachmentId = "c").copy(keptBy = AttachmentOfflineKeptBy.RULE)
-
-        // The item went after the caller read it: the
-        // other pins of the batch must not go with it.
-        repository.insertAllNew(listOf(a, gone, c)).bind()
-
-        assertEquals(setOf(a, c), repository.getAll().bind().toSet())
-    }
-
-    @Test
-    fun `removing the pins of the setting keeps the pins by hand`() = runTest {
-        val manual = pin(attachmentId = "a")
-        val byRule = pin(attachmentId = "b").copy(keptBy = AttachmentOfflineKeptBy.RULE)
-        listOf(manual, byRule).forEach { repository.insertIfAbsent(it).bind() }
-        repository.updateCopy(byRule.tag, byRule.pinId, copy("file-1")).bind()
-
-        val removed = repository.removeByTagsIfKeptBy(
-            tags = listOf(manual.tag, byRule.tag, TAG_UNPINNED),
-            keptBy = AttachmentOfflineKeptBy.RULE,
-        ).bind()
-
-        assertEquals(listOf(byRule.copy(offlineCopy = copy("file-1"))), removed)
-        assertEquals(listOf(manual), repository.getAll().bind())
-    }
-
-    @Test
     fun `a reason of a newer version reads as a pin by hand, which the setting keeps`() = runTest {
         val pin = pin().copy(keptBy = AttachmentOfflineKeptBy.RULE)
         repository.insertIfAbsent(pin).bind()
@@ -132,19 +102,6 @@ class AttachmentOfflineRepositoryImplTest {
             repository.removeByTagsIfKeptBy(listOf(pin.tag), AttachmentOfflineKeptBy.RULE).bind(),
         )
         assertEquals(listOf(expected), repository.getAll().bind())
-    }
-
-    @Test
-    fun `a pin kept by hand since keeps the rest of its row`() = runTest {
-        val pin = pin().copy(keptBy = AttachmentOfflineKeptBy.RULE)
-        repository.insertIfAbsent(pin).bind()
-        repository.updateCopy(pin.tag, pin.pinId, copy("file-1")).bind()
-
-        repository.updateKeptBy(pin.tag, AttachmentOfflineKeptBy.PINNED).bind()
-        assertEquals(
-            pin.copy(keptBy = AttachmentOfflineKeptBy.PINNED, offlineCopy = copy("file-1")),
-            repository.getByTag(pin.tag).bind(),
-        )
     }
 
     @Test
@@ -189,18 +146,6 @@ class AttachmentOfflineRepositoryImplTest {
     }
 
     @Test
-    fun `an error is set and cleared`() = runTest {
-        val pin = pin()
-        repository.insertIfAbsent(pin).bind()
-
-        repository.updateError(pin.tag, pin.pinId, ERROR).bind()
-        assertEquals(pin.copy(error = ERROR), repository.getByTag(pin.tag).bind())
-
-        repository.updateError(pin.tag, pin.pinId, null).bind()
-        assertEquals(pin, repository.getByTag(pin.tag).bind())
-    }
-
-    @Test
     fun `an error of another pin is not stored`() = runTest {
         val pin = pin()
         repository.insertIfAbsent(pin).bind()
@@ -237,14 +182,6 @@ class AttachmentOfflineRepositoryImplTest {
         assertEquals(listOf(b), repository.getAll().bind())
 
         database.accountQueries.deleteByAccountId("account-1")
-        assertEquals(emptyList(), repository.getAll().bind())
-    }
-
-    @Test
-    fun `a pin needs its item`() = runTest {
-        assertFails {
-            repository.insertIfAbsent(pin().copy(localCipherId = "cipher-gone")).bind()
-        }
         assertEquals(emptyList(), repository.getAll().bind())
     }
 

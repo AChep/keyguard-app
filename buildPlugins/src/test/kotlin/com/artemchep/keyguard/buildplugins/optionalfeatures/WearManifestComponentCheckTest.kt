@@ -17,32 +17,15 @@ class WearManifestComponentCheckTest {
             """
             <activity android:name="com.artemchep.keyguard.android.ipc.AndroidIpcApprovalActivity" />
             <service android:name=".android.ipc.SshAuthenticationService" />
+            <service android:name=".android.autofillkeyboard.AutofillKeyboardService" />
             """.trimIndent(),
         )
 
         assertEquals(
             listOf(
                 "activity com.artemchep.keyguard.android.ipc.AndroidIpcApprovalActivity",
-                "service com.artemchep.keyguard.android.ipc.SshAuthenticationService",
-            ),
-            findForbiddenWearManifestComponents(manifest),
-        )
-    }
-
-    @Test
-    fun findsAutofillKeyboardComponents() {
-        val manifest = manifest(
-            """
-            <service android:name="com.artemchep.keyguard.android.autofillkeyboard.AutofillKeyboardService" />
-            <activity android:name=".android.autofillkeyboard.AutofillKeyboardActivity" />
-            <service android:name=".android.autofillkeyboards.OtherService" />
-            """.trimIndent(),
-        )
-
-        assertEquals(
-            listOf(
-                "activity com.artemchep.keyguard.android.autofillkeyboard.AutofillKeyboardActivity",
                 "service com.artemchep.keyguard.android.autofillkeyboard.AutofillKeyboardService",
+                "service com.artemchep.keyguard.android.ipc.SshAuthenticationService",
             ),
             findForbiddenWearManifestComponents(manifest),
         )

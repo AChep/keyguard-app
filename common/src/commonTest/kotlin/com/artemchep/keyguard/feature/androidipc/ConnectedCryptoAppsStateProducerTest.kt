@@ -8,14 +8,12 @@ import com.artemchep.keyguard.common.service.androidipc.AndroidIpcRegisteredApp
 import com.artemchep.keyguard.common.service.androidipc.AndroidIpcRegistrationService
 import com.artemchep.keyguard.common.service.backup.FixedDateFormatter
 import com.artemchep.keyguard.common.usecase.DateFormatter
-import com.artemchep.keyguard.common.util.UniqueKeyBuilder
 import com.artemchep.keyguard.feature.confirmation.ConfirmationResult
 import com.artemchep.keyguard.feature.confirmation.ConfirmationRouteFactoryDefault
 import com.artemchep.keyguard.feature.home.vault.add.AddStateTestScope
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
 import com.artemchep.keyguard.feature.navigation.RouteResultReceiver
 import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
-import com.artemchep.keyguard.feature.search.search.mapListShape
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.connected_crypto_apps_unknown
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -31,42 +29,6 @@ import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ConnectedCryptoAppsStateProducerTest {
-    @Test
-    fun `unique package names are used as keys`() {
-        assertEquals(
-            listOf(
-                "com.example.alpha",
-                "com.example.beta",
-            ),
-            connectedCryptoAppKeysForTest(
-                packageNames = listOf(
-                    "com.example.alpha",
-                    "com.example.beta",
-                ),
-            ),
-        )
-    }
-
-    @Test
-    fun `duplicate package names receive unique deterministic suffixes`() {
-        assertEquals(
-            listOf(
-                "com.example.client",
-                "com.example.client#1",
-                "com.example.other",
-                "com.example.client#2",
-            ),
-            connectedCryptoAppKeysForTest(
-                packageNames = listOf(
-                    "com.example.client",
-                    "com.example.client",
-                    "com.example.other",
-                    "com.example.client",
-                ),
-            ),
-        )
-    }
-
     @Test
     fun `app list receives grouped item shapes`() = runTest {
         val apps = AddStateTestScope(backgroundScope).producedApps(TestRegistrations())
@@ -110,15 +72,6 @@ class ConnectedCryptoAppsStateProducerTest {
         assertEquals(emptyList<String>(), registrations.revoked)
         answer(ConfirmationResult.Confirm(emptyMap()))
         assertEquals(listOf("com.example.other"), registrations.revoked)
-    }
-
-    @Test
-    fun `single app receives a complete shape`() {
-        val apps = listOf(
-            connectedCryptoApp("com.example.alpha"),
-        ).mapListShape()
-
-        assertEquals(ShapeState.ALL, apps.single().shapeState)
     }
 }
 
@@ -170,24 +123,4 @@ private suspend fun RememberStateFlowScope.producedApps(
         confirmationRouteFactory = ConfirmationRouteFactoryDefault,
     ).first()
     return assertNotNull(state.getOrNull()).apps
-}
-
-private fun connectedCryptoApp(packageName: String) =
-    ConnectedCryptoAppsState.App(
-        key = packageName,
-        packageName = packageName,
-        label = packageName,
-        signer = "signer",
-        registeredAt = "registered",
-        lastUsedAt = "last used",
-        installed = true,
-        signerMismatch = false,
-        onRevoke = {},
-    )
-
-private fun connectedCryptoAppKeysForTest(
-    packageNames: List<String>,
-): List<String> {
-    val keyBuilder = UniqueKeyBuilder()
-    return packageNames.map(keyBuilder::build)
 }

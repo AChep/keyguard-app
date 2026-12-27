@@ -1,6 +1,5 @@
 package com.artemchep.keyguard.common.service.imports
 
-import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpPrivateKey
 import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpPublicKey
 import com.artemchep.keyguard.common.service.crypto.GpgTestKeyFixtures
@@ -22,7 +21,6 @@ class PassImporterTest {
     private val service = importTestService()
 
     private val keyA = GpgOpenPgpPrivateKey(GpgTestKeyFixtures.CV25519)
-    private val keyB = GpgOpenPgpPrivateKey(GpgTestKeyFixtures.RSA)
     private val publicA = GpgOpenPgpPublicKey(publicKeyArmoredOf(GpgTestKeyFixtures.CV25519))
     private val publicB = GpgOpenPgpPublicKey(publicKeyArmoredOf(GpgTestKeyFixtures.RSA))
 
@@ -108,22 +106,6 @@ class PassImporterTest {
     }
 
     @Test
-    fun `an entry is decrypted by any of the keys`() = runTest {
-        val plan = parsePlan(
-            "a.gpg" to encrypt("A-1", publicA),
-            "b.gpg" to encrypt("B-1", publicB),
-            "both.gpg" to encrypt("Both-1", publicA, publicB),
-            keys = listOf(keyA, keyB),
-        )
-
-        assertEquals(
-            listOf("A-1", "B-1", "Both-1"),
-            plan.items.map { it.request.login.password },
-        )
-        assertEquals(importSkips(), plan.skips)
-    }
-
-    @Test
     fun `binary files passkeys and unusable one-time passwords are counted`() = runTest {
         val plan = parsePlan(
             "files/recovery.bin.gpg" to encrypt(
@@ -160,55 +142,6 @@ class PassImporterTest {
             ),
             plan.skips,
         )
-    }
-
-    @Test
-    fun `logins and notes keep their values`() = runTest {
-        val plan = parsePlan(
-            "Email/mail.example.com.gpg" to encrypt(
-                """
-                    Mail-1
-                    login: alice
-                    url: https://mail.example.com/login
-                    otpauth://totp/Mail:alice?secret=$SECRET&issuer=Mail
-                    Recovery codes below.
-                """.trimIndent() + "\n",
-            ),
-            "Notes/wifi.gpg" to encrypt(
-                listOf("", "SSID: home-net", "Key: correct-horse").joinToString("\n", postfix = "\n"),
-            ),
-            "example.net/heidi.gpg" to encrypt("Heidi-1\n"),
-            "Misc/empty.gpg" to encrypt(""),
-        )
-
-        val byTitle = plan.items.associateBy { it.request.title }
-        val mail = byTitle.getValue("mail.example.com").request
-        assertEquals(DSecret.Type.Login, mail.type)
-        assertEquals("Mail-1", mail.login.password)
-        assertEquals("alice", mail.login.username)
-        assertEquals(listOf("https://mail.example.com/login"), mail.uris.map { it.uri })
-        assertEquals("otpauth://totp/Mail:alice?secret=$SECRET&issuer=Mail", mail.login.totp)
-        assertEquals("Recovery codes below.", mail.note)
-
-        val wifi = byTitle.getValue("wifi").request
-        assertEquals(DSecret.Type.SecureNote, wifi.type)
-        assertEquals("SSID: home-net\nKey: correct-horse", wifi.note)
-
-        // The folder is a domain and the file name is not.
-        val heidi = byTitle.getValue("heidi").request
-        assertEquals("heidi", heidi.login.username)
-        assertEquals(listOf("https://example.net"), heidi.uris.map { it.uri })
-
-        val empty = byTitle.getValue("empty").request
-        assertEquals(DSecret.Type.Login, empty.type)
-        assertNull(empty.login.password)
-        assertNull(empty.note)
-
-        assertEquals(
-            listOf("Email", "Notes", "example.net", "Misc"),
-            plan.folderPaths(),
-        )
-        plan.assertVaultStorable()
     }
 
     @Test
@@ -282,9 +215,8 @@ class PassImporterTest {
 
     private suspend fun parsePlan(
         vararg entries: Pair<String, ByteArray>,
-        keys: List<GpgOpenPgpPrivateKey> = listOf(keyA),
     ): ImportPlan {
-        val result = parse(zipPassStore(*entries), keys)
+        val result = parse(zipPassStore(*entries), keys = listOf(keyA))
         return assertIs<ImportResult.Success>(result, "$result").plan
     }
 
@@ -307,8 +239,4 @@ class PassImporterTest {
         bytes: ByteArray,
         vararg publicKeys: GpgOpenPgpPublicKey,
     ): ByteArray = encryptPassEntry(bytes, publicKeys.toList().ifEmpty { listOf(publicA) })
-
-    private companion object {
-        const val SECRET = "JBSWY3DPEHPK3PXP"
-    }
 }

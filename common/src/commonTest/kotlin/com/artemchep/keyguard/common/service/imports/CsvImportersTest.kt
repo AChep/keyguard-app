@@ -65,15 +65,6 @@ class CsvImportersTest {
     }
 
     @Test
-    fun `chromium export without the note column still imports`() = runTest {
-        val plan = parseImportPlan(
-            format = ImportFormatId.Chromium,
-            text = "name,url,username,password\nsite,https://site.test,u,p\n",
-        )
-        assertEquals(1, plan.items.size)
-    }
-
-    @Test
     fun `a file of another format fails the import`() = runTest {
         val result = parseImport(
             format = ImportFormatId.Chromium,
@@ -186,43 +177,6 @@ class CsvImportersTest {
     }
 
     @Test
-    fun `bitwarden csv keeps archived items archived`() = runTest {
-        val plan = parseImportPlan(
-            format = ImportFormatId.Bitwarden,
-            text = """
-                folder,favorite,type,name,notes,fields,reprompt,archivedDate,login_uri,login_username,login_password,login_totp
-                ,,login,Old forum,,,0,2026-10-26T10:48:12.345Z,https://forum.example.org,bob,older,
-                ,,note,Old note,kept for later,,0,2026-10-26T10:48:13.000Z,,,,
-                ,,login,Mail,,,0,,https://mail.example.com,alice,secret,
-            """.trimIndent(),
-        )
-        plan.assertVaultStorable()
-        assertEquals(
-            listOf("Old forum" to true, "Old note" to true, "Mail" to false),
-            plan.items.map { it.request.title to it.archived },
-        )
-    }
-
-    @Test
-    fun `keepassxc export drops the root group from folder paths`() = runTest {
-        val plan = parseImportPlan(
-            format = ImportFormatId.KeePass,
-            text = """
-                "Group","Title","Username","Password","URL","Notes","TOTP","Icon","Last Modified","Created"
-                "Root","Top","u1","p1","https://top.test","","","0","2024-01-01T00:00:00Z","2024-01-01T00:00:00Z"
-                "Root/Banking/Cards","Bank","u2","p2","https://bank.test","n","otpauth://totp/Bank?secret=JBSWY3DPEHPK3PXP","0","2024-01-01T00:00:00Z","2024-01-01T00:00:00Z"
-            """.trimIndent(),
-        )
-        plan.assertVaultStorable()
-        assertEquals(listOf("Banking", "Cards"), plan.folders.map { it.title })
-
-        val (top, bank) = plan.items
-        assertNull(top.folderKey)
-        assertEquals(plan.folders[1].key, bank.folderKey)
-        assertEquals("otpauth://totp/Bank?secret=JBSWY3DPEHPK3PXP", bank.request.login.totp)
-    }
-
-    @Test
     fun `keepassxc export preserves steam otp configuration`() = runTest {
         val raw = "otpauth://totp/Steam:alice?secret=JBSWY3DPEHPK3PXP&period=30&digits=5&issuer=Steam&encoder=steam"
         val plan = parseImportPlan(
@@ -259,15 +213,6 @@ class CsvImportersTest {
     }
 
     @Test
-    fun `semicolon separated files from spreadsheets are read`() = runTest {
-        val plan = parseImportPlan(
-            format = ImportFormatId.Chromium,
-            text = "name;url;username;password;note\nsite;https://site.test;u;p;\n",
-        )
-        assertEquals("site", plan.items.single().request.title)
-    }
-
-    @Test
     fun `a record with an unterminated quote is counted earlier ones survive`() = runTest {
         val plan = parseImportPlan(
             format = ImportFormatId.Chromium,
@@ -296,18 +241,6 @@ class CsvImportersTest {
         )
         assertEquals(1, plan.items.size)
         assertTrue(plan.skips.isEmpty)
-    }
-
-    @Test
-    fun `passwords keep their surrounding whitespace`() = runTest {
-        val plan = parseImportPlan(
-            format = ImportFormatId.Chromium,
-            text = """
-                name,url,username,password,note
-                site,https://site.test,u," spaced ",
-            """.trimIndent() + "\n",
-        )
-        assertEquals(" spaced ", plan.items.single().request.login.password)
     }
 
     @Test

@@ -35,15 +35,6 @@ class AppUpdatePreferenceTest {
     )
 
     @Test
-    fun `defaults to all releases after a week`() = runTest {
-        val repository = createRepository()
-        assertEquals(AppUpdateLevel.ALL, repository.getAppUpdateLevel().first())
-        assertEquals(7.days, repository.getAppUpdateDelay().first())
-        assertNull(repository.getAppUpdateCache().first())
-        assertNull(repository.getAppUpdateNotifiedTag().first())
-    }
-
-    @Test
     fun `round trips every value across a reload`() = runTest {
         val store = JsonKeyValueStore()
         val repository = createRepository(store)
@@ -67,6 +58,7 @@ class AppUpdatePreferenceTest {
     @Test
     fun `falls back to the defaults for unknown values`() = runTest {
         val repository = createRepository()
+        assertEquals(7.days, repository.getAppUpdateDelay().first())
         repository.restore(
             mapOf(
                 "app_update.level" to "sometimes",

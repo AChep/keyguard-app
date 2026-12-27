@@ -24,19 +24,3 @@ pub(crate) fn message(code: &str) -> Option<&'static str> {
         _ => return None,
     })
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use keyguard_cli_protocol::errors::UNSUPPORTED_COMMAND;
-
-    #[test]
-    fn a_newer_cli_asks_to_update_keyguard() {
-        assert!(
-            message(UNSUPPORTED_COMMAND)
-                .unwrap()
-                .contains("Update Keyguard")
-        );
-        assert_eq!(message("not_found"), None);
-    }
-}

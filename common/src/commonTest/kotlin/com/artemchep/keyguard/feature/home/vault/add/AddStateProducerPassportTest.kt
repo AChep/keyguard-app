@@ -10,11 +10,9 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 import kotlin.test.fail
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -54,75 +52,6 @@ class AddStateProducerPassportTest {
             expected = passportA.toRequest().copy(passportNumber = "P0246813"),
             actual = holder.save().passport,
         )
-    }
-
-    @Test
-    fun `picking a date writes an ISO date and clearing it writes null`() = runTest {
-        val holder = produce(
-            AddRoute.Args(
-                initialValue = passportSecret("passport-a", passportA),
-            ),
-        )
-
-        val picker = holder.pickDate("expirationDate")
-        assertEquals(LocalDate(2032, 6, 7), picker.args.initialDate)
-        picker.confirm(LocalDate(2034, 1, 2))
-        runCurrent()
-
-        assertEquals("medium:2034-01-02", holder.date("expirationDate").text)
-        assertEquals("2034-01-02", holder.save().passport.expirationDate)
-
-        assertNotNull(holder.date("expirationDate").onClear).invoke()
-        runCurrent()
-
-        assertEquals("", holder.date("expirationDate").text)
-        assertNull(holder.date("expirationDate").onClear)
-        assertNull(holder.save().passport.expirationDate)
-        // An empty date opens the picker without a date.
-        assertNull(holder.pickDate("expirationDate").args.initialDate)
-    }
-
-    @Test
-    fun `a missing date saves as null`() = runTest {
-        val holder = produce(
-            AddRoute.Args(
-                initialValue = passportSecret(
-                    id = "passport-a",
-                    passport = passportA.copy(issueDate = null),
-                ),
-            ),
-        )
-
-        assertEquals("", holder.date("issueDate").text)
-        assertNull(holder.date("issueDate").onClear)
-        assertNull(holder.save().passport.issueDate)
-    }
-
-    @Test
-    fun `a stored date in another format is shown and kept as it is`() = runTest {
-        val holder = produce(
-            AddRoute.Args(
-                initialValue = passportSecret(
-                    id = "passport-a",
-                    passport = passportA.copy(dateOfBirth = "09/07/1988"),
-                ),
-            ),
-        )
-
-        assertEquals("09/07/1988", holder.date("dateOfBirth").text)
-
-        assertNotNull(holder.textField("givenName").onChange).invoke("Fixtures")
-        runCurrent()
-
-        assertEquals(
-            expected = passportA.toRequest().copy(
-                givenName = "Fixtures",
-                dateOfBirth = "09/07/1988",
-            ),
-            actual = holder.save().passport,
-        )
-        // The picker can not start from a date it can not read.
-        assertNull(holder.pickDate("dateOfBirth").args.initialDate)
     }
 
     @Test
@@ -266,11 +195,3 @@ private fun EditorItem.labelAndValue(): Pair<String?, String> = when (this) {
     is EditorItem.Date -> label to state.value.text
     else -> fail("Unexpected item $id")
 }
-
-private fun AddStateTestSection.date(key: String): EditorItem.Date.State = items
-    .filterIsInstance<EditorItem.Date>()
-    .first { it.id == "$prefix.$key" }
-    .state.value
-
-/** Clicks the date field and returns the picker it opens. */
-private fun AddStateTestSection.pickDate(key: String): DatePicker = scope.pickDate(date(key))

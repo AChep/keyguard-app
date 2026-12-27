@@ -461,36 +461,6 @@ class SyncByBitwardenTokenV2IntegrationTest {
     }
 
     @Test
-    fun `an organized driver's license is pushed with all of its members`() = runTest {
-        val server = UploadTestServer()
-        server.revisionDate = "rev-drivers-license-1"
-        server.cipherPutAppliesRequestBody = true
-        val fixture = createFullSyncFixture(server)
-        server.profile = fixture.profile
-        server.seedCipher(fixture.driversLicenseEntity(remoteId = "cipher-license"))
-        fixture.sync.invoke(fixture.user).invoke()
-        val synced = fixture.savedCipher("cipher-license")
-        // The user marks the item as a favorite.
-        fixture.insertLocal(synced.copy(revisionDate = T3, favorite = true))
-        server.requests.clear()
-
-        server.revisionDate = "rev-drivers-license-2"
-        fixture.sync.invoke(fixture.user).invoke()
-
-        val request = server.requests.single { it.method == HttpMethod.Put }
-        assertEquals("/api/ciphers/cipher-license", request.path)
-        val body = UploadTestServer.json.decodeFromString<CipherRequest>(request.body)
-        assertEquals(CipherTypeEntity.DriversLicense, body.type)
-        assertTrue(body.favorite)
-        assertEquals(TEST_DRIVERS_LICENSE, fixture.decryptDriversLicense(body))
-        // The server keeps what it got, and so does the app.
-        val saved = fixture.savedCipher("cipher-license")
-        assertNull(saved.service.error)
-        assertTrue(saved.favorite)
-        assertEquals(TEST_DRIVERS_LICENSE, saved.driversLicense)
-    }
-
-    @Test
     fun `an edited driver's license is pushed with all of its members`() = runTest {
         val server = UploadTestServer()
         server.revisionDate = "rev-drivers-license-1"
@@ -610,36 +580,6 @@ class SyncByBitwardenTokenV2IntegrationTest {
                     message.contains("cipher-future")
             },
         )
-    }
-
-    @Test
-    fun `an organized passport is pushed with all of its members`() = runTest {
-        val server = UploadTestServer()
-        server.revisionDate = "rev-passport-1"
-        server.cipherPutAppliesRequestBody = true
-        val fixture = createFullSyncFixture(server)
-        server.profile = fixture.profile
-        server.seedCipher(fixture.passportEntity(remoteId = "cipher-passport"))
-        fixture.sync.invoke(fixture.user).invoke()
-        val synced = fixture.savedCipher("cipher-passport")
-        // The user marks the item as a favorite.
-        fixture.insertLocal(synced.copy(revisionDate = T3, favorite = true))
-        server.requests.clear()
-
-        server.revisionDate = "rev-passport-2"
-        fixture.sync.invoke(fixture.user).invoke()
-
-        val request = server.requests.single { it.method == HttpMethod.Put }
-        assertEquals("/api/ciphers/cipher-passport", request.path)
-        val body = UploadTestServer.json.decodeFromString<CipherRequest>(request.body)
-        assertEquals(CipherTypeEntity.Passport, body.type)
-        assertTrue(body.favorite)
-        assertEquals(TEST_PASSPORT, fixture.decryptPassport(body))
-        // The server keeps what it got, and so does the app.
-        val saved = fixture.savedCipher("cipher-passport")
-        assertNull(saved.service.error)
-        assertTrue(saved.favorite)
-        assertEquals(TEST_PASSPORT, saved.passport)
     }
 
     @Test

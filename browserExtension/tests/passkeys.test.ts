@@ -357,16 +357,12 @@ describe("passkey requests", () => {
       ],
     ];
     for (const [answer, expected] of cases) {
-      const context = setup();
-      context.state.app = () => answer;
-      expect((await context.send(getRequest())).posted, JSON.stringify(expected)).toEqual([expected]);
+      for (const request of [getRequest(), createRequest()]) {
+        const context = setup();
+        context.state.app = () => answer;
+        expect((await context.send(request)).posted, `${request.kind} ${JSON.stringify(expected)}`).toEqual([expected]);
+      }
     }
-  });
-
-  it("hands creation to the browser when the app reports that the run has ended", async () => {
-    const context = setup();
-    context.state.app = () => new ProtocolError("unauthorized");
-    expect((await context.send(createRequest())).posted).toEqual([{ kind: "fallback" }]);
   });
 
   it("cancels the request when the page aborts, and drops a late answer", async () => {

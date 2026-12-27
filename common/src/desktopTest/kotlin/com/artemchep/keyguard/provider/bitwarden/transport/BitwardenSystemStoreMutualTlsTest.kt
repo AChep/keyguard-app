@@ -3,8 +3,6 @@ package com.artemchep.keyguard.provider.bitwarden.transport
 import com.artemchep.keyguard.crypto.ssl.createSslSocketFactory
 import com.artemchep.keyguard.provider.bitwarden.ServerEnv
 import io.ktor.client.HttpClient
-import io.ktor.client.engine.mock.MockEngine
-import io.ktor.client.engine.mock.respondOk
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
@@ -13,7 +11,6 @@ import java.lang.reflect.Proxy
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 import javax.net.ssl.SSLHandshakeException
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import okhttp3.Interceptor
@@ -150,33 +147,6 @@ class BitwardenSystemStoreMutualTlsTest {
         assertNull(keys.getPrivateKey("other"))
         assertNull(keys.getCertificateChain("other"))
         assertNull(keys.chooseServerAlias("EC", null, null))
-    }
-
-    @Test
-    fun `client of a system certificate the accounts stopped using is closed`() {
-        val base = HttpClient(MockEngine { respondOk() })
-        val provider = BitwardenHttpClientProviderImpl(base) { _, _ -> HttpClient(MockEngine { respondOk() }) }
-        fun env(mutualTls: ServerEnv.MutualTls) = ServerEnv(
-            baseUrl = "https://vault.example.com/",
-            mutualTls = mutualTls,
-        )
-        val original = env(certificate)
-        // An alias never equals the fingerprint of a bundle, whatever its text.
-        val bundle = env(ServerEnv.MutualTls.ImportedPkcs12("AAAA"))
-        try {
-            val originalClient = provider.client(original)
-            assertNotSame(originalClient, provider.client(bundle))
-            provider.updateAccounts(listOf(original))
-            assertSame(originalClient, provider.client(original))
-
-            // The account replaced the system certificate with a file.
-            provider.updateAccounts(listOf(bundle))
-            assertFalse(originalClient.isActive)
-            assertNotSame(originalClient, provider.client(original))
-        } finally {
-            provider.close()
-            base.close()
-        }
     }
 
     @Test

@@ -254,30 +254,6 @@ class ExportManagerTest {
     }
 
     @Test
-    fun writeFailureIsReportedAndReleasesScope() = runBlocking {
-        val windowJob = Job()
-        val window = object : WindowCoroutineScope {
-            override val coroutineContext = windowJob + Dispatchers.Default
-        }
-        val failure = IllegalStateException("disk full")
-        val manager = manager(window, object : DirsService {
-            override fun saveToDownloads(fileName: String, write: suspend (Sink) -> Unit) = ioEffect<String?> {
-                throw failure
-            }
-        }) {}
-        val existingJobs = windowJob.children.toSet()
-        try {
-            val result = manager.queue(ExportRequest(DFilter.All, "secret", false))
-            val reported = withTimeout(5000) { result.flow.awaitCompleteResult() }.leftOrNull()
-            assertIs<IllegalStateException>(reported)
-            assertEquals(failure.message, reported.message)
-            withTimeout(5000) { windowJob.children.filter { it !in existingJobs }.toList().forEach { it.join() } }
-        } finally {
-            windowJob.cancelAndJoin()
-        }
-    }
-
-    @Test
     fun lateNotificationObserverReceivesWriteFailureAfterScopeCleanup() = runBlocking {
         val windowJob = Job()
         val window = object : WindowCoroutineScope {

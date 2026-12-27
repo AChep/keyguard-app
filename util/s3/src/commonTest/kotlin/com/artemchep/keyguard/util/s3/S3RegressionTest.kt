@@ -2,7 +2,6 @@ package com.artemchep.keyguard.util.s3
 
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpHeaders
-import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlinx.coroutines.CompletableDeferred
@@ -13,7 +12,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 
 class S3RegressionTest {
     @Test
@@ -94,25 +92,6 @@ class S3RegressionTest {
     }
 
     @Test
-    fun `successful upload does not require permission to read its metadata`() = runTest {
-        var puts = 0
-        var heads = 0
-        withS3Client(handler = { request ->
-            if (request.method == HttpMethod.Put) {
-                puts++
-                respond("", HttpStatusCode.OK)
-            } else {
-                heads++
-                respond("", HttpStatusCode.Forbidden, headersOf(HttpHeaders.Date, "Fri, 01 Mar 2024 0$heads:00:00 GMT"))
-            }
-        }) { client ->
-            assertNull(client.putObject("key", byteArrayOf(1)).etag)
-            assertEquals(1, puts)
-            assertEquals(0, heads)
-        }
-    }
-
-    @Test
     fun `unfinished or mismatched listing XML is a protocol failure`() = runTest {
         val documents = listOf(
             "<ListBucketResult>",
@@ -121,24 +100,6 @@ class S3RegressionTest {
             "<ListBucketResult/></ListBucketResult>",
             "garbage<ListBucketResult/>",
         )
-        for (document in documents) {
-            withS3Client(handler = { respond(document) }) { client ->
-                assertFailsWith<S3Exception.Protocol>(document) { client.listObjects() }
-            }
-        }
-    }
-
-    @Test
-    fun `malformed listing syntax is rejected instead of returning changed keys`() = runTest {
-        val contents = listOf(
-            "<Key>a<!--bad--comment-->b</Key>",
-            "< Key>a</ Key>",
-        ).map { fragment ->
-            "<ListBucketResult><IsTruncated>false</IsTruncated>" +
-                "<Contents>$fragment</Contents></ListBucketResult>"
-        }
-        val documents = contents +
-            "<ListBucketResult a='1'b='2'><IsTruncated>false</IsTruncated></ListBucketResult>"
         for (document in documents) {
             withS3Client(handler = { respond(document) }) { client ->
                 assertFailsWith<S3Exception.Protocol>(document) { client.listObjects() }

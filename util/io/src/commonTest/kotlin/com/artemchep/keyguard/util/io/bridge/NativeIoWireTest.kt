@@ -33,11 +33,6 @@ private object GoldenVectors {
 
 class NativeIoWireTest {
     @Test
-    fun nativeAbiVersionIsEight() {
-        assertEquals(1, NATIVE_IO_ABI_VERSION)
-    }
-
-    @Test
     fun bridgeFailureVectorsDecode() {
         // A bridge that refuses an argument before dispatch must emit the
         // ABI's own scalar, not a lookalike; pin the constant to the vector.
@@ -87,17 +82,6 @@ class NativeIoWireTest {
             NativeErrorDiagnostic(domain = NativeErrorDomain.PosixErrno, code = 13u),
             decoded.failure.diagnostic,
         )
-        assertTrue(decoded.cleanupIncomplete)
-    }
-
-    @Test
-    fun cleanupIncompleteBitPreservesThePrimaryFailure() {
-        val decoded = decodeNativeIoFailure(
-            GoldenVectors.FLUSH_EACCES or (1L shl 56),
-        )
-
-        assertEquals(NativeIoOperation.FlushFile, decoded.operation)
-        assertEquals(FileSystemFailureKind.PermissionDenied, decoded.failure.kind)
         assertTrue(decoded.cleanupIncomplete)
     }
 

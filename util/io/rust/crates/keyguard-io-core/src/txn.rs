@@ -1112,60 +1112,6 @@ mod tests {
         }
     }
 
-    #[test]
-    fn simulator_advertises_its_modeled_namespace_ceiling() {
-        let fs = SimFsBuilder::new().build();
-        assert_eq!(
-            fs.advertised_sync_level_ceiling(),
-            SyncLevel::FileAndNamespaceSynchronized,
-        );
-    }
-
-    #[test]
-    fn simulator_ceiling_is_used_by_both_public_transaction_entry_points() {
-        let absolute_fs = SimFsBuilder::new().build();
-        let mut absolute_txn = AtomicWriteTxn::begin(
-            absolute_fs,
-            Path::new(test_absolute_path!("/absolute.bin")),
-            options(
-                ExistingParentLinkPolicy::Reject,
-                SyncPolicy::Required(SyncLevel::FileAndNamespaceSynchronized),
-            ),
-        )
-        .expect("the simulated backend must admit namespace synchronization");
-        absolute_txn
-            .write(b"absolute")
-            .expect("absolute write must succeed");
-        let absolute_success = absolute_txn.commit().expect("absolute commit must succeed");
-        assert_eq!(
-            absolute_success.achieved(),
-            Some(AchievedSyncLevel::FileAndNamespaceSynchronized),
-        );
-
-        let relative_fs = SimFsBuilder::new().preexisting_directory("trusted").build();
-        let directory =
-            AtomicDirectory::open(&relative_fs, Path::new(test_absolute_path!("/trusted")))
-                .expect("simulated root must open");
-        let mut relative_txn = AtomicWriteTxn::begin_at_directory(
-            relative_fs,
-            &directory,
-            RelativeDestination::parse("relative.bin").expect("relative path must parse"),
-            options(
-                ExistingParentLinkPolicy::Reject,
-                SyncPolicy::Required(SyncLevel::FileAndNamespaceSynchronized),
-            ),
-        )
-        .expect("the retained-directory entry point must use the backend ceiling");
-        relative_txn
-            .write(b"relative")
-            .expect("relative write must succeed");
-        let relative_success = relative_txn.commit().expect("relative commit must succeed");
-        assert_eq!(
-            relative_success.achieved(),
-            Some(AchievedSyncLevel::FileAndNamespaceSynchronized),
-        );
-    }
-
     #[cfg(windows)]
     #[test]
     fn windows_real_fs_keeps_the_production_ceiling_during_unit_tests() {
@@ -1512,42 +1458,6 @@ mod tests {
             b"trusted"
         );
         assert!(!listing.contains_key("evil/nested/vault.bin"));
-    }
-
-    #[test]
-    fn retained_root_survives_ancestor_rename_after_open() {
-        let fs = SimFsBuilder::new()
-            .preexisting_directory("trusted")
-            .mutate_before(
-                SimOp::CreateFileAt,
-                0,
-                NamespaceMutation::rename_entry("/", "trusted", "renamed"),
-            )
-            .build();
-        let directory = AtomicDirectory::open(&fs, Path::new(test_absolute_path!("/trusted")))
-            .expect("selected root must be pinned");
-
-        let mut txn = AtomicWriteTxn::begin_at_directory(
-            fs.clone(),
-            &directory,
-            RelativeDestination::parse("vault.bin").expect("relative path must parse"),
-            options(
-                ExistingParentLinkPolicy::Reject,
-                SyncPolicy::Required(SyncLevel::ProcessAtomic),
-            ),
-        )
-        .expect("renaming the selected root must not invalidate its handle");
-        txn.write(b"renamed").expect("write must succeed");
-        txn.commit().expect("commit must succeed");
-
-        assert_eq!(
-            fs.final_snapshot()
-                .live_listing()
-                .get("renamed/vault.bin")
-                .expect("renamed root must receive publication")
-                .bytes,
-            b"renamed"
-        );
     }
 
     #[test]

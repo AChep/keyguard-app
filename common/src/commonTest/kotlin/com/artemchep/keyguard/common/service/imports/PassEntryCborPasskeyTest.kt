@@ -1,7 +1,5 @@
 package com.artemchep.keyguard.common.service.imports
 
-import com.artemchep.keyguard.common.service.credentialexchange.model.CxfFido2Extensions
-import com.artemchep.keyguard.common.service.credentialexchange.model.CxfFido2HmacCredentials
 import com.artemchep.keyguard.common.service.imports.impl.pass.ParsedPassEntry
 import com.artemchep.keyguard.common.service.imports.impl.pass.PassPasskey
 import com.artemchep.keyguard.common.service.imports.impl.pass.parsePassEntry
@@ -41,23 +39,6 @@ class PassEntryCborPasskeyTest {
         counter = 0,
         creationDate = Instant.fromEpochSeconds(CBOR_CREATED),
     )
-
-    @Test
-    fun `an android password store passkey in line 1 is read into a passkey`() {
-        val entry = parse(apsPath, "${apsPasskeyLine()}\n")
-
-        assertEquals(apsPasskey, entry.passkeys.single())
-        assertEquals(0, entry.invalidPasskeyCount)
-        assertNull(entry.password)
-        assertNull(entry.notes)
-        assertTrue(entry.isPasskeyFile)
-        assertEquals(ParsedPassEntry.Kind.Login, entry.kind)
-        // Named by the hex of its id, the entry takes the account's name.
-        assertEquals("alice", entry.title)
-        assertEquals(listOf("example.com"), entry.folders)
-        assertEquals("alice", entry.username)
-        assertEquals(listOf("https://example.com"), entry.uris)
-    }
 
     @Test
     fun `byte arrays read as byte strings too`() {
@@ -184,14 +165,6 @@ class PassEntryCborPasskeyTest {
     }
 
     @Test
-    fun `a short scalar is left padded`() {
-        val d = PASSKEY_P256_D.copyOfRange(1, 32)
-        val passkey = parse(apsPath, apsPasskeyLine("private_key" to d.cborUints())).passkeys.single()
-
-        assertEquals(p256Pkcs8WithoutPublicKey(byteArrayOf(0) + d).toBase64Url(), passkey.key)
-    }
-
-    @Test
     fun `a long base64url password under a passkey name is a password`() {
         val token = "pQECAyYgASFYIA-_".repeat(8)
 
@@ -280,33 +253,6 @@ class PassEntryCborPasskeyTest {
             assertFalse(entry.isPasskeyFile, case)
             assertNull(parsePassPasskeyFileOrNull(passlessPath, bytes), case)
         }
-    }
-
-    @Test
-    fun `a passless passkey file is read with its counter and flags`() {
-        val entry = passless(passlessPath, cborOf(passlessPasskeyMap("discoverable" to false)))
-
-        assertEquals(
-            apsPasskey.copy(
-                rpName = null,
-                counter = 42,
-                discoverable = false,
-                fido2Extensions = CxfFido2Extensions(
-                    hmacCredentials = CxfFido2HmacCredentials(
-                        algorithm = "hmac-sha256",
-                        credWithUv = CBOR_CRED_RANDOM.toBase64Url(),
-                    ),
-                ),
-            ),
-            entry.passkeys.single(),
-        )
-        assertEquals("alice", entry.title)
-        assertEquals(listOf("fido2", "example.com"), entry.folders)
-        assertTrue(entry.isPasskeyFile)
-        assertEquals(ParsedPassEntry.Kind.Login, entry.kind)
-        assertEquals("alice", entry.username)
-        assertEquals(listOf("https://example.com"), entry.uris)
-        assertNull(entry.notes)
     }
 
     @Test

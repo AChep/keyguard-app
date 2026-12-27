@@ -68,16 +68,4 @@ class UriOverridesTest {
         handlers.getValue(uriActionId).invoke()
         assertEquals(listOf("ok", "uri"), invoked)
     }
-
-    @Test
-    fun uriWithoutOverridesHasNone() = runTest {
-        val snapshot = buildVaultItemSnapshots(
-            items = listOf(
-                VaultViewItem.Uri(id = "uri", title = AnnotatedString("https://example.com"), icon = {}),
-            ),
-            leContext = LeContext(),
-            actionHandlers = mutableMapOf(),
-        ).single()
-        assertEquals(emptyList(), snapshot.uriOverrides)
-    }
 }

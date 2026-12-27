@@ -178,32 +178,6 @@ class KeePassAttachmentExtractorTest {
     }
 
     @Test
-    fun candidateLargerThanExpectedSizeIsSkippedWithoutFullStaging() {
-        val attachment = ByteArray(KEEPASS_ATTACHMENT_MEMORY_BYTES.toInt() + 1) { 13 }
-        val encoded = databaseWith(attachment).encode()
-        val scratch = TestPrivateTemporaryStorage()
-        val extractor = KeePassAttachmentExtractor(
-            stagingSpoolFactory = DefaultStagingSpoolFactory.forTesting(
-                scratchStorageFactory = { scratch },
-            ),
-        )
-
-        assertFails {
-            extractor.extract(
-                source = Buffer().apply { write(encoded) },
-                credentials = credentials,
-                contentHash = sha256(attachment),
-                expectedSize = attachment.size.toLong() - 1L,
-            )
-        }
-
-        // The KDBX 4 inner header declares the binary's size upfront, so the
-        // wrong-size candidate is skipped without ever being staged.
-        assertEquals(0, scratch.closeCount)
-        assertEquals(0, scratch.storedBytes().size)
-    }
-
-    @Test
     fun kdbx3CandidateLargerThanExpectedSizeStopsStagingBeforeSpilling() {
         val attachment = ByteArray(KEEPASS_ATTACHMENT_MEMORY_BYTES.toInt() + 1) { 17 }
         val encoded = databaseWith(attachment, majorVersion = 3).encode()

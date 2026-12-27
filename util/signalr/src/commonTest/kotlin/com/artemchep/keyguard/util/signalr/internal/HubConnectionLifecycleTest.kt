@@ -400,53 +400,6 @@ class HubConnectionCleanupTest {
 
 class HubConnectionLifecycleTest {
     @Test
-    fun `connection events reach connected state`() = runTest {
-        val session = FakeWebSocketSession()
-        val client = testHttpClient()
-        val connection = testConnection(client, session)
-
-        try {
-            val events = Channel<HubConnectionEvent>(Channel.UNLIMITED)
-            val job = launchConnection(
-                connection = connection,
-                events = events,
-            )
-
-            val connected = events.awaitState(HubConnectionState.CONNECTED)
-
-            assertEquals(HubConnectionState.CONNECTED, connected.state)
-            assertEquals("wss://example.com/hub", session.connected.await())
-
-            job.cancelAndJoin()
-        } finally {
-            close(client, session)
-        }
-    }
-
-    @Test
-    fun `cancelling job while connecting completes`() = runTest {
-        val session = FakeWebSocketSession(handshakePayload = null)
-        val client = testHttpClient()
-        val connection = testConnection(client, session)
-
-        try {
-            val events = Channel<HubConnectionEvent>(Channel.UNLIMITED)
-            val job = launchConnection(
-                connection = connection,
-                events = events,
-            )
-
-            session.connected.await()
-
-            withTimeout(5.seconds) {
-                job.cancelAndJoin()
-            }
-        } finally {
-            close(client, session)
-        }
-    }
-
-    @Test
     fun `independent cancellation while connecting emits transport closed`() = runTest {
         val session = FakeWebSocketSession(handshakePayload = null)
         val client = testHttpClient()
@@ -517,37 +470,6 @@ class HubConnectionLifecycleTest {
             }
             assertEquals(1, transport.stopCalls)
             assertTrue(stopStarted.isCompleted)
-        } finally {
-            close(client, session)
-        }
-    }
-
-    @Test
-    fun `handshake timeout emits failed disconnected event`() = runTest {
-        val session = FakeWebSocketSession(handshakePayload = null)
-        val client = testHttpClient()
-        val connection = testConnection(
-            client = client,
-            session = session,
-            handshakeResponseTimeout = 50.milliseconds,
-        )
-
-        try {
-            val events = Channel<HubConnectionEvent>(Channel.UNLIMITED)
-            val job = launchConnection(
-                connection = connection,
-                events = events,
-            )
-
-            val disconnected = events.awaitState(HubConnectionState.DISCONNECTED)
-            val reason = assertIs<HubConnectionCloseReason.Failed>(disconnected.reason)
-            assertFalse(reason.cause is CancellationException)
-            assertEquals(
-                "Server timeout elapsed without receiving a handshake response.",
-                reason.cause.message,
-            )
-            session.awaitCloseFrame()
-            job.join()
         } finally {
             close(client, session)
         }

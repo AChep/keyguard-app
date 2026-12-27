@@ -12,7 +12,6 @@ import io.ktor.client.request.forms.submitForm
 import io.ktor.client.request.get
 import io.ktor.client.request.post
 import io.ktor.http.ContentType
-import io.ktor.http.encodeURLPathPart
 import io.ktor.http.parameters
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
@@ -279,21 +278,6 @@ internal class VaultwardenAccounts(
         .requireJson("Create a cipher")
         .jsonObject
         .string("id")
-
-    /** Deletes the account through the admin API, which the server opens without a token. */
-    suspend fun deleteUser(email: String) {
-        val id = httpClient
-            .get("$baseUrl/admin/users/by-mail/${email.encodeURLPathPart()}")
-            .requireJson("Find $email")
-            .jsonObject
-            .string("id")
-        httpClient
-            .post("$baseUrl/admin/users/$id/delete") {
-                // The route only matches a JSON request.
-                setJsonBody(JsonObject(emptyMap()))
-            }
-            .requireSuccess("Delete $email")
-    }
 
     /** An EncString of type 2 (AES-CBC-256 with HMAC-SHA256), encrypted with the user key. */
     fun encrypt(account: TestAccount, text: String): String = encrypt(account.userKey, text)

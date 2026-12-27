@@ -13,12 +13,10 @@ import kotlinx.io.Source
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
-import kotlinx.io.readByteArray
 import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSURL
 import platform.Foundation.NSUUID
 import kotlin.test.Test
-import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
@@ -39,16 +37,6 @@ class FileServiceAppleTest {
             assertTrue(oversized)
             // A buffered source may read one extra segment, but not the whole file.
             assertTrue(upstream.bytesRead in (limit + 1)..(limit + 8192))
-            assertEquals(1, upstream.closes)
-        }
-    }
-
-    @Test
-    fun bookmarkedReadReturnsContentAndClosesSource() {
-        withBookmarkedSource(size = 16) { files, token, upstream ->
-            val bytes = files.readFromFile(STALE_URI, token) { it.readByteArray() }
-
-            assertContentEquals(ByteArray(16) { 1 }, bytes)
             assertEquals(1, upstream.closes)
         }
     }

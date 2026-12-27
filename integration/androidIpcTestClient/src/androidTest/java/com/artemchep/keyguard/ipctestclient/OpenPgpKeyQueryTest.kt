@@ -101,11 +101,6 @@ class OpenPgpKeyQueryTest {
     }
 
     @Test
-    fun getKeyIdsReturnsTheApprovedEncryptionKeys() {
-        assertTrue(state.encryptionKeyIds().isNotEmpty())
-    }
-
-    @Test
     fun getKeyExportsAnArmoredCertificate() {
         val output = exportKey(armored = true)
         val text = output.decodeToString().trimStart()

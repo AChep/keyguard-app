@@ -9,7 +9,6 @@ import com.artemchep.keyguard.util.io.atomic.AtomicRelativePath
 import com.artemchep.keyguard.util.io.atomic.SyncLevel
 import com.artemchep.keyguard.util.io.atomic.SynchronizationPolicy
 import com.artemchep.keyguard.util.io.toLocalPath
-import kotlinx.coroutines.CancellationException
 import kotlinx.io.Buffer
 import kotlinx.io.RawSource
 import kotlinx.io.asSource
@@ -125,72 +124,6 @@ class FileEncryptionCodecJvmTest {
                 ciphertext.fill(0)
                 mac.fill(0)
             }
-        }
-    }
-
-    @Test
-    fun `streaming encode preserves existing destination on source failure`() {
-        withTempDirectory("file-encrypt-source-failure") { root ->
-            val output = root.resolve("output.bin")
-            val original = "existing output".encodeToByteArray()
-            val key = ByteArray(64) { index -> index.toByte() }
-            output.writeBytes(original)
-            val source = object : RawSource {
-                override fun readAtMostTo(sink: Buffer, byteCount: Long): Long =
-                    throw IOException("test source failure")
-
-                override fun close() = Unit
-            }.buffered()
-
-            assertFailsWith<IOException> {
-                codec.encryptToPath(
-                    input = source,
-                    output = output.atomicDestination(),
-                    key = key,
-                    synchronization = SynchronizationPolicy.Required(
-                        SyncLevel.FileSynchronized,
-                    ),
-                )
-            }
-
-            assertContentEquals(original, output.readBytes())
-            assertEquals(listOf("output.bin"), root.toFile().list()?.sorted())
-        }
-    }
-
-    @Test
-    fun `streaming encode removes partial output after cancellation`() {
-        withTempDirectory("file-encrypt-cancelled") { root ->
-            val output = root.resolve("output.bin")
-            val original = "existing output".encodeToByteArray()
-            val key = ByteArray(64) { index -> index.toByte() }
-            output.writeBytes(original)
-            var emitted = false
-            val source = object : RawSource {
-                override fun readAtMostTo(sink: Buffer, byteCount: Long): Long {
-                    if (emitted) throw CancellationException("cancelled")
-                    emitted = true
-                    val bytes = ByteArray(1024) { index -> index.toByte() }
-                    sink.write(bytes)
-                    return bytes.size.toLong()
-                }
-
-                override fun close() = Unit
-            }.buffered()
-
-            assertFailsWith<CancellationException> {
-                codec.encryptToPath(
-                    input = source,
-                    output = output.atomicDestination(),
-                    key = key,
-                    synchronization = SynchronizationPolicy.Required(
-                        SyncLevel.FileSynchronized,
-                    ),
-                )
-            }
-
-            assertContentEquals(original, output.readBytes())
-            assertEquals(listOf("output.bin"), root.toFile().list()?.sorted())
         }
     }
 

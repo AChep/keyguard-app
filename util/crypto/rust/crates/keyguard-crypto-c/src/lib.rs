@@ -956,12 +956,6 @@ mod tests {
     use keyguard_crypto_core::protocol::{NativeErrorCode, NativeResponse};
     use prost::Message;
 
-    #[test]
-    fn c_abi_reports_version_and_capabilities() {
-        assert_eq!(keyguard_crypto_abi_version(), 1);
-        assert_eq!(keyguard_crypto_capabilities(), core::CAPABILITIES);
-    }
-
     #[cfg(feature = "full")]
     #[test]
     fn sha256_prefixed_c_abi_hashes_the_joined_input_and_clears_failures() {

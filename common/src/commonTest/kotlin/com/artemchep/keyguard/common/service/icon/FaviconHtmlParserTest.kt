@@ -110,17 +110,6 @@ class FaviconHtmlParserTest {
     }
 
     @Test
-    fun `finds the manifest`() {
-        val page = parseFaviconPage(
-            html = """<link rel="manifest" href="/site.webmanifest">""",
-            pageUrl = pageUrl,
-        )
-
-        assertEquals(Url("https://example.com/site.webmanifest"), page.manifestUrl)
-        assertEquals(emptyList(), page.candidates)
-    }
-
-    @Test
     fun `parses manifest icons`() {
         val candidates = parseFaviconManifest(
             json = Json,

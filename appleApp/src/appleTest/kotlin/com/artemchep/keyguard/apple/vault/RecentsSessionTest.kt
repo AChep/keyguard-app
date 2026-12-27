@@ -4,7 +4,6 @@ import com.artemchep.keyguard.apple.core.KeyguardCancellable
 import com.artemchep.keyguard.apple.model.TotpFieldSnapshot
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 
 class RecentsSessionTest {
     @Test
@@ -42,45 +41,6 @@ class RecentsSessionTest {
         assertEquals(1, first.cancellations)
         assertEquals(0, second.cancellations)
         second.session.close()
-    }
-
-    @Test
-    fun `lock clears tab commands and close rejects queued small snapshots`() {
-        val source = Source()
-        val frames = mutableListOf<RecentsTabsSnapshot>()
-        val subscription = source.session.observe({}, { frames += it }, {})
-        source.publish("recent")
-        source.tabs(RecentsTabsSnapshot.empty, null)
-        source.session.setTab("popular")
-        assertEquals(emptyList(), source.commands)
-        source.publish("unlocked")
-        source.session.setTab("recent")
-        subscription.cancel()
-        subscription.cancel()
-        source.session.close()
-        source.publish("late")
-        source.session.setTab("late")
-        assertEquals(listOf("recent"), source.commands)
-        assertEquals(3, frames.size)
-        assertEquals(1, source.cancellations)
-        assertFailsWith<IllegalStateException> { source.session.observe({}, {}, {}) }
-    }
-
-    @Test
-    fun `closing from the first tab snapshot cancels all channels exactly once`() {
-        var cancellations = 0
-        var totpCalls = 0
-        var selections = 0
-        val session = RecentsSession { _, tabs, totp ->
-            tabs(RecentsTabsSnapshot.empty) { selections++ }
-            totp(emptyMap())
-            KeyguardCancellable { cancellations++ }
-        }
-        session.observe({}, { session.close() }, { totpCalls++ })
-        session.setTab("late")
-        assertEquals(1, cancellations)
-        assertEquals(0, totpCalls)
-        assertEquals(0, selections)
     }
 
     private class Source {

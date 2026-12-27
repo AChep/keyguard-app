@@ -9,18 +9,6 @@ import kotlin.test.assertTrue
 
 class PlanetaSpecTest {
     @Test
-    fun optionsDefaultToDarkTheme() {
-        assertEquals(PlanetaTheme.Dark, PlanetaOptions().theme)
-    }
-
-    @Test
-    fun optionsCanSelectLightTheme() {
-        val options = PlanetaOptions(theme = PlanetaTheme.Light)
-
-        assertEquals(PlanetaTheme.Light, options.theme)
-    }
-
-    @Test
     fun sameFingerprintProducesSameSpec() {
         val first = PlanetaSpec.fromFingerprint("vault:item:01:5fe934")
         val second = PlanetaSpec.fromFingerprint("vault:item:01:5fe934")

@@ -7,10 +7,8 @@
     <ID>FunctionNaming:KtorWebDavClientHacdiasE2eTest.kt:KtorWebDavClientHacdiasE2eTest$@Test fun `list recursively filters sorts and handles empty prefixes`</ID>
     <ID>FunctionNaming:KtorWebDavClientHacdiasE2eTest.kt:KtorWebDavClientHacdiasE2eTest$@Test fun `open maps unreachable server to transient failure`</ID>
     <ID>FunctionNaming:KtorWebDavClientHacdiasE2eTest.kt:KtorWebDavClientHacdiasE2eTest$@Test fun `open validates auth no auth and client close`</ID>
-    <ID>FunctionNaming:KtorWebDavClientHacdiasE2eTest.kt:KtorWebDavClientHacdiasE2eTest$@Test fun `per user directories isolate client roots`</ID>
     <ID>FunctionNaming:KtorWebDavClientHacdiasE2eTest.kt:KtorWebDavClientHacdiasE2eTest$@Test fun `read supports full and ranged reads and maps failures`</ID>
     <ID>FunctionNaming:KtorWebDavClientHacdiasE2eTest.kt:KtorWebDavClientHacdiasE2eTest$@Test fun `stat reads files collections missing paths and encoded path segments`</ID>
-    <ID>FunctionNaming:KtorWebDavClientHacdiasE2eTest.kt:KtorWebDavClientHacdiasE2eTest$@Test fun `user rules deny configured paths`</ID>
     <ID>FunctionNaming:KtorWebDavClientHacdiasE2eTest.kt:KtorWebDavClientHacdiasE2eTest$@Test fun `write and delete honor read only permissions`</ID>
     <ID>FunctionNaming:KtorWebDavClientHacdiasE2eTest.kt:KtorWebDavClientHacdiasE2eTest$@Test fun `write creates replaces reports conflicts and cleans temp files`</ID>
     <ID>MagicNumber:HacdiasWebDavServer.kt:HacdiasWebDavServer$200</ID>

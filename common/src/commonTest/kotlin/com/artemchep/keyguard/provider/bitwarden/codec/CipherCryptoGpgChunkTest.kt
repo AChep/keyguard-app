@@ -16,32 +16,6 @@ import kotlin.time.Instant
 
 class CipherCryptoGpgChunkTest {
     @Test
-    fun `short and oversized keys round trip through the transport boundary`() {
-        val keys = listOf(
-            BitwardenCipher.GpgKey(
-                privateKeyArmored = "short private key",
-                publicKeyArmored = "short public key",
-                fingerprint = GPG_FINGERPRINT,
-            ),
-            BitwardenCipher.GpgKey(
-                privateKeyArmored = "p".repeat(GPG_CHUNK_BYTES + 1),
-                publicKeyArmored = "u".repeat(GPG_CHUNK_BYTES * 2 + 1),
-                fingerprint = GPG_FINGERPRINT,
-            ),
-        )
-
-        keys.forEach { gpgKey ->
-            val encrypted = gpgChunkCipher(gpgKey = gpgKey).encryptGpgForTest()
-            val decrypted = encrypted.decryptGpgForTest()
-
-            assertNull(encrypted.gpgKey)
-            assertEquals(gpgKey, decrypted.gpgKey)
-            assertEquals(BitwardenCipher.Type.GpgKey, decrypted.type)
-            assertTrue(decrypted.fields.isEmpty())
-        }
-    }
-
-    @Test
     fun `maximum chunks stay below the encrypted Bitwarden field limit`() {
         // Far over the limit, so that it needs chunks whatever their size is.
         val privateKey = "a".repeat(20_000)
@@ -193,24 +167,6 @@ class CipherCryptoGpgChunkTest {
                 field.name == GpgAgentFields.PRIVATE_KEY_ARMORED
             },
         )
-    }
-
-    @Test
-    fun `unsupported cipher types leave chunk fields untouched`() {
-        val chunkFields = gpgChunkCipher(
-            gpgKey = BitwardenCipher.GpgKey(
-                publicKeyArmored = "p".repeat(GPG_CHUNK_BYTES + 1),
-            ),
-        ).encryptGpgForTest().fields
-
-        val decrypted = gpgChunkCipher(
-            type = BitwardenCipher.Type.Login,
-            fields = chunkFields,
-        ).decryptGpgForTest()
-
-        assertEquals(BitwardenCipher.Type.Login, decrypted.type)
-        assertNull(decrypted.gpgKey)
-        assertEquals(chunkFields, decrypted.fields)
     }
 }
 

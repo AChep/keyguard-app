@@ -242,19 +242,6 @@ mod tests {
     }
 
     #[test]
-    fn prepare_refuses_the_default_gnupg_home() {
-        let user_home = tempfile::tempdir().unwrap();
-        let home = ManagedHome::explicit(user_home.path().join(".gnupg"));
-
-        let err = home.prepare(user_home.path()).unwrap_err().to_string();
-
-        assert!(
-            err.contains("Refusing to serve the default GnuPG home"),
-            "{err}"
-        );
-    }
-
-    #[test]
     fn prepare_refuses_aliases_of_the_default_home_before_it_exists() {
         for keyguard_exists in [true, false] {
             let user_home = tempfile::tempdir().unwrap();

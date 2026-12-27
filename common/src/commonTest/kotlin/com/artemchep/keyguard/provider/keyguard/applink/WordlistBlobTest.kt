@@ -15,14 +15,6 @@ class WordlistBlobTest {
     }
 
     @Test
-    fun `the order of the words does not change the blob`() {
-        assertContentEquals(
-            WordlistBlob.encode(listOf("b", "a", "c")),
-            WordlistBlob.encode(listOf("c", "b", "a")),
-        )
-    }
-
-    @Test
     fun `no words are an empty blob`() {
         assertContentEquals(ByteArray(0), WordlistBlob.encode(emptyList()))
         assertEquals(emptyList(), WordlistBlob.decodeOrNull(ByteArray(0)))

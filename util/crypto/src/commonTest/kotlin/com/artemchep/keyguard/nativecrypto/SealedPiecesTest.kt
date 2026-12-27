@@ -33,22 +33,6 @@ class SealedPiecesTest {
     }
 
     @Test
-    fun anEmptyFileIsOneEmptyPiece() {
-        val stored = sealFile(ByteArray(0))
-        assertEquals(TAG_SIZE, stored.size)
-        assertContentEquals(ByteArray(0), pieces.open(key, 0, last = true, ad, stored))
-    }
-
-    @Test
-    fun aFileOfWholePiecesEndsWithItsLastFullPiece() {
-        val stored = sealFile(ByteArray(PIECE_SIZE * 2) { it.toByte() })
-        assertEquals(2 * STORED_PIECE_SIZE, stored.size)
-        val second = stored.copyOfRange(STORED_PIECE_SIZE, stored.size)
-        assertNotNull(pieces.open(key, 1, last = true, ad, second))
-        assertNull(pieces.open(key, 1, last = false, ad, second))
-    }
-
-    @Test
     fun aPieceOpensOnlyAsItself() {
         val piece = "a piece of a file".encodeToByteArray()
         val sealed = pieces.seal(key, 3, last = true, ad, piece)

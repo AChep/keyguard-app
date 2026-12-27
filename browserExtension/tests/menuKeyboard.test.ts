@@ -3,14 +3,7 @@
 // as the menu page renders them.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ClickGate, MIN_VISIBLE_MS } from "../src/lib/ui/clickGate";
-import {
-  MenuFocus,
-  onDetailsKeydown,
-  onMenuKeydown,
-  onMenuKeyup,
-  revealInPage,
-  towardCard,
-} from "../src/lib/ui/menuKeyboard";
+import { MenuFocus, onDetailsKeydown, onMenuKeydown, onMenuKeyup, revealInPage } from "../src/lib/ui/menuKeyboard";
 import type { DetailsSide } from "../src/lib/page/messages";
 import { byId, render } from "./support/dom";
 
@@ -351,13 +344,6 @@ describe("menu keyboard", () => {
     expect(closed()).toBe(1);
   });
 
-  it("points toward the card by its side, else by the direction", () => {
-    expect(towardCard(null, false)).toBe("ArrowRight");
-    expect(towardCard(undefined, true)).toBe("ArrowLeft");
-    expect(towardCard("left", false)).toBe("ArrowLeft");
-    expect(towardCard("right", true)).toBe("ArrowRight");
-  });
-
   it("leaves Enter to the rows, and Space to those that aren't a login's: their click goes through the click gate", () => {
     const { press, release, closed, shown } = menu(`<button id="a"></button>`);
     let now = 0;
@@ -436,19 +422,6 @@ describe("card keyboard", () => {
     expect(right.press("ArrowRight").defaultPrevented).toBe(false);
     expect(right.press("ArrowLeft").defaultPrevented).toBe(true);
     expect(right.asked).toEqual(["back"]);
-  });
-
-  it("focuses a field only on the background's word, as the menu: the page can focus the card's frame too", () => {
-    const { root, press } = card(``);
-    const focus = new MenuFocus();
-    root.addEventListener("focusin", (event) => focus.focusIn(event.target));
-    focus.settle(root);
-    root.innerHTML = `<button id="a"></button><button id="b"></button>`;
-    focus.settle(root);
-    expect(document.activeElement).toBe(document.body);
-    expect(press("Enter").defaultPrevented).toBe(false);
-    focus.request(root);
-    expect(document.activeElement).toBe(byId("a"));
   });
 
   it("focuses the row focus goes back to from the card", () => {

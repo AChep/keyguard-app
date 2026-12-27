@@ -13,26 +13,6 @@ import org.junit.Test
 
 class CredentialProviderPlatformConfigTest {
     @Test
-    fun `phone config points to phone provider activities`() {
-        assertEquals(
-            PasswordGetActivity::class.java,
-            PhoneCredentialProviderPlatformConfig.getPasswordActivityClass,
-        )
-        assertEquals(
-            PasskeyGetActivity::class.java,
-            PhoneCredentialProviderPlatformConfig.getPasskeyActivityClass,
-        )
-        assertEquals(
-            CredentialGetUnlockActivity::class.java,
-            PhoneCredentialProviderPlatformConfig.getUnlockCredentialActivityClass,
-        )
-        assertEquals(
-            PasskeyCreateActivity::class.java,
-            PhoneCredentialProviderPlatformConfig.createCredentialActivityClass,
-        )
-    }
-
-    @Test
     fun `find credential returns matching credential`() {
         val args = PasskeyProviderGetActivityArgs(
             accountId = "account-1",

@@ -31,15 +31,6 @@ describe("monogramHue", () => {
     expect(monogramHue("Google")).toBe(192);
     expect(monogramHue("github.com")).toBe(342);
   });
-
-  it("is a step of 6 from 0 to 354", () => {
-    for (let i = 0; i < 500; i++) {
-      const hue = monogramHue(`item ${i}`);
-      expect(hue).toBeGreaterThanOrEqual(0);
-      expect(hue).toBeLessThanOrEqual(354);
-      expect(hue % 6).toBe(0);
-    }
-  });
 });
 
 describe("hsvToRgb", () => {

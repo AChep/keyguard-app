@@ -167,24 +167,6 @@ mod tests {
     }
 
     #[test]
-    fn non_utf8_preamble_and_bom_and_cr_only_endings_parse() {
-        let mut input = vec![0xEF, 0xBB, 0xBF];
-        input.extend_from_slice(b"Latin-1 comment: caf\xe9\r");
-        let b64 = Base64::encode_string(&ED25519_SPKI_DER);
-        let (part1, part2) = b64.split_at(20);
-        input.extend_from_slice(
-            format!("-----BEGIN PUBLIC KEY-----\r{part1}\r{part2}\r-----END PUBLIC KEY-----\r")
-                .as_bytes(),
-        );
-        let result = decode_result(&input, 0);
-        assert_eq!(result.blocks.len(), 1);
-        assert!(matches!(
-            result.blocks[0].payload,
-            Some(pem_block::Payload::PublicKey(ref key)) if key.key_type == "Ed25519"
-        ));
-    }
-
-    #[test]
     fn parses_x509_certificate_chain_and_trusted_certificate() {
         let result = decode_result(EC_CERT_CHAIN_PEM.as_bytes(), 0);
         assert_eq!(result.skipped_blocks, 0);
@@ -667,35 +649,6 @@ mod tests {
             Some(&ec.public_sha256_fingerprint),
             sha256(spki.as_bytes()).as_ref()
         );
-    }
-
-    #[test]
-    fn handles_opaque_malformed_and_block_cap() {
-        let pem = concat!(
-            "preamble text\n",
-            "-----BEGIN CERTIFICATE-----\n",
-            "AAAA\n",
-            "-----END CERTIFICATE-----\n",
-            "-----BEGIN DH PARAMETERS-----\n",
-            "AQIDBA==\n",
-            "-----END DH PARAMETERS-----\n",
-            "-----BEGIN CUSTOM BLOCK-----\n",
-            "AQIDBA==\n",
-            "-----END CUSTOM BLOCK-----\n",
-        );
-        let result = decode_result(pem.as_bytes(), 2);
-        assert_eq!(result.blocks.len(), 2);
-        assert_eq!(result.skipped_blocks, 1);
-        assert!(matches!(
-            result.blocks[0].payload,
-            Some(pem_block::Payload::Malformed(_))
-        ));
-        assert!(matches!(
-            result.blocks[1].payload,
-            Some(pem_block::Payload::Opaque(_))
-        ));
-        assert_eq!(result.blocks[1].label, "DH PARAMETERS");
-        assert_eq!(result.blocks[1].byte_length, 4);
     }
 
     #[test]

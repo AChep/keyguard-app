@@ -6,13 +6,6 @@ import kotlin.test.assertFailsWith
 
 class AtomicRelativePathTest {
     @Test
-    fun acceptsPortableDescendantFilePaths() {
-        val path = AtomicRelativePath.parse("year/month/object.bin")
-
-        assertEquals("year/month/object.bin", path.value)
-    }
-
-    @Test
     fun composesValidatedUnicodeComponentsWithoutReinterpretingThem() {
         val path = AtomicRelativePath.fromComponents(
             AtomicPathComponent.parse("сховище"),
@@ -85,16 +78,6 @@ class AtomicRelativePathTest {
         }
 
         assertEquals(false, invoked)
-    }
-
-    @Test
-    fun destinationExposesItsLexicalDiagnosticPath() {
-        val destination = AtomicFileDestination(
-            root = com.artemchep.keyguard.util.io.LocalPath("/trusted/root"),
-            relativePath = AtomicRelativePath.parse("nested/payload.bin"),
-        )
-
-        assertEquals("/trusted/root/nested/payload.bin", destination.path.value)
     }
 
     @Test

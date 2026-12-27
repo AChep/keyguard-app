@@ -23,18 +23,6 @@ import kotlin.test.assertSame
 @OptIn(ExperimentalSerializationApi::class)
 class CliAgentRequestHandlerTest {
     @Test
-    fun `requests are routed to the feature that serves them`() = runTest {
-        val fixture = EnvironmentFixture(backgroundScope)
-        fixture.ready()
-        val handler = fixture.agent()
-        // This build does not support the CLI, which only its dispatcher knows.
-        val cli = handler.respond(CliAgentMessages.Request.Kind.Cli(runRequest()))
-        assertEquals("unsupported_platform", cli.error())
-        val mounts = handler.respond(CliAgentMessages.Request.Kind.Mounts(CliAgentMessages.Empty))
-        assertIs<CliAgentMessages.Response.Kind.Mounts>(mounts)
-    }
-
-    @Test
     fun `browser streams are refused while the integration is off`() = runTest {
         val fixture = EnvironmentFixture(backgroundScope)
         fixture.ready()

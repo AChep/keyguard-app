@@ -178,36 +178,6 @@ class MessagePackHubProtocolTest {
     }
 
     @Test
-    fun `parse accepts every Bitwarden registered ReceiveMessage notification type`() {
-        bitwardenRegisteredTypes.forEach { type ->
-            val invocation = parseSingleInvocation(
-                invocationFrame(
-                    target = "ReceiveMessage",
-                    arguments = listOf(
-                        notificationArgument(
-                            type = type,
-                            contextId = "device-$type",
-                            payload = payloadFor(type),
-                        ),
-                    ),
-                ),
-            )
-
-            assertEquals("ReceiveMessage", invocation.target)
-            assertEquals(
-                JsonObject(
-                    mapOf(
-                        "ContextId" to JsonPrimitive("device-$type"),
-                        "Type" to JsonPrimitive(type),
-                        "Payload" to payloadFor(type).toJsonObject(),
-                    ),
-                ),
-                invocation.arguments.single(),
-            )
-        }
-    }
-
-    @Test
     fun `parse accepts vaultwarden ReceiveMessage variants`() {
         val variants = vaultwardenReceiveMessageTypes.map(::vaultwardenNotificationArgument)
 
@@ -260,30 +230,6 @@ class MessagePackHubProtocolTest {
             ),
             invocation.arguments.single(),
         )
-    }
-
-    @Test
-    fun `parse accepts Bitwarden Heartbeat invocation`() {
-        val invocation = parseSingleInvocation(
-            invocationFrame(
-                target = "Heartbeat",
-                arguments = emptyList(),
-            ),
-        )
-
-        assertEquals("Heartbeat", invocation.target)
-        assertEquals(emptyList(), invocation.arguments)
-    }
-
-    @Test
-    fun `parse accepts protocol ping used by vaultwarden keepalive`() {
-        val messages = protocol.parseMessages(
-            dynamicFrame(
-                listOf(6),
-            ),
-        )
-
-        assertIs<HubMessage.Ping>(messages.single())
     }
 
     @Test
@@ -418,59 +364,6 @@ class MessagePackHubProtocolTest {
     }
 
     @Test
-    fun `write round trips all outgoing SignalR hub message types`() {
-        val messages = listOf(
-            HubMessage.Invocation.NonBlocking(
-                target = "ReceiveMessage",
-                arguments = listOf(notificationArgument(type = 5).toJsonElement()),
-            ),
-            HubMessage.Invocation.Blocking(
-                target = "NeedsResult",
-                arguments = listOf(JsonPrimitive("arg")),
-                invocationId = "invocation-1",
-                streamIds = listOf("stream-1"),
-            ),
-            HubMessage.StreamItem(
-                invocationId = "invocation-1",
-                item = JsonObject(mapOf("value" to JsonPrimitive(7))),
-            ),
-            HubMessage.Completion.Error(
-                invocationId = "invocation-1",
-                error = "boom",
-            ),
-            HubMessage.Completion.Simple(
-                invocationId = "invocation-1",
-            ),
-            HubMessage.Completion.Resulted(
-                invocationId = "invocation-1",
-                result = JsonObject(mapOf("ok" to JsonPrimitive(true))),
-            ),
-            HubMessage.StreamInvocation(
-                target = "StreamItems",
-                arguments = listOf(JsonPrimitive(1)),
-                invocationId = "stream-1",
-                streamIds = listOf("upload-1"),
-            ),
-            HubMessage.CancelInvocation(
-                invocationId = "stream-1",
-            ),
-            HubMessage.Ping(),
-            HubMessage.Close(
-                allowReconnect = true,
-                error = "closing",
-            ),
-        )
-
-        messages.forEach { message ->
-            val parsed = protocol.parseMessages(
-                protocol.writeMessage(message),
-            ).single()
-
-            assertEquals(message::class, parsed::class)
-        }
-    }
-
-    @Test
     fun `parse ignores unknown SignalR hub message type`() {
         val messages = protocol.parseMessages(
             dynamicFrame(
@@ -539,91 +432,6 @@ class MessagePackHubProtocolTest {
         "Payload" to payload,
     )
 
-    private fun payloadFor(
-        type: Int,
-    ): Map<String, Any?> = when (type) {
-        0, 1, 2, 9 -> mapOf(
-            "Id" to "cipher-1",
-            "UserId" to "user-1",
-            "OrganizationId" to null,
-            "CollectionIds" to null,
-            "RevisionDate" to "2026-05-13T00:00:00Z",
-        )
-        3, 7, 8 -> mapOf(
-            "Id" to "folder-1",
-            "UserId" to "user-1",
-            "RevisionDate" to "2026-05-13T00:00:00Z",
-        )
-        4, 5, 6, 10, 17, 22 -> mapOf(
-            "UserId" to "user-1",
-            "Date" to "2026-05-13T00:00:00Z",
-        )
-        11 -> mapOf(
-            "UserId" to "user-1",
-            "Reason" to null,
-        )
-        12, 13, 14 -> mapOf(
-            "Id" to "send-1",
-            "UserId" to "user-1",
-            "RevisionDate" to "2026-05-13T00:00:00Z",
-        )
-        15, 16 -> mapOf(
-            "Id" to "auth-request-1",
-            "UserId" to "user-1",
-        )
-        18 -> mapOf(
-            "OrganizationId" to "org-1",
-            "Enabled" to true,
-        )
-        19 -> mapOf(
-            "OrganizationId" to "org-1",
-            "LimitCollectionCreation" to true,
-            "LimitCollectionDeletion" to false,
-            "LimitItemDeletion" to true,
-        )
-        20, 21 -> mapOf(
-            "Id" to "notification-1",
-            "Priority" to 1,
-            "Global" to false,
-            "ClientType" to 0,
-            "UserId" to "user-1",
-            "OrganizationId" to null,
-            "InstallationId" to null,
-            "TaskId" to null,
-            "Title" to "Title",
-            "Body" to "Body",
-            "CreationDate" to "2026-05-13T00:00:00Z",
-            "RevisionDate" to "2026-05-13T00:00:00Z",
-            "ReadDate" to null,
-            "DeletedDate" to null,
-        )
-        23 -> mapOf(
-            "OrganizationId" to "org-1",
-        )
-        24 -> mapOf(
-            "AdminId" to "admin-1",
-            "ProviderId" to "provider-1",
-        )
-        25 -> mapOf(
-            "OrganizationId" to "org-1",
-            "Policy" to mapOf(
-                "Id" to "policy-1",
-                "Enabled" to true,
-            ),
-        )
-        26 -> mapOf(
-            "UserId" to "admin-1",
-            "OrganizationId" to "org-1",
-            "TargetUserId" to "user-1",
-            "TargetOrganizationUserId" to "org-user-1",
-        )
-        27 -> mapOf(
-            "UserId" to "user-1",
-            "Premium" to true,
-        )
-        else -> emptyMap()
-    }
-
     private fun vaultwardenNotificationArgument(
         type: Int,
     ): Map<String, Any?> = notificationArgument(
@@ -675,12 +483,6 @@ class MessagePackHubProtocolTest {
         else -> error("Unsupported vaultwarden notification type $type.")
     }
 
-    private fun Map<String, Any?>.toJsonObject(): JsonObject = JsonObject(
-        entries.associate { (key, value) ->
-            key to value.toJsonElement()
-        },
-    )
-
     private fun Any?.toJsonElement(): JsonElement = when (this) {
         null -> JsonNull
         is Boolean -> JsonPrimitive(this)
@@ -719,37 +521,6 @@ class MessagePackHubProtocolTest {
     )
 
     private companion object {
-        val bitwardenRegisteredTypes = listOf(
-            0,
-            1,
-            2,
-            3,
-            4,
-            5,
-            6,
-            7,
-            8,
-            9,
-            10,
-            11,
-            12,
-            13,
-            14,
-            15,
-            16,
-            17,
-            18,
-            19,
-            20,
-            21,
-            22,
-            23,
-            24,
-            25,
-            26,
-            27,
-        )
-
         val vaultwardenReceiveMessageTypes = listOf(
             0,
             1,

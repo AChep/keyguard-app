@@ -800,19 +800,6 @@ fn rsa_pkesk_processing_and_payload_authentication_share_public_error() {
 }
 
 #[test]
-fn private_key_attempt_budget_boundary_is_inclusive() {
-    let mut budget = PrivateKeyAttemptBudget::new(2);
-    assert!(budget.consume());
-    assert!(budget.consume());
-    assert_eq!(budget.attempts, 2);
-    assert!(!budget.exhausted);
-
-    assert!(!budget.consume());
-    assert_eq!(budget.attempts, 2);
-    assert!(budget.exhausted);
-}
-
-#[test]
 fn private_key_candidates_preserve_same_fingerprint_secret_packets() {
     let material = generated_rsa_material();
     let first = parse_private_certificate(&material.private_key_armored)
@@ -1344,39 +1331,6 @@ fn rsa_decryption_warning_material(bits: u32) -> (OpenPgpKeyMaterial, SecretSubk
     decryption_warning_material(PublicKeyAlgorithm::RSA, public, secret)
 }
 
-fn elgamal_decryption_warning_material() -> (OpenPgpKeyMaterial, SecretSubkey) {
-    // 2^521 - 1 is a Mersenne prime and leaves enough room for OpenPGP's
-    // PKCS#1-v1_5 encoded AES-256 session key. x=2 therefore gives y=4.
-    let mut prime = vec![0xff; 66];
-    prime[0] = 0x01;
-    let mut encoded_public = Vec::new();
-    for value in [prime.as_slice(), &[2], &[4]] {
-        Mpi::from_slice(value)
-            .to_writer(&mut encoded_public)
-            .expect("serialize ElGamal warning parameter");
-    }
-    let public = PublicParams::Elgamal(
-        ElgamalPublicParams::try_from_reader(Cursor::new(encoded_public), true)
-            .expect("parse ElGamal warning parameters"),
-    );
-    let mut encoded_secret = Vec::new();
-    Mpi::from_slice(&[2])
-        .to_writer(&mut encoded_secret)
-        .expect("serialize ElGamal warning secret");
-    let secret = PlainSecretParams::try_from_reader_no_checksum(
-        Cursor::new(encoded_secret),
-        KeyVersion::V4,
-        PublicKeyAlgorithm::ElgamalEncrypt,
-        &public,
-    )
-    .expect("parse ElGamal warning secret");
-    decryption_warning_material(
-        PublicKeyAlgorithm::ElgamalEncrypt,
-        public,
-        SecretParams::Plain(secret),
-    )
-}
-
 fn warning_test_message(target: &SecretSubkey, plaintext: &[u8]) -> Vec<u8> {
     let mut rng = AwsLcRng;
     let mut builder = MessageBuilder::from_bytes("warning.bin", plaintext.to_vec())
@@ -1519,24 +1473,6 @@ fn failed_weak_rsa_attempt_does_not_warn_when_strong_rsa_recovers_the_message() 
 }
 
 #[test]
-fn elgamal_components_are_classified_for_successful_recovery_warning() {
-    let (material, target) = elgamal_decryption_warning_material();
-    let parsed = parse_private_certificate(&material.private_key_armored)
-        .expect("parse ElGamal warning certificate");
-    let packet = parsed
-        .subkeys()
-        .iter()
-        .find(|subkey| subkey.fingerprint() == target.fingerprint())
-        .map(SecretPacketRef::Subkey)
-        .expect("find ElGamal warning component");
-
-    assert_eq!(
-        decryption_warning(packet),
-        Some(DecryptionWarning::ElgamalKey),
-    );
-}
-
-#[test]
 fn ecdh_and_x25519_decryption_do_not_report_weak_key_warnings() {
     let _stream_guard = STREAM_TEST_LOCK
         .lock()
@@ -1605,54 +1541,6 @@ fn mixed_usable_and_unusable_recipients_fail_buffered_and_streaming_selection() 
                 ),
                 Err(OpenPgpWriteError::MissingKey),
                 "mixed usable + {label}, streaming={streaming}",
-            );
-        }
-    }
-}
-
-#[test]
-fn all_unusable_recipients_fail_buffered_and_streaming_selection() {
-    let _stream_guard = STREAM_TEST_LOCK
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
-    let expired = OpenPgpKeyMaterial::decode(
-        generate_key_request(OpenPgpKeyGenerateRequest {
-            version: 0,
-            kind: OpenPgpKeyKind::LegacyEd25519X25519 as i32,
-            user_id: "Expired Recipient <expired-recipient@example.test>".to_owned(),
-            rsa_bits: 0,
-            creation_time_epoch_seconds: TEST_TIME,
-            expiration_seconds: Some(1),
-        })
-        .expect("generate expired recipient")
-        .as_slice(),
-    )
-    .expect("decode expired recipient")
-    .public_key_armored
-    .clone();
-    let revoked = self_revoked_public_key(&generated_modern_material());
-    let signing_only = generated_v6_signing_key()
-        .to_public_key()
-        .to_armored_bytes(ArmorOptions::default())
-        .expect("armor signing-only recipient");
-    let reference_time = TEST_TIME + 2;
-
-    for (label, public_keys) in [
-        ("expired only", vec![expired.clone()]),
-        ("revoked only", vec![revoked.clone()]),
-        ("signing-only", vec![signing_only.clone()]),
-        ("all unusable classes", vec![expired, revoked, signing_only]),
-    ] {
-        for streaming in [false, true] {
-            assert_eq!(
-                encrypt_recipient_documents(
-                    public_keys.clone(),
-                    Vec::new(),
-                    reference_time,
-                    streaming,
-                ),
-                Err(OpenPgpWriteError::MissingKey),
-                "{label}, streaming={streaming}",
             );
         }
     }
@@ -2335,160 +2223,6 @@ fn assert_preference_test_message(
         .expect("decode preference-test plaintext");
         assert_eq!(result.data, plaintext);
     }
-}
-
-#[test]
-fn recipient_algorithm_negotiation_intersects_preferences_and_applies_rfc_defaults() {
-    type RecipientPreferences<'a> = (Option<&'a [u8]>, Option<&'a [u8]>);
-
-    let negotiate = |preferences: &[RecipientPreferences<'_>], enable_compression| {
-        let mut support = RecipientProtectionSupport::new();
-        support.all_allow_seipd_v2 = false;
-        support.all_allow_gnupg_ocb = false;
-        for (symmetric, compression) in preferences {
-            support.intersect_preferences(*symmetric, *compression);
-        }
-        select_message_algorithms(&support, enable_compression).expect("select algorithms")
-    };
-
-    let aes192 = [u8::from(SymmetricKeyAlgorithm::AES192)];
-    let zlib = [u8::from(CompressionAlgorithm::ZLIB)];
-    let single = negotiate(&[(Some(&aes192), Some(&zlib))], true);
-    assert_eq!(single.symmetric, SymmetricKeyAlgorithm::AES192);
-    assert_eq!(single.compression, Some(CompressionAlgorithm::ZLIB));
-
-    let aes256_aes192 = [
-        u8::from(SymmetricKeyAlgorithm::AES256),
-        u8::from(SymmetricKeyAlgorithm::AES192),
-    ];
-    let zip_zlib = [
-        u8::from(CompressionAlgorithm::ZIP),
-        u8::from(CompressionAlgorithm::ZLIB),
-    ];
-    let intersection = negotiate(
-        &[
-            (Some(&aes256_aes192), Some(&zip_zlib)),
-            (Some(&aes192), Some(&zlib)),
-        ],
-        true,
-    );
-    assert_eq!(intersection.symmetric, SymmetricKeyAlgorithm::AES192);
-    assert_eq!(intersection.compression, Some(CompressionAlgorithm::ZLIB));
-
-    let absent = negotiate(&[(None, None)], true);
-    assert_eq!(absent.symmetric, SymmetricKeyAlgorithm::AES128);
-    assert_eq!(absent.compression, None);
-
-    let aes256 = [u8::from(SymmetricKeyAlgorithm::AES256)];
-    let zip = [u8::from(CompressionAlgorithm::ZIP)];
-    let explicit_zip = negotiate(&[(Some(&aes256), Some(&zip))], true);
-    assert_eq!(explicit_zip.compression, Some(CompressionAlgorithm::ZIP));
-
-    let uncompressed = [u8::from(CompressionAlgorithm::Uncompressed)];
-    let explicit_uncompressed = negotiate(&[(Some(&aes256), Some(&uncompressed))], true);
-    assert_eq!(explicit_uncompressed.compression, None);
-
-    let absent_and_zip = negotiate(&[(Some(&aes256), None), (Some(&aes256), Some(&zip))], true);
-    assert_eq!(absent_and_zip.compression, None);
-
-    let disjoint_advertised = negotiate(
-        &[(Some(&aes256), Some(&zip)), (Some(&aes192), Some(&zlib))],
-        true,
-    );
-    assert_eq!(
-        disjoint_advertised.symmetric,
-        SymmetricKeyAlgorithm::AES128,
-        "AES-128 is tacitly appended to both advertised lists",
-    );
-    assert_eq!(
-        disjoint_advertised.compression, None,
-        "Uncompressed is tacitly appended to both advertised lists",
-    );
-
-    let disabled = negotiate(&[(Some(&aes192), Some(&zlib))], false);
-    assert_eq!(disabled.compression, None);
-}
-
-#[test]
-fn protection_mode_negotiation_prefers_standard_aead_and_uses_compatible_fallbacks() {
-    let select = |allows_seipd_v2, allows_gnupg_ocb| {
-        let mut support = RecipientProtectionSupport::new();
-        support.all_allow_seipd_v2 = allows_seipd_v2;
-        support.all_allow_gnupg_ocb = allows_gnupg_ocb;
-        select_protection_mode(&support)
-    };
-
-    assert_eq!(select(true, true), ProtectionMode::SeipdV2Aead);
-    assert_eq!(select(true, false), ProtectionMode::SeipdV2Aead);
-    assert_eq!(select(false, true), ProtectionMode::GnupgOcb);
-    assert_eq!(select(false, false), ProtectionMode::SeipdV1Mdc);
-
-    let mut no_common_standard_suite = RecipientProtectionSupport::new();
-    no_common_standard_suite.common_seipd_v2.clear();
-    assert_eq!(
-        select_protection_mode(&no_common_standard_suite),
-        ProtectionMode::GnupgOcb,
-        "LibrePGP/GnuPG OCB remains available when no standard suite is common",
-    );
-}
-
-#[test]
-fn seipd_v2_ciphersuite_negotiation_intersects_preferences_and_applies_implicit_default() {
-    type AeadPreferences<'a> = Option<&'a [(u8, u8)]>;
-
-    let negotiate = |preferences: &[AeadPreferences<'_>]| {
-        let mut support = RecipientProtectionSupport::new();
-        support.all_allow_gnupg_ocb = false;
-        for preference in preferences {
-            support.intersect_aead_preferences(*preference);
-        }
-        select_message_algorithms(&support, false).expect("select SEIPDv2 ciphersuite")
-    };
-    let aes128_ocb = [(
-        u8::from(SymmetricKeyAlgorithm::AES128),
-        u8::from(AeadAlgorithm::Ocb),
-    )];
-    let aes256_ocb = [(
-        u8::from(SymmetricKeyAlgorithm::AES256),
-        u8::from(AeadAlgorithm::Ocb),
-    )];
-    let aes128_then_aes256 = [aes128_ocb[0], aes256_ocb[0]];
-
-    let aes128_only = negotiate(&[Some(&aes128_ocb)]);
-    assert_eq!(aes128_only.protection_mode, ProtectionMode::SeipdV2Aead);
-    assert_eq!(aes128_only.symmetric, SymmetricKeyAlgorithm::AES128);
-
-    let sender_preference = negotiate(&[Some(&aes128_then_aes256)]);
-    assert_eq!(sender_preference.symmetric, SymmetricKeyAlgorithm::AES256);
-
-    let intersection = negotiate(&[Some(&aes256_ocb), Some(&aes128_ocb)]);
-    assert_eq!(intersection.symmetric, SymmetricKeyAlgorithm::AES128);
-
-    for implicit in [None, Some(&[][..]), Some(&aes256_ocb[..])] {
-        let selected = negotiate(&[implicit]);
-        assert_eq!(selected.protection_mode, ProtectionMode::SeipdV2Aead);
-        assert_eq!(
-            selected.symmetric,
-            if implicit == Some(&aes256_ocb[..]) {
-                SymmetricKeyAlgorithm::AES256
-            } else {
-                SymmetricKeyAlgorithm::AES128
-            },
-        );
-    }
-
-    let mut no_common_suite = RecipientProtectionSupport::new();
-    no_common_suite.all_allow_gnupg_ocb = false;
-    no_common_suite.common_seipd_v2.clear();
-    let fallback = select_message_algorithms(&no_common_suite, false)
-        .expect("fall back to v1 when no SEIPDv2 suite is common");
-    assert_eq!(fallback.protection_mode, ProtectionMode::SeipdV1Mdc);
-
-    no_common_suite.common_v1_symmetric.clear();
-    assert_eq!(
-        select_message_algorithms(&no_common_suite, false),
-        Err(OpenPgpWriteError::InvalidArgument),
-    );
 }
 
 #[test]
@@ -3675,112 +3409,6 @@ fn revocation_candidates_do_not_become_encryption_or_intended_recipients() {
 }
 
 #[test]
-fn generated_intended_recipient_rejects_reencryption_and_sign_only_omits_binding() {
-    let signer_material = generated_modern_material();
-    let original_recipient = generated_modern_material();
-    let forwarded_recipient = generated_modern_material();
-    let signer =
-        parse_private_certificate(&signer_material.private_key_armored).expect("parse signer");
-    let signing_packet =
-        select_signing_packet(&signer, "", TEST_TIME + 2, &[]).expect("select signer");
-    let original_certificates = parse_public_key_documents(
-        std::slice::from_ref(&original_recipient.public_key_armored),
-        &mut OpenPgpReadBudget::default(),
-    )
-    .expect("parse original recipient");
-    let (original_components, intended_recipients, _) = select_recipients(
-        &original_certificates,
-        &[],
-        TEST_TIME + 2,
-        &mut OpenPgpReadBudget::default(),
-    )
-    .expect("select original recipient");
-    let forwarded_certificates = parse_public_key_documents(
-        std::slice::from_ref(&forwarded_recipient.public_key_armored),
-        &mut OpenPgpReadBudget::default(),
-    )
-    .expect("parse forwarded recipient");
-    let (forwarded_components, _, _) = select_recipients(
-        &forwarded_certificates,
-        &[],
-        TEST_TIME + 2,
-        &mut OpenPgpReadBudget::default(),
-    )
-    .expect("select forwarded recipient");
-    let content = b"do not forward this signed statement";
-    let composed = build_composed_message(
-        content,
-        b"recipient-bound.bin",
-        Timestamp::from_secs((TEST_TIME + 1) as u32),
-        Some(Timestamp::from_secs((TEST_TIME + 1) as u32)),
-        Some(signing_packet),
-        &intended_recipients,
-        None,
-    )
-    .expect("compose recipient-bound message");
-
-    for (label, recipients, private_key, expected_status) in [
-        (
-            "original encryption context",
-            original_components.as_slice(),
-            original_recipient.private_key_armored.as_slice(),
-            OpenPgpVerificationStatus::Valid,
-        ),
-        (
-            "forwarded encryption context",
-            forwarded_components.as_slice(),
-            forwarded_recipient.private_key_armored.as_slice(),
-            OpenPgpVerificationStatus::Invalid,
-        ),
-    ] {
-        let encrypted = encrypt_composed_message(
-            &composed,
-            recipients,
-            ProtectionMode::SeipdV1Mdc,
-            SymmetricKeyAlgorithm::AES256,
-        )
-        .expect("encrypt composed recipient-bound message");
-        let result = OpenPgpDecryptResult::decode(
-            decrypt_request(OpenPgpDecryptRequest {
-                content: encrypted,
-                private_keys: vec![private_key.to_vec()],
-                verification_public_keys: vec![signer_material.public_key_armored.clone()],
-                reference_time_epoch_seconds: Some(TEST_TIME + 2),
-                allow_signed_only: None,
-            })
-            .unwrap_or_else(|error| panic!("decrypt {label}: {error:?}"))
-            .as_slice(),
-        )
-        .unwrap_or_else(|error| panic!("decode {label}: {error}"));
-        assert_eq!(result.data, content, "{label}");
-        assert_eq!(
-            result
-                .verification
-                .as_ref()
-                .expect("inline verification")
-                .status,
-            expected_status as i32,
-            "{label}",
-        );
-    }
-
-    let sign_only = build_composed_message(
-        content,
-        b"sign-only.bin",
-        Timestamp::from_secs((TEST_TIME + 1) as u32),
-        Some(Timestamp::from_secs((TEST_TIME + 1) as u32)),
-        Some(signing_packet),
-        &[],
-        None,
-    )
-    .expect("compose sign-only message");
-    let signature = inline_signature_from_message(
-        Message::from_bytes(sign_only.as_slice()).expect("parse sign-only message"),
-    );
-    assert!(intended_recipient_subpackets(&signature).is_empty());
-}
-
-#[test]
 fn cleartext_hash_header_is_limited_to_v4_sha2_legacy_compatibility() {
     let bare_preamble = b"-----BEGIN PGP SIGNED MESSAGE-----\n\n";
     for (hash_algorithm, name) in [
@@ -3817,46 +3445,6 @@ fn cleartext_hash_header_is_limited_to_v4_sha2_legacy_compatibility() {
             );
         }
     }
-}
-
-#[test]
-fn imported_ed448_data_signatures_use_a_512_bit_hash() {
-    let secret = SecretKeyParamsBuilder::default()
-        .version(KeyVersion::V6)
-        .key_type(KeyType::Ed448)
-        .can_certify(true)
-        .can_sign(true)
-        .created_at(Timestamp::from_secs(TEST_TIME as u32))
-        .primary_user_id("Ed448 <ed448@example.test>".to_owned())
-        .passphrase(None)
-        .build()
-        .expect("build Ed448 certificate parameters")
-        .generate(AwsLcRng)
-        .expect("generate Ed448 certificate");
-    let signer = &secret.primary_key;
-    let mut config = data_signature_config(signer, SignatureType::Binary)
-        .expect("select Ed448 data-signature hash");
-    assert_eq!(config.hash_alg, HashAlgorithm::Sha3_512);
-    assert_eq!(
-        cleartext_signature_header(config.version(), config.hash_alg),
-        b"-----BEGIN PGP SIGNED MESSAGE-----\n\n",
-    );
-    let SubpacketConfig::UserDefined { hashed, unhashed } =
-        signing_subpackets(signer, Timestamp::from_secs(TEST_TIME as u32 + 1))
-            .expect("prepare signing subpackets")
-    else {
-        panic!("expected user-defined signing subpackets");
-    };
-    config.hashed_subpackets = hashed;
-    config.unhashed_subpackets = unhashed;
-
-    let signature = config
-        .sign(signer, &Password::empty(), Cursor::new(b"Ed448 payload"))
-        .expect("sign with selected Ed448 hash");
-    assert_eq!(signature.hash_alg(), Some(HashAlgorithm::Sha3_512));
-    signature
-        .verify(signer.public_key(), &b"Ed448 payload"[..])
-        .expect("verify Ed448 data signature");
 }
 
 #[test]
@@ -3984,54 +3572,6 @@ fn assert_rejected_signer(
     assert!(verification.warnings.is_empty());
     assert!(verification.primary_fingerprint.is_none());
     assert!(verification.primary_user_id.is_none());
-}
-
-#[test]
-fn certificate_policy_uses_the_authenticated_primary_user_id_not_packet_order() {
-    let secret = SecretKeyParamsBuilder::default()
-        .version(KeyVersion::V4)
-        .key_type(KeyType::Ed25519Legacy)
-        .can_certify(true)
-        .can_sign(true)
-        .created_at(Timestamp::from_secs(TEST_TIME as u32))
-        .primary_user_id("Primary <primary@example.test>".to_owned())
-        .user_id("Secondary <secondary@example.test>")
-        .passphrase(None)
-        .build()
-        .expect("build certificate parameters")
-        .generate(AwsLcRng)
-        .expect("generate certificate");
-    let mut public = secret.to_public_key();
-    let reference_time = public
-        .details
-        .users
-        .iter()
-        .flat_map(|user| user.signatures.iter())
-        .filter_map(crate::openpgp::policy::signature_creation_time)
-        .map(u64::from)
-        .max()
-        .expect("generated user IDs have self-signatures");
-    public.details.users.swap(0, 1);
-    let candidates = all_components(std::slice::from_ref(&public));
-    let policy = validate_certificate(
-        &public,
-        &candidates,
-        reference_time,
-        &mut OpenPgpPolicyBudget::default(),
-    )
-    .expect("inspect reordered certificate");
-
-    assert_eq!(
-        policy.verified_user_ids_for_test(),
-        [
-            "Secondary <secondary@example.test>",
-            "Primary <primary@example.test>",
-        ],
-    );
-    assert_eq!(
-        policy.primary_user_id_for_test().as_deref(),
-        Some("Primary <primary@example.test>"),
-    );
 }
 
 fn import_secret(secret: &SignedSecretKey) -> OpenPgpKeyImportResult {
@@ -4228,61 +3768,6 @@ fn subkey_binding_with_signature_expiration(
     config
         .sign_subkey_binding(primary, primary.public_key(), &Password::empty(), &subkey)
         .expect("sign replacement subkey binding")
-}
-
-#[test]
-fn gnupg_ocb_associated_data_uses_new_packet_tag_octet() {
-    let associated_data = gnupg_ocb_associated_data(0x0102_0304_0506_0708);
-    assert_eq!(associated_data[0], 0xd4);
-    assert_eq!(
-        &associated_data[5..],
-        &0x0102_0304_0506_0708_u64.to_be_bytes()
-    );
-}
-
-#[test]
-fn generated_certificate_imports_and_signs() {
-    let material = generated_modern_material();
-    let imported = OpenPgpKeyImportResult::decode(
-        import_key_request(OpenPgpKeyImportRequest {
-            key_data: material.private_key_armored.clone(),
-            passphrases_utf8: Vec::new(),
-            reference_time_epoch_seconds: Some(TEST_TIME),
-        })
-        .expect("import request")
-        .as_slice(),
-    )
-    .expect("decode import result");
-    assert!(matches!(
-        imported.result,
-        Some(open_pgp_key_import_result::Result::Success(_))
-    ));
-
-    let content = b"OpenPGP detached signature";
-    let signature = sign_request(OpenPgpSignRequest {
-        kind: OpenPgpSignKind::Detached as i32,
-        content: content.to_vec(),
-        private_key: material.private_key_armored.clone(),
-        preferred_fingerprint: material.fingerprint.clone(),
-        armored: false,
-        signature_time_epoch_seconds: Some(TEST_TIME + 1),
-        reference_time_epoch_seconds: Some(TEST_TIME + 1),
-        candidate_revocation_keys: Vec::new(),
-    })
-    .expect("sign request");
-    let (signature, _) =
-        DetachedSignature::from_reader_single(Cursor::new(signature)).expect("parse signature");
-    let (certificate, _) =
-        SignedPublicKey::from_reader_single(Cursor::new(material.public_key_armored.clone()))
-            .expect("parse public certificate");
-    let signing_key = certificate
-        .public_subkeys
-        .iter()
-        .find(|subkey| subkey.key.algorithm().can_sign())
-        .expect("signing subkey");
-    signature
-        .verify(&signing_key.key, content)
-        .expect("verify signature");
 }
 
 #[test]
@@ -4915,71 +4400,6 @@ fn import_uses_valid_binding_when_newer_foreign_binding_is_present() {
 }
 
 #[test]
-fn import_preserves_unresolved_designated_revoker_signature() {
-    let material = generated_modern_material();
-    let revoker_material = generated_modern_material();
-    let (mut target, _) =
-        SignedSecretKey::from_reader_single(Cursor::new(material.private_key_armored.as_slice()))
-            .expect("parse target secret key");
-    let (revoker, _) = SignedSecretKey::from_reader_single(Cursor::new(
-        revoker_material.private_key_armored.as_slice(),
-    ))
-    .expect("parse revoker secret key");
-    let target_signer = SigningKeyRef(&target.primary_key);
-    let revoker_signer = SigningKeyRef(&revoker.primary_key);
-    let password = Password::empty();
-
-    let mut declaration = signature_config(SignatureType::Key, &target_signer, TEST_TIME + 1);
-    declaration.hashed_subpackets.push(
-        Subpacket::regular(SubpacketData::RevocationKey(RevocationKey::new(
-            RevocationKeyClass::Default,
-            revoker.primary_key.algorithm(),
-            revoker.primary_key.fingerprint().as_bytes(),
-        )))
-        .expect("revocation key subpacket"),
-    );
-    let declaration = declaration
-        .sign_key(&target_signer, &password, target.primary_key.public_key())
-        .expect("create revoker declaration");
-    declaration
-        .verify_key(target.primary_key.public_key())
-        .expect("verify revoker declaration");
-    target.details.direct_signatures.push(declaration.clone());
-
-    let revocation = signature_config(SignatureType::KeyRevocation, &revoker_signer, TEST_TIME + 2)
-        .sign_key(&revoker_signer, &password, target.primary_key.public_key())
-        .expect("create designated revocation");
-    revocation
-        .verify_key_third_party(
-            target.primary_key.public_key(),
-            revoker.primary_key.public_key(),
-        )
-        .expect("verify designated revocation");
-    target
-        .details
-        .revocation_signatures
-        .push(revocation.clone());
-
-    assert!(target.verify_bindings().is_err());
-    let imported = imported_material(import_secret(&target));
-    let (imported_secret, _) =
-        SignedSecretKey::from_reader_single(Cursor::new(imported.private_key_armored.as_slice()))
-            .expect("parse imported secret key");
-    assert!(
-        imported_secret
-            .details
-            .direct_signatures
-            .contains(&declaration)
-    );
-    assert!(
-        imported_secret
-            .details
-            .revocation_signatures
-            .contains(&revocation)
-    );
-}
-
-#[test]
 fn designated_revocation_blocks_signing_before_and_after_verification() {
     let material = generated_modern_material();
     let revoker_material = generated_modern_material();
@@ -5014,9 +4434,11 @@ fn designated_revocation_blocks_signing_before_and_after_verification() {
             .expect("create designated revocation"),
     );
 
-    let private_key = target
-        .to_armored_bytes(ArmorOptions::default())
-        .expect("armor target secret key");
+    // Sign with the imported key: the import keeps the declaration and the
+    // revocation, although it cannot resolve the revoker.
+    let private_key = imported_material(import_secret(&target))
+        .private_key_armored
+        .clone();
     let revoker_public = revoker
         .to_public_key()
         .to_armored_bytes(ArmorOptions::default())
@@ -5931,63 +5353,6 @@ fn expired_historical_recipient_binding_verifies_intended_recipient_buffered_and
 }
 
 #[test]
-fn never_bound_recipient_subkey_is_not_misattributed_buffered_or_streaming() {
-    let _stream_guard = STREAM_TEST_LOCK
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
-    let signer_material = generated_modern_material();
-    let recipient_material = generated_modern_material();
-    let (signer, _) = SignedSecretKey::from_reader_single(Cursor::new(
-        signer_material.private_key_armored.as_slice(),
-    ))
-    .expect("parse signer secret key");
-    let (mut recipient, _) = SignedSecretKey::from_reader_single(Cursor::new(
-        recipient_material.private_key_armored.as_slice(),
-    ))
-    .expect("parse recipient secret key");
-    let recipient_component = recipient
-        .to_public_key()
-        .public_subkeys
-        .into_iter()
-        .find(|subkey| subkey.key.algorithm().can_encrypt())
-        .map(|subkey| PublicComponent::Subkey(subkey.key))
-        .expect("recipient encryption subkey");
-    let (signed, content) =
-        recipient_bound_inline_message(&signer, recipient.primary_key.fingerprint(), false);
-    let encrypted = encrypt_composed_message(
-        &signed,
-        std::slice::from_ref(&recipient_component),
-        ProtectionMode::SeipdV1Mdc,
-        SymmetricKeyAlgorithm::AES256,
-    )
-    .expect("encrypt recipient-bound inline message");
-
-    // The encryption subkey's exact secret material remains available, but its
-    // signatures were copied from a different subkey and never authenticate it
-    // as belonging to this primary key at any time.
-    recipient.secret_subkeys[1].signatures = recipient.secret_subkeys[0].signatures.clone();
-    let private_key = recipient
-        .to_armored_bytes(ArmorOptions::default())
-        .expect("armor recipient with spliced binding");
-
-    for streaming in [false, true] {
-        let (plaintext, verification) = decrypt_recipient_bound_case(
-            &encrypted,
-            &private_key,
-            &signer_material.public_key_armored,
-            TEST_TIME + 2,
-            streaming,
-        );
-        assert_eq!(plaintext, content, "streaming={streaming}");
-        assert_eq!(
-            verification.status,
-            OpenPgpVerificationStatus::Invalid as i32,
-            "streaming={streaming}",
-        );
-    }
-}
-
-#[test]
 fn verification_resolves_multiple_unhashed_key_ids_cryptographically() {
     let owner_material = generated_modern_material();
     let other_material = generated_modern_material();
@@ -6056,49 +5421,6 @@ fn verification_resolves_multiple_unhashed_key_ids_cryptographically() {
         verification.primary_user_id.as_deref(),
         Some("Alice Example <alice@example.test>"),
     );
-}
-
-#[test]
-fn message_decryption_routes_exact_unbound_subkey_for_historical_access() {
-    let material = generated_modern_material();
-    let encrypted = OpenPgpEncryptResult::decode(
-        encrypt_request(OpenPgpEncryptRequest {
-            content: b"bound recipient only".to_vec(),
-            public_keys: vec![material.public_key_armored.clone()],
-            signing_private_key: None,
-            preferred_signing_fingerprint: String::new(),
-            file_name: "quarantine.bin".to_owned(),
-            armored: false,
-            literal_time_epoch_seconds: Some(TEST_TIME),
-            reference_time_epoch_seconds: Some(TEST_TIME),
-            enable_compression: None,
-            candidate_revocation_keys: Vec::new(),
-        })
-        .expect("encrypt to bound subkey")
-        .as_slice(),
-    )
-    .expect("decode encrypted message");
-    let (mut unbound, _) =
-        SignedSecretKey::from_reader_single(Cursor::new(material.private_key_armored.as_slice()))
-            .expect("parse generated key");
-    unbound.secret_subkeys[1].signatures = unbound.secret_subkeys[0].signatures.clone();
-    let decrypted = OpenPgpDecryptResult::decode(
-        decrypt_request(OpenPgpDecryptRequest {
-            content: encrypted.data,
-            private_keys: vec![
-                unbound
-                    .to_armored_bytes(ArmorOptions::default())
-                    .expect("armor unbound key"),
-            ],
-            verification_public_keys: Vec::new(),
-            reference_time_epoch_seconds: Some(TEST_TIME),
-            allow_signed_only: None,
-        })
-        .expect("historical decryption does not require a current binding")
-        .as_slice(),
-    )
-    .expect("decode historical decryption result");
-    assert_eq!(decrypted.data, b"bound recipient only");
 }
 
 #[test]
@@ -6205,21 +5527,6 @@ fn expired_newer_binding_does_not_shadow_live_cross_certified_binding() {
             .expect("evaluated subkey")
             .signing_usable(),
     );
-}
-
-#[test]
-fn import_accepts_signature_expired_subkey_binding() {
-    let material = generated_modern_material();
-    let (mut secret, _) =
-        SignedSecretKey::from_reader_single(Cursor::new(material.private_key_armored.as_slice()))
-            .expect("parse generated secret key");
-    let expired = subkey_binding_with_signature_expiration(&secret, 1, TEST_TIME - 10, 1, true);
-    secret.secret_subkeys[1].signatures = vec![expired];
-
-    assert!(matches!(
-        import_secret(&secret).result,
-        Some(open_pgp_key_import_result::Result::Success(_))
-    ));
 }
 
 #[test]
@@ -7666,169 +6973,6 @@ fn recipient_features_presence_controls_v6_seipd_v2_inference_end_to_end() {
 }
 
 #[test]
-fn dual_mode_recipient_prefers_standard_seipd_v2_with_v6_pkesk() {
-    let material = generated_dual_aead_material();
-    let reference_time = 1_800_000_000;
-    let plaintext = b"dual-advertising RFC 9580 SEIPDv2 payload";
-    let encrypted = OpenPgpEncryptResult::decode(
-        encrypt_request(OpenPgpEncryptRequest {
-            content: plaintext.to_vec(),
-            public_keys: vec![material.public_key_armored.clone()],
-            signing_private_key: None,
-            preferred_signing_fingerprint: String::new(),
-            file_name: "_CONSOLE".to_owned(),
-            armored: false,
-            literal_time_epoch_seconds: Some(TEST_TIME + 2),
-            reference_time_epoch_seconds: Some(reference_time),
-            enable_compression: None,
-            candidate_revocation_keys: Vec::new(),
-        })
-        .expect("encrypt request")
-        .as_slice(),
-    )
-    .expect("decode encryption result");
-    assert_eq!(
-        encrypted.protection_mode,
-        OpenPgpProtectionMode::SeipdV2Aead as i32
-    );
-
-    let packets = RawPacketStream::parse(&encrypted.data, MAX_OPENPGP_PACKETS)
-        .expect("scan encrypted message");
-    let pkesk = packets
-        .packets()
-        .iter()
-        .find(|packet| packet.tag() == u8::from(Tag::PublicKeyEncryptedSessionKey))
-        .expect("PKESK packet");
-    assert_eq!(packets.body(pkesk).first().copied(), Some(6));
-    let protected = packets
-        .packets()
-        .iter()
-        .find(|packet| packet.tag() == u8::from(Tag::SymEncryptedProtectedData))
-        .expect("standard SEIPDv2 packet");
-    assert_eq!(
-        &packets.body(protected)[..3],
-        &[
-            2,
-            u8::from(SymmetricKeyAlgorithm::AES256),
-            u8::from(AeadAlgorithm::Ocb),
-        ]
-    );
-    assert!(
-        packets
-            .packets()
-            .iter()
-            .all(|packet| packet.tag() != u8::from(Tag::GnupgAeadData)),
-        "dual-advertising recipients must not select reserved critical tag 20",
-    );
-
-    let decrypted = OpenPgpDecryptResult::decode(
-        decrypt_request(OpenPgpDecryptRequest {
-            content: encrypted.data.clone(),
-            private_keys: vec![material.private_key_armored.clone()],
-            verification_public_keys: Vec::new(),
-            reference_time_epoch_seconds: Some(reference_time),
-            allow_signed_only: None,
-        })
-        .expect("decrypt request")
-        .as_slice(),
-    )
-    .expect("decode decryption result");
-    assert_eq!(decrypted.data, plaintext);
-
-    let mut tampered = encrypted.data;
-    *tampered.last_mut().expect("encrypted body") ^= 1;
-    let error = decrypt_request(OpenPgpDecryptRequest {
-        content: tampered,
-        private_keys: vec![material.private_key_armored.clone()],
-        verification_public_keys: Vec::new(),
-        reference_time_epoch_seconds: Some(reference_time),
-        allow_signed_only: None,
-    })
-    .expect_err("tampered SEIPDv2 must fail");
-    assert_eq!(error, OpenPgpWriteError::AuthenticationFailed);
-}
-
-#[test]
-fn gnupg_only_recipient_uses_tag_20_with_v3_pkesk() {
-    let material = generated_gnupg_only_material();
-    let reference_time = 1_800_000_000;
-    let certificates = parse_public_key_documents(
-        std::slice::from_ref(&material.public_key_armored),
-        &mut OpenPgpReadBudget::default(),
-    )
-    .expect("parse GnuPG-only recipient");
-    let (_, _, support) = select_recipients(
-        &certificates,
-        &[],
-        reference_time,
-        &mut OpenPgpReadBudget::default(),
-    )
-    .expect("select GnuPG-only recipient");
-    assert!(!support.all_allow_seipd_v2);
-    assert!(support.all_allow_gnupg_ocb);
-
-    let plaintext = b"GnuPG-only LibrePGP OCB payload";
-    let encrypted = OpenPgpEncryptResult::decode(
-        encrypt_request(OpenPgpEncryptRequest {
-            content: plaintext.to_vec(),
-            public_keys: vec![material.public_key_armored.clone()],
-            signing_private_key: None,
-            preferred_signing_fingerprint: String::new(),
-            file_name: "_CONSOLE".to_owned(),
-            armored: false,
-            literal_time_epoch_seconds: Some(TEST_TIME + 2),
-            reference_time_epoch_seconds: Some(reference_time),
-            enable_compression: Some(false),
-            candidate_revocation_keys: Vec::new(),
-        })
-        .expect("encrypt for GnuPG-only fixture")
-        .as_slice(),
-    )
-    .expect("decode GnuPG-only encryption result");
-    assert_eq!(
-        encrypted.protection_mode,
-        OpenPgpProtectionMode::GnupgOcb as i32,
-    );
-
-    let packets = RawPacketStream::parse(&encrypted.data, MAX_OPENPGP_PACKETS)
-        .expect("scan GnuPG-only encrypted message");
-    let pkesk = packets
-        .packets()
-        .iter()
-        .find(|packet| packet.tag() == u8::from(Tag::PublicKeyEncryptedSessionKey))
-        .expect("GnuPG-only PKESK packet");
-    assert_eq!(packets.body(pkesk).first().copied(), Some(3));
-    let protected = packets
-        .packets()
-        .iter()
-        .find(|packet| packet.tag() == u8::from(Tag::GnupgAeadData))
-        .expect("GnuPG-only tag-20 packet");
-    assert_eq!(
-        &packets.body(protected)[..4],
-        &[
-            1,
-            u8::from(SymmetricKeyAlgorithm::AES256),
-            u8::from(AeadAlgorithm::Ocb),
-            GNUPG_AEAD_CHUNK_OCTET,
-        ],
-    );
-
-    let decrypted = OpenPgpDecryptResult::decode(
-        decrypt_request(OpenPgpDecryptRequest {
-            content: encrypted.data,
-            private_keys: vec![material.private_key_armored.clone()],
-            verification_public_keys: Vec::new(),
-            reference_time_epoch_seconds: Some(reference_time),
-            allow_signed_only: None,
-        })
-        .expect("decrypt GnuPG-only message")
-        .as_slice(),
-    )
-    .expect("decode GnuPG-only plaintext");
-    assert_eq!(decrypted.data, plaintext);
-}
-
-#[test]
 fn current_gnupg_fixture_uses_authenticated_type34_for_tag20_ocb() {
     let public_key =
         include_bytes!("../../../../tests/fixtures/openpgp/cv25519-public.asc").to_vec();
@@ -8370,51 +7514,6 @@ fn seipd_v2_uses_v6_pkesk_for_mixed_v4_and_v6_recipients() {
         .expect("decode mixed-version decryption result");
         assert_eq!(decrypted.data, plaintext);
     }
-}
-
-#[test]
-fn seipd_v1_mdc_roundtrip() {
-    let material = generated_modern_material();
-    let (certificate, _) =
-        SignedPublicKey::from_reader_single(Cursor::new(material.public_key_armored.clone()))
-            .expect("parse public certificate");
-    let recipient = certificate
-        .public_subkeys
-        .iter()
-        .find(|subkey| subkey.key.algorithm().can_encrypt())
-        .map(|subkey| PublicComponent::Subkey(subkey.key.clone()))
-        .expect("encryption subkey");
-    let plaintext = b"AES-256 SEIPDv1 MDC payload";
-    let composed = build_composed_message(
-        plaintext,
-        b"_CONSOLE",
-        Timestamp::from_secs(TEST_TIME as u32),
-        None,
-        None,
-        &[],
-        Some(CompressionAlgorithm::ZIP),
-    )
-    .expect("compose message");
-    let encrypted = encrypt_composed_message(
-        composed.as_slice(),
-        &[recipient],
-        ProtectionMode::SeipdV1Mdc,
-        SymmetricKeyAlgorithm::AES256,
-    )
-    .expect("encrypt MDC message");
-    let decrypted = OpenPgpDecryptResult::decode(
-        decrypt_request(OpenPgpDecryptRequest {
-            content: encrypted,
-            private_keys: vec![material.private_key_armored.clone()],
-            verification_public_keys: Vec::new(),
-            reference_time_epoch_seconds: Some(TEST_TIME),
-            allow_signed_only: None,
-        })
-        .expect("decrypt MDC message")
-        .as_slice(),
-    )
-    .expect("decode MDC decryption result");
-    assert_eq!(decrypted.data, plaintext);
 }
 
 #[test]

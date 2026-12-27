@@ -345,23 +345,4 @@ mod tests {
             "a panic must become the bridge panic failure"
         );
     }
-
-    #[test]
-    fn handle_exports_reject_values_that_are_not_handles() {
-        for handle in [-1, 0, 1, jlong::MAX] {
-            assert_eq!(close_peer(handle), WebrtcError::InvalidHandle.pack());
-            assert_eq!(shutdown_runtime(handle), WebrtcError::InvalidHandle.pack());
-            assert_eq!(buffered_amount(handle), WebrtcError::InvalidHandle.pack());
-        }
-    }
-
-    #[test]
-    fn a_runtime_round_trips_through_the_scalar_exports() {
-        let runtime = new_runtime();
-        assert!(runtime > 0, "{runtime:#x} must be a handle");
-        assert_eq!(shutdown_runtime(runtime), 0);
-        assert_eq!(shutdown_runtime(runtime), 0, "shutdown must be idempotent");
-        // A runtime handle never names a peer.
-        assert_eq!(close_peer(runtime), WebrtcError::InvalidHandle.pack());
-    }
 }

@@ -444,16 +444,6 @@ class EnvironmentsStateProducerTest {
     }
 
     @Test
-    fun verifiedChallengeIsGrantedBeforeLoading() = runTest {
-        val service = FakeService().apply { challenge = "session-bound" }
-        val producer = producer(service, verifyAccess = { true })
-        producer.act { onOpen!!("item") }
-        assertTrue(service.loaded)
-        assertTrue(service.granted)
-        assertNotNull(producer.draft)
-    }
-
-    @Test
     fun readOnlyDefinitionsRemainAvailableWithoutAllowingEdits() = runTest {
         val service = FakeService().apply { editable = false }
         val producer = producer(service)

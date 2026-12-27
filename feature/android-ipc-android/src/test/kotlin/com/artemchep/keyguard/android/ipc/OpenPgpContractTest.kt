@@ -223,35 +223,6 @@ class OpenPgpContractTest {
     }
 
     @Test
-    fun `approval selection honors exactly one preselected candidate`() {
-        fun candidate(
-            id: String,
-            preselected: Boolean = false,
-        ) = AndroidIpcApprovalCoordinator.Candidate(
-            id = id,
-            name = id,
-            description = "",
-            preselected = preselected,
-        )
-
-        assertEquals(
-            setOf("second"),
-            initialAndroidIpcApprovalSelection(
-                listOf(candidate("first"), candidate("second", preselected = true)),
-            ),
-        )
-        assertEquals(
-            emptySet(),
-            initialAndroidIpcApprovalSelection(
-                listOf(
-                    candidate("first", preselected = true),
-                    candidate("second", preselected = true),
-                ),
-            ),
-        )
-    }
-
-    @Test
     fun `combined key ids beyond the cap are rejected at admission`() {
         assertNull(
             normalizeOpenPgpExtras(

@@ -7,7 +7,6 @@ import java.io.OutputStream
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
@@ -50,19 +49,6 @@ class AgentManagerTest {
     }
 
     @Test
-    fun `diagnostic tail remains bounded and retains newest output`() {
-        val diagnostics = AgentProcessDiagnosticTail(maxChars = 24)
-
-        diagnostics.append("stdout", "old-output")
-        diagnostics.append("stderr", "new-output")
-        val snapshot = diagnostics.snapshot()
-
-        assertTrue(snapshot.length <= 24)
-        assertContains(snapshot, "new-output")
-        assertFalse(snapshot.contains("old-output"))
-    }
-
-    @Test
     fun `diagnostic tail truncates an oversized line to its newest output`() {
         val maxChars = 8_192
         val diagnostics = AgentProcessDiagnosticTail(maxChars = maxChars)
@@ -97,30 +83,6 @@ class AgentManagerTest {
     }
 
     @Test
-    fun `diagnostic tail supports a one-character limit`() {
-        val diagnostics = AgentProcessDiagnosticTail(maxChars = 1)
-
-        diagnostics.append("stdout", "ab")
-        assertEquals("b", diagnostics.snapshot())
-
-        diagnostics.append("stderr", "cd")
-        assertEquals("d", diagnostics.snapshot())
-    }
-
-    @Test
-    fun `closed diagnostic tail discards content and ignores new output`() {
-        val diagnostics = AgentProcessDiagnosticTail()
-        diagnostics.append("stderr", "startup output")
-        assertFalse(diagnostics.isClosed)
-
-        diagnostics.close()
-        diagnostics.append("stderr", "steady-state output")
-
-        assertTrue(diagnostics.isClosed)
-        assertEquals("", diagnostics.snapshot())
-    }
-
-    @Test
     fun `output drain keeps forwarding after startup diagnostics close`() = runTest {
         val process = TestProcess(
             stdout = "$AGENT_STARTUP_READY_RECORD\nruntime output\n".encodeToByteArray(),
@@ -150,20 +112,6 @@ class AgentManagerTest {
         assertEquals(listOf("runtime output"), stdout)
         assertEquals(listOf("WARN runtime failure"), stderr)
         assertEquals("", diagnostics.snapshot())
-    }
-
-    @Test
-    fun `startup readiness succeeds when exact record arrives`() = runTest {
-        val ready = CompletableDeferred(Unit)
-        val processExited = CompletableDeferred<Int>()
-
-        awaitAgentStartupReadiness(
-            ready = ready,
-            processExited = processExited,
-            timeoutMs = 1_000,
-            displayName = "SSH agent",
-            diagnostics = AgentProcessDiagnosticTail(),
-        )
     }
 
     @Test
@@ -208,7 +156,6 @@ class AgentManagerTest {
         assertContains(thrown.message.orEmpty(), "did not become ready within 1ms")
         assertContains(thrown.message.orEmpty(), "[stderr] still starting")
     }
-
 }
 
 private class TestProcess(

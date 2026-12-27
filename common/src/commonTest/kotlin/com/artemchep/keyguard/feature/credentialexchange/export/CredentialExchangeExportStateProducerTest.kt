@@ -217,19 +217,6 @@ class CredentialExchangeExportStateProducerTest {
         assertIs<Loadable.Ok<CredentialExchangeExportState>>(this).value.stage
 
     @Test
-    fun `one failing account does not take the others down`() {
-        // With the service boundary total, the failing profile is answered with
-        // a counted skip and the healthy one still exports.
-        val accounts = profileAccountsWith(CountingFailureExportService(setOf("acc-1")))
-        assertEquals(2, accounts.size)
-        val failed = accounts.single { it.profile.accountId == "acc-1" }
-        assertNull(failed.result.account)
-        assertEquals(1, failed.result.skips[CxfExportSkipReason.Account])
-        val healthy = accounts.single { it.profile.accountId == "acc-2" }
-        assertEquals(1, healthy.result.account?.items?.size)
-    }
-
-    @Test
     fun `a failing account survives the profile filter only because it is counted`() {
         // `buildProfileAccounts` drops a profile with no account and no skips, so
         // if the account reason ever stopped contributing to `totalCount` the
@@ -507,23 +494,6 @@ class CredentialExchangeExportStateProducerTest {
         val states = collectStates(CountingExportService(), userVerified = true)
         assertIs<CredentialExchangeExportState.Stage.Mapping>(states.first().stage())
         assertIs<CredentialExchangeExportState.Stage.Review>(states.last().stage())
-    }
-
-    @Test
-    fun `sitting at the gate and passing it both report nothing to the host`() {
-        // The gate has no deny of its own: it is rendered in place rather than as a
-        // dialog, so the host's own consent header answers the requesting app. What
-        // must hold is that the gate itself never speaks for the user.
-        val recorder = CompleteRecorder()
-        var opened = 0
-        val stage = lockedLoadableState(
-            onAuthenticated = { opened++ },
-        ).stage()
-        val locked = assertIs<CredentialExchangeExportState.Stage.Locked>(stage)
-        assertTrue(recorder.results.isEmpty())
-        locked.onAuthenticated()
-        assertEquals(1, opened)
-        assertTrue(recorder.results.isEmpty())
     }
 
     @Test

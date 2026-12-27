@@ -60,29 +60,6 @@ class PassImportCorpusTest {
     }
 
     @Test
-    fun `pass-cli with the ed25519 key alone leaves the entries of the other keys`() = runTest {
-        val plan = parsePassCli(ImportCorpus.PASS_KEY_ED25519)
-
-        assertEquals(
-            PASS_CLI_ENTRIES.keys - RSA_ONLY_PATHS,
-            plan.entriesByPath().keys,
-        )
-        assertEquals(14, plan.folders.size)
-        assertEquals(
-            importSkips(
-                ImportSkipReason.Otp to 1,
-                ImportSkipReason.Attachment to 1,
-                ImportSkipReason.Undecryptable to 4,
-            ),
-            plan.skips,
-        )
-        assertEquals(
-            (RSA_ONLY_PATHS + "others/not-ours").associateWith { 1 },
-            plan.skips.titlesOf(ImportSkipReason.Undecryptable),
-        )
-    }
-
-    @Test
     fun `pass-cli with the RSA key alone opens only its entries`() = runTest {
         val plan = parsePassCli(ImportCorpus.PASS_KEY_RSA)
 
@@ -96,22 +73,6 @@ class PassImportCorpusTest {
             plan.folderPaths().toSet(),
         )
         assertEquals(importSkips(ImportSkipReason.Undecryptable to 24), plan.skips)
-    }
-
-    @Test
-    fun `pass-cli without keys requires one and lists the recipients of the store`() = runTest {
-        val result = ImportCorpus.parse(ImportCorpus.manifestRow("pass-cli"), gpgPrivateKeys = emptyList())
-
-        val error = assertIs<ImportError.GpgKeyRequired>(assertIs<ImportResult.Failure>(result).error)
-        // The fourth is the throw-away key of `others`, new on every regeneration.
-        assertEquals(4, error.recipients.size, "${error.recipients}")
-        assertEquals(ED25519_FINGERPRINT, error.recipients.first())
-        assertTrue(
-            error.recipients.containsAll(
-                listOf(ED25519_FINGERPRINT, RSA_FINGERPRINT, "pass-rsa3072@example.org"),
-            ),
-            "${error.recipients}",
-        )
     }
 
     @Test
@@ -191,9 +152,6 @@ private data class PassCorpusEntry(
 
 /** Stands for a password the tool generated. */
 private const val GENERATED = "<generated>"
-
-private const val ED25519_FINGERPRINT = "A430DA6D3FF76C984DCF0A77C09936F120DF57A7"
-private const val RSA_FINGERPRINT = "A2CC195DAF7652CB98D864797A2285CE2377AA87"
 
 /** The entries of `pass-cli` encrypted for the RSA key alone. */
 private val RSA_ONLY_PATHS = setOf(

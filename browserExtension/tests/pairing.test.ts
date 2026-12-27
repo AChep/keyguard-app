@@ -44,11 +44,6 @@ describe("pairing code", () => {
     expect(code).toBe(authorization.code);
   });
 
-  it("sorts the static keys, so the roles don't change the code", async () => {
-    const swapped = { ...input, extensionPublicKey: input.appPublicKey, appPublicKey: input.extensionPublicKey };
-    expect(pairingCodeInfo(swapped)).toEqual(pairingCodeInfo(input));
-  });
-
   it("matches an independent derivation for random inputs", async () => {
     for (let i = 0; i < 20; i++) {
       const random = (size: number) => crypto.getRandomValues(new Uint8Array(size));

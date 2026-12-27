@@ -18,10 +18,6 @@ import com.artemchep.keyguard.common.service.file.FileServiceImpl
 import com.artemchep.keyguard.common.usecase.DownloadAttachmentMetadata
 import com.artemchep.keyguard.crypto.CryptoGeneratorJvm
 import com.artemchep.keyguard.crypto.FileEncryptionCodecJvm
-import com.artemchep.keyguard.util.zip.ZipArchive
-import com.artemchep.keyguard.util.zip.ZipConfig
-import com.artemchep.keyguard.util.zip.ZipEntry
-import com.artemchep.keyguard.util.zip.createZipService
 import com.artemchep.keyguard.provider.bitwarden.transport.AccountHttpClient
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -34,9 +30,6 @@ import io.ktor.utils.io.ByteChannel
 import io.ktor.utils.io.ByteReadChannel
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.runTest
-import kotlinx.io.Buffer
-import kotlinx.io.readByteArray
-import kotlinx.io.readString
 import java.io.File
 import java.io.IOException
 import kotlin.test.Test
@@ -229,7 +222,8 @@ class GetAttachmentPreviewImplTest {
     }
 
     @Test
-    fun `encrypted source decrypts in memory`() = runTest {
+    fun `encrypted source decrypts in memory and keeps the file name`() = runTest {
+        val fileName = "archive.ZIP"
         val plainBytes = "secret preview".encodeToByteArray()
         val key = ByteArray(64) { index -> index.toByte() }
         val encryptedBytes = fileEncryptionCodec.encrypt(
@@ -240,11 +234,12 @@ class GetAttachmentPreviewImplTest {
             metadata = metadata(
                 source = DownloadAttachmentRequestData.DirectSource(encryptedBytes),
                 encryptionKey = key,
-            ),
+            ).copy(name = fileName),
         )
 
-        val payload = useCase(request)()
+        val payload = useCase(request.copy(fileName = fileName))()
 
+        assertEquals(fileName, payload.fileName)
         assertEquals(encryptedBytes.size.toLong(), payload.encryptedSize)
         assertContentEquals(plainBytes, payload.bytes)
     }
@@ -321,34 +316,6 @@ class GetAttachmentPreviewImplTest {
 
         assertEquals(bytes.size.toLong(), payload.encryptedSize)
         assertContentEquals(bytes, payload.bytes)
-    }
-
-    @Test
-    fun `zip attachments remain browsable through Bitwarden and KeePass sources`() = runTest {
-        val output = Buffer()
-        createZipService().zip(
-            output,
-            ZipConfig(),
-            listOf(ZipEntry("notes.txt", ZipEntry.Data.In { Buffer().apply { write("hello".encodeToByteArray()) } })),
-        )
-        val bytes = output.readByteArray()
-        val key = ByteArray(64) { it.toByte() }
-        val sources = listOf(
-            metadata(
-                DownloadAttachmentRequestData.DirectSource(fileEncryptionCodec.encrypt(bytes, key)),
-                encryptionKey = key,
-            ),
-            metadata(DownloadAttachmentRequestData.KeePassSource("hashref://preview", bytes.size.toLong())),
-        )
-        for (source in sources) {
-            val payload = useCase(source.copy(name = "archive.ZIP"), sourceLoader = sourceLoader(bytes))(
-                request.copy(fileName = "archive.ZIP"),
-            )()
-            assertEquals("archive.ZIP", payload.fileName)
-            ZipArchive(payload.bytes).use { archive ->
-                assertEquals("hello", archive.openEntry(0, maxBytes = 5).use { it.readString() })
-            }
-        }
     }
 
     private fun useCase(

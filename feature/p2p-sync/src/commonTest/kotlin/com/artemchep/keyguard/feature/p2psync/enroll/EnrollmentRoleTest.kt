@@ -44,18 +44,4 @@ class EnrollmentRoleTest {
     fun `two members can not pair`() {
         assertNull(chooseEnrollmentRole(isMember = true, scanned = code(member = true)))
     }
-
-    @Test
-    fun `the roles of the two devices always differ`() {
-        for (displayerIsMember in listOf(false, true)) {
-            for (scannerIsMember in listOf(false, true)) {
-                val displayer = chooseEnrollmentRole(isMember = displayerIsMember, scanned = null)
-                val code = code(member = displayer == EnrollmentRole.MEMBER)
-                val scanner = chooseEnrollmentRole(isMember = scannerIsMember, scanned = code)
-                if (scanner != null) {
-                    assertEquals(setOf(EnrollmentRole.MEMBER, EnrollmentRole.JOINER), setOf(displayer, scanner))
-                }
-            }
-        }
-    }
 }

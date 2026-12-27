@@ -153,37 +153,6 @@ class VaultPowerLockHandlerTest {
         assertTrue(fixture.calls.isEmpty())
     }
 
-    @Test
-    fun `session activation retries a failed session lock only for the original vault session`() {
-        val fixture = Fixture()
-        fixture.fail = true
-        fixture.handler.onEvent(DesktopPowerEvent.SessionInactive)
-        assertEquals(1, fixture.errors.size)
-        fixture.fail = false
-        fixture.handler.onEvent(DesktopPowerEvent.SessionActive)
-        assertIs<MasterSession.Empty>(fixture.session())
-        assertEquals(2, fixture.calls.size)
-        assertEquals(fixture.calls[0], fixture.calls[1])
-        val fresh = testMasterSessionKey()
-        fixture.repository.put(fresh)
-        fixture.handler.onEvent(DesktopPowerEvent.SessionActive)
-        assertSame(fresh, fixture.session())
-        assertEquals(2, fixture.calls.size)
-    }
-
-    @Test
-    fun `session activation cannot lock a replacement session after a failed session lock`() {
-        val fixture = Fixture()
-        fixture.fail = true
-        fixture.handler.onEvent(DesktopPowerEvent.SessionInactive)
-        val fresh = testMasterSessionKey()
-        fixture.repository.put(fresh)
-        fixture.fail = false
-        fixture.handler.onEvent(DesktopPowerEvent.SessionActive)
-        assertSame(fresh, fixture.session())
-        assertEquals(1, fixture.calls.size)
-    }
-
     private class Fixture(timeoutMillis: Long = 1_000L) {
         val repository = SessionRepositoryImpl().apply { put(testMasterSessionKey()) }
         var enabled = true

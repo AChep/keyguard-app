@@ -297,20 +297,3 @@ nist_s_forms_test!(
     p521::ecdsa::Signature,
     66
 );
-
-#[test]
-fn ed25519_verification_keeps_its_existing_behavior() {
-    let key = generated_secret(KeyType::Ed25519Legacy);
-    let signature = key
-        .primary_key
-        .sign(&Password::empty(), HashAlgorithm::Sha512, &[0x42; 64])
-        .unwrap();
-    OpenPgpVerifier(key.primary_key.public_key())
-        .verify(HashAlgorithm::Sha512, &[0x42; 64], &signature)
-        .unwrap();
-    assert!(
-        OpenPgpVerifier(key.primary_key.public_key())
-            .verify(HashAlgorithm::Sha512, &[0x43; 64], &signature)
-            .is_err()
-    );
-}

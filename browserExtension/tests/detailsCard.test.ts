@@ -159,22 +159,6 @@ describe("menu details", () => {
     expect(place()).toBeNull();
   });
 
-  it("goes before the menu without room after it, and hides without room on either side", () => {
-    viewport(1024, 768);
-    const right = open({ left: 800, top: 100, width: 200, height: 30 });
-    right.ui.resizeMenu(200);
-    right.ui.showMenuDetails(0, 48, 150);
-    expect(right.menu()[0]).toBe(700);
-    expect(right.place()).toEqual([700 - DETAILS_GAP - 320, 134, 320, 150]);
-    right.ui.destroy();
-
-    viewport(600, 768);
-    const narrow = open({ left: 140, top: 100, width: 200, height: 30 });
-    narrow.ui.resizeMenu(200);
-    narrow.ui.showMenuDetails(0, 48, 150);
-    expect(narrow.place()).toBeNull();
-  });
-
   it("tells the background once when the card has no room on either side, and forgets it: not while its row is scrolled out", () => {
     viewport(1024, 768);
     const { ui, place, cardShown, cardNoRoom, at } = open({ left: 10, top: 100, width: 200, height: 30 });

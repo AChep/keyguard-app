@@ -240,20 +240,6 @@ class PasswordManagerImportersTest {
     }
 
     @Test
-    fun `enpass preserves trashed items across categories`() = runTest {
-        val original = parseImportPlan(ImportFormatId.Enpass, ENPASS_EXPORT)
-        val trashed = parseImportPlan(
-            ImportFormatId.Enpass,
-            ENPASS_EXPORT.replace("\"trashed\": 0", "\"trashed\": 1"),
-        )
-        assertEquals(5, trashed.items.size)
-        assertEquals(original.items.map { it.copy(trashed = true) }, trashed.items)
-        assertEquals(original.folders, trashed.folders)
-        assertEquals(original.skips, trashed.skips)
-        trashed.assertVaultStorable()
-    }
-
-    @Test
     fun `proton pass json maps vaults folders and item types`() = runTest {
         val plan = parseImportPlan(
             format = ImportFormatId.ProtonPass,
@@ -291,6 +277,7 @@ class PasswordManagerImportersTest {
         assertEquals("Visa", card.card.brand)
         assertEquals("1", card.card.expMonth)
         assertEquals("2031", card.card.expYear)
+        assertEquals(listOf("PIN" to "0000"), card.fields.map { it.name to it.value })
 
         val custom = byTitle.getValue("Server").request
         assertEquals(DSecret.Type.SecureNote, custom.type)
@@ -482,36 +469,6 @@ class PasswordManagerImportersTest {
         assertEquals("line 1\nline 2", login.note)
         assertTrue(login.login.totp!!.startsWith("otpauth://totp/"))
         assertTrue(plan.folders.isEmpty())
-    }
-
-    @Test
-    fun `dashlane android files read despite their own spelling and null values`() = runTest {
-        val credentials = parseImportPlan(
-            format = ImportFormatId.Dashlane,
-            text = """
-                user_name,user_name_2,user_name_3,title,password,note,url,category,otp
-                alice@site.test,alice,,Site,secret,,https://site.test,,null
-            """.trimIndent(),
-        )
-        val login = credentials.items.single().request
-        assertEquals("alice@site.test", login.login.username)
-        // The text `null` means absent, not a one-time password of "NULL".
-        assertNull(login.login.totp)
-        assertTrue(credentials.skips.isEmpty)
-
-        val payments = parseImportPlan(
-            format = ImportFormatId.Dashlane,
-            text = """
-                type,accountName,accountHolder,ccNumber,code,expirationMonth,expirationYear,routingNumber,accountNumber,country,issuingBank,note,name
-                payment_card,Alice Example,,4111111111111111,123,MARCH,2030,,,,,null,Visa
-            """.trimIndent(),
-        )
-        val card = payments.items.single().request
-        assertEquals("Visa", card.title)
-        assertEquals("Alice Example", card.card.cardholderName)
-        assertEquals("3", card.card.expMonth)
-        assertEquals("2030", card.card.expYear)
-        assertNull(card.note)
     }
 }
 

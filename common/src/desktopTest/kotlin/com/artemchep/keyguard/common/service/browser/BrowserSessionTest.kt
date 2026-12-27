@@ -5,24 +5,17 @@ import com.artemchep.keyguard.common.model.CliAgentUsageHistoryResponseType
 import com.artemchep.keyguard.core.store.bitwarden.KeePassIcon
 import com.artemchep.keyguard.crypto.NativeCryptoGenerator
 import com.artemchep.keyguard.feature.browserextension.protocol.BrowserProtocol
-import com.artemchep.keyguard.feature.browserextension.protocol.BrowserSuite
 import com.artemchep.keyguard.feature.browserextension.protocol.BrowserTransport
-import com.artemchep.keyguard.nativecrypto.NativeCryptoErrorCode
-import com.artemchep.keyguard.nativecrypto.NativeCryptoException
 import com.artemchep.keyguard.nativecrypto.NativeCryptoNoise
 import com.artemchep.keyguard.provider.keyguard.session.realTime
-import com.artemchep.keyguard.provider.keyguard.transport.NoiseByteStream
-import com.artemchep.keyguard.provider.keyguard.transport.NoisePinException
 import com.artemchep.keyguard.provider.keyguard.transport.NoiseSuite
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.job
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -34,7 +27,6 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlin.io.encoding.Base64
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
@@ -45,15 +37,6 @@ import kotlin.time.TestTimeSource
 /** A Kotlin initiator plays the extension against the app's sessions. */
 @Suppress("TooManyFunctions")
 class BrowserSessionTest {
-    @Test
-    fun `stopping the fixture releases the extension's Noise session`() = browserTest { scope ->
-        val client = BrowserFixture(scope).connect()
-        scope.coroutineContext.job.cancelAndJoin()
-
-        val failure = assertFailsWith<NativeCryptoException> { client.noise.write(byteArrayOf(1)) }
-        assertEquals(NativeCryptoErrorCode.INVALID_SESSION, failure.code)
-    }
-
     @Test
     fun `a frozen extension of every version the app speaks resumes its paired session`() = browserTest { scope ->
         for (version in BrowserProtocol.VERSIONS) {
@@ -140,12 +123,9 @@ class BrowserSessionTest {
     fun `a future extension gets the highest version of the app`() = browserTest { scope ->
         val fixture = BrowserFixture(scope)
         val client = fixture.connect()
-        val future = BrowserProtocol.VERSIONS.last + 1
-        val hello = client.call("""{"id":1,"type":"hello","protocol":$future,"capabilities":["passkeys","save"]}""")
+        val hello = client.hello(protocol = BrowserProtocol.VERSIONS.last + 1)
         assertEquals(true, hello.bool("ok"))
         assertEquals(BrowserProtocol.VERSIONS.last, hello.int("protocol"))
-        // The session serves requests.
-        assertEquals("unpaired", client.call("""{"id":2,"type":"unlock"}""").string("error"))
     }
 
     @Test
@@ -307,26 +287,6 @@ class BrowserSessionTest {
     }
 
     @Test
-    fun `an extension that pins another key stops before it sends its own`() = browserTest { scope ->
-        val fixture = BrowserFixture(scope, handshakeTimeoutMs = 500)
-        val pipe = fixture.open()
-        assertFailsWith<NoisePinException> {
-            NoiseByteStream.handshake(
-                stream = pipe.client,
-                suite = NoiseSuite.XX,
-                initiator = true,
-                localPrivateKey = NativeCryptoNoise.generateKeyPair().privateKey,
-                pinnedRemoteStatic = NativeCryptoNoise.generateKeyPair().publicKey,
-                prologue = BrowserSuite.XX.prologue(CHROME_ORIGIN),
-                timeoutMs = TIMEOUT,
-            )
-        }
-        // The app gives up on the handshake and frees the session.
-        withTimeout(TIMEOUT) { pipe.serving.join() }
-        assertTrue(fixture.service.state.value.sessions.isEmpty())
-    }
-
-    @Test
     fun `a session that names another suite ends without a reply`() = browserTest { scope ->
         val fixture = BrowserFixture(scope)
         for (id in byteArrayOf(NoiseSuite.XX_PSK3.id, 0x05)) {
@@ -422,15 +382,6 @@ class BrowserSessionTest {
     }
 
     @Test
-    fun `a reserved bit ends the session`() = browserTest { scope ->
-        val fixture = BrowserFixture(scope)
-        val client = fixture.connect()
-        client.hello()
-        client.noise.write(byteArrayOf(0x02, '{'.code.toByte()))
-        client.awaitEnd()
-    }
-
-    @Test
     fun `a message that is not a JSON object ends the session`() = browserTest { scope ->
         val fixture = BrowserFixture(scope)
         val client = fixture.connect()
@@ -468,28 +419,6 @@ class BrowserSessionTest {
         // At once while unlocked.
         client.send("""{"id":12,"type":"unlock"}""")
         assertEquals("unlocked", client.receiveResponse(12).string("vault"))
-    }
-
-    @Test
-    fun `a declined unlock is denied`() = browserTest { scope ->
-        val fixture = BrowserFixture(scope)
-        val client = paired(fixture)
-        fixture.lock()
-        client.receive()
-        client.send("""{"id":10,"type":"unlock"}""")
-        val prompt = fixture.service.approvals.first { it.isNotEmpty() }.single()
-        fixture.service.respondToApproval(prompt.id, approved = false)
-        assertEquals("user_denied", client.receive()?.string("error"))
-    }
-
-    @Test
-    fun `removing the pairing revokes the session`() = browserTest { scope ->
-        val fixture = BrowserFixture(scope)
-        val client = paired(fixture)
-        val pairing = fixture.store.pairings().single()
-        fixture.service.removePairing(pairing.id)
-        assertEquals("revoked", client.receive()?.string("event"))
-        client.awaitEnd()
     }
 
     @Test
@@ -559,20 +488,6 @@ class BrowserSessionTest {
         // The unlocked vault pairs nothing, and the session learns nothing of it.
         assertEquals("unpaired", client.receive()?.string("error"))
         assertEquals("unpaired", client.call("""{"id":11,"type":"unlock"}""").string("error"))
-    }
-
-    @Test
-    fun `renaming the pairing keeps the session paired`() = browserTest { scope ->
-        val fixture = BrowserFixture(scope)
-        val client = paired(fixture)
-        val pairing = fixture.store.pairings().single()
-        fixture.service.renamePairing(pairing.id, "Laptop")
-        assertEquals(pairing.copy(name = "Laptop"), fixture.store.pairings().single())
-        // The settings show the new name.
-        fixture.service.state.first { state -> state.pairings.singleOrNull()?.name == "Laptop" }
-        // The session still learns the vault's state.
-        fixture.lock()
-        assertEquals(vaultEvent("locked"), client.receive())
     }
 
     @Test

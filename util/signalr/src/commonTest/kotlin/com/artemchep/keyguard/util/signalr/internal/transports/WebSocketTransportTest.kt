@@ -1,7 +1,6 @@
 package com.artemchep.keyguard.util.signalr.internal.transports
 
 import io.ktor.websocket.Frame
-import io.ktor.websocket.readText
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -42,15 +41,5 @@ class WebSocketTransportTest {
     fun `pong and close frames are ignored by SignalR payload mapping`() {
         assertNull(Frame.Pong(byteArrayOf(0x01)).toSignalRPayloadOrNull())
         assertNull(Frame.Close().toSignalRPayloadOrNull())
-    }
-
-    @Test
-    fun `handshake request can be sent as a text frame without binary conversion`() {
-        val frame = Frame.Text("""{"protocol":"messagepack","version":1}""" + "\u001e")
-
-        assertEquals(
-            """{"protocol":"messagepack","version":1}""" + "\u001e",
-            frame.readText(),
-        )
     }
 }

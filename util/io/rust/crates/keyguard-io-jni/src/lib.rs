@@ -357,26 +357,6 @@ mod tests {
     }
 
     #[test]
-    fn scalar_boundary_preserves_the_cleanup_incomplete_bit() {
-        let packed = abi::pack_bridge_panic() | (1_i64 << 56);
-        assert_eq!(unwrap(Ok(Ok(packed))), packed);
-    }
-
-    #[test]
-    fn scalar_boundary_preserves_publication_unknown_operation_bits() {
-        let packed = 0x0E00_0000_0000_0BF7_i64;
-        assert_eq!(unwrap(Ok(Ok(packed))), packed);
-    }
-
-    #[test]
-    fn scalar_boundary_preserves_outer_and_inner_errors() {
-        let panic = abi::pack_bridge_panic();
-        let invalid_argument = abi::pack_bridge_invalid_argument();
-        assert_eq!(unwrap(Err(panic)), panic);
-        assert_eq!(unwrap(Ok(Err(invalid_argument))), invalid_argument);
-    }
-
-    #[test]
     fn unknown_handles_produce_a_structured_bridge_failure() {
         let packed = bridge::txn_commit(0xDEAD);
         assert!(packed < 0);

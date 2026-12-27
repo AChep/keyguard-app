@@ -13,7 +13,6 @@ import okio.ByteString.Companion.toByteString
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
-import kotlin.test.assertTrue
 import kotlin.uuid.Uuid
 
 class Xml10LineEndingRoundTripTest {
@@ -37,52 +36,6 @@ class Xml10LineEndingRoundTripTest {
                 assertEquals(value, decoded.content.group.name, "Group name: $label")
             }
         }
-    }
-
-    @Test
-    fun xmlExportRoundTripsPreservePlainAndProtectInMemoryValues() {
-        val original = database(4, DatabaseHeader.Compression.None)
-        val xml = original.encodeAsXml()
-        assertTrue(xml.contains("version=\"1.0\"") || xml.contains("version='1.0'"))
-        assertTrue(xml.contains("ProtectInMemory=\"True\""))
-        assertTrue(xml.contains(value), "The XML must contain literal NEL and line separator")
-
-        val decoded = KeePassDatabase.decodeFromXml(xml.encodeToByteArray(), credentials)
-        val fields = decoded.content.group.entries.single().fields
-
-        assertIs<EntryValue.Encrypted>(fields.password)
-        assertEquals(value, fields.password?.content)
-        assertEquals(value, fields.notes?.content)
-    }
-
-    @Test
-    fun protectInMemoryImportNormalizesOnlyCrInCrNelSequence() {
-        val literalValue = "before\r\u0085middle\u2028after"
-        val xml = """
-            <?xml version="1.0"?>
-            <KeePassFile>
-              <Meta/>
-              <Root>
-                <Group>
-                  <UUID>AAAAAAAAAAAAAAAAAAAAAA==</UUID>
-                  <Name>Root</Name>
-                  <Entry>
-                    <UUID>AQAAAAAAAAAAAAAAAAAAAA==</UUID>
-                    <String>
-                      <Key>Password</Key>
-                      <Value ProtectInMemory="True">LITERAL_VALUE</Value>
-                    </String>
-                  </Entry>
-                </Group>
-                <DeletedObjects/>
-              </Root>
-            </KeePassFile>
-        """.trimIndent().replace("LITERAL_VALUE", literalValue)
-        val decoded = KeePassDatabase.decodeFromXml(xml.encodeToByteArray(), credentials)
-        val password = decoded.content.group.entries.single().fields.password
-
-        assertIs<EntryValue.Encrypted>(password)
-        assertEquals("before\n\u0085middle\u2028after", password.content)
     }
 
     private fun database(

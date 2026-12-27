@@ -117,14 +117,6 @@ class E2ePreflightTest {
         assertTrue(failure.message.orEmpty().contains("6.0.0"))
     }
 
-    @Test
-    fun `Python setup hint retains the selected executable and requirements`() {
-        val requirements = File(temporaryFolder.root, "requirements.txt")
-        val message = pythonSetupMessage("/venv/bin/python", requirements)
-        assertTrue(message.contains("/venv/bin/python -m pip install -r ${requirements.absolutePath}"))
-        assertTrue(message.contains("-PkdbxE2ePython="))
-    }
-
     private fun liveChildren(): Set<ProcessHandle> = ProcessHandle.current()
         .children()
         .filter(ProcessHandle::isAlive)

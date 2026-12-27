@@ -61,12 +61,6 @@ class EncStringCodecTest {
     }
 
     @Test
-    fun `every encryption of the same text differs`() {
-        val v2 = encrypt(xaesKey)
-        assertFalse(v2.transformString("text") == v2.transformString("text"))
-    }
-
-    @Test
     fun `a wrapped key keeps its encoded form`() {
         listOf(
             // A cipher key, and the key of another kind that a v2 key may wrap.

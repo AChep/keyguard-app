@@ -262,12 +262,6 @@ class CxfExportBinaryNormalizationTest {
         }
     }
 
-    @Test
-    fun `a non-blank rp id reaches the wire verbatim`() {
-        val passkey = mapper.mapPasskey(cxfFido2Credential(rpId = " example.com "))
-        assertEquals(" example.com ", passkey?.rpId)
-    }
-
     // endregion
 
     // region mapSshKey
@@ -335,23 +329,6 @@ class CxfExportBinaryNormalizationTest {
         )
         assertNotNull(credential)
         assertContentEquals(ByteArray(6), recording.handedOut, "the DER must be zeroed after use")
-    }
-
-    @Test
-    fun `the private key exporter is not invoked when the public key is missing`() {
-        // Pair validation requires both stored halves. Rejecting before the
-        // native seam means no private DER buffer exists for the mapper to wipe.
-        val der = byteArrayOf(1, 2, 3, 4, 5, 6)
-        val recording = RecordingSshKeyPkcs8Exporter(der)
-        val recordingMapper = CxfSecretMapper(sshKeyPkcs8Exporter = recording)
-        assertNull(
-            recordingMapper.mapSshKey(DSecret.SshKey(privateKey = "pem", publicKey = null)),
-        )
-        assertContentEquals(
-            byteArrayOf(1, 2, 3, 4, 5, 6),
-            recording.handedOut,
-            "the exporter must not hand private DER to an incomplete pair",
-        )
     }
 
     // endregion

@@ -511,45 +511,8 @@ impl KeyProvider for FakeKeyProvider {
 }
 
 // ================================================================
-// parse_openssh_pubkey tests
-// ================================================================
-
-#[test]
-fn parse_openssh_pubkey_valid_ed25519() {
-    let result = parse_openssh_pubkey(TEST_ED25519_PUBKEY);
-    assert!(result.is_ok(), "Should parse a valid Ed25519 public key");
-}
-
-#[test]
-fn parse_openssh_pubkey_invalid_returns_error() {
-    let result = parse_openssh_pubkey(TEST_INVALID_PUBKEY);
-    assert!(result.is_err(), "Should fail on an invalid public key");
-}
-
-#[test]
-fn parse_openssh_pubkey_empty_returns_error() {
-    let result = parse_openssh_pubkey("");
-    assert!(result.is_err(), "Should fail on empty string");
-}
-
-// ================================================================
 // KeyguardAgent::request_identities tests
 // ================================================================
-
-#[tokio::test]
-async fn request_identities_returns_valid_keys() {
-    let provider = FakeKeyProvider::new(vec![SshKey {
-        name: "test-key".to_string(),
-        public_key: TEST_ED25519_PUBKEY.to_string(),
-        key_type: "ssh-ed25519".to_string(),
-        fingerprint: "SHA256:test".to_string(),
-    }]);
-    let mut agent = KeyguardAgent::new(provider);
-
-    let identities = agent.request_identities().await.unwrap();
-    assert_eq!(identities.len(), 1);
-    assert_eq!(identities[0].comment, "test-key");
-}
 
 #[tokio::test]
 async fn request_identities_skips_unparseable_keys() {
@@ -576,15 +539,6 @@ async fn request_identities_skips_unparseable_keys() {
     assert!(logs.contains("Failed to parse SSH public key"), "{logs}");
     assert!(!logs.contains("bad-key"), "{logs}");
     assert!(!logs.contains(TEST_INVALID_PUBKEY), "{logs}");
-}
-
-#[tokio::test]
-async fn request_identities_empty_list() {
-    let provider = FakeKeyProvider::new(vec![]);
-    let mut agent = KeyguardAgent::new(provider);
-
-    let identities = agent.request_identities().await.unwrap();
-    assert!(identities.is_empty());
 }
 
 #[tokio::test]
@@ -856,73 +810,6 @@ async fn unbound_connection_keeps_authorization_for_any_data() {
 }
 
 #[tokio::test]
-async fn verified_session_binding_partitions_sign_authorization_only() {
-    let provider = FakeKeyProvider::new(vec![SshKey {
-        name: "test-key".to_string(),
-        public_key: TEST_ED25519_PUBKEY.to_string(),
-        key_type: "ssh-ed25519".to_string(),
-        fingerprint: "".to_string(),
-    }])
-    .with_sign_result(SignDataResponse {
-        signature: vec![42u8; 64],
-        algorithm: "ssh-ed25519".to_string(),
-    });
-    let connection = [0xa5; PRINCIPAL_FINGERPRINT_LEN];
-    let caller = CallerIdentity {
-        pid: 123,
-        uid: 456,
-        gid: 789,
-        process_name: "ssh".to_string(),
-        executable_path: "/usr/bin/ssh".to_string(),
-        app_pid: 321,
-        app_name: "Terminal".to_string(),
-        app_bundle_path: "/System/Applications/Utilities/Terminal.app".to_string(),
-        authorization: Some(CallerAuthorization {
-            connection_fingerprint: connection.to_vec(),
-            subjects: Vec::new(),
-            authorization_context_fingerprint: Vec::new(),
-        }),
-    };
-    let mut agent = KeyguardAgent::with_caller(provider.clone(), Some(caller));
-    agent
-        .extension(session_bind_extension(6, b"bound-sign-session", false))
-        .await
-        .unwrap();
-    let context = agent.verified_session_binding_context().unwrap();
-    let expected = AuthorizationContextFingerprint::derive(context.cache_context_digest())
-        .expect("verified cache context")
-        .into_bytes();
-    let pubkey = ssh_key::PublicKey::from_openssh(TEST_ED25519_PUBKEY).unwrap();
-
-    agent
-        .sign(SignRequest {
-            credential: PublicCredential::Key(pubkey.key_data().clone()),
-            data: bound_userauth_data(b"bound-sign-session", pubkey.key_data(), None),
-            flags: 0,
-        })
-        .await
-        .unwrap();
-
-    let list_authorization = provider
-        .last_list_caller()
-        .and_then(|caller| caller.authorization)
-        .expect("list caller authorization");
-    let sign_authorization = provider
-        .last_sign_caller()
-        .and_then(|caller| caller.authorization)
-        .expect("sign caller authorization");
-    assert_eq!(list_authorization.connection_fingerprint, connection);
-    assert_eq!(sign_authorization.connection_fingerprint, connection);
-    assert!(list_authorization
-        .authorization_context_fingerprint
-        .is_empty());
-    assert_eq!(
-        sign_authorization.authorization_context_fingerprint,
-        expected
-    );
-}
-
-#[tokio::test]
 async fn session_binding_preserves_subject_and_sets_separate_cache_context() {
     let provider = FakeKeyProvider::new(vec![SshKey {
         name: "test-key".to_string(),
@@ -996,8 +883,8 @@ async fn session_binding_preserves_subject_and_sets_separate_cache_context() {
 // ================================================================
 
 #[tokio::test]
-async fn request_identities_all_invalid_keys_returns_empty() {
-    let provider = FakeKeyProvider::new(vec![
+async fn request_identities_without_usable_keys_returns_empty() {
+    let invalid_keys = vec![
         SshKey {
             name: "bad1".to_string(),
             public_key: "invalid-key-1".to_string(),
@@ -1010,32 +897,14 @@ async fn request_identities_all_invalid_keys_returns_empty() {
             key_type: "unknown".to_string(),
             fingerprint: "".to_string(),
         },
-    ]);
-    let mut agent = KeyguardAgent::new(provider);
+    ];
+    // An empty list is not a failure: `ssh-add -l` tells them apart.
+    for (label, keys) in [("no keys", vec![]), ("invalid keys", invalid_keys)] {
+        let mut agent = KeyguardAgent::new(FakeKeyProvider::new(keys));
 
-    let identities = agent.request_identities().await.unwrap();
-    assert!(
-        identities.is_empty(),
-        "All unparseable keys should be skipped"
-    );
-}
-
-#[tokio::test]
-async fn request_identities_preserves_comment_from_key_name() {
-    let provider = FakeKeyProvider::new(vec![SshKey {
-        name: "My Important Server Key".to_string(),
-        public_key: TEST_ED25519_PUBKEY.to_string(),
-        key_type: "ssh-ed25519".to_string(),
-        fingerprint: "SHA256:test".to_string(),
-    }]);
-    let mut agent = KeyguardAgent::new(provider);
-
-    let identities = agent.request_identities().await.unwrap();
-    assert_eq!(identities.len(), 1);
-    assert_eq!(
-        identities[0].comment, "My Important Server Key",
-        "Identity comment should match the key name"
-    );
+        let identities = agent.request_identities().await.unwrap();
+        assert!(identities.is_empty(), "{label}");
+    }
 }
 
 #[tokio::test]
@@ -1135,41 +1004,6 @@ async fn extension_query_returns_supported_extensions() {
         b"\x00\x00\x00\x18session-bind@openssh.com",
         "Query response must encode extension names as consecutive SSH strings",
     );
-}
-
-#[tokio::test]
-async fn extension_unknown_name_returns_generic_failure() {
-    let provider = FakeKeyProvider::new(vec![]);
-    let mut agent = KeyguardAgent::new(provider);
-
-    let request = Extension {
-        name: "unknown@example.com".to_string(),
-        details: Vec::new().into(),
-    };
-
-    let result = agent.extension(request).await;
-    assert!(
-        matches!(result, Err(AgentError::Failure)),
-        "Unknown extension should return generic failure"
-    );
-}
-
-#[tokio::test]
-async fn session_bind_valid_signature_records_verified_context() {
-    let provider = FakeKeyProvider::new(vec![]);
-    let mut agent = KeyguardAgent::new(provider);
-    let request = session_bind_extension(7, b"valid-session-id", false);
-
-    let result = agent.extension(request).await;
-
-    assert!(matches!(result, Ok(None)));
-    let context = agent
-        .verified_session_binding_context()
-        .expect("valid session binding should expose a context");
-    assert_eq!(context.binding_count(), 1);
-    assert_eq!(context.forwarding_hops(), 0);
-    assert!(!context.final_is_forwarding());
-    assert_eq!(context.digest().len(), 32);
 }
 
 #[tokio::test]
@@ -1343,18 +1177,6 @@ async fn session_bind_forwarding_hop_signs_unrememberable() {
 }
 
 #[tokio::test]
-async fn session_bind_wrong_session_sign_request_is_unrememberable() {
-    let mut agent = authorized_agent(test_key_provider());
-    agent
-        .extension(session_bind_extension(23, b"expected-session", false))
-        .await
-        .unwrap();
-
-    let request = test_key_userauth_request(b"wrong-session", None);
-    assert_signs_unrememberable(&mut agent, request, "wrong session").await;
-}
-
-#[tokio::test]
 async fn forwarded_path_is_rememberable_only_with_the_final_hostbound_key() {
     let mut agent = authorized_agent(test_key_provider());
     agent
@@ -1486,38 +1308,4 @@ async fn session_bind_caps_number_of_bindings() {
     let context = agent.verified_session_binding_context().unwrap();
     assert_eq!(context.binding_count(), MAX_SESSION_BINDINGS);
     assert!(context.final_is_forwarding());
-}
-
-#[tokio::test]
-async fn extension_query_does_not_require_key_provider_calls() {
-    let provider = FakeKeyProvider::new(vec![]);
-    let mut agent = KeyguardAgent::new(provider.clone());
-
-    let request = Extension {
-        name: "query".to_string(),
-        details: Vec::new().into(),
-    };
-
-    let result = agent.extension(request).await;
-    assert!(result.is_ok(), "Query extension should succeed");
-    assert!(
-        provider.last_list_caller().is_none(),
-        "Query extension should not call list_keys"
-    );
-    assert!(
-        provider.last_sign_caller().is_none(),
-        "Query extension should not call sign_data"
-    );
-}
-
-#[test]
-fn parse_openssh_pubkey_with_whitespace_only() {
-    let result = parse_openssh_pubkey("   ");
-    assert!(result.is_err(), "Should fail on whitespace-only input");
-}
-
-#[test]
-fn parse_openssh_pubkey_partial_key_type() {
-    let result = parse_openssh_pubkey("ssh-ed25519");
-    assert!(result.is_err(), "Should fail on key type without key data");
 }

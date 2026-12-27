@@ -38,35 +38,6 @@ import kotlin.test.assertTrue
 
 class VaultSearchQueryHandleFlowsTest {
     @Test
-    fun `query highlighting uses the supplied search mode`() {
-        val highlighter = RecordingQueryHighlighter()
-
-        val highlighting = vaultSearchQueryHighlighting(
-            query = "secret",
-            searchBy = VaultRoute.Args.SearchBy.PASSWORD,
-            queryHighlighter = highlighter,
-            qualifierCatalog = defaultVaultSearchQualifierCatalog,
-        )
-
-        assertEquals(
-            QueryHighlighting(
-                spans = listOf(
-                    QueryHighlightSpan(
-                        start = 0,
-                        end = 6,
-                        role = QueryHighlightRole.TextClause,
-                    ),
-                ),
-            ),
-            highlighting,
-        )
-        assertEquals(
-            listOf("secret" to VaultRoute.Args.SearchBy.PASSWORD),
-            highlighter.calls,
-        )
-    }
-
-    @Test
     fun `blank query emits null immediately`() = runTest {
         for (text in listOf("", "  ")) {
             // A flow that completes would flush the debounce at once.

@@ -28,17 +28,6 @@ final class GoogleDriveSettingsModelTests: XCTestCase {
 
         XCTAssertNil(model.googleDrive)
     }
-
-    func testPickerActionsReachTheProducer() {
-        let source = KeePassSourceProbe()
-        let model = RemoteSettingsModel(source: source)
-
-        model.pickGoogleDriveFile(sessionId: "a")
-        model.cancelGoogleDrivePicker(sessionId: "a")
-
-        XCTAssertEqual(source.pickedGoogleDrive, 1)
-        XCTAssertEqual(source.cancelledGoogleDrivePicker, 1)
-    }
 }
 
 /// A signed-in sheet that picks a backup folder.

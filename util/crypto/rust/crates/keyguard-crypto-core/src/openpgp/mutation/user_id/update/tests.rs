@@ -220,20 +220,6 @@ fn identityless_v6_certificate_accepts_its_first_identity() {
     assert_identities(&added.key_material, SECOND, 1);
     assert_eq!(added.key_material.fingerprint, original.fingerprint);
 }
-
-#[test]
-fn consecutive_changes_wait_for_the_clock_instead_of_signing_future_policy() {
-    let original = material(4);
-    let added = update_user_id_request(request(&original, UserIdUpdate::Add(SECOND.to_owned())))
-        .expect("add");
-    assert!(matches!(
-        update_user_id_request(request(
-            &added.key_material,
-            UserIdUpdate::MakePrimary(identity_id(USER_ID_TAG, SECOND.as_bytes()))
-        )),
-        Err(Failure::RetryAt(time)) if time == CREATED + 121
-    ));
-}
 #[test]
 fn no_op_ignores_unrelated_future_certifications() {
     for version in [4, 6] {

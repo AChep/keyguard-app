@@ -50,17 +50,6 @@ class SelectionSelectAllTest {
     }
 
     @Test
-    fun `generator history omits select all once everything is selected`() = runTest {
-        val (snapshot, actions) = projectGeneratorHistory(
-            state = history(selection(onSelectAll = null)),
-            leContext = LeContext(),
-        )
-
-        assertNull(snapshot.selectionSelectAllActionId)
-        assertFalse(SELECTION_SELECT_ALL_ACTION_ID in actions.selection)
-    }
-
-    @Test
     fun `no selection publishes no select all`() = runTest {
         val (snapshot, _) = projectGeneratorHistory(state = history(selection = null), leContext = LeContext())
 

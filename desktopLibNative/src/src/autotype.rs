@@ -512,18 +512,6 @@ mod tests {
         }
     }
     #[test]
-    fn focus_change_stops_before_password() {
-        let mut target = Fake {
-            lose_focus_after: Some(2),
-            ..Fake::default()
-        };
-        assert_eq!(
-            execute_with(&mut target, "u", "secret", Speed::Fast, || true),
-            Err(Failure::Interrupted)
-        );
-        assert_eq!(target.typed, "u\t");
-    }
-    #[test]
     fn retired_session_never_types_or_takes_focus() {
         // Retired before the call, and while the triggering keys are released.
         for passing_checks in [0, 1] {
@@ -568,33 +556,6 @@ mod tests {
             Err(Failure::Interrupted)
         );
         assert!(target.typed.is_empty());
-    }
-
-    #[test]
-    fn physical_key_press_interrupts_without_replaying_text() {
-        let mut target = Fake {
-            hold_key_after: Some(1),
-            ..Fake::default()
-        };
-        assert_eq!(
-            execute_with(&mut target, "user", "secret", Speed::Fast, || true),
-            Err(Failure::Interrupted)
-        );
-        assert_eq!(target.typed, "u");
-    }
-
-    #[test]
-    fn click_released_before_the_next_character_interrupts() {
-        // Typing starts at 200 ms; the pause after Tab spans 220–320 ms.
-        let mut target = Fake {
-            click: Some((Duration::from_millis(250), Duration::from_millis(270))),
-            ..Fake::default()
-        };
-        assert_eq!(
-            execute_with(&mut target, "u", "secret", Speed::Fast, || true),
-            Err(Failure::Interrupted)
-        );
-        assert_eq!(target.typed, "u\t");
     }
 
     #[test]

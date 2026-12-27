@@ -23,6 +23,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.io.Sink
 import kotlinx.io.readString
 
+@Suppress("TooManyFunctions")
 class BackupAgeMigrationTest : BackupAgeTestBase() {
     @Test
     fun upgradesOnlyRepositoryMetadataAndPreservesAllArchives() = runBlocking {

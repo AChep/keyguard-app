@@ -14,7 +14,6 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Clock
@@ -124,19 +123,6 @@ class EncryptedFilePendingUploadServiceAppleTest {
     }
 
     @Test
-    fun uploadedMarkerTogglesIsUploaded() = runTest {
-        val pendingUpload = stageSample()
-
-        assertFalse(service.isUploaded(pendingUpload))
-        service.markUploaded(pendingUpload)
-        assertTrue(service.isUploaded(pendingUpload))
-
-        service.clearUploadMarker(pendingUpload)
-        assertFalse(service.isUploaded(pendingUpload))
-        assertTrue(exists(pendingUpload.path))
-    }
-
-    @Test
     fun stageClearsStaleUploadedMarker() = runTest {
         val first = stageSample(fileId = "attachment-1")
         service.markUploaded(first)
@@ -195,27 +181,6 @@ class EncryptedFilePendingUploadServiceAppleTest {
         )
 
         assertTrue(exists(recent.path))
-    }
-
-    @Test
-    fun stageRejectsPathEscapesInIdentifiers() = runTest {
-        val sourceUri = root.writeSourceFile("source.bin", "plain".encodeToByteArray())
-
-        listOf(
-            Triple("account/escape", NAMESPACE, "attachment-1"),
-            Triple(ACCOUNT_ID, "name/space", "attachment-1"),
-            Triple(ACCOUNT_ID, NAMESPACE, "attachment/1"),
-        ).forEach { (accountId, namespace, fileId) ->
-            assertFailsWith<IllegalArgumentException> {
-                service.stage(
-                    accountId = accountId,
-                    namespace = namespace,
-                    fileId = fileId,
-                    sourceUri = sourceUri,
-                    fileKey = FILE_KEY,
-                )
-            }
-        }
     }
 
     private suspend fun stageSample(

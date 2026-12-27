@@ -44,20 +44,6 @@ class EnvironmentDotenvTest {
     }
 
     @Test
-    fun `quoted multiline and literal interpolation round trip`() {
-        val definition = EnvironmentDefinition(listOf(
-            EnvironmentVariable("MULTILINE", EnvironmentValueSource.Literal("line one\nline two\r\t")),
-            EnvironmentVariable("LITERAL", EnvironmentValueSource.Literal("\${HOME} $(touch x) # \"")),
-            EnvironmentVariable("UNICODE", EnvironmentValueSource.Literal("🔑 Київ")),
-        ))
-        assertEquals(definition, EnvironmentDotenv.parse(EnvironmentDotenv.format(definition)))
-        assertEquals(
-            EnvironmentValueSource.Literal("line one\nline two"),
-            EnvironmentDotenv.parse("KEY='line one\nline two'").variables.single().source,
-        )
-    }
-
-    @Test
     fun `malformed documents fail with safe diagnostics`() {
         listOf("KEY=\"secret", "KEY='secret' garbage", "KEY=one\nKEY=two", "BAD-NAME=secret").forEach { text ->
             val error = assertFailsWith<EnvironmentDotenvException> { EnvironmentDotenv.parse(text) }

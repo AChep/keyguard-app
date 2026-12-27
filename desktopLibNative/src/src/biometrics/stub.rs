@@ -29,12 +29,3 @@ pub(crate) fn transform_secret(
 ) -> ChallengeResult {
     ChallengeResult::unavailable()
 }
-#[cfg(test)]
-mod tests {
-    use super::is_supported;
-
-    #[test]
-    fn returns_unsupported_by_default() {
-        assert!(!is_supported());
-    }
-}

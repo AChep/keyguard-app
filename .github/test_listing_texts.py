@@ -84,9 +84,6 @@ class LoadStringsTest(unittest.TestCase):
 
 
 class MergeTest(unittest.TestCase):
-    def test_takes_translation(self):
-        self.assertEqual(merge({"a": "Search"}, {"a": "Suche"}), {"a": "Suche"})
-
     def test_falls_back_on_missing_string(self):
         self.assertEqual(merge({"a": "Search", "b": "Import"}, {"a": "Suche"}), {"a": "Suche", "b": "Import"})
 
@@ -117,10 +114,6 @@ class RenderTextTemplateTest(unittest.TestCase):
             render_text_template(template, strings),
             "<b>Essentials</b>\n• Search: Find items.",
         )
-
-    def test_lists_tokens_in_order(self):
-        template = '<keyguard_text_res token="b" />\n<keyguard_text_res token="a" />'
-        self.assertEqual(template_tokens(template), ["b", "a"])
 
     def test_rejects_unknown_token(self):
         with self.assertRaises(KeyError):

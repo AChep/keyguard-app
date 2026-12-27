@@ -4,7 +4,6 @@ import com.artemchep.keyguard.common.model.GpgKeyConfig
 import com.artemchep.keyguard.common.model.GeneratedGpgKey
 import com.artemchep.keyguard.common.model.GpgKeyExpiry
 import com.artemchep.keyguard.common.model.GpgKeyVersion
-import com.artemchep.keyguard.crypto.BcGpgKeyGeneratorTestOracle
 import com.artemchep.keyguard.crypto.NativeGpgKeyGenerator
 import com.artemchep.keyguard.crypto.NativeGpgKeyMetadataResolver
 import com.artemchep.keyguard.crypto.NativeGpgOpenPgpService
@@ -21,7 +20,7 @@ import kotlin.io.path.writeText
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -141,24 +140,6 @@ class GpgKeyGeneratorJvmTest {
         assertEquals(target, key.expiresAt)
         key.subKeys.forEach { subkey ->
             assertEquals(target, subkey.expiresAt)
-        }
-    }
-
-    @Test
-    fun `metadata resolution failure aborts generation`() {
-        // This boundary oracle needs an injected protocol-maximum clock. The
-        // production native generator has no clock seam; its facade bounds are
-        // covered in NativeCryptoOpenPgpValidationTest.
-        val generator = BcGpgKeyGeneratorTestOracle(
-            metadataResolver = GpgKeyMetadataResolverUnsupported,
-        )
-
-        assertFailsWith<IllegalStateException> {
-            generator.generate(
-                GpgKeyConfig.Modern(
-                    userId = "Keyguard Test <metadata-failure@test.invalid>",
-                ),
-            )
         }
     }
 
@@ -294,6 +275,7 @@ class GpgKeyGeneratorJvmTest {
         assertEquals(generated.fingerprint, parsedKey.fingerprint)
         assertTrue(parsedKey.canSign, "parsed key should be sign-capable")
         assertTrue(parsedKey.canEncrypt, "parsed key should be encrypt-capable")
+        assertFalse(parsedKey.primaryCanEncrypt, "only the encryption subkey should encrypt")
 
         val privateKey = GpgOpenPgpPrivateKey(
             armored = generated.privateKeyArmored,

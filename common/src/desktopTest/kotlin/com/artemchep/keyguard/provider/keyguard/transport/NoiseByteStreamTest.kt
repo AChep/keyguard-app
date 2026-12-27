@@ -212,28 +212,10 @@ class NoiseByteStreamTest {
     }
 
     @Test
-    fun `a tampered message ends the stream`() = realTime {
+    fun `a tampered message ends the stream also where its connection fails to close`() = realTime {
         var count = 0
         // The initiator writes the id of the suite, then the handshake; flip a bit of the
         // message after them.
-        val (pa, pb) = TestPipe.pair { bytes ->
-            count += 1
-            if (count == 3) bytes.copyOf().also { it[it.size - 1] = (it[it.size - 1] + 1).toByte() } else bytes
-        }
-        val (a, b) = handshakes(
-            { stream -> kk(stream, initiator = true, keyPair = alice, remote = bob.publicKey) },
-            { stream -> kk(stream, initiator = false, keyPair = bob, remote = alice.publicKey) },
-            pa,
-            pb,
-        )
-        a.write(byteArrayOf(1, 2, 3))
-        assertNull(withTimeout(TIMEOUT) { b.read() })
-        a.close()
-    }
-
-    @Test
-    fun `a tampered message ends the stream also where its connection fails to close`() = realTime {
-        var count = 0
         val (pa, pb) = TestPipe.pair { bytes ->
             count += 1
             if (count == 3) bytes.copyOf().also { it[it.size - 1] = (it[it.size - 1] + 1).toByte() } else bytes

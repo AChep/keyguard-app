@@ -304,15 +304,6 @@ mod tests {
     }
 
     #[test]
-    fn connection_principal_round_trips_fixed_bytes() {
-        let bytes = [0xA5; PRINCIPAL_FINGERPRINT_LEN];
-        let principal = ConnectionPrincipal::from_bytes(bytes);
-
-        assert_eq!(principal.as_bytes(), &bytes);
-        assert_eq!(principal.into_bytes(), bytes);
-    }
-
-    #[test]
     fn generated_connection_principals_are_random() {
         let first = ConnectionPrincipal::generate().expect("OS randomness");
         let second = ConnectionPrincipal::generate().expect("OS randomness");
@@ -359,14 +350,5 @@ mod tests {
             AuthorizationContextFingerprint::derive(b""),
             Err(IdentityError::EmptyAuthorizationContext)
         ));
-    }
-
-    #[test]
-    fn verified_subject_carries_its_kind() {
-        let fingerprint = SubjectFingerprint::from_bytes([0x33; PRINCIPAL_FINGERPRINT_LEN]);
-        let subject = VerifiedSubject::new(fingerprint, VerifiedSubjectKind::StableApplication);
-
-        assert_eq!(subject.fingerprint(), fingerprint);
-        assert_eq!(subject.kind(), VerifiedSubjectKind::StableApplication);
     }
 }

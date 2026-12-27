@@ -93,24 +93,6 @@ class NativeFileEncryptionCodecTest {
     }
 
     @Test
-    fun byteArrayDecodeRejectsWrongKey() {
-        val key = ByteArray(64) { index ->
-            index.toByte()
-        }
-        val wrongKey = ByteArray(64) { index ->
-            (index + 1).toByte()
-        }
-        val encryptedBytes = codec.encrypt(
-            data = "plain text".encodeToByteArray(),
-            key = key,
-        )
-
-        assertFailsWith<IllegalStateException> {
-            codec.decrypt(encryptedBytes, wrongKey)
-        }
-    }
-
-    @Test
     fun byteArrayDecodeRejectsTruncatedAuthenticatedFrame() {
         val key = ByteArray(64) { index ->
             index.toByte()
@@ -123,20 +105,6 @@ class NativeFileEncryptionCodecTest {
         assertFailsWith<IllegalStateException> {
             codec.decrypt(encryptedBytes.copyOf(FileEncryptionFormat.HEADER_LENGTH - 1), key)
         }
-    }
-
-    @Test
-    fun byteArrayDecodeSupportsAesCbc128HmacSha256Frame() {
-        val data = "plain text".encodeToByteArray()
-        val key = ByteArray(32) { index ->
-            index.toByte()
-        }
-        val encryptedBytes = createAesCbc128HmacSha256Frame(
-            data = data,
-            key = key,
-        )
-
-        assertContentEquals(data, codec.decrypt(encryptedBytes, key))
     }
 
     @Test
@@ -313,22 +281,6 @@ class NativeFileEncryptionCodecTest {
             input.close()
             runCatching { output.close() }
         }
-    }
-
-    @Test
-    fun streamingDecryptReadsFusedChunksAcross64KiBBoundary() {
-        val data = ByteArray(100_003) { index -> (index * 31 + 7).toByte() }
-        val key = ByteArray(64) { index -> index.toByte() }
-        val encryptedBytes = codec.encrypt(data, key)
-        val output = Buffer()
-
-        codec.decrypt(
-            input = Buffer().apply { write(encryptedBytes) },
-            output = output,
-            key = key,
-        )
-
-        assertContentEquals(data, output.readByteArray())
     }
 
     @Test

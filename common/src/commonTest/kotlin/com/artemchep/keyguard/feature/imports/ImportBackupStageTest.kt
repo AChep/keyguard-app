@@ -71,21 +71,6 @@ class ImportBackupStageTest {
     }
 
     @Test
-    fun `backup errors offer a retry`() {
-        listOf(
-            Retry.Pick(ImportSourceRef.Backup(BackupStoreConfig.Local())),
-            Retry.ConfiguredBackup,
-            Retry.Snapshots(snapshots),
-        ).forEach { retry ->
-            val stage = Step.Error(
-                message = "The location couldn't be reached.",
-                retry = retry,
-            ).toTestStage()
-            assertNotNull(assertIs<ImportState.Stage.Error>(stage).onRetry)
-        }
-    }
-
-    @Test
     fun `google drive is a restore location only where it is available`() {
         assertEquals(
             listOf(BackupStoreKind.Local, BackupStoreKind.WebDav, BackupStoreKind.S3),

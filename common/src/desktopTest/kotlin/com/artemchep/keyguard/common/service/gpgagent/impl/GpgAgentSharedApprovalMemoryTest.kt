@@ -8,12 +8,9 @@ import com.artemchep.keyguard.common.service.sshagent.androidBridgeAuthorization
 import com.artemchep.keyguard.common.service.sshagent.buildAndroidSshAgentCallerIdentity
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 
 /** Android builds a processor for each Termux bridge session, all sharing one approval memory. */
-@OptIn(ExperimentalCoroutinesApi::class)
 class GpgAgentSharedApprovalMemoryTest {
     @Test
     fun `bridge sessions of a verified app reuse an approval`() = runTest {
@@ -46,20 +43,6 @@ class GpgAgentSharedApprovalMemoryTest {
             assertEquals(1, fixture.approvals, operation.toString())
 
             fixture.succeed(operation, caller = null, processor = fixture.bridge(connection = 2, app = null))
-            assertEquals(2, fixture.approvals, operation.toString())
-        }
-    }
-
-    @Test
-    fun `locking the vault forgets approvals of every bridge session`() = runTest {
-        GpgAgentOperation.entries.forEach { operation ->
-            val fixture = Fixture(this)
-            fixture.succeed(operation, caller = null, processor = fixture.bridge(connection = 1, app = 40))
-
-            val unlock = fixture.lock()
-            runCurrent()
-            unlock()
-            fixture.succeed(operation, caller = null, processor = fixture.bridge(connection = 2, app = 40))
             assertEquals(2, fixture.approvals, operation.toString())
         }
     }

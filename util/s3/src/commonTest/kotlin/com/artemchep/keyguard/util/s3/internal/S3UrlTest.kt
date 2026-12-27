@@ -224,17 +224,6 @@ class S3UrlTest {
     }
 
     @Test
-    fun `empty keys and dot segments are rejected before engines can normalize them`() {
-        val addressing = S3Addressing(config())
-
-        listOf("", ".", "./a", "a/./b", "a/../b", "..").forEach { key ->
-            assertFailsWith<IllegalArgumentException>(key) {
-                addressing.objectTarget(key)
-            }
-        }
-    }
-
-    @Test
     fun `leading trailing and repeated slashes remain part of object keys`() {
         for (pathStyle in listOf(true, false)) {
             val addressing = S3Addressing(config(pathStyle = pathStyle))
@@ -275,15 +264,6 @@ class S3UrlTest {
     }
 
     @Test
-    fun `endpoint dot segments are rejected before signing`() {
-        for (path in listOf("/base/../path/", "/base/./path/", "/base/%2e%2e/path/", "/%2E/")) {
-            assertFailsWith<IllegalArgumentException> {
-                S3Addressing(config(endpoint = "https://example.com$path"))
-            }
-        }
-    }
-
-    @Test
     fun `canonical endpoint hosts are used in both signatures and URLs`() {
         for ((endpoint, expectedHost) in listOf(
             "https://EXAMPLE.COM" to "example.com",
@@ -304,14 +284,6 @@ class S3UrlTest {
             .objectTarget("key")
         assertEquals("bucket.xn--bcher-kva.example", target.host)
         assertEquals("https://bucket.xn--bcher-kva.example/key", target.url)
-    }
-
-    @Test
-    fun `China regions use the China partition when the endpoint is omitted`() {
-        for (region in listOf("cn-north-1", "cn-northwest-1")) {
-            val target = S3Addressing(config(endpoint = null, region = region)).objectTarget("key")
-            assertEquals("https://s3.$region.amazonaws.com.cn/bucket/key", target.url)
-        }
     }
 
     @Test

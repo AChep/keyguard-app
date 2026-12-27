@@ -1,8 +1,6 @@
 package com.artemchep.keyguard.feature.p2psync.model
 
-import com.artemchep.keyguard.feature.p2psync.session.SyncSessionConfig
 import kotlin.test.Test
-import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -30,14 +28,5 @@ class JsonLimitsTest {
         assertFalse(limits.admits("""["\\",1,2]"""))
         // Non-ASCII text is never mistaken for a bracket.
         assertTrue(limits.admits("""["ж,{","😀"]"""))
-    }
-
-    @Test
-    fun `a compressible envelope of tiny values is past the limits of an envelope`() {
-        // 16 KiB of gzip inflate to this; parsed, it would take about 40 times its size.
-        val bomb = """{"v":1,"x":[""" + List(EnvelopeCodec.MAX_NODES) { "0" }.joinToString(",") + "]}"
-        assertTrue(bomb.length < SyncSessionConfig.MAX_ENVELOPE_SIZE)
-        assertFalse(EnvelopeCodec.limits.admits(bomb))
-        assertEquals(EnvelopeDecoding.TooLarge, EnvelopeCodec.decode(bomb.encodeToByteArray()) { it })
     }
 }

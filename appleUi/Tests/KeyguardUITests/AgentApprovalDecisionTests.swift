@@ -48,17 +48,9 @@ final class AgentApprovalDecisionTests: XCTestCase {
     func testResetAllowsAnotherActionAfterAnAbandonedResolution() {
         var decision = AgentApprovalDecision(requestID: "A", expiresAtEpochMs: expiry)
         XCTAssertEqual(decision.begin(approved: true, vaultUnlocked: true, currentRequestID: "A", now: now), "A")
+        XCTAssertNil(decision.begin(approved: true, vaultUnlocked: true, currentRequestID: "A", now: now))
         decision.reset()
         XCTAssertFalse(decision.isResolving)
         XCTAssertEqual(decision.begin(approved: false, vaultUnlocked: true, currentRequestID: "A", now: now), "A")
-    }
-
-    func testQueuedRequestsKeepIndependentDecisionsAndIgnoreDuplicateClicks() {
-        var signing = AgentApprovalDecision(requestID: "A", expiresAtEpochMs: expiry)
-        var decryption = AgentApprovalDecision(requestID: "B", expiresAtEpochMs: expiry)
-        XCTAssertEqual(signing.begin(approved: true, vaultUnlocked: true, currentRequestID: "A", now: now), "A")
-        XCTAssertNil(signing.begin(approved: true, vaultUnlocked: true, currentRequestID: "A", now: now))
-        XCTAssertFalse(decryption.isResolving)
-        XCTAssertEqual(decryption.begin(approved: false, vaultUnlocked: true, currentRequestID: "B", now: now), "B")
     }
 }

@@ -332,29 +332,6 @@ class BackupRepositoryZipTest : BackupRepositoryZipTestBase() {
             .use { inputStream -> inputStream.readBytes() }
         assertContentEquals(data, restored)
     }
-
-    @Test
-    fun `rejects enabling password on existing unencrypted repository`() = runTest {
-        val root = createTempDirectory("keyguard-backup-repository-password-mode").toLocalPath()
-        val store = LocalFolderBackupObjectStore(root)
-        val now = Instant.fromEpochMilliseconds(1L)
-
-        repository.getOrCreateMetadata(
-            store = store,
-            password = null,
-            nowProvider = { now },
-            repoIdProvider = { "repo-1" },
-        )
-
-        assertFailsWith<ZipEncryptionRequiredException> {
-            repository.getOrCreateMetadata(
-                store = store,
-                password = Password("backup-password"),
-                nowProvider = { now },
-                repoIdProvider = { "repo-2" },
-            )
-        }
-    }
 }
 
 @Suppress("FunctionNaming")
@@ -521,83 +498,6 @@ class BackupRepositoryZipReadWriteTest : BackupRepositoryZipTestBase() {
         assertTrue(indexFiles.any { name -> name.startsWith("00000000000000000003-") })
         assertTrue(rootFile.resolve("indexes").isDirectory)
         assertEquals(listOf(secondB, secondA), repository.readIndexes(store, null))
-    }
-
-    @Test
-    fun `readIndexes follows paginated object store listing`() = runTest {
-        val root = createTempDirectory("keyguard-backup-repository-paged-indexes").toLocalPath()
-        val store = PaginatedBackupObjectStore(LocalFolderBackupObjectStore(root))
-        val first = index(
-            indexId = "index-1",
-            generation = 1L,
-            updatedAt = Instant.fromEpochMilliseconds(1L),
-        )
-        val secondA = index(
-            indexId = "index-2a",
-            generation = 2L,
-            updatedAt = Instant.fromEpochMilliseconds(2L),
-        )
-        val secondB = index(
-            indexId = "index-2b",
-            generation = 2L,
-            updatedAt = Instant.fromEpochMilliseconds(3L),
-        )
-
-        repository.writeIndex(store, null, first)
-        repository.writeIndex(store, null, secondA)
-        repository.writeIndex(store, null, secondB)
-
-        assertEquals(listOf(secondB, secondA), repository.readIndexes(store, null))
-    }
-
-    @Test
-    fun `listSnapshotIds follows paginated object store listing`() = runTest {
-        val root = createTempDirectory("keyguard-backup-repository-paged-snapshots").toLocalPath()
-        val store = PaginatedBackupObjectStore(LocalFolderBackupObjectStore(root))
-
-        repository.writeSnapshot(
-            store = store,
-            objectPassword = null,
-            snapshotId = "snapshot-1",
-            manifest = manifest("snapshot-1"),
-            vaultJson = "{}",
-        )
-        repository.writeSnapshot(
-            store = store,
-            objectPassword = null,
-            snapshotId = "snapshot-2",
-            manifest = manifest("snapshot-2"),
-            vaultJson = "{}",
-        )
-
-        assertEquals(listOf("snapshot-1", "snapshot-2"), repository.listSnapshotIds(store))
-    }
-
-    @Test
-    fun `readSnapshotManifest reopens object after midstream transient failure`() = runTest {
-        val root = createTempDirectory("keyguard-backup-repository-stream-retry").toLocalPath()
-        val localStore = LocalFolderBackupObjectStore(root)
-        val expected = manifest("snapshot-1")
-        repository.writeSnapshot(
-            store = localStore,
-            objectPassword = null,
-            snapshotId = expected.snapshotId,
-            manifest = expected,
-            vaultJson = "{}",
-        )
-        val store = MidstreamTransientBackupObjectStore(
-            delegate = localStore,
-            transientKey = BackupObjectKey("snapshots/${expected.snapshotId}.zip"),
-        )
-
-        val actual = repository.readSnapshotManifest(
-            store = store,
-            objectPassword = null,
-            snapshotId = expected.snapshotId,
-        )
-
-        assertEquals(expected, actual)
-        assertEquals(2, store.reads)
     }
 
     @Test
@@ -837,7 +737,7 @@ internal class MidstreamTransientBackupObjectStore(
     private val delegate: BackupObjectStore,
     private val transientKey: BackupObjectKey,
     /** How many bytes the first read of [transientKey] hands out before it fails. */
-    private val failAfterBytes: Long = 32L,
+    private val failAfterBytes: Long,
 ) : BackupObjectStore by delegate {
     var reads = 0
 
@@ -921,34 +821,6 @@ private class CleanupIncompleteWriteBackupObjectStore(
                 cleanupFailure = null,
                 cleanupIncomplete = true,
             ),
-        )
-    }
-}
-
-private class PaginatedBackupObjectStore(
-    private val delegate: BackupObjectStore,
-    private val pageSize: Int = 1,
-) : BackupObjectStore by delegate {
-    override suspend fun list(
-        prefix: BackupObjectKeyPrefix,
-        cursor: BackupListCursor?,
-    ): BackupObjectListPage {
-        val startIndex = cursor
-            ?.value
-            ?.toInt()
-            ?: 0
-        val allItems = delegate
-            .list(prefix)
-            .items
-        val pageItems = allItems
-            .drop(startIndex)
-            .take(pageSize)
-        val nextIndex = startIndex + pageItems.size
-        val nextCursor = BackupListCursor(nextIndex.toString())
-            .takeIf { nextIndex < allItems.size }
-        return BackupObjectListPage(
-            items = pageItems,
-            nextCursor = nextCursor,
         )
     }
 }

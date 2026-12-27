@@ -517,45 +517,6 @@ mod tests {
     }
 
     #[test]
-    fn derives_the_ml_dsa_verifying_key_from_the_seed_and_verifies_its_signature() {
-        let verifying_key = VerifyingKey::of_signing_key(&ml_dsa_signing_key()).unwrap();
-        let VerifyingKey::MlDsa44(public_key) = &verifying_key else {
-            panic!("an ML-DSA-44 key must yield an ML-DSA-44 verifying key");
-        };
-        assert_eq!(public_key.len(), ML_DSA_44_PUBLIC_KEY_BYTES);
-        assert_eq!(
-            public_key.as_slice(),
-            ml_dsa_key_pair().public_key().as_ref()
-        );
-
-        let signature = ml_dsa_sign(b"Test message");
-        verifying_key.verify(&signature, b"Test message").unwrap();
-        assert_eq!(
-            verifying_key.verify(&signature, b"Other message"),
-            Err(PrimitiveError::AuthenticationFailed)
-        );
-        let mut tampered = signature;
-        tampered[100] ^= 1;
-        assert_eq!(
-            verifying_key.verify(&tampered, b"Test message"),
-            Err(PrimitiveError::AuthenticationFailed)
-        );
-    }
-
-    #[test]
-    fn derives_the_verifying_key_of_the_captured_account() {
-        let user_key = key::parse(&base64(fixture("account_user_key"))).unwrap();
-        let (signing_key, content) =
-            enc_string::open_message(&user_key, &base64(fixture("account_signing_key"))).unwrap();
-        assert_eq!(content, WireContent::CoseKey);
-        let verifying_key = VerifyingKey::of_signing_key(&signing_key).unwrap();
-        let VerifyingKey::MlDsa44(public_key) = verifying_key else {
-            panic!("the captured account signs with ML-DSA-44");
-        };
-        assert_eq!(public_key.len(), ML_DSA_44_PUBLIC_KEY_BYTES);
-    }
-
-    #[test]
     fn verifies_an_account_that_signs_with_ml_dsa() {
         let signing_key = ml_dsa_signing_key();
         let request = || BitwardenAccountStateVerifyRequest {

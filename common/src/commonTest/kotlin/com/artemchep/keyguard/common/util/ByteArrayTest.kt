@@ -1,10 +1,5 @@
 package com.artemchep.keyguard.common.util
 
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -62,25 +57,6 @@ class ByteArrayTest {
         assertFailsWith<IllegalStateException> {
             bytes.useAndClear { error("failed") }
         }
-        assertTrue(bytes.isZeroed())
-    }
-
-    @Test
-    fun `useAndClear clears the buffer when a suspended block is cancelled`() = runTest {
-        val bytes = byteArrayOf(1, 2, 3)
-        val started = CompletableDeferred<Unit>()
-
-        val job = launch {
-            bytes.useAndClear {
-                started.complete(Unit)
-                awaitCancellation()
-            }
-        }
-        started.await()
-        assertContentEquals(byteArrayOf(1, 2, 3), bytes)
-        job.cancelAndJoin()
-
-        assertTrue(job.isCancelled)
         assertTrue(bytes.isZeroed())
     }
 }

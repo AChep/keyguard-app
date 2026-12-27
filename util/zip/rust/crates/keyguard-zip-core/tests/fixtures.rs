@@ -4,9 +4,6 @@
 //! ```text
 //! cargo test -p keyguard-zip-core -- --ignored write_jvm_compat_fixtures
 //! ```
-//!
-//! Regenerating changes the SHA-256 constants pinned in
-//! `RustCompatFixtureTest.kt`; update them in the same change.
 
 use std::{fs, path::PathBuf};
 

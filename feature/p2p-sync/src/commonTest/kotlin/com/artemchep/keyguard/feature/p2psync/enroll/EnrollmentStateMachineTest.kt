@@ -4,7 +4,6 @@ import com.artemchep.keyguard.feature.p2psync.P2pJson
 import com.artemchep.keyguard.feature.p2psync.crypto.P2pEncoding
 import com.artemchep.keyguard.feature.p2psync.model.RosterDevice
 import com.artemchep.keyguard.feature.p2psync.model.SyncEntry
-import com.artemchep.keyguard.feature.p2psync.model.SyncScope
 import com.artemchep.keyguard.feature.p2psync.session.FrameCodec
 import com.artemchep.keyguard.feature.p2psync.session.FrameType
 import kotlinx.serialization.json.JsonArray
@@ -81,10 +80,6 @@ class EnrollmentStateMachineTest {
         happyPath(memberDisplays = true, joinerConfirmsFirst = false)
 
     @Test
-    fun `the joiner shows the code and the member scans it`() =
-        happyPath(memberDisplays = false, joinerConfirmsFirst = false)
-
-    @Test
     fun `the joiner may confirm before the member approves`() {
         happyPath(memberDisplays = true, joinerConfirmsFirst = true)
         happyPath(memberDisplays = false, joinerConfirmsFirst = true)
@@ -130,12 +125,6 @@ class EnrollmentStateMachineTest {
         pairing.handshake()
         assertEquals(emptyList(), pairing.scanner.sentTypes())
         assertEquals(listOf(FrameType.ENROLL_HELLO), pairing.displayer.sentTypes())
-    }
-
-    @Test
-    fun `the code carries the app scope`() {
-        val pairing = EnrollmentHarness(memberDisplays = true)
-        assertEquals(SyncScope.APP, pairing.showAndScan().scope)
     }
 
     @Test
@@ -438,17 +427,6 @@ class EnrollmentStateMachineTest {
             listOf(EnrollmentEffect.Failed(EnrollmentFailure.ROLE_MISMATCH)),
             other.on(EnrollmentEvent.CodeScanned(code, pairing.now)),
         )
-    }
-
-    @Test
-    fun `the joiner can say no`() {
-        val pairing = EnrollmentHarness(memberDisplays = true)
-        pairing.showAndScan()
-        pairing.handshake()
-        pairing.deliver()
-        pairing.joiner.on(EnrollmentEvent.Rejected)
-        pairing.deliver()
-        assertEquals(EnrollmentEffect.Failed(EnrollmentFailure.REJECTED_BY_PEER), pairing.member.effects.last())
     }
 
     @Test

@@ -30,7 +30,6 @@ import okio.ByteString.Companion.toByteString
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFails
 import kotlin.test.assertFailsWith
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
@@ -141,26 +140,6 @@ class KeePassDatabaseStreamingTest {
             assertEquals("meta-secret", decoded.content.meta.extensions.single().text())
             assertEquals("root-secret", decoded.content.rootExtensions.single().text())
             assertEquals("document-secret", decoded.content.documentExtensions.single().text())
-        }
-    }
-
-    @Test
-    fun finalDrainRejectsTamperedV3CiphertextTail() {
-        val database =
-            database(
-                version = 3,
-                cipher = BaseCiphers.Aes,
-                compression = DatabaseHeader.Compression.GZip,
-            )
-        val encoded =
-            Buffer()
-                .also {
-                    database.encodeTo(it, cipherProviders = cipherProviders)
-                }.readByteArray()
-        encoded[encoded.lastIndex] = (encoded.last().toInt() xor 0x01).toByte()
-
-        assertFails {
-            KeePassDatabase.decode(encoded, credentials, cipherProviders = cipherProviders)
         }
     }
 

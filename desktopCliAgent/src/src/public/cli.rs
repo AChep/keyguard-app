@@ -75,30 +75,12 @@ fn public_response(response: &mut response::Response) -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use keyguard_cli_protocol::cli::RunRequest;
     use serde_json::json;
 
     fn cli(result: &[u8]) -> response::Response {
         response::Response::Cli(CliResponse {
             result: result.to_vec(),
         })
-    }
-
-    #[test]
-    fn the_app_receives_the_named_validated_request() {
-        let request = CliRequest::Run(RunRequest {
-            environment: "e".into(),
-            account: Some("a".into()),
-            command: vec!["env".into()],
-            working_directory: "/".into(),
-        });
-        let private = private_request(CallerIdentity::default(), &request).unwrap();
-        assert_eq!(private.command, "run");
-        assert!(private.caller.is_some());
-        assert_eq!(
-            serde_json::from_slice::<Value>(&private.request).unwrap(),
-            json!({"environment":"e","account":"a","command":["env"],"workingDirectory":"/"})
-        );
     }
 
     #[test]

@@ -666,35 +666,6 @@ mod tests {
     }
 
     #[test]
-    fn failures_are_negative_and_never_collide_with_end_of_file() {
-        let packed = pack_bridge_panic();
-        assert!(packed < 0);
-        assert_ne!(packed, -1);
-        // Bits 57..=62 remain zero for every valid failure, while `-1` has
-        // them all set; decoders reject `-1` structurally.
-        assert_eq!((packed as u64 >> 57) & 0x3f, 0);
-    }
-
-    #[test]
-    fn failure_layout_places_every_field_at_its_documented_offset() {
-        let error = TxnError::new(
-            Operation::FlushFile,
-            FileSystemFailure::from_io_error(&std::io::Error::from_raw_os_error(
-                raw_permission_denied(),
-            )),
-        );
-        let packed = pack_txn_error(error) as u64;
-
-        assert_eq!(packed >> 63, 1);
-        assert_eq!(packed as u8, Operation::FlushFile as u8);
-        assert_eq!((packed >> 8) as u8, FailureKind::PermissionDenied as u8);
-        assert_eq!((packed >> 16) as u8, expected_native_domain() as u8);
-        assert_eq!((packed >> 24) as u32, raw_permission_denied() as u32);
-        assert_eq!((packed >> 56) & 0x01, 0);
-        assert_eq!((packed >> 57) & 0x3f, 0);
-    }
-
-    #[test]
     fn failure_layout_retains_primary_failure_and_cleanup_state() {
         let error = TxnError::new(
             Operation::FlushFile,

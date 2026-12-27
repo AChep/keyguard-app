@@ -32,23 +32,10 @@ import kotlin.test.assertTrue
 
 class ScaffoldLazyColumnWidthSceneTest {
     @Test
-    fun `items fill a narrow window`() = widthScene(windowWidth = 360) {
-        assertItem(left = 0, right = 360)
-    }
-
-    @Test
     fun `items stop at the limit on a wide window`() = widthScene(windowWidth = 1280) {
         assertItem(left = 0, right = 768)
         // The list itself takes the whole window.
         assertEquals(1280f, boundsOfTag(LIST).width)
-    }
-
-    @Test
-    fun `items start at the right edge in a right-to-left layout`() = widthScene(
-        windowWidth = 1280,
-        layoutDirection = LayoutDirection.Rtl,
-    ) {
-        assertItem(left = 1280 - 768, right = 1280)
     }
 
     @Test

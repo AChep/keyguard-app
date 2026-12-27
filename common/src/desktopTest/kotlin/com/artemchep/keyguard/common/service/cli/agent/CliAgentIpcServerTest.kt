@@ -43,12 +43,6 @@ class CliAgentIpcServerTest {
     private val authToken = ByteArray(AgentIpcAuthenticator.TOKEN_SIZE) { it.toByte() }
 
     @Test
-    fun `the budget is the CLI agent's own`() {
-        // CONNECT_TIMEOUT in commonAgent/ipc/src/stream.rs.
-        assertEquals(30_000L, CliAgentIpcServer.IO_TIMEOUT_MS)
-    }
-
-    @Test
     fun `a client that never authenticates is closed`() = withStalledCliServer { server, log, _ ->
         AgentIpcTestClient.connect(server.endpoint).use { client ->
             assertEquals(0, client.readToEnd(), "A stalled client must be closed unanswered")

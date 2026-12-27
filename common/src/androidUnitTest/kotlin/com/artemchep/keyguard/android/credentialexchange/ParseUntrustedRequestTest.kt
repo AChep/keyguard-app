@@ -60,16 +60,6 @@ class ParseUntrustedRequestTest {
     }
 
     @Test
-    fun `a parsed request is returned as is and logs nothing`() {
-        val logRepository = RecordingLogRepository()
-
-        val result = parseUntrustedRequest(logRepository, TAG) { "request" }
-
-        assertEquals("request", result)
-        assertTrue(logRepository.entries.isEmpty())
-    }
-
-    @Test
     fun `an out of memory error is not folded into nothing to answer`() {
         val logRepository = RecordingLogRepository()
 

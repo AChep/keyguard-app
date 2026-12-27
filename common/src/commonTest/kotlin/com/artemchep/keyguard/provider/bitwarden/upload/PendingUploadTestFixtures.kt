@@ -32,7 +32,6 @@ internal data class SweepCall(
  */
 internal class StagingPendingUploadCoordinator(
     stagedUploads: List<PendingUploadFile> = emptyList(),
-    private val stageFailure: Throwable? = null,
 ) : PendingUploadCoordinator by FailingPendingUploadCoordinator {
     private val stagedUploads = ArrayDeque(stagedUploads)
 
@@ -57,7 +56,6 @@ internal class StagingPendingUploadCoordinator(
             fileKey = fileKey.decodeToString(),
         )
         stageFileKeyRefs += fileKey
-        stageFailure?.let { failure -> throw failure }
         return stagedUploads.removeFirstOrNull()
             ?: error("No staged upload prepared for test")
     }

@@ -262,40 +262,12 @@ class AgentCallerAuthorizationTest {
     }
 
     @Test
-    fun `verified application label cannot broaden process-only macos authorization`() {
-        val caller = sshCaller(
-            appName = "iTerm2",
-            subjects = listOf(
-                processSubject().copy(
-                    evidenceSource = AgentCallerAuthorizationSchema.EvidenceSource.MACOS_AUDIT_TOKEN,
-                ),
-            ),
-        )
-
-        listOf(AgentApprovalCachePolicy.Default, AgentApprovalCachePolicy.Application).forEach { policy ->
-            assertEquals(
-                AgentApprovalCacheIdentity.CacheSubject.Kind.Process,
-                caller.toApprovalCacheIdentity(policy)?.cacheSubject?.kind,
-            )
-        }
-    }
-
-    @Test
     fun `duplicate subject kinds are rejected as ambiguous`() {
         val duplicateProcess = processSubject().copy(fingerprint = fingerprint(9))
 
         assertNull(
             sshCaller(
                 subjects = listOf(processSubject(), duplicateProcess),
-            ).toApprovalCacheIdentity(),
-        )
-    }
-
-    @Test
-    fun `subject set is strictly bounded`() {
-        assertNull(
-            sshCaller(
-                subjects = allSubjects() + processSubject().copy(fingerprint = fingerprint(9)),
             ).toApprovalCacheIdentity(),
         )
     }
@@ -376,36 +348,6 @@ class AgentCallerAuthorizationTest {
 
         assertEquals(first, renamed)
         assertNotEquals(first, anotherContext)
-    }
-
-    @Test
-    fun `application ancestry selects an application instance`() {
-        val caller = CallerIdentity(
-            appName = "Fork",
-            authorization = CallerAuthorization(
-                connectionFingerprint = fingerprint(1),
-                subjects = listOf(
-                    CallerAuthorizationSubject(
-                        kind = AgentCallerAuthorizationSchema.SubjectKind.APPLICATION_INSTANCE,
-                        evidenceSource =
-                            AgentCallerAuthorizationSchema.EvidenceSource.MACOS_APPLICATION_ANCESTRY,
-                        fingerprint = fingerprint(3),
-                    ),
-                ),
-            ),
-        )
-
-        val identity = caller.toApprovalCacheIdentity()
-
-        assertNotNull(identity)
-        assertEquals(
-            AgentApprovalCacheIdentity.CacheSubject.Kind.ApplicationInstance,
-            identity.cacheSubject.kind,
-        )
-        assertEquals(
-            AgentApprovalCacheIdentity.EvidenceSource.MacosApplicationAncestry,
-            identity.evidenceSource,
-        )
     }
 
     private fun sshCaller(

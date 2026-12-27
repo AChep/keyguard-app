@@ -95,8 +95,15 @@ class CxfConformanceEditableFieldTest {
         // `label` is optional in §3.4.2, but Keyguard refuses to store a nameless
         // field while building the cipher — a null name would fail the whole
         // import transaction rather than this one field.
-        val field = importField(fieldType = "string")
-        assertEquals(IMPORT_DEFAULT_FIELD_LABEL, field.name)
+        listOf(
+            "string" to "example value",
+            "boolean" to "true",
+            // Degrades to text, and still needs the name.
+            "boolean" to "1",
+        ).forEach { (fieldType, value) ->
+            val field = importField(fieldType = fieldType, value = value)
+            assertEquals(IMPORT_DEFAULT_FIELD_LABEL, field.name, "$fieldType: $value")
+        }
     }
 
     @Test

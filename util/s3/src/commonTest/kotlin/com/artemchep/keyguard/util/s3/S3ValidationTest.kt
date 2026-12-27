@@ -47,7 +47,7 @@ class S3ValidationTest {
             .forEach {
                 assertTrue(isValidS3ObjectKey(it), it)
             }
-        listOf("", ".", "a/./b", "a/..", "a".repeat(1025)).forEach {
+        listOf("", ".", "..", "./a", "a/./b", "a/..", "a".repeat(1025)).forEach {
             assertFalse(isValidS3ObjectKey(it), it)
         }
     }

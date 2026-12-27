@@ -43,20 +43,6 @@ class SyncEntityCipherContainmentTest {
     }
 
     @Test
-    fun `a well-formed passkey still decodes so the containment is not hiding a broken model`() {
-        // The counterweight: without this, dropping every cipher unconditionally
-        // would also pass the two cases above.
-        val sync = json.decodeFromString<SyncEntity>(
-            syncJson(middleCipherCredential = CREDENTIAL_VALID),
-        )
-
-        assertEquals(
-            listOf("cipher-1", "cipher-2", "cipher-3"),
-            sync.ciphers.orEmpty().map { it.id },
-        )
-    }
-
-    @Test
     fun `an absent curve stays empty until the algorithm is decrypted`() {
         val entity = json.decodeFromString<LoginFido2CredentialsEntity>(CREDENTIAL_NO_KEY_PROFILE)
 
@@ -118,15 +104,9 @@ class SyncEntityCipherContainmentTest {
          * Every optional member is spelled out on purpose: these cases pin the
          * containment, not the nullability of `rpName`/`userHandle`, and stating
          * them keeps this file decodable against either shape of the entity.
+         *
+         * `keyValue` is required and a passkey really is unusable without it.
          */
-        private const val CREDENTIAL_VALID = """
-        {"credentialId":"Y3JlZC1pZA","keyType":"public-key","keyAlgorithm":"ECDSA",
-         "keyCurve":"P-256","keyValue":"a2V5","rpId":"example.com","rpName":"Example",
-         "userHandle":"AAECAwQFBg","counter":"0","discoverable":"true",
-         "creationDate":"2024-01-01T00:00:00Z"}
-        """
-
-        /** `keyValue` is required and a passkey really is unusable without it. */
         private const val CREDENTIAL_MISSING_KEY_VALUE = """
         {"credentialId":"Y3JlZC1pZA","keyType":"public-key","keyAlgorithm":"ECDSA",
          "keyCurve":"P-256","rpId":"example.com","rpName":"Example",

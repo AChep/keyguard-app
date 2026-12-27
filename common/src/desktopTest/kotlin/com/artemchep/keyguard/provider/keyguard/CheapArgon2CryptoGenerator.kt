@@ -9,9 +9,8 @@ import com.artemchep.keyguard.crypto.NativeCryptoGenerator
  * authority key several times, and each one takes a fraction of a second at the cost of the app.
  * A key sealed with it opens only with it.
  */
-internal class CheapArgon2CryptoGenerator(
-    private val delegate: CryptoGenerator = NativeCryptoGenerator(),
-) : CryptoGenerator by delegate {
+internal class CheapArgon2CryptoGenerator(private val delegate: CryptoGenerator = NativeCryptoGenerator()) :
+    CryptoGenerator by delegate {
     override fun argon2(
         mode: Argon2Mode,
         seed: ByteArray,

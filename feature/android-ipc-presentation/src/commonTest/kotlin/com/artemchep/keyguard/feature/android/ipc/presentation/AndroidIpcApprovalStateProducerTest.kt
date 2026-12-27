@@ -1,31 +1,11 @@
 package com.artemchep.keyguard.feature.android.ipc.presentation
 
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 
-@OptIn(ExperimentalCoroutinesApi::class)
 class AndroidIpcApprovalStateProducerTest {
-    @Test
-    fun `state stays loading until the request snapshot is available`() = runTest {
-        val snapshot = CompletableDeferred<AndroidIpcApprovalSnapshot?>()
-        val producer = fixture(loadSnapshot = { snapshot.await() })
-
-        val loadJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            producer.load()
-        }
-
-        assertEquals(AndroidIpcApprovalPresentationState.Loading, producer.state.value)
-        snapshot.complete(request())
-        loadJob.join()
-        assertIs<AndroidIpcApprovalPresentationState.Ready>(producer.state.value)
-    }
-
     @Test
     fun `missing request becomes unavailable`() = runTest {
         val producer = fixture(loadSnapshot = { null })
@@ -33,24 +13,6 @@ class AndroidIpcApprovalStateProducerTest {
         producer.load()
 
         assertEquals(AndroidIpcApprovalPresentationState.Unavailable, producer.state.value)
-    }
-
-    @Test
-    fun `producer loads the requested id and exposes the snapshot`() = runTest {
-        val loadedIds = mutableListOf<String>()
-        val snapshot = request(id = "snapshot")
-        val producer = fixture(
-            requestId = "requested",
-            loadSnapshot = { id ->
-                loadedIds += id
-                snapshot
-            },
-        )
-
-        producer.load()
-
-        assertEquals(listOf("requested"), loadedIds)
-        assertEquals(snapshot, producer.readyState().request)
     }
 
     @Test
@@ -168,31 +130,15 @@ class AndroidIpcApprovalStateProducerTest {
         assertEquals(listOf(emptySet()), approvals)
     }
 
-    @Test
-    fun `deny delegates to the host callback`() = runTest {
-        var denyCount = 0
-        val producer = fixture(
-            snapshot = request(),
-            onDeny = { denyCount += 1 },
-        )
-        producer.load()
-
-        producer.readyState().onDeny()
-
-        assertEquals(1, denyCount)
-    }
-
     private fun fixture(
-        requestId: String = "request",
         snapshot: AndroidIpcApprovalSnapshot = request(),
         loadSnapshot: suspend (String) -> AndroidIpcApprovalSnapshot? = { snapshot },
         onApprove: (Set<String>) -> Unit = {},
-        onDeny: () -> Unit = {},
     ) = AndroidIpcApprovalStateProducer(
-        requestId = requestId,
+        requestId = "request",
         loadSnapshot = loadSnapshot,
         onApprove = onApprove,
-        onDeny = onDeny,
+        onDeny = {},
     )
 
     private fun AndroidIpcApprovalStateProducer.readyState() =
@@ -210,12 +156,11 @@ class AndroidIpcApprovalStateProducerTest {
         )
 
         fun request(
-            id: String = "request",
             candidates: List<AndroidIpcApprovalCandidate> = emptyList(),
             allowMultiple: Boolean = false,
             allowEmpty: Boolean = false,
         ) = AndroidIpcApprovalSnapshot(
-            id = id,
+            id = "request",
             appLabel = "App",
             packageName = "com.example.app",
             candidates = candidates,

@@ -43,29 +43,6 @@ class WearDependencyCheckPluginTest {
     }
 
     @Test
-    fun manifestGateFailsWhenAllAndroidVariantsAreDisabled() {
-        val root = fixture("")
-        root.resolve("build.gradle").appendText(
-            """
-
-            apply plugin: 'com.android.application'
-            android {
-                namespace = 'test.wear'
-                compileSdk = 37
-            }
-            androidComponents.beforeVariants(androidComponents.selector().all()) { variant ->
-                variant.enable = false
-            }
-            """.trimIndent(),
-        )
-
-        val result = fixtureGradleRunner(root, "checkOptionalFeatureManifests").buildAndFail()
-
-        assertEquals(TaskOutcome.FAILED, result.task(":checkOptionalFeatureManifests")?.outcome)
-        assertTrue(result.output, result.output.contains("No Wear production merged manifests were checked."))
-    }
-
-    @Test
     fun rejectsTransitiveScannerDependenciesAcrossVariants() {
         val root = fixture(
             """
@@ -79,74 +56,34 @@ class WearDependencyCheckPluginTest {
     }
 
     @Test
-    fun rejectsScannerProjectPulledThroughCommon() {
-        val root = fixture("add('noneDebugRuntimeClasspath', project(':common'))")
-        root.resolve("settings.gradle").appendText("\ninclude ':common', ':feature:qr-scanner-android'\n")
-        root.resolve("common").apply { mkdirs() }.resolve("build.gradle").writeText(
-            """
-            plugins { id 'java-library' }
-            dependencies { api project(':feature:qr-scanner-android') }
-            """.trimIndent(),
+    fun rejectsPhoneOnlyProjectsPulledThroughCommon() {
+        val phoneOnly = listOf(
+            ":feature:qr-scanner-android",
+            ":feature:android-ipc-android",
+            ":feature:android-ipc-presentation",
+            ":feature:autofill-keyboard-android",
+            ":feature:autofill-keyboard-presentation",
+            ":util:webrtc",
         )
-        root.resolve("feature/qr-scanner-android").apply { mkdirs() }.resolve("build.gradle")
-            .writeText("plugins { id 'java-library' }\n")
-
-        val result = fixtureGradleRunner(root, checkTask).buildAndFail()
-        assertTrue(result.output, result.output.contains("noneDebugRuntimeClasspath -> project :feature:qr-scanner-android"))
-    }
-
-    @Test
-    fun rejectsPhoneOnlyFeatureProjectsPulledTransitively() {
-        val modules = listOf(
-            "android-ipc-android",
-            "android-ipc-presentation",
-            "autofill-keyboard-android",
-            "autofill-keyboard-presentation",
-        )
-        val root = fixture("add('noneDebugRuntimeClasspath', project(':common'))")
-        root.resolve("settings.gradle").appendText(
-            "\ninclude ':common', " + modules.joinToString { "':feature:$it'" } + "\n",
-        )
-        val dependencies = modules.joinToString("\n") { "api project(':feature:$it')" }
-        root.resolve("common").apply { mkdirs() }.resolve("build.gradle").writeText(
-            "plugins { id 'java-library' }\ndependencies {\n$dependencies\n}\n",
-        )
-        modules.forEach { module ->
-            root.resolve("feature/$module").apply { mkdirs() }.resolve("build.gradle")
-                .writeText("plugins { id 'java-library' }\n")
-        }
-
-        val result = fixtureGradleRunner(root, checkTask).buildAndFail()
-        modules.forEach { module ->
-            assertTrue(
-                result.output,
-                result.output.contains("noneDebugRuntimeClasspath -> project :feature:$module"),
-            )
-        }
-    }
-
-    @Test
-    fun rejectsWebRtcPulledThroughCommon() {
+        val modules = phoneOnly + ":util:crypto"
         val root = fixture("add('playStoreReleaseRuntimeClasspath', project(':common'))")
-        root.resolve("settings.gradle").appendText("\ninclude ':common', ':util:crypto', ':util:webrtc'\n")
-        root.resolve("common").apply { mkdirs() }.resolve("build.gradle").writeText(
-            """
-            plugins { id 'java-library' }
-            dependencies {
-                api project(':util:crypto')
-                api project(':util:webrtc')
-            }
-            """.trimIndent(),
-        )
-        listOf("crypto", "webrtc").forEach { module ->
-            root.resolve("util/$module").apply { mkdirs() }.resolve("build.gradle")
+        root.resolve("settings.gradle")
+            .appendText("\ninclude ':common', " + modules.joinToString { "'$it'" } + "\n")
+        val dependencies = modules.joinToString("\n") { "api project('$it')" }
+        root.resolve("common").apply { mkdirs() }.resolve("build.gradle")
+            .writeText("plugins { id 'java-library' }\ndependencies {\n$dependencies\n}\n")
+        modules.forEach { module ->
+            root.resolve(module.removePrefix(":").replace(':', '/')).apply { mkdirs() }.resolve("build.gradle")
                 .writeText("plugins { id 'java-library' }\n")
         }
 
         val result = fixtureGradleRunner(root, checkTask).buildAndFail()
-        assertTrue(result.output, result.output.contains("playStoreReleaseRuntimeClasspath -> project :util:webrtc"))
         // Noise ships on Wear inside util/crypto: the watch runs the sync handshakes itself.
-        assertTrue(result.output, !result.output.contains("-> project :util:crypto"))
+        assertEquals(
+            result.output,
+            phoneOnly,
+            modules.filter { "playStoreReleaseRuntimeClasspath -> project $it" in result.output },
+        )
     }
 
     @Test

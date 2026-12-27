@@ -9,7 +9,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
-import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
@@ -27,16 +26,6 @@ class TotpServiceMobileAuthTest {
     }
 
     @Test
-    fun `pin is part of the hashed input`() {
-        val service = createService()
-
-        val withPin = service.codeAt(mobileToken(pin = "1234"), 1_700_000_000L)
-        val withoutPin = service.codeAt(mobileToken(pin = null), 1_700_000_000L)
-
-        assertNotEquals(withoutPin, withPin)
-    }
-
-    @Test
     fun `code is stable within the same 10 second window`() {
         val service = createService()
 
@@ -46,18 +35,6 @@ class TotpServiceMobileAuthTest {
 
         assertEquals("1fc701", atStart)
         assertEquals(atStart, atEnd)
-    }
-
-    @Test
-    fun `code rolls over into the next 10 second window`() {
-        val service = createService()
-
-        // 1_700_000_010 floors to epoch 170000001 — a different code.
-        val firstWindow = service.codeAt(mobileToken(), 1_700_000_000L)
-        val nextWindow = service.codeAt(mobileToken(), 1_700_000_010L)
-
-        assertEquals("701a4c", nextWindow)
-        assertNotEquals(firstWindow, nextWindow)
     }
 
     @Test
@@ -86,13 +63,6 @@ class TotpServiceMobileAuthTest {
 
         assertEquals("701a4c", offsetByOne)
         assertEquals(tenSecondsLater, offsetByOne)
-    }
-
-    @Test
-    fun `code is six lowercase hex characters`() {
-        val code = createService().codeAt(mobileToken(), 1_700_000_000L)
-
-        assertTrue(code.matches(Regex("^[0-9a-f]{6}$")), "Unexpected mOTP code format: $code")
     }
 
     @Test

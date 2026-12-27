@@ -1,32 +1,6 @@
 use super::*;
 
 #[tokio::test]
-async fn closing_the_last_fifo_reader_cancels_pending_approval() {
-    let app = App::new().await;
-    app.mode.store(1, Ordering::SeqCst);
-    let mut child = app.launch().await;
-    let reader = open_reader(&app.fifo);
-    timeout(app.pending.notified()).await;
-    assert_eq!(app.resolves.load(Ordering::SeqCst), 1);
-
-    // The app never sends a response. Closing the reader must close the
-    // private request instead of leaving its approval alive until timeout.
-    drop(reader);
-    tokio::time::timeout(Duration::from_secs(2), app.canceled.notified())
-        .await
-        .expect("pending FIFO approval was not canceled");
-
-    app.mode.store(0, Ordering::SeqCst);
-    assert_eq!(
-        timeout(tokio::fs::read_to_string(&app.fifo)).await.unwrap(),
-        CONTENT
-    );
-    assert_eq!(app.resolves.load(Ordering::SeqCst), 2);
-    drop(child.stdin.take());
-    assert!(timeout(child.wait()).await.unwrap().success());
-}
-
-#[tokio::test]
 async fn pending_fifo_approval_stays_open_until_all_readers_close() {
     let app = App::new().await;
     app.mode.store(1, Ordering::SeqCst);

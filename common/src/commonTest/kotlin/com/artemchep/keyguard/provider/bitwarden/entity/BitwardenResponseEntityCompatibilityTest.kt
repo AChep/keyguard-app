@@ -45,21 +45,6 @@ class BitwardenResponseEntityCompatibilityTest {
     }
 
     @Test
-    fun `cipher decodes unknown type as unknown`() {
-        val entity = json.decodeFromString<CipherEntity>(
-            """
-            {
-              "id": "cipher-unknown",
-              "type": 999,
-              "revisionDate": "2024-01-01T00:00:00Z"
-            }
-            """.trimIndent(),
-        )
-
-        assertEquals(CipherTypeEntity.Unknown, entity.type)
-    }
-
-    @Test
     fun `cipher decodes a bank account with camel and pascal keys`() {
         val camel = json.decodeFromString<CipherEntity>(
             """

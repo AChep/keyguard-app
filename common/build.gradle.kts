@@ -495,11 +495,6 @@ registerJvmBenchmark(
 }
 
 registerJvmBenchmark(
-    "bitwardenCryptoBenchmark",
-    "Runs the Bitwarden BC-vs-native crypto JVM benchmark suite from desktopTest.",
-    "com.artemchep.keyguard.crypto.benchmark.*",
-)
-registerJvmBenchmark(
     "cipherSnapshotBenchmark",
     "Runs the cipher snapshot loading JVM benchmark suite from desktopTest.",
     "com.artemchep.keyguard.provider.bitwarden.usecase.benchmark.*",

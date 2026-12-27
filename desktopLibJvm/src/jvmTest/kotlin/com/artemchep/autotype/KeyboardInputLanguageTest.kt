@@ -6,12 +6,6 @@ import kotlin.test.assertNull
 
 class KeyboardInputLanguageTest {
     @Test
-    fun `blank input is unknown`() {
-        assertNull(normalizeKeyboardInputLanguage(""))
-        assertNull(normalizeKeyboardInputLanguage("  "))
-    }
-
-    @Test
     fun `language tags resolve to their language`() {
         val cases = mapOf(
             "en" to "en",

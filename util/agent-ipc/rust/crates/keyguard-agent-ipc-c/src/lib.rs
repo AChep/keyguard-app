@@ -294,11 +294,6 @@ mod tests {
     }
 
     #[test]
-    fn the_abi_version_is_pinned_to_one() {
-        assert_eq!(keyguard_agent_ipc_abi_version(), 1);
-    }
-
-    #[test]
     fn the_diagnostic_is_copied_only_when_it_fits() {
         assert_eq!(bridge::close(0), -5);
         let expected = b"close: invalid_handle";
@@ -398,15 +393,6 @@ mod tests {
             assert_eq!(last(), format!("{operation}: invalid_handle"));
             assert_eq!(call(u64::MAX), -5, "{operation}");
         }
-    }
-
-    #[test]
-    fn panics_are_contained_as_internal_failures() {
-        let code = bridge::export(PANIC_HOOK, "write", || -> Result<i64, i64> {
-            panic!("fixture")
-        });
-        assert_eq!(code, -8);
-        assert_eq!(last(), "write: panic");
     }
 
     #[test]

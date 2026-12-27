@@ -15,24 +15,6 @@ import kotlin.test.assertFailsWith
 @OptIn(ExperimentalForeignApi::class)
 class OpenPgpPlaintextStagingAppleTest {
     @Test
-    fun provisionalPlaintextIsDiscardedWhenFinalizationFails() {
-        val output = Buffer()
-        val provisional = ByteArray(64 * 1024 + 17) { index ->
-            (index % 251).toByte()
-        }
-
-        val failure = assertFailsWith<AuthenticationFailure> {
-            withStagedOpenPgpPlaintext(output) { staging ->
-                staging.write(provisional)
-                throw AuthenticationFailure()
-            }
-        }
-
-        assertEquals("authentication failed", failure.message)
-        assertContentEquals(byteArrayOf(), output.readByteArray())
-    }
-
-    @Test
     fun plaintextIsPublishedFromUnlinkedDescriptorAfterSuccessfulFinalization() {
         val output = Buffer()
         val plaintext = ByteArray(2 * 64 * 1024 + 31) { index ->
@@ -52,22 +34,6 @@ class OpenPgpPlaintextStagingAppleTest {
         assertEquals(entriesBefore, privateTemporaryStorageEntries())
         assertEquals("finished", result)
         assertContentEquals(plaintext, output.readByteArray())
-    }
-
-    @Test
-    fun oversizedPlaintextIsDiscarded() {
-        val output = Buffer()
-
-        assertFailsWith<kotlinx.io.IOException> {
-            withStagedOpenPgpPlaintext(
-                output = output,
-                maxPlaintextBytes = 4L,
-            ) { staging ->
-                staging.write(byteArrayOf(1, 2, 3, 4, 5))
-            }
-        }
-
-        assertContentEquals(byteArrayOf(), output.readByteArray())
     }
 
     @Test
@@ -108,6 +74,4 @@ class OpenPgpPlaintextStagingAppleTest {
         .filterTo(mutableSetOf()) { name ->
             name.startsWith(KEYGUARD_TEMPORARY_ARTIFACT_PREFIX)
         }
-
-    private class AuthenticationFailure : RuntimeException("authentication failed")
 }

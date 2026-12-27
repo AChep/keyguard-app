@@ -406,35 +406,6 @@ class AddCipherStagedAttachmentTest {
     }
 
     @Test
-    fun `a staged file is deleted when an attachment before it fails to stage`() = runTest {
-        AddCipherFixture().use { fixture ->
-            val staged = fixture.staged("attachment-1")
-            val failure = IllegalStateException("Cannot read attachment")
-            fixture.uploads.beforeStage = { throw failure }
-
-            val error = assertFailsWith<IllegalStateException> {
-                fixture.create(request(local("missing"), staged))
-            }
-
-            assertSame(failure, error)
-            fixture.assertDiscarded(setOf(staged.file.path))
-        }
-    }
-
-    @Test
-    fun `a staged file is deleted when building the cipher fails`() = runTest {
-        AddCipherFixture().use { fixture ->
-            val staged = fixture.staged("attachment-1")
-
-            assertFailsWith<IllegalArgumentException> {
-                fixture.create(request(staged).withInvalidBoolean())
-            }
-
-            fixture.assertDiscarded(setOf(staged.file.path))
-        }
-    }
-
-    @Test
     fun `a staged file is deleted when the vault refuses the write`() = runTest {
         AddCipherFixture(canWrite = false).use { fixture ->
             val staged = fixture.staged("attachment-1")

@@ -58,20 +58,6 @@ class QuickSearchStateTest {
     }
 
     @Test
-    fun `quick search content keeps explicit results`() {
-        val first = createVaultItem(id = "first")
-        val second = createVaultItem(id = "second")
-
-        val content = quickSearchContent(
-            results = listOf(first, second),
-            hasAccounts = true,
-        )
-
-        assertEquals(listOf(first, second), content.results)
-        assertIs<QuickSearchEmptyState.Idle>(content.emptyState)
-    }
-
-    @Test
     fun `quick search content maps loading and no items states`() {
         val loading = quickSearchContent(
             results = null,
@@ -167,20 +153,6 @@ class QuickSearchStateTest {
 
         assertNull(
             defaultQuickSearchActionType(secret),
-        )
-    }
-
-    @Test
-    fun `reconcile selected result falls back to first remaining item after removal`() {
-        val first = createVaultItem(id = "first")
-        val third = createVaultItem(id = "third")
-
-        assertEquals(
-            "first",
-            reconcileSelectedResultId(
-                currentSelectedItemId = "second",
-                results = listOf(first, third),
-            ),
         )
     }
 

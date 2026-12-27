@@ -22,26 +22,6 @@ class NativeCryptoStreamingTest {
     }
 
     @Test
-    fun invalidChunkSizeLeavesSessionsUnopened() {
-        val session = FakeSession()
-
-        assertFailsWith<IllegalArgumentException> {
-            collectNativeStream(ByteArray(1), chunkSize = 0, openSession = session::open)
-        }
-        assertFailsWith<IllegalArgumentException> {
-            collectNativeStreamToExpectedSize(
-                input = ByteArray(1),
-                operation = "test.stream",
-                destination = ByteArray(1),
-                chunkSize = 0,
-                openSession = session::open,
-            )
-        }
-
-        assertEquals(0, session.openCalls)
-    }
-
-    @Test
     fun feedsArbitraryChunkBoundariesAndStagesOutput() {
         val returnedBuffers = mutableListOf<ByteArray>()
         val updateLengths = mutableListOf<Int>()

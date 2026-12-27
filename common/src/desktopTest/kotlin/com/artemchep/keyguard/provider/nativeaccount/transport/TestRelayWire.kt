@@ -49,9 +49,6 @@ import kotlin.io.encoding.Base64
  */
 internal class TestRelayWire(
     private val relay: TestRelay,
-    /** The batch limits to advertise, or `null` to leave them out of the welcome. */
-    private val batch: RelayMailboxQueueBatchLimits? =
-        relay.limits.mailboxQueue?.batch ?: RelayMailboxQueueBatchLimits(),
 ) : RelayDialer {
     /** The WebSockets opened so far. */
     val dials = AtomicInteger(0)
@@ -154,6 +151,7 @@ internal class TestRelayWire(
             val limits = connection.joinToString(",", "{", "}")
             return """{"t":"welcome","v":1,"peer":"$peer","features":$features,"limits":$limits}"""
         }
+        val batch = queue.batch ?: RelayMailboxQueueBatchLimits()
         val features = buildList {
             add(RelayCodec.FEATURE_ROOM_FORWARD)
             add(RelayCodec.FEATURE_MAILBOX)
@@ -167,10 +165,8 @@ internal class TestRelayWire(
             add("\"mailboxQueueBytes\":${queue.itemBytes}")
             add("\"mailboxQueueItems\":${queue.items}")
             add("\"mailboxQueueSlotBytes\":${queue.slotBytes}")
-            if (batch != null) {
-                add("\"mailboxBatchSlots\":${batch.slots}")
-                add("\"mailboxBatchItems\":${batch.items}")
-            }
+            add("\"mailboxBatchSlots\":${batch.slots}")
+            add("\"mailboxBatchItems\":${batch.items}")
         }.joinToString(",", "{", "}")
         return """{"t":"welcome","v":1,"peer":"$peer","ticket":"$ticket","features":$features,"limits":$limits}"""
     }

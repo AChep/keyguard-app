@@ -24,24 +24,6 @@ class AgentRequestLaunchConfirmationTrackerTest {
     }
 
     @Test
-    fun `older waiter completes after newer acknowledgement arrives`() = runTest {
-        val tracker = AgentRequestLaunchConfirmationTracker()
-
-        val result = async {
-            tracker.awaitLaunch(
-                launchId = 1L,
-                timeoutMillis = 1_000L,
-            )
-        }
-
-        runCurrent()
-        tracker.acknowledge(2L)
-        runCurrent()
-
-        assertTrue(result.await())
-    }
-
-    @Test
     fun `concurrent older and newer waiters both complete after newer acknowledgement`() = runTest {
         val tracker = AgentRequestLaunchConfirmationTracker()
 

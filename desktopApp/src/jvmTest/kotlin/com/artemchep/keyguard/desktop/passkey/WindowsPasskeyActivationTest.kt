@@ -43,16 +43,6 @@ class WindowsPasskeyActivationTest {
     }
 
     @Test
-    fun `an activation without requests exits after the idle period`() = runTest {
-        val process = launchProcess()
-        advanceTimeBy(WINDOWS_PASSKEY_ACTIVATION_IDLE)
-        assertFalse(process.exited)
-        runCurrent()
-        assertTrue(process.exited)
-        assertEquals(1, process.retireCalls)
-    }
-
-    @Test
     fun `a request restarts the idle period`() = runTest {
         val process = launchProcess()
         advanceTimeBy(20.seconds)

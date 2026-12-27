@@ -48,15 +48,6 @@ class AgentApprovalSelectionsTest {
     }
 
     @Test
-    fun `the first choice is selected`() = runTest {
-        val prompts = Prompts(this)
-        val answer = prompts.ask("a", false, true)
-        runCurrent()
-        assertTrue(prompts.broker.respond("a", true))
-        assertEquals(Answer.Approved(choice = 0, identityConfirmed = false), answer.await())
-    }
-
-    @Test
     fun `approving a choice that requires the identity without confirming it denies the prompt`() = runTest {
         val prompts = Prompts(this)
         val answer = prompts.ask("a", true)

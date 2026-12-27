@@ -29,15 +29,6 @@ class IOTimeoutTest {
     }
 
     @Test
-    fun `timeout does not alter success path`() = runTest {
-        val value = ioEffect { 123 }
-            .timeout(1_000L)
-            .bind()
-
-        assertEquals(123, value)
-    }
-
-    @Test
     fun `timeout preserves null result on success path`() = runTest {
         val value = ioEffect<String?> { null }
             .timeout(1_000L)

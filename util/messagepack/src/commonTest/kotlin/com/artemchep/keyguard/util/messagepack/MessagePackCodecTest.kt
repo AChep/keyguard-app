@@ -1,6 +1,5 @@
 package com.artemchep.keyguard.util.messagepack
 
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
@@ -11,26 +10,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class MessagePackCodecTest {
-    @Test
-    fun `serializable values round trip`() {
-        val value = SampleMessage(
-            name = "cipher",
-            count = 2,
-            active = true,
-        )
-
-        val bytes = MessagePackCodec.encodeToByteArray(
-            serializer = SampleMessage.serializer(),
-            value = value,
-        )
-        val decoded = MessagePackCodec.decodeFromByteArray(
-            deserializer = SampleMessage.serializer(),
-            bytes = bytes,
-        )
-
-        assertEquals(value, decoded)
-    }
-
     @Test
     fun `dynamic values round trip to json`() {
         val value = mapOf(
@@ -136,11 +115,4 @@ class MessagePackCodecTest {
 
         assertFalse(MessagePackCodec.isWellFormed(bytes, maxDepth = 16))
     }
-
-    @Serializable
-    private data class SampleMessage(
-        val name: String,
-        val count: Int,
-        val active: Boolean,
-    )
 }

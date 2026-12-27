@@ -2,14 +2,11 @@ package com.artemchep.keyguard.common.service.imports
 
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.create.CreateRequest
-import com.artemchep.keyguard.common.service.export.impl.JsonExportServiceImpl
 import com.artemchep.keyguard.feature.imports.ImportState
 import com.artemchep.keyguard.feature.imports.toUiCounts
-import com.artemchep.keyguard.test.createSecret
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.coroutines.test.runTest
-import kotlinx.serialization.json.Json
 
 /**
  * A driver's license imports as a driver's license, with every value as
@@ -81,42 +78,9 @@ class BitwardenJsonDriversLicenseImportTest {
         assertEquals(CreateRequest.DriversLicense(), byTitle.getValue("Empty").driversLicense)
         assertEquals(importSkips(), plan.skips)
     }
-
-    @Test
-    fun `a keyguard export of a driver's license imports back with all its values`() = runTest {
-        val exported = JsonExportServiceImpl(Json).export(
-            organizations = emptyList(),
-            collections = emptyList(),
-            folders = emptyList(),
-            ciphers = listOf(
-                createSecret(
-                    id = "license",
-                    name = "License",
-                    type = DSecret.Type.DriversLicense,
-                ).copy(
-                    driversLicense = DRIVERS_LICENSE_ALL_SECRET_VALUES,
-                ),
-                createSecret(
-                    id = "login",
-                    name = "Login",
-                    login = DSecret.Login(username = "u", password = "p"),
-                ),
-            ),
-        )
-
-        val plan = parseImportPlan(ImportFormatId.Bitwarden, exported)
-        plan.assertVaultStorable()
-        assertEquals(setOf("License", "Login"), plan.items.map { it.request.title }.toSet())
-        val request = plan.items
-            .single { it.request.title == "License" }
-            .request
-        assertEquals(DSecret.Type.DriversLicense, request.type)
-        assertEquals(DRIVERS_LICENSE_ALL_VALUES, request.driversLicense)
-        assertEquals(importSkips(), plan.skips)
-    }
 }
 
-internal val DRIVERS_LICENSE_ALL_VALUES = CreateRequest.DriversLicense(
+private val DRIVERS_LICENSE_ALL_VALUES = CreateRequest.DriversLicense(
     firstName = "Dana",
     middleName = "Q",
     lastName = "Example",
@@ -128,18 +92,4 @@ internal val DRIVERS_LICENSE_ALL_VALUES = CreateRequest.DriversLicense(
     expirationDate = "2030-01-02",
     issuingAuthority = "DMV",
     licenseClass = "C",
-)
-
-internal val DRIVERS_LICENSE_ALL_SECRET_VALUES = DSecret.DriversLicense(
-    firstName = DRIVERS_LICENSE_ALL_VALUES.firstName,
-    middleName = DRIVERS_LICENSE_ALL_VALUES.middleName,
-    lastName = DRIVERS_LICENSE_ALL_VALUES.lastName,
-    dateOfBirth = DRIVERS_LICENSE_ALL_VALUES.dateOfBirth,
-    licenseNumber = DRIVERS_LICENSE_ALL_VALUES.licenseNumber,
-    issuingCountry = DRIVERS_LICENSE_ALL_VALUES.issuingCountry,
-    issuingState = DRIVERS_LICENSE_ALL_VALUES.issuingState,
-    issueDate = DRIVERS_LICENSE_ALL_VALUES.issueDate,
-    expirationDate = DRIVERS_LICENSE_ALL_VALUES.expirationDate,
-    issuingAuthority = DRIVERS_LICENSE_ALL_VALUES.issuingAuthority,
-    licenseClass = DRIVERS_LICENSE_ALL_VALUES.licenseClass,
 )

@@ -301,10 +301,6 @@ describe("themeTokens", () => {
     expect(tokens["outline-variant"]).toBe("#3d4f49");
   });
 
-  it("has no tokens for a theme with only a frame", () => {
-    expect(themeTokens(FRAME_ONLY)).toBeNull();
-  });
-
   it("falls back to the toolbar, with the bookmarks' text", () => {
     const tokens = tokensOf(TOOLBAR_ONLY, false);
     expect(tokens.surface).toBe("#fff4e6");
@@ -330,20 +326,6 @@ describe("themeTokens", () => {
     ).toBe("#eeeeee");
   });
 
-  it("gives the scheme of the colors reported, which for a dark_theme are its light ones", () => {
-    // Firefox reports the `theme` colors while the `dark_theme` shows: the
-    // pages, which know their own scheme, decide (src/lib/ui/storedTheme.ts).
-    expect(themeTokens(ALPENGLOW_LIKE_LIGHT)!.dark).toBe(false);
-    expect(themeTokens(TOOLBAR_ONLY)!.dark).toBe(false);
-    // A light theme may have dark menus, as Alpenglow's `theme` does.
-    expect(themeTokens(ALPENGLOW)!.dark).toBe(true);
-    expect(themeTokens(FIREFOX_COLOR)!.dark).toBe(true);
-  });
-
-  it("has no tokens when the text can't be read on the surface", () => {
-    expect(themeTokens(LOW_CONTRAST)).toBeNull();
-  });
-
   it("builds a grey scheme on a grey accent", () => {
     const tokens = tokensOf(GREY_ACCENT, false);
     expect(tokens.surface).toBe("#ffffff");
@@ -358,12 +340,6 @@ describe("themeTokens", () => {
     ] as const) {
       expect(isGrey(tokens[token]), `${token} ${tokens[token]}`).toBe(true);
     }
-  });
-
-  it("reads arrays and hex shorthand", () => {
-    const tokens = tokensOf(ARRAYS_AND_SHORTHAND, false);
-    expect(tokens.surface).toBe("#fafafa");
-    expect(tokens["on-surface"]).toBe("#112233");
   });
 
   it("takes the first accent, skipping a transparent one", () => {

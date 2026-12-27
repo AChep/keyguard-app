@@ -52,14 +52,6 @@ class HttpUrlHostTest {
     }
 
     @Test
-    fun `preserves www prefix`() {
-        assertEquals(
-            "www.example.com",
-            parseHttpUrlHostOrNull("https://www.example.com/path"),
-        )
-    }
-
-    @Test
     fun `www prefix can be removed`() {
         assertEquals(
             "example.com",

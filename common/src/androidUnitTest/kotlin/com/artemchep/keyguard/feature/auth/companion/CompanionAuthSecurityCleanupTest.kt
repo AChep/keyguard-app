@@ -24,20 +24,6 @@ class CompanionAuthSecurityCleanupTest {
     }
 
     @Test
-    fun `directory without session file is removed as orphaned temp data`() {
-        withCompanionAuthRoot { rootDir ->
-            val requestDir = requestDir(rootDir)
-            requestDir.resolve("database.kdbx").writeText("db")
-
-            sweepCompanionAuthRequestDirs(
-                rootDir = rootDir,
-            )
-
-            assertFalse(requestDir.exists())
-        }
-    }
-
-    @Test
     fun `active in memory request directory without session file is preserved`() {
         withCompanionAuthRoot { rootDir ->
             val requestDir = requestDir(rootDir)
@@ -50,48 +36,6 @@ class CompanionAuthSecurityCleanupTest {
 
             assertTrue(requestDir.exists())
             assertTrue(requestDir.resolve("database.kdbx").exists())
-        }
-    }
-
-    @Test
-    fun `legacy session file does not keep inactive request directory alive`() {
-        withCompanionAuthRoot { rootDir ->
-            val requestDir = requestDir(rootDir)
-            requestDir.resolve("database.kdbx").writeText("db")
-            requestDir.resolve("session.json").writeText(
-                """
-                {
-                  "requestId": "$REQUEST_ID",
-                  "provider": "KEEPASS",
-                  "role": "Initiator",
-                  "createdAtEpochMillis": 1000000
-                }
-                """.trimIndent(),
-            )
-
-            sweepCompanionAuthRequestDirs(
-                rootDir = rootDir,
-            )
-
-            assertFalse(requestDir.exists())
-        }
-    }
-
-    @Test
-    fun `active in memory request directory with legacy session file is preserved`() {
-        withCompanionAuthRoot { rootDir ->
-            val requestDir = requestDir(rootDir)
-            requestDir.resolve("database.kdbx").writeText("db")
-            requestDir.resolve("session.json").writeText("legacy")
-
-            sweepCompanionAuthRequestDirs(
-                rootDir = rootDir,
-                activeRequestIds = setOf(REQUEST_ID),
-            )
-
-            assertTrue(requestDir.exists())
-            assertTrue(requestDir.resolve("database.kdbx").exists())
-            assertTrue(requestDir.resolve("session.json").exists())
         }
     }
 

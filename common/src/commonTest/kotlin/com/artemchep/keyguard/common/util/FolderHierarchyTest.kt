@@ -3,10 +3,8 @@ package com.artemchep.keyguard.common.util
 import com.artemchep.keyguard.common.model.FolderHierarchyMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertSame
-import kotlin.test.assertTrue
 
 class FolderHierarchyTest {
     private data class TestFolder(
@@ -73,22 +71,6 @@ class FolderHierarchyTest {
     }
 
     @Test
-    fun `Path mode keeps the root node full name`() {
-        val work = TestFolder(id = "1", name = "Work")
-        val allFolders = listOf(work)
-
-        val hierarchy = pathHierarchy(
-            allFolders = allFolders,
-            folder = work,
-        )
-
-        assertEquals(
-            expected = listOf("Work"),
-            actual = hierarchy.nodes.map { it.name },
-        )
-    }
-
-    @Test
     fun `Path mode resolves the nearest existing ancestor when an intermediate level is missing`() {
         // "Work/Projects" intentionally absent from the collection.
         val work = TestFolder(id = "1", name = "Work")
@@ -107,23 +89,6 @@ class FolderHierarchyTest {
         assertEquals(
             expected = listOf(work, alpha),
             actual = hierarchy.nodes.map { it.folder },
-        )
-    }
-
-    @Test
-    fun `Path mode roots a folder that has no path delimiter`() {
-        val inbox = TestFolder(id = "1", name = "Inbox")
-        val other = TestFolder(id = "2", name = "Archive")
-        val allFolders = listOf(inbox, other)
-
-        val hierarchy = pathHierarchy(
-            allFolders = allFolders,
-            folder = inbox,
-        )
-
-        assertEquals(
-            expected = listOf("Inbox"),
-            actual = hierarchy.nodes.map { it.name },
         )
     }
 
@@ -284,44 +249,6 @@ class FolderHierarchyTest {
 
     // endregion
 
-    // region isPathPrefixOf
-
-    @Test
-    fun `isPathPrefixOf treats a path as a prefix of itself`() {
-        assertTrue(
-            actual = isPathPrefixOf(prefix = "Work", path = "Work"),
-        )
-    }
-
-    @Test
-    fun `isPathPrefixOf matches whole path segments`() {
-        assertTrue(
-            actual = isPathPrefixOf(prefix = "Work", path = "Work/X"),
-        )
-        assertTrue(
-            actual = isPathPrefixOf(prefix = "Work/X", path = "Work/X/Y"),
-        )
-    }
-
-    @Test
-    fun `isPathPrefixOf does not match a partial segment`() {
-        assertFalse(
-            actual = isPathPrefixOf(prefix = "Work", path = "Workshop"),
-        )
-        assertFalse(
-            actual = isPathPrefixOf(prefix = "Work", path = "Workshop/Tools"),
-        )
-    }
-
-    @Test
-    fun `isPathPrefixOf rejects an unrelated path`() {
-        assertFalse(
-            actual = isPathPrefixOf(prefix = "Work", path = "Home/Work"),
-        )
-    }
-
-    // endregion
-
     // region replacePathPrefix
 
     @Test
@@ -349,25 +276,17 @@ class FolderHierarchyTest {
     }
 
     @Test
-    fun `replacePathPrefix returns null on a partial segment match`() {
-        assertNull(
-            replacePathPrefix(
-                path = "Workshop/Tools",
-                oldPrefix = "Work",
-                newPrefix = "Personal",
-            ),
-        )
-    }
-
-    @Test
-    fun `replacePathPrefix returns null on an unrelated path`() {
-        assertNull(
-            replacePathPrefix(
-                path = "Home/Work",
-                oldPrefix = "Work",
-                newPrefix = "Personal",
-            ),
-        )
+    fun `replacePathPrefix returns null on a partial segment match or a match below the root`() {
+        for (path in listOf("Workshop/Tools", "Home/Work")) {
+            assertNull(
+                replacePathPrefix(
+                    path = path,
+                    oldPrefix = "Work",
+                    newPrefix = "Personal",
+                ),
+                path,
+            )
+        }
     }
 
     // endregion

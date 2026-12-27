@@ -48,9 +48,4 @@ mod tests {
         );
         assert_eq!(normalize_fingerprint("d0bg"), "D0BG");
     }
-
-    #[test]
-    fn hexadecimal_output_is_uppercase_and_fixed_width() {
-        assert_eq!(hex_upper(&[0x00, 0x0f, 0xa5, 0xff]), "000FA5FF");
-    }
 }

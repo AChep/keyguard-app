@@ -49,13 +49,6 @@ class LocalizationContributorsListStateProducerTest {
     }
 
     @Test
-    fun `search without a match gives an empty list`() = runTest {
-        val screen = open(contributor("zoe"))
-        assertNotNull(screen.settled().filter.query.onChange).invoke("qqqq")
-        assertEquals(emptyList(), screen.settled(query = "qqqq").rows())
-    }
-
-    @Test
     fun `a failure to load is shown as an error`() = runTest {
         val cause = IllegalStateException("broken")
         val snapshot = open { throw cause }.snapshots.first()

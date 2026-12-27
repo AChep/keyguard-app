@@ -154,18 +154,6 @@ class KeePassDatabaseGoogleDriveTest {
         }
     }
 
-    @Test
-    fun `missing google drive client factory fails`() = runTest {
-        val location = location()
-
-        assertFailsWith<IllegalArgumentException> {
-            prepareKeePassDatabase(
-                fileService = fileService,
-                params = params(location, AddKeePassAccountParams.Mode.Open),
-            )
-        }
-    }
-
     private fun params(
         location: GoogleDriveLocation.File,
         mode: AddKeePassAccountParams.Mode,

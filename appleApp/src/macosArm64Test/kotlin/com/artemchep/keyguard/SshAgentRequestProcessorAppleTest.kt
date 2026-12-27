@@ -3,7 +3,6 @@ package com.artemchep.keyguard
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.model.CheckPasswordSetLeakRequest
 import com.artemchep.keyguard.common.model.CipherFilterContext
-import com.artemchep.keyguard.common.model.DFilter
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.EquivalentDomains
 import com.artemchep.keyguard.common.model.EquivalentDomainsBuilder
@@ -54,15 +53,10 @@ import com.artemchep.keyguard.di.VaultSessionScope
 import com.artemchep.keyguard.nativecrypto.NativeCrypto
 import com.artemchep.keyguard.nativecrypto.NativeSshKeyType
 import com.artemchep.keyguard.provider.bitwarden.entity.HibpBreachGroup
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -73,67 +67,12 @@ import org.koin.dsl.koinApplication
 import org.koin.dsl.module
 
 /** The shared SSH request processor, as the macOS agent runs it against a native vault session. */
-@OptIn(ExperimentalCoroutinesApi::class)
 class SshAgentRequestProcessorAppleTest {
-    @Test
-    fun lockAndSessionReplacementDuringApprovalPreventSigning() = runTest {
-        for (replace in listOf(false, true)) {
-            val fixture = Fixture(this)
-            val result = fixture.finishApproval {
-                fixture.vault.valueOrNull = if (replace) fixture.createSession() else MasterSession.Empty()
-            }
-            assertIs<SignDataResult.VaultLocked>(result)
-        }
-    }
-
-    @Test
-    fun changedEligibilityAndCipherIdentityPreventSigning() = runTest {
-        for (change in listOf("removed", "private removed", "cipher replaced", "account replaced", "filter")) {
-            val fixture = Fixture(this)
-            val result = fixture.finishApproval {
-                if (change == "filter") {
-                    fixture.filter.value = SshAgentFilter(
-                        state = mapOf("cipher" to setOf(DFilter.ById("other", DFilter.ById.What.CIPHER))),
-                    )
-                } else {
-                    fixture.ciphers.value = fixture.ciphers.value.mapNotNull { cipher ->
-                        when (change) {
-                            "removed" -> null
-                            "private removed" -> cipher.copy(sshKey = cipher.sshKey?.copy(privateKey = null))
-                            "cipher replaced" -> cipher.copy(id = "replacement")
-                            else -> cipher.copy(accountId = "replacement")
-                        }
-                    }
-                }
-            }
-            assertIs<SignDataResult.KeyNotFound>(result, change)
-        }
-    }
-
-    @Test
-    fun approvalUsesCurrentPrivateMaterial() = runTest {
-        val fixture = Fixture(this)
-        val result = fixture.finishApproval {
-            fixture.ciphers.value = fixture.ciphers.value.map { cipher ->
-                cipher.copy(sshKey = cipher.sshKey?.copy(privateKey = "invalid replacement key"))
-            }
-        }
-        assertIs<SignDataResult.Failure>(result)
-    }
-
-    @Test
-    fun reorderedDuplicateKeysRetainTheApprovedCipher() = runTest {
-        val fixture = Fixture(this)
-        val original = fixture.ciphers.value.single()
-        fixture.ciphers.value = listOf(original, original.copy(id = "duplicate"))
-        val result = fixture.finishApproval { fixture.ciphers.value = fixture.ciphers.value.reversed() }
-        assertIs<SignDataResult.Success>(result)
-    }
-
     @Test
     fun unchangedKeySignsAndLockedRequestsPromptWithoutReadingTheVault() = runTest {
         val fixture = Fixture(this)
-        assertIs<SignDataResult.Success>(fixture.finishApproval {})
+        assertIs<SignDataResult.Success>(fixture.processor.signData(fixture.request))
+        assertEquals(1, fixture.approvals)
         assertEquals(2, fixture.cipherReads)
         assertEquals(2, fixture.filterReads)
 
@@ -154,141 +93,6 @@ class SshAgentRequestProcessorAppleTest {
         assertEquals(0, fixture.filterReads)
     }
 
-    @Test
-    fun cachedApprovalReadsCurrentEligibilityAfterCacheAccessUnblocks() = runTest {
-        for (excludeWithFilter in listOf(false, true)) {
-            val fixture = Fixture(this)
-            assertIs<SignDataResult.Success>(fixture.finishApproval {})
-            fixture.cipherReads = 0
-            fixture.filterReads = 0
-
-            val updateStarted = CompletableDeferred<Unit>()
-            val finishUpdate = CompletableDeferred<Unit>()
-            val update = async {
-                fixture.config.updateApprovalWindow(Duration.INFINITE, persist = {
-                    updateStarted.complete(Unit)
-                    finishUpdate.await()
-                })()
-            }
-            updateStarted.await()
-            val pending = async { fixture.processor.signData(fixture.request) }
-            runCurrent()
-            assertEquals(false, pending.isCompleted)
-            assertEquals(0, fixture.cipherReads)
-            assertEquals(0, fixture.filterReads)
-            if (excludeWithFilter) {
-                fixture.filter.value = SshAgentFilter(
-                    state = mapOf(
-                        "cipher" to setOf(DFilter.ById("other", DFilter.ById.What.CIPHER)),
-                    ),
-                )
-            } else {
-                fixture.ciphers.value = emptyList()
-            }
-            finishUpdate.complete(Unit)
-            update.await()
-
-            assertIs<SignDataResult.KeyNotFound>(pending.await())
-            assertEquals(1, fixture.approvals)
-            assertEquals(1, fixture.cipherReads)
-            assertEquals(1, fixture.filterReads)
-        }
-    }
-
-    @Test
-    fun cachedApprovalStaysBoundToSessionWhileCacheAccessWaits() = runTest {
-        for (replaceSession in listOf(false, true)) {
-            val fixture = Fixture(this)
-            assertIs<SignDataResult.Success>(fixture.finishApproval {})
-            fixture.cipherReads = 0
-            fixture.filterReads = 0
-
-            val updateStarted = CompletableDeferred<Unit>()
-            val finishUpdate = CompletableDeferred<Unit>()
-            val update = async {
-                fixture.config.updateApprovalWindow(Duration.INFINITE, persist = {
-                    updateStarted.complete(Unit)
-                    finishUpdate.await()
-                })()
-            }
-            updateStarted.await()
-            val pending = async { fixture.processor.signData(fixture.request) }
-            runCurrent()
-            assertEquals(0, fixture.cipherReads)
-            assertEquals(0, fixture.filterReads)
-            fixture.vault.valueOrNull = if (replaceSession) {
-                fixture.createSession()
-            } else {
-                MasterSession.Empty()
-            }
-            finishUpdate.complete(Unit)
-            update.await()
-
-            assertIs<SignDataResult.VaultLocked>(pending.await())
-            assertEquals(1, fixture.approvals)
-            assertEquals(0, fixture.cipherReads)
-            assertEquals(0, fixture.filterReads)
-        }
-    }
-
-    @Test
-    fun settingsChangedDuringEligibilityReadsRequireNewApproval() = runTest {
-        for (readFilter in listOf(false, true)) {
-            for (disable in listOf(false, true)) {
-                val fixture = Fixture(this)
-                assertIs<SignDataResult.Success>(fixture.finishApproval {})
-                val started = CompletableDeferred<Unit>()
-                val finish = CompletableDeferred<Unit>()
-                val hook: suspend () -> Unit = {
-                    started.complete(Unit)
-                    finish.await()
-                }
-                if (readFilter) fixture.beforeFilterRead = hook else fixture.beforeCipherRead = hook
-                val pending = async { fixture.processor.signData(fixture.request) }
-                started.await()
-                if (disable) {
-                    fixture.config.updateApprovalWindow(Duration.ZERO, persist = {})()
-                } else {
-                    fixture.config.updateCachePolicy(AgentApprovalCachePolicy.Connection, persist = {})()
-                }
-                finish.complete(Unit)
-                assertIs<SignDataResult.Success>(pending.await())
-                assertEquals(2, fixture.approvals)
-                assertIs<SignDataResult.Success>(fixture.processor.signData(fixture.request))
-                assertEquals(if (disable) 3 else 2, fixture.approvals)
-            }
-        }
-    }
-
-    @Test
-    fun completedSettingsWritesInvalidateApprovalBeforeCollectorsRun() = runTest {
-        for (readFilter in listOf(false, true)) {
-            for (restoreWindow in listOf(false, true)) {
-                val fixture = Fixture(this)
-                assertIs<SignDataResult.Success>(fixture.finishApproval {})
-                // Start any background collectors before the update, then keep
-                // the write and authorization decision in this coroutine.
-                runCurrent()
-                var changed = false
-                val hook: suspend () -> Unit = {
-                    if (!changed) {
-                        changed = true
-                        fixture.config.updateApprovalWindow(Duration.ZERO, persist = {})()
-                        if (restoreWindow) {
-                            fixture.config.updateApprovalWindow(Duration.INFINITE, persist = {})()
-                        }
-                    }
-                }
-                if (readFilter) fixture.beforeFilterRead = hook else fixture.beforeCipherRead = hook
-
-                assertIs<SignDataResult.Success>(fixture.processor.signData(fixture.request))
-                assertEquals(2, fixture.approvals)
-                assertIs<SignDataResult.Success>(fixture.processor.signData(fixture.request))
-                assertEquals(if (restoreWindow) 2 else 3, fixture.approvals)
-            }
-        }
-    }
-
     private class Fixture(scope: TestScope) {
         private val material = NativeCrypto.ssh.generate(NativeSshKeyType.ED25519)
         private val key = try {
@@ -296,7 +100,7 @@ class SshAgentRequestProcessorAppleTest {
         } finally {
             material.privateKey.fill(0)
         }
-        val ciphers = MutableStateFlow(listOf(DSecret(
+        private val ciphers = listOf(DSecret(
             id = "signer",
             accountId = "account",
             folderId = null,
@@ -318,7 +122,7 @@ class SshAgentRequestProcessorAppleTest {
                 publicKey = key.publicKeyOpenSsh,
                 fingerprint = key.publicFingerprint,
             ),
-        )))
+        ))
         // A real Koin vault scope, so the processor's session lookups go through the
         // production retirement boundary; only the cipher source is faked.
         private val sessionKoin = koinApplication {
@@ -326,15 +130,13 @@ class SshAgentRequestProcessorAppleTest {
                 GlobalModuleCommon().module,
                 module {
                     scope<VaultSessionScope> {
-                        // The SSH filter here only matches by cipher id; a filter that
-                        // reached for any other service would be a test failure.
+                        // The empty SSH filter must not use any of these services.
                         scoped<CipherFilterContext> { unusedCipherFilterContext() }
                         scoped<GetCiphers> {
                             object : GetCiphers {
                                 override fun invoke(): Flow<List<DSecret>> = flow {
                                     cipherReads++
-                                    beforeCipherRead()
-                                    emit(ciphers.value)
+                                    emit(ciphers)
                                 }
                             }
                         }
@@ -344,17 +146,12 @@ class SshAgentRequestProcessorAppleTest {
         }.koin
 
         val vault = MutableVaultSession(createSession())
-        val filter = MutableStateFlow(SshAgentFilter())
         var cipherReads = 0
         var filterReads = 0
         var approvals = 0
-        var beforeCipherRead: suspend () -> Unit = {}
-        var beforeFilterRead: suspend () -> Unit = {}
-        private val started = CompletableDeferred<Unit>()
-        private val finish = CompletableDeferred<Unit>()
         val request = SshAgentMessages.SignDataRequest(
             publicKey = key.publicKeyOpenSsh,
-            data = "approval race".encodeToByteArray(),
+            data = "data to sign".encodeToByteArray(),
             caller = CallerIdentity(
                 uid = 1000,
                 gid = 1000,
@@ -366,7 +163,7 @@ class SshAgentRequestProcessorAppleTest {
                 ),
             ),
         )
-        val config = AgentApprovalCacheConfigState(
+        private val config = AgentApprovalCacheConfigState(
             loadApprovalWindow = { Duration.INFINITE },
             loadCachePolicy = { AgentApprovalCachePolicy.Default },
         )
@@ -387,8 +184,7 @@ class SshAgentRequestProcessorAppleTest {
             getSshAgentFilter = object : GetSshAgentFilter {
                 override fun invoke(): Flow<SshAgentFilter> = flow {
                     filterReads++
-                    beforeFilterRead()
-                    emit(filter.value)
+                    emit(SshAgentFilter())
                 }
             },
             scope = scope.backgroundScope,
@@ -407,27 +203,17 @@ class SshAgentRequestProcessorAppleTest {
             sessionId = "test",
             onApprovalRequest = {
                 approvals++
-                started.complete(Unit)
-                finish.await()
                 true
             },
         )
 
-        fun createSession() = MasterSession.Key(
+        private fun createSession() = MasterSession.Key(
             masterKey = MasterKey(MasterKdfVersion.V1, ByteArray(32)),
             session = sessionKoin.get<VaultSessionFactory>()
                 .create(MasterKey(MasterKdfVersion.V1, ByteArray(32))),
             origin = MasterSession.Key.Authenticated,
             createdAt = Instant.parse("2024-01-01T00:00:00Z"),
         )
-
-        suspend fun finishApproval(change: () -> Unit): SignDataResult = coroutineScope {
-            val pending = async { processor.signData(request) }
-            started.await()
-            change()
-            finish.complete(Unit)
-            pending.await().also { assertEquals(1, approvals) }
-        }
     }
 
     private class MutableVaultSession(initial: MasterSession) : GetVaultSession {

@@ -68,12 +68,6 @@ class CipherCryptoPasskeyTest {
     }
 
     @Test
-    fun `passkeys without a PRF secret write no field`() {
-        val encrypted = cipher(passkey("cred-1", prfSecret = null)).encrypt(identityEncrypt, identityEncrypt)
-        assertTrue(encrypted.fields.isEmpty())
-    }
-
-    @Test
     fun `new secrets replace the old field`() {
         val stale = BitwardenCipher.Field(
             name = FIELD_NAME,

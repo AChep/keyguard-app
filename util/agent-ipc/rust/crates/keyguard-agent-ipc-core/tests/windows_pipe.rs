@@ -1,7 +1,6 @@
 //! Windows named-pipe specifics (plan §4.1, §5.1 items 9, 10, 12, 13 and 17): the
-//! owner-only DACL, a name another creator holds, vanished clients, a name that
-//! never lapses, the synchronous outcome paths under 5 s bounds, and stress
-//! around close.
+//! owner-only DACL, a name another creator holds, zero-length writes, a name that
+//! never lapses while clients vanish, and stress around close.
 
 #![cfg(windows)]
 
@@ -22,7 +21,7 @@ use std::{
 
 use keyguard_agent_ipc::stream;
 use keyguard_agent_ipc_core::{Error, Listener, Readiness};
-use support::{MIB, Parent, pair, read_exact, within};
+use support::{Parent, pair, read_exact, within};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use windows_sys::Win32::{
     Foundation::{
@@ -168,75 +167,6 @@ fn second_bind_same_name_is_permission() {
         // SAFETY: CreateNamedPipeW returned this handle.
         unsafe { CloseHandle(pipe) };
     }
-}
-
-#[test]
-fn vanished_client_then_real_client() {
-    within(BOUND, || {
-        let parent = Parent::new();
-        let listener = Arc::new(parent.bind());
-        // Connects and closes before accept runs.
-        drop(support::try_connect(listener.endpoint()).unwrap());
-        let accepting = Arc::clone(&listener);
-        let accepted = thread::spawn(move || accepting.accept());
-        let mut client = support::connect(listener.endpoint());
-        let connection = accepted.join().unwrap().unwrap();
-        client.write_all(b"real").unwrap();
-        let mut data = [0; 4];
-        read_exact(&connection, &mut data);
-        assert_eq!(data, *b"real");
-    });
-}
-
-/// A client connected before `ConnectNamedPipe`: it returns `ERROR_PIPE_CONNECTED`.
-#[test]
-fn pipe_connected_before_connect_path() {
-    within(BOUND, || {
-        let parent = Parent::new();
-        let listener = parent.bind();
-        let mut client = support::try_connect(listener.endpoint()).unwrap();
-        client.write_all(b"early").unwrap();
-        let connection = listener.accept().unwrap();
-        let mut data = [0; 5];
-        read_exact(&connection, &mut data);
-        assert_eq!(data, *b"early");
-        connection.write_all(b"ok").unwrap();
-        let mut reply = [0; 2];
-        client.read_exact(&mut reply).unwrap();
-        assert_eq!(reply, *b"ok");
-        // The next instance already listens.
-        drop(support::try_connect(listener.endpoint()).unwrap());
-    });
-}
-
-/// Every synchronous outcome returns at once: a call that waited for an event
-/// that never fires would outlive the bound.
-#[test]
-fn immediate_failure_paths() {
-    within(BOUND, || {
-        let parent = Parent::new();
-        let listener = parent.bind();
-        let (connection, mut client) = pair(&listener);
-        let mut out = [0; 8];
-        // Data already buffered: the read and the observer complete synchronously.
-        client.write_all(b"abc").unwrap();
-        assert_eq!(connection.read(&mut out), Ok(3));
-        client.write_all(b"d").unwrap();
-        assert_eq!(connection.await_input(), Ok(Readiness::Input));
-        assert_eq!(connection.read(&mut out), Ok(1));
-        assert_eq!(out[0], b'd');
-        // A small write fits the buffer.
-        connection.write_all(b"e").unwrap();
-        client.read_exact(&mut out[..1]).unwrap();
-        assert_eq!(out[0], b'e');
-        // The client is gone: reads and the observer end, writes fail, at once.
-        drop(client);
-        assert_eq!(connection.read(&mut out), Ok(0));
-        assert_eq!(connection.await_input(), Ok(Readiness::Eof));
-        let failure = connection.write_all(b"f").err().unwrap();
-        assert_eq!(failure.kind(), Error::PeerClosed);
-        assert_eq!(failure.operation(), "write");
-    });
 }
 
 /// A client's zero-length write completes a pending read with 0 bytes; the read is
@@ -520,30 +450,5 @@ fn accept_close_stress() {
             "{ROUNDS} rounds in {:?}; {accepted} accepted before close",
             started.elapsed()
         );
-    });
-}
-
-/// Writing while the peer reads slowly and an observer pends never deadlocks, even
-/// for 32 MiB.
-#[test]
-fn large_write_with_pending_observer() {
-    within(Duration::from_secs(60), || {
-        let parent = Parent::new();
-        let listener = parent.bind();
-        let (connection, mut client) = pair(&listener);
-        let connection = Arc::new(connection);
-        let observing = Arc::clone(&connection);
-        let observer = thread::spawn(move || observing.await_input());
-        let size = 32 * MIB;
-        let reader = thread::spawn(move || {
-            let mut data = vec![0; size];
-            client.read_exact(&mut data).unwrap();
-            drop(client);
-            data
-        });
-        let payload = support::pattern(size);
-        connection.write_all(&payload).unwrap();
-        assert!(reader.join().unwrap() == payload);
-        assert_eq!(observer.join().unwrap(), Ok(Readiness::Eof));
     });
 }

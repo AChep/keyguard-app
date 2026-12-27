@@ -87,21 +87,16 @@ class CxfRoundTripHarness(
      */
     fun views(
         secret: DSecret,
-        folders: List<DFolder> = emptyList(),
     ): CxfRoundTripViews {
-        val result = roundTrip(secrets = listOf(secret), folders = folders)
-        val folderTitle = result.plan.items
-            .firstOrNull()
-            ?.folderKey
-            ?.let { key -> result.plan.folders.firstOrNull { it.key == key }?.title }
-        val expected = secret.toCxfRoundTripView(now = now, folderTitle = folderTitle)
+        val result = roundTrip(secrets = listOf(secret))
+        val expected = secret.toCxfRoundTripView(now = now)
         return CxfRoundTripViews(
             expected = expected.copy(
                 // The ssh key crosses a fake in both directions, so the only
                 // honest expectation is the seam's own output.
                 sshKey = expected.sshKey?.let { cannedSshKey },
             ),
-            actual = result.plan.items.map { it.request }.toCxfRoundTripView(folderTitle),
+            actual = result.plan.items.map { it.request }.toCxfRoundTripView(),
             importSkips = result.plan.skips,
             exportSkips = result.exportSkips,
         )
@@ -129,11 +124,10 @@ data class CxfRoundTripViews(
  */
 fun CxfRoundTripHarness.assertRoundTrips(
     secret: DSecret,
-    folders: List<DFolder> = emptyList(),
     expectedImportSkips: ImportSkips = importSkips(),
     expectedExportSkips: CxfExportSkips = cxfExportSkips(),
 ) {
-    val views = views(secret = secret, folders = folders)
+    val views = views(secret = secret)
     assertEquals(views.expected, views.actual)
     assertEquals(expectedExportSkips, views.exportSkips, "export skips")
     assertEquals(expectedImportSkips, views.importSkips, "import skips")

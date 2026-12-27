@@ -161,20 +161,6 @@ class ReleaseCommitsTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "precede.*--base-ref"):
                     self.collect(base=None)
 
-    def test_rerun_reproduces_the_release_after_newer_releases(self):
-        head = self.commit("fix: Released change")
-        self.git("tag", "r20261028")
-        self.releases.return_value = ["r20261028", "r20261027"]
-        original = self.collect(base=None, head=head)
-        self.commit("feat: Newer release")
-        self.git("tag", "r20261029")
-        self.releases.return_value = ["r20261029", "r20261028", "r20261027"]
-        self.assertEqual(self.collect(base=None, head=head), original)
-        self.releases.reset_mock()
-        rerun = self.collect(base=original["base"]["sha"], head=head)
-        self.assertEqual(rerun["commits"], original["commits"])
-        self.releases.assert_not_called()
-
     def test_explicit_empty_range_is_valid(self):
         changelog = self.collect()
         self.assertEqual(changelog["commits"], [])

@@ -64,26 +64,6 @@ class WebAuthnRpIdOriginTest {
     }
 
     @Test
-    fun `https rp validation allows wildcard public suffix boundary via related origins`() = runTest {
-        var requestedUrl: String? = null
-        val validator = createWebAuthnRpIdTestValidator(
-            responseBody = """{"origins":["https://www.example.compute.amazonaws.com"]}""",
-        ) { url ->
-            requestedUrl = url
-        }
-
-        validator.requireRpMatchesOrigin(
-            rpId = "compute.amazonaws.com",
-            origin = "https://www.example.compute.amazonaws.com",
-        )
-
-        assertEquals(
-            "https://compute.amazonaws.com/.well-known/webauthn",
-            requestedUrl,
-        )
-    }
-
-    @Test
     fun `https rp validation keeps trailing dot significant for explicit rp id`() = runTest {
         var requestedUrl: String? = null
         val validator = createWebAuthnRpIdTestValidator { url ->

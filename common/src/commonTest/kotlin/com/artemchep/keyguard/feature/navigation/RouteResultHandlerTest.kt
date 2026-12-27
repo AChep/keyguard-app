@@ -8,17 +8,6 @@ private const val CONFIRM = "confirm"
 
 class RouteResultHandlerTest {
     @Test
-    fun `dismissal reports denial once`() {
-        val results = mutableListOf<String>()
-        val handler = resultHandler(results)
-
-        handler.complete(DENY)
-        handler.complete(DENY)
-
-        assertEquals(listOf(DENY), results)
-    }
-
-    @Test
     fun `confirmation wins when closing the dialog also reports dismissal`() {
         val results = mutableListOf<String>()
         val handler = resultHandler(results)

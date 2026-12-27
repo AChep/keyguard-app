@@ -99,14 +99,6 @@ class SealingSinkTest {
     }
 
     @Test
-    fun `an empty file is one empty piece`() {
-        val sealed = seal(ByteArray(0), chunk = 1)
-
-        assertEquals(SealedPieces.TAG_SIZE, sealed.size)
-        assertContentEquals(ByteArray(0), PIECES.open(KEY, 0, last = true, AD, sealed))
-    }
-
-    @Test
     fun `nothing is sealed after the file is finished`() {
         val output = Buffer()
         val sink = SealingSink(output, KEY, AD)

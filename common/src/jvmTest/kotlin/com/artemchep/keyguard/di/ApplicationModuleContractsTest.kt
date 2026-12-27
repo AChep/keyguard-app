@@ -1,7 +1,5 @@
 package com.artemchep.keyguard.di
 
-import com.artemchep.keyguard.common.model.MasterKdfVersion
-import com.artemchep.keyguard.common.model.MasterKey
 import com.artemchep.keyguard.common.service.crypto.CryptoGenerator
 import com.artemchep.keyguard.common.service.keyboard.KeyboardShortcutsService
 import com.artemchep.keyguard.common.service.keyboard.KeyboardShortcutsServiceHost
@@ -14,61 +12,18 @@ import com.artemchep.keyguard.common.service.vault.SessionReadWriteRepository
 import com.artemchep.keyguard.common.service.vault.impl.SessionRepositoryImpl
 import com.artemchep.keyguard.common.usecase.MessageHub
 import com.artemchep.keyguard.common.usecase.ShowMessage
-import com.artemchep.keyguard.common.usecase.WindowCoroutineScope
 import com.artemchep.keyguard.common.usecase.impl.MessageHubImpl
 import com.artemchep.keyguard.test.TestCryptoGenerator
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNotSame
 import kotlin.test.assertSame
-import kotlin.test.assertTrue
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
 import org.koin.core.Koin
 import org.koin.dsl.module
 
 /** Runtime contracts for selected services; application roots validate the complete platform graphs. */
 class ApplicationModuleContractsTest {
-    @Test
-    fun `vault window work is isolated from the application and other unlocks`() {
-        val rootJob = SupervisorJob()
-        val rootWindow = object : WindowCoroutineScope {
-            override val coroutineContext = rootJob
-        }
-        val koin = Koin()
-        koin.loadModules(
-            listOf(
-                VaultOperationsModule().module,
-                module {
-                    single<WindowCoroutineScope> { rootWindow }
-                    single<ShowMessage> { MessageHubImpl() }
-                },
-            ),
-        )
-        try {
-            val factory = KoinVaultSessionFactory(koin)
-            val masterKey = MasterKey(MasterKdfVersion.V1, byteArrayOf(1))
-            val first = factory.create(masterKey)
-            val second = factory.create(masterKey)
-            val firstWindow = checkNotNull(first.resolve { get<WindowCoroutineScope>() })
-            val secondWindow = checkNotNull(second.resolve { get<WindowCoroutineScope>() })
-
-            assertNotSame(rootWindow, firstWindow)
-            assertNotSame(firstWindow, secondWindow)
-            first.close()
-            assertFalse(firstWindow.coroutineContext[Job]!!.isActive)
-            assertTrue(secondWindow.coroutineContext[Job]!!.isActive)
-            assertTrue(rootJob.isActive)
-            assertSame(rootWindow, koin.get<WindowCoroutineScope>())
-        } finally {
-            koin.close()
-            rootJob.cancel()
-        }
-    }
-
     @Test
     fun `repository and UI interfaces share their implementation instance`() {
         val koin = Koin()

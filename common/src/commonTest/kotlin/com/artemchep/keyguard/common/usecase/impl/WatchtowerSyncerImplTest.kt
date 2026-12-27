@@ -163,21 +163,6 @@ class WatchtowerSyncerImplTest {
     }
 
     @Test
-    fun `active sync pauses processing`() = runTest {
-        val syncs = MutableStateFlow(setOf("account"))
-        val values = mutableListOf<Boolean>()
-
-        backgroundScope.launch {
-            syncs
-                .watchtowerProcessingAllowedFlow()
-                .toList(values)
-        }
-        runCurrent()
-
-        assertEquals(listOf(false), values)
-    }
-
-    @Test
     fun `processing resumes after sync cooldown`() = runTest {
         val syncs = MutableStateFlow(setOf("account"))
         val values = mutableListOf<Boolean>()

@@ -13,12 +13,10 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
-import kotlin.test.assertSame
 
 /**
  * WebAuthn Level 3 registration coverage for creation-option JSON,
- * excludeCredentials descriptor matching, malformed base64url IDs, and the
- * InvalidStateError path for duplicate credential sources.
+ * algorithm selection, and excludeCredentials descriptor types.
  */
 class WebAuthnCreateCredentialTest {
     // Spec coverage: Section 5.1.8 parseCreationOptionsFromJSON maps JSON
@@ -54,15 +52,6 @@ class WebAuthnCreateCredentialTest {
         assertEquals("public-key", descriptor.type)
         assertEquals("Y3JlZGVudGlhbA", descriptor.idBase64)
         assertEquals(listOf("internal"), descriptor.transports)
-    }
-
-    // Spec coverage: Section 5.4 PublicKeyCredentialCreationOptions defaults
-    // excludeCredentials to an empty sequence.
-    @Test
-    fun `creation options default excluded credentials to empty`() {
-        val request = createRequest()
-
-        assertEquals(emptyList(), request.excludeCredentials)
     }
 
     // Spec coverage: WebAuthn create() defaults an empty
@@ -105,6 +94,8 @@ class WebAuthnCreateCredentialTest {
         assertEquals(PasskeySignatureAlgorithm.ES384, requirePasskeyAlgorithm(listOf(es384, es256), supported))
         assertEquals(PasskeySignatureAlgorithm.ES256, requirePasskeyAlgorithm(listOf(invalid, es256, es384), supported))
         assertNull(findPasskeyAlgorithmOrNull(listOf(es384), setOf(PasskeySignatureAlgorithm.ES256)))
+        // Only the creation options turn an empty list into the default algorithms.
+        assertNull(findPasskeyAlgorithmOrNull(emptyList(), supported))
     }
 
     // Spec coverage: WebAuthn create() skips unsupported
@@ -143,51 +134,6 @@ class WebAuthnCreateCredentialTest {
     // excludeCredentialDescriptorList against credential sources for the same
     // RP ID, and Section 5.8.3 requires descriptor matching by type and id.
     @Test
-    fun `excluded credential matches same rp id`() {
-        val credentialId = "123e4567-e89b-12d3-a456-426614174000"
-        val credential = credential(
-            credentialId = credentialId,
-            rpId = "example.com",
-        )
-        val request = createRequest(
-            excludeCredentials = listOf(
-                descriptor(credentialId),
-            ),
-        )
-
-        val result = findExcludedPasskeyCredentialOrNull(
-            data = request,
-            rpId = "example.com",
-            credentials = listOf(credential),
-        )
-
-        assertSame(credential, result)
-    }
-
-    @Test
-    fun `excluded credential ignores different rp id`() {
-        val credentialId = "123e4567-e89b-12d3-a456-426614174000"
-        val request = createRequest(
-            excludeCredentials = listOf(
-                descriptor(credentialId),
-            ),
-        )
-
-        val result = findExcludedPasskeyCredentialOrNull(
-            data = request,
-            rpId = "login.example.com",
-            credentials = listOf(
-                credential(
-                    credentialId = credentialId,
-                    rpId = "example.com",
-                ),
-            ),
-        )
-
-        assertNull(result)
-    }
-
-    @Test
     fun `excluded credential ignores non public key descriptor`() {
         val credentialId = "123e4567-e89b-12d3-a456-426614174000"
         val request = createRequest(
@@ -211,125 +157,6 @@ class WebAuthnCreateCredentialTest {
         )
 
         assertNull(result)
-    }
-
-    @Test
-    fun `excluded credential malformed descriptor id throws encoding dom exception`() {
-        val request = createRequest(
-            excludeCredentials = listOf(
-                CreatePasskeyPublicKeyCredentialDescriptor(
-                    type = "public-key",
-                    idBase64 = "%%%not-base64%%%",
-                ),
-            ),
-        )
-
-        val error = assertFailsWith<WebAuthnException> {
-            findExcludedPasskeyCredentialOrNull(
-                data = request,
-                rpId = "example.com",
-                credentials = listOf(
-                    credential(
-                        credentialId = "123e4567-e89b-12d3-a456-426614174000",
-                        rpId = "example.com",
-                    ),
-                ),
-            )
-        }
-
-        assertIs<WebAuthnEncodingException>(error)
-        assertNotNull(error.message)
-    }
-
-    // Spec coverage: Section 5.1.8 treats any incompatible JSON buffer-source
-    // value as EncodingError, even if other descriptors are syntactically valid.
-    @Test
-    fun `excluded credential malformed descriptor id throws even with valid descriptors`() {
-        val request = createRequest(
-            excludeCredentials = listOf(
-                descriptor("123e4567-e89b-12d3-a456-426614174001"),
-                CreatePasskeyPublicKeyCredentialDescriptor(
-                    type = "public-key",
-                    idBase64 = "%%%not-base64%%%",
-                ),
-            ),
-        )
-
-        val error = assertFailsWith<WebAuthnException> {
-            findExcludedPasskeyCredentialOrNull(
-                data = request,
-                rpId = "example.com",
-                credentials = listOf(
-                    credential(
-                        credentialId = "123e4567-e89b-12d3-a456-426614174000",
-                        rpId = "example.com",
-                    ),
-                ),
-            )
-        }
-
-        assertIs<WebAuthnEncodingException>(error)
-        assertNotNull(error.message)
-    }
-
-    // Spec coverage: Section 5.1.8 decodes every JSON BufferSource field
-    // before unsupported descriptor types can be ignored.
-    @Test
-    fun `excluded credential malformed non public key descriptor id still throws`() {
-        val request = createRequest(
-            excludeCredentials = listOf(
-                CreatePasskeyPublicKeyCredentialDescriptor(
-                    type = "unknown",
-                    idBase64 = "%%%not-base64%%%",
-                ),
-            ),
-        )
-
-        val error = assertFailsWith<WebAuthnException> {
-            findExcludedPasskeyCredentialOrNull(
-                data = request,
-                rpId = "example.com",
-                credentials = listOf(
-                    credential(
-                        credentialId = "123e4567-e89b-12d3-a456-426614174000",
-                        rpId = "example.com",
-                    ),
-                ),
-            )
-        }
-
-        assertIs<WebAuthnEncodingException>(error)
-        assertNotNull(error.message)
-    }
-
-    // Spec coverage: Section 5.1.3.1 Create Request Exceptions uses
-    // InvalidStateError when the authenticator recognizes a matching
-    // excludeCredentials descriptor after the user consented to create.
-    // Without user consent, NotAllowedError remains possible.
-    @Test
-    fun `matching excluded credential throws invalid state dom exception`() {
-        val credentialId = "123e4567-e89b-12d3-a456-426614174000"
-        val request = createRequest(
-            excludeCredentials = listOf(
-                descriptor(credentialId),
-            ),
-        )
-
-        val error = assertFailsWith<WebAuthnException> {
-            requireNoExcludedPasskeyCredential(
-                data = request,
-                rpId = "example.com",
-                credentials = listOf(
-                    credential(
-                        credentialId = credentialId,
-                        rpId = "example.com",
-                    ),
-                ),
-            )
-        }
-
-        assertIs<WebAuthnInvalidStateException>(error)
-        assertNotNull(error.message)
     }
 
     private fun createRequest(

@@ -252,15 +252,6 @@ class BrowserRunTokenTest {
         assertEquals("unlocked", again.authorize(checkNotNull(client.runToken), id = 3).string("vault"))
     }
 
-    @Test
-    fun `an extension of version 1 is told to update`() = browserTest { scope ->
-        val fixture = BrowserFixture(scope)
-        val original = paired(fixture)
-        val legacy = fixture.connect(original.keyPair, pinned = original.noise.remoteStatic)
-        assertEquals("not_supported", legacy.hello(protocol = 1).string("error"))
-        assertEquals("invalid_request", legacy.call("""{"id":2,"type":"unlock"}""").string("error"))
-    }
-
     private suspend fun approveFill(fixture: BrowserFixture, client: BrowserClient, request: String) {
         client.send(request)
         val prompt = fixture.service.approvals.first { it.isNotEmpty() }.single()

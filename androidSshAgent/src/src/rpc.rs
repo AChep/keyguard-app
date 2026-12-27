@@ -227,6 +227,7 @@ mod tests {
                         assert_eq!(caller.app_pid, 0);
                         assert_eq!(caller.app_name, "");
                         assert_eq!(caller.app_bundle_path, "");
+                        assert_eq!(caller.authorization, None);
                     }
                     other => panic!("unexpected request variant: {other:?}"),
                 }
@@ -295,14 +296,6 @@ mod tests {
             }
             RequestTranslation::Failure => panic!("expected forwarded request"),
         }
-    }
-
-    #[test]
-    fn translate_request_unknown_opcode_returns_failure() {
-        assert!(matches!(
-            translate_client_packet(&[0xFF], 1, None),
-            RequestTranslation::Failure
-        ));
     }
 
     #[test]

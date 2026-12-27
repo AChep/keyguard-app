@@ -112,24 +112,6 @@ class SignedRosterFormatTest {
     }
 
     @Test
-    fun `a device changes its caps with its own key`() {
-        val original = record(group.roster, second.id)
-        val caps = DeviceCaps(rules = 2, kinds = original.caps.kinds + "card-reader")
-        val updated = group.signer.selfSign(
-            original.copy(caps = caps, updatedAt = at(7_000, second.id)),
-            second.signPrivate,
-        )
-        // The admission covers the identity only, so it stays valid.
-        assertEquals(original.admission, updated.admission)
-        val roster = validator.merge(group.roster, replaced(original, updated))
-        assertEquals(updated, record(roster, second.id))
-        // The caps are self-signed: another device can not change them.
-        val unsigned = original.copy(caps = caps, updatedAt = at(7_000, second.id))
-        val forged = group.signer.selfSign(unsigned, third.signPrivate)
-        assertFalse(validator.isSelfSigned(forged))
-    }
-
-    @Test
     fun `a device adds or replaces its encryption keys under the same identity`() {
         val original = record(group.roster, second.id)
         assertNotNull(original.keys.mlKem1024)

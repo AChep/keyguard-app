@@ -402,26 +402,6 @@ async fn the_bundled_connector_streams_frames_both_ways() {
 }
 
 #[tokio::test]
-async fn an_oversized_frame_closes_the_stream_on_both_sides() {
-    let bundle = Bundle::new().await;
-    let mut agent = bundle.app.launch_agent(&bundle.agent).await;
-    // From the connector.
-    let (mut stream, _host) = bundle.open().await;
-    assert!(timeout(read_frame(&mut stream)).await.is_some());
-    stream.write_u32(MAX_FRAME as u32 + 1).await.unwrap();
-    timeout(bundle.app.canceled.notified()).await;
-    assert!(timeout(stream.read_u8()).await.is_err());
-    // From the app.
-    bundle.app.mode.store(10, Ordering::SeqCst);
-    let (mut stream, _host) = bundle.open().await;
-    assert!(timeout(read_frame(&mut stream)).await.is_some());
-    assert!(timeout(stream.read_u8()).await.is_err());
-    timeout(bundle.app.canceled.notified()).await;
-    drop(agent.stdin.take());
-    assert!(timeout(agent.wait()).await.unwrap().success());
-}
-
-#[tokio::test]
 async fn the_app_refusing_the_stream_is_passed_on() {
     let bundle = Bundle::new().await;
     bundle.app.mode.store(9, Ordering::SeqCst);

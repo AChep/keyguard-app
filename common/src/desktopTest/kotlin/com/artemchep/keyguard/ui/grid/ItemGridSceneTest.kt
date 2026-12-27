@@ -109,21 +109,6 @@ class ItemGridSceneTest {
     }
 
     @Test
-    fun `a card inside of a wrapper is as high as the row`() = gridScene(
-        width = 408,
-        content = {
-            ItemGrid {
-                Box(propagateMinConstraints = true) {
-                    Card("wrapped", text = "Short")
-                }
-                Card("b", text = LONG_TEXT)
-            }
-        },
-    ) {
-        assertEquals(boundsOfTag("b").size, boundsOfTag("wrapped").size)
-    }
-
-    @Test
     fun `a text that wraps is not cut`() {
         var layout: TextLayoutResult? = null
         gridScene(

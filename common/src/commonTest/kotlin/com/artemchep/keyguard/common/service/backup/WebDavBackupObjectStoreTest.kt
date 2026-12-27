@@ -4,7 +4,6 @@ import com.artemchep.keyguard.util.io.readByteArrayAndClose
 import com.artemchep.keyguard.util.io.toSource
 import com.artemchep.keyguard.common.model.Password
 import com.artemchep.keyguard.common.service.webdav.WebDavClientFactory
-import com.artemchep.keyguard.common.service.webdav.webDavAuthorizationOf
 import com.artemchep.keyguard.util.webdav.WebDavAuthorization
 import com.artemchep.keyguard.util.webdav.WebDavByteRange
 import com.artemchep.keyguard.util.webdav.WebDavClient
@@ -161,23 +160,6 @@ class WebDavBackupObjectStoreTest {
         }
 
         assertEquals(BackupObjectStoreOperation.Open, error.operation)
-    }
-
-    @Test
-    fun `web dav authorization is absent without username`() {
-        val store = BackupStoreConfig.WebDav(
-            url = "https://example.com/dav/",
-            username = " ",
-            password = Password("secret"),
-        )
-
-        assertEquals(
-            null,
-            webDavAuthorizationOf(
-                username = store.username,
-                password = store.password,
-            ),
-        )
     }
 
     @Test

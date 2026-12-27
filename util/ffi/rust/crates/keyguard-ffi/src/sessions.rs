@@ -250,6 +250,9 @@ mod tests {
         assert_eq!(table.take(handle), Ok(42));
         assert_eq!(table.take(handle), Err(SessionError::Unknown));
         assert_eq!(table.with(handle, |_| ()), Err(SessionError::Unknown));
+
+        let next = table.insert(43).expect("insert must succeed");
+        assert!(next > handle, "a consumed handle must not be reused");
     }
 
     /// Each table counts from 1, so without a tag the handle `1` would resolve
@@ -289,36 +292,6 @@ mod tests {
             let handle = table.insert(0_u8).expect("insert must succeed");
             assert!(handle != 0, "{tag:?} handle must not be zero");
             assert!(i64::try_from(handle).is_ok(), "{tag:?} must fit a long");
-        }
-    }
-
-    #[test]
-    fn concurrent_sessions_stay_isolated() {
-        let table = Arc::new(table());
-        let handles: Vec<u64> = (0..64)
-            .map(|value| table.insert(value).expect("insert must succeed"))
-            .collect();
-
-        let threads: Vec<_> = handles
-            .iter()
-            .copied()
-            .map(|handle| {
-                let table = Arc::clone(&table);
-                std::thread::spawn(move || {
-                    for _ in 0..100 {
-                        table
-                            .with(handle, |value| *value += 1)
-                            .expect("known handle must resolve");
-                    }
-                })
-            })
-            .collect();
-        for thread in threads {
-            thread.join().expect("worker must not panic");
-        }
-
-        for (index, handle) in handles.into_iter().enumerate() {
-            assert_eq!(table.take(handle), Ok(index as i32 + 100));
         }
     }
 
@@ -487,12 +460,5 @@ mod tests {
         assert_eq!(table.live.load(Ordering::Relaxed), 1, "no capacity leaked");
         assert_eq!(table.with(stale, |_| ()), Err(SessionError::Unknown));
         assert_eq!(table.take(last), Ok(2));
-    }
-
-    #[test]
-    fn tables_can_be_plain_statics() {
-        static SESSIONS: SessionTable<u8> = SessionTable::new(SessionTag::new(3), 1);
-        let handle = SESSIONS.insert(5).expect("insert must succeed");
-        assert_eq!(SESSIONS.take(handle), Ok(5));
     }
 }

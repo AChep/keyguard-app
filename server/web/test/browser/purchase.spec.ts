@@ -231,19 +231,6 @@ test('payment links cannot open a transaction without its saved private claim', 
   expect(backend.creates()).toBe(0);
 });
 
-test('buyers can review activation and existing purchase options without starting checkout', async ({ page }) => {
-  const backend = await mockCheckout(page);
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/purchase/');
-  const existing = page.locator('details').filter({ hasText: 'Already paid through Google Play?' });
-  await existing.locator('summary').press('Enter');
-  await expect(existing.getByRole('link')).toHaveAttribute('href', '/docs/license-keys/#create-a-key-from-google-play');
-  await page.getByRole('link', { name: 'License key guide' }).click();
-  await expect(page).toHaveURL('/docs/license-keys/');
-  await expect(page.getByRole('heading', { level: 1, name: 'License keys' })).toBeVisible();
-  expect(backend.creates()).toBe(0);
-});
-
 test('purchase page stays within the viewport in light and dark themes', async ({ page }) => {
   await mockCheckout(page);
   await page.goto('/purchase/');

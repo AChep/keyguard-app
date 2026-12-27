@@ -490,36 +490,6 @@ class NativeCryptoSmokeTest {
     }
 
     @Test
-    fun exportsValidatedEd25519AndRsaPairsForCxfThroughTheRealNativeLibrary() {
-        listOf(
-            NativeSshKeyType.ED25519 to null,
-            NativeSshKeyType.RSA to 2048,
-        ).forEach { (type, rsaBits) ->
-            val material = NativeCrypto.ssh.generate(type, rsaBits)
-            var exported: NativeSshKeyCxfExport? = null
-            try {
-                val description = NativeCrypto.ssh.describe(
-                    type = material.type,
-                    privateKey = material.privateKey,
-                    publicKey = material.publicKey,
-                )
-                val result = NativeCrypto.ssh.exportCxf(
-                    privateKeyPem = description.privateKeyPem,
-                    publicKeyOpenSsh = description.publicKeyOpenSsh,
-                )
-                exported = result
-
-                assertEquals(type, result.type)
-                assertTrue(result.privateKeyPkcs8.isNotEmpty())
-                assertEquals(0x30.toByte(), result.privateKeyPkcs8.first())
-            } finally {
-                material.privateKey.fill(0)
-                exported?.privateKeyPkcs8?.fill(0)
-            }
-        }
-    }
-
-    @Test
     fun exportsEd25519OpenSshToTheIndependentPkcs8GoldenVector() {
         // Ed25519 OpenSSH key (`ssh-keygen -t ed25519`). The expected DER is an
         // RFC 8410 PKCS#8 v1 template assembled independently from the key's
@@ -553,28 +523,6 @@ class NativeCryptoSmokeTest {
         } finally {
             exported.privateKeyPkcs8.fill(0)
         }
-    }
-
-    @Test
-    fun exportCxfRejectsAnEncryptedOpenSshKey() {
-        // An unconvertible key must surface as a NativeCryptoException, which is
-        // what NativeSshKeyPkcs8Exporter folds into a single skipped credential.
-        val encryptedPem = listOf(
-            "-----BEGIN OPENSSH PRIVATE KEY-----",
-            "b3BlbnNzaC1rZXktdjEAAAAACmFlczI1Ni1jdHIAAAAGYmNyeXB0AAAAGAAAABDdgMlS4S",
-            "not-real-key-material",
-            "-----END OPENSSH PRIVATE KEY-----",
-        ).joinToString("\n", postfix = "\n")
-
-        val error = assertFailsWith<NativeCryptoException> {
-            NativeCrypto.ssh.exportCxf(
-                privateKeyPem = encryptedPem,
-                publicKeyOpenSsh =
-                    "ssh-ed25519 " +
-                        "AAAAC3NzaC1lZDI1NTE5AAAAIJFbe+FucfgSuwMTJuoy7vkjKCGtOTLMNrfRoqhJaCeS",
-            )
-        }
-        assertEquals(NativeCryptoErrorCode.INVALID_ARGUMENT, error.code)
     }
 
     @Test

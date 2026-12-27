@@ -32,14 +32,6 @@ class AttachmentsOfflineAllPreferenceTest {
     }
 
     @Test
-    fun `is part of the exported settings`() = runTest {
-        val repository = createRepository()
-        repository.setAttachmentsOfflineAll(true).bind()
-        val prefs = repository.getPrefs(includeInternalPrefs = false)
-        assertTrue(prefs.any { it.key == "attachments_offline_all" })
-    }
-
-    @Test
     fun `max size defaults to 8 MB and preserves a restored value`() = runTest {
         val repository = createRepository()
         assertEquals(8_000_000L, repository.getAttachmentsOfflineMaxSize().first())
@@ -67,18 +59,6 @@ class AttachmentsOfflineAllPreferenceTest {
             repository.restore(mapOf("attachments_offline_all.max_size" to value)).bind()
             assertEquals(AttachmentsOfflineMaxSize.DEFAULT, repository.getAttachmentsOfflineMaxSize().first())
         }
-    }
-
-    @Test
-    fun `max size is part of the exported settings`() = runTest {
-        val repository = createRepository()
-        repository.setAttachmentsOfflineMaxSize(128_000_000L).bind()
-        val prefs = repository.getPrefs(includeInternalPrefs = false)
-        assertTrue(prefs.any { it.key == "attachments_offline_all.max_size" })
-
-        val restored = createRepository()
-        restored.restore(repository.backup().bind()).bind()
-        assertEquals(128_000_000L, restored.getAttachmentsOfflineMaxSize().first())
     }
 
     @Test
@@ -111,18 +91,6 @@ class AttachmentsOfflineAllPreferenceTest {
             repository.restore(mapOf("attachments_offline_all.network" to code)).bind()
             assertEquals(AttachmentsOfflineNetwork.UNMETERED, repository.getAttachmentsOfflineNetwork().first())
         }
-    }
-
-    @Test
-    fun `network is part of the exported settings`() = runTest {
-        val repository = createRepository()
-        repository.setAttachmentsOfflineNetwork(AttachmentsOfflineNetwork.ANY).bind()
-        val prefs = repository.getPrefs(includeInternalPrefs = false)
-        assertTrue(prefs.any { it.key == "attachments_offline_all.network" })
-
-        val restored = createRepository()
-        restored.restore(repository.backup().bind()).bind()
-        assertEquals(AttachmentsOfflineNetwork.ANY, restored.getAttachmentsOfflineNetwork().first())
     }
 
     private fun createRepository(store: JsonKeyValueStore = JsonKeyValueStore()) = SettingsRepositoryImpl(

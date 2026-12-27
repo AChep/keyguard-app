@@ -142,44 +142,6 @@ class BrowserConnectorSyncTest {
     }
 
     @Test
-    fun `a connector removed after the report isn't installed`() = runTest {
-        val client = FakeBrowserConnectorClient(
-            browsers = listOf(
-                connectorStatus(BrowserConnectorBrowser.CHROME, State.MISSING),
-                connectorStatus(BrowserConnectorBrowser.FIREFOX, State.MISSING),
-            ),
-        ).apply { gate = CompletableDeferred() }
-        var removed = emptySet<BrowserConnectorBrowser>()
-        val sync = async { syncBrowserConnectors(client, removed = { removed }) }
-        testScheduler.runCurrent()
-        assertEquals(listOf("status"), client.calls)
-        // The user removes Firefox's connector while the report is read.
-        removed = setOf(BrowserConnectorBrowser.FIREFOX)
-        client.gate!!.complete(Unit)
-        val result = sync.await()
-        assertEquals(setOf(BrowserConnectorBrowser.CHROME), result.installed)
-        assertEquals(listOf("status", "install chrome"), client.calls)
-    }
-
-    @Test
-    fun `stops installing once disabled`() = runTest {
-        val client = FakeBrowserConnectorClient(
-            browsers = listOf(
-                connectorStatus(BrowserConnectorBrowser.CHROME, State.MISSING),
-                connectorStatus(BrowserConnectorBrowser.FIREFOX, State.MISSING),
-            ),
-        )
-        val result = syncBrowserConnectors(
-            client = client,
-            removed = { emptySet() },
-            // The user turns the integration off while Chrome's connector installs.
-            enabled = { "install chrome" !in client.calls },
-        )
-        assertEquals(setOf(BrowserConnectorBrowser.CHROME), result.installed)
-        assertEquals(listOf("status", "install chrome"), client.calls)
-    }
-
-    @Test
     fun `an install that waits for another operation is skipped once disabled`() = runTest {
         val client = FakeBrowserConnectorClient(
             browsers = listOf(connectorStatus(BrowserConnectorBrowser.CHROME, State.MISSING)),

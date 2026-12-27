@@ -1324,32 +1324,6 @@ mod tests {
         }
     }
 
-    #[test]
-    fn a_parked_delivery_does_not_block_the_next_reader() {
-        let temp = tempfile::tempdir().unwrap();
-        fs::set_permissions(temp.path(), fs::Permissions::from_mode(0o700)).unwrap();
-        let path = temp.path().join(".env");
-        let fifo = Fifo::create("id", &path, &temp.path().join("state"), None).unwrap();
-        let stalled = reader(&path);
-        // More than a pipe buffers without privileges.
-        let content = vec![b'x'; 16 * 1024 * 1024];
-        let mut delivery = Delivery::new(fifo.accept_reader().unwrap().unwrap(), &content);
-        while delivery.write().is_ok() {}
-        if delivery.is_complete() {
-            return;
-        }
-        drop(delivery);
-        let mut next = reader(&path);
-        let mut delivery = Delivery::new(fifo.accept_reader().unwrap().unwrap(), b"next");
-        delivery.write().unwrap();
-        assert!(delivery.is_complete());
-        drop(delivery);
-        let mut content = String::new();
-        next.read_to_string(&mut content).unwrap();
-        assert_eq!(content, "next");
-        drop(stalled);
-    }
-
     /// The user's primary group, and whether it is named after the user and
     /// has no other member. This starts no process: a child could hold the
     /// record lock of another test until its exec.

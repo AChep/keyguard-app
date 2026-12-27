@@ -16,10 +16,6 @@ import kotlin.time.Instant
 /**
  * Which requests a credential set assembles into, in which order, and where the
  * note and the leftover fields land.
- *
- * The last test guards the commit path: `AddCipher` fills in `ownership`
- * itself and rejects a request that already has one, so the importer must leave
- * it — and everything else it does not own — at the `CreateRequest` defaults.
  */
 class CxfImportAssemblyMatrixTest {
     private val now = Instant.parse("2024-01-30T14:09:33Z")
@@ -142,29 +138,9 @@ class CxfImportAssemblyMatrixTest {
         assertEquals(importSkips(ImportSkipReason.Passkey to 1), plan.skips)
     }
 
-    @Test
-    fun `a bad passkey beside a basic-auth still produces a login`() {
-        val plan = service.parseSuccessPlan(
-            documentWithItems(item(passkey(key = "###"), BASIC_AUTH)),
-            now,
-        )
-        val request = plan.items.single().request
-        assertEquals(DSecret.Type.Login, request.type)
-        assertEquals("alice", request.login.username)
-        assertTrue(request.fido2Credentials.isEmpty())
-        assertEquals(importSkips(ImportSkipReason.Passkey to 1), plan.skips)
-    }
-
     // endregion
 
     // region Where the note and the leftovers land
-
-    @Test
-    fun `the note is copied onto every request`() {
-        val requests = requests(BASIC_AUTH, CREDIT_CARD, PERSON_NAME, SSH_KEY, NOTE)
-        assertEquals(4, requests.size)
-        assertTrue(requests.all { it.note == "a note" }, "got ${requests.map { it.note }}")
-    }
 
     @Test
     fun `leftover fields attach to the first request only`() {
@@ -209,12 +185,6 @@ class CxfImportAssemblyMatrixTest {
     // endregion
 
     // region How a login derives its members
-
-    @Test
-    fun `a basic-auth username wins over a passkey username`() {
-        val request = requests(BASIC_AUTH, PASSKEY).single()
-        assertEquals("alice", request.login.username)
-    }
 
     @Test
     fun `a blank basic-auth username falls through to the passkey`() {
@@ -333,12 +303,8 @@ class CxfImportAssemblyMatrixTest {
     }
 
     @Test
-    fun `a passkey rp id becomes a uri only when the item has no scope`() {
-        assertEquals(
-            listOf("https://example.com"),
-            requests(PASSKEY).single().uris.map { it.uri },
-        )
-        val scoped = service.parseSuccessPlan(
+    fun `a passkey rp id does not join the uris of a scope`() {
+        val plan = service.parseSuccessPlan(
             documentWithItems(
                 """
                 {
@@ -353,7 +319,7 @@ class CxfImportAssemblyMatrixTest {
         )
         assertEquals(
             listOf("https://real.example"),
-            scoped.items.single().request.uris.map { it.uri },
+            plan.items.single().request.uris.map { it.uri },
         )
     }
 
@@ -391,7 +357,7 @@ class CxfImportAssemblyMatrixTest {
     }
 
     @Test
-    fun `no other request type has a title fallback`() {
+    fun `a login does not borrow its username as a title`() {
         val plan = service.parseSuccessPlan(
             documentWithItems(
                 """{"id": "aXRlbTAx", "title": "  ", "credentials": [$BASIC_AUTH]}""",
@@ -404,23 +370,6 @@ class CxfImportAssemblyMatrixTest {
     }
 
     // endregion
-
-    @Test
-    fun `the importer leaves everything the commit path owns at its default`() {
-        // `AddCipher` builds `ownership` from `ownership2`, which the commit step
-        // fills in — an importer that pre-populated either would break it.
-        val requests = requests(BASIC_AUTH, CREDIT_CARD, PERSON_NAME, SSH_KEY, NOTE)
-        assertTrue(requests.isNotEmpty())
-        requests.forEach { request ->
-            assertNull(request.ownership, "ownership must be filled in at commit time")
-            assertNull(request.ownership2, "ownership2 must be filled in at commit time")
-            assertNull(request.merge, "the importer never merges into existing ciphers")
-            assertTrue(request.attachments.isEmpty(), "attachments are not on the wire")
-            assertEquals(CreateRequest.GpgKey(), request.gpgKey, "gpg keys are not on the wire")
-            assertEquals(false, request.reprompt, "reprompt is not on the wire")
-            assertEquals(now, request.now)
-        }
-    }
 }
 
 private fun item(

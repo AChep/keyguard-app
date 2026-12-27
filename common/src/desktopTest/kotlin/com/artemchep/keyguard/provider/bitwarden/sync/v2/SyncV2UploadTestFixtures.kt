@@ -220,7 +220,6 @@ internal class UploadTestServer(
     var nextCipherPutFailure: HttpStatusCode? = null
     var nextCipherTrashFailure: HttpStatusCode? = null
     var nextCipherBulkDeleteFailure: HttpStatusCode? = null
-    var nextCipherTrashException: Throwable? = null
     var cipherPutAppliesRequestBody: Boolean = false
     var nextCipherCreateResponse: CipherEntity? = null
     var nextCipherPutResponse: CipherEntity? = null
@@ -520,10 +519,6 @@ internal class UploadTestServer(
         request.method == HttpMethod.Put &&
             request.path.startsWith("/api/ciphers/") &&
             request.path.endsWith("/delete") -> {
-            nextCipherTrashException?.let {
-                nextCipherTrashException = null
-                throw it
-            }
             val failure = nextCipherTrashFailure
             if (failure != null) {
                 nextCipherTrashFailure = null
@@ -1296,39 +1291,6 @@ internal fun testSendFileEntity(
     fileName = fileName,
     size = size.toString(),
     sizeName = "$size B",
-)
-
-internal fun SendEntity.toLocalSend(localId: String) = BitwardenSend(
-    accountId = ACCOUNT_ID,
-    sendId = localId,
-    accessId = accessId,
-    revisionDate = revisionDate,
-    createdDate = creationDate,
-    deletedDate = deletionDate,
-    expirationDate = expirationDate,
-    service = BitwardenService(
-        remote = BitwardenService.Remote(
-            id = id,
-            revisionDate = revisionDate,
-            deletedDate = null,
-        ),
-        version = BitwardenService.VERSION,
-    ),
-    authType = BitwardenSend.AuthType.None,
-    keyBase64 = key,
-    name = name,
-    notes = notes,
-    accessCount = accessCount,
-    type = BitwardenSend.Type.File,
-    file = file?.let {
-        BitwardenSend.File(
-            id = requireNotNull(it.id),
-            fileName = requireNotNull(it.fileName),
-            size = it.size?.toLong(),
-            sizeName = it.sizeName,
-            pendingUpload = null,
-        )
-    },
 )
 
 internal fun createUploadTestDatabase(

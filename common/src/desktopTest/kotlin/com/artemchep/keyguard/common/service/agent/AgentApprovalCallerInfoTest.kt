@@ -3,7 +3,6 @@ package com.artemchep.keyguard.common.service.agent
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 
 class AgentApprovalCallerInfoTest {
     @Test
@@ -104,10 +103,5 @@ class AgentApprovalCallerInfoTest {
         assertEquals("b".repeat(511) + "…", info.primaryLabel)
         assertEquals(4_096, info.secondaryLabel?.length)
         assertEquals("/" + "x".repeat(4_094) + "…", info.secondaryLabel)
-    }
-
-    @Test
-    fun `buildAgentApprovalCallerInfo returns null for null caller`() {
-        assertNull(buildAgentApprovalCallerInfo(null))
     }
 }

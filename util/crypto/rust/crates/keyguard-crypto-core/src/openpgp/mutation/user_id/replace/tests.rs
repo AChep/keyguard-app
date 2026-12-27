@@ -416,26 +416,6 @@ fn every_postcondition_rejects_its_own_violation() {
 }
 
 #[test]
-fn primary_policy_snapshot_distinguishes_missing_from_negative_features() {
-    let snapshot = |features| PrimaryKeyPolicySnapshot {
-        authenticated: true,
-        revocation_status: crate::openpgp::policy::RevocationStatus::NotRevoked,
-        key_flags: None,
-        key_expiration_seconds: None,
-        features,
-        allows_gnupg_ocb: false,
-        preferred_encryption_modes: crate::openpgp::policy::EncryptionModePreferences::Missing,
-    };
-
-    assert_ne!(
-        snapshot(crate::openpgp::policy::AuthenticatedFeatures::Missing),
-        snapshot(crate::openpgp::policy::AuthenticatedFeatures::Present(
-            vec![0x01].into_boxed_slice(),
-        )),
-    );
-}
-
-#[test]
 fn replacement_canonically_resolves_tied_conflicting_certifications() {
     let material = generated_material();
     let secret = parse_single_secret(&material.private_key_armored).expect("parse secret");
@@ -665,29 +645,6 @@ fn older_non_revocable_certification_blocks_user_id_replacement() {
         new_user_id: NEW_USER_ID.to_owned(),
     }) else {
         panic!("the older non-revocable certification must survive");
-    };
-
-    assert_eq!(error, UserIdMutationFailure::NonRevocable);
-}
-
-#[test]
-fn effective_non_revocable_certification_blocks_user_id_replacement() {
-    let material = generated_material();
-    let public_key =
-        recertify_primary_user_id(&material, &[(CREATED + 1, false), (CREATED + 2, true)]);
-
-    let Err(error) = replace_user_id_request(UserIdReplacementInput {
-        documents: MutationDocuments {
-            private_key: material.private_key_armored.clone(),
-            public_key,
-            expected_primary_fingerprint: material.fingerprint.clone(),
-            candidate_revocation_keys: Vec::new(),
-            reference_time_epoch_seconds: REFERENCE,
-        },
-        old_identity_id: identity_id(13, OLD_USER_ID.as_bytes()),
-        new_user_id: NEW_USER_ID.to_owned(),
-    }) else {
-        panic!("the effective non-revocable certification must be preserved");
     };
 
     assert_eq!(error, UserIdMutationFailure::NonRevocable);

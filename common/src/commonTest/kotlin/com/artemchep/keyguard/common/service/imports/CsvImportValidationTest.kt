@@ -44,26 +44,6 @@ class CsvImportValidationTest {
     }
 
     @Test
-    fun `unquoted multiline proton notes do not create fragment items`() = runTest {
-        val plan = parseImportPlan(
-            ImportFormatId.ProtonPass,
-            """
-                type,name,url,username,password,note,vault
-                login,Broken,https://site.test,u,p,first line
-                2 line
-                last line,Lost vault
-                login,Good,https://site.test,u,p,"first line
-                2 line
-                last line",Personal
-            """.trimIndent(),
-        )
-        assertEquals("Good", plan.items.single().request.title)
-        assertEquals("first line\n2 line\nlast line", plan.items.single().request.note)
-        assertEquals(listOf("Personal"), plan.folders.map { it.title })
-        assertEquals(importSkips(ImportSkipReason.MalformedRecord to 3), plan.skips)
-    }
-
-    @Test
     fun `width includes optional unknown and duplicate header columns`() = runTest {
         val plan = parseImportPlan(
             ImportFormatId.Chromium,

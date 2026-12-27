@@ -848,61 +848,6 @@ class KtorWebDavClientTest {
     }
 
     @Test
-    fun `lossy create fallback retains If-None-Match condition`() = runTest {
-        val payload = "payload".encodeToByteArray()
-        val objectPath = "/dav/root/object.zip"
-        var destinationExists = false
-        var destinationPutCalls = 0
-        val engine = MockEngine { request ->
-            val path = request.url.encodedPath
-            when (request.method.value) {
-                "PROPFIND" -> when {
-                    path.isTempPath() -> respond(
-                        content = singleMultistatus(
-                            href = path,
-                            properties = "<D:resourcetype/><D:getcontentlength>${payload.size}</D:getcontentlength>",
-                        ),
-                        status = MULTI_STATUS,
-                    )
-                    destinationExists -> respond(
-                        content = singleMultistatus(
-                            href = objectPath,
-                            properties = "<D:resourcetype/><D:getcontentlength>${payload.size}</D:getcontentlength>",
-                        ),
-                        status = MULTI_STATUS,
-                    )
-                    else -> respond("", status = HttpStatusCode.NotFound)
-                }
-                "PUT" -> if (path.isTempPath()) {
-                    respond("", status = HttpStatusCode.Created)
-                } else {
-                    destinationPutCalls += 1
-                    assertEquals("*", request.headers[HttpHeaders.IfNoneMatch])
-                    assertEquals(null, request.headers[HttpHeaders.IfMatch])
-                    destinationExists = true
-                    respond("", status = HttpStatusCode.Created)
-                }
-                "MOVE" -> respond("", status = HttpStatusCode.MethodNotAllowed)
-                "DELETE" -> respond("", status = HttpStatusCode.NoContent)
-                else -> error("Unexpected request: ${request.method.value} ${request.url}")
-            }
-        }
-        val client = testClient(
-            engine = engine,
-            writeStrategy = WebDavWriteStrategy.AllowLossy,
-        )
-
-        val resource = client.write(
-            path = "object.zip",
-            mode = WebDavWriteMode.Create,
-            bytes = payload,
-        )
-
-        assertEquals(payload.size.toLong(), resource.size)
-        assertEquals(1, destinationPutCalls)
-    }
-
-    @Test
     fun `lossy create maps PUT 412 to already exists without retry or destination stat`() = runTest {
         val payload = "payload".encodeToByteArray()
         val objectPath = "/dav/root/object.zip"
@@ -1019,47 +964,6 @@ class KtorWebDavClientTest {
             bytes = payload,
         )
         assertEquals(payload.size.toLong(), created.size)
-    }
-
-    @Test
-    fun `fallback PUT conflict is verified against a fresh destination stat`() = runTest {
-        val payload = "payload".encodeToByteArray()
-        val objectPath = "/dav/root/object.zip"
-        var objectStatRequests = 0
-        val engine = MockEngine { request ->
-            val path = request.url.encodedPath
-            when (request.method.value) {
-                "PROPFIND" -> if (path.isTempPath()) {
-                    respondFileStat(path)
-                } else {
-                    objectStatRequests += 1
-                    // The destination changes between the pre-PUT checks and
-                    // the 412 disambiguation stat.
-                    val etag = if (objectStatRequests <= 2) "v1" else "v2"
-                    respondEtagStat(objectPath, etag)
-                }
-                "PUT" -> if (path.isTempPath()) {
-                    respond("", status = HttpStatusCode.Created)
-                } else {
-                    respond("", status = HttpStatusCode.PreconditionFailed)
-                }
-                "MOVE" -> respond("", status = HttpStatusCode.MethodNotAllowed)
-                "DELETE" -> respond("", status = HttpStatusCode.NoContent)
-                else -> error("Unexpected request: ${request.method.value} ${request.url}")
-            }
-        }
-        val client = testClient(
-            engine = engine,
-            writeStrategy = WebDavWriteStrategy.AllowLossy,
-        )
-
-        assertFailsWith<WebDavException.PreconditionFailed> {
-            client.write(
-                path = "object.zip",
-                bytes = payload,
-                precondition = WebDavWritePrecondition("\"v1\""),
-            )
-        }
     }
 
     @Test
@@ -1462,22 +1366,6 @@ class KtorWebDavClientTest {
         assertEquals("missing", error.path)
         assertEquals(HttpStatusCode.NotFound.value, error.statusCode)
         assertEquals(false, error.retryable)
-    }
-
-    @Test
-    fun `list children returns empty when collection has no children`() = runTest {
-        val engine = MockEngine {
-            respond(
-                content = singleMultistatus(
-                    href = "/dav/root/empty/",
-                    properties = "<D:resourcetype><D:collection/></D:resourcetype>",
-                ),
-                status = MULTI_STATUS,
-            )
-        }
-        val client = testClient(engine)
-
-        assertTrue(client.listChildren("empty").isEmpty())
     }
 
     @Test

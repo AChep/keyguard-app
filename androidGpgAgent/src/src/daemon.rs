@@ -128,42 +128,22 @@ mod tests {
 
     #[tokio::test]
     async fn key_operations_wake_the_app_once_per_connection() {
-        let directory = tempfile::tempdir().unwrap();
-        let marker = directory.path().join("broadcast");
+        // The broadcast fails, or it succeeds but the app never connects back.
+        for answer in ["exit 1", "exit 0"] {
+            let directory = tempfile::tempdir().unwrap();
+            let marker = directory.path().join("broadcast");
+            let mut config = config_recording_broadcasts(&marker, answer);
+            Arc::get_mut(&mut config).unwrap().connect_timeout = Duration::from_millis(500);
 
-        let response = transcript(
-            config_recording_broadcasts(&marker, "exit 1"),
-            "HAVEKEY --list\nKEYINFO --list\nBYE\n",
-        )
-        .await;
+            let response = transcript(config, "HAVEKEY --list\nKEYINFO --list\nBYE\n").await;
 
-        // The failed bridge stays closed instead of broadcasting again.
-        assert_eq!(std::fs::read_to_string(&marker).unwrap(), "x");
-        assert_eq!(response.matches("ERR 1 key listing failed\n").count(), 2);
-    }
-
-    #[tokio::test]
-    async fn an_unacknowledged_broadcast_waits_for_the_app_before_failing() {
-        let directory = tempfile::tempdir().unwrap();
-        let marker = directory.path().join("broadcast");
-
-        // Termux's `am` on Android 14+ returns before the app connects back.
-        let mut config = config_recording_broadcasts(
-            &marker,
-            "echo 'Broadcast sent without waiting for result'",
-        );
-        let connect_timeout = Duration::from_millis(200);
-        Arc::make_mut(&mut config).connect_timeout = connect_timeout;
-        let started = tokio::time::Instant::now();
-        let response = tokio::time::timeout(
-            Duration::from_secs(5),
-            transcript(config, "HAVEKEY --list\nKEYINFO --list\nBYE\n"),
-        )
-        .await
-        .expect("ignored the connection deadline");
-
-        assert!(started.elapsed() >= connect_timeout);
-        assert_eq!(std::fs::read_to_string(&marker).unwrap(), "x");
-        assert_eq!(response.matches("ERR 1 key listing failed\n").count(), 2);
+            // The failed bridge stays closed instead of broadcasting again.
+            assert_eq!(std::fs::read_to_string(&marker).unwrap(), "x", "{answer}");
+            assert_eq!(
+                response.matches("ERR 1 key listing failed\n").count(),
+                2,
+                "{answer}"
+            );
+        }
     }
 }

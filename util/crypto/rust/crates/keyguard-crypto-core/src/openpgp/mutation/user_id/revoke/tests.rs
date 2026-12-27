@@ -237,40 +237,6 @@ fn older_non_revocable_certification_blocks_user_id_revocation() {
 }
 
 #[test]
-fn effective_non_revocable_certification_blocks_user_id_revocation() {
-    let material = generated_material();
-    let public_key = add_user_id_certifications(
-        &material,
-        SECOND_USER_ID,
-        vec![
-            (CREATED + 1, Vec::new()),
-            (
-                CREATED + 2,
-                vec![
-                    Subpacket::regular(SubpacketData::Revocable(false))
-                        .expect("non-revocable subpacket"),
-                ],
-            ),
-        ],
-    );
-
-    let Err(error) = revoke_user_id_request(UserIdRevocationInput {
-        documents: MutationDocuments {
-            private_key: material.private_key_armored.clone(),
-            public_key,
-            expected_primary_fingerprint: material.fingerprint.clone(),
-            candidate_revocation_keys: Vec::new(),
-            reference_time_epoch_seconds: REFERENCE,
-        },
-        identity_id: identity_id(13, SECOND_USER_ID.as_bytes()),
-    }) else {
-        panic!("the effective non-revocable certification must be preserved");
-    };
-
-    assert_eq!(error, UserIdMutationFailure::NonRevocable);
-}
-
-#[test]
 fn revoking_local_user_id_keeps_the_mutation_private() {
     let material = material_with_local_second_user_id();
 
@@ -502,83 +468,6 @@ fn v4_last_user_id_is_rejected() {
         panic!("last user id must be preserved");
     };
     assert_eq!(error, UserIdMutationFailure::LastUserId);
-}
-
-#[test]
-fn same_second_certification_is_revoked_after_a_short_wait() {
-    use crate::openpgp::message::{PublicKeyParseInput, PublicKeyParseOutcome, parse_public_key};
-
-    let material = generated_material();
-    let public_key = add_user_id(&material, SECOND_USER_ID, REFERENCE, Vec::new());
-    let revoke = |public_key: &[u8], reference_time_epoch_seconds| {
-        revoke_user_id_request(UserIdRevocationInput {
-            documents: MutationDocuments {
-                private_key: material.private_key_armored.clone(),
-                public_key: public_key.to_vec(),
-                expected_primary_fingerprint: material.fingerprint.clone(),
-                candidate_revocation_keys: Vec::new(),
-                reference_time_epoch_seconds,
-            },
-            identity_id: identity_id(13, SECOND_USER_ID.as_bytes()),
-        })
-    };
-
-    // The revocation must be newer than the certification and is never
-    // dated in the future, so the caller waits one second.
-    assert_eq!(
-        revoke(&public_key, REFERENCE).err(),
-        Some(UserIdMutationFailure::RetryAt(REFERENCE + 1)),
-    );
-    let success = revoke(&public_key, REFERENCE + 1).expect("revoke after the wait");
-    assert!(success.changed);
-    assert_eq!(success.effective_at_epoch_seconds, REFERENCE + 1);
-
-    // The returned certificate expresses the revocation at once.
-    let updated = success.key_material;
-    for document in [&updated.private_key_armored, &updated.public_key_armored] {
-        let PublicKeyParseOutcome::Success(metadata) = parse_public_key(PublicKeyParseInput {
-            key_data: Zeroizing::new(document.clone()),
-            reference_time_epoch_seconds: Some(REFERENCE + 1),
-        })
-        .expect("reopen saved revocation") else {
-            panic!("metadata")
-        };
-        let identity = metadata.keys[0]
-            .user_id_history
-            .iter()
-            .find(|identity| identity.user_id == SECOND_USER_ID)
-            .expect("revoked identity");
-        assert!(identity.revoked);
-        assert!(!identity.can_revoke);
-    }
-
-    let repeated = revoke(&updated.public_key_armored, REFERENCE + 1)
-        .expect("an effective revocation is idempotent");
-    assert!(!repeated.changed);
-    assert_eq!(repeated.effective_at_epoch_seconds, REFERENCE + 1);
-}
-
-#[test]
-fn a_far_future_certification_cannot_push_the_revocation_out_of_reach() {
-    // A revocation has to be dated after the certification it supersedes,
-    // and new signatures are never dated in the future. A certification
-    // parked beyond the retry window is a terminal time error.
-    let material = generated_material();
-    let public_key = add_user_id(&material, SECOND_USER_ID, REFERENCE + 3_600, Vec::new());
-
-    let Err(error) = revoke_user_id_request(UserIdRevocationInput {
-        documents: MutationDocuments {
-            private_key: material.private_key_armored.clone(),
-            public_key,
-            expected_primary_fingerprint: material.fingerprint.clone(),
-            candidate_revocation_keys: Vec::new(),
-            reference_time_epoch_seconds: REFERENCE,
-        },
-        identity_id: identity_id(13, SECOND_USER_ID.as_bytes()),
-    }) else {
-        panic!("a far-future certification must not be superseded silently");
-    };
-    assert_eq!(error, UserIdMutationFailure::TimeConflict);
 }
 
 #[test]

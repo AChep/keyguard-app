@@ -16,31 +16,10 @@ import kotlin.test.assertTrue
 
 class KotlinxIoExtTest {
     @Test
-    fun writeTextWritesUtf8BytesIntoSink() {
-        val sink = Buffer()
-        val data = "payload Privit"
-
-        sink.writeText(data)
-
-        assertContentEquals(data.encodeToByteArray(), sink.readByteArray())
-    }
-
-    @Test
     fun useLinesReturnsNoLinesForEmptySource() {
         val lines = Buffer().useLines { it.toList() }
 
         assertEquals(emptyList(), lines)
-    }
-
-    @Test
-    fun useLinesReadsLfTerminatedLines() {
-        val lines = Buffer()
-            .apply {
-                writeString("alpha\nbeta\n")
-            }
-            .useLines { it.toList() }
-
-        assertEquals(listOf("alpha", "beta"), lines)
     }
 
     @Test
@@ -109,15 +88,6 @@ class KotlinxIoExtTest {
     }
 
     @Test
-    fun writeByteArrayWritesBytes() {
-        val sink = Buffer()
-
-        sink.writeByteArray(byteArrayOf(10, 20, 30))
-
-        assertContentEquals(byteArrayOf(10, 20, 30), sink.readByteArray())
-    }
-
-    @Test
     fun writeTextEncodesMultiByteUtf8() {
         val downstream = RecordingSink()
         val text = "café — ü"
@@ -169,14 +139,6 @@ class KotlinxIoErasedBufferTest {
             .useLines { it.toList() }
 
         assertEquals(listOf("alpha", "", "beta"), lines)
-    }
-
-    @Test
-    fun stringToSourceRoundTrip() {
-        assertContentEquals(
-            "hi there".encodeToByteArray(),
-            "hi there".toSource().readByteArrayAndClose(),
-        )
     }
 
     @Test

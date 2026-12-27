@@ -176,4 +176,3 @@ export const validationGroups = {
   fathomDe,
   fathomFr,
 };
-export const validationCases = Object.values(validationGroups).flat();

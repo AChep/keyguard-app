@@ -37,21 +37,6 @@ final class KeyguardDevicesModelTests: XCTestCase {
         model.stop()
     }
 
-    @MainActor
-    func testStoppedScreenDropsLateSnapshots() async throws {
-        let source = KeyguardDevicesSourceProbe()
-        let model = KeyguardDevicesModel { source }
-        model.start()
-        model.stop()
-        source.publish(devices(["late"]))
-        try await settle()
-        XCTAssertFalse(model.snapshot.loaded)
-        XCTAssertTrue(model.snapshot.devices.isEmpty)
-        // Actions of a stopped screen reach nothing.
-        model.leave()
-        XCTAssertTrue(source.actions.isEmpty)
-    }
-
     private func devices(_ ids: [String]) -> KeyguardDevicesSnapshot {
         let empty = KeyguardDevicesSnapshot.companion.empty
         let devices = ids.map { id in

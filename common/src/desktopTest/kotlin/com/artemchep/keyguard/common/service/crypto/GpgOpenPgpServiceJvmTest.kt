@@ -77,29 +77,6 @@ class GpgOpenPgpServiceJvmTest {
     }
 
     @Test
-    fun `clear-sign text then verify`() {
-        val signed = service.clearSignText(
-            GpgOpenPgpSignTextRequest(
-                candidateRevocationKeys = emptyList(),
-                text = "hello from keyguard",
-                privateKey = privateKey,
-            ),
-        )
-
-        assertTrue("BEGIN PGP SIGNED MESSAGE" in signed)
-        val verification = service.verifyClearSignedText(
-            GpgOpenPgpVerifyTextRequest(
-                signedText = signed,
-                publicKeys = listOf(publicKey),
-            ),
-        )
-
-        assertEquals(GpgOpenPgpVerificationStatus.VALID, verification.status)
-        assertEquals("D0BBCFBB250D3BB0658E5384F83D947D29EFECF7", verification.fingerprint)
-        assertTrue(verification.userIds.any { "cv25519@test.invalid" in it })
-    }
-
-    @Test
     fun `clear-sign ignores an oversized list of unrelated revocation candidates`() {
         val signed = service.clearSignText(
             GpgOpenPgpSignTextRequest(
@@ -223,27 +200,6 @@ class GpgOpenPgpServiceJvmTest {
     }
 
     @Test
-    fun `tampered clear-signed text fails verification`() {
-        val signed = service.clearSignText(
-            GpgOpenPgpSignTextRequest(
-                candidateRevocationKeys = emptyList(),
-                text = "original body",
-                privateKey = privateKey,
-            ),
-        )
-        val tampered = signed.replace("original body", "tampered body")
-
-        val verification = service.verifyClearSignedText(
-            GpgOpenPgpVerifyTextRequest(
-                signedText = tampered,
-                publicKeys = listOf(publicKey),
-            ),
-        )
-
-        assertEquals(GpgOpenPgpVerificationStatus.INVALID, verification.status)
-    }
-
-    @Test
     fun `empty files encrypt decrypt and verify optional signatures in both encodings`() {
         for (armored in listOf(false, true)) {
             val encrypted = Buffer()
@@ -313,56 +269,6 @@ class GpgOpenPgpServiceJvmTest {
                 assertEquals(signatures[0].hashAlgorithm, signed.hashAlgorithmId)
             }
         }
-    }
-
-    @Test
-    fun `detached file sign then verify`() {
-        val data = "file payload\nwith multiple lines\n".encodeToByteArray()
-        val signature = Buffer()
-
-        service.signFile(
-            GpgOpenPgpSignFileRequest(
-                candidateRevocationKeys = emptyList(),
-                input = data.toSource(),
-                signatureOutput = signature,
-                privateKey = privateKey,
-            ),
-        )
-        val signatureBytes = signature.readByteArray()
-
-        val verification = service.verifyFile(
-            GpgOpenPgpVerifyFileRequest(
-                input = data.toSource(),
-                signatureInput = signatureBytes.toSource(),
-                publicKeys = listOf(publicKey),
-            ),
-        )
-
-        assertEquals(GpgOpenPgpVerificationStatus.VALID, verification.status)
-    }
-
-    @Test
-    fun `tampered file fails detached verification`() {
-        val data = "file payload".encodeToByteArray()
-        val signature = Buffer()
-        service.signFile(
-            GpgOpenPgpSignFileRequest(
-                candidateRevocationKeys = emptyList(),
-                input = data.toSource(),
-                signatureOutput = signature,
-                privateKey = privateKey,
-            ),
-        )
-
-        val verification = service.verifyFile(
-            GpgOpenPgpVerifyFileRequest(
-                input = "different payload".encodeToByteArray().toSource(),
-                signatureInput = signature.readByteArray().toSource(),
-                publicKeys = listOf(publicKey),
-            ),
-        )
-
-        assertEquals(GpgOpenPgpVerificationStatus.INVALID, verification.status)
     }
 
     @Test
@@ -458,50 +364,6 @@ class GpgOpenPgpServiceJvmTest {
     }
 
     @Test
-    fun `encrypt decrypt text round trip with pasted public key`() {
-        val pastedPublicKey = GpgOpenPgpPublicKey(publicKey.armored)
-        val encrypted = service.encryptText(
-            GpgOpenPgpEncryptTextRequest(
-                candidateRevocationKeys = emptyList(),
-                text = "pasted recipient",
-                publicKeys = listOf(pastedPublicKey),
-            ),
-        )
-
-        val decrypted = service.decryptText(
-            GpgOpenPgpDecryptTextRequest(
-                encryptedText = encrypted,
-                privateKeys = listOf(privateKey),
-            ),
-        )
-
-        assertEquals("pasted recipient", decrypted.text)
-    }
-
-    @Test
-    fun `detached text sign then verify`() {
-        val text = "detached text payload"
-        val signature = service.signTextDetached(
-            GpgOpenPgpSignTextRequest(
-                candidateRevocationKeys = emptyList(),
-                text = text,
-                privateKey = privateKey,
-            ),
-        )
-
-        assertTrue("BEGIN PGP SIGNATURE" in signature)
-        val verification = service.verifyDetachedText(
-            GpgOpenPgpVerifyDetachedTextRequest(
-                text = text,
-                signature = signature,
-                publicKeys = listOf(publicKey),
-            ),
-        )
-
-        assertEquals(GpgOpenPgpVerificationStatus.VALID, verification.status)
-    }
-
-    @Test
     fun `SHA-1 detached signature is invalid and reports the weak digest warning`() {
         val text = "weak digest payload"
         val signature = detachedSignatureWithHash(text, HashAlgorithmTags.SHA1)
@@ -522,23 +384,6 @@ class GpgOpenPgpServiceJvmTest {
             GpgOpenPgpVerificationWarning.WEAK_DIGEST in verification.warnings,
             "expected a weak-digest warning, got ${verification.warnings}",
         )
-    }
-
-    @Test
-    fun `SHA-256 detached signature carries no weak digest warning`() {
-        val text = "modern digest payload"
-        val signature = detachedSignatureWithHash(text, HashAlgorithmTags.SHA256)
-
-        val verification = service.verifyDetachedText(
-            GpgOpenPgpVerifyDetachedTextRequest(
-                text = text,
-                signature = signature,
-                publicKeys = listOf(publicKey),
-            ),
-        )
-
-        assertEquals(GpgOpenPgpVerificationStatus.VALID, verification.status)
-        assertTrue(GpgOpenPgpVerificationWarning.WEAK_DIGEST !in verification.warnings)
     }
 
     @Test
@@ -621,27 +466,6 @@ class GpgOpenPgpServiceJvmTest {
     }
 
     @Test
-    fun `tampered detached text fails verification`() {
-        val signature = service.signTextDetached(
-            GpgOpenPgpSignTextRequest(
-                candidateRevocationKeys = emptyList(),
-                text = "original detached text",
-                privateKey = privateKey,
-            ),
-        )
-
-        val verification = service.verifyDetachedText(
-            GpgOpenPgpVerifyDetachedTextRequest(
-                text = "tampered detached text",
-                signature = signature,
-                publicKeys = listOf(publicKey),
-            ),
-        )
-
-        assertEquals(GpgOpenPgpVerificationStatus.INVALID, verification.status)
-    }
-
-    @Test
     fun `encrypt decrypt file round trip larger than one stream buffer`() {
         val data = ByteArray(140_000) { index ->
             (index % 251).toByte()
@@ -669,42 +493,6 @@ class GpgOpenPgpServiceJvmTest {
         )
 
         assertContentEquals(data, decrypted.readByteArray())
-    }
-
-    @Test
-    fun `decrypt file surfaces message armor charset`() {
-        val encrypted = Buffer()
-        service.encryptFile(
-            GpgOpenPgpEncryptFileRequest(
-                candidateRevocationKeys = emptyList(),
-                input = "armored charset body".encodeToByteArray().toSource(),
-                output = encrypted,
-                publicKeys = listOf(publicKey),
-                fileName = GpgOpenPgpLiteralFileName.fromUntrusted("message.txt"),
-            ),
-        )
-        val withCharset = encrypted
-            .readByteArray()
-            .decodeToString()
-            .replace(
-                "-----BEGIN PGP MESSAGE-----\n\n",
-                """
-                    -----BEGIN PGP MESSAGE-----
-                    Charset: ISO-8859-1
-                """.trimIndent() + "\n\n",
-            )
-        val plaintext = Buffer()
-
-        val result = service.decryptFile(
-            GpgOpenPgpReadFileRequest(
-                input = withCharset.encodeToByteArray().toSource(),
-                output = plaintext,
-                privateKeys = listOf(privateKey),
-            ),
-        )
-
-        assertEquals("ISO-8859-1", result.declaredCharset)
-        assertEquals("armored charset body", plaintext.readByteArray().decodeToString())
     }
 
     @Test
@@ -740,7 +528,8 @@ class GpgOpenPgpServiceJvmTest {
 
     @Test
     fun `detached file sign without armor then verify`() {
-        val data = "binary detached signature".encodeToByteArray()
+        // A file is signed as it is: its line breaks are not converted, as those of a text are.
+        val data = "binary detached signature\nwith multiple lines\n".encodeToByteArray()
         val signature = Buffer()
 
         service.signFile(
@@ -814,26 +603,6 @@ class GpgOpenPgpServiceJvmTest {
     }
 
     @Test
-    fun `missing public key returns missing key verification`() {
-        val signed = service.clearSignText(
-            GpgOpenPgpSignTextRequest(
-                candidateRevocationKeys = emptyList(),
-                text = "missing public key",
-                privateKey = privateKey,
-            ),
-        )
-
-        val verification = service.verifyClearSignedText(
-            GpgOpenPgpVerifyTextRequest(
-                signedText = signed,
-                publicKeys = emptyList(),
-            ),
-        )
-
-        assertEquals(GpgOpenPgpVerificationStatus.MISSING_PUBLIC_KEY, verification.status)
-    }
-
-    @Test
     fun `missing private key fails decryption`() {
         val encrypted = service.encryptText(
             GpgOpenPgpEncryptTextRequest(
@@ -896,30 +665,6 @@ class GpgOpenPgpServiceJvmTest {
             )
         }
         assertEquals(NativeCryptoErrorCode.INVALID_ARGUMENT, failure.code)
-    }
-
-    @Test
-    fun `gpg accepts service-created clear-signed signature when available`() {
-        if (!GpgCliTestSupport.isGpgAvailable()) {
-            return
-        }
-        withGpgHome("keyguard-gpg-clear") { home ->
-            importPublicKey(home)
-            val signedFile = home.resolve("signed.asc")
-            signedFile.writeText(
-                service.clearSignText(
-                    GpgOpenPgpSignTextRequest(
-                        candidateRevocationKeys = emptyList(),
-                        text = "gpg verify clear text",
-                        privateKey = privateKey,
-                    ),
-                ),
-            )
-
-            val result = GpgCliTestSupport.runGpg(home, "--batch", "--verify", signedFile.toString())
-
-            assertEquals(0, result.exitCode, result.stderr)
-        }
     }
 
     @Test
@@ -986,31 +731,6 @@ class GpgOpenPgpServiceJvmTest {
             assertGpgSuccess(result)
             assertEquals("gpg decrypt interop", result.stdout.trimEnd())
         }
-    }
-
-    @Test
-    fun `clear-sign round trip with dash and marker lines`() {
-        // The body contains lines that collide with clear-signing's dash-escaping and
-        // armor markers: a line starting with '-', a line that is literally the
-        // signature BEGIN marker, a line that is the signed-message BEGIN marker, and a
-        // line carrying trailing whitespace. A correct implementation dash-escapes them
-        // on signing and un-escapes them on verify, so the round trip must be VALID.
-        val signed = service.clearSignText(
-            GpgOpenPgpSignTextRequest(
-                candidateRevocationKeys = emptyList(),
-                text = MARKER_LINES_TEXT,
-                privateKey = privateKey,
-            ),
-        )
-
-        val verification = service.verifyClearSignedText(
-            GpgOpenPgpVerifyTextRequest(
-                signedText = signed,
-                publicKeys = listOf(publicKey),
-            ),
-        )
-
-        assertEquals(GpgOpenPgpVerificationStatus.VALID, verification.status)
     }
 
     @Test

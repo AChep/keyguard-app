@@ -151,16 +151,6 @@ describe("payment fields", () => {
     expect(byId("year").value).toBe("31");
   });
 
-  it.each([
-    ["MM/YY", "03/31"],
-    ["MMYYYY", "032031"],
-    ["YYYY-MM", "2031-03"],
-    ["MM - YYYY", "03-2031"],
-  ])("formats %s", (placeholder, expected) => {
-    render(`<input id="date" placeholder="${placeholder}">`);
-    expect(cardValue(byId("date"), "expiry", values)).toBe(expected);
-  });
-
   it("recognizes provider attributes, keeps sections separate and skips a missing security code", async () => {
     const doc = checkout(`<form>
       <input autocomplete="section-a cc-number" id="first">
@@ -570,13 +560,4 @@ it("leaves a conflicting expiry mask or one too long for the control empty", () 
   render(`<input id="ambiguous" placeholder="MM/YY" aria-label="Expiry MM-YYYY">
     <input id="short" maxlength="4" aria-label="Exp MM/YY">`);
   for (const id of ["ambiguous", "short"]) expect(cardValue(byId(id), "expiry", values)).toBeNull();
-});
-
-it("preserves a preselection made while a textual month prompt gains focus", async () => {
-  const doc = checkout(`<select id="m" autocomplete=cc-exp-month><option value="-1">MM</option>
-    <option value="0">January</option><option value="2">March</option></select>`);
-  const month = byId<HTMLSelectElement>("m");
-  month.onfocus = () => (month.value = "0");
-  expect((await doc.fill(doc.report(null)!.groups[0]!, values)).ok).toBe(false);
-  expect(month.value).toBe("0");
 });

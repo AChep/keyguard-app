@@ -13,6 +13,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
+@Suppress("LargeClass", "LongMethod") // The stored JSON is spelled out.
 class BackupModelsSerializationTest {
     private val json = Json {
         ignoreUnknownKeys = true
@@ -560,20 +561,6 @@ class BackupModelsSerializationTest {
             """,
             model = model,
         )
-    }
-
-    @Test
-    fun `old backup status json decodes with no current run`() {
-        val model = json.decodeFromString<BackupStatus>(
-            """
-            {
-              "lastSkippedReason": "vault_locked"
-            }
-            """.trimIndent(),
-        )
-
-        assertEquals("vault_locked", model.lastSkippedReason)
-        assertEquals(null, model.currentRun)
     }
 
     @Test

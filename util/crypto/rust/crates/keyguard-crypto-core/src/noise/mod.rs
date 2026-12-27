@@ -603,6 +603,7 @@ mod tests {
                 .as_slice(),
         )
         .expect("result");
+        assert_eq!(derived.private_key, generated.private_key);
         assert_eq!(derived.public_key, generated.public_key);
         assert_eq!(
             key_pair(vec![0; KEY_BYTES - 1]).err(),

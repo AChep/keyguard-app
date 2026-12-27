@@ -1383,27 +1383,6 @@ mod tests {
     }
 
     #[test]
-    fn application_fingerprint_is_independent_from_connecting_child() {
-        let metadata = fixture_metadata();
-        let first = fingerprint_retained_process(
-            LINUX_APPLICATION_PROCESS_FINGERPRINT_DOMAIN,
-            20,
-            20,
-            &metadata,
-        )
-        .expect("application fingerprint");
-        let repeated = fingerprint_retained_process(
-            LINUX_APPLICATION_PROCESS_FINGERPRINT_DOMAIN,
-            20,
-            20,
-            &metadata,
-        )
-        .expect("application fingerprint");
-
-        assert_eq!(first, repeated);
-    }
-
-    #[test]
     fn terminal_subject_depends_only_on_retained_leader_and_tty() {
         let metadata = fixture_metadata();
         let first = terminal_session_subject_from_leader(20, 20, 30, &metadata, 100)

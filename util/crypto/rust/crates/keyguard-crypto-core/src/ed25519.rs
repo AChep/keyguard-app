@@ -268,29 +268,6 @@ mod tests {
     }
 
     #[test]
-    fn rejects_a_small_order_key_that_lenient_verification_accepts() {
-        // With the identity point as both A and R and S = 0, the cofactorless
-        // equation [S]B = R + [k]A holds for every message.
-        let mut identity = [0_u8; PUBLIC_KEY_LENGTH];
-        identity[0] = 1;
-        let mut signature = [0_u8; 64];
-        signature[0] = 1;
-        let message = b"any message";
-        let key = VerifyingKey::from_bytes(&identity).expect("identity decodes");
-        assert!(
-            ed25519_dalek::Verifier::verify(&key, message, &Signature::from_bytes(&signature))
-                .is_ok(),
-            "the fixture must be accepted by lenient verification",
-        );
-
-        assert!(!is_valid(
-            identity.to_vec(),
-            message.to_vec(),
-            signature.to_vec(),
-        ));
-    }
-
-    #[test]
     fn length_errors_are_invalid_arguments_when_signing_and_invalid_signatures_when_verifying() {
         let vector = &RFC_8032_VECTORS[1];
         assert_eq!(

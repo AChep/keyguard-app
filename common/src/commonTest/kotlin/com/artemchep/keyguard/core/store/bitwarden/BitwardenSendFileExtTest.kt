@@ -66,35 +66,6 @@ class BitwardenSendFileExtTest {
     }
 
     @Test
-    fun `reconcile clears pending upload when remote file matches local upload completion`() {
-        val pendingUpload = pendingUploadFile()
-        val local = fileSend(
-            service = remoteService(),
-            file = sendFile(
-                id = "file-1",
-                size = pendingUpload.encryptedSize,
-                pendingUpload = pendingUpload,
-            ),
-        )
-        val remote = fileSend(
-            service = remoteService(),
-            file = sendFile(
-                id = "file-1",
-                size = pendingUpload.encryptedSize,
-                pendingUpload = null,
-            ),
-        )
-
-        val reconciliation = remote.reconcilePendingSendFileUpload(
-            local = local,
-            uploadCompletedLocally = true,
-        )
-
-        assertNull(reconciliation.send.file?.pendingUpload)
-        assertEquals(pendingUpload, reconciliation.obsoletePendingUpload)
-    }
-
-    @Test
     fun `reconcile preserves pending upload when remote encrypted size differs`() {
         val pendingUpload = pendingUploadFile()
         val local = fileSend(

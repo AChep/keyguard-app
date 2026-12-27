@@ -96,24 +96,7 @@ class ImportFolderCommitTest {
     }
 
     @Test
-    fun `a root path title reaches the add-folder request intact`() = runTest {
-        val addFolder = RecordingAddFolder()
-        createPlannedFolders(
-            folders = listOf(
-                // The source had no real "A" folder row, so its exporter kept
-                // the entire path in this root collection's title.
-                ImportPlan.Folder(key = "k0", parentKey = null, title = "A/B"),
-            ),
-            accountId = accountId,
-            addFolder = addFolder,
-            hierarchyMode = FolderHierarchyMode.Path,
-        )
-
-        assertEquals(listOf("A/B"), addFolder.batches.flatten().map { it.name })
-    }
-
-    @Test
-    fun `a nested title carrying missing segments reaches the add-folder request intact`() =
+    fun `a title carrying missing segments reaches the add-folder request intact`() =
         runTest {
             val addFolder = RecordingAddFolder()
             createPlannedFolders(
@@ -122,6 +105,9 @@ class ImportFolderCommitTest {
                     // There was no real "A/B" row, so the child collection
                     // carries both remaining path segments.
                     ImportPlan.Folder(key = "k1", parentKey = "k0", title = "B/C"),
+                    // Without a real "D" row the title of a root
+                    // collection is the whole path.
+                    ImportPlan.Folder(key = "k2", parentKey = null, title = "D/E"),
                 ),
                 accountId = accountId,
                 addFolder = addFolder,
@@ -129,7 +115,7 @@ class ImportFolderCommitTest {
             )
 
             assertEquals(
-                listOf("A", "A/B/C"),
+                listOf("A", "D/E", "A/B/C"),
                 addFolder.batches.flatten().map { it.name },
             )
         }

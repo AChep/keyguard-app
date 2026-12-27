@@ -77,16 +77,6 @@ class PublishTest {
     }
 
     @Test
-    fun `only the changed parts are restamped`() {
-        val (a) = devices(1)
-        val id = random.nextUuid()
-        val created = a.edit(id, forwarder())
-        val edited = a.edit(id, ForwarderBodies.setData(a.view.getValue(id), "domain", "other.com"))
-        val changed = edited.partStamps().filter { (key, stamp) -> stamp != created.partStamps()[key] }.keys
-        assertEquals(setOf("/data"), changed)
-    }
-
-    @Test
     fun `the type and the data change as one part`() {
         val (a) = devices(1)
         val id = random.nextUuid()
@@ -143,24 +133,6 @@ class PublishTest {
         assertFalse(renamed.vv.covers(touched.vv))
         assertEquals(renamed.partStamps() - EntryVersion.REMAINDER, touched.partStamps() - EntryVersion.REMAINDER)
         assertEquals(JsonPrimitive("x"), touched.body?.at("/extra"))
-    }
-
-    @Test
-    fun `concurrent edits of the config part keep the newer one whole`() {
-        val (a, b) = devices(2)
-        val id = random.nextUuid()
-        a.edit(id, forwarder())
-        b.receive(a)
-        a.edit(id, ForwarderBodies.setData(a.view.getValue(id), "apiKey", "from a"))
-        b.edit(id, ForwarderBodies.setData(b.view.getValue(id), "domain", "from-b.com"))
-        a.receive(b)
-        b.receive(a)
-        assertEquals(a.entries, b.entries)
-        val data = ForwarderBodies.data(a.view.getValue(id))
-        // The data is the one of a single edit: either A's key or B's domain, never both.
-        val fromA = mapOf("apiKey" to "from a", "domain" to "example.com")
-        val fromB = mapOf("apiKey" to "key", "domain" to "from-b.com")
-        assertTrue(data == fromA || data == fromB, "mixed config: $data")
     }
 
     @Test

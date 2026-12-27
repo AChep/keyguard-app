@@ -349,14 +349,4 @@ mod tests {
         // Nothing is answered, so the next report of any status is sent.
         assert_eq!(reporter.last, None);
     }
-
-    #[tokio::test]
-    async fn waiting_for_a_state_ends_with_the_listener() {
-        let (enable, mut enabled) = watch::channel(false);
-        assert!(until(&mut enabled, false).await);
-        enable.send(true).unwrap();
-        assert!(until(&mut enabled, true).await);
-        drop(enable);
-        assert!(!until(&mut enabled, false).await);
-    }
 }

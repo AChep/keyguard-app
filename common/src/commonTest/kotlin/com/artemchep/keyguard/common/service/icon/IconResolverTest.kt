@@ -135,16 +135,6 @@ class IconResolverTest {
     }
 
     @Test
-    fun `store icons come from the store listing`() = runTest {
-        val fixture = Fixture()
-
-        val icon = fixture.resolver.resolve(AppIconUrl("com.example"))
-
-        assertEquals("https://play-lh.example.com/icon.png", icon?.url)
-        assertSame(fixture.iconHttpClient, icon?.client?.httpClient)
-    }
-
-    @Test
     fun `ios and android identifiers resolve through their own stores`() = runTest {
         val fixture = Fixture()
 

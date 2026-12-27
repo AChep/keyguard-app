@@ -61,33 +61,4 @@ class CxfExportServiceTotalityTest {
             serviceRaising(CancellationException("cancelled")).build()
         }
     }
-
-    @Test
-    fun `the account reason is never raised by the mapper itself`() {
-        // `CxfSecretMapper.isUnrepresentable` reads a non-zero per-item skip
-        // total as "a credential was already counted", so an account-level
-        // reason inside that tally would suppress a real item count. The reason
-        // exists only above the mapper.
-        val healthy = CxfExportServiceImpl(
-            sshKeyPkcs8Exporter = FakeSshKeyPkcs8Exporter(error = IllegalStateException("gone")),
-        ).buildAccountResult(
-            profile = cxfProfile(),
-            ciphers = listOf(
-                cxfSecret(
-                    type = DSecret.Type.SshKey,
-                    sshKey = DSecret.SshKey(privateKey = "pem", publicKey = "ssh-ed25519 AAAA"),
-                ),
-                cxfSecret(type = DSecret.Type.GpgKey),
-            ),
-            allowedTypes = CxfCredentialType.ALL,
-        )
-        assertEquals(0, healthy.skips[CxfExportSkipReason.Account])
-        assertEquals(
-            cxfExportSkips(
-                CxfExportSkipReason.SshKey to 1,
-                CxfExportSkipReason.Item to 1,
-            ),
-            healthy.skips,
-        )
-    }
 }

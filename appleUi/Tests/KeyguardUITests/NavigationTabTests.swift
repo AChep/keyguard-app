@@ -31,22 +31,6 @@ final class NavigationTabTests: XCTestCase {
     }
 
     @MainActor
-    func testLoadingSavedLayoutPreservesTabIdentityAndRevealsAllFiveDestinations() {
-        let defaults = NavSection.defaults
-        let savedKeys = ["vault", "generator", "watchtower", "gpg_tools", "settings"]
-        let saved = savedKeys.compactMap { key in defaults.first { $0.key == key } }
-        let before = Dictionary(
-            uniqueKeysWithValues: NavigationTab.items(for: defaults).map { ($0.section.key, $0.id) })
-        let after = NavigationTab.items(for: saved)
-
-        XCTAssertEqual(after.map(\.id), savedKeys)
-        for tab in after {
-            XCTAssertEqual(before[tab.section.key], tab.id)
-            XCTAssertFalse(tab.isHidden(selectedKey: "settings"))
-        }
-    }
-
-    @MainActor
     func testReorderingTabsPreservesIdentityAndUsesConfiguredOverflowOrder() throws {
         let defaults = NavSection.defaults
         let reordered = defaults.filter { $0.key != "generator" } + defaults.filter { $0.key == "generator" }

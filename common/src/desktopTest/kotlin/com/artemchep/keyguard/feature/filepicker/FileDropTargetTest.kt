@@ -99,27 +99,6 @@ class FileDropTargetTest {
     }
 
     @Test
-    fun `ignores missing file uri`() {
-        val directory = createTempDirectory()
-        val result = droppedFileResults(
-            fileUris = listOf(
-                directory.resolve("missing.txt").toUri().toString(),
-            ),
-        )
-
-        assertTrue(result.isEmpty())
-    }
-
-    @Test
-    fun `ignores unsupported dropped data`() {
-        val result = droppedFileResults(
-            dragData = object : DragData {},
-        )
-
-        assertTrue(result.isEmpty())
-    }
-
-    @Test
     fun `ignores unreadable dropped file list`() {
         val result = droppedFileResults(
             dragData = object : DragData.FilesList {

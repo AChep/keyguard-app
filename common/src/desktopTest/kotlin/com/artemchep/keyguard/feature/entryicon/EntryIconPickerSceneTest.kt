@@ -227,8 +227,9 @@ class EntryIconPickerSceneTest {
                     scene.advanceTimeBy(300)
                     assertTrue(scene.focused()[SemanticsProperties.Selected])
                     scene.assertFocusedFullyInView()
+                    val layout = if (compact) "compact" else "desktop"
                     scene.render(500_000_000L).use { image ->
-                        image.writeReportPng("build/reports/entry-icon/picker-${if (compact) "compact" else "desktop"}.png")
+                        image.writeReportPng("build/reports/entry-icon/picker-$layout.png")
                     }
                     scene.press(Key.Tab, shift = true)
                     scene.press(Key.Enter)

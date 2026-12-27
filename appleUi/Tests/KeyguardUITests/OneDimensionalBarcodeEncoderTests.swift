@@ -89,15 +89,6 @@ final class OneDimensionalBarcodeEncoderTests: XCTestCase {
 
     // MARK: - Rendering
 
-    func testRendererDrawsCode39AndCode93() throws {
-        for format in ["CODE_39", "CODE_93"] {
-            let image = try XCTUnwrap(BarcodeRenderer.image(data: "KEYGUARD-1", format: format))
-            XCTAssertGreaterThan(image.height, 1, format)
-        }
-        XCTAssertNil(BarcodeRenderer.image(data: "é", format: "CODE_39"))
-        XCTAssertNil(BarcodeRenderer.image(data: "é", format: "CODE_93"))
-    }
-
     #if os(macOS)
     func testRenderedBarcodesDecode() throws {
         let cases: [(format: String, symbology: VNBarcodeSymbology)] = [

@@ -61,8 +61,10 @@ mod tests {
     use tokio::io::AsyncWriteExt;
 
     #[tokio::test]
-    async fn oversized_frame_is_rejected_before_allocating_payload() {
+    async fn invalid_frame_sizes_have_a_stable_code() {
         let (mut reader, mut writer) = tokio::io::duplex(4);
+        let error = write_frame(&mut writer, &[]).await.unwrap_err();
+        assert_eq!(error.to_string(), "invalid_frame");
         writer.write_u32((MAX_FRAME + 1) as u32).await.unwrap();
         let error = read_frame(&mut reader).await.unwrap_err();
         assert_eq!(error.to_string(), "invalid_frame");
@@ -87,14 +89,5 @@ mod tests {
             .unwrap();
         let error = read_browser_frame(&mut reader).await.unwrap_err();
         assert_eq!(error.to_string(), "invalid_frame");
-    }
-
-    #[tokio::test]
-    async fn empty_frames_are_invalid() {
-        let (mut reader, _writer) = tokio::io::duplex(4);
-        assert_eq!(
-            write_frame(&mut reader, &[]).await.unwrap_err().to_string(),
-            "invalid_frame"
-        );
     }
 }

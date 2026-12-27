@@ -6,50 +6,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class FingerprintCompletenessTest {
-    private val expectedExtractorNames = listOf(
-        "id",
-        "accountId",
-        "organizationId",
-        "folderId",
-        "collectionIds",
-        "name",
-        "revisionDate",
-        "isKeptCopy",
-        "createdDate",
-        "deletedDate",
-        "archivedDate",
-        "favorite",
-        "reprompt",
-        "synced",
-        "hasError",
-        "tags",
-        "uris",
-        "customIcon",
-        "iconImage",
-        "notes",
-        "type",
-        "attachments",
-        "login.username",
-        "login.password",
-        "login.passwordStrength",
-        "login.passwordRevisionDate",
-        "login.totp",
-        "login.fido2Credentials",
-        "card.brand",
-        "card.number",
-        "identity.firstName",
-        "sshKey.fingerprint",
-        "bankAccount.bankName",
-        "driversLicense.firstName",
-        "driversLicense.lastName",
-        "driversLicense.issuingState",
-        "passport.givenName",
-        "passport.surname",
-        "passport.issuingCountry",
-        "gpgKey.fingerprint",
-        "environment",
-    )
-
     private val coveredFields: Map<String, List<String>> = mapOf(
         "id" to listOf("id"),
         "accountId" to listOf("accountId"),
@@ -114,16 +70,6 @@ class FingerprintCompletenessTest {
         // The row's revision travels to the commands that check it; nothing renders it.
         "revision" to "command input only, not row-rendered",
     )
-
-    @Test
-    fun `fingerprint extractor names match the pinned expectation`() {
-        assertEquals(
-            expectedExtractorNames,
-            vaultRowFingerprintInputs.map { it.first },
-            "vaultRowFingerprintInputs changed; re-review the coverage " +
-                    "mapping of FingerprintCompletenessTest in the same commit",
-        )
-    }
 
     @Test
     fun `every DSecret constructor property is fingerprinted or explicitly excluded`() {

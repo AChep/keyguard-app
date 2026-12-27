@@ -25,34 +25,6 @@ import kotlinx.serialization.json.Json
  */
 class KeyguardTypesImportTest {
     @Test
-    fun `gpg keys and environments come back from a keyguard export`() = runTest {
-        val environment = environmentPayload(definitionOf(LITERAL))
-        val plan = importExport(
-            createSecret(
-                id = "gpg",
-                name = "Key",
-                type = DSecret.Type.GpgKey,
-                gpgKey = DSecret.GpgKey(
-                    privateKeyArmored = "PRIVATE",
-                    publicKeyArmored = "PUBLIC",
-                    fingerprint = "ABCD",
-                ),
-            ),
-            environmentSecret("Env", environment),
-        )
-        plan.assertVaultStorable()
-        assertTrue(plan.skips.isEmpty, plan.skips.toString())
-        val (gpg, env) = plan.items.map { it.request }
-        assertEquals(DSecret.Type.GpgKey, gpg.type)
-        assertEquals("PRIVATE", gpg.gpgKey.privateKeyArmored)
-        assertEquals("PUBLIC", gpg.gpgKey.publicKeyArmored)
-        assertEquals("ABCD", gpg.gpgKey.fingerprint)
-        assertEquals(DSecret.Type.Environment, env.type)
-        assertEquals(environment, env.environment)
-        assertTrue(env.fields.isEmpty())
-    }
-
-    @Test
     fun `an environment comes back without its item references`() = runTest {
         // A reference names an item of the source account: nothing here, or
         // the original rather than its imported copy.

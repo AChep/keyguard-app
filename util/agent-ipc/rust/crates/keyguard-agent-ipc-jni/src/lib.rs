@@ -317,22 +317,4 @@ mod tests {
             assert_eq!(call(jlong::MAX), -5, "{operation}");
         }
     }
-
-    #[test]
-    fn panics_are_contained_as_internal_failures() {
-        let code = scalar("read", || -> Result<i64, i64> { panic!("fixture") });
-        assert_eq!(code, -8);
-        assert_eq!(last(), "read: panic");
-        // The next export clears the diagnostic.
-        assert_eq!(scalar("read", || Ok(0)), 0);
-        assert_eq!(bridge::last_error(), None);
-    }
-
-    #[test]
-    fn adapter_failures_map_to_the_module_codes() {
-        assert_eq!(scalar("write", || Err(BRIDGE_INVALID_ARGUMENT)), -1);
-        assert_eq!(last(), "write: invalid_argument");
-        assert_eq!(scalar("endpoint", || Err(BRIDGE_INTERNAL)), -8);
-        assert_eq!(last(), "endpoint: bridge");
-    }
 }

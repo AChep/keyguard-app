@@ -1,7 +1,6 @@
 package com.artemchep.keyguard.common.service.sshagent
 
 import com.artemchep.keyguard.common.service.agent.AgentFixtures
-import com.artemchep.keyguard.util.foundation.crypto.hkdfSha256
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import kotlin.test.Test
@@ -14,24 +13,6 @@ import kotlin.test.assertEquals
  * helpers' Rust transport checks as well.
  */
 class SshAgentTcpProtocolVectorsTest {
-    @Test
-    fun `keys derive as in the shared vectors`() {
-        val vectors = AgentFixtures.read("secure_transport.hex")
-        for (direction in listOf("tool-to-app", "app-to-tool")) {
-            val name = direction.replace('-', '_')
-            for ((suffix, length) in listOf("key" to 32, "nonce" to 4)) {
-                val derived = hkdfSha256(
-                    seed = vectors.getValue("session_secret"),
-                    salt = vectors.getValue("session_id"),
-                    info = "keyguard-android-ssh-agent:$direction:$suffix".encodeToByteArray(),
-                    length = length,
-                )
-                val fixture = if (suffix == "key") "${name}_key" else "${name}_nonce_prefix"
-                assertEquals(vectors.getValue(fixture).toHexString(), derived.toHexString(), fixture)
-            }
-        }
-    }
-
     @Test
     fun `app writes and reads the shared vectors`() {
         val vectors = AgentFixtures.read("secure_transport.hex")

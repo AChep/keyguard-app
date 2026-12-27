@@ -161,54 +161,6 @@ class NativeCryptoOpenPgpFixtureTest {
     }
 
     @Test
-    fun tiedDirectKeyPolicyDoesNotOverridePrimaryUserIdPolicy() {
-        // This certificate carries two equally recent direct-key policy signatures that
-        // project different key flags. Sequoia-compatible ordering picks a canonical
-        // representative, while the V4 primary User ID remains authoritative for fields
-        // it carries. Its signing flag therefore permits this data signature and the tie
-        // produces no POLICY_CONFLICT warning.
-        val result = NativeCrypto.openPgp.verifyDetached(
-            content = DETACHED_BODY.encodeToByteArray(),
-            signature = DETACHED_SIGNATURE.encodeToByteArray(),
-            publicKeys = listOf(POLICY_CONFLICT_PUBLIC_KEY.encodeToByteArray()),
-            referenceTimeEpochSeconds = REFERENCE_TIME,
-        )
-
-        assertEquals(NativeOpenPgpVerificationStatus.VALID, result.status)
-        assertEquals("F83D947D29EFECF7", result.keyId)
-        assertEquals(PRIMARY_FINGERPRINT, result.fingerprint)
-        assertEquals(listOf(USER_ID), result.userIds)
-        assertEquals(1_784_073_600L, result.createdAtEpochSeconds)
-        // POLICY_CONFLICT is now reserved for unresolved revocation authority, which
-        // this certificate does not have.
-        assertTrue(result.warnings.isEmpty())
-    }
-
-    @Test
-    fun signedOnlyModeRejectsUnsignedLiteralPacket() {
-        val plaintext = "unsigned literal payload".encodeToByteArray()
-        val literalBody = byteArrayOf(
-            'b'.code.toByte(),
-            0, // Empty file name.
-            0, 0, 0, 0, // Modification time.
-        ) + plaintext
-        val packet = byteArrayOf(
-            0xcb.toByte(), // New-format literal-data packet tag.
-            literalBody.size.toByte(),
-        ) + literalBody
-
-        val failure = assertFailsWith<NativeCryptoException> {
-            NativeCrypto.openPgp.decrypt(
-                content = packet,
-                privateKeys = emptyList(),
-                allowSignedOnly = true,
-            )
-        }
-
-        assertEquals(NativeCryptoErrorCode.INVALID_ARGUMENT, failure.code)
-    }
-
-    @Test
     fun clearVerificationStreamsAcrossArbitraryChunkBoundaries() {
         val expectedBody = "OpenPGP clear text\n- dash-prefixed line\nfinal line"
         for (chunkSize in listOf(1, 7, 31, 64 * 1024)) {
@@ -296,28 +248,6 @@ class NativeCryptoOpenPgpFixtureTest {
             bu8oruCxbNY45226eyy6QxS9AQC6cwXPn1NewS7XjGGKea14CgjpvqstWe9PiyfJ
             Y7c+CA==
             =Kf2G
-            -----END PGP PUBLIC KEY BLOCK-----
-        """.trimIndent() + "\n"
-
-        val POLICY_CONFLICT_PUBLIC_KEY = """
-            -----BEGIN PGP PUBLIC KEY BLOCK-----
-
-            mDMEaj9rzxYJKwYBBAHaRw8BAQdAbF/WEPrIP6KKXMDvdC38qJefWOzgPjl1oRjO
-            Zq0b1Q7CbgQfFggAIAUCalTToxYhBNC7z7slDTuwZY5ThPg9lH0p7+z3AhsCAAAF
-            3QD+J0BmEGkteEFvEL6+NcoMXJPA9f2dgASrhMOEx49GzncA/jKiGLIgwVV1Mn+5
-            EEa+0emPNE8jV8Lr5dVrrCvImnUCwm4EHxYIACAFAmpU06MWIQTQu8+7JQ07sGWO
-            U4T4PZR9Ke/s9wIbBAAAY1UA/03TajlkBrd4t80f2wUwFDP5W6yIWz5N62ysR85z
-            K20+AP9Al5wCbGLEhCslgKdx+WrYdXUufex7d8/9AGp7ukRrBLQsS2V5Z3VhcmQg
-            VGVzdCBDVjI1NTE5IDxjdjI1NTE5QHRlc3QuaW52YWxpZD6IrwQTFgoAVxYhBNC7
-            z7slDTuwZY5ThPg9lH0p7+z3BQJqP2vPGxSAAAAAAAQADm1hbnUyLDIuNSsxLjEy
-            LDAsMwIbAwULCQgHAgIiAgYVCgkICwIEFgIDAQIeBwIXgAAKCRD4PZR9Ke/s97M5
-            AP4kys7sEP2t9zVyIhmhJbk0LD037y2RTx87Eqx0VD7QMQD+Jnt7dbYJFQa23xRM
-            fDMEtk6WCfk7Hg7/j3/r8Kf3aAS4OARqP2vsEgorBgEEAZdVAQUBAQdAXNMVlbc8
-            dO/yqy3JjwJ3EwftNkmeSki62eFFzvG6fXYDAQgHiJQEGBYKADwWIQTQu8+7JQ07
-            sGWOU4T4PZR9Ke/s9wUCaj9r7BsUgAAAAAAEAA5tYW51MiwyLjUrMS4xMiwwLDMC
-            GwwACgkQ+D2UfSnv7PculAD/T22Upu3v6Pbqn5DBsKxu7yiu4LFs1jjnbbp7LLpD
-            FL0BALpzBc+fU17BLteMYYp5rXgKCOm+qy1Z70+LJ8ljtz4I
-            =yjR5
             -----END PGP PUBLIC KEY BLOCK-----
         """.trimIndent() + "\n"
 

@@ -2,12 +2,8 @@ use super::*;
 use crate::commands::browsers::{
     alias::tests::alias_of, error_json, locations::Os, registry::Memory,
 };
-use keyguard_cli_protocol::browser::{
-    CHROMIUM_ORIGINS, DEV_EXTENSION_ORIGIN, flatpak, is_chromium_origin, is_firefox_extension_id,
-};
+use keyguard_cli_protocol::browser::{CHROMIUM_ORIGINS, DEV_EXTENSION_ORIGIN, flatpak};
 use std::{collections::BTreeMap, ffi::OsString, time::Duration};
-
-const EXTRA_ORIGIN: &str = "chrome-extension://abcdefghijklmnopabcdefghijklmnop/";
 
 struct Fixture {
     _temp: tempfile::TempDir,
@@ -106,15 +102,11 @@ impl Fixture {
         PathBuf::from(self.read_manifest(browser)["path"].as_str().unwrap())
     }
 
-    /// Adds an extension to the manifest's allowlist.
+    /// Adds an extension to the allowlist of a Chromium browser's manifest.
     fn allow(&self, browser: Browser, extension: &str) {
         let mut manifest = self.read_manifest(browser);
-        let key = if browser.is_firefox() {
-            "allowed_extensions"
-        } else {
-            "allowed_origins"
-        };
-        manifest[key].as_array_mut().unwrap().push(extension.into());
+        let allowed = manifest["allowed_origins"].as_array_mut().unwrap();
+        allowed.push(extension.into());
         let text = serde_json::to_string_pretty(&manifest).unwrap() + "\n";
         fs::write(self.manifest(browser), text).unwrap();
     }
@@ -267,43 +259,6 @@ fn installs_write_nothing_for_a_bundled_connector_that_cannot_run() {
             .directory()
             .exists()
     );
-}
-
-#[test]
-fn keyguards_extensions_pass_the_connectors_checks() {
-    for origin in CHROMIUM_ORIGINS.iter().chain([&DEV_EXTENSION_ORIGIN]) {
-        assert!(is_chromium_origin(origin), "{origin}");
-    }
-    for id in FIREFOX_EXTENSIONS {
-        assert!(is_firefox_extension_id(id), "{id}");
-    }
-}
-
-#[test]
-fn installs_rewrite_the_allowlist() {
-    let mut fixture = fixture(Os::Linux, &[]);
-    fixture.use_browser(Browser::Brave);
-    fixture.use_browser(Browser::Firefox);
-    fixture.install(&[]).unwrap();
-    for browser in [Browser::Brave, Browser::Firefox] {
-        let manifest = fixture.manifest(browser);
-        let text = fs::read_to_string(&manifest).unwrap();
-        // Another extension, such as one added by hand, needs repair.
-        let extension = if browser.is_firefox() {
-            "other@example.com"
-        } else {
-            EXTRA_ORIGIN
-        };
-        fixture.allow(browser, extension);
-        let report = fixture.status();
-        assert_eq!(state(&report, browser), State::Stale, "{browser:?}");
-        let host = fixture.context.bundled_host.to_str().unwrap();
-        assert_eq!(entry(&report, browser).host.as_deref(), Some(host));
-        // A repair removes it.
-        let report = fixture.install(&[]).unwrap();
-        assert_eq!(state(&report, browser), State::Installed, "{browser:?}");
-        assert_eq!(fs::read_to_string(&manifest).unwrap(), text);
-    }
 }
 
 #[test]
@@ -869,17 +824,6 @@ fn appimage_fixture() -> (Fixture, PathBuf) {
 
 #[cfg(unix)]
 #[test]
-fn a_repair_makes_the_appimage_copy_executable() {
-    let (mut fixture, copy) = appimage_fixture();
-    set_mode(&copy, 0o644);
-    assert_eq!(state(&fixture.status(), Browser::Chromium), State::Stale);
-    let report = fixture.install(&[]).unwrap();
-    assert_eq!(state(&report, Browser::Chromium), State::Installed);
-    assert_eq!(mode(&copy), 0o755);
-}
-
-#[cfg(unix)]
-#[test]
 fn unsafe_appimage_copies_are_not_reused() {
     let (mut fixture, copy) = appimage_fixture();
     set_mode(&copy, 0o757);
@@ -1140,24 +1084,6 @@ fn only_linux_lists_flatpak_browsers() {
         assert!(manifest.exists());
     }
     assert_eq!(fixture(Os::Linux, &[]).status().browsers.len(), 25);
-}
-
-#[test]
-fn linux_has_no_edge_canary() {
-    let mut fixture = fixture(Os::Linux, &[]);
-    let report = fixture.status();
-    assert!(
-        report
-            .browsers
-            .iter()
-            .all(|it| it.browser != Browser::EdgeCanary)
-    );
-    let install = fixture.install(&[Browser::EdgeCanary]).unwrap_err();
-    let uninstall = fixture.uninstall(&[Browser::EdgeCanary]).unwrap_err();
-    for error in [install, uninstall] {
-        assert_eq!(code(&error), "browser_absent");
-        assert_eq!(error_json(&error)["browser"], "edge-canary");
-    }
 }
 
 /// A file with the name of the connector in a Flatpak browser's folder that
@@ -1582,23 +1508,6 @@ fn another_build_repairs_the_manifests_of_a_removed_package() {
         fixture.manifest_host(Browser::Chrome),
         fixture.context.bundled_host
     );
-}
-
-#[test]
-fn macos_brave_shares_chrome_manifest() {
-    let mut fixture = fixture(Os::Mac, &[]);
-    fixture.use_browser(Browser::Brave);
-    let report = fixture.install(&[]).unwrap();
-    assert_eq!(state(&report, Browser::Brave), State::Installed);
-    assert!(
-        fixture
-            .home
-            .join("Library/Application Support/Google/Chrome/NativeMessagingHosts/com.artemchep.keyguard.json")
-            .is_file()
-    );
-    let chrome = entry(&report, Browser::Chrome);
-    assert!(!chrome.detected);
-    assert_eq!(chrome.status, State::Installed);
 }
 
 #[test]

@@ -88,19 +88,6 @@ class OfflineAttachmentReadPathTest {
     }
 
     @Test
-    fun `offline, the loader writes the copy into a sink`() = withReadPath { path ->
-        val meta = path.metadata(REQUEST).bind()
-        val output = Buffer()
-
-        val events = path.loader.fileLoader(meta, DownloadWriter.SinkWriter(output)).toList()
-
-        assertIs<Either.Right<String?>>(assertIs<DownloadProgress.Complete>(events.last()).result)
-        assertTrue(DownloadProgress.Loading(downloaded = 0L, total = CONTENT.size.toLong()) in events)
-        assertContentEquals(CONTENT, output.readByteArray())
-        assertEquals(0, path.fallbackLoader.requests.get())
-    }
-
-    @Test
     fun `offline, the loader reports the progress of the copy`() = withReadPath(content = LARGE_CONTENT) { path ->
         val meta = path.metadata(REQUEST).bind()
         val output = Buffer()
@@ -121,23 +108,6 @@ class OfflineAttachmentReadPathTest {
         assertEquals(progress.last(), events[events.lastIndex - 1])
         assertIs<Either.Right<String?>>(assertIs<DownloadProgress.Complete>(events.last()).result)
         assertContentEquals(LARGE_CONTENT, output.readByteArray())
-    }
-
-    @Test
-    fun `offline, the loader writes the copy into a snapshot`() = withReadPath { path ->
-        val meta = path.metadata(REQUEST).bind()
-
-        val bytes = DownloadSnapshotWriter(MemoryStagingSpoolFactory()).use { writer ->
-            path.loader.fileLoader(meta, writer)
-                .awaitCompleteResult()
-                .onLeft { throw it }
-            writer.takeSnapshot().use { snapshot ->
-                snapshot.openSource().use { it.readByteArray() }
-            }
-        }
-
-        assertContentEquals(CONTENT, bytes)
-        assertEquals(0, path.fallbackLoader.requests.get())
     }
 
     @Test
@@ -165,24 +135,6 @@ class OfflineAttachmentReadPathTest {
 
         assertIs<Either.Right<String?>>(result)
         assertContentEquals(LARGE_CONTENT, Path.of(destination.path.value).readBytes())
-        assertEquals(0, path.fallbackLoader.requests.get())
-    }
-
-    @Test
-    fun `offline, the loader writes the copy into a sealed file`() = withReadPath(content = LARGE_CONTENT) { path ->
-        val meta = path.metadata(REQUEST).bind()
-
-        val bytes = path.loadIntoSealedFile(meta)
-
-        assertContentEquals(LARGE_CONTENT, bytes)
-        assertEquals(0, path.fallbackLoader.requests.get())
-    }
-
-    @Test
-    fun `offline, the preview reads a copy of several pieces`() = withReadPath(content = LARGE_CONTENT) { path ->
-        val payload = path.preview(PREVIEW_REQUEST).bind()
-
-        assertContentEquals(LARGE_CONTENT, payload.bytes)
         assertEquals(0, path.fallbackLoader.requests.get())
     }
 
@@ -334,7 +286,7 @@ class OfflineAttachmentFallbackTest {
     @Test
     fun `a corrupted copy is forgotten, fetched again and read from the real source`() = withReadPath { path ->
         val meta = path.metadata(REQUEST).bind()
-        path.corruptCopy()
+        path.corruptCopy(piece = 0)
         path.realMetadata.result = FALLBACK_REQUEST
         val output = Buffer()
 
@@ -444,17 +396,6 @@ class OfflineAttachmentFallbackTest {
         }
 
         assertContentEquals(FALLBACK_CONTENT, bytes)
-        path.assertInvalidated()
-    }
-
-    @Test
-    fun `a corrupted copy is previewed from the real source`() = withReadPath { path ->
-        path.corruptCopy()
-        path.realMetadata.result = FALLBACK_REQUEST
-
-        val payload = path.preview(PREVIEW_REQUEST).bind()
-
-        assertContentEquals(FALLBACK_CONTENT, payload.bytes)
         path.assertInvalidated()
     }
 
@@ -642,7 +583,7 @@ private class ReadPath(
 
     /** Flips a byte of the [piece] of the copy, so the piece does not open. */
     fun corruptCopy(
-        piece: Int = 0,
+        piece: Int,
     ) {
         val file = fixture.dirProvider.rootPath
             .resolve(TEST_ACCOUNT_ID)

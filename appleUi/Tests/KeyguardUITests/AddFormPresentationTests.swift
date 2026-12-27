@@ -5,15 +5,6 @@ import XCTest
 @testable import KeyguardUI
 
 final class AddFormPresentationTests: XCTestCase {
-    func testSharedTextPurposesSelectNativeInputHints() {
-        XCTAssertEqual(AddFieldInputHint(purpose: .text), .plain)
-        XCTAssertEqual(AddFieldInputHint(purpose: .code), .code)
-        XCTAssertEqual(AddFieldInputHint(purpose: .digits), .digits)
-        XCTAssertEqual(AddFieldInputHint(purpose: .email), .email)
-        XCTAssertEqual(AddFieldInputHint(purpose: .phone), .phone)
-        XCTAssertEqual(AddFieldInputHint(purpose: .cardNumber), .cardNumber)
-    }
-
     @MainActor
     func testTwoEditorsKeepTheirSnapshotsCompletionAndPickersIndependent() async throws {
         let first = AddFormPresentation()

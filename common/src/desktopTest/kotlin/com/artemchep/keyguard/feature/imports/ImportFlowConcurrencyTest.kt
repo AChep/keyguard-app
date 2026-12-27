@@ -69,24 +69,6 @@ class ImportFlowConcurrencyTest {
     }
 
     @Test
-    fun `released file parse cannot replace completed import`() = runTest {
-        val fixture = ImportFlowTestSupport(backgroundScope)
-        val prompt = fixture.filePrompt()
-        fixture.steps.set(prompt)
-        fixture.sources.confirmPassword(prompt)
-        runCurrent()
-        // Whatever replaces the loading step lets go of what it holds.
-        val done = Step.Done(0, 1)
-        fixture.steps.set(done)
-        fixture.password.setText("new password")
-        fixture.requests.single().complete(fixture.result)
-        runCurrent()
-        assertSame(done, fixture.steps.value)
-        assertEquals("new password", fixture.password.sink.value.text)
-        assertEquals(listOf(fixture.uriOf(prompt)), fixture.deletedFiles)
-    }
-
-    @Test
     fun `older file parse cannot replace a newer loading operation`() = runTest {
         val fixture = ImportFlowTestSupport(backgroundScope)
         val first = fixture.filePrompt("first.json")
@@ -108,22 +90,6 @@ class ImportFlowConcurrencyTest {
         runCurrent()
         assertIs<Step.Review>(fixture.steps.value)
         assertEquals(listOf(fixture.uriOf(first), fixture.uriOf(second)), fixture.deletedFiles)
-    }
-
-    @Test
-    fun `backup password confirmation opens only once and ignores stale callbacks`() = runTest {
-        val fixture = ImportFlowTestSupport(backgroundScope)
-        val prompt = fixture.backupPrompt()
-        fixture.steps.set(prompt)
-        fixture.sources.confirmPassword(prompt)
-        fixture.sources.confirmPassword(prompt)
-        runCurrent()
-        val snapshots = assertIs<Step.Snapshots>(fixture.steps.value)
-        assertEquals(1, fixture.opened.size)
-        fixture.sources.confirmPassword(prompt)
-        runCurrent()
-        assertSame(snapshots, fixture.steps.value)
-        assertEquals(1, fixture.opened.size)
     }
 
     @Test

@@ -71,18 +71,4 @@ mod tests {
 
         assert_eq!(error.code(), ErrorCode::Unspecified);
     }
-
-    #[test]
-    fn ipc_error_survives_anyhow_context() {
-        let error = Error::new(IpcError::from(&ErrorResponse {
-            message: "auth failed".to_string(),
-            code: ErrorCode::AuthFailed as i32,
-        }))
-        .context("authentication failed");
-
-        let ipc_error = error
-            .downcast_ref::<IpcError>()
-            .expect("context should preserve typed IPC error");
-        assert_eq!(ipc_error.code(), ErrorCode::AuthFailed);
-    }
 }

@@ -192,9 +192,11 @@ class CxfExportScopeMatrixTest {
         FingerprintCase("an odd number of digits is dropped", "ABC", null),
         FingerprintCase("non-hex digits are dropped", "ZZ:ZZ", null),
         FingerprintCase("embedded spaces are dropped", "AB CD", null),
-        // The two rows that matter: neither length is a SHA-256 hash, so neither
+        // The rows that matter: none of these lengths is a SHA-256 hash, so none
         // may be emitted under the hard-coded `sha256` label.
         FingerprintCase("a single byte is dropped", "AB", null),
+        FingerprintCase("one byte short is dropped", "AB".repeat(31), null),
+        FingerprintCase("one byte over is dropped", "AB".repeat(33), null),
         FingerprintCase("a sha512-length hash is dropped", "AB".repeat(64), null),
     )
 

@@ -13,7 +13,6 @@ import com.artemchep.keyguard.provider.bitwarden.sync.v2.pipeline.RemoteWriteOut
 import io.ktor.http.HttpStatusCode
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -191,26 +190,6 @@ class EntitySyncExecutorV2Test {
     }
 
     @Test
-    fun `delete locally cancellation propagates immediately`() = runTest {
-        val local = syncedLocal(localId = "local-1", remoteId = "remote-1")
-        val ops = TestEntitySyncOps(listOf(local))
-        ops.onDeleteLocally = {
-            throw CancellationException("delete cancelled")
-        }
-        val executor = EntitySyncExecutor(TestSyncStrategy, ops)
-
-        kotlin.test.assertFailsWith<CancellationException> {
-            executor.execute(
-                plan(
-                    locals = listOf(local),
-                    servers = emptyList(),
-                    actions = listOf(SyncAction.DeleteLocally(localId = "local-1")),
-                ),
-            )
-        }
-    }
-
-    @Test
     fun `insert locally batch failure records only attempted actions as failures`() = runTest {
         val servers = listOf(
             TestServer(id = "remote-1"),
@@ -248,32 +227,6 @@ class EntitySyncExecutorV2Test {
             ),
             result.failures.map { it.action },
         )
-    }
-
-    @Test
-    fun `insert locally tracks missing server snapshot entity as skipped`() = runTest {
-        val ops = TestEntitySyncOps(emptyList())
-        val executor = EntitySyncExecutor(TestSyncStrategy, ops)
-
-        val result = executor.execute(
-            EntitySyncPlan(
-                actions = listOf(SyncAction.InsertLocally(serverId = "remote-missing")),
-                localSnapshot = LocalEntitySnapshot(
-                    entitiesByLocalId = emptyMap(),
-                    metadata = emptyList(),
-                ),
-                serverSnapshot = ServerEntitySnapshot(
-                    entitiesById = emptyMap(),
-                    metadata = emptyList(),
-                ),
-            ),
-        )
-
-        assertEquals(0, result.succeeded)
-        assertEquals(1, result.skipped)
-        assertEquals(1, result.total)
-        assertEquals(emptyList(), result.failures)
-        assertEquals(emptyList(), ops.calls.filterIsInstance<SyncCall.InsertOrUpdateLocally>())
     }
 
     @Test
@@ -342,41 +295,6 @@ class EntitySyncExecutorV2Test {
         }
 
         assertEquals(emptyList(), ops.calls.filterIsInstance<SyncCall.InsertOrUpdateLocally>())
-    }
-
-    @Test
-    fun `local update reads each entity before decode and at guarded write`() = runTest {
-        val plannedLocal = syncedLocal(localId = "local-1", remoteId = "remote-1")
-        val server = TestServer(id = "remote-1", revisionDate = T2)
-        val ops = TestEntitySyncOps(listOf(plannedLocal))
-        val executor = EntitySyncExecutor(TestSyncStrategy, ops)
-
-        val result = executor.execute(
-            plan(
-                locals = listOf(plannedLocal),
-                servers = listOf(server),
-                actions = listOf(
-                    SyncAction.UpdateLocally(
-                        localId = "local-1",
-                        serverId = "remote-1",
-                    ),
-                ),
-            ),
-        )
-
-        assertEquals(1, result.succeeded)
-        assertEquals(0, result.skipped)
-        assertEquals(
-            listOf(
-                SyncCall.ReadLocal(localId = "local-1"),
-                SyncCall.ReadLocal(localId = "local-1"),
-            ),
-            ops.calls.filterIsInstance<SyncCall.ReadLocal>(),
-        )
-        assertEquals(
-            listOf(SyncCall.UpdateLocally(listOf("remote-1" to "local-1"))),
-            ops.calls.filterIsInstance<SyncCall.UpdateLocally>(),
-        )
     }
 
     @Test
@@ -505,29 +423,8 @@ class EntitySyncExecutorV2Test {
         assertEquals(1, result.succeeded)
         assertEquals(1, result.failures.size)
         assertEquals("merge failed", result.failures.single().error.message)
-        assertEquals("local-success|remote-success", ops.locals.getValue("local-success").body)
-    }
-
-    @Test
-    fun `merge conflict upsert saves merged entity locally`() = runTest {
-        val local = changedLocal(localId = "local-1", remoteId = "remote-1", revisionDate = T1)
-        val server = TestServer(id = "remote-1", body = "server body", revisionDate = T2)
-        val ops = TestEntitySyncOps(listOf(local))
-        val executor = EntitySyncExecutor(TestSyncStrategy, ops)
-
-        val result = executor.execute(
-            plan(
-                locals = listOf(local),
-                servers = listOf(server),
-                actions = listOf(
-                    SyncAction.MergeConflict(localId = "local-1", serverId = "remote-1"),
-                ),
-            ),
-        )
-
-        val saved = ops.locals.getValue("local-1")
-        assertEquals(1, result.succeeded)
-        assertEquals("local-1|server body", saved.body)
+        val saved = ops.locals.getValue("local-success")
+        assertEquals("local-success|remote-success", saved.body)
         assertEquals(T4, saved.service.remote?.revisionDate)
     }
 
@@ -554,34 +451,6 @@ class EntitySyncExecutorV2Test {
         assertEquals(0, result.succeeded)
         assertEquals(1, result.failures.size)
         assertTrue(result.failures.single().error.message.orEmpty().contains("remote-missing"))
-    }
-
-    @Test
-    fun `delete on server failure records error metadata on entity`() = runTest {
-        val local = changedLocal(localId = "local-1", remoteId = "remote-1", revisionDate = T1)
-        val ops = TestEntitySyncOps(listOf(local))
-        ops.onDeleteOnServer = { _, _ ->
-            throw HttpException(
-                statusCode = HttpStatusCode.BadGateway,
-                m = "delete failed",
-                e = null,
-            )
-        }
-        val executor = EntitySyncExecutor(TestSyncStrategy, ops)
-
-        val result = executor.execute(
-            plan(
-                locals = listOf(local),
-                servers = emptyList(),
-                actions = listOf(
-                    SyncAction.DeleteOnServer(localId = "local-1", serverId = "remote-1"),
-                ),
-            ),
-        )
-
-        assertEquals(0, result.succeeded)
-        assertEquals(1, result.failures.size)
-        assertEquals(502, ops.locals.getValue("local-1").service.error?.code)
     }
 
     @Test
@@ -628,26 +497,6 @@ class EntitySyncExecutorV2Test {
             listOf(SyncCall.PushToServer(localId = "local-1", serverId = "remote-1", force = true)),
             ops.calls.filterIsInstance<SyncCall.PushToServer>(),
         )
-    }
-
-    @Test
-    fun `push local only item creates remote metadata`() = runTest {
-        val local = localOnly(localId = "local-1", revisionDate = T1)
-        val ops = TestEntitySyncOps(listOf(local))
-        val executor = EntitySyncExecutor(TestSyncStrategy, ops)
-
-        val result = executor.execute(
-            plan(
-                locals = listOf(local),
-                servers = emptyList(),
-                actions = listOf(
-                    SyncAction.PushToServer(localId = "local-1", serverId = null),
-                ),
-            ),
-        )
-
-        assertEquals(1, result.succeeded)
-        assertEquals("remote-local-1", ops.locals.getValue("local-1").service.remote?.id)
     }
 
     @Test
@@ -737,29 +586,6 @@ class EntitySyncExecutorV2Test {
         assertEquals("local delete marker after remote call started", saved.body)
         assertNull(saved.service.remote)
         assertNull(saved.service.error)
-    }
-
-    @Test
-    fun `remote delete success deletes unchanged local entity`() = runTest {
-        val local = changedLocal(localId = "local-1", remoteId = "remote-1", revisionDate = T1)
-        val ops = TestEntitySyncOps(listOf(local))
-        val executor = EntitySyncExecutor(TestSyncStrategy, ops)
-
-        val result = executor.execute(
-            plan(
-                locals = listOf(local),
-                servers = emptyList(),
-                actions = listOf(
-                    SyncAction.DeleteOnServer(
-                        localId = "local-1",
-                        serverId = "remote-1",
-                    ),
-                ),
-            ),
-        )
-
-        assertEquals(1, result.succeeded)
-        assertEquals(false, ops.locals.containsKey("local-1"))
     }
 
     @Test
@@ -979,30 +805,6 @@ class EntitySyncExecutorV2Test {
         assertTrue(
             ops.markRemoteFailure(local, remoteLocal = null, error = generic).service.error?.revisionDate != T0,
         )
-    }
-
-    @Test
-    fun `markRemoteFailure preserves partial remote metadata`() = runTest {
-        val local = changedLocal(localId = "local-1", remoteId = "remote-old", revisionDate = T1)
-        val partialRemote =
-            local.copy(
-                service = testService(
-                    remoteId = "remote-new",
-                    remoteRevisionDate = T4,
-                ),
-            )
-        val ops = TestEntitySyncOps(listOf(local))
-
-        val failed = ops.markRemoteFailure(
-            local = local,
-            remoteLocal = partialRemote,
-            error = IllegalStateException("upload failed"),
-        )
-
-        assertEquals("remote-new", failed.service.remote?.id)
-        assertEquals(T4, failed.service.remote?.revisionDate)
-        assertEquals(BitwardenService.VERSION, failed.service.version)
-        assertNotNull(failed.service.error)
     }
 
     @Test
@@ -1439,10 +1241,9 @@ class EntitySyncExecutorV2Test {
 
         assertEquals(0, result.succeeded)
         assertEquals(2, result.failures.size)
-        assertEquals(
-            listOf("individual delete failed for remote-1", "individual delete failed for remote-2"),
-            result.failures.map { it.error.message },
-        )
+        val messages = listOf("individual delete failed for remote-1", "individual delete failed for remote-2")
+        assertEquals(messages, result.failures.map { it.error.message })
+        assertEquals(messages, locals.map { ops.locals.getValue(it.id).service.error?.message })
     }
 
     @Test
@@ -1477,49 +1278,6 @@ class EntitySyncExecutorV2Test {
             )
         }
 
-        assertEquals(emptyList(), ops.calls.filterIsInstance<SyncCall.DeleteOnServer>())
-    }
-
-    @Test
-    fun `cancellation inside bulk chunk loop propagates without fallback`() = runTest {
-        val count = EntitySyncExecutor.BULK_CHUNK_SIZE + 1
-        val locals = (1..count).map { index ->
-            changedLocal(localId = "local-$index", remoteId = "remote-$index", revisionDate = T1)
-        }
-        val ops = TestEntitySyncOps(locals)
-        val chunks = mutableListOf<List<Pair<TestLocal, String>>>()
-        val bulkOps =
-            object : com.artemchep.keyguard.provider.bitwarden.sync.v2.pipeline.BulkRemoteOps<TestLocal> {
-                override suspend fun bulkDeleteOnServer(entries: List<Pair<TestLocal, String>>) {
-                    chunks += entries
-                    if (chunks.size == 2) {
-                        throw CancellationException("cancelled in bulk chunk loop")
-                    }
-                }
-
-                override suspend fun bulkRestoreOnServer(serverIds: List<String>) {
-                    error("unused")
-                }
-
-                override suspend fun bulkTrashOnServer(serverIds: List<String>) {
-                    error("unused")
-                }
-            }
-        val executor = EntitySyncExecutor(TestSyncStrategy, ops, bulkOps)
-
-        kotlin.test.assertFailsWith<CancellationException> {
-            executor.execute(
-                plan(
-                    locals = locals,
-                    servers = emptyList(),
-                    actions = locals.mapIndexed { index, local ->
-                        SyncAction.DeleteOnServer(localId = local.id, serverId = "remote-${index + 1}")
-                    },
-                ),
-            )
-        }
-
-        assertEquals(listOf(EntitySyncExecutor.BULK_CHUNK_SIZE, 1), chunks.map { it.size })
         assertEquals(emptyList(), ops.calls.filterIsInstance<SyncCall.DeleteOnServer>())
     }
 

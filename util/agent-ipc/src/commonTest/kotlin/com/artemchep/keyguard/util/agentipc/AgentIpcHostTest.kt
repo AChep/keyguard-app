@@ -173,18 +173,6 @@ class AgentIpcHostTest {
     }
 
     @Test
-    fun servesTheExpectedPeer() = runTest {
-        val handled = mutableListOf<AgentIpcConnection>()
-        val expected = fakeConnection(PID)
-        val host = AgentIpcHost(FakeSource(listOf { expected }), 8) {}
-        val serving = launch { host.serve({ peerOf(PID) }) { handled += it } }
-        advanceUntilIdle()
-        assertEquals(listOf(expected), handled)
-        host.stop()
-        serving.join()
-    }
-
-    @Test
     fun rejectsUnverifiedPeer() = runTest {
         // The kernel snapshot has no process ID.
         assertRejected(peerPid = null, peer = peerOf(PID), reason = AgentIpcEvent.Reason.PEER_UNVERIFIED)

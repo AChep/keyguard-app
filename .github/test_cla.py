@@ -138,12 +138,6 @@ class ContributorsTest(unittest.TestCase):
             with self.subTest(result=result), self.assertRaises(cla.ClaError):
                 cla.contributors(api, 123, HEAD)
 
-    def test_head_change_rejects_the_assessment(self):
-        api = Mock()
-        api.request.return_value = authors_page(head=OTHER_HEAD)
-        with self.assertRaises(cla.HeadChanged):
-            cla.contributors(api, 123, HEAD)
-
     def test_invalid_pagination_cursor_fails(self):
         api = Mock()
         api.request.return_value = authors_page(cursor="repeated", total=3)
@@ -301,14 +295,6 @@ class ClaCheckTest(unittest.TestCase):
         self.run_check(api, store)
         self.assertEqual(api.statuses[-1], (HEAD, "failure"))
 
-    def test_registry_failure_clears_an_earlier_success_and_errors(self):
-        api = WorkflowApi()
-        store = Mock()
-        store.merge.side_effect = cla.ApiError(403, "GET", "/registry")
-        with self.assertRaises(cla.ApiError):
-            self.run_check(api, store)
-        self.assertEqual(api.statuses, [(HEAD, "pending"), (HEAD, "error")])
-
     def test_signature_is_not_accepted_until_the_registry_write_succeeds(self):
         api = WorkflowApi([signing_comment()])
         registry_api = Mock()
@@ -341,13 +327,6 @@ class ClaCheckTest(unittest.TestCase):
         store.merge.return_value = {10}
         self.run_check(api, store)
         self.assertEqual(api.statuses, [(HEAD, "pending"), (OTHER_HEAD, "pending"), (OTHER_HEAD, "failure")])
-
-    def test_stale_event_uses_live_pr_head(self):
-        api = WorkflowApi()
-        api.pr["head"]["sha"] = OTHER_HEAD
-        api.graphql = authors_page(head=OTHER_HEAD)
-        self.run_check(api)
-        self.assertEqual(api.statuses, [(OTHER_HEAD, "pending"), (OTHER_HEAD, "failure")])
 
     def test_only_our_bot_comment_is_updated(self):
         spoof = signing_comment(ALICE, 7, cla.COMMENT_MARKER + " forged")

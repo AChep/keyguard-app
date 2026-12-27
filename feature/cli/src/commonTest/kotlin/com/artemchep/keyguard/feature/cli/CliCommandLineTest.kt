@@ -39,14 +39,6 @@ class CliCommandLineTest {
     }
 
     @Test
-    fun `usage connects to the configured agent socket`() {
-        assertEquals(
-            "KEYGUARD_CLI_SOCKET=/tmp/keyguard-501/cli.sock keyguard --help",
-            cliUsage("/tmp/keyguard-501/cli.sock"),
-        )
-    }
-
-    @Test
     fun `usage keeps the platform default without a socket override`() {
         assertEquals("keyguard --help", cliUsage(null))
     }

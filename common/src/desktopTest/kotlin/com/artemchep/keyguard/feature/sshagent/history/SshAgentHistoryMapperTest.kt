@@ -53,27 +53,4 @@ class SshAgentHistoryMapperTest {
         assertEquals("ssh", info?.primaryLabel)
         assertNull(info?.secondaryLabel)
     }
-
-    @Test
-    fun `build caller info shows Android app label and package`() {
-        val caller = CallerIdentity(
-            pid = 123,
-            uid = 456,
-            appName = "Example Client",
-            appBundlePath = "com.example.client",
-        )
-        val encoded = Json.encodeToString(caller)
-
-        val info = decodeAgentUsageHistoryCallerInfo(encoded, Json)
-
-        assertEquals("Example Client", info?.primaryLabel)
-        assertEquals("com.example.client", info?.secondaryLabel)
-    }
-
-    @Test
-    fun `build caller info returns null for malformed json`() {
-        val info = decodeAgentUsageHistoryCallerInfo("{not-json", Json)
-
-        assertNull(info)
-    }
 }

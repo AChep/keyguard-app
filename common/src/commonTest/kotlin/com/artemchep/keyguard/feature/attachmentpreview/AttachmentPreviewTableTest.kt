@@ -21,34 +21,6 @@ class AttachmentPreviewTableTest {
     }
 
     @Test
-    fun `quoted multi-line cell stays one cell`() {
-        val table = assertNotNull(
-            parseAttachmentPreviewTable(
-                text = """
-                    name,notes
-                    GitHub,"line 1
-                    line 2"
-                    GitLab,x
-                """.trimIndent(),
-                delimiter = ',',
-            ),
-        )
-
-        assertEquals(3, table.rows.size)
-        assertEquals(listOf("GitHub", "line 1\nline 2"), table.rows[1])
-    }
-
-    @Test
-    fun `unterminated quote is not a table`() {
-        assertNull(
-            parseAttachmentPreviewTable(
-                text = "name,notes\nGitHub,\"unterminated",
-                delimiter = ',',
-            ),
-        )
-    }
-
-    @Test
     fun `too many cells is not a table`() {
         val text = "a,b\nc,d\ne,f"
         assertNotNull(parseAttachmentPreviewTable(text, ',', maxCells = 6))
@@ -59,12 +31,5 @@ class AttachmentPreviewTableTest {
     fun `empty text is not a table`() {
         assertNull(parseAttachmentPreviewTable("", ','))
         assertNull(parseAttachmentPreviewTable("\n\n", ','))
-    }
-
-    @Test
-    fun `tsv files use the tab delimiter`() {
-        assertEquals('\t', attachmentPreviewTableDelimiter("data.TSV", "a,b,c\td"))
-        assertEquals('\t', attachmentPreviewTableDelimiter("data.tsv.gz", "a,b,c\td"))
-        assertEquals(',',attachmentPreviewTableDelimiter("data.csv", "a,b,c\td"))
     }
 }

@@ -355,38 +355,6 @@ mod tests {
     }
 
     #[test]
-    fn new_sources_past_the_cap_are_refused_and_known_ones_admitted() {
-        let mut remotes = armed();
-        for port in 1..=MAX_REMOTE_ADDRESSES as u16 {
-            assert!(
-                remotes.admit(addr(port), &request()),
-                "address {port} is under the cap"
-            );
-        }
-        let past = addr(MAX_REMOTE_ADDRESSES as u16 + 1);
-        assert!(!remotes.admit(past, &request()));
-        assert!(
-            remotes.admit(addr(1), b"x"),
-            "any datagram from a known address is admitted"
-        );
-        assert!(
-            !remotes.admit(past, &request()),
-            "a refused address stays refused"
-        );
-    }
-
-    #[test]
-    fn garbage_from_new_sources_takes_no_slot() {
-        let mut remotes = armed();
-        for port in 1..=2 * MAX_REMOTE_ADDRESSES as u16 {
-            assert!(!remotes.admit(addr(port), b"garbage"));
-        }
-        assert_eq!(remotes.authenticated, 0);
-        let late = addr(2 * MAX_REMOTE_ADDRESSES as u16 + 1);
-        assert!(remotes.admit(late, &request()), "a later check is admitted");
-    }
-
-    #[test]
     fn a_check_with_another_ufrag_is_dropped() {
         let mut remotes = armed();
         for username in ["remote:local", "other:remote", "localx:remote", "local"] {

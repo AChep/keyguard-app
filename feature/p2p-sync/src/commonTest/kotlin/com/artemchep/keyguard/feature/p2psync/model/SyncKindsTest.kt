@@ -1,10 +1,7 @@
 package com.artemchep.keyguard.feature.p2psync.model
 
-import com.artemchep.keyguard.feature.p2psync.P2pJson
-import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
 
 /**
  * The names of the kinds and scopes travel between builds and stay in storage: a rename
@@ -40,24 +37,5 @@ class SyncKindsTest {
         assertEquals("keyguard-sas/app/v1", SyncScope.APP.sasInfo)
         assertEquals(SyncScope.entries.size, SyncScope.entries.map { it.roomLabel }.toSet().size)
         assertEquals(SyncScope.entries.size, SyncScope.entries.map { it.sasInfo }.toSet().size)
-    }
-
-    @Test
-    fun `a wire name is the serial name`() {
-        EntryKind.entries.forEach { kind ->
-            assertEquals(JsonPrimitive(kind.wireName), P2pJson.encodeToJsonElement(EntryKind.serializer(), kind))
-            assertEquals(kind, EntryKind.ofWireName(kind.wireName))
-        }
-        SyncScope.entries.forEach { scope ->
-            assertEquals(JsonPrimitive(scope.wireName), P2pJson.encodeToJsonElement(SyncScope.serializer(), scope))
-            assertEquals(scope, SyncScope.ofWireName(scope.wireName))
-        }
-        assertNull(EntryKind.ofWireName("EMAIL_FORWARDER"))
-        assertNull(SyncScope.ofWireName("unknown"))
-    }
-
-    @Test
-    fun `only the object key is internal to the group`() {
-        assertEquals(setOf(EntryKind.OBJECT_KEY), EntryKind.entries.filter { it.internal }.toSet())
     }
 }

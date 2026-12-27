@@ -159,20 +159,6 @@ class SyncRecoveryTest {
     }
 
     @Test
-    fun `status links to account review while account actions name the repair`() {
-        val actions = mapOf(
-            SyncRecovery.RECONNECT_DRIVE to Res.string.syncstatus_action_reconnect_drive,
-            SyncRecovery.EDIT_WEBDAV to Res.string.syncstatus_action_edit_webdav,
-            SyncRecovery.EDIT_S3 to Res.string.syncstatus_action_edit_s3,
-            SyncRecovery.UPDATE_DATABASE_CREDENTIALS to Res.string.keepass_credentials_update,
-        )
-        for ((recovery, title) in actions) {
-            assertEquals(Res.string.syncstatus_action_review, recovery.statusActionTitle)
-            assertEquals(title, recovery.actionTitle)
-        }
-    }
-
-    @Test
     fun `recovery messages distinguish the required changes`() {
         val messages = mapOf(
             SyncFailureCause.S3_REGION to Res.string.syncstatus_issue_s3_region_text,

@@ -35,6 +35,7 @@ import kotlin.time.Instant
  * A user of the fake [UploadTestServer] and what it takes to sync the account
  * into a database of its own.
  */
+@Suppress("TooManyFunctions")
 internal class FullSyncFixture(
     val sync: SyncByBitwardenTokenV2Impl,
     val database: Database,

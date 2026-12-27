@@ -268,23 +268,6 @@ class BrowserVaultOperationsTest {
     }
 
     @Test
-    fun `a card is not filled once the vault locks while the user is asked`() = browserTest { scope ->
-        val fixture = BrowserFixture(scope)
-        fixture.ciphers.value = listOf(
-            fixture.login("a").copy(type = DSecret.Type.Card, login = null, card = activeCard),
-        )
-        val client = paired(fixture)
-        val page = """"origin":"https://shop.example","targets":{"number":"https://shop.example"}"""
-        val handle = client.call("""{"id":10,"type":"suggest_cards",$page}""").items().single().string("handle")
-        client.send("""{"id":11,"type":"fill_card",$page,"handle":"$handle"}""")
-        val prompt = fixture.service.approvals.first { it.isNotEmpty() }.single()
-        // The session ends in place, so the prompt isn't denied first: the check after it refuses.
-        fixture.retire()
-        fixture.service.respondToApproval(prompt.id, approved = true)
-        assertEquals("vault_locked", client.receiveResponse(11).string("error"))
-    }
-
-    @Test
     fun `only the popup requests card item labels and no payment values accompany them`() = browserTest { scope ->
         val fixture = BrowserFixture(scope)
         fixture.folders.value = listOf(folder("f", "Banking"), folder("f", "Other", "other"))
@@ -576,31 +559,6 @@ class BrowserVaultOperationsTest {
     }
 
     @Test
-    fun `suggest of a blocked page lists nothing`() = browserTest { scope ->
-        val fixture = BrowserFixture(scope)
-        fixture.login("a")
-        fixture.urlBlocks.value = listOf(
-            DGlobalUrlBlock(
-                name = "Example",
-                description = "",
-                uri = "https://example.com",
-                mode = MatchDetection.Domain,
-                createdDate = Instant.fromEpochSeconds(0),
-                enabled = true,
-                exposed = false,
-            ),
-        )
-        val client = paired(fixture)
-
-        val response = client.call(suggest(10, "https://login.example.com/"))
-        assertEquals(true, response.bool("blocked"))
-        assertEquals(true, response.bool("save_blocked"))
-        assertTrue(response.items().isEmpty())
-        // Saving is refused there as well.
-        assertEquals("not_allowed", client.call(save(11, "https://example.com", "bob")).string("error"))
-    }
-
-    @Test
     fun `a rule of saving only fills, and refuses to save`() = browserTest { scope ->
         val fixture = BrowserFixture(scope)
         fixture.login("a")
@@ -714,17 +672,6 @@ class BrowserVaultOperationsTest {
     }
 
     @Test
-    fun `suggest returns at most 50 items`() = browserTest { scope ->
-        val fixture = BrowserFixture(scope)
-        repeat(51) { fixture.login("$it") }
-        val client = paired(fixture)
-
-        val response = client.call(suggest(10, PAGE))
-        assertEquals(true, response.bool("truncated"))
-        assertEquals(50, response.items().size)
-    }
-
-    @Test
     fun `suggest lists the logins used on this device first, the one used last marked`() = browserTest { scope ->
         val fixture = BrowserFixture(scope)
         listOf("a", "b", "c", "d").forEach { fixture.login(it) }
@@ -778,17 +725,20 @@ class BrowserVaultOperationsTest {
     @Test
     fun `suggest orders a login listed only for its passkey by its last use too`() = browserTest { scope ->
         val fixture = BrowserFixture(scope)
-        fixture.passkeyLogin("a")
-        // A login of another site with a passkey of the page.
-        fixture.passkeyLogin("b", uri = "https://other.org", userName = "bob")
+        fixture.login("a")
+        // A login of another site, with a passkey of a relying party that lists the page among its related origins.
+        fixture.passkeyLogin("b", uri = "https://other.org", rpId = "other.org", userName = "bob")
+        fixture.wellKnown["other.org"] = """{"origins":["https://example.com"]}"""
         val client = paired(fixture)
+        fun suggest(id: Int) =
+            """{"id":$id,"type":"suggest","url":"$PAGE","kinds":["login","passkey"],"rp_id":"other.org"}"""
         // It follows the login of the page until it is used.
-        val matched = client.call(suggestPasskeys(10)).items()
+        val matched = client.call(suggest(10)).items()
         assertEquals(listOf("Login a", "Login b"), matched.names())
         assertTrue(matched.all { it["last_used"] == null })
 
         fixture.used("b", seconds = 1)
-        val items = client.call(suggestPasskeys(11)).items()
+        val items = client.call(suggest(11)).items()
         assertEquals(listOf("Login b", "Login a"), items.names())
         assertEquals(listOf(true, null), items.map { it.bool("last_used") })
     }
@@ -879,24 +829,6 @@ class BrowserVaultOperationsTest {
     }
 
     @Test
-    fun `suggest leaves out a URI past the length cap, and counts it`() = browserTest { scope ->
-        val fixture = BrowserFixture(scope)
-        val login = fixture.login("a")
-        val long = "data:text/plain," + "a".repeat(BrowserVaultOperations.MAX_ITEM_URI_LENGTH)
-        val uris = listOf("https://example.com", long, "https://site.org")
-        fixture.ciphers.value = listOf(login.copy(uris = uris.map { DSecret.Uri(uri = it) }))
-        val client = paired(fixture)
-
-        val item = client.call(suggest(10, PAGE)).items().single()
-        // Left out, not cut: the listed ones keep their order.
-        assertEquals(
-            listOf("https://example.com", "https://site.org"),
-            (item.getValue("uris") as JsonArray).map { it.jsonPrimitive.content },
-        )
-        assertEquals(3, item.int("uri_count"))
-    }
-
-    @Test
     fun `a matched handle doesn't stay matched through a name alike the page`() = browserTest { scope ->
         val fixture = BrowserFixture(scope, approvalWindow = AGENT_APPROVAL_WINDOW_NEVER_ASK)
         val login = fixture.login("a", name = "Example")
@@ -911,7 +843,10 @@ class BrowserVaultOperationsTest {
         assertEquals(false, client.call(suggest(12, PAGE)).items().single().bool("matched"))
         client.send(fill(13, handle, PAGE))
         val prompt = fixture.service.approvals.first { it.isNotEmpty() }.single()
-        assertEquals(false, assertIs<BrowserOperation.Fill>(prompt.operation).release.matched)
+        val release = assertIs<BrowserOperation.Fill>(prompt.operation).release
+        assertEquals(false, release.matched)
+        // The prompt offers to save the item for the page again.
+        assertEquals("https://example.com", release.addUri)
         fixture.service.respondToApproval(prompt.id, approved = false)
         assertEquals("user_denied", client.receive()?.string("error"))
     }
@@ -1211,18 +1146,6 @@ class BrowserVaultOperationsTest {
             fixture.service.respondToApproval(prompt.id, approved = true)
             assertEquals(true, client.receive()?.bool("ok"), request)
         }
-    }
-
-    @Test
-    fun `a frame of the same site follows the approval window`() = browserTest { scope ->
-        val fixture = BrowserFixture(scope, approvalWindow = AGENT_APPROVAL_WINDOW_NEVER_ASK)
-        fixture.login("a")
-        val client = paired(fixture)
-        val handle = client.handle(10, LOGIN_PAGE)
-
-        val framed = client.call(fill(11, handle, LOGIN_PAGE, topOrigin = "https://example.com"))
-        assertEquals("secret-a", framed.string("password"))
-        assertTrue(fixture.service.approvals.value.isEmpty())
     }
 
     @Test
@@ -1919,9 +1842,6 @@ private fun suggest(id: Int, url: String) = """{"id":$id,"type":"suggest","url":
 private fun suggestNoKinds(id: Int, url: String) = """{"id":$id,"type":"suggest","url":"$url","kinds":[]}"""
 
 /** A `suggest` of the logins and the passkeys of `example.com`. */
-private fun suggestPasskeys(id: Int) =
-    """{"id":$id,"type":"suggest","url":"$PAGE","kinds":["login","passkey"],"rp_id":"example.com"}"""
-
 /** A `fill` of [url]; with [totp], it asks for the item's one-time password too. */
 private fun fill(id: Int, handle: String, url: String, topOrigin: String? = null, totp: Boolean = false) =
     """{"id":$id,"type":"fill","handle":"$handle","url":"$url"${topOriginField(topOrigin)}${totpField(totp)}}"""

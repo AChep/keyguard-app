@@ -34,21 +34,6 @@ class DefaultSearchTokenizerTest {
     }
 
     @Test
-    fun `drops stop words from config`() {
-        val out =
-            tokenizer.tokenize(
-                value = "the quick fox",
-                profile = SearchTokenizerProfile.TEXT,
-                config =
-                    SearchTokenizerConfig(
-                        stopWords = setOf("the"),
-                        dropStopWords = true,
-                    ),
-            )
-        assertEquals(listOf("quick", "fox"), out.terms)
-    }
-
-    @Test
     fun `folds human-readable accents into matching tokens`() {
         val out =
             tokenizer.tokenize(

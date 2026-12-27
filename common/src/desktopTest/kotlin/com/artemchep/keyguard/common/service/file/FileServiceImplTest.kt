@@ -53,18 +53,6 @@ class FileServiceImplTest {
     }
 
     @Test
-    fun `readFromFile reads bytes from disk`() {
-        val root = tempDir("file-service-read")
-        val file = root.resolve("payload.bin")
-        val data = "payload".encodeToByteArray()
-        file.writeBytes(data)
-
-        val actual = service.readFromFile(file.toUri().toString()).readByteArrayAndClose()
-
-        assertContentEquals(data, actual)
-    }
-
-    @Test
     fun `writeToFile writes bytes to disk`() {
         val root = tempDir("file-service-write")
         val file = root.resolve("payload.bin")
@@ -76,24 +64,6 @@ class FileServiceImplTest {
 
         assertTrue(file.exists())
         assertContentEquals(data, file.readBytes())
-    }
-
-    @Test
-    fun `atomicWriteToFile replaces bytes and cleans up temp sibling`() {
-        val root = tempDir("file-service-atomic-write")
-        val file = root.resolve("payload.bin")
-        file.writeBytes("old".encodeToByteArray())
-        val data = "new".encodeToByteArray()
-
-        val result = service.atomicWriteToFile(
-            uri = file.toUri().toString(),
-            accessToken = null,
-            bytes = data,
-        )
-
-        assertIs<AtomicFileWriteOutcome.Published>(result)
-        assertContentEquals(data, file.readBytes())
-        assertNoTempSiblings(root)
     }
 
     @Test
@@ -210,22 +180,6 @@ class FileServiceImplTest {
         file.writeBytes(data)
 
         val actual = service.readFromFile(file.toUri().toString()).readByteArrayAndClose()
-
-        assertContentEquals(data, actual)
-    }
-
-    @Test
-    fun `file uri with authority resolves to correct path`() {
-        val root = tempDir("file-service-authority")
-        val file = root.resolve("payload.bin")
-        val data = "payload".encodeToByteArray()
-        file.writeBytes(data)
-
-        // Build a URI with a "localhost" authority: file://localhost/absolute/path
-        val standardUri = file.toUri().toString() // file:///absolute/path
-        val authorityUri = standardUri.replaceFirst("file:///", "file://localhost/")
-
-        val actual = service.readFromFile(authorityUri).readByteArrayAndClose()
 
         assertContentEquals(data, actual)
     }

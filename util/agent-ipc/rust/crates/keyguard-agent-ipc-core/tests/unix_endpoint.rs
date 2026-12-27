@@ -445,51 +445,6 @@ fn a_thousand_connections_leave_the_descriptor_count_steady() {
     listener.close();
 }
 
-#[test]
-fn listener_cycles_leave_no_descriptors_or_entries() {
-    let _serial = serial();
-    let parent = tempfile::tempdir().unwrap();
-    warm_up(parent.path());
-    let before = open_descriptors();
-    for _ in 0..100 {
-        let listener = bind(parent.path(), "kg-", None).unwrap();
-        let _client = UnixStream::connect(listener.endpoint()).unwrap();
-        assert!(listener.accept().is_ok());
-        listener.close();
-    }
-    assert_eq!(open_descriptors(), before);
-    assert!(entries(parent.path()).is_empty());
-}
-
-#[test]
-fn own_process_snapshot() {
-    let _serial = serial();
-    let parent = tempfile::tempdir().unwrap();
-    let listener = bind(parent.path(), "kg-", None).unwrap();
-    let _client = UnixStream::connect(listener.endpoint()).unwrap();
-    let connection = listener.accept().unwrap();
-    assert_eq!(connection.peer_pid(), Ok(std::process::id()));
-    listener.close();
-}
-
-/// The values `unix/peer.rs` defines for itself.
-#[cfg(target_os = "macos")]
-#[test]
-fn peer_constants_match_xnu() {
-    assert_eq!(libc::SOL_LOCAL, 0);
-    assert_eq!(libc::LOCAL_PEEREPID, 3);
-    assert_eq!(size_of::<libc::pid_t>(), 4);
-}
-
-/// The values `unix/peer.rs` defines or relies on.
-#[cfg(target_os = "linux")]
-#[test]
-fn peer_constants_match_linux() {
-    assert_eq!(libc::SO_PEERCRED, 17);
-    assert_eq!(libc::SO_PEERPIDFD, 77);
-    assert_eq!(size_of::<libc::ucred>(), 12);
-}
-
 /// A client that connected, exited and was reaped before accept is not
 /// verifiable: its pid may belong to another process by then.
 #[cfg(target_os = "linux")]

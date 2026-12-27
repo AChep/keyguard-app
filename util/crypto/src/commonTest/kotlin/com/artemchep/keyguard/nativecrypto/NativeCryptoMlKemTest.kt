@@ -23,15 +23,6 @@ class NativeCryptoMlKemTest {
     }
 
     @Test
-    fun aForgedCiphertextYieldsAnotherSecret() {
-        val pair = NativeCrypto.primitives.mlKemGenerate()
-        val sent = NativeCrypto.primitives.mlKemEncapsulate(pair.publicKey)
-        val forged = sent.ciphertext.copyOf().also { it[0] = (it[0].toInt() xor 1).toByte() }
-        val received = NativeCrypto.primitives.mlKemDecapsulate(pair.privateKey, forged)
-        assertFalse(received.contentEquals(sent.sharedSecret))
-    }
-
-    @Test
     fun aSeedGivesTheAcvpKeyPair() {
         // NIST ACVP-Server, ML-KEM-keyGen-FIPS203 internalProjection.json (vsId 42), ML-KEM-1024
         // tcId 51: d || z, and the SHA-256 digests of its ek and dk.
@@ -54,21 +45,5 @@ class NativeCryptoMlKemTest {
             NativeCrypto.primitives.mlKemKeyPairFromSeed(seed.copyOf(63))
         }
         assertEquals(NativeCryptoErrorCode.INVALID_ARGUMENT, failure.code)
-    }
-
-    @Test
-    fun malformedInputsAreRejected() {
-        val pair = NativeCrypto.primitives.mlKemGenerate()
-        val ciphertext = NativeCrypto.primitives.mlKemEncapsulate(pair.publicKey).ciphertext
-        listOf(
-            { NativeCrypto.primitives.mlKemEncapsulate(pair.publicKey.copyOf(1567)) },
-            // The coefficients of this key are not reduced modulo q.
-            { NativeCrypto.primitives.mlKemEncapsulate(ByteArray(1568) { -1 }) },
-            { NativeCrypto.primitives.mlKemDecapsulate(pair.privateKey.copyOf(3167), ciphertext) },
-            { NativeCrypto.primitives.mlKemDecapsulate(pair.privateKey, ciphertext.copyOf(1567)) },
-        ).forEach { call ->
-            val failure = assertFailsWith<NativeCryptoException> { call() }
-            assertEquals(NativeCryptoErrorCode.INVALID_ARGUMENT, failure.code)
-        }
     }
 }

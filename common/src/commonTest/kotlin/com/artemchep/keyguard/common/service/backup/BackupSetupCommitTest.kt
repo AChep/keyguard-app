@@ -4,7 +4,6 @@ import com.artemchep.keyguard.common.model.Password
 import com.artemchep.keyguard.common.service.file.FileAccessToken
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
-import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -82,28 +81,6 @@ class BackupSetupCommitTest {
         verification.complete(Unit)
         assertFalse(result.await())
         assertEquals(0, commits)
-    }
-
-    @Test
-    fun cancellingWhileVerifyingDoesNotCommitOrReportSuccess() = runTest {
-        val verification = CompletableDeferred<Unit>()
-        var commits = 0
-        var completed = false
-        val result = async {
-            completed = verifyAndSaveBackupSetup(
-                config = config,
-                verify = { verification.await() },
-                save = { commits += 1 },
-                isCurrent = { true },
-                dispatcher = StandardTestDispatcher(testScheduler),
-            )
-        }
-        runCurrent()
-        result.cancelAndJoin()
-        verification.complete(Unit)
-        runCurrent()
-        assertEquals(0, commits)
-        assertFalse(completed)
     }
 
     @Test

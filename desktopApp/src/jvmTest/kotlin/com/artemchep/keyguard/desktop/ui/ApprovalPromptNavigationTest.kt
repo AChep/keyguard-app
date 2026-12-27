@@ -198,23 +198,8 @@ class ApprovalPromptNavigationTest {
     }
 
     @Test
-    fun `standalone approval renders and can open an access verification dialog`() = onEdt {
-        renderApproval()
-    }
-
-    @Test
     fun `queued approval replaces the previous request and its verification dialog`() = onEdt {
-        renderApproval(replaceRequest = true)
-    }
-
-    @Test
-    fun `approving a request that requires the identity asks for it first`() = withPrompt {
-        click("Approve")
-        awaitText("Confirm access")
-        assertFalse(hasText("Approve"))
-        assertTrue(hasText("Passkey 0"))
-        assertEquals(0, confirms)
-        assertEquals(emptyList(), decisions)
+        renderApproval()
     }
 
     @Test
@@ -223,6 +208,7 @@ class ApprovalPromptNavigationTest {
         assertTrue(hasText("Selected 1"))
         click("Approve")
         awaitText("Confirm access")
+        assertFalse(hasText("Approve"))
         assertTrue(hasText("Passkey 1"))
 
         click("Back")
@@ -302,7 +288,7 @@ class ApprovalPromptNavigationTest {
         assertEquals(listOf(true to "approval_dialog_confirm"), decisions)
     }
 
-    private fun renderApproval(replaceRequest: Boolean = false) {
+    private fun renderApproval() {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
         val koin = Koin().apply {
             loadModules(listOf(TestModule(scope).module))
@@ -337,34 +323,32 @@ class ApprovalPromptNavigationTest {
                 scene.render(2_000_000_000).close()
                 assertTrue(scene.hasText("Verify environment access"))
 
-                if (replaceRequest) {
-                    // Advance directly to the next pending request. The approval window
-                    // remains in the composition when the queue never becomes empty.
-                    request = "next-request" to approvalRoute("Next environment approval", onNavigation)
-                    scene.render(3_000_000_000).close()
-                    scene.render(4_000_000_000).close()
-                    assertTrue(scene.hasText("Next environment approval"))
-                    assertFalse(scene.hasText("Environment approval"))
-                    assertFalse(scene.hasText("Verify environment access"))
+                // Advance directly to the next pending request. The approval window
+                // remains in the composition when the queue never becomes empty.
+                request = "next-request" to approvalRoute("Next environment approval", onNavigation)
+                scene.render(3_000_000_000).close()
+                scene.render(4_000_000_000).close()
+                assertTrue(scene.hasText("Next environment approval"))
+                assertFalse(scene.hasText("Environment approval"))
+                assertFalse(scene.hasText("Verify environment access"))
 
-                    assertNotNull(navigation).queue(NavigationIntent.NavigateToRoute(verification))
-                    scene.render(5_000_000_000).close()
-                    scene.render(6_000_000_000).close()
-                    assertTrue(scene.hasText("Verify environment access"))
+                assertNotNull(navigation).queue(NavigationIntent.NavigateToRoute(verification))
+                scene.render(5_000_000_000).close()
+                scene.render(6_000_000_000).close()
+                assertTrue(scene.hasText("Verify environment access"))
 
-                    request = null
-                    scene.render(7_000_000_000).close()
-                    assertFalse(scene.hasText("Next environment approval"))
-                    assertFalse(scene.hasText("Verify environment access"))
+                request = null
+                scene.render(7_000_000_000).close()
+                assertFalse(scene.hasText("Next environment approval"))
+                assertFalse(scene.hasText("Verify environment access"))
 
-                    request = "later-request" to approvalRoute("Later environment approval", onNavigation)
-                    scene.render(8_000_000_000).close()
-                    assertTrue(scene.hasText("Later environment approval"))
-                    assertNotNull(navigation).queue(NavigationIntent.NavigateToRoute(verification))
-                    scene.render(9_000_000_000).close()
-                    scene.render(10_000_000_000).close()
-                    assertTrue(scene.hasText("Verify environment access"))
-                }
+                request = "later-request" to approvalRoute("Later environment approval", onNavigation)
+                scene.render(8_000_000_000).close()
+                assertTrue(scene.hasText("Later environment approval"))
+                assertNotNull(navigation).queue(NavigationIntent.NavigateToRoute(verification))
+                scene.render(9_000_000_000).close()
+                scene.render(10_000_000_000).close()
+                assertTrue(scene.hasText("Verify environment access"))
             }
         } finally {
             scope.cancel()

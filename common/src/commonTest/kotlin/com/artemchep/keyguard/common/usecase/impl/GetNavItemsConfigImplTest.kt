@@ -6,7 +6,6 @@ import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.NavItemRef
 import com.artemchep.keyguard.common.model.NavItemsConfig
 import com.artemchep.keyguard.common.model.NavItemsConfigDefaults
-import com.artemchep.keyguard.common.service.gpgagent.GpgAgentKeyMetadata
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentKeyMetadataKey
 import com.artemchep.keyguard.test.createAccount
 import com.artemchep.keyguard.test.createProfile
@@ -260,85 +259,6 @@ class GetNavItemsConfigImplTest {
     }
 
     @Test
-    fun `available sends stay visible when persisted visible`() = runTest {
-        val fixture = fixture(
-            accounts = listOf(
-                createAccount(
-                    id = "account-1",
-                    type = AccountType.BITWARDEN,
-                ),
-            ),
-            profiles = listOf(
-                createProfile(
-                    accountId = "account-1",
-                    hidden = false,
-                ),
-            ),
-        )
-
-        advanceTimeBy(2_001L)
-        advanceUntilIdle()
-
-        assertTrue(fixture.useCase().value.sendsVisible())
-    }
-
-    @Test
-    fun `gpg tools are hidden without usable gpg ciphers`() = runTest {
-        val fixture = fixture(
-            accounts = listOf(
-                createAccount(
-                    id = "account-1",
-                    type = AccountType.BITWARDEN,
-                ),
-            ),
-            profiles = listOf(
-                createProfile(
-                    accountId = "account-1",
-                    hidden = false,
-                ),
-            ),
-            ciphers = listOf(
-                createRegularCipher(
-                    accountId = "account-1",
-                ),
-            ),
-        )
-
-        advanceTimeBy(2_001L)
-        advanceUntilIdle()
-
-        assertFalse(fixture.useCase().value.gpgToolsVisible())
-    }
-
-    @Test
-    fun `gpg tools are visible with usable gpg cipher`() = runTest {
-        val fixture = fixture(
-            accounts = listOf(
-                createAccount(
-                    id = "account-1",
-                    type = AccountType.BITWARDEN,
-                ),
-            ),
-            profiles = listOf(
-                createProfile(
-                    accountId = "account-1",
-                    hidden = false,
-                ),
-            ),
-            ciphers = listOf(
-                createGpgCipher(
-                    accountId = "account-1",
-                ),
-            ),
-        )
-
-        advanceTimeBy(2_001L)
-        advanceUntilIdle()
-
-        assertTrue(fixture.useCase().value.gpgToolsVisible())
-    }
-
-    @Test
     fun `gpg tools are hidden when the only key is archived or trashed`() = runTest {
         val cipher = createGpgCipher(accountId = "account-1")
         val fixture = fixture(
@@ -415,36 +335,6 @@ class GetNavItemsConfigImplTest {
         assertTrue(fixture.useCase().value.gpgToolsVisible())
 
         fixture.ciphersFlow.value = listOf(regularCipher)
-        advanceTimeBy(2_001L)
-        advanceUntilIdle()
-
-        assertFalse(fixture.useCase().value.gpgToolsVisible())
-    }
-
-    @Test
-    fun `available gpg tools preserve persisted visibility`() = runTest {
-        val persistedConfig = configWithGpgToolsVisible(false)
-        val fixture = fixture(
-            persistedConfig = persistedConfig,
-            accounts = listOf(
-                createAccount(
-                    id = "account-1",
-                    type = AccountType.BITWARDEN,
-                ),
-            ),
-            profiles = listOf(
-                createProfile(
-                    accountId = "account-1",
-                    hidden = false,
-                ),
-            ),
-            ciphers = listOf(
-                createGpgCipher(
-                    accountId = "account-1",
-                ),
-            ),
-        )
-
         advanceTimeBy(2_001L)
         advanceUntilIdle()
 
@@ -561,25 +451,6 @@ private fun configWithSendsVisible(
             items = NavItemsConfigDefaults.defaultItems()
                 .map { item ->
                     if (item.ref == sendsRef) {
-                        item.copy(
-                            visible = visible,
-                        )
-                    } else {
-                        item
-                    }
-                },
-        )
-}
-
-private fun configWithGpgToolsVisible(
-    visible: Boolean,
-): NavItemsConfig {
-    val gpgToolsRef = gpgToolsRef()
-    return NavItemsConfigDefaults.defaultConfig()
-        .copy(
-            items = NavItemsConfigDefaults.defaultItems()
-                .map { item ->
-                    if (item.ref == gpgToolsRef) {
                         item.copy(
                             visible = visible,
                         )

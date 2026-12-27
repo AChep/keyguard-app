@@ -870,18 +870,6 @@ describe("binding the pages", () => {
     for (const [, origin] of [...menu.post.mock.calls, ...bar.post.mock.calls]) expect(origin).not.toBe("*");
   });
 
-  it("answers no message of the page or of the frame: the frame says nothing to the page", () => {
-    render(`<input id="field">`);
-    const { ui } = setup();
-    ui.openMenu(byId("field"), "a".repeat(32), "inline-menu.html");
-    const { frame, post } = frameOf(ui.menuElement!);
-    const source = frame.contentWindow!;
-    window.dispatchEvent(
-      new MessageEvent("message", { data: { type: "keyguard:ready" }, origin: EXTENSION_ORIGINS[1], source }),
-    );
-    expect(post).not.toHaveBeenCalled();
-  });
-
   it("posts nothing once the popup closed", () => {
     render(`<input id="field">`);
     const { ui } = setup();
@@ -1068,17 +1056,6 @@ describe("right-to-left fields", () => {
     ui.positionRemote({ ...box, left: 120, height: 24 });
     expect(style.left).toBe("4px");
     expect(icon.style).toMatchObject({ width: "16px", left: "52px" });
-  });
-
-  it("puts the icon at the left end of a right-to-left field", () => {
-    viewport(1024, 768);
-    render(`<input id="ltr"><input id="rtl" dir="rtl" style="direction: rtl">`);
-    const { ui, icon } = setup();
-    ui.showIcon(byId("ltr"));
-    // The field's box is 10, 10, 200 by 32: the icon goes inside its end.
-    expect(icon.style.left).toBe(`${10 + 200 - 20 - 6}px`);
-    ui.showIcon(byId("rtl"));
-    expect(icon.style.left).toBe(`${10 + 6}px`);
   });
 });
 

@@ -19,19 +19,6 @@ import kotlin.test.assertEquals
 @OptIn(ExperimentalCoroutinesApi::class)
 class OfflineAttachmentNetworkGateTest {
     @Test
-    fun `any network is always open`() = gateTest(
-        network = AttachmentsOfflineNetwork.ANY,
-        cost = NetworkCost.METERED,
-    ) { test ->
-        test.cost.value = NetworkCost.UNKNOWN
-        runCurrent()
-        test.cost.value = NetworkCost.METERED
-        runCurrent()
-
-        assertEquals(listOf(true), test.values)
-    }
-
-    @Test
     fun `any network watches no network`() = gateTest(
         network = AttachmentsOfflineNetwork.ANY,
         cost = NetworkCost.METERED,

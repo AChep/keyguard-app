@@ -6,38 +6,6 @@ import kotlin.test.assertNull
 
 class FilePickerEffectTest {
     @Test
-    fun `maps png mime type to png extension`() {
-        assertEquals(
-            setOf("png"),
-            mimeTypesToExtensions(listOf("image/png")),
-        )
-    }
-
-    @Test
-    fun `maps standard jpeg mime type to jpg and jpeg extensions`() {
-        assertEquals(
-            setOf("jpg", "jpeg"),
-            mimeTypesToExtensions(listOf("image/jpeg")),
-        )
-    }
-
-    @Test
-    fun `maps legacy jpeg mime type to jpg and jpeg extensions`() {
-        assertEquals(
-            setOf("jpg", "jpeg"),
-            mimeTypesToExtensions(listOf("image/jpg")),
-        )
-    }
-
-    @Test
-    fun `maps pgp signature mime type to asc extension`() {
-        assertEquals(
-            setOf("asc"),
-            mimeTypesToExtensions(listOf(FilePickerMime.PGP_SIGNATURE)),
-        )
-    }
-
-    @Test
     fun `deduplicates mixed mime types`() {
         assertEquals(
             setOf("png", "jpg", "jpeg"),

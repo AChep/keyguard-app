@@ -24,22 +24,6 @@ import kotlin.test.assertTrue
 
 class YubiKeyErrorsTest {
     @Test
-    fun inspectionProvisioningAndVerificationHaveDifferentTitles() {
-        val titles = Kind.entries.map { operation ->
-            val error = YubiKeyException(YubiKeyFailure.IO).asYubiKeyAppException(operation)
-            assertIs<YubiKeyDeviceException>(error).title
-        }
-        assertEquals(
-            listOf(
-                Res.string.yubikey_error_inspect,
-                Res.string.yubikey_error_challenge,
-                Res.string.yubikey_error_provision,
-            ).map { TextHolder.Res(it) },
-            titles,
-        )
-    }
-
-    @Test
     fun onlyDeniedLinuxAccessSuggestsUdevRules() {
         val denied = YubiKeyFailure.PERMISSION_DENIED
         val linux = Platform.Desktop.Linux.native

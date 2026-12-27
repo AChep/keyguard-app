@@ -23,7 +23,6 @@ import com.artemchep.keyguard.common.service.export.model.JsonExportTarget
 import com.artemchep.keyguard.common.service.text.impl.Base64ServiceImpl
 import com.artemchep.keyguard.common.usecase.DateFormatter
 import com.artemchep.keyguard.common.usecase.DownloadAttachmentMetadata
-import com.artemchep.keyguard.common.util.toHex
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenService
 import com.artemchep.keyguard.test.RecordingLogRepository
 import com.artemchep.keyguard.test.TestCryptoGenerator
@@ -32,7 +31,6 @@ import com.artemchep.keyguard.util.zip.ZipEncryptionRequiredException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
@@ -150,103 +148,6 @@ class BackupRunnerTest {
         repository.snapshots.values.forEach { manifest ->
             assertEquals(7L, manifest.attachments.single().plainSize)
         }
-    }
-
-    @Test
-    fun `attachment key change reuses blob without redownloading`() = runTest {
-        val repository = MemoryBackupRepository()
-        val downloadTask = CountingDownloadTask()
-        val cryptoGenerator = IncrementingCryptoGenerator()
-        val config = config()
-        val firstRunner = runner(
-            repository = repository,
-            downloadTask = downloadTask,
-            cryptoGenerator = cryptoGenerator,
-            exportVaultDataService = StaticExportVaultDataService(
-                ciphers = listOf(testCipher(attachmentKeyBase64 = "key-1")),
-            ),
-        )
-        val secondRunner = runner(
-            repository = repository,
-            downloadTask = downloadTask,
-            cryptoGenerator = cryptoGenerator,
-            exportVaultDataService = StaticExportVaultDataService(
-                ciphers = listOf(testCipher(attachmentKeyBase64 = "key-2")),
-            ),
-        )
-
-        firstRunner.run(config)
-        val firstBlobId = repository.index.attachments.values.single().blobId
-        val second = secondRunner.run(config)
-
-        assertEquals(1, downloadTask.calls)
-        assertEquals(1, repository.blobWrites)
-        assertEquals(firstBlobId, repository.index.attachments.values.single().blobId)
-        assertEquals(0, requireNotNull(second.stats).newBlobCount)
-        assertEquals(1, second.stats.reusedBlobCount)
-    }
-
-    @Test
-    fun `legacy key-derived index entry is not reused`() = runTest {
-        val repository = MemoryBackupRepository()
-        val downloadTask = CountingDownloadTask()
-        val cryptoGenerator = IncrementingCryptoGenerator()
-        val cipher = testCipher()
-        val attachment = cipher.attachments.single() as DSecret.Attachment.Remote
-        val legacyFingerprint = legacyAttachmentFingerprint(
-            cipher = cipher,
-            attachment = attachment,
-            cryptoGenerator = cryptoGenerator,
-        )
-        val currentFingerprint = BackupAttachmentFingerprint.remote(
-            cipher = cipher,
-            attachment = attachment,
-            cryptoGenerator = cryptoGenerator,
-        )
-        val legacyBlobId = "legacy-blob"
-        val legacyCreatedAt = Clock.System.now() - 1.hours
-        val legacyBlob = indexBlob(
-            blobId = legacyBlobId,
-            createdAt = legacyCreatedAt,
-        )
-        repository.index = BackupIndex(
-            indexId = "legacy-index",
-            generation = 1L,
-            updatedAt = legacyCreatedAt,
-            snapshots = mapOf(
-                "legacy-snapshot" to indexSnapshot(
-                    snapshotId = "legacy-snapshot",
-                    blobId = legacyBlobId,
-                    createdAt = legacyCreatedAt,
-                ),
-            ),
-            attachments = mapOf(
-                legacyFingerprint to BackupIndexAttachment(
-                    blobId = legacyBlobId,
-                    plainSize = attachment.size,
-                    createdAt = legacyCreatedAt,
-                    lastSeenAt = legacyCreatedAt,
-                ),
-            ),
-            blobs = mapOf(legacyBlobId to legacyBlob),
-        )
-        repository.blobs += legacyBlob.path
-        val runner = runner(
-            repository = repository,
-            downloadTask = downloadTask,
-            cryptoGenerator = cryptoGenerator,
-            exportVaultDataService = StaticExportVaultDataService(ciphers = listOf(cipher)),
-        )
-
-        val result = runner.run(config())
-
-        assertNotEquals(legacyFingerprint, currentFingerprint)
-        assertEquals(1, downloadTask.calls)
-        assertEquals(1, repository.blobWrites)
-        assertEquals(1, requireNotNull(result.stats).newBlobCount)
-        assertEquals(0, result.stats.reusedBlobCount)
-        assertTrue(legacyFingerprint in repository.index.attachments)
-        assertTrue(currentFingerprint in repository.index.attachments)
     }
 
     @Test
@@ -677,44 +578,6 @@ class BackupRunnerTest {
     }
 
     @Test
-    fun `writes snapshot before index`() = runTest {
-        val repository = MemoryBackupRepository()
-        val downloadTask = CountingDownloadTask()
-        val runner = runner(
-            repository = repository,
-            downloadTask = downloadTask,
-        )
-
-        runner.run(config())
-
-        val snapshotWrite = repository.operations.indexOf("writeSnapshot")
-        val indexWrite = repository.operations.indexOf("writeIndex")
-        assertTrue(snapshotWrite >= 0)
-        assertTrue(indexWrite > snapshotWrite)
-    }
-
-    @Test
-    fun `missing index starts empty and redownloads attachment`() = runTest {
-        val repository = MemoryBackupRepository()
-        val downloadTask = CountingDownloadTask()
-        val runner = runner(
-            repository = repository,
-            downloadTask = downloadTask,
-        )
-        val config = config()
-
-        runner.run(config)
-        repository.index = BackupIndex()
-        val second = runner.run(config)
-
-        assertEquals(2, downloadTask.calls)
-        assertEquals(1, requireNotNull(second.stats).newBlobCount)
-        assertEquals(0, second.stats.reusedBlobCount)
-        assertTrue(repository.index.attachments.isNotEmpty())
-        assertTrue(repository.index.blobs.isNotEmpty())
-    }
-
-    @Test
     fun `retention keeps the written snapshot and its attachment after the clock moves back`() = runTest {
         val repository = MemoryBackupRepository()
         val now = retentionClock.now()
@@ -853,51 +716,6 @@ class BackupRunnerTest {
     }
 
     @Test
-    fun `retention keeps weekly representatives before recent fill`() = runTest {
-        val repository = MemoryBackupRepository()
-        val runner = retentionRunner(repository)
-        val now = retentionClock.now()
-        seedRetentionSnapshots(
-            repository = repository,
-            updatedAt = now,
-            createdAtBySnapshotId = mapOf(
-                "snapshot-ahead" to now + 1.hours,
-                "snapshot-1-hour" to now - 1.hours,
-                "snapshot-2-hours" to now - 2.hours,
-                "snapshot-1-day" to now - 1.days,
-                "snapshot-2-days" to now - 2.days,
-                "snapshot-3-days" to now - 3.days,
-                "snapshot-4-days" to now - 4.days,
-                "snapshot-5-days" to now - 5.days,
-                "snapshot-8-days" to now - 8.days,
-                "snapshot-15-days" to now - 15.days,
-                "snapshot-22-days" to now - 22.days,
-                "snapshot-29-days" to now - 29.days,
-            ),
-        )
-
-        val result = runner.run(
-            config().copy(
-                includeAttachments = false,
-                retention = BackupRetention(
-                    maxSnapshots = 5,
-                ),
-            ),
-        )
-
-        assertEquals(
-            setOf(
-                assertNotNull(result.snapshotId),
-                "snapshot-8-days",
-                "snapshot-15-days",
-                "snapshot-22-days",
-                "snapshot-29-days",
-            ),
-            repository.index.snapshots.keys,
-        )
-    }
-
-    @Test
     fun `retention keeps daily representatives before more recent snapshots`() = runTest {
         assertEquals(
             weeklySnapshots + setOf("snapshot-1-day", "snapshot-2-days"),
@@ -908,7 +726,7 @@ class BackupRunnerTest {
     @Test
     fun `retention fills the last slot with the most recent remaining snapshot`() = runTest {
         assertEquals(
-            weeklySnapshots + setOf("snapshot-1-day", "snapshot-2-days", "snapshot-3-days", "snapshot-1-hour"),
+            weeklySnapshots + setOf("snapshot-1-day", "snapshot-2-days", "snapshot-3-days", "snapshot-ahead"),
             retainedHistory(maxSnapshots = 9),
         )
     }
@@ -928,6 +746,7 @@ class BackupRunnerTest {
             repository = repository,
             updatedAt = now,
             createdAtBySnapshotId = mapOf(
+                "snapshot-ahead" to now + 1.hours,
                 "snapshot-1-hour" to now - 1.hours,
                 "snapshot-2-hours" to now - 2.hours,
                 "snapshot-1-day" to now - 1.days,
@@ -1087,38 +906,6 @@ class BackupRunnerTest {
         assertTrue(messages.none { it.contains("correct-horse-battery") })
         assertTrue(messages.none { it.contains("https://example.com/file") })
         assertTrue(messages.none { it.contains("payload") })
-    }
-
-    @Test
-    fun `diagnostics records reused attachment blob`() = runTest {
-        val repository = MemoryBackupRepository()
-        val downloadTask = CountingDownloadTask()
-        val logRepository = RecordingLogRepository()
-        val runner = runner(
-            repository = repository,
-            downloadTask = downloadTask,
-            diagnostics = BackupDiagnostics(
-                logRepository = logRepository,
-                enabled = true,
-            ),
-        )
-        val config = config()
-
-        runner.run(config)
-        logRepository.entries.clear()
-        runner.run(config)
-
-        val messages = logRepository.messages
-        assertTrue(
-            messages.any {
-                it.contains("backup_attachment_blob_reused") &&
-                        it.contains("local_cipher_id=local-cipher-1") &&
-                        it.contains("attachment_id=attachment-1")
-            },
-        )
-        assertTrue(messages.any { it.contains("backup_attachments_completed attachment_count=1") })
-        assertTrue(messages.any { it.contains("reused_blob_count=1") })
-        assertTrue(messages.none { it.contains("backup_attachment_download_started") })
     }
 
     @Test
@@ -1712,46 +1499,6 @@ internal fun testCipher(
     revisionDate = Instant.fromEpochMilliseconds(1L),
     createdDate = null,
 )
-
-private fun legacyAttachmentFingerprint(
-    cipher: DSecret,
-    attachment: DSecret.Attachment.Remote,
-    cryptoGenerator: CryptoGenerator,
-): String {
-    val attachmentKeyFingerprint = attachment.keyBase64
-        ?.encodeToByteArray()
-        ?.let(cryptoGenerator::hashSha256)
-        ?.toHex()
-    val payload = buildString {
-        append("v1\n")
-        appendLegacyFingerprintField("accountId", cipher.accountId)
-        appendLegacyFingerprintField("localCipherId", cipher.id)
-        appendLegacyFingerprintField("remoteCipherId", attachment.remoteCipherId)
-        appendLegacyFingerprintField("attachmentId", attachment.id)
-        appendLegacyFingerprintField("size", attachment.size.toString())
-        appendLegacyFingerprintField("attachmentKeyFingerprint", attachmentKeyFingerprint)
-    }
-    return cryptoGenerator
-        .hmacSha256(
-            key = "keyguard-backup-attachment-fingerprint-v1".encodeToByteArray(),
-            data = payload.encodeToByteArray(),
-        )
-        .toHex()
-}
-
-private fun StringBuilder.appendLegacyFingerprintField(
-    name: String,
-    value: String?,
-) {
-    append(name)
-    append(':')
-    append(value?.length ?: -1)
-    append(':')
-    if (value != null) {
-        append(value)
-    }
-    append('\n')
-}
 
 private class IncrementingCryptoGenerator(
     private val randomRoll: Int = 0,

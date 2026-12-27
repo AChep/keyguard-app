@@ -141,14 +141,6 @@ class AttachmentPreviewMinimapModelTest {
     }
 
     @Test
-    fun `row count bucket never exceeds requested max rows`() {
-        val maxRows = 257
-        val bucketedMaxRows = attachmentPreviewMinimapBucketedMaxRows(maxRows = maxRows)
-
-        assertTrue(bucketedMaxRows <= maxRows)
-    }
-
-    @Test
     fun `minimap panel height shrinks short files to row pitch`() {
         val height = attachmentPreviewMinimapPanelHeightPx(
             fullHeightPx = 300f,

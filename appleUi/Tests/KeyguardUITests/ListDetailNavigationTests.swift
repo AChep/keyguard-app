@@ -17,6 +17,7 @@ final class ListDetailNavigationTests: XCTestCase {
         XCTAssertEqual(state.detailRoot, 1)
         XCTAssertEqual(state.detailPath, [2])
         XCTAssertTrue(state.sidebarPath.isEmpty)
+        XCTAssertEqual(ListDetailNavigation(root: .send, entries: [.init(id: 20)]).detailRoot, 20)
     }
 
     func testWatchtowerDrillDownMakesTheFilteredListTheSidebar() {
@@ -46,12 +47,5 @@ final class ListDetailNavigationTests: XCTestCase {
         let state = ListDetailNavigation(root: nil, entries: [.init(id: 1), .init(id: 2)])
         XCTAssertNil(state.kind)
         XCTAssertNil(state.detailRoot)
-    }
-
-    func testDeepLinkNeedsNoListSelectionToPopulateDetail() {
-        let vault = ListDetailNavigation(root: .vault, entries: [.init(id: 10)])
-        let send = ListDetailNavigation(root: .send, entries: [.init(id: 20)])
-        XCTAssertEqual(vault.detailRoot, 10)
-        XCTAssertEqual(send.detailRoot, 20)
     }
 }

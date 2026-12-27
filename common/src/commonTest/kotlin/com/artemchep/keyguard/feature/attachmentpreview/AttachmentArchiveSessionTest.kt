@@ -66,6 +66,7 @@ class AttachmentArchiveSessionTest {
         val archive = zip(
             "app.log.gz" to "hello".encodeToByteArray().gzip(),
             "backup.tar.gz" to byteArrayOf(),
+            "config.jsonld.gz" to "{\"enabled\":true}".encodeToByteArray().gzip(),
         )
         val session = AttachmentArchiveSession(
             backgroundScope, "test.zip", archive, testCopyText(), testGpgKeyDecoder(), testPemDecoder(),
@@ -73,12 +74,17 @@ class AttachmentArchiveSessionTest {
         )
         try {
             val root = assertIs<AttachmentPreviewContent.Archive>(session.state.value.content)
-            assertEquals(listOf("app.log.gz", "backup.tar.gz"), root.items.map { it.name })
+            assertEquals(listOf("app.log.gz", "backup.tar.gz", "config.jsonld.gz"), root.items.map { it.name })
             assertNull(root.items[1].onOpen)
             root.items[0].onOpen!!()
             val preview = session.state.first { !it.busy && it.content is AttachmentPreviewContent.Text }
             assertEquals("app.log.gz", preview.fileName)
             assertEquals("hello", assertIs<AttachmentPreviewContent.Text>(preview.content).text)
+
+            preview.onBack!!()
+            root.items[2].onOpen!!()
+            val json = session.state.first { !it.busy && it.content !is AttachmentPreviewContent.Archive }
+            assertNotNull(assertIs<AttachmentPreviewContent.Json>(json.content).preview.tree)
         } finally { session.close() }
     }
 
@@ -94,28 +100,6 @@ class AttachmentArchiveSessionTest {
             val root = assertIs<AttachmentPreviewContent.Archive>(session.state.value.content)
             root.items.single().onOpen!!()
             assertEquals(AttachmentPreviewError.GzipInvalid, error.await())
-        } finally { session.close() }
-    }
-
-    @Test
-    fun jsonAndGzipJsonEntriesUseTheSharedTreeDecoder() = runTest {
-        val source = "{\"enabled\":true}"
-        val session = AttachmentArchiveSession(
-            backgroundScope, "test.zip", zip(
-                "config.json" to source.encodeToByteArray(),
-                "config.jsonld.gz" to source.encodeToByteArray().gzip(),
-            ), testCopyText(), testGpgKeyDecoder(), testPemDecoder(), onError = {},
-        )
-        try {
-            for (index in 0..1) {
-                val root = assertIs<AttachmentPreviewContent.Archive>(session.state.value.content)
-                root.items[index].onOpen!!()
-                val preview = session.state.first { !it.busy && it.content is AttachmentPreviewContent.Json }
-                val content = assertIs<AttachmentPreviewContent.Json>(preview.content)
-                assertEquals(source, content.text)
-                assertNotNull(content.preview.tree)
-                preview.onBack!!()
-            }
         } finally { session.close() }
     }
 

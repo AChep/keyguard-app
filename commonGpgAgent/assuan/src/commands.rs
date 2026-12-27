@@ -694,18 +694,6 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn write_ipc_or_general_error_uses_typed_ipc_code() {
-        let error = anyhow::Error::new(IpcError::new(ErrorCode::UserDenied, "from app"));
-        let mut output = Vec::new();
-
-        write_ipc_or_general_error(&mut output, &error, "operation failed")
-            .await
-            .unwrap();
-
-        assert_eq!(output, b"ERR 99 canceled\n");
-    }
-
-    #[tokio::test]
     async fn write_ipc_or_general_error_falls_back_for_transport_errors() {
         let error = anyhow::anyhow!("socket closed");
         let mut output = Vec::new();

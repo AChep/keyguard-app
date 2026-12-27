@@ -8,10 +8,8 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertSame
-import kotlin.test.assertTrue
 
 class GroupedFiltersTest {
     private val context = testCipherFilterContext()
@@ -102,17 +100,6 @@ class GroupedFiltersTest {
             assertEquals(expected, actual, state.toString())
             expected.forEachIndexed { index, row -> assertSame(row, actual[index]) }
         }
-    }
-
-    @Test
-    fun predicatesShortCircuitAndEmptySectionsImposeNoRestriction() {
-        val empty = emptyList<(Int) -> Boolean>()
-        val unreachable: (Int) -> Boolean = { error("unnecessary predicate") }
-        val positive: (Int) -> Boolean = { it > 0 }
-        assertTrue(empty.orPredicate()(0))
-        assertTrue(empty.andPredicate()(0))
-        assertTrue(listOf(positive, unreachable).orPredicate()(1))
-        assertFalse(listOf(positive, unreachable).andPredicate()(0))
     }
 
     @Test

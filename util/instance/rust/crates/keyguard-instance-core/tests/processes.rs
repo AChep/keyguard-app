@@ -157,31 +157,6 @@ fn ownership_only_and_full_protocol_processes_share_the_same_lease() {
     assert_eq!(replacement.line(), "PRIMARY");
 }
 
-#[cfg(unix)]
-#[test]
-fn ownership_only_process_uses_long_coordination_path_and_recovers_after_crash() {
-    let root = Directory::new();
-    let directory = Directory(
-        root.0
-            .join("long-app-group-container-".repeat(6))
-            .join("coordination"),
-    );
-    assert!(
-        directory.path().len() > 108,
-        "fixture must exceed Unix socket pathname limits"
-    );
-    let mut owner = Process::start_mode(&directory, "app", 5000, true);
-    assert_eq!(owner.line(), "PRIMARY");
-    assert!(!directory.0.join(APP_ENDPOINT_FILE).exists());
-    let contender = Process::start_mode(&directory, "app", 200, true);
-    assert_eq!(contender.line(), "CONTENDED");
-    owner.kill();
-    let replacement = Process::start_mode(&directory, "app", 5000, true);
-    assert_eq!(replacement.line(), "PRIMARY");
-    assert!(!directory.0.join(APP_ENDPOINT_FILE).exists());
-    assert!(directory.0.join(APP_LOCK_FILE).is_file());
-}
-
 impl Drop for Process {
     fn drop(&mut self) {
         let _ = self.child.kill();

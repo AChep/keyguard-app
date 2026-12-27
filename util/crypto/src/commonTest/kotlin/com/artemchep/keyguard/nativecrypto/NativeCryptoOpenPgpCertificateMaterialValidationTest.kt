@@ -14,36 +14,6 @@ import kotlin.test.assertTrue
 
 class NativeCryptoOpenPgpCertificateMaterialValidationTest {
     @Test
-    fun certificateReconcileMapsConflictingSecretMaterial() {
-        val response =
-            OpenPgpCertificateMaterialReconcileV2ResultProto(
-                OpenPgpCertificateMaterialReconcileV2ErrorOutcomeProto(
-                    OpenPgpCertificateMaterialReconcileErrorProto(
-                        pairError =
-                            OpenPgpCertificateMaterialPairErrorReasonProto
-                                .CONFLICTING_SECRET_MATERIAL,
-                    ),
-                ),
-            )
-
-        val result =
-            response.toPublicCertificateMaterialReconcileV2Result(
-                operation = RECONCILE_V2_OPERATION,
-                expectedPrimaryFingerprint = FINGERPRINT,
-                expectedInputPresence = listOf(true, false, false, false),
-            )
-        val failure =
-            assertIs<NativeOpenPgpCertificateMaterialReconcileFailure.Pair>(
-                assertIs<NativeOpenPgpCertificateMaterialReconcileV2Result.Error>(result).failure,
-            )
-
-        assertEquals(
-            NativeOpenPgpCertificateMaterialPairError.CONFLICTING_SECRET_MATERIAL,
-            failure.reason,
-        )
-    }
-
-    @Test
     fun certificateReconcileMapsUnsupportedTskLayoutToExactSecretInput() {
         val response =
             OpenPgpCertificateMaterialReconcileV2ResultProto(

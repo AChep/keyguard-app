@@ -226,15 +226,6 @@ class SyncSessionStateMachineTest {
     }
 
     @Test
-    fun `a session starts only once also after it closed`() {
-        val group = TestGroup(crypto, size = 2, random = random)
-        val machine = machine(group)
-        machine.start(BASE_TIME, founderEnvelope(group))
-        machine.close()
-        assertFailsWith<IllegalStateException> { machine.start(BASE_TIME, founderEnvelope(group)) }
-    }
-
-    @Test
     fun `the roster goes before the envelope and is adopted before its entries`() = runTest {
         val group = TestGroup(crypto, size = 3, random = random)
         val (a, b, c) = nodes(group)

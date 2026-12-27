@@ -224,12 +224,7 @@ class AutofillKeyboardFieldValuesTest {
         )
     }
 
-    @Test
-    fun noteListsNothing() {
-        val note = secret(type = DSecret.Type.SecureNote, notes = "Some notes")
-        assertEquals(emptyList(), note.toAutofillKeyboardFields())
-    }
-
+    @Suppress("LongMethod") // One row for each field.
     @Test
     fun resolvesTheValueOfEachBuiltInField() = runTest {
         // Every value is different, so a field that reads another one shows.

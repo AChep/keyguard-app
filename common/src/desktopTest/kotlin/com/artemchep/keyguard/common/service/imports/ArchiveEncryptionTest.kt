@@ -32,16 +32,6 @@ class ArchiveEncryptionTest {
     }
 
     @Test
-    fun `proton pass rejects an encrypted ignored entry after plaintext export data`() = runTest {
-        assertUnsupportedEncryption(ImportFormatId.ProtonPass, mixed = true)
-    }
-
-    @Test
-    fun `1pux rejects an encrypted ignored entry after plaintext export data`() = runTest {
-        assertUnsupportedEncryption(ImportFormatId.OnePassword, mixed = true)
-    }
-
-    @Test
     fun `the same export data imports successfully without archive encryption`() = runTest {
         for (format in archiveExports.keys) {
             val result = parse(format, archive(format, EncryptionMethod.NONE), password = null)

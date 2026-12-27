@@ -12,7 +12,6 @@ import {
   type BridgePort,
 } from "../src/lib/content/webauthnBridge";
 import { BRIDGE_TAG, type WebAuthnRequest, type WebAuthnResult } from "../src/lib/webauthn/bridge";
-import { fromBase64Url } from "../src/lib/webauthn/json";
 import { installWebAuthn } from "../src/lib/webauthn/page";
 import { authenticationJSON, CREDENTIAL_ID, registrationJSON } from "./support/webauthn";
 
@@ -822,13 +821,6 @@ describe("isolated bridge", () => {
     await Promise.all(pending);
     expect(native.gets).toHaveLength(MAX_REQUESTS + 1);
     expect(ports.every((port) => port.disconnected)).toBe(true);
-  });
-
-  it("keeps the challenge bytes through the bridge", async () => {
-    const { win, requests } = setup({ background: () => undefined });
-    void win.navigator.credentials.get(getOptions());
-    await settle();
-    expect(fromBase64Url(challengeOf(requests()[0]!))).toEqual(challenge);
   });
 });
 

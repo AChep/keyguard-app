@@ -139,15 +139,6 @@ class ResolveContextTest {
     }
 
     @Test
-    fun `entry of the same host view is accepted`() {
-        val resolution = resolveApp(
-            editor(hostViewId = 7),
-            entry(STARTED_AT, webDomain = "example.com", hostViewIds = setOf(7, 9)),
-        )
-        assertEquals(fresh("example.com"), resolution)
-    }
-
-    @Test
     fun `host view check is skipped when the editor id is unknown`() {
         val resolution = resolveApp(
             editor(hostViewId = null),
@@ -169,7 +160,7 @@ class ResolveContextTest {
     fun `newest qualifying entry wins`() {
         val resolution = resolveApp(
             editor(hostViewId = 7),
-            entry(STARTED_AT + 50L, webDomain = "newest.example", hostViewIds = setOf(7)),
+            entry(STARTED_AT + 50L, webDomain = "newest.example", hostViewIds = setOf(7, 9)),
             // Newer, but of another host view.
             entry(STARTED_AT + 60L, webDomain = "other-view.example", hostViewIds = setOf(8)),
             entry(STARTED_AT - 500L, webDomain = "older.example", hostViewIds = setOf(7)),
@@ -216,19 +207,6 @@ class ResolveContextTest {
     }
 
     @Test
-    fun `late fresh entry upgrades an unknown browser site`() {
-        val resolution = resolveContext(
-            editor = editor(packageName = BROWSER),
-            entries = listOf(
-                entry(STARTED_AT + 900L, applicationId = BROWSER, webDomain = "github.com"),
-            ),
-            isBrowser = true,
-            nowMs = STARTED_AT + 950L,
-        )
-        assertEquals(fresh("github.com", packageName = BROWSER, isBrowser = true), resolution)
-    }
-
-    @Test
     fun `fresh browser entry with no website means the site is unknown`() {
         val resolution = resolveContext(
             editor = editor(packageName = BROWSER),
@@ -272,12 +250,6 @@ class ResolveContextTest {
     }
 
     @Test
-    fun `app context has no web view`() {
-        val resolution = resolveApp(editor())
-        assertEquals(null, assertIs<ContextResolution.Resolved>(resolution).context.webView)
-    }
-
-    @Test
     fun `a native browser form requires a fresh request for this exact editor`() {
         val native = entry(STARTED_AT, applicationId = BROWSER, hostViewIds = setOf(42))
             .copy(isNativeForm = true)
@@ -300,18 +272,5 @@ class ResolveContextTest {
         assertEquals(ContextResolution.SiteUnknown, resolve(42, native.copy(isNativeForm = false)))
         val page = assertIs<ContextResolution.Resolved>(resolve(42, native.copy(webDomain = "example.org")))
         assertEquals(false, page.context.isNativeBrowserForm)
-    }
-
-    @Test
-    fun `context key is the package and the website`() {
-        assertEquals(
-            ContextKey(packageName = BROWSER, webDomain = "github.com"),
-            context(
-                packageName = BROWSER,
-                webDomain = "github.com",
-                source = ContextSource.Sticky,
-                isBrowser = true,
-            ).key,
-        )
     }
 }

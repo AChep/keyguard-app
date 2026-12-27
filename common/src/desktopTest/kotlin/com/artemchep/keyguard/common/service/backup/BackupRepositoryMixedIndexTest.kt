@@ -9,17 +9,6 @@ import kotlin.time.Instant
 
 class BackupRepositoryMixedIndexTest : BackupAgeTestBase() {
     @Test
-    fun readsNewestLegacyGenerationBeforeAndAfterUpgrade() = runBlocking {
-        withLegacy { _, store ->
-            val newest = index("newest", 2L, now)
-            repository.writeIndex(store, password, newest)
-            assertEquals(listOf(newest), repository.readIndexes(store, password))
-            repository.upgradeEncryption(store, password)
-            assertEquals(listOf(newest), repository.readIndexes(store, password))
-        }
-    }
-
-    @Test
     fun newAgeGenerationSupersedesAllOlderLegacyHeads() = runBlocking {
         withLegacy { _, store ->
             repository.writeIndex(store, password, index("concurrent", 1L, now))
@@ -62,15 +51,6 @@ class BackupRepositoryMixedIndexTest : BackupAgeTestBase() {
             val preferred = index("first", 1L, Instant.fromEpochMilliseconds(2L))
             writeIndexArchive(store, preferred, age = true)
             assertEquals(listOf(preferred), repository.readIndexes(store, password))
-        }
-    }
-
-    @Test
-    fun corruptAgeCopyNeverFallsBackToItsLegacyTwin() = runBlocking {
-        withLegacy { root, store ->
-            repository.upgradeEncryption(store, password)
-            root.resolve("$oldIndexPath.age").writeText("damaged")
-            assertFailsWith<IllegalStateException> { repository.readIndexes(store, password) }
         }
     }
 

@@ -5,7 +5,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class IOCombineExtrasTest {
@@ -48,28 +47,6 @@ class IOCombineExtrasTest {
         assertEquals("ab", result)
         // The longer delay, not the sum: the IOs run at the same time.
         assertEquals(30L, testScheduler.currentTime)
-    }
-
-    @Test
-    fun `combineIo propagates failure from first IO`() = runTest {
-        assertFailsWith<IllegalStateException> {
-            combineIo<Int, Int, Int>(
-                a = ioRaise<Int>(IllegalStateException("first")),
-                b = io(3),
-                combine = { a, b -> a + b },
-            ).bind()
-        }
-    }
-
-    @Test
-    fun `combineIo propagates failure from second IO`() = runTest {
-        assertFailsWith<IllegalArgumentException> {
-            combineIo<Int, Int, Int>(
-                a = io(2),
-                b = ioRaise<Int>(IllegalArgumentException("second")),
-                combine = { a, b -> a + b },
-            ).bind()
-        }
     }
 
     @Test

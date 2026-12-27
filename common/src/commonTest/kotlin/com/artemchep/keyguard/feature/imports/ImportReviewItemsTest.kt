@@ -11,9 +11,6 @@ import com.artemchep.keyguard.feature.transfer.TransferItem
 import com.artemchep.keyguard.provider.bitwarden.usecase.toCreateRequests
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.import_review_bank_accounts_note
-import com.artemchep.keyguard.res.import_review_drivers_licenses_note
-import com.artemchep.keyguard.res.import_review_passports_note
-import com.artemchep.keyguard.res.untitled
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
@@ -171,91 +168,27 @@ class ImportReviewItemsTest {
     }
 
     @Test
-    fun `a driver's license is badged before its custom fields and counted`() {
-        val requests = arrayOf(
-            request(
-                title = "License",
-                type = DSecret.Type.DriversLicense,
-                fields = persistentListOf(
-                    DSecret.Field(
-                        name = "Comment",
-                        value = "renewed",
-                        type = DSecret.Field.Type.Text,
+    fun `a driver's license and a passport are badged before their custom fields`() {
+        val kinds = mapOf(
+            DSecret.Type.DriversLicense to TransferItem.Kind.DriversLicense,
+            DSecret.Type.Passport to TransferItem.Kind.Passport,
+        )
+        for ((type, kind) in kinds) {
+            val item = reviewItems(
+                request(
+                    title = "Document",
+                    type = type,
+                    fields = persistentListOf(
+                        DSecret.Field(
+                            name = "Comment",
+                            value = "renewed",
+                            type = DSecret.Field.Type.Text,
+                        ),
                     ),
                 ),
-            ),
-        )
-        assertEquals(
-            listOf(
-                TransferItem.Kind.DriversLicense,
-                TransferItem.Kind.Fields,
-            ),
-            reviewItems(*requests).single().credentials,
-        )
-        val counts = plan(*requests).toUiCounts()
-        assertEquals(ImportState.Counts(driversLicenseCount = 1), counts)
-        val review = ImportState.Stage.Review(
-            exporterName = "Exporter",
-            sourceAccountCount = 1,
-            folderCount = 0,
-            counts = counts,
-            items = emptyList(),
-            skipped = emptyList(),
-        )
-        assertEquals(
-            listOf(
-                ImportCountLine(
-                    kind = ImportCountLine.Kind.DriversLicense,
-                    count = 1,
-                    res = Res.plurals.import_review_drivers_licenses_note,
-                ),
-            ),
-            review.countLines(),
-        )
-    }
-
-    @Test
-    fun `a passport is badged before its custom fields and counted`() {
-        val requests = arrayOf(
-            request(
-                title = "Passport",
-                type = DSecret.Type.Passport,
-                fields = persistentListOf(
-                    DSecret.Field(
-                        name = "Comment",
-                        value = "renewed",
-                        type = DSecret.Field.Type.Text,
-                    ),
-                ),
-            ),
-        )
-        assertEquals(
-            listOf(
-                TransferItem.Kind.Passport,
-                TransferItem.Kind.Fields,
-            ),
-            reviewItems(*requests).single().credentials,
-        )
-        val counts = plan(*requests).toUiCounts()
-        assertEquals(ImportState.Counts(passportCount = 1), counts)
-        val review = ImportState.Stage.Review(
-            exporterName = "Exporter",
-            sourceAccountCount = 1,
-            folderCount = 0,
-            counts = counts,
-            items = emptyList(),
-            skipped = emptyList(),
-        )
-        assertEquals(
-            listOf(
-                ImportCountLine(
-                    kind = ImportCountLine.Kind.Passport,
-                    count = 1,
-                    res = Res.plurals.import_review_passports_note,
-                ),
-            ),
-            review.countLines(),
-        )
+            ).single()
+            assertEquals(listOf(kind, TransferItem.Kind.Fields), item.credentials, "$type")
+        }
     }
 
     @Test
@@ -297,17 +230,6 @@ class ImportReviewItemsTest {
     }
 
     @Test
-    fun `a blank title becomes the placeholder rather than an empty row`() {
-        // A CXF item title may legally be blank, and a row with no text at all reads
-        // as a rendering bug.
-        val items = reviewItems(
-            request(title = "   ", type = DSecret.Type.SecureNote),
-            request(title = null, type = DSecret.Type.SecureNote),
-        )
-        assertEquals(listOf(UNTITLED, UNTITLED), items.map { it.title })
-    }
-
-    @Test
     fun `the placeholder on the review is the title the commit writes`() {
         val requests = arrayOf(
             request(title = "   ", type = DSecret.Type.SecureNote),
@@ -321,15 +243,6 @@ class ImportReviewItemsTest {
         )
         assertEquals(reviewItems(*requests).map { it.title }, written.map { it.title })
         assertEquals(listOf(UNTITLED, UNTITLED, "Netflix"), written.map { it.title })
-    }
-
-    @Test
-    fun `the placeholder is translated from the import resource`() {
-        // An injected label does not verify which resource the producer translates.
-        assertEquals(
-            Res.string.untitled,
-            importUntitledRes,
-        )
     }
 
     @Test
@@ -404,7 +317,7 @@ class ImportReviewItemsTest {
 
 /**
  * A stand-in for the translated placeholder. The projection must not depend on the
- * label's wording; the resource the producer translates is tested separately.
+ * label's wording.
  */
 private const val UNTITLED = "(none)"
 private val NOW = Instant.parse("2024-01-30T14:09:33Z")

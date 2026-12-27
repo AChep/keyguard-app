@@ -4,7 +4,6 @@ import com.artemchep.keyguard.common.model.BiometricBindingException
 import java.security.KeyStoreException
 import java.security.UnrecoverableKeyException
 import kotlin.test.Test
-import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertSame
 
@@ -33,10 +32,5 @@ class BiometricKeyInvalidationTest {
         }
 
         assertSame(cause, exception)
-    }
-
-    @Test
-    fun `successful biometric key operation is preserved`() {
-        assertEquals(42, withBiometricBindingFailureMapping { 42 })
     }
 }

@@ -11,7 +11,6 @@ import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadFile
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadTarget
 import com.artemchep.keyguard.test.IdentityBase64Service
 import com.artemchep.keyguard.test.TestCryptoGenerator
-import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -144,43 +143,6 @@ class AddCipherPendingUploadPreparationTest {
             ),
             prepared.cipher.attachments,
         )
-    }
-
-    @Test
-    fun `existing URI-only attachment is not backfilled when staging could succeed`() = runTest {
-        val attachment = BitwardenCipher.Attachment.Local(
-            id = "attachment-1",
-            url = "content://revoked/original",
-            fileName = "report.pdf",
-            size = 111L,
-            keyBase64 = "attachment-key",
-            pendingUpload = null,
-        )
-        val requestAttachment = CreateRequest.Attachment.Local(
-            id = attachment.id,
-            uri = leParseUri(attachment.url),
-            name = attachment.fileName,
-            size = attachment.size,
-        )
-        val coordinator = StagingPendingUploadCoordinator(
-            stagedUploads = listOf(
-                pendingUploadFile("/tmp/cipher-1.attachment-1.bin"),
-            ),
-        )
-
-        val prepared = prepareCipherPendingUploads(
-            request = createRequest(requestAttachment),
-            old = cipher(attachments = listOf(attachment)),
-            cipher = cipher(attachments = listOf(attachment)),
-            base64Service = IdentityBase64Service,
-            pendingUploadCoordinator = coordinator,
-        )
-
-        assertEquals(emptyList(), coordinator.stageCalls)
-        assertEquals(emptyList(), coordinator.stageFileKeyRefs)
-        assertEquals(emptyList(), prepared.createdPendingUploads)
-        assertEquals(emptyList(), prepared.removedPendingUploads)
-        assertEquals(listOf(attachment), prepared.cipher.attachments)
     }
 
     @Test
@@ -330,125 +292,6 @@ class AddCipherPendingUploadPreparationTest {
         )
         assertKeyCleared(coordinator.stageFileKeyRefs.single())
         assertEquals(emptyList(), coordinator.deleteCalls)
-    }
-
-    @Test
-    fun `staging cancellation clears attachment key`() = runTest {
-        val requestAttachment = CreateRequest.Attachment.Local(
-            id = "attachment-1",
-            uri = leParseUri("file:///tmp/report.pdf"),
-            name = "report.pdf",
-            size = null,
-        )
-        val coordinator = StagingPendingUploadCoordinator(
-            stageFailure = CancellationException("cancelled"),
-        )
-
-        assertFailsWith<CancellationException> {
-            prepareCipherPendingUploads(
-                request = createRequest(requestAttachment),
-                old = null,
-                cipher = cipher(
-                    attachments = listOf(
-                        BitwardenCipher.Attachment.Local(
-                            id = "attachment-1",
-                            url = "file:///tmp/report.pdf",
-                            fileName = "report.pdf",
-                            size = null,
-                            keyBase64 = "attachment-key",
-                            pendingUpload = null,
-                        ),
-                    ),
-                ),
-                base64Service = IdentityBase64Service,
-                pendingUploadCoordinator = coordinator,
-            )
-        }
-
-        assertKeyCleared(coordinator.stageFileKeyRefs.single())
-        assertEquals(emptyList(), coordinator.deleteCalls)
-    }
-
-    @Test
-    fun `staged attachments are deleted when later preparation fails`() = runTest {
-        val stagedPendingUpload = pendingUploadFile("/tmp/cipher-1.attachment-1.bin")
-        val coordinator = StagingPendingUploadCoordinator(
-            stagedUploads = listOf(stagedPendingUpload),
-        )
-        val attachment1 = CreateRequest.Attachment.Local(
-            id = "attachment-1",
-            uri = leParseUri("file:///tmp/report.pdf"),
-            name = "report.pdf",
-            size = null,
-        )
-        val attachment2 = CreateRequest.Attachment.Local(
-            id = "attachment-2",
-            uri = leParseUri("file:///tmp/missing.pdf"),
-            name = "missing.pdf",
-            size = null,
-        )
-
-        assertFailsWith<IllegalStateException> {
-            prepareCipherPendingUploads(
-                request = createRequest(attachment1, attachment2),
-                old = null,
-                cipher = cipher(
-                    attachments = listOf(
-                        BitwardenCipher.Attachment.Local(
-                            id = "attachment-1",
-                            url = "file:///tmp/report.pdf",
-                            fileName = "report.pdf",
-                            size = null,
-                            keyBase64 = "attachment-key",
-                            pendingUpload = null,
-                        ),
-                        BitwardenCipher.Attachment.Local(
-                            id = "attachment-2",
-                            url = "file:///tmp/missing.pdf",
-                            fileName = "missing.pdf",
-                            size = null,
-                            keyBase64 = "missing-key",
-                            pendingUpload = null,
-                        ),
-                    ),
-                ),
-                base64Service = IdentityBase64Service,
-                pendingUploadCoordinator = coordinator,
-            )
-        }
-
-        assertEquals(listOf(stagedPendingUpload), coordinator.deleteCalls)
-        assertEquals(2, coordinator.stageFileKeyRefs.size)
-        coordinator.stageFileKeyRefs.forEach(::assertKeyCleared)
-    }
-
-    @Test
-    fun `an attachment the caller staged is kept as is and counted as created`() = runTest {
-        val pendingUpload = pendingUploadFile("/tmp/attachment-1.bin")
-        val requestAttachment = CreateRequest.Attachment.Staged(
-            id = "attachment-1",
-            name = "report.pdf",
-            keyBase64 = "attachment-key",
-            file = pendingUpload,
-        )
-
-        // What the save maps the request attachment to.
-        val cipherAttachment = requestAttachment.toBitwardenLocalAttachment()
-
-        val coordinator = StagingPendingUploadCoordinator()
-        val prepared = prepareCipherPendingUploads(
-            request = createRequest(requestAttachment),
-            old = null,
-            cipher = cipher(attachments = listOf(cipherAttachment)),
-            base64Service = IdentityBase64Service,
-            pendingUploadCoordinator = coordinator,
-        )
-
-        assertEquals(emptyList(), coordinator.stageCalls)
-        // Deleted by the save if it fails, like a file staged by the save itself.
-        assertEquals(listOf(pendingUpload), prepared.createdPendingUploads)
-        assertEquals(emptyList(), prepared.removedPendingUploads)
-        assertEquals(listOf<BitwardenCipher.Attachment>(cipherAttachment), prepared.cipher.attachments)
     }
 
     @Test

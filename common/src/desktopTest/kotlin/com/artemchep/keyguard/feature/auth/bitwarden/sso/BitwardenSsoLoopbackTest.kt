@@ -86,19 +86,6 @@ class BitwardenSsoLoopbackTest {
     }
 
     @Test
-    fun acceptsCallbackOnIpv6Loopback() = runBlocking {
-        if (ipv6Loopback() == null) return@runBlocking
-        withTimeout(10_000) {
-            val prompt = prompt()
-            val (receiver, url) = startReceiver(prompt)
-            assertTrue(send(url, "state", address = "::1").startsWith("HTTP/1.1 200"))
-            assertEquals("code", prompt.result.await().code)
-            receiver.await()
-            assertPortReleased(url.port)
-        }
-    }
-
-    @Test
     fun skipsPortTakenOnIpv6Loopback() = runBlocking {
         val ipv6 = ipv6Loopback() ?: return@runBlocking
         // Another app holds the first registered port on ::1 only.

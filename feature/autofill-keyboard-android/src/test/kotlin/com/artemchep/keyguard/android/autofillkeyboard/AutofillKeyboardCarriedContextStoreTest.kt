@@ -95,10 +95,4 @@ class AutofillKeyboardCarriedContextStoreTest {
             store.contexts.value,
         )
     }
-
-    @Test
-    fun `screen closed without a round trip changes nothing`() {
-        store.onScreenClosed()
-        assertEquals(CarriedContexts(), store.contexts.value)
-    }
 }

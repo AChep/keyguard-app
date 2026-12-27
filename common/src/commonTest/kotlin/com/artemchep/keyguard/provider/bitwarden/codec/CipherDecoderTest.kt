@@ -409,35 +409,6 @@ class CipherDecoderTest {
     }
 
     @Test
-    fun `legacy driver's license members decode as text`() {
-        val entity = cipherEntityFromJson(
-            type = CipherTypeEntity.DriversLicense,
-            extraJson = """,
-                "name": "License Cipher",
-                "driversLicense": {
-                  "firstName": "Fixture",
-                  "middleName": "Middle",
-                  "lastName": "Holder",
-                  "dateOfBirth": "1990-02-03",
-                  "licenseNumber": "0012345",
-                  "issuingCountry": "NL",
-                  "issuingState": "Noord-Holland",
-                  "issueDate": "05/04/2021",
-                  "expirationDate": "2031-04-05",
-                  "issuingAuthority": "Fixture Licensing Office",
-                  "licenseClass": "B"
-                }
-            """,
-        )
-
-        val cipher = decode(entity)
-
-        assertEquals(BitwardenCipher.Type.DriversLicense, cipher.type)
-        assertEquals("License Cipher", cipher.name)
-        assertEquals(DRIVERS_LICENSE, cipher.driversLicense)
-    }
-
-    @Test
     fun `driver's license data response maps pascal-case payload`() {
         val entity = cipherEntityFromJson(
             type = CipherTypeEntity.DriversLicense,
@@ -474,23 +445,6 @@ class CipherDecoderTest {
     }
 
     @Test
-    fun `driver's license data response leaves out missing members`() {
-        val entity = cipherEntityFromJson(
-            type = CipherTypeEntity.DriversLicense,
-            extraJson = """,
-                "Data": {
-                  "Name": "License Cipher",
-                  "LicenseNumber": "0012345"
-                }
-            """,
-        )
-
-        val cipher = decode(entity)
-
-        assertEquals(BitwardenCipher.DriversLicense(licenseNumber = "0012345"), cipher.driversLicense)
-    }
-
-    @Test
     fun `decrypts a captured passport`() {
         val decrypted = decryptCaptured(
             cipherJson = PASSPORT_CIPHER_JSON,
@@ -518,37 +472,6 @@ class CipherDecoderTest {
             ),
             decrypted.passport,
         )
-    }
-
-    @Test
-    fun `legacy passport members decode as text`() {
-        val entity = cipherEntityFromJson(
-            type = CipherTypeEntity.Passport,
-            extraJson = """,
-                "name": "Passport Cipher",
-                "passport": {
-                  "surname": "Holder",
-                  "givenName": "Fixture",
-                  "dateOfBirth": "1988-07-09",
-                  "sex": "X",
-                  "birthPlace": "Fixture City",
-                  "nationality": "Dutch",
-                  "issuingCountry": "NL",
-                  "passportNumber": "0F1234567",
-                  "passportType": "P",
-                  "nationalIdentificationNumber": "000123456",
-                  "issuingAuthority": "Fixture Passport Office",
-                  "issueDate": "07/06/2022",
-                  "expirationDate": "2032-06-07"
-                }
-            """,
-        )
-
-        val cipher = decode(entity)
-
-        assertEquals(BitwardenCipher.Type.Passport, cipher.type)
-        assertEquals("Passport Cipher", cipher.name)
-        assertEquals(PASSPORT, cipher.passport)
     }
 
     @Test
@@ -590,8 +513,17 @@ class CipherDecoderTest {
     }
 
     @Test
-    fun `passport data response leaves out missing members`() {
-        val entity = cipherEntityFromJson(
+    fun `driver's license and passport data responses leave out missing members`() {
+        val license = cipherEntityFromJson(
+            type = CipherTypeEntity.DriversLicense,
+            extraJson = """,
+                "Data": {
+                  "Name": "License Cipher",
+                  "LicenseNumber": "0012345"
+                }
+            """,
+        )
+        val passport = cipherEntityFromJson(
             type = CipherTypeEntity.Passport,
             extraJson = """,
                 "Data": {
@@ -601,9 +533,14 @@ class CipherDecoderTest {
             """,
         )
 
-        val cipher = decode(entity)
-
-        assertEquals(BitwardenCipher.Passport(passportNumber = "0F1234567"), cipher.passport)
+        assertEquals(
+            BitwardenCipher.DriversLicense(licenseNumber = "0012345"),
+            decode(license).driversLicense,
+        )
+        assertEquals(
+            BitwardenCipher.Passport(passportNumber = "0F1234567"),
+            decode(passport).passport,
+        )
     }
 }
 

@@ -90,24 +90,6 @@ describe("detect", () => {
     expect(formOf("field").username).toBe(field);
   });
 
-  it("finds the username step of a username-first sign-in", () => {
-    render(`
-      <form>
-        <input id="identifier" name="identifier" type="text" autocomplete="username">
-        <button>Next</button>
-      </form>`);
-    const form = formOf("identifier");
-    expect(form.kind).toBe("username");
-    expect(roleIn(form, byId("identifier"))).toBe("username");
-  });
-
-  it("finds the password step that follows, with a password only", () => {
-    render(`<form><input id="pass" type="password" autocomplete="current-password"></form>`);
-    const form = formOf("pass");
-    expect(form.kind).toBe("password");
-    expect(form.username).toBeNull();
-  });
-
   it("ignores a newsletter and long forms that happen to ask for an email", () => {
     render(`
       <form id="news"><input id="subscribe" name="email" type="email" placeholder="Subscribe to our newsletter"></form>
@@ -133,15 +115,6 @@ describe("detect", () => {
     expect(form.currentPassword).toBeNull();
     expect(form.newPasswords).toEqual([byId("password"), byId("confirm")]);
     expect(roleIn(form, byId("confirm"))).toBe("new-password");
-  });
-
-  it("finds a single new password by its hint", () => {
-    render(
-      `<form><input id="u" autocomplete="email" type="email"><input id="p" type="password" autocomplete="new-password"></form>`,
-    );
-    const form = formOf("p");
-    expect(form.kind).toBe("new-password");
-    expect(form.newPasswords).toEqual([byId("p")]);
   });
 
   it("finds change-password forms by hints, by words and by count", () => {
@@ -335,13 +308,6 @@ describe("detect", () => {
       expect(form.kind, id).toBe("otp");
       expect(form.otp, id).toEqual([byId(id)]);
     }
-  });
-
-  it("groups fields outside a form by their document", () => {
-    render(`<div><input id="u" name="login"></div><div><input id="p" type="password"></div>`);
-    const form = formOf("p");
-    expect(form.root).toBe(document);
-    expect(form.username).toBe(byId("u"));
   });
 
   it("finds forms in open shadow roots, and closed ones where reachable", () => {

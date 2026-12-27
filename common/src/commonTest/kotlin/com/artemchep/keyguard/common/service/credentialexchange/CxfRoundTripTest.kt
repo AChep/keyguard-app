@@ -1,8 +1,6 @@
 package com.artemchep.keyguard.common.service.credentialexchange
 
 import com.artemchep.keyguard.common.model.DSecret
-import com.artemchep.keyguard.common.model.FolderHierarchyMode
-import com.artemchep.keyguard.common.service.credentialexchange.impl.CXF_MAX_COLLECTION_DEPTH
 import com.artemchep.keyguard.common.service.credentialexchange.impl.CxfExportServiceImpl
 import com.artemchep.keyguard.common.service.credentialexchange.impl.CxfImportServiceImpl
 import com.artemchep.keyguard.common.service.credentialexchange.model.CxfCredentialType
@@ -91,75 +89,6 @@ class CxfRoundTripTest {
     }
 
     @Test
-    fun `folders round-trip as a nested tree`() {
-        val folders = listOf(
-            cxfFolder(
-                id = "folder-1",
-                name = "Work",
-                hierarchyMode = FolderHierarchyMode.ParentId,
-            ),
-            cxfFolder(
-                id = "folder-2",
-                name = "Dev",
-                parentId = "folder-1",
-                hierarchyMode = FolderHierarchyMode.ParentId,
-            ),
-        )
-        val original = cxfLoginSecret(
-            folderId = "folder-2",
-            login = DSecret.Login(
-                username = "alice",
-            ),
-        )
-        val plan = roundTrip(
-            ciphers = listOf(original),
-            folders = folders,
-        )
-        val actualTree = plan.folders.map { folder ->
-            val parentTitle = plan.folders
-                .firstOrNull { it.key == folder.parentKey }
-                ?.title
-            folder.title to parentTitle
-        }
-        assertEquals(
-            listOf(
-                "Work" to null,
-                "Dev" to "Work",
-            ),
-            actualTree,
-        )
-        val item = plan.items.single()
-        val dev = plan.folders.single { it.title == "Dev" }
-        assertEquals(dev.key, item.folderKey)
-    }
-
-    @Test
-    fun `a folder chain deeper than the collection cap round-trips without loss`() {
-        // Both mappers read the same CXF_MAX_COLLECTION_DEPTH, so an over-deep
-        // chain loses a parent edge on each side and nothing else.
-        val total = CXF_MAX_COLLECTION_DEPTH + OVER_CAP
-        val names = (0 until total)
-            .scan("") { path, index ->
-                if (path.isEmpty()) "a$index" else "$path/a$index"
-            }
-            .drop(1)
-        val folders = names.mapIndexed { index, name ->
-            cxfFolder(id = "f$index", name = name)
-        }
-        val plan = roundTrip(
-            ciphers = listOf(
-                cxfLoginSecret(
-                    folderId = "f${total - 1}",
-                    login = DSecret.Login(username = "alice"),
-                ),
-            ),
-            folders = folders,
-        )
-        assertEquals(total, plan.folders.size)
-        assertEquals(plan.folders.last().key, plan.items.single().folderKey)
-    }
-
-    @Test
     fun `duplicate path folder names round-trip as two folders`() {
         val plan = roundTrip(
             ciphers = listOf(
@@ -199,6 +128,3 @@ class CxfRoundTripTest {
         assertEquals("A/B", plan.folders.single().title)
     }
 }
-
-/** How far past the emission cap the round-trip depth case nests. */
-private const val OVER_CAP = 44

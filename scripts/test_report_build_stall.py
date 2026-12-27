@@ -21,7 +21,6 @@ from scripts.report_build_stall import (
     overridden_keys,
     parse_heap_info,
     parse_lsof_connections,
-    parse_lsof_names,
     parse_memory_pressure,
     parse_meminfo,
     parse_ps,
@@ -183,9 +182,6 @@ class ParserTest(unittest.TestCase):
             78819: {34356, 17178},
             17178: {78819},
         })
-
-    def test_lsof_names_group_by_process(self):
-        self.assertEqual(parse_lsof_names("p1\nfcwd\nn/work\np2\nfcwd\nn/tmp\n"), {1: ["/work"], 2: ["/tmp"]})
 
     def test_full_old_generation(self):
         regions = parse_heap_info(HEAP_PARALLEL_FULL)

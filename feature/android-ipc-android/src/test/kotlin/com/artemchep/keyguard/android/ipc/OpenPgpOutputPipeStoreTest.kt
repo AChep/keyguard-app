@@ -146,15 +146,17 @@ class OpenPgpOutputPipeStoreTest {
     }
 
     @Test
-    fun `per uid and global limits are enforced`() {
+    fun `positive ids and the per uid and global limits are enforced`() {
         val store = store()
+        // An id that is not positive names no output, also while there is room.
+        assertNull(store.create(1, 10, 0, ::pipe))
+        assertNull(store.create(1, 10, -1, ::pipe))
         assertNotNull(store.create(1, 10, 1, ::pipe))
         assertNotNull(store.create(1, 10, 2, ::pipe))
         assertNull(store.create(1, 10, 3, ::pipe))
         assertNull(store.create(1, 10, 2, ::pipe))
         assertNotNull(store.create(2, 20, 1, ::pipe))
         assertNull(store.create(3, 30, 1, ::pipe))
-        assertNull(store.create(4, 40, 0, ::pipe))
         store.close()
     }
 

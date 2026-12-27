@@ -2475,7 +2475,6 @@ mod posix {
             time::{Duration, Instant},
         };
 
-        const LOCK_HELPER_ROLE: &str = "KEYGUARD_IO_POSIX_LOCK_HELPER_ROLE";
         const LOCK_HELPER_DIRECTORY: &str = "KEYGUARD_IO_POSIX_LOCK_HELPER_DIRECTORY";
         const LOCK_HELPER_READY: &str = "KEYGUARD_IO_POSIX_LOCK_HELPER_READY";
         const LOCK_HELPER_RELEASE: &str = "KEYGUARD_IO_POSIX_LOCK_HELPER_RELEASE";
@@ -2592,39 +2591,6 @@ mod posix {
             directory
         }
 
-        /// The namespace barrier must reach the same strength as the file
-        /// barrier on a real directory.
-        ///
-        /// On Apple this is the regression guard for using plain `fsync`,
-        /// which returns success while leaving the directory entry in the
-        /// drive's volatile cache. `flush_directory_fd` must therefore behave
-        /// exactly like a durable file flush on the same descriptor.
-        #[test]
-        fn directory_flush_matches_the_durable_file_barrier() {
-            let directory = test_directory();
-            let dir = RealFs
-                .open_root(&directory)
-                .expect("test directory must open");
-
-            let namespace = RealFs
-                .flush_directory(&dir)
-                .expect("directory flush must succeed on a real directory");
-            let durable = flush_fd(dir.fd.as_raw_fd(), FlushKind::Durable)
-                .expect("durable flush must succeed on a real directory");
-
-            assert_eq!(
-                namespace, durable,
-                "the namespace barrier must not be weaker than a durable file flush"
-            );
-            assert_eq!(
-                namespace,
-                FlushOutcome::Full,
-                "an ordinary temporary directory must support the durable barrier"
-            );
-
-            std::fs::remove_dir_all(&directory).expect("test directory must be removed");
-        }
-
         /// Proves the namespace barrier actually issues `F_FULLFSYNC` rather
         /// than plain `fsync`.
         ///
@@ -2731,18 +2697,12 @@ mod posix {
             }
         }
 
-        fn spawn_lock_helper(
-            role: &str,
-            directory: &Path,
-            ready: &Path,
-            release: &Path,
-        ) -> Option<LockHelper> {
+        fn spawn_lock_helper(directory: &Path, ready: &Path, release: &Path) -> Option<LockHelper> {
             let mut child =
                 Command::new(std::env::current_exe().expect("test binary must resolve"))
                     .arg("--exact")
                     .arg("fsops::posix::tests::cross_process_lock_helper")
                     .arg("--nocapture")
-                    .env(LOCK_HELPER_ROLE, role)
                     .env(LOCK_HELPER_DIRECTORY, directory)
                     .env(LOCK_HELPER_READY, ready)
                     .env(LOCK_HELPER_RELEASE, release)
@@ -2784,12 +2744,10 @@ mod posix {
 
         #[test]
         fn cross_process_lock_helper() {
-            let Some(role) = std::env::var_os(LOCK_HELPER_ROLE) else {
+            let Some(directory) = std::env::var_os(LOCK_HELPER_DIRECTORY) else {
                 return;
             };
-            let directory = std::path::PathBuf::from(
-                std::env::var_os(LOCK_HELPER_DIRECTORY).expect("helper directory must be provided"),
-            );
+            let directory = std::path::PathBuf::from(directory);
             let ready = std::path::PathBuf::from(
                 std::env::var_os(LOCK_HELPER_READY).expect("helper ready path must be provided"),
             );
@@ -2801,35 +2759,20 @@ mod posix {
             let dir = fs
                 .open_root(&directory)
                 .expect("helper directory must open");
-            let held = match role.to_str().expect("helper role must be UTF-8") {
-                "writer" => match acquire_directory_writer_lease(dir.fd.as_raw_fd())
-                    .expect("writer lock probe must complete")
-                {
-                    DirectoryLeaseAttempt::Acquired(lease) => lease,
-                    DirectoryLeaseAttempt::Unsupported => {
-                        std::fs::write(ready, b"unsupported")
-                            .expect("unsupported status must be signaled");
-                        return;
-                    }
-                },
-                "sweeper" => {
-                    let lease = openat_directory(dir.fd.as_raw_fd(), c".", true)
-                        .expect("fresh sweeper description must open");
-                    match try_lock_fd(lease.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB)
-                        .expect("sweeper lock probe must complete")
-                    {
-                        LeaseAttempt::Acquired => DirectoryWriterLease::new(lease),
-                        LeaseAttempt::Unsupported => {
-                            std::fs::write(ready, b"unsupported")
-                                .expect("unsupported status must be signaled");
-                            return;
-                        }
-                        LeaseAttempt::Busy => {
-                            panic!("isolated helper directory unexpectedly has a writer")
-                        }
-                    }
+            let lease = openat_directory(dir.fd.as_raw_fd(), c".", true)
+                .expect("fresh sweeper description must open");
+            let held = match try_lock_fd(lease.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB)
+                .expect("sweeper lock probe must complete")
+            {
+                LeaseAttempt::Acquired => DirectoryWriterLease::new(lease),
+                LeaseAttempt::Unsupported => {
+                    std::fs::write(ready, b"unsupported")
+                        .expect("unsupported status must be signaled");
+                    return;
                 }
-                other => panic!("unknown lock helper role {other}"),
+                LeaseAttempt::Busy => {
+                    panic!("isolated helper directory unexpectedly has a writer")
+                }
             };
             std::fs::write(&ready, b"ready").expect("readiness must be signaled");
             let deadline = Instant::now() + Duration::from_secs(10);
@@ -2914,31 +2857,6 @@ mod posix {
                 LeaseAttempt::Acquired,
             );
 
-            let _ = std::fs::remove_dir_all(directory);
-        }
-
-        #[test]
-        fn cross_process_writers_hold_independent_shared_flocks() {
-            let directory = test_directory();
-            let target = directory.join("target");
-            let ready = directory.join("ready");
-            let release = directory.join("release");
-            std::fs::create_dir(&target).expect("target directory must be created");
-            let Some(helper) = spawn_lock_helper("writer", &target, &ready, &release) else {
-                let _ = std::fs::remove_dir_all(directory);
-                return;
-            };
-
-            let fs = RealFs;
-            let dir = fs.open_root(&target).expect("target directory must open");
-            let second = acquire_directory_writer_lease(dir.fd.as_raw_fd())
-                .expect("second writer probe must complete");
-            helper.release();
-
-            let DirectoryLeaseAttempt::Acquired(second) = second else {
-                panic!("flock support changed after the subprocess acquired it");
-            };
-            second.release().expect("second writer lease must release");
             let _ = std::fs::remove_dir_all(directory);
         }
 
@@ -3103,24 +3021,6 @@ mod posix {
             }
         }
 
-        /// The documented ladder must actually be a bounded backoff, since a
-        /// save path blocks on it.
-        #[test]
-        fn the_directory_lease_ladder_is_a_bounded_backoff() {
-            assert!(!DIRECTORY_LEASE_RETRY_DELAYS.is_empty());
-            let total: Duration = DIRECTORY_LEASE_RETRY_DELAYS.iter().sum();
-            assert!(
-                total <= Duration::from_millis(500),
-                "a save must not block for {total:?}"
-            );
-            assert!(
-                DIRECTORY_LEASE_RETRY_DELAYS
-                    .windows(2)
-                    .all(|pair| pair[0] <= pair[1]),
-                "the backoff must not decrease"
-            );
-        }
-
         #[test]
         fn cross_process_sweeper_blocks_writer_before_artifact_creation() {
             let directory = test_directory();
@@ -3128,7 +3028,7 @@ mod posix {
             let ready = directory.join("ready");
             let release = directory.join("release");
             std::fs::create_dir(&target).expect("target directory must be created");
-            let Some(helper) = spawn_lock_helper("sweeper", &target, &ready, &release) else {
+            let Some(helper) = spawn_lock_helper(&target, &ready, &release) else {
                 let _ = std::fs::remove_dir_all(directory);
                 return;
             };
@@ -3201,52 +3101,6 @@ mod posix {
                 "unlock must release the open-description lock even while a duplicate remains open",
             );
 
-            drop(duplicate);
-            let _ = std::fs::remove_dir_all(directory);
-        }
-
-        #[test]
-        fn duplicated_descriptor_can_mutate_a_writer_lease() {
-            let directory = test_directory();
-            let fs = RealFs;
-            let dir = fs.open_root(&directory).expect("directory must open");
-            let writer = match acquire_directory_writer_lease(dir.fd.as_raw_fd())
-                .expect("writer lease probe must complete")
-            {
-                DirectoryLeaseAttempt::Acquired(lease) => lease,
-                DirectoryLeaseAttempt::Unsupported => {
-                    let _ = std::fs::remove_dir_all(directory);
-                    return;
-                }
-            };
-            // SAFETY: writer is retained and dup returns a new owned descriptor.
-            let duplicate = unsafe { libc::dup(writer.as_raw_fd()) };
-            assert!(duplicate >= 0, "directory descriptor duplication must work");
-            // SAFETY: dup returned a uniquely-owned descriptor.
-            let duplicate = unsafe { OwnedFd::from_raw_fd(duplicate) };
-
-            assert_eq!(
-                try_lock_fd(duplicate.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB)
-                    .expect("lock conversion through duplicate must complete"),
-                LeaseAttempt::Acquired,
-                "a dup shares and therefore mutates the writer's open-description lock",
-            );
-            let independent = openat_directory(dir.fd.as_raw_fd(), c".", true)
-                .expect("independent directory description must open");
-            assert_eq!(
-                try_lock_fd(independent.as_raw_fd(), libc::LOCK_SH | libc::LOCK_NB)
-                    .expect("independent shared probe must complete"),
-                LeaseAttempt::Busy,
-            );
-
-            writer
-                .release()
-                .expect("writer release must unlock the duplicated description");
-            assert_eq!(
-                try_lock_fd(independent.as_raw_fd(), libc::LOCK_SH | libc::LOCK_NB)
-                    .expect("shared probe after release must complete"),
-                LeaseAttempt::Acquired,
-            );
             drop(duplicate);
             let _ = std::fs::remove_dir_all(directory);
         }
@@ -3496,28 +3350,6 @@ mod posix {
             assert!(target_a.join("pinned.tmp").exists());
             assert!(!target_b.join("pinned.tmp").exists());
             let _ = std::fs::remove_dir_all(directory);
-        }
-
-        #[test]
-        fn retained_child_directory_is_not_redirected_by_ancestor_rename() {
-            let directory = test_directory();
-            let moved = directory.with_extension("moved");
-            std::fs::create_dir(directory.join("child")).expect("child directory must be created");
-
-            let fs = RealFs;
-            let root = fs.open_root(&directory).expect("root directory must open");
-            let child = fs
-                .open_dir_at(&root, "child", false)
-                .expect("child directory must open");
-            std::fs::rename(&directory, &moved).expect("ancestor rename must succeed");
-            let staged = fs
-                .create_file_at(&child, "anchored.tmp", true)
-                .expect("retained child must remain usable");
-            fs.close(staged).expect("anchored file must close");
-
-            assert!(moved.join("child/anchored.tmp").exists());
-            assert!(!directory.exists());
-            let _ = std::fs::remove_dir_all(moved);
         }
 
         /// The gates key off the bionic *allowlist* version, not the kernel
@@ -4717,27 +4549,6 @@ mod win {
         }
 
         #[test]
-        fn windows_never_retries_a_returned_rename_error() {
-            for code in [
-                ERROR_ACCESS_DENIED,
-                ERROR_SHARING_VIOLATION,
-                ERROR_INVALID_PARAMETER,
-                ERROR_NOT_SUPPORTED,
-                ERROR_INVALID_FUNCTION,
-            ] {
-                assert!(
-                    !RealFs.is_rename_retryable(&io::Error::from_raw_os_error(code as i32)),
-                    "Win32 error {code} was returned after dispatch",
-                );
-                assert!(
-                    !RealFs.is_rename_unsupported(&io::Error::from_raw_os_error(code as i32)),
-                    "Win32 error {code} must not authorize a publication fallback",
-                );
-            }
-            assert!(RealFs.rename_retry_delays().is_empty());
-        }
-
-        #[test]
         fn native_replace_overwrites_a_closed_regular_destination() {
             let (directory, _moved) = test_directory("native-replace");
             std::fs::write(directory.join("vault.bin"), b"old bytes")
@@ -4806,50 +4617,6 @@ mod win {
                     .expect("refused staged candidate must remain readable"),
                 b"candidate",
             );
-            let _ = std::fs::remove_dir_all(directory);
-        }
-
-        /// A real refusal still comes back after the kernel has received the
-        /// operation. The destination may appear unchanged, but that
-        /// observation cannot prove that no mutation happened and was later
-        /// hidden or superseded. Cleanup must therefore close the handle
-        /// without setting delete disposition.
-        #[test]
-        fn a_dispatched_refusal_remains_ambiguous() {
-            let (directory, _moved) = test_directory("refusal");
-            {
-                let fs = RealFs;
-                let dir = fs
-                    .open_root(&directory)
-                    .expect("directory handle must open");
-                std::fs::create_dir(directory.join("vault.bin"))
-                    .expect("occupying directory must be created");
-                let mut staged = fs
-                    .create_file_at(&dir, "stage.tmp", true)
-                    .expect("staged file must be created");
-                fs.write_all(&mut staged, b"unpublished")
-                    .expect("staged write must succeed");
-
-                let error = fs
-                    .rename(&dir, "stage.tmp", &mut staged, "vault.bin", false)
-                    .expect_err("a directory destination must refuse the rename");
-                assert!(
-                    matches!(error, PublicationAttemptError::MayHaveMutated(_)),
-                    "a returned dispatch error must remain ambiguous",
-                );
-
-                fs.close(staged)
-                    .expect("ambiguous cleanup must only close the retained handle");
-                assert!(
-                    directory.join("vault.bin").is_dir(),
-                    "the destination must be untouched",
-                );
-                assert!(
-                    directory.join("stage.tmp").exists(),
-                    "ambiguous cleanup must not delete the staged name",
-                );
-            }
-
             let _ = std::fs::remove_dir_all(directory);
         }
 

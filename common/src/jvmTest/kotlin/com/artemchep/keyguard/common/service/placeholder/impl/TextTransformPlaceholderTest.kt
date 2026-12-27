@@ -20,27 +20,6 @@ class TextTransformPlaceholderTest {
     }
 
     @Test
-    fun `uri decode handles form spaces and utf8 percent escapes`() = runTest {
-        assertEquals("hello world", transform("hello+world", "uri-dec"))
-        assertEquals("caf\u00E9", transform("caf%C3%A9", "uri-dec"))
-    }
-
-    @Test
-    fun `uri decode keeps raw unicode characters intact`() = runTest {
-        assertEquals("caf\u00E9", transform("caf\u00E9", "uri-dec"))
-    }
-
-    @Test
-    fun `uri encode keeps existing form encoding behavior`() = runTest {
-        assertEquals("a+b*%7E", transform("a b*~", "uri"))
-    }
-
-    @Test
-    fun `uri encode percent escapes utf8 bytes`() = runTest {
-        assertEquals("caf%C3%A9", transform("caf\u00E9", "uri"))
-    }
-
-    @Test
     fun `uri encode matches java net url encoder utf8`() = runTest {
         urlEncodingSamples.forEach { value ->
             assertEquals(

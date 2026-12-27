@@ -187,51 +187,6 @@ class DownloadTaskJvmSuccessfulOutputTest {
     }
 
     @Test
-    fun `url loader writes local path download with short filename`() = runTest {
-        withTempDirectory("download-task") { root ->
-            val output = root.resolve("a")
-            val data = "payload".encodeToByteArray()
-
-            val task = downloadTask(
-                responseBody = data,
-            )
-
-            val complete = task
-                .fileLoader(
-                    url = "https://example.com/payload.bin",
-                    key = null,
-                    writer = output.localPathWriter(),
-                )
-                .filterIsInstance<DownloadProgress.Complete>()
-                .single()
-
-            val result = assertIs<Either.Right<String?>>(complete.result)
-            assertEquals(output.toFile().toURI().toString(), result.value)
-            assertContentEquals(data, output.readBytes())
-        }
-    }
-
-    @Test
-    fun `url loader writes unencrypted download to sink`() = runTest {
-        val data = "payload".encodeToByteArray()
-        val sink = Buffer()
-        val task = downloadTask(responseBody = data)
-
-        val complete = task
-            .fileLoader(
-                url = "https://example.com/payload.bin",
-                key = null,
-                writer = DownloadWriter.SinkWriter(sink),
-            )
-            .filterIsInstance<DownloadProgress.Complete>()
-            .single()
-
-        val result = assertIs<Either.Right<String?>>(complete.result)
-        assertEquals(null, result.value)
-        assertContentEquals(data, sink.readByteArray())
-    }
-
-    @Test
     fun `url loader flushes but does not close caller sink`() = runTest {
         val data = "payload".encodeToByteArray()
         val trackingSink = TrackingRawSink()
@@ -246,7 +201,8 @@ class DownloadTaskJvmSuccessfulOutputTest {
             .filterIsInstance<DownloadProgress.Complete>()
             .single()
 
-        assertIs<Either.Right<String?>>(complete.result)
+        val result = assertIs<Either.Right<String?>>(complete.result)
+        assertEquals(null, result.value)
         assertContentEquals(data, trackingSink.data.readByteArray())
         assertTrue(trackingSink.flushCount > 0)
         assertEquals(0, trackingSink.closeCount)

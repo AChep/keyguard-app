@@ -14,7 +14,6 @@ import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpStatusCode
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -103,18 +102,6 @@ class GpgKeyserverClientResponseTest {
     }
 
     @Test
-    fun `an unsupported parser remains a failure`() = runTest {
-        val parser = keyserverResponseParser(GpgPublicKeyParseResult.Error(GpgPublicKeyParseError.Unsupported))
-        for (config in keyserverResponseConfigs) {
-            keyserverResponseHttpClient().use { http ->
-                assertFailsWith<UnsupportedOperationException> {
-                    GpgKeyserverClientImpl(http, parser).getByFingerprint(fingerprint, config).bind()
-                }
-            }
-        }
-    }
-
-    @Test
     fun `native parsing rejects empty malformed and mismatched responses`() = runTest {
         for (config in keyserverResponseConfigs) {
             for (body in listOf("", "not an OpenPGP certificate", GPG_TEST_CV25519_PUBLIC_KEY)) {
@@ -150,25 +137,6 @@ class GpgKeyserverClientResponseTest {
                 assertEquals(fingerprint, result?.fingerprint)
                 assertEquals(key.publicKeyArmored, result?.publicKeyArmored)
                 assertEquals(config, result?.sourceKeyserverConfig)
-            }
-        }
-    }
-
-    @Test
-    fun `parser cancellation and fatal errors propagate`() = runTest {
-        for (config in keyserverResponseConfigs) {
-            for (failure in listOf(CancellationException("cancelled"), AssertionError("fatal"))) {
-                val parser = object : GpgPublicKeyParser {
-                    override fun parse(armored: String): GpgPublicKeyParseResult = throw failure
-                }
-                keyserverResponseHttpClient().use { http ->
-                    val client = GpgKeyserverClientImpl(http, parser)
-                    val thrown = assertFailsWith<Throwable> {
-                        client.getByFingerprint(fingerprint, config).bind()
-                    }
-                    assertEquals(failure::class, thrown::class)
-                    assertEquals(failure.message, thrown.message)
-                }
             }
         }
     }

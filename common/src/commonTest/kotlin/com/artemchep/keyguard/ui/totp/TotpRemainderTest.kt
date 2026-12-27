@@ -7,17 +7,12 @@ import kotlin.test.assertNull
 
 class TotpRemainderTest {
     @Test
-    fun `a time-based code has its progress`() {
-        val state = success(TotpCodeState.Success.TimeBasedCounter(time = "15", progress = 0.5f))
-
-        assertEquals(0.5f, state.timeProgressOrNull())
-    }
-
-    @Test
-    fun `the progress stays within 0 and 1`() {
+    fun `a time-based code has its progress within 0 and 1`() {
+        val half = success(TotpCodeState.Success.TimeBasedCounter(time = "15", progress = 0.5f))
         val over = success(TotpCodeState.Success.TimeBasedCounter(time = "30", progress = 1.2f))
         val under = success(TotpCodeState.Success.TimeBasedCounter(time = "0", progress = -0.1f))
 
+        assertEquals(0.5f, half.timeProgressOrNull())
         assertEquals(1f, over.timeProgressOrNull())
         assertEquals(0f, under.timeProgressOrNull())
     }

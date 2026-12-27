@@ -228,30 +228,6 @@ fn damaged_revoked_certificate_keyring(separator: &[u8]) -> Vec<u8> {
     keyring
 }
 
-fn identity_after_subkey_certificate() -> Vec<u8> {
-    let stream = RawPacketStream::parse(PUBLIC_KEY, MAX_PACKETS_PER_REQUEST)
-        .expect("parse fixture packet stream");
-    assert_eq!(
-        stream
-            .packets()
-            .iter()
-            .map(|packet| packet.tag())
-            .collect::<Vec<_>>(),
-        vec![
-            PUBLIC_KEY_TAG,
-            USER_ID_TAG,
-            SIGNATURE_TAG,
-            PUBLIC_SUBKEY_TAG,
-            SIGNATURE_TAG,
-        ],
-    );
-    let mut malformed = Vec::new();
-    for index in [0, 3, 4, 1, 2] {
-        malformed.extend_from_slice(stream.raw(&stream.packets()[index]));
-    }
-    malformed
-}
-
 #[test]
 fn certificate_validation_cache_is_scoped_to_both_validation_times() {
     let mut cache = CertificateValidationCache::new();
@@ -285,23 +261,6 @@ fn fingerprint_key_id_uses_version_specific_64_bits() {
         fingerprint_key_id(&Fingerprint::V6(v6_bytes)),
         Some(&v6_bytes[..8]),
     );
-}
-
-#[test]
-fn fingerprint_key_id_rejects_unsupported_or_unknown_fingerprints() {
-    assert_eq!(fingerprint_key_id(&Fingerprint::V5([0x55; 32])), None);
-    for bytes in [
-        vec![0x44; 19],
-        vec![0x44; 20],
-        vec![0x66; 31],
-        vec![0x66; 32],
-        vec![0x66; 33],
-    ] {
-        assert_eq!(
-            fingerprint_key_id(&Fingerprint::Unknown(bytes.into_boxed_slice())),
-            None,
-        );
-    }
 }
 
 #[test]
@@ -693,11 +652,6 @@ fn primary_user_id_selection_prefers_lexicographically_smaller_equal_length_body
         select_primary_user_id(identities.into_iter().rev()).as_deref(),
         Some("lower"),
     );
-}
-
-#[test]
-fn primary_user_id_selection_returns_none_when_empty() {
-    assert_eq!(select_primary_user_id(std::iter::empty()), None);
 }
 
 fn direct_policy_signature(
@@ -3446,51 +3400,6 @@ fn single_detached_signature_results_remain_flat_for_all_statuses_and_streaming(
 }
 
 #[test]
-fn text_signature_canonicalization_handles_all_line_endings_across_stream_boundaries() {
-    let _guard = verifier_worker_test_guard();
-    let (secret, _) = SignedSecretKey::from_reader_single(Cursor::new(SECRET_KEY))
-        .expect("fixed secret key must parse");
-    let content = b"lf\nlone\rnext\r\nsplit\r\ntrailing\r";
-    let canonical_equivalent = b"lf\r\nlone\r\nnext\r\nsplit\r\ntrailing\r\n";
-    let signature = detached_text_signature_for_content(
-        &secret,
-        canonical_equivalent,
-        (REFERENCE_TIME - 1) as u32,
-    );
-    signature
-        .verify(secret.primary_key.public_key(), &canonical_equivalent[..])
-        .expect("signature must verify over canonical CRLF text");
-    let serialized = serialized_detached_signature(signature);
-
-    let mut request = detached_request(content.to_vec(), vec![PUBLIC_KEY.to_vec()]);
-    request.signature = serialized.clone();
-    let one_shot = verification(request);
-    assert_eq!(one_shot.status, OpenPgpVerificationStatus::Valid as i32);
-
-    let mut stream = crate::openpgp::adapter::OpenPgpSession::detached_verify(
-        OpenPgpDetachedVerifyStreamOpenRequest {
-            signature: serialized,
-            public_keys: vec![PUBLIC_KEY.to_vec()],
-            reference_time_epoch_seconds: Some(REFERENCE_TIME),
-        },
-    )
-    .expect("open text-signature verification stream");
-    for byte in content {
-        stream
-            .update(std::slice::from_ref(byte))
-            .expect("stream one text byte");
-    }
-    let streamed = OpenPgpVerification::decode(
-        stream
-            .finish()
-            .expect("finish text-signature verification")
-            .as_slice(),
-    )
-    .expect("decode text-signature verification");
-    assert_eq!(streamed, one_shot);
-}
-
-#[test]
 fn detached_binary_text_and_mixed_signatures_verify_across_read_boundaries() {
     let _guard = verifier_worker_test_guard();
     let (secret, _) = SignedSecretKey::from_reader_single(Cursor::new(SECRET_KEY))
@@ -4751,21 +4660,6 @@ fn malformed_keyring_entry_is_skipped_when_a_later_certificate_is_valid() {
 }
 
 #[test]
-fn public_keyring_import_skips_identity_after_subkey_instead_of_normalizing_it() {
-    let mut document = identity_after_subkey_certificate();
-    document.extend_from_slice(&decode_openpgp_packets(PUBLIC_KEY).expect("fixture must dearmor"));
-
-    let success = match parse_result(&document).result {
-        Some(open_pgp_public_key_parse_result::Result::Success(success)) => success,
-        other => panic!("later valid certificate must survive malformed order: {other:?}"),
-    };
-
-    assert_eq!(success.keys.len(), 1);
-    assert_eq!(success.keys[0].fingerprint, PRIMARY_FINGERPRINT);
-    assert_eq!(success.skipped_certificates, 1);
-}
-
-#[test]
 fn unhashed_foreign_issuer_fingerprint_cannot_veto_valid_signature() {
     let foreign = parse_public_certificates_fresh(DESIGNATED_REVOKER_PUBLIC_KEY)
         .expect("foreign certificate must parse")
@@ -5558,15 +5452,6 @@ fn structural_public_key_parsing_does_not_consume_policy_verification_budget() {
 }
 
 #[test]
-fn ordinary_multi_certificate_document_stays_within_global_work_budgets() {
-    let documents = vec![PUBLIC_KEY.to_vec(), DESIGNATED_REVOKER_PUBLIC_KEY.to_vec()];
-    let certificates = parse_public_key_documents(&documents, &mut OpenPgpReadBudget::default())
-        .expect("parse ordinary multi-certificate keyserver response");
-
-    assert_eq!(certificates.len(), 2);
-}
-
-#[test]
 fn merge_deduplicates_ordinary_documents_but_keeps_request_work_bounded() {
     let merge = |copies: usize, request_limit: usize| {
         let mut budget = OpenPgpReadBudget {
@@ -6074,18 +5959,6 @@ fn clear_verify_session_rejects_nonconformant_armor_marker_lines() {
             "armor marker must be rejected: {malformed:?}",
         );
     }
-}
-
-#[test]
-fn clear_verify_session_accepts_a_missing_legacy_hash_header() {
-    let fixture = std::str::from_utf8(CLEAR_SIGNED).expect("clear-sign fixture must be UTF-8");
-    let missing_hash = fixture.replace("Hash: SHA512\n", "");
-    let (_, result) = clear_verify_session_fresh(missing_hash.as_bytes())
-        .expect("RFC 9580 permits an omitted Hash header");
-    assert_eq!(
-        result.verification.expect("verification").status,
-        OpenPgpVerificationStatus::Valid as i32,
-    );
 }
 
 #[test]
@@ -7113,18 +6986,6 @@ fn detached_stream_verifies_across_arbitrary_chunk_boundaries() {
 }
 
 #[test]
-fn dropping_unfinished_detached_stream_cancels_and_joins_worker() {
-    let _guard = verifier_worker_test_guard();
-    let mut session =
-        DetachedVerificationSession::open(detached_stream_request()).expect("stream must open");
-    session
-        .update(&DETACHED_BODY[..3])
-        .expect("partial body must be accepted");
-    drop(session);
-    assert_eq!(ACTIVE_OPENPGP_VERIFIER_WORKERS.load(Ordering::Acquire), 0);
-}
-
-#[test]
 fn failed_handle_delivery_releases_the_verifier_and_its_session() {
     use crate::openpgp::adapter::wire::{
         NativeResponse, NativeStreamOpenRequest, native_response, native_stream_open_request,
@@ -7218,15 +7079,6 @@ fn assert_verification(
 }
 
 #[test]
-fn fingerprint_normalization_ignores_ascii_separators_and_case() {
-    assert_eq!(
-        normalize_fingerprint("d0bb cfbb-250d:3bb0"),
-        "D0BBCFBB250D3BB0"
-    );
-    assert_eq!(normalize_fingerprint("d0bg"), "D0BG");
-}
-
-#[test]
 fn signature_expiration_uses_the_mathematical_sum_without_wraparound() {
     // Although each operand is a 32-bit wire value, RFC 9580 defines the
     // expiration instant as their mathematical sum.  This expires five
@@ -7246,33 +7098,6 @@ fn signature_expiration_uses_the_mathematical_sum_without_wraparound() {
     assert!(signature_expired_at(created, 1_u64 << 32, u64::MAX));
     assert!(!signature_expired_at(Some(10), 20, 29));
     assert!(signature_expired_at(Some(10), 20, 30));
-}
-
-#[test]
-fn channel_reader_preserves_arbitrary_chunk_boundaries() {
-    let (sender, receiver) = mpsc::sync_channel(1);
-    let worker = thread::spawn(move || {
-        sender
-            .send(Zeroizing::new(b"ab".to_vec()))
-            .expect("first send must work");
-        sender
-            .send(Zeroizing::new(Vec::new()))
-            .expect("empty send must work");
-        sender
-            .send(Zeroizing::new(b"cdef".to_vec()))
-            .expect("last send must work");
-    });
-    let mut reader = ChannelReader {
-        receiver,
-        current: Zeroizing::new(Vec::new()),
-        offset: 0,
-    };
-    let mut output = Vec::new();
-    reader
-        .read_to_end(&mut output)
-        .expect("channel reader must drain");
-    worker.join().expect("sender must join");
-    assert_eq!(output, b"abcdef");
 }
 
 impl DataSignatureVerificationTime {

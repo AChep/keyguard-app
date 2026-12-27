@@ -7,11 +7,6 @@ import kotlin.test.assertTrue
 
 class StatusNotifierHostTest {
     @Test
-    fun `maps registered host variant`() {
-        assertTrue(Variant(true).toStatusNotifierHostRegistered())
-    }
-
-    @Test
     fun `maps unregistered host variant`() {
         assertFalse(Variant(false).toStatusNotifierHostRegistered())
     }

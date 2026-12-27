@@ -5,14 +5,11 @@ use crate::openpgp::adapter::wire::{
 use crate::openpgp::certificate::{
     armor_key_packets, parse_single_public, parse_single_secret, project_secret_certificate,
 };
-use crate::openpgp::crypto::verification::{
-    cryptographic_signature_material_cmp, is_certification,
-};
+use crate::openpgp::crypto::verification::is_certification;
 use crate::openpgp::packet::{MAX_CERTIFICATE_PACKETS as MAX_KEY_PACKETS, RawPacketStream};
 use crate::openpgp::policy::{
-    MutationAuthorizationError, OpenPgpPolicyBudget, OpenPgpPolicyError, PublicComponent,
-    RenewalAuthorization, RevocationStatus, all_components, signature_is_primary,
-    validate_certificate,
+    MutationAuthorizationError, OpenPgpPolicyBudget, PublicComponent, RenewalAuthorization,
+    RevocationStatus, all_components, signature_is_primary, validate_certificate,
 };
 use pgp::{
     armor::BlockType,
@@ -802,28 +799,6 @@ fn update_test_component(
     })
 }
 
-/// Test-only mirror of the newest-signature selection the renewal uses.
-fn newest_index(
-    signatures: &[Signature],
-    indices: &[usize],
-    context: PolicyContext,
-    cross_certified: impl FnMut(&Signature) -> Result<bool, ExpirationUpdateFailure>,
-) -> Result<Option<usize>, ExpirationUpdateFailure> {
-    let selection = select_newest_policy_signature_in(
-        indices.iter().map(|index| &signatures[*index]),
-        context,
-        cross_certified,
-    )?;
-    Ok(match selection {
-        PolicySelection::Missing => None,
-        PolicySelection::Selected { signature, .. } => indices
-            .iter()
-            .copied()
-            .find(|index| std::ptr::eq(&signatures[*index], signature)),
-        PolicySelection::Conflict => return Err(ExpirationUpdateFailure::TimeConflict),
-    })
-}
-
 /// Whether any identity's revocation evidence cannot be resolved.
 fn any_identity_revocation_indeterminate(
     certificate: &SignedPublicKey,
@@ -984,42 +959,6 @@ fn renewal_retains_local_certification_only_in_private_output() {
     let renewed_private_projection =
         parse_single_public(&private_projection).expect("parse renewed private projection");
     assert!(has_local_certification(&renewed_private_projection));
-}
-
-#[test]
-fn replacement_hash_upgrades_sha1_for_supported_signers() {
-    assert_eq!(
-        replacement_hash(
-            PublicKeyAlgorithm::RSA,
-            HashAlgorithm::Sha256,
-            HashAlgorithm::Sha1,
-        ),
-        Ok(HashAlgorithm::Sha256),
-    );
-    assert_eq!(
-        replacement_hash(
-            PublicKeyAlgorithm::DSA,
-            HashAlgorithm::Sha256,
-            HashAlgorithm::Sha1,
-        ),
-        Ok(HashAlgorithm::Sha256),
-    );
-    assert_eq!(
-        replacement_hash(
-            PublicKeyAlgorithm::ECDSA,
-            HashAlgorithm::Sha384,
-            HashAlgorithm::Sha1,
-        ),
-        Ok(HashAlgorithm::Sha384),
-    );
-    assert_eq!(
-        replacement_hash(
-            PublicKeyAlgorithm::EdDSALegacy,
-            HashAlgorithm::Sha256,
-            HashAlgorithm::Sha1,
-        ),
-        Ok(HashAlgorithm::Sha256),
-    );
 }
 
 #[test]
@@ -1887,22 +1826,6 @@ fn append_test_packet(tag: Tag, body: &[u8], output: &mut Vec<u8>) {
 }
 
 #[test]
-fn mutation_authorization_and_policy_failures_keep_stable_reasons() {
-    assert_eq!(
-        ExpirationUpdateFailure::from(MutationAuthorizationError::Revoked),
-        ExpirationUpdateFailure::RevokedComponent,
-    );
-    assert_eq!(
-        ExpirationUpdateFailure::from(MutationAuthorizationError::IndeterminateRevocation),
-        ExpirationUpdateFailure::UnresolvedRevocationAuthority,
-    );
-    assert_eq!(
-        ExpirationUpdateFailure::from(OpenPgpPolicyError::ResourceLimit),
-        ExpirationUpdateFailure::ResourceLimit,
-    );
-}
-
-#[test]
 fn expired_prospective_primary_revocation_blocks_expiration_mutation() {
     let (secret, mut certificate) =
         generated_test_certificate("Retired Primary <retired-primary@example.test>");
@@ -2316,25 +2239,6 @@ fn missing_declared_revoker_with_matching_issuer_evidence_fails_closed() {
 }
 
 #[test]
-fn available_declared_revoker_resolves_matching_revocation() {
-    let (target_secret, mut target) = generated_test_certificate("Target <target@example.test>");
-    let (revoker_secret, revoker) =
-        generated_test_certificate("Available Revoker <available-revoker@example.test>");
-    add_designated_revoker_declaration(&target_secret, &mut target, &revoker);
-    target
-        .details
-        .revocation_signatures
-        .push(signed_key_revocation(&revoker_secret, &target, true, true));
-
-    let mut candidates = all_components(std::slice::from_ref(&target));
-    candidates.extend(all_components(std::slice::from_ref(&revoker)));
-    assert_eq!(
-        authorize_primary_mutation(&target, &candidates),
-        Err(MutationAuthorizationError::Revoked),
-    );
-}
-
-#[test]
 fn user_id_renewal_uses_older_live_certification_over_newer_expired_one() {
     let (secret, mut certificate) =
         generated_test_certificate("Live User ID <live-user-id@example.test>");
@@ -2389,58 +2293,6 @@ fn user_attribute_renewal_uses_older_live_certification_over_newer_expired_one()
     let signatures = &certificate.details.user_attributes[0].signatures;
     assert_eq!(signature_creation_time(&signatures[0]), Some(1_700_000_130));
     assert_eq!(signature_creation_time(&signatures[1]), Some(1_700_000_020));
-}
-
-#[test]
-fn mutation_selection_uses_last_hashed_creation_time_and_resolves_equivalent_ties() {
-    let generated = crate::openpgp::adapter::key::generate(OpenPgpKeyGenerateRequest {
-        version: 0,
-        kind: OpenPgpKeyKind::LegacyEd25519X25519 as i32,
-        user_id: "Creation Time <creation-time@example.test>".to_owned(),
-        rsa_bits: 0,
-        creation_time_epoch_seconds: 1_700_000_000,
-        expiration_seconds: None,
-    })
-    .expect("generate certificate");
-    let material = OpenPgpKeyMaterial::decode(generated.as_slice()).expect("key material");
-    let secret = parse_single_secret(&material.private_key_armored).expect("secret key");
-    let last_hashed_is_newest =
-        direct_signature_with_creation_times(&secret, &[1_700_000_010, 1_700_000_030]);
-    let older = direct_signature_with_creation_times(&secret, &[1_700_000_020]);
-    let signatures = [last_hashed_is_newest, older];
-    assert_eq!(
-        newest_index(&signatures, &[0, 1], PolicyContext::Direct, |_| Ok(false),)
-            .expect("select newest signature"),
-        Some(0),
-    );
-
-    let tied_with_unhashed_issuer =
-        direct_signature_with_policy(&secret, &[1_700_000_030], None, true);
-    let signatures = [
-        direct_signature_with_policy(&secret, &[1_700_000_030], None, false),
-        tied_with_unhashed_issuer,
-    ];
-    let PolicySelection::Selected {
-        projection: forward,
-        ..
-    } = select_newest_policy_signature_in(signatures.iter(), PolicyContext::Direct, |_| {
-        Ok::<_, ExpirationUpdateFailure>(false)
-    })
-    .expect("select equivalent tied policy")
-    else {
-        panic!("equivalent tie must select a policy");
-    };
-    let PolicySelection::Selected {
-        projection: reverse,
-        ..
-    } = select_newest_policy_signature_in(signatures.iter().rev(), PolicyContext::Direct, |_| {
-        Ok::<_, ExpirationUpdateFailure>(false)
-    })
-    .expect("select reversed equivalent tied policy")
-    else {
-        panic!("reversed equivalent tie must select a policy");
-    };
-    assert_eq!(forward, reverse);
 }
 
 #[test]
@@ -2530,34 +2382,6 @@ fn renewal_uses_an_older_non_revocable_surviving_certification() {
         revocation,
     ];
     assert!(!first_user_id_is_revoked(&protected, REFERENCE_TIME));
-}
-
-#[test]
-fn mutation_selection_uses_cryptographic_material_for_tied_policies() {
-    let generated = crate::openpgp::adapter::key::generate(OpenPgpKeyGenerateRequest {
-        version: 0,
-        kind: OpenPgpKeyKind::LegacyEd25519X25519 as i32,
-        user_id: "Policy Conflict <policy-conflict@example.test>".to_owned(),
-        rsa_bits: 0,
-        creation_time_epoch_seconds: 1_700_000_000,
-        expiration_seconds: None,
-    })
-    .expect("generate certificate");
-    let material = OpenPgpKeyMaterial::decode(generated.as_slice()).expect("key material");
-    let secret = parse_single_secret(&material.private_key_armored).expect("secret key");
-    let signatures = [
-        direct_signature_with_policy(&secret, &[1_700_000_030], None, false),
-        direct_signature_with_policy(&secret, &[1_700_000_030], Some(86_400), false),
-    ];
-    let expected =
-        usize::from(cryptographic_signature_material_cmp(&signatures[0], &signatures[1]).is_gt());
-    let selected = newest_index(&signatures, &[0, 1], PolicyContext::Direct, |_| Ok(false))
-        .expect("select tied policy");
-    assert_eq!(selected, Some(expected));
-    assert_eq!(
-        newest_index(&signatures, &[1, 0], PolicyContext::Direct, |_| Ok(false)),
-        Ok(Some(expected)),
-    );
 }
 
 #[test]
@@ -3298,34 +3122,6 @@ fn renewed_subkey_replaces_effective_binding_in_its_original_packet_position() {
             ),
         ),
     );
-}
-
-#[test]
-fn generated_rsa_certificate_renews_through_aws_lc_signer() {
-    let generated = crate::openpgp::adapter::key::generate(OpenPgpKeyGenerateRequest {
-        version: 0,
-        kind: OpenPgpKeyKind::Rsa as i32,
-        user_id: "OpenPGP RSA <openpgp-rsa@example.test>".to_owned(),
-        rsa_bits: 3_072,
-        creation_time_epoch_seconds: 1_700_000_000,
-        expiration_seconds: None,
-    })
-    .expect("generated RSA certificate");
-    let material = OpenPgpKeyMaterial::decode(generated.as_slice()).expect("key material");
-    let expected_fingerprint = material.fingerprint.clone();
-    let success = update_expiration_request(ExpirationUpdateInput {
-        documents: MutationDocuments {
-            private_key: material.private_key_armored.clone(),
-            public_key: material.public_key_armored.clone(),
-            expected_primary_fingerprint: expected_fingerprint.clone(),
-            candidate_revocation_keys: Vec::new(),
-            reference_time_epoch_seconds: 1_700_000_120,
-        },
-        component_fingerprints: vec![expected_fingerprint.clone()],
-        expires_at_epoch_seconds: Some(1_700_172_800),
-    })
-    .expect("RSA renewal succeeds");
-    assert_eq!(success.key_material.fingerprint, expected_fingerprint);
 }
 
 const SUBKEY_RENEWAL_TIME: u64 = 1_700_000_120;

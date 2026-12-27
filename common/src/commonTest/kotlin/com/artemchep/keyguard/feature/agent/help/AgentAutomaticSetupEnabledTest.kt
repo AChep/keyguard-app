@@ -110,7 +110,7 @@ class AgentAutomaticSetupEnabledTest {
         var applies = 0
         var previewBlock: suspend () -> AgentSetupPlan = { plan }
         var applyBlock: suspend () -> Unit = {}
-        override suspend fun preview(shells: Set<SetupShell>, host: String): AgentSetupPlan {
+        override suspend fun preview(shells: Set<SetupShell>, host: String, systemdEnvironment: Boolean): AgentSetupPlan {
             previews += 1
             return previewBlock()
         }

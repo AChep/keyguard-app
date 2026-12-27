@@ -8,6 +8,7 @@ mod support;
 
 fn ssh(shells: Vec<Shell>) -> Request {
     Request {
+        systemd_environment: false,
         launcher: None,
         agent: Agent::Ssh {
             socket: socket().into(),
@@ -16,6 +17,74 @@ fn ssh(shells: Vec<Shell>) -> Request {
         },
         shells,
     }
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn desktop_environment_is_optional_reviewable_and_reversible() {
+    let (_dir, env) = fixture();
+    let mut request = ssh(vec![]);
+    let path = env
+        .config_home
+        .join("environment.d/90-keyguard-ssh-agent.conf");
+    assert!(
+        plan(&env, request.clone())
+            .unwrap()
+            .edits
+            .iter()
+            .all(|edit| edit.path != path)
+    );
+    request.systemd_environment = true;
+    put(
+        &env,
+        ".config/environment.d/ssh-agent.conf",
+        "SSH_AUTH_SOCK=/tmp/other.sock\n",
+    );
+    std::os::unix::fs::symlink(
+        "/dev/null",
+        env.config_home.join("environment.d/60-masked.conf"),
+    )
+    .unwrap();
+    let initial = plan(&env, request.clone()).unwrap();
+    assert!(!path.exists());
+    assert!(initial.overrides.iter().any(|entry| entry.path.ends_with("ssh-agent.conf") && entry.setting == "SSH_AUTH_SOCK"));
+    let edit = initial.edits.iter().find(|edit| edit.path == path).unwrap();
+    assert!(
+        edit.after
+            .as_deref()
+            .unwrap()
+            .contains(&format!("SSH_AUTH_SOCK=\"{}\"", socket()))
+    );
+    apply(&env, &initial).unwrap();
+    assert!(plan(&env, request.clone()).unwrap().edits.is_empty());
+    assert_eq!(
+        fs::read_to_string(env.config_home.join("environment.d/ssh-agent.conf")).unwrap(),
+        "SSH_AUTH_SOCK=/tmp/other.sock\n"
+    );
+    request.systemd_environment = false;
+    apply(&env, &plan(&env, request.clone()).unwrap()).unwrap();
+    assert!(!path.exists());
+    request.systemd_environment = true;
+    apply(&env, &plan(&env, request).unwrap()).unwrap();
+    let text = fs::read_to_string(&path).unwrap() + "EDITOR=vim\n";
+    fs::write(&path, text).unwrap();
+    apply(&env, &undo(&env, AgentKind::Ssh).unwrap()).unwrap();
+    assert_eq!(fs::read_to_string(path).unwrap(), "EDITOR=vim\n");
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn desktop_environment_refuses_gpg_and_windows() {
+    let (_dir, mut env) = fixture();
+    let mut request = ssh(vec![]);
+    request.systemd_environment = true;
+    env.windows = true;
+    assert!(plan(&env, request.clone()).is_err());
+    env.windows = false;
+    request.agent = Agent::Gpg {
+        home: env.home.join(".keyguard/gnupg"),
+    };
+    assert!(plan(&env, request).is_err());
 }
 
 #[test]
@@ -72,6 +141,7 @@ fn undo_preserves_unrelated_edits_and_other_agent_settings() {
     let (_dir, env) = fixture();
     apply(&env, &plan(&env, ssh(vec![Shell::Zsh])).unwrap()).unwrap();
     let gpg = Request {
+        systemd_environment: false,
         launcher: None,
         agent: Agent::Gpg {
             home: env.home.join(".keyguard/gnupg"),
@@ -156,6 +226,7 @@ fn rejects_ssh_configuration_injection() {
         "/tmp/\"bad",
     ] {
         let request = Request {
+            systemd_environment: false,
             launcher: None,
             agent: Agent::Ssh {
                 socket: socket.into(),
@@ -173,6 +244,7 @@ fn windows_pipe_uses_forward_slashes_in_ssh_configuration() {
     let (_dir, mut env) = fixture();
     env.windows = true;
     let request = Request {
+        systemd_environment: false,
         launcher: None,
         agent: Agent::Ssh {
             socket: r"\\.\pipe\keyguard-ssh-agent".into(),
@@ -467,6 +539,7 @@ fn windows_powershell_profile_has_a_bom_only_for_non_ascii_settings() {
     let (_dir, env) = fixture();
     let profile = env.powershell_profile.clone().unwrap();
     let gpg = |user: &str| Request {
+        systemd_environment: false,
         launcher: None,
         agent: Agent::Gpg {
             home: env.home.join(user).join("gnupg"),
@@ -494,6 +567,7 @@ fn windows_powershell_profile_has_a_bom_only_for_non_ascii_settings() {
 fn powershell_doubles_typographic_single_quotes() {
     let (_dir, env) = fixture();
     let request = Request {
+        systemd_environment: false,
         launcher: None,
         agent: Agent::Gpg {
             home: env.home.join("O’Brien 'gnupg'"),
@@ -510,6 +584,7 @@ fn undo_after_changed_setup_keeps_later_edits_and_other_agents() {
     let (_dir, env) = fixture();
     apply(&env, &plan(&env, ssh(vec![Shell::Fish])).unwrap()).unwrap();
     let gpg = Request {
+        systemd_environment: false,
         launcher: None,
         agent: Agent::Gpg {
             home: env.home.join(".keyguard/gnupg"),

@@ -42,6 +42,18 @@ pub fn plan(environment: &Environment, request: Request) -> Result<Plan> {
         shells.push(*shell);
     }
     let agent = plan.request.agent.clone();
+    if plan.request.systemd_environment {
+        ensure!(
+            cfg!(target_os = "linux")
+                && !environment.windows
+                && environment.termux_launcher.is_none(),
+            "systemd environment setup is only available on desktop Linux"
+        );
+        ensure!(
+            matches!(agent, Agent::Ssh { .. }),
+            "systemd environment setup is only available for SSH"
+        );
+    }
     match &agent {
         Agent::Ssh {
             socket,
@@ -148,6 +160,11 @@ pub fn plan(environment: &Environment, request: Request) -> Result<Plan> {
             );
         }
     }
+    if plan.request.systemd_environment
+        && let Agent::Ssh { socket, .. } = &agent
+    {
+        configure_systemd(environment, &mut plan, socket)?;
+    }
     for shell in plan.request.shells.clone() {
         shell::configure(environment, &mut plan, shell)?;
     }
@@ -155,6 +172,42 @@ pub fn plan(environment: &Environment, request: Request) -> Result<Plan> {
     plan.edits.retain(|edit| edit.before != edit.after);
     plan.observed_files.sort_by(|a, b| a.path.cmp(&b.path));
     Ok(plan)
+}
+
+/// Configure applications launched by the systemd user manager, independently
+/// of which interactive shells the user selects.
+fn configure_systemd(env: &Environment, plan: &mut Plan, socket: &str) -> Result<()> {
+    let directory = env.config_home.join("environment.d");
+    let target = directory.join("90-keyguard-ssh-agent.conf");
+    files::check_path(env, &directory)?;
+    let before = files::observe(env, plan, &target)?;
+    let text = before.as_deref().unwrap_or_default();
+    let (start, end) = block_in(text, "ssh", &target)?.unwrap_or((text.len(), text.len()));
+    add_overrides(plan, &target, text, 0..start, "SSH_AUTH_SOCK", false);
+    add_overrides(plan, &target, text, end..text.len(), "SSH_AUTH_SOCK", false);
+    if directory.exists() {
+        let mut paths = Vec::new();
+        for entry in std::fs::read_dir(&directory)? {
+            let path = entry?.path();
+            if path != target
+                && path.extension().is_some_and(|ext| ext == "conf")
+                // Masked configuration symlinks to /dev/null and directories
+                // do not supply environment assignments.
+                && !std::fs::metadata(&path).is_ok_and(|meta| !meta.is_file())
+            {
+                paths.push(path);
+            }
+        }
+        paths.sort();
+        for path in paths {
+            if let Some(text) = files::observe_dependency(plan, &path)? {
+                add_overrides(plan, &path, &text, 0..text.len(), "SSH_AUTH_SOCK", false);
+            }
+        }
+    }
+    // The SSH endpoint was already validated above; quoting preserves spaces,
+    // and no shell is invoked by environment.d.
+    add_edit(plan, target, before, &format!("SSH_AUTH_SOCK=\"{socket}\""))
 }
 
 pub(crate) fn marker(id: &str, end: bool) -> String {

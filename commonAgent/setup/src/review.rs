@@ -27,7 +27,7 @@ pub fn review_and_apply(env: &Environment, plan: &Plan, undo_hint: &str) -> Resu
             "\n{}",
             match plan.request.agent.kind() {
                 AgentKind::Ssh =>
-                    "SSH configuration applies to OpenSSH clients. Other clients and ssh-add may also need the optional terminal environment.",
+                    "SSH configuration applies to OpenSSH clients. Other clients and ssh-add may also need the optional terminal or desktop environment.",
                 AgentKind::Gpg =>
                     "Selected terminals will use Keyguard's separate GnuPG home. Existing public keys and trust settings are not copied. Import the public certificate of each key you want to use.",
             }
@@ -35,6 +35,9 @@ pub fn review_and_apply(env: &Environment, plan: &Plan, undo_hint: &str) -> Resu
         println!(
             "\nOpen a new terminal after applying. Existing terminals and graphical applications keep their current environment."
         );
+    }
+    if cfg!(target_os = "linux") && plan.request.agent.kind() == AgentKind::Ssh {
+        println!("If you changed the desktop session setting, sign out and sign back in.");
     }
     for conflict in &plan.conflicts {
         eprintln!("\nConflict: {conflict}");

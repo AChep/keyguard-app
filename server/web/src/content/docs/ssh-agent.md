@@ -46,11 +46,14 @@ Run it in a host terminal. It shows the file changes and asks before applying th
 :::
 
 Setup supports Bash, Zsh, Fish, PowerShell 7 and Windows PowerShell 5.1.
+On Linux, select **Desktop session (systemd)** to also configure `SSH_AUTH_SOCK`
+for systemd user services and desktop apps. Sign out and sign back in after
+applying or undoing this setting.
 It adds Keyguard's settings to the end of each file and leaves your lines unchanged.
 For [Pin hosts to keys](#pin-hosts-to-keys), it also adds an `Include` line to the top of `~/.ssh/config`.
 
 **Check these lines** lists lines that can take precedence over Keyguard's settings.
-These are `SSH_AUTH_SOCK` lines that run later, and `IdentityAgent` lines earlier in `~/.ssh/config`.
+These include `SSH_AUTH_SOCK` assignments in shell startup files and user `environment.d` files, and `IdentityAgent` lines earlier in `~/.ssh/config`.
 Make sure they don't select another agent.
 
 If no files need changes, select **Check agent connection**.

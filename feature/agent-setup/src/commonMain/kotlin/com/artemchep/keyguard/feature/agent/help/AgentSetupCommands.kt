@@ -35,6 +35,7 @@ fun agentSetupOptions(
     shells: Collection<SetupShell> = emptyList(),
     host: String = "",
     include: String? = null,
+    systemdEnvironment: Boolean = false,
 ): List<String> {
     val option = when (agent) {
         SetupAgent.SSH -> "--socket"
@@ -43,7 +44,8 @@ fun agentSetupOptions(
     return listOf("--agent", agent.argument, option, endpoint) +
         (if (shells.isEmpty()) emptyList() else listOf("--shells", shells.sorted().joinToString(",") { it.argument })) +
         (if (agent == SetupAgent.SSH && host.isNotEmpty()) listOf("--host", host) else emptyList()) +
-        (if (agent == SetupAgent.SSH && include != null) listOf("--include", include) else emptyList())
+        (if (agent == SetupAgent.SSH && include != null) listOf("--include", include) else emptyList()) +
+        (if (agent == SetupAgent.SSH && systemdEnvironment) listOf("--systemd-environment") else emptyList())
 }
 
 /**
@@ -57,9 +59,10 @@ fun hostCliSetupCommand(
     shells: Collection<SetupShell>,
     host: String,
     include: String? = null,
+    systemdEnvironment: Boolean = false,
 ): String = hostCliCommandLine(
     cli,
-    listOf("agents", "setup") + agentSetupOptions(agent, endpoint, shells, host, include),
+    listOf("agents", "setup") + agentSetupOptions(agent, endpoint, shells, host, include, systemdEnvironment),
 )
 
 /** Reviews the removal of what [hostCliSetupCommand] configured. */

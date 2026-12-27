@@ -12,6 +12,7 @@ pub fn setup(agent: Agent, shells: Vec<Shell>) -> Result<()> {
         Request {
             agent,
             shells,
+            systemd_environment: false,
             launcher: env.termux_launcher.clone(),
         },
     )?;

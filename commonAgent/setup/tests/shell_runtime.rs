@@ -53,6 +53,7 @@ fn generated_blocks_set_the_endpoint_in_installed_shells() {
                 home: endpoint.clone(),
             },
             shells: vec![shell],
+            systemd_environment: false,
             launcher: None,
         };
         let (relative, assignment) = match shell {
@@ -160,6 +161,7 @@ fn zsh_profile_follows_zdotdir_from_zshenv() {
             home: env.home.join("Keyguard/gnupg"),
         },
         shells: vec![Shell::Zsh],
+        systemd_environment: false,
         launcher: None,
     };
     let reviewed = plan(&env, request).unwrap();

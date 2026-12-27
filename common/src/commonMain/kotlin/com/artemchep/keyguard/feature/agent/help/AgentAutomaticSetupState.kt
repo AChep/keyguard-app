@@ -77,7 +77,7 @@ internal fun Throwable.toAgentSetupError(): AgentSetupError = (this as? AgentSet
     ?: AgentSetupError(AgentSetupError.Kind.FAILED, detail = message ?: this::class.simpleName)
 
 internal interface AgentSetupClient {
-    suspend fun preview(shells: Set<SetupShell>, host: String): AgentSetupPlan
+    suspend fun preview(shells: Set<SetupShell>, host: String, systemdEnvironment: Boolean): AgentSetupPlan
     suspend fun undo(): AgentSetupPlan
     suspend fun apply(plan: AgentSetupPlan)
     suspend fun verify(): String
@@ -141,6 +141,8 @@ internal data class AgentSetupData(
     val enabled: Boolean = false,
     val shells: ImmutableList<SetupShell> = persistentListOf(),
     val selectedShells: ImmutableSet<SetupShell> = persistentSetOf(),
+    val systemdEnvironmentAvailable: Boolean = false,
+    val systemdEnvironment: Boolean = false,
     val step: AgentSetupStep = AgentSetupStep.SETTINGS,
     val operation: AgentSetupOperation = AgentSetupOperation.IDLE,
     val oneHost: Boolean = false,
@@ -193,6 +195,7 @@ internal data class AgentAutomaticSetupState(
     val data: AgentSetupData,
     val host: TextFieldModel = TextFieldModel.empty,
     val onShellToggle: (SetupShell) -> Unit = {},
+    val onSystemdEnvironmentToggle: (Boolean) -> Unit = {},
     val onHostScopeChange: (Boolean) -> Unit = {},
     val onBack: () -> Unit = {},
     val onContinue: (() -> Unit)? = null,
@@ -221,5 +224,6 @@ internal fun hostCliCommand(data: AgentSetupData, cli: AgentSetupHostCli): Strin
         shells = data.selectedShells,
         host = data.selectedHost,
         include = cli.include,
+        systemdEnvironment = data.systemdEnvironment,
     )
 }

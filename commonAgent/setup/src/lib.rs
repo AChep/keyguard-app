@@ -107,6 +107,8 @@ pub struct Request {
     pub agent: Agent,
     #[serde(default)]
     pub shells: Vec<Shell>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub systemd_environment: bool,
     #[serde(default)]
     pub launcher: Option<PathBuf>,
 }

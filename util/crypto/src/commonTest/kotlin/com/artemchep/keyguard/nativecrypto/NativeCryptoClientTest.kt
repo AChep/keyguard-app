@@ -1536,10 +1536,7 @@ class NativeCryptoClientTest {
                             existingPublic =
                                 OpenPgpCertificateMaterialInputContributionProto(present = true),
                         ),
-                    withheldReasons =
-                        listOf(
-                            OpenPgpCertificateMaterialWithheldReasonProto.LOCAL_PUBLIC_EVIDENCE,
-                        ),
+                    withheldReasons = listOf(2),
                 ),
             ),
         )
@@ -1552,10 +1549,7 @@ class NativeCryptoClientTest {
         assertContentEquals(byteArrayOf(4), success.localSecretMaterial)
         assertContentEquals(byteArrayOf(5), success.transferablePublicCertificate)
         assertContentEquals(byteArrayOf(6), success.transferableSecretKey)
-        assertEquals(
-            listOf(OpenPgpCertificateMaterialWithheldReasonProto.LOCAL_PUBLIC_EVIDENCE),
-            success.withheldReasons,
-        )
+        assertEquals(listOf(2), success.withheldReasons)
     }
 
     private fun NativeCryptoClient.openTestHmacSession(): NativeCryptoSession = openSession(

@@ -2165,7 +2165,7 @@ private fun OpenPgpCertificateMaterialReconcileV2SuccessProto
         expectedInputPresence: List<Boolean>,
     ): NativeOpenPgpCertificateMaterialReconcileV2Result.Success {
     val outputs = OwnedReconcileV2Outputs(this)
-    val withheldSet = withheldReasons.toSet()
+    val withheldSet = withheldReasons.toPublicWithheldReasons(operation, outputs)
     validateReconcileV2Success(
         operation = operation,
         expectedPrimaryFingerprint = expectedPrimaryFingerprint,
@@ -2188,9 +2188,7 @@ private fun OpenPgpCertificateMaterialReconcileV2SuccessProto
         transferableSecretKey = transferableSecretKey,
         primaryFingerprint = primaryFingerprint,
         contributions = publicContributions,
-        withheldReasons = withheldSet.mapTo(mutableSetOf()) { reason ->
-            reason.toPublicCertificateMaterialWithheldReason(operation)
-        },
+        withheldReasons = withheldSet,
     )
 }
 
@@ -2199,13 +2197,11 @@ private fun OpenPgpCertificateMaterialReconcileV2SuccessProto.validateReconcileV
     expectedPrimaryFingerprint: String,
     expectedInputPresence: List<Boolean>,
     outputs: OwnedReconcileV2Outputs,
-    withheldSet: Set<OpenPgpCertificateMaterialWithheldReasonProto>,
+    withheldSet: Set<NativeOpenPgpCertificateMaterialWithheldReason>,
 ) {
     validateReconcileV2InputPresence(operation, expectedInputPresence, outputs)
     validateReconcileV2OutputMaterial(operation, expectedPrimaryFingerprint, outputs)
     if (!contributions.isComplete()) outputs.malformed(operation)
-    if (withheldReasons.size != withheldSet.size) outputs.malformed(operation)
-    if (OpenPgpCertificateMaterialWithheldReasonProto.UNSPECIFIED in withheldSet) outputs.malformed(operation)
     validateReconcileV2WithheldReasons(operation, outputs, withheldSet)
 }
 
@@ -2236,10 +2232,10 @@ private fun OpenPgpCertificateMaterialReconcileV2SuccessProto.validateReconcileV
 private fun OpenPgpCertificateMaterialReconcileV2SuccessProto.validateReconcileV2WithheldReasons(
     operation: String,
     outputs: OwnedReconcileV2Outputs,
-    withheldSet: Set<OpenPgpCertificateMaterialWithheldReasonProto>,
+    withheldSet: Set<NativeOpenPgpCertificateMaterialWithheldReason>,
 ) {
     val noTransferablePublic =
-        OpenPgpCertificateMaterialWithheldReasonProto.NO_TRANSFERABLE_PUBLIC_CERTIFICATE in withheldSet
+        NativeOpenPgpCertificateMaterialWithheldReason.NO_TRANSFERABLE_PUBLIC_CERTIFICATE in withheldSet
     val localPublicWithheld = transferablePublicCertificate != null &&
         !localPublicMaterial.contentEquals(transferablePublicCertificate)
     val secretWithheld = localSecretMaterial != null &&
@@ -2259,12 +2255,12 @@ private fun OpenPgpCertificateMaterialContributionsProto.secretContributionsAreP
     existingSecret != null && incomingSecret != null
 
 private fun hasLocalPublicWithheldReason(
-    reasons: Set<OpenPgpCertificateMaterialWithheldReasonProto>,
-): Boolean = OpenPgpCertificateMaterialWithheldReasonProto.LOCAL_PUBLIC_EVIDENCE in reasons
+    reasons: Set<NativeOpenPgpCertificateMaterialWithheldReason>,
+): Boolean = NativeOpenPgpCertificateMaterialWithheldReason.LOCAL_PUBLIC_EVIDENCE in reasons
 
 private fun hasSecretWithheldReason(
-    reasons: Set<OpenPgpCertificateMaterialWithheldReasonProto>,
-): Boolean = OpenPgpCertificateMaterialWithheldReasonProto.SECRET_MATERIAL_NOT_TRANSFERABLE in reasons
+    reasons: Set<NativeOpenPgpCertificateMaterialWithheldReason>,
+): Boolean = NativeOpenPgpCertificateMaterialWithheldReason.SECRET_MATERIAL_NOT_TRANSFERABLE in reasons
 
 private fun OpenPgpCertificateMaterialContributionsProto.toPublicCertificateMaterialContributions(
     operation: String,
@@ -2378,25 +2374,27 @@ private fun OpenPgpCertificateMaterialInputContributionProto
     )
 }
 
-private fun OpenPgpCertificateMaterialWithheldReasonProto
-    .toPublicCertificateMaterialWithheldReason(
-        operation: String,
-    ): NativeOpenPgpCertificateMaterialWithheldReason =
-    when (this) {
-        OpenPgpCertificateMaterialWithheldReasonProto.NO_TRANSFERABLE_PUBLIC_CERTIFICATE -> {
-            NativeOpenPgpCertificateMaterialWithheldReason.NO_TRANSFERABLE_PUBLIC_CERTIFICATE
-        }
+private fun List<Int>.toPublicWithheldReasons(
+    operation: String,
+    outputs: OwnedReconcileV2Outputs,
+): Set<NativeOpenPgpCertificateMaterialWithheldReason> {
+    val reasons = mapTo(mutableSetOf()) { wireValue ->
+        when (wireValue) {
+            OPEN_PGP_WITHHELD_REASON_NO_TRANSFERABLE_PUBLIC_CERTIFICATE ->
+                NativeOpenPgpCertificateMaterialWithheldReason.NO_TRANSFERABLE_PUBLIC_CERTIFICATE
 
-        OpenPgpCertificateMaterialWithheldReasonProto.LOCAL_PUBLIC_EVIDENCE -> {
-            NativeOpenPgpCertificateMaterialWithheldReason.LOCAL_PUBLIC_EVIDENCE
-        }
+            OPEN_PGP_WITHHELD_REASON_LOCAL_PUBLIC_EVIDENCE ->
+                NativeOpenPgpCertificateMaterialWithheldReason.LOCAL_PUBLIC_EVIDENCE
 
-        OpenPgpCertificateMaterialWithheldReasonProto.SECRET_MATERIAL_NOT_TRANSFERABLE -> {
-            NativeOpenPgpCertificateMaterialWithheldReason.SECRET_MATERIAL_NOT_TRANSFERABLE
-        }
+            OPEN_PGP_WITHHELD_REASON_SECRET_MATERIAL_NOT_TRANSFERABLE ->
+                NativeOpenPgpCertificateMaterialWithheldReason.SECRET_MATERIAL_NOT_TRANSFERABLE
 
-        OpenPgpCertificateMaterialWithheldReasonProto.UNSPECIFIED -> malformedOpenPgp(operation)
+            else -> outputs.malformed(operation)
+        }
     }
+    if (reasons.size != size) outputs.malformed(operation)
+    return reasons
+}
 
 private fun OpenPgpCertificateMaterialInputErrorReasonProto
     .toPublicCertificateInputError(): NativeOpenPgpCertificateMaterialInputError? =
@@ -3273,6 +3271,9 @@ private const val OPEN_PGP_RENEWAL_AUTHORIZATION_AUTHENTICATED = 1
 private const val OPEN_PGP_RENEWAL_AUTHORIZATION_TEMPLATE_ONLY = 2
 private const val OPEN_PGP_REVOCATION_STATUS_NOT_REVOKED = 1
 private const val OPEN_PGP_REVOCATION_STATUS_REVOKED = 2
+private const val OPEN_PGP_WITHHELD_REASON_NO_TRANSFERABLE_PUBLIC_CERTIFICATE = 1
+private const val OPEN_PGP_WITHHELD_REASON_LOCAL_PUBLIC_EVIDENCE = 2
+private const val OPEN_PGP_WITHHELD_REASON_SECRET_MATERIAL_NOT_TRANSFERABLE = 3
 
 private inline fun <reified T> decodePayload(
     operation: String,

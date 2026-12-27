@@ -165,14 +165,30 @@ class ImportAttachmentStagingTest {
             "b" to "bravo!",
         )
 
+        val failures = mutableListOf<Int>()
         assertFailsWith<ImportTooLargeException> {
             staging.discardOnFailure {
-                staging.stage(plan, source)
+                staging.stage(plan, source) { failures += it }
             }
         }
 
+        assertEquals(listOf(1), failures)
         assertEquals(coordinator.stageCalls.map { it.file }, coordinator.deleteCalls)
         assertEquals(1, coordinator.deleteCalls.size)
+    }
+
+    @Test
+    fun `a shared attachment failure does not blame either item`() = runTest {
+        val plan = plan(
+            listOf(attachment("shared", "first.txt")),
+            listOf(attachment("shared", "second.txt")),
+        )
+        val failures = mutableListOf<Int>()
+        val source = MemoryAttachmentSource("shared" to "too large")
+        assertFailsWith<ImportTooLargeException> {
+            cappedStaging(maxAttachmentBytes = 5).stage(plan, source) { failures += it }
+        }
+        assertEquals(emptyList(), failures)
     }
 
     private fun cappedStaging(

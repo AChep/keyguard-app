@@ -26,6 +26,7 @@ import com.artemchep.keyguard.common.usecase.CommitImportPlanResult
 import com.artemchep.keyguard.common.usecase.DateFormatter
 import com.artemchep.keyguard.common.usecase.GetGpgDecryptionKeys
 import com.artemchep.keyguard.common.usecase.GetProfiles
+import com.artemchep.keyguard.common.usecase.ImportCommitStage
 import com.artemchep.keyguard.feature.auth.common.TextFieldModel
 import com.artemchep.keyguard.feature.auth.common.textFieldHandle
 import com.artemchep.keyguard.feature.auth.common.toModel
@@ -207,6 +208,7 @@ internal sealed interface Step {
     data class Error(
         val message: String,
         val retry: Retry?,
+        val failedItem: ImportState.FailedItem? = null,
     ) : Step {
         // A retry that returns to the snapshots keeps their source.
         override val held: Set<Held>
@@ -239,6 +241,12 @@ internal sealed interface Retry {
     data class Snapshots(
         val step: Step.Snapshots,
     ) : Retry
+}
+
+/** Kept for one commit only, even if the import screen closes during the write. */
+internal class ImportCommitProgress {
+    var stage: ImportCommitStage? = null
+    var failedItemIndex: Int? = null
 }
 
 // The sources live in their own flows; what stays here is the commit and the
@@ -311,7 +319,7 @@ suspend fun RememberStateFlowScope.importScreenStateProducer(
         val claim = steps.claimCommit(review) ?: return
         // The review is over, so the dump action is gone; drop the vault with it.
         transferFlow.dropPayload()
-        executeImportCommit(steps, claim, commitExecutor) {
+        executeImportCommit(steps, claim, commitExecutor) { progress ->
             val request = CommitImportPlanRequest(
                 plan = review.selectedPlan,
                 accountId = args.accountId,
@@ -319,6 +327,8 @@ suspend fun RememberStateFlowScope.importScreenStateProducer(
                 untitledTitle = review.untitledLabel,
                 attachments = claim.lease.source,
                 collectionId = collectionId,
+                onStage = { progress.stage = it },
+                onItemFailure = { progress.failedItemIndex = it },
             )
             commitImportPlan(request).bind()
         }
@@ -562,6 +572,7 @@ internal fun Step.toStage(
 
     is Step.Error -> ImportState.Stage.Error(
         message = message,
+        failedItem = failedItem,
         onRetry = retry?.toRetryAction(
             actions = actions,
         ),

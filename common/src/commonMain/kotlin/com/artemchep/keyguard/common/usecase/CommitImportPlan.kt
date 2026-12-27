@@ -37,7 +37,24 @@ data class CommitImportPlanRequest(
      */
     val folder: FolderInfo = FolderInfo.None,
     val collectionId: String? = null,
+    /** Report the operation before it starts, without passing any vault data. */
+    val onStage: (ImportCommitStage) -> Unit = {},
+    /** Index in [plan], only when a particular item failed. No title travels with the exception. */
+    val onItemFailure: (Int) -> Unit = {},
 )
+
+/**
+ * Where an import stopped determines what it is safe to retry. No vault rows
+ * have been written until [Folders] or [Save] starts. A failed [Save] may
+ * have committed before the caller received its result.
+ */
+enum class ImportCommitStage {
+    Destination,
+    Attachments,
+    Prepare,
+    Folders,
+    Save,
+}
 
 data class CommitImportPlanResult(
     val itemCount: Int,

@@ -2580,7 +2580,13 @@
     <string name="credential_exchange_import_error_no_providers">None of the installed apps can share credentials this way.</string>
     <string name="credential_exchange_import_error_parse">The received data couldn't be read.</string>
     <string name="credential_exchange_import_error_unknown">Something went wrong while importing the items.</string>
-    <string name="import_error_save">Failed to import the credentials.</string>
+    <string name="import_error_review_item">Item <xliff:g id="position" example="12">%1$d</xliff:g> in the review</string>
+    <string name="import_error_prepare_item">Keyguard couldn’t prepare this item. Nothing was imported. Deselect it and try again.</string>
+    <string name="import_error_start">The import didn’t start. Return to the account and try again.</string>
+    <string name="import_error_destination">Keyguard couldn’t check the destination account. Nothing was imported. Make sure you can edit the account and try again.</string>
+    <string name="import_error_prepare">Keyguard couldn’t prepare the selected items. Nothing was imported. Try importing fewer items at a time.</string>
+    <string name="import_error_folders">Keyguard couldn’t finish creating folders. No items were saved. Check for new folders in the destination account before trying again.</string>
+    <string name="import_error_save_unconfirmed">Keyguard couldn’t confirm that the import was saved. To avoid duplicates, check the destination account before trying again.</string>
     <string name="import_success_title">Import complete</string>
     <string name="untitled">Untitled</string>
     <string name="import_header_text">Move items from another password manager. Nothing is saved until you review the items and confirm the import.</string>
@@ -2592,7 +2598,7 @@
     <string name="import_error_parse">The file isn't a <xliff:g id="format" example="Chrome">%1$s</xliff:g> export.</string>
     <string name="import_error_too_large">The file is too large to import.</string>
     <string name="import_error_attachment_too_large">An attachment is too large to import.</string>
-    <string name="import_error_attachment_unreadable">An attachment couldn’t be read or saved. Check the source and available storage, or deselect the item and try again.</string>
+    <string name="import_error_attachment_unreadable">Keyguard couldn’t read or save an attachment. Nothing was imported. Check the source and available storage, or deselect the item and try again.</string>
     <string name="import_error_unreadable">The file couldn't be read.</string>
     <string name="import_error_premium">Importing items requires Keyguard Premium.</string>
     <string name="import_error_wrong_password">Wrong password</string>

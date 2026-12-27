@@ -19,6 +19,7 @@ import com.artemchep.keyguard.common.usecase.CommitImportPlanRequest
 import com.artemchep.keyguard.common.usecase.CommitImportPlanResult
 import com.artemchep.keyguard.common.usecase.GetAccounts
 import com.artemchep.keyguard.common.usecase.GetCollections
+import com.artemchep.keyguard.common.usecase.ImportCommitStage
 import com.artemchep.keyguard.common.usecase.ResolveFolderHierarchyMode
 import com.artemchep.keyguard.common.usecase.createCiphers
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
@@ -65,9 +66,10 @@ internal class CommitImportPlanImpl(
     override fun invoke(
         request: CommitImportPlanRequest,
     ): IO<CommitImportPlanResult> = ioEffect {
-        val (plan, skipped, destination) = planFor(request)
+        request.onStage(ImportCommitStage.Destination)
+        val (target, skipped, destination) = planFor(request)
         val batch = ImportBatch(
-            request = request.copy(plan = plan),
+            request = target,
             hierarchyMode = resolveFolderHierarchyMode(request.accountId).bind(),
             destination = destination,
         )
@@ -77,7 +79,7 @@ internal class CommitImportPlanImpl(
             writeWithAddCipher(batch, request.attachments)
         }
         CommitImportPlanResult(
-            itemCount = plan.items.size,
+            itemCount = batch.plan.items.size,
             folderCount = batch.folders.size,
             skipped = skipped,
         )
@@ -96,17 +98,20 @@ internal class CommitImportPlanImpl(
         val requests = staging.discardOnFailure {
             // Stage before creating any folders so a failed read leaves none behind.
             val stagedAttachments = if (batch.hasAttachments) {
+                batch.onStage(ImportCommitStage.Attachments)
                 checkNotNull(source) { "The source of a plan with attachments is no longer open." }
-                staging.stage(batch.plan, source)
+                staging.stage(batch.plan, source, batch.onItemFailure)
             } else {
                 null
             }
+            if (batch.folders.isNotEmpty()) batch.onStage(ImportCommitStage.Folders)
             val folderIdByKey = createPlannedFolders(
                 folders = batch.folders,
                 accountId = batch.accountId,
                 addFolder = addFolder,
                 hierarchyMode = batch.hierarchyMode,
             )
+            batch.onStage(ImportCommitStage.Save)
             val requests = batch.createRequests(folderIdByKey)
             if (stagedAttachments == null) return@discardOnFailure requests
             requests.zip(stagedAttachments) { request, staged ->
@@ -121,11 +126,12 @@ internal class CommitImportPlanImpl(
         addCipher.createCiphers(
             requests = requests,
             cryptoGenerator = cryptoGenerator,
+            onItemFailure = batch.onItemFailure,
         ).bind()
     }
 
     private data class TargetPlan(
-        val plan: ImportPlan,
+        val request: CommitImportPlanRequest,
         val skipped: CommitImportPlanResult.Skipped? = null,
         val destination: DCollection? = null,
     )
@@ -138,12 +144,12 @@ internal class CommitImportPlanImpl(
         request: CommitImportPlanRequest,
     ): TargetPlan {
         val accountId = request.accountId.id
-        val writable = destinations(setOf(accountId))[accountId] ?: return TargetPlan(request.plan)
+        val writable = destinations(setOf(accountId))[accountId] ?: return TargetPlan(request)
         // A skipped item's files must never be requested from the source.
-        val (plan, skipped) = request.plan.withoutKindsOutside(nativeKinds)
+        val (target, skipped) = request.withoutKindsOutside(nativeKinds)
         // Validate the reviewed destination again before writing even the first folder.
-        val destination = if (plan.items.isEmpty()) null else writable.destination(request.collectionId)
-        return TargetPlan(plan, skipped, destination)
+        val destination = if (target.plan.items.isEmpty()) null else writable.destination(request.collectionId)
+        return TargetPlan(target, skipped, destination)
     }
 
     private fun List<DCollection>.destination(selected: String?): DCollection {
@@ -160,6 +166,8 @@ internal class ImportBatch(
     private val destination: DCollection?,
 ) {
     val accountId = request.accountId
+    val onStage = request.onStage
+    val onItemFailure = request.onItemFailure
     val plan = request.plan
     private val targetFolder = request.folder.toPlannedFolderOrNull(plan)
     val folders = plan.folders + listOfNotNull(targetFolder)
@@ -208,11 +216,11 @@ private const val TARGET_FOLDER_KEY = "target"
  * A folder stays where a kept item is filed in it or below it, or where no
  * skipped item is: an empty folder of the source is still imported.
  */
-private fun ImportPlan.withoutKindsOutside(
+private fun CommitImportPlanRequest.withoutKindsOutside(
     kinds: Set<String>,
-): Pair<ImportPlan, CommitImportPlanResult.Skipped?> {
-    val (keptItems, skippedItems) = items.partition { item ->
-        val kind = item.request.type
+): Pair<CommitImportPlanRequest, CommitImportPlanResult.Skipped?> {
+    val (kept, skippedItems) = plan.items.indices.partition { index ->
+        val kind = plan.items[index].request.type
             ?.toBitwardenTypeOrNull()
             ?.let { BitwardenCipher.Type.serializer().descriptor.getElementName(it.ordinal) }
         kind == null || kind in kinds
@@ -220,6 +228,7 @@ private fun ImportPlan.withoutKindsOutside(
     if (skippedItems.isEmpty()) {
         return this to null
     }
+    val folders = plan.folders
     val parentKeyByKey = folders.associate { it.key to it.parentKey }
     fun withAncestors(keys: List<String?>): Set<String> = buildSet {
         keys.forEach { start ->
@@ -230,18 +239,22 @@ private fun ImportPlan.withoutKindsOutside(
             }
         }
     }
-    val skippedFolderKeys = withAncestors(skippedItems.map { it.folderKey })
+    val keptItems = kept.map(plan.items::get)
+    val skippedFolderKeys = withAncestors(skippedItems.map { plan.items[it].folderKey })
     val keptFolderKeys = withAncestors(
         keptItems.map { it.folderKey } +
             folders.map { it.key }.filter { it !in skippedFolderKeys },
     )
-    val plan = copy(
-        folders = folders.filter { it.key in keptFolderKeys },
-        items = keptItems,
+    val target = copy(
+        plan = plan.copy(
+            folders = folders.filter { it.key in keptFolderKeys },
+            items = keptItems,
+        ),
+        onItemFailure = { index -> onItemFailure(kept[index]) },
     )
     val skipped = CommitImportPlanResult.Skipped(
         count = skippedItems.size,
         reason = CommitImportPlanResult.Skipped.Reason.KindNotInFormat,
     )
-    return plan to skipped
+    return target to skipped
 }

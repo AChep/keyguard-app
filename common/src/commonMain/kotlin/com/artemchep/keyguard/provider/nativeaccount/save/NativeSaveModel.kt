@@ -196,6 +196,8 @@ sealed interface NativeChange {
 class NativeSave(
     val changes: List<NativeChange>,
     val reads: List<NativeRead> = emptyList(),
+    /** Identifies a failed row without including the row or its contents in a refusal. */
+    internal val onCipherFailure: ((String) -> Unit)? = null,
 ) {
     override fun toString(): String = "NativeSave($changes, reads=$reads)"
 }

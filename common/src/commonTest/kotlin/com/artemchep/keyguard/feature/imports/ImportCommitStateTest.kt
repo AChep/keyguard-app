@@ -82,6 +82,30 @@ class ImportCommitStateTest {
         assertEquals(importing, sink.value)
     }
 
+    @Test
+    fun `a failed selection points to the exact row in the sorted review`() {
+        val items = listOf(item("Zulu"), item("Alpha"), item("Zulu"), item("Bravo"))
+        val selected = review.copy(
+            plan = review.plan.copy(items = items),
+            selectedItemIndexes = setOf(3, 2, 0),
+        )
+        val failed = assertNotNull(selected.failedItem(1))
+        assertEquals("Zulu", failed.item.title)
+        assertEquals(4, failed.position)
+        assertEquals(2, selected.failedItem(2)?.position)
+        assertNull(selected.failedItem(3))
+        assertFalse("Zulu" in failed.toString())
+    }
+
+    @Test
+    fun `a blank failed title uses the same fallback as the review`() {
+        val selected = review.copy(
+            plan = review.plan.copy(items = listOf(item(" "))),
+            selectedItemIndexes = setOf(0),
+        )
+        assertEquals(UNTITLED, selected.failedItem(0)?.item?.title)
+    }
+
     private fun item(title: String) = ImportPlan.Item(
         request = com.artemchep.keyguard.common.model.create.CreateRequest(
             title = title,

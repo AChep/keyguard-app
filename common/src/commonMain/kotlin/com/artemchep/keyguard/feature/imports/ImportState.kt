@@ -217,7 +217,17 @@ data class ImportState(
         data class Error(
             val message: String,
             val onRetry: ((LeContext) -> Unit)?,
+            val failedItem: FailedItem? = null,
         ) : Stage
+    }
+
+    /** Only the row already visible in the review, never the full import request. */
+    @Immutable
+    data class FailedItem(
+        val position: Int,
+        val item: TransferItem,
+    ) {
+        override fun toString() = "FailedItem(position=$position)"
     }
 
     /**

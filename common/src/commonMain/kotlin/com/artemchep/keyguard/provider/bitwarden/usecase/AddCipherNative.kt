@@ -326,14 +326,26 @@ internal class NativeCipherSaves(private val nativeSave: NativeAccountSave) {
      * worked out of the rows they made. An answer that is not saved throws, which rolls the
      * whole transaction back.
      */
-    fun saveIn(database: Database) {
+    fun saveIn(
+        database: Database,
+        onItemFailure: ((Int) -> Unit)? = null,
+    ) {
         changes.forEach { (accountId, list) ->
+            val items = rows[accountId].orEmpty()
             val save = NativeSave(
                 changes = list,
                 reads = reads[accountId].orEmpty(),
+                // Import batches create items of one account. The save may reorder
+                // writes and also write folders, so look up the actual failed row.
+                onCipherFailure = onItemFailure?.let { report ->
+                    { id ->
+                        val index = items.indexOfFirst { it.cipherId == id }
+                        if (index >= 0) report(index)
+                    }
+                },
             )
             val saved = nativeSave.inTransaction(database, accountId, save).requireSaved()
-            nativeSave.workedOutOf(database, accountId, saved, rows[accountId].orEmpty())
+            nativeSave.workedOutOf(database, accountId, saved, items)
         }
     }
 }

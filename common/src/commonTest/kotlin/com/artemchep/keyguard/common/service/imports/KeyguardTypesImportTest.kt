@@ -1,6 +1,7 @@
 package com.artemchep.keyguard.common.service.imports
 
 import com.artemchep.keyguard.common.model.DSecret
+import com.artemchep.keyguard.common.model.TotpToken
 import com.artemchep.keyguard.common.service.credentialexchange.CxfRoundTripHarness
 import com.artemchep.keyguard.common.service.credentialexchange.cxfSecret
 import com.artemchep.keyguard.common.service.export.impl.JsonExportServiceImpl
@@ -14,6 +15,7 @@ import com.artemchep.keyguard.test.createSecret
 import com.artemchep.keyguard.test.environmentPayload
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
@@ -24,6 +26,32 @@ import kotlinx.serialization.json.Json
  * JSON export, so this is their restore too.
  */
 class KeyguardTypesImportTest {
+    @Test
+    fun `a Steam login with an empty hidden field comes back ready to save`() = runTest {
+        val uri = "steam://JBSWY3DPEHPK3PXP"
+        val hidden = DSecret.Field(name = "Recovery", type = DSecret.Field.Type.Hidden)
+        val linked = DSecret.Field(
+            name = "Login",
+            type = DSecret.Field.Type.Linked,
+            linkedId = DSecret.Field.LinkedId.Login_Username,
+        )
+        val plan = importExport(
+            createSecret(
+                id = "steam",
+                fields = listOf(hidden, linked),
+                login = DSecret.Login(
+                    username = "alice",
+                    totp = DSecret.Login.Totp(uri, assertNotNull(TotpToken.parse(uri).getOrNull())),
+                ),
+            ),
+        )
+        plan.assertVaultStorable()
+        assertTrue(plan.skips.isEmpty)
+        val request = plan.items.single().request
+        assertEquals(uri, request.login.totp)
+        assertEquals(listOf(hidden.copy(value = ""), linked), request.fields)
+    }
+
     @Test
     fun `an environment comes back without its item references`() = runTest {
         // A reference names an item of the source account: nothing here, or

@@ -18,6 +18,7 @@ import com.artemchep.keyguard.common.usecase.AddFolderRequest
 import com.artemchep.keyguard.common.usecase.CommitImportPlanRequest
 import com.artemchep.keyguard.common.usecase.GetAccounts
 import com.artemchep.keyguard.common.usecase.GetCollections
+import com.artemchep.keyguard.common.usecase.ImportCommitStage
 import com.artemchep.keyguard.common.usecase.ResolveFolderHierarchyMode
 import com.artemchep.keyguard.copy.Base64ServiceJvm
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
@@ -92,6 +93,8 @@ internal class NativeImportTarget private constructor(
 
     private val crypto = CryptoGeneratorJvm()
     private val base64 = Base64ServiceJvm()
+    val stages = mutableListOf<ImportCommitStage>()
+    val failedItems = mutableListOf<Int>()
     private val commit = CommitImportPlanImpl(
         resolveFolderHierarchyMode = object : ResolveFolderHierarchyMode {
             override fun invoke(accountId: AccountId) = io(FolderHierarchyMode.ParentId)
@@ -137,6 +140,8 @@ internal class NativeImportTarget private constructor(
             attachments = source,
             folder = folder,
             collectionId = collectionId,
+            onStage = { stages += it },
+            onItemFailure = { failedItems += it },
         ),
     ).bind()
 

@@ -21,6 +21,7 @@ import com.artemchep.keyguard.common.usecase.CommitImportPlanRequest
 import com.artemchep.keyguard.common.usecase.CommitImportPlanResult
 import com.artemchep.keyguard.common.usecase.GetAccounts
 import com.artemchep.keyguard.common.usecase.GetCollections
+import com.artemchep.keyguard.common.usecase.ImportCommitStage
 import com.artemchep.keyguard.common.usecase.ResolveFolderHierarchyMode
 import com.artemchep.keyguard.feature.confirmation.organization.FolderInfo
 import com.artemchep.keyguard.feature.home.settings.accounts.model.AccountType
@@ -49,6 +50,8 @@ import kotlin.test.assertTrue
 import kotlin.time.Instant
 
 class CommitImportPlanImplTest {
+    private val stages = mutableListOf<ImportCommitStage>()
+    private val failedItems = mutableListOf<Int>()
     private val addFolder = CommitRecordingAddFolder()
     private val addCipher = CommitRecordingAddCipher()
     private val coordinator = CommitRecordingPendingUploadCoordinator()
@@ -131,6 +134,7 @@ class CommitImportPlanImplTest {
         val result = commit(plan)
 
         assertEquals(CommitImportPlanResult(itemCount = 2, folderCount = 1), result)
+        assertEquals(listOf(ImportCommitStage.Destination, ImportCommitStage.Folders, ImportCommitStage.Save), stages)
         val folderId = addFolder.ids.single()
         val written = addCipher.requests.single()
         assertEquals(listOf(UNTITLED, "Root"), written.map { it.title })
@@ -235,6 +239,7 @@ class CommitImportPlanImplTest {
 
         assertEquals(1, coordinator.staged.size)
         assertEquals(coordinator.staged, coordinator.deleted)
+        assertEquals(ImportCommitStage.Folders, stages.last())
         assertTrue(addCipher.requests.isEmpty())
     }
 
@@ -253,6 +258,7 @@ class CommitImportPlanImplTest {
             commit(plan, attachments = null)
         }
 
+        assertEquals(ImportCommitStage.Attachments, stages.last())
         assertTrue(addFolder.ids.isEmpty())
         assertTrue(addCipher.requests.isEmpty())
     }
@@ -282,12 +288,15 @@ class CommitImportPlanImplTest {
             commit(plan, attachments = source, collectionId = "gone")
         }
         assertTrue(nativeWrites.isEmpty())
-        val result = commit(plan, attachments = source, collectionId = "b")
+        val result = commit(plan.copy(items = plan.items.reversed()), attachments = source, collectionId = "b")
         assertEquals(1, result.itemCount)
         assertEquals(1, result.folderCount)
         assertEquals(1, result.skipped?.count)
         val (batch, received) = nativeWrites.single()
         assertEquals(source, received)
+        assertTrue(failedItems.isEmpty())
+        batch.onItemFailure(0)
+        assertEquals(listOf(1), failedItems)
         assertEquals(listOf(plan.items.first()), batch.plan.items)
         assertEquals(listOf(plan.folders.first()), batch.folders)
         val request = batch.createRequests(mapOf("work" to "id")).single()
@@ -394,6 +403,8 @@ class CommitImportPlanImplTest {
             attachments = attachments,
             folder = folder,
             collectionId = collectionId,
+            onStage = { stages += it },
+            onItemFailure = { failedItems += it },
         ),
     ).bind()
 }

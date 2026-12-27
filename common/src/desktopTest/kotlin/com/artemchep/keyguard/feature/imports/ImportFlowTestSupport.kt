@@ -2,6 +2,7 @@ package com.artemchep.keyguard.feature.imports
 
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.model.Password
+import com.artemchep.keyguard.common.model.ToastMessage
 import com.artemchep.keyguard.common.model.create.CreateRequest
 import com.artemchep.keyguard.common.service.backup.BackupStoreConfig
 import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpPrivateKey
@@ -31,6 +32,7 @@ import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
+import org.jetbrains.compose.resources.StringResource
 
 internal class ImportFlowTestSupport(testScope: CoroutineScope) {
     val password = TextFieldHandle(MutableStateFlow(TextCell("secret")))
@@ -77,10 +79,16 @@ internal class ImportFlowTestSupport(testScope: CoroutineScope) {
         ),
     )
     val unreadable = ImportResult.Failure(ImportError.Unreadable)
-    val scope = proxy<RememberStateFlowScope> { name, _ ->
+    val translations = mutableListOf<StringResource>()
+    val messages = mutableListOf<ToastMessage>()
+    val scope = proxy<RememberStateFlowScope> { name, args ->
         when (name) {
             "getScreenScope", "getAppScope" -> testScope
-            "translate" -> "Translated"
+            "translate" -> {
+                (args[0] as? StringResource)?.let { translations += it }
+                "Translated"
+            }
+            "message" -> messages.add(args[0] as ToastMessage)
             else -> error("Unexpected scope call: $name")
         }
     }

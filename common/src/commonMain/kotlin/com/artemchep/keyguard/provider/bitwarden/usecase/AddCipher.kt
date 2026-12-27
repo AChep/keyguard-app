@@ -76,6 +76,11 @@ class AddCipherImpl(
 
     override fun invoke(
         cipherIdsToRequests: Map<String?, CreateRequest>,
+    ): IO<List<String>> = createBatch(cipherIdsToRequests, null)
+
+    override fun createBatch(
+        cipherIdsToRequests: Map<String?, CreateRequest>,
+        onItemFailure: ((Int) -> Unit)?,
     ): IO<List<String>> = ioEffect {
         val unsaved = UnsavedPendingUploads(
             pendingUploadCoordinator = pendingUploadCoordinator,
@@ -96,7 +101,7 @@ class AddCipherImpl(
                 native.forEach { (cipherId, accountId) ->
                     sealed.seal(cipherId, accountId, cipherIdsToRequests.getValue(cipherId), fileService)
                 }
-                save(cipherIdsToRequests, unsaved, sealed).bind()
+                save(cipherIdsToRequests, unsaved, sealed, onItemFailure).bind()
             }
         }
     }
@@ -105,6 +110,7 @@ class AddCipherImpl(
         cipherIdsToRequests: Map<String?, CreateRequest>,
         unsaved: UnsavedPendingUploads,
         sealed: NativeSealedFiles,
+        onItemFailure: ((Int) -> Unit)?,
     ): IO<List<String>> = ioEffect {
         val requestContext = currentCoroutineContext()
         val requests = cipherIdsToRequests
@@ -183,8 +189,8 @@ class AddCipherImpl(
 
             val merges = map.values.mapNotNull { it.merge }
             database.verifyMergeSources(merges, map.keys)
-            val models = requests
-                .mapNotNull { (cipherId, request) ->
+            val models = requests.entries.mapIndexedNotNull { index, (cipherId, request) ->
+                withItemFailure(index, onItemFailure) {
                     val oldRow = oldCiphersMap[cipherId]
                     val native = request.ownership?.accountId in nativeAccountIds ||
                             oldRow?.accountId in nativeAccountIds
@@ -192,7 +198,7 @@ class AddCipherImpl(
                         val files = sealed.of(cipherId)
                         val nativeBuild: CipherBuilder = { built, old -> build(built, old).withSealedFiles(files) }
                         cipherIds += saveNative(nativeSaves, oldRow, request, nativeBuild)
-                        return@mapNotNull null
+                        return@withItemFailure null
                     }
                     val old = oldRow?.data_
                     val cipher = build(request, old)
@@ -207,6 +213,7 @@ class AddCipherImpl(
                         cipherIds += prepared.cipher.cipherId
                     }
                 }
+            }
             if (models.isEmpty() && nativeSaves.isEmpty()) {
                 return@modifyDatabase ModifyDatabase.Result(
                     changedAccountIds = emptySet(),
@@ -240,19 +247,21 @@ class AddCipherImpl(
                         nativeSaves.moveSource(row, action, now)
                         true
                     }
-                    models.forEach { prepared ->
-                        val cipher = prepared.cipher
-                        dao.insert(
-                            cipherId = cipher.cipherId,
-                            accountId = cipher.accountId,
-                            folderId = cipher.folderId,
-                            data = cipher,
-                            updatedAt = cipher.revisionDate,
-                        )
+                    models.forEachIndexed { index, prepared ->
+                        withItemFailure(index, onItemFailure) {
+                            val cipher = prepared.cipher
+                            dao.insert(
+                                cipherId = cipher.cipherId,
+                                accountId = cipher.accountId,
+                                folderId = cipher.folderId,
+                                data = cipher,
+                                updatedAt = cipher.revisionDate,
+                            )
+                        }
                     }
                     // All of the call, or none: a native save that is not
                     // saved throws, which rolls back the rows of every account.
-                    nativeSaves.saveIn(database)
+                    nativeSaves.saveIn(database, onItemFailure)
                     changed
                 }
             }

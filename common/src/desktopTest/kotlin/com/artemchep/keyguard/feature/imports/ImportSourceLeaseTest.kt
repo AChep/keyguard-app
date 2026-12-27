@@ -1,7 +1,11 @@
 package com.artemchep.keyguard.feature.imports
 
 import com.artemchep.keyguard.common.usecase.CommitImportPlanResult
+import com.artemchep.keyguard.common.usecase.ImportCommitStage
 import com.artemchep.keyguard.feature.loading.LoadingTask
+import com.artemchep.keyguard.res.Res
+import com.artemchep.keyguard.res.import_error_prepare_item
+import com.artemchep.keyguard.res.import_error_start
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -23,6 +27,31 @@ import kotlinx.coroutines.test.runTest
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ImportSourceLeaseTest {
+    @Test
+    fun `the failure screen uses the last stage without leaking the cause or reusing the source`() = runTest {
+        val fixture = ImportFlowTestSupport(this)
+        val claim = fixture.claimFile()
+        val executor = LoadingTask(fixture.scope, this)
+        fixture.scope.executeImportCommit(fixture.steps, claim, executor) { progress ->
+            progress.stage = ImportCommitStage.Attachments
+            progress.stage = ImportCommitStage.Prepare
+            progress.failedItemIndex = 0
+            error("sensitive field value")
+        }
+        advanceUntilIdle()
+
+        val failure = assertIs<Step.Error>(fixture.steps.value)
+        assertEquals(Res.string.import_error_prepare_item, fixture.translations.last())
+        assertEquals("Translated", failure.message)
+        assertEquals("Item", failure.failedItem?.item?.title)
+        assertEquals(1, failure.failedItem?.position)
+        fixture.scope.showClosedScreenCommitResult(failure)
+        assertEquals("Translated", fixture.messages.single().title)
+        assertNull(fixture.messages.single().text)
+        assertNull(failure.retry)
+        assertEquals(listOf("file:///tmp/export.json"), fixture.deletedFiles)
+    }
+
     @Test
     fun `an independently cancelled commit ends the review and releases its source`() = runTest {
         val fixture = ImportFlowTestSupport(this)
@@ -76,6 +105,7 @@ class ImportSourceLeaseTest {
             assertFalse(started)
             assertFalse(executor.isExecutingFlow.value)
             assertIs<Step.Error>(fixture.steps.value)
+            assertEquals(Res.string.import_error_start, fixture.translations.last())
             assertEquals(listOf("file:///tmp/export.json"), fixture.deletedFiles)
         } finally {
             owner.cancel()

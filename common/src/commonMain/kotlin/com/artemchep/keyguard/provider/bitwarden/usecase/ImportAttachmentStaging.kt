@@ -50,6 +50,7 @@ internal class ImportAttachmentStaging(
     suspend fun stage(
         plan: ImportPlan,
         source: ImportAttachmentSource,
+        onItemFailure: ((Int) -> Unit)? = null,
     ): List<List<CreateRequest.Attachment.Staged>> {
         val slotsByRef = plan.items
             .flatMapIndexed { itemIndex, item ->
@@ -70,7 +71,7 @@ internal class ImportAttachmentStaging(
                     slots.getOrNull(round)?.let { ref to it }
                 }
                 .toMap()
-            val files = source.extract(slotByRef.keys) { ref, file ->
+            val files = source.extractForImport(slotByRef.keys, plan, onItemFailure) { ref, file ->
                 stage(slotByRef.getValue(ref).attachment, file)
             }
             slotByRef.forEach { (ref, slot) ->

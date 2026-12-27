@@ -1,6 +1,7 @@
 package com.artemchep.keyguard.provider.nativeaccount
 
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
+import com.artemchep.keyguard.common.exception.NativeSaveRefusedException
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.model.DSecret
@@ -16,6 +17,7 @@ import com.artemchep.keyguard.data.Database
 import com.artemchep.keyguard.feature.nativeaccount.body.ItemIds
 import com.artemchep.keyguard.provider.keyguard.session.SerializedTestDatabaseManager
 import com.artemchep.keyguard.provider.nativeaccount.rows.NativeStrictJson
+import com.artemchep.keyguard.provider.nativeaccount.save.NativeRefusal
 import kotlinx.coroutines.runBlocking
 import java.io.File
 import java.util.Properties
@@ -48,6 +50,19 @@ class NativeAccountImportTest {
         }
         assertEquals(3, account.count("cipher"))
         assertEquals(1, signed.map { it.time }.toSet().size, "One save has one time.")
+    }
+
+    @Test
+    fun `a refused item in a fileless batch identifies its request and rolls back every row`() = runBlocking<Unit> {
+        val item = writers.created(loginRow("Duplicate"))
+        val requests = listOf(item, item.copy(note = "x".repeat(300_000)), item)
+        val failures = mutableListOf<Int>()
+        val error = assertFailsWith<NativeSaveRefusedException> {
+            writers.addCipher.createCiphers(requests, CryptoGeneratorJvm()) { failures += it }.bind()
+        }
+        assertEquals(NativeRefusal.ValueTooLarge, error.reason)
+        assertEquals(listOf(1), failures)
+        assertEquals(0, account.count("cipher"))
     }
 
     @Test

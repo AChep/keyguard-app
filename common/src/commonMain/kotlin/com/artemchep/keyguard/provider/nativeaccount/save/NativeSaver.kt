@@ -3,6 +3,7 @@
 package com.artemchep.keyguard.provider.nativeaccount.save
 
 import app.cash.sqldelight.TransactionCallbacks
+import com.artemchep.keyguard.common.io.runCatchingNonFatal
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenFolder
 import com.artemchep.keyguard.core.store.bitwarden.NativeAccountToken
@@ -146,7 +147,7 @@ class NativeSaver(
         save: NativeSave,
         now: Instant,
         transaction: TransactionCallbacks? = null,
-    ): NativeSaveAnswer = Saving(database, accountId, now, transaction).run(save)
+    ): NativeSaveAnswer = Saving(database, accountId, now, transaction, save.onCipherFailure).run(save)
 
     /**
      * The values of the row [cipherId] of the account [accountId] at the paths that a later
@@ -299,6 +300,7 @@ class NativeSaver(
         private val now: Instant,
         /** The transaction a save runs in; none for a read such as [laterParts], which stays plain. */
         private val transaction: TransactionCallbacks? = null,
+        private val onCipherFailure: ((String) -> Unit)? = null,
     ) {
         private val time: ULong = now.toEpochMilliseconds().toULong()
         private lateinit var store: NativeAccountStore
@@ -379,9 +381,11 @@ class NativeSaver(
                 return NativeSaveAnswer.HandedBack(stale.map { NativeHandBack.RowChanged(it.kind, it.id) })
             }
             try {
-                save.changes.forEach(::resolve)
-                writes.values.forEach(::writeOrders)
-                writes.values.forEach(::checkBlobs)
+                save.changes.forEach { change ->
+                    forCipher((change as? NativeChange.NewItem)?.row?.cipherId) { resolve(change) }
+                }
+                writes.values.forEach { write -> forCipher(write.cipherId) { writeOrders(write) } }
+                writes.values.forEach { write -> forCipher(write.cipherId) { checkBlobs(write) } }
             } catch (stop: Stop) {
                 return stop.answer
             }
@@ -396,6 +400,20 @@ class NativeSaver(
             newRows.firstOrNull { (kind, id) -> !rowShows(kind, id) }
                 ?.let { (_, id) -> return refused(NativeRefusal.RowExists, id) }
             return answer
+        }
+
+        private val ItemWrite.cipherId get() = rowId.takeIf { kind == NativeRowKind.Cipher }
+
+        // An account or collection refusal can surface on the first item even when
+        // nothing about that item caused it. Never attribute those to a row.
+        private inline fun <T> forCipher(
+            id: String?,
+            block: () -> T,
+        ): T {
+            if (id == null || onCipherFailure == null) return block()
+            return runCatchingNonFatal(block).onFailure { error ->
+                if (error !is Stop || error.answer.reason in ITEM_REFUSALS) onCipherFailure(id)
+            }.getOrThrow()
         }
 
         private fun rowShows(
@@ -981,7 +999,9 @@ class NativeSaver(
                 val device = nativeSigningKey(seed)
                 val written = NativeRowsWritten()
                 val pass = NativeAccountPass(database, store, primitives, written)
-                val entries = ordered.flatMap { sign(it, device, pass) }
+                val entries = ordered.flatMap { write ->
+                    forCipher(write.cipherId) { sign(write, device, pass) }
+                }
                 return NativeSaveAnswer.Saved(written, entries)
             } catch (stop: Stop) {
                 return stop.answer
@@ -1305,6 +1325,17 @@ private fun WriteKey.wipe() = when (this) {
     is WriteKey.OfCollection -> secret.fill(0)
     is WriteKey.OfPrivatePart -> sealingSecret.fill(0)
 }
+
+private val ITEM_REFUSALS = setOf(
+    NativeRefusal.RowExists,
+    NativeRefusal.NotAPart,
+    NativeRefusal.PathTwice,
+    NativeRefusal.ValueNotHeld,
+    NativeRefusal.ValueTooLarge,
+    NativeRefusal.PathTooLarge,
+    NativeRefusal.FileNotSealed,
+    NativeRefusal.NotInFormat,
+)
 
 private fun WriteRefusal.toNative(): NativeRefusal = when (this) {
     WriteRefusal.NotEnrolled -> NativeRefusal.NotEnrolled

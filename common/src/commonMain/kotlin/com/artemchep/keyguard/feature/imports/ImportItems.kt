@@ -257,6 +257,10 @@ internal fun ColumnScope.ImportErrorContent(
             style = MaterialTheme.typography.bodyLarge,
         )
     }
+    stage.failedItem?.let { failed ->
+        Section(text = stringResource(Res.string.import_error_review_item, failed.position))
+        TransferItemRow(item = failed.item)
+    }
 }
 
 @Composable

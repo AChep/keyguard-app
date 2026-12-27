@@ -10,6 +10,7 @@ import com.artemchep.keyguard.common.service.environment.checkEnvironmentOperati
 import com.artemchep.keyguard.common.service.imports.ImportAttachmentSource
 import com.artemchep.keyguard.common.service.text.Base64Service
 import com.artemchep.keyguard.common.usecase.GetPasswordStrength
+import com.artemchep.keyguard.common.usecase.ImportCommitStage
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.data.Database
 import com.artemchep.keyguard.feature.confirmation.organization.FolderInfo
@@ -49,11 +50,14 @@ internal class NativeImportWriterImpl(
         val files = NativeBlobBatch(blobs)
         files.discardUnreleased {
             // Sealing uses the database itself. Finish every read outside the write lock.
+            batch.onStage(ImportCommitStage.Attachments)
             val attachments = sealAttachments(batch, source, files)
+            batch.onStage(ImportCommitStage.Prepare)
             val saves = prepareSave(batch, attachments)
+            batch.onStage(ImportCommitStage.Save)
             modifyDatabase { database ->
                 context.checkEnvironmentOperation()
-                commit(database, saves, files)
+                commit(database, saves, files, batch.onItemFailure)
                 ModifyDatabase.Result.unit(setOf(batch.accountId))
             }.bind()
             context.ensureActive()
@@ -64,6 +68,7 @@ internal class NativeImportWriterImpl(
         database: Database,
         saves: NativeCipherSaves,
         files: NativeBlobBatch,
+        onItemFailure: (Int) -> Unit,
     ) {
         check(files.firstUnreleased != null) { "A native file import requires a sealed attachment." }
         var written = false
@@ -71,7 +76,7 @@ internal class NativeImportWriterImpl(
             database.transaction {
                 // Register before the native save adds its sync notification.
                 afterCommit { files.release() }
-                saves.saveIn(database)
+                saves.saveIn(database, onItemFailure)
                 written = true
             }
         }.exceptionOrNull() ?: return
@@ -105,20 +110,24 @@ internal class NativeImportWriterImpl(
         val accountId = batch.accountId.id
         val items = batch.plan.items
         val refs = items.flatMapTo(mutableSetOf()) { item -> item.attachments.map { it.ref } }
-        val originals = source.extract(refs) { _, input -> files.seal(accountId, input) }
+        val originals = source.extractForImport(refs, batch.plan, batch.onItemFailure) { _, input ->
+            files.seal(accountId, input)
+        }
         check(originals.keys == refs)
         // A source can be single-pass. Each occurrence needs a distinct blob
         // and key, including two references on the same item.
         val used = mutableSetOf<String>()
-        items.map { item ->
-            item.attachments.map { attachment ->
-                val original = originals.getValue(attachment.ref)
-                val blob = if (used.add(attachment.ref)) {
-                    original
-                } else {
-                    files.reseal(accountId, original.id, original.fileKey)
+        items.mapIndexed { index, item ->
+            withItemFailure(index, batch.onItemFailure) {
+                item.attachments.map { attachment ->
+                    val original = originals.getValue(attachment.ref)
+                    val blob = if (used.add(attachment.ref)) {
+                        original
+                    } else {
+                        files.reseal(accountId, original.id, original.fileKey)
+                    }
+                    blob.toAttachment(cryptoGenerator.uuid(), attachment.name)
                 }
-                blob.toAttachment(cryptoGenerator.uuid(), attachment.name)
             }
         }
     }.getOrElse { throw it.withoutFileDetails() }
@@ -138,18 +147,20 @@ internal class NativeImportWriterImpl(
             saves.add(accountId, NativeChange.NewFolder(row))
         }
         batch.createRequests(ids).forEachIndexed { index, request ->
-            val change = nativeNewItem(request.withResolvedFolder()) { item, _ ->
-                buildCipher(
-                    cryptoGenerator = cryptoGenerator,
-                    base64Service = base64Service,
-                    getPasswordStrength = getPasswordStrength,
-                    gpgKeyMetadataResolver = gpgKeyMetadataResolver,
-                    request = item,
-                    now = now,
-                    old = null,
-                ).copy(attachments = attachments[index])
+            withItemFailure(index, batch.onItemFailure) {
+                val change = nativeNewItem(request.withResolvedFolder()) { item, _ ->
+                    buildCipher(
+                        cryptoGenerator = cryptoGenerator,
+                        base64Service = base64Service,
+                        getPasswordStrength = getPasswordStrength,
+                        gpgKeyMetadataResolver = gpgKeyMetadataResolver,
+                        request = item,
+                        now = now,
+                        old = null,
+                    ).copy(attachments = attachments[index])
+                }
+                saves.add(accountId, change, row = change.row)
             }
-            saves.add(accountId, change, row = change.row)
         }
         return saves
     }

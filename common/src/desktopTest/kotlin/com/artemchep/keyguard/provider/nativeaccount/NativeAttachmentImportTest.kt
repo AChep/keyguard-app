@@ -11,6 +11,7 @@ import com.artemchep.keyguard.common.service.imports.ImportAttachmentSink
 import com.artemchep.keyguard.common.service.imports.ImportAttachmentSource
 import com.artemchep.keyguard.common.service.imports.ImportPlan
 import com.artemchep.keyguard.common.usecase.CommitImportPlanResult
+import com.artemchep.keyguard.common.usecase.ImportCommitStage
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.data.Database
 import com.artemchep.keyguard.feature.confirmation.organization.FolderInfo
@@ -104,6 +105,22 @@ class NativeAttachmentImportTest {
     }
 
     @Test
+    fun `a failure preparing an item stops before any folder or item is saved`() = runBlocking {
+        val plan = nativeFilePlan("a")
+        val item = plan.items.single()
+        val invalid = item.copy(request = item.request.copy(type = null))
+        assertFailsWith<IllegalStateException> {
+            target.write(plan.copy(items = listOf(item, invalid)), NativeImportFiles { Buffer() })
+        }
+        assertEquals(listOf(1), target.failedItems)
+        assertEquals(
+            listOf(ImportCommitStage.Destination, ImportCommitStage.Attachments, ImportCommitStage.Prepare),
+            target.stages,
+        )
+        target.assertEmpty()
+    }
+
+    @Test
     fun `a missing file fails the whole import and discards files already sealed`() = runBlocking {
         val source = object : ImportAttachmentSource {
             override suspend fun <T> extract(
@@ -114,6 +131,7 @@ class NativeAttachmentImportTest {
         assertFailsWith<NativeFileUnreadableException> {
             target.write(nativeFilePlan("first", "missing"), source)
         }
+        assertEquals(listOf(0), target.failedItems)
         target.assertEmpty()
     }
 
@@ -128,6 +146,7 @@ class NativeAttachmentImportTest {
         }
         assertNull(error.cause)
         assertTrue("private" !in error.message.orEmpty())
+        assertTrue(target.failedItems.isEmpty())
         target.assertEmpty()
     }
 
@@ -202,6 +221,7 @@ class NativeAttachmentImportTest {
         assertFailsWith<NativeFileTooLargeException> {
             target.write(plan.copy(items = listOf(understated)), source)
         }
+        assertEquals(listOf(0), target.failedItems)
         target.assertEmpty()
     }
 
@@ -294,6 +314,8 @@ class NativeImportTransactionTest {
             target.write(plan.copy(items = plan.items + plan.items), NativeImportFiles { Buffer() })
         }
         assertTrue(generateSequence(failure) { it.cause }.any { "second item failed" in it.message.orEmpty() })
+        assertEquals(ImportCommitStage.Save, target.stages.last())
+        assertEquals(listOf(1), target.failedItems)
         assertEquals(before, harness.entryIds())
         assertTrue(changes.isEmpty())
         assertTrue(queued.isEmpty())
@@ -323,6 +345,7 @@ class NativeImportTransactionTest {
             writer.write(nativeFilePlan("a"), NativeImportFiles { Buffer() })
         }
         assertEquals("Commit failed", failure.message)
+        assertTrue(writer.failedItems.isEmpty())
         target.assertEmpty()
     }
 

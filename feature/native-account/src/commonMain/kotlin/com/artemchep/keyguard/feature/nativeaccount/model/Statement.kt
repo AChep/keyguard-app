@@ -65,13 +65,17 @@ data class Genesis(
 ) : Statement
 
 /**
- * The host raises the minimum version to [version]. One that names a
- * version at or below the minimum counts as a statement and changes nothing.
+ * The host can raise the minimum to [version] and independently update the shared [icon].
+ * A version at or below the current minimum leaves that minimum unchanged.
  */
 data class Settings(
     override val base: StatementBase,
     val version: ULong,
+    val icon: VaultIconChange? = null,
 ) : Statement
+
+/** An absent change preserves the current icon. An explicit null record clears it. */
+data class VaultIconChange(val record: Id?)
 
 /** Makes a person, a guest of the host. */
 data class PersonAdd(override val base: StatementBase) : Statement

@@ -1340,7 +1340,7 @@
             "FECCE639B617A81F558D73952420AB3E|862E23019A2180B657B4C8817D07BBA8C8F8A31D4E008CEF53156D4E5DB7F758|CBCAF6157B02DD7818F9D1035709C7D9|NULL"
         ],
         "state": [
-            "7|2"
+            "7|3"
         ],
         "cipher": [
             "0619b1ec-83b8-f9f3-70b1-b7045bd59832|NULL|{\"accountId\":\"native-a6212192\",\"cipherId\":\"0619b1ec-83b8-f9f3-70b1-b7045bd59832\",\"collectionIds\":[\"862e23019a2180b657b4c8817d07bba8c8f8a31d4e008cef53156d4e5db7f758\"],\"revisionDate\":\"2026-11-18T00:00:24Z\",\"service\":{\"remote\":{\"id\":\"0619b1ec-83b8-f9f3-70b1-b7045bd59832\",\"revisionDate\":\"2026-11-18T00:00:24Z\",\"deletedDate\":null},\"version\":13},\"name\":\"Note 1\",\"notes\":\"Text 1\",\"favorite\":true,\"reprompt\":\"None\",\"type\":\"SecureNote\",\"secureNote\":{}}|1794960024000",

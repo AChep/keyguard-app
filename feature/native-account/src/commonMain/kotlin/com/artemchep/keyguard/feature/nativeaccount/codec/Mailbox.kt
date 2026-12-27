@@ -8,10 +8,10 @@ import com.artemchep.keyguard.feature.nativeaccount.model.Id
 //
 //     item = 0x01 ‖ Seal(receiver's sessionKey, "mailbox", acct ‖ from ‖ to, pad([ body, sig ]))
 //     body = { 1 v, 2 acct, 3 from, 4 to, 5 removals, 6 statements, 7 entries, 8 payloads,
-//              9 asks, 10 names, 11 boxes, 12 ends, 14 deviceAdds }
+//              9 asks, 10 names, 11 boxes, 12 ends, 14 deviceAdds, 15 icons }
 //     sig  = PSign(giver's device signing key, "sig/mailbox", body)
 //
-// Keys 5 to 12 and 14 are the bundle a session carries too (Bundle.kt). A receiver checks the
+// Keys 5 to 12, 14 and 15 are the bundle a session carries too (Bundle.kt). A receiver checks the
 // first byte, then the seal, then the layout and `acct`, `from` and `to`, then the signature.
 
 /** The first byte of a mailbox item of format 1, in the clear. */

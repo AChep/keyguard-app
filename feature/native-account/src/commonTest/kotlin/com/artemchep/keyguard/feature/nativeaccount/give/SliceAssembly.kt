@@ -19,6 +19,7 @@ fun HandOver.parts(): Map<String, Any?> = mapOf(
     "lacking" to lacking,
     "names" to names,
     "boxes" to boxes,
+    "giveIcon" to giveIcon,
     "peerShowsMore" to peerShowsMore,
 )
 
@@ -56,6 +57,7 @@ fun assembleSlices(
     val rows = slices.flatMap { slice -> slice.entries.filter { it.entry in plan.rows } }
     val answers = slices.flatMap { slice -> slice.entries.filter { it.entry !in plan.rows } }
     val first = slices.first()
+    check(slices.drop(1).none { it.giveIcon })
     val whole = HandOver(
         basis = first.basis,
         host = first.host,
@@ -68,6 +70,7 @@ fun assembleSlices(
         lacking = first.lacking,
         names = first.names,
         boxes = first.boxes,
+        giveIcon = first.giveIcon,
         peerShowsMore = first.peerShowsMore,
     )
     return whole to slices

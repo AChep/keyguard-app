@@ -4,6 +4,7 @@ import com.artemchep.keyguard.feature.nativeaccount.account.AccountState
 import com.artemchep.keyguard.feature.nativeaccount.account.privatePartOf
 import com.artemchep.keyguard.feature.nativeaccount.chain.collectionOf
 import com.artemchep.keyguard.feature.nativeaccount.chain.collectionOfAuth
+import com.artemchep.keyguard.feature.nativeaccount.model.AccountType
 import com.artemchep.keyguard.feature.nativeaccount.model.ChainId
 import com.artemchep.keyguard.feature.nativeaccount.model.CollectionDelete
 import com.artemchep.keyguard.feature.nativeaccount.model.Create
@@ -108,6 +109,10 @@ class PeerView(
         return isActive && state.people[person] == true &&
             (person == host || peerPerson == host || peerPerson == person || sharesCollection(person, peerPerson))
     }
+
+    /** Only shared accounts have an owner icon. Its audience is the same as the owner's name. */
+    internal fun mayHandVaultIcon(): Boolean =
+        statements.account.type == AccountType.Shareable && mayHandName(holdings.host)
 
     /**
      * The giver may hand the recovery box of [person] to the peer (every device of an account

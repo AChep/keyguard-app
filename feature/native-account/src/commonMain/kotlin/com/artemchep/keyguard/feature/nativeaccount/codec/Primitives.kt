@@ -22,6 +22,7 @@ internal object Labels {
     const val ID_KEY = "id/key"
     const val ID_BLOB = "id/blob"
     const val NAME = "name"
+    const val VAULT_ICON = "vault-icon"
     const val SIG_STATEMENT = "sig/statement"
     const val SIG_DEVICE_ADD = "sig/device-add"
     const val SIG_DEVICE_ADD_PERSON = "sig/device-add-person"

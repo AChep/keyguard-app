@@ -27,15 +27,15 @@ class NativeAccountTablesMigrationTest {
         }
         openDriver().use { driver ->
             createVersion38(driver)
-            Database.Schema.migrate(driver, 38, 39)
+            Database.Schema.migrate(driver, 38, 40)
             checkSchema(driver)
         }
     }
 
     @Test
-    fun `migration 38 gives every table the form the schema declares`() {
+    fun `migrations 38 and 39 give every table the form the schema declares`() {
         (NATIVE_TABLES + listOf("folder", "collection")).forEach { table ->
-            assertMigratesToSchema(table = table, version = 38, ::createVersion38)
+            assertMigratesToSchema(table = table, version = 38, ::createVersion38, later = listOf(39L))
         }
     }
 
@@ -142,7 +142,9 @@ class NativeAccountTablesMigrationTest {
         val account = newTestNativeAccount()
         val database = account.database
         assertEquals(1, database.nativeAccountStateQueries.getByAccountId(account.accountId).executeAsList().size)
+        database.nativeVaultIconQueries.put(account.accountId, byteArrayOf(1), byteArrayOf(2))
         database.accountQueries.deleteByAccountId(account.accountId)
+        assertEquals(emptyList(), database.nativeVaultIconQueries.getByAccountId(account.accountId).executeAsList())
         assertEquals(emptyList(), database.nativeAccountStateQueries.getByAccountId(account.accountId).executeAsList())
         assertEquals(emptyList(), database.nativeStatementQueries.getByAccountId(account.accountId).executeAsList())
     }
@@ -227,6 +229,7 @@ class NativeAccountTablesMigrationTest {
             "nativePayload",
             "nativeKey",
             "nativeName",
+            "nativeVaultIcon",
             "nativeBox",
             "nativeBlob",
             "nativeCleanup",

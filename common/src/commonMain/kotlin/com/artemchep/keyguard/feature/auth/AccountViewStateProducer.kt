@@ -1,5 +1,8 @@
 package com.artemchep.keyguard.feature.auth
 
+import com.artemchep.keyguard.common.model.icon.AccountIcons
+import com.artemchep.keyguard.feature.auth.nativeaccount.icon.NativeIconRoute
+import androidx.compose.material.icons.outlined.Image
 import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToOneOrNull
 import kotlinx.coroutines.IO
@@ -233,6 +236,7 @@ private data class AccountExtraItems(
 )
 
 private data class AccountRows(
+    val icons: AccountIcons,
     val accountName: VaultViewItem.Value?,
     val items: List<VaultViewItem>,
     val meta: DMeta?,
@@ -812,6 +816,7 @@ suspend fun RememberStateFlowScope.accountStateProducer(
             else -> null
         }
         AccountRows(
+            icons = profile?.accountIcons ?: AccountIcons(),
             accountName = profile?.name?.takeIf { it.isNotBlank() }?.let { accountNameItem(this, it, copyText) },
             items = items.transformShapes(),
             meta = meta,
@@ -865,6 +870,14 @@ suspend fun RememberStateFlowScope.accountStateProducer(
                     putAccountNameById = putAccountNameById,
                     putAccountColorById = putAccountColorById,
                 )
+                if (accountOrNull?.type == AccountType.NATIVE && nativeAccount.canEditIcon) {
+                    this += FlatItemAction(
+                        id = "account.icon.edit",
+                        icon = Icons.Outlined.Image,
+                        title = Res.string.account_action_change_icon_title.wrap(),
+                        onClick = { navigate(NavigationIntent.NavigateToRoute(NativeIconRoute(accountId))) },
+                    )
+                }
             }
             section {
                 if (accountOrNull == null || CurrentPlatform.hasWatch()) return@section
@@ -974,6 +987,7 @@ suspend fun RememberStateFlowScope.accountStateProducer(
             actions = actions,
             items = rows.items,
             accountName = rows.accountName,
+            accountIcons = rows.icons,
             primaryAction = primaryAction,
             sync = sync,
             onOpenWebVault = openWebVaultAction(accountOrNull),

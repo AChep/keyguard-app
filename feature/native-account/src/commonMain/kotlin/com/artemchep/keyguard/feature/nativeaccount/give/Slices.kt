@@ -348,8 +348,9 @@ internal fun owedRows(
  * the plan was made from: the next [limit] planned rows that [peerHas] does not leave out, each
  * as [handOver] makes it (its payload, its `deviceAdd`, the headers that come with it, but those
  * planned, given with an earlier row of the plan or that [peerHas] holds, and its writer), and
- * the answers to [peerAsks]. The first slice also holds the plan's asks, name records and
- * recovery boxes; each holds the next page of its statement asks ([HandOverPlan.statementAsks]).
+ * the answers to [peerAsks]. The first slice also holds the plan's asks, name records,
+ * recovery boxes and, unless statements are deferred, the shared icon. Each slice holds
+ * the next page of its statement asks ([HandOverPlan.statementAsks]).
  * It takes no more rows once its rows bring [headerLimit] headers, the last one with as many of
  * those as are left: a bound on what one slice reads.
  *
@@ -577,6 +578,10 @@ private class Handing(
         return chosen
     }
 
+    // An image sent ahead of its decision would be refused and marked sent for this session.
+    private fun givesIcon(plan: HandOverPlan): Boolean =
+        !plan.deferredStatements && host in plan.names && view.mayHandVaultIcon()
+
     private fun assemble(
         plan: HandOverPlan,
         first: Boolean,
@@ -613,6 +618,7 @@ private class Handing(
             removals = removals,
             lacking = plan.lacking,
             names = if (first) plan.names else emptyList(),
+            giveIcon = first && givesIcon(plan),
             boxes = if (first) plan.boxes else emptyList(),
             peerShowsMore = plan.peerShowsMore,
             answered = answers.answered,

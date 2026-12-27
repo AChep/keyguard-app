@@ -81,6 +81,7 @@ private fun render(names: FormatNames): JsonElement = JsonObject(
         "item" to render(names.item),
         "view" to render(names.view),
         "folder" to render(names.folder),
+        "account" to render(names.account),
     ),
 )
 

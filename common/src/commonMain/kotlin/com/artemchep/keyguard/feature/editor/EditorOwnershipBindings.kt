@@ -187,6 +187,7 @@ private fun ownershipAccountFlow(
                         title = account.displayName,
                         text = account.accountHost,
                         accentColors = account.accentColor,
+                        accountIcons = account.accountIcons,
                     )
                 },
         )

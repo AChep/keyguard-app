@@ -1,5 +1,7 @@
 package com.artemchep.keyguard.feature.home.vault.screen
 
+import com.artemchep.keyguard.feature.entryicon.AccountColorIcon
+import com.artemchep.keyguard.common.model.icon.AccountIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -537,6 +539,7 @@ suspend fun <
         title: String,
         text: String? = null,
         textMaxLines: Int? = null,
+        accountIcons: AccountIcons = AccountIcons(),
         tint: AccentColors? = null,
         icon: ImageVector? = null,
     ) = kotlin.run {
@@ -551,21 +554,11 @@ suspend fun <
             tint != null -> {
                 // composable
                 {
-                    Box(
-                        modifier = Modifier
-                            .padding(2.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        val color = rememberSecretAccentColor(
-                            accentLight = tint.light,
-                            accentDark = tint.dark,
-                        )
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(color, CircleShape),
-                        )
-                    }
+                    AccountColorIcon(
+                        icons = accountIcons,
+                        colors = tint,
+                        modifier = Modifier.padding(2.dp).fillMaxSize(),
+                    )
                 }
             }
 
@@ -658,6 +651,7 @@ suspend fun <
         accountIds: Set<String?>,
         title: String,
         text: String,
+        accountIcons: AccountIcons = AccountIcons(),
         tint: AccentColors? = null,
         icon: ImageVector? = null,
     ) = createFilterAction(
@@ -674,6 +668,7 @@ suspend fun <
         title = title,
         text = text,
         textMaxLines = 1,
+        accountIcons = accountIcons,
         tint = tint,
         icon = icon,
     )
@@ -816,6 +811,7 @@ suspend fun <
                 title = profile.displayName,
                 text = profile.accountHost,
                 tint = profile.accentColor,
+                accountIcons = profile.accountIcons,
             )
         }
         .asFilterSection(

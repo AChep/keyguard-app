@@ -27,7 +27,22 @@ account screen shows only that account's items, folders and settings.
 ## Account name and color
 
 Open the account's three-dot menu and select **Change name** or **Change color**.
-The color marks the account in the account list and in the vault's account filter.
+The color identifies the account when it has no image.
+
+For a private or shared vault, select **Change icon** from the same menu.
+Under **My icon**, choose an image, check the preview and select **Save**.
+
+Keyguard syncs a small PNG copy only to your devices in that vault.
+The original file stays on your device.
+
+The vault owner can set or remove the **Shared vault icon**. Keyguard
+asks the owner to approve the change. Everyone in the vault can see the
+shared icon, including people without access to any collection. If the
+image doesn't fit in a relay message, it syncs when your device connects
+to another device that has it.
+
+Your personal icon takes priority. Select **Remove** under **My icon**
+and select **Save** to use the current shared icon or the default appearance.
 
 ## Hiding an account
 

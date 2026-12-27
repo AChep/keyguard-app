@@ -284,7 +284,7 @@ suspend fun RememberStateFlowScope.accountListScreenStateProducer(
                             title = profile?.displayName
                                 ?: account.username.orEmpty(),
                             text = account.host,
-                            icon = VaultItemIcon.TextIcon.short(profile?.name.orEmpty()),
+                            icon = profile.accountIcon(),
                             accent = accent,
                         )
                     }
@@ -319,7 +319,7 @@ suspend fun RememberStateFlowScope.accountListScreenStateProducer(
                 val busy = syncing || removing
                 val accent = profile?.accentColor
                     ?: generateAccentColorsByAccountId(it.id.id)
-                val icon = VaultItemIcon.TextIcon.short(profile?.name.orEmpty())
+                val icon = profile.accountIcon()
                 val title = profile?.displayName?.let(::AnnotatedString)
                 AccountItem.Item(
                     id = it.id.id,
@@ -430,4 +430,9 @@ suspend fun RememberStateFlowScope.accountListScreenStateProducer(
             )
         }
     }
+}
+
+internal fun DProfile?.accountIcon(): VaultItemIcon {
+    val fallback = VaultItemIcon.TextIcon.short(this?.name.orEmpty())
+    return this?.accountIcons?.effective?.let { VaultItemIcon.CustomImage(it, fallback) } ?: fallback
 }

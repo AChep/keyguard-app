@@ -91,6 +91,7 @@ class FormatNamesTest {
             setOf(listOf("name"), listOf("parentId"), listOf("hierarchyMode")),
             BodyLayout.folder(FormatNames.V1).parts.toSet(),
         )
+        assertEquals(setOf(listOf("accountIcon")), BodyLayout.account(FormatNames.V1).parts.toSet())
     }
 
     @Test

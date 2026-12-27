@@ -149,6 +149,7 @@ class NativeAccountStore(
     private val signatures = Signatures(primitives)
     private val keyCodec = CollectionKeys(primitives)
     private val nameCodec = NameRecords(primitives)
+    internal val vaultIcons = NativeVaultIcons(database, this, primitives)
     private val kit = RecoveryKit(primitives)
 
     private val statementQueries = database.nativeStatementQueries

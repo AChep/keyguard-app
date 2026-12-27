@@ -6,11 +6,13 @@ import com.artemchep.keyguard.feature.nativeaccount.account.KeyState
 import com.artemchep.keyguard.feature.nativeaccount.chain.EntryVerdict
 import com.artemchep.keyguard.feature.nativeaccount.chain.collectionOf
 import com.artemchep.keyguard.feature.nativeaccount.model.Account
+import com.artemchep.keyguard.feature.nativeaccount.model.AccountType
 import com.artemchep.keyguard.feature.nativeaccount.model.ChainId
 import com.artemchep.keyguard.feature.nativeaccount.model.EntryHeader
 import com.artemchep.keyguard.feature.nativeaccount.model.Holdings
 import com.artemchep.keyguard.feature.nativeaccount.model.Id
 import com.artemchep.keyguard.feature.nativeaccount.model.ItemKey
+import com.artemchep.keyguard.feature.nativeaccount.model.Settings
 import com.artemchep.keyguard.feature.nativeaccount.model.Statement
 
 /**
@@ -76,6 +78,21 @@ data class StatementsHeld(
 
     /** The account's state by these statements, made once: a body property, out of `equals`. */
     internal val state: AccountState by lazy(LazyThreadSafetyMode.PUBLICATION) { AccountState.of(asHoldings) }
+
+    /** Only owner decisions in a shared account can authorize current or superseded images. */
+    val vaultIconChanges: List<Settings> by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        if (account.type == AccountType.Shareable) {
+            statements.values.filterIsInstance<Settings>()
+                .filter { it.by == account.host && it.personSigned && it.icon != null }
+        } else {
+            emptyList()
+        }
+    }
+
+    /** Each mailbox page, session and profile projection uses the same winning decision. */
+    val vaultIcon: Settings? by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        vaultIconChanges.maxWithOrNull(compareBy<Settings> { it.base.n }.thenBy { it.id })
+    }
 
     /** A simulated build may judge the same snapshot at a different version. */
     internal fun stateFor(implemented: ULong): AccountState =

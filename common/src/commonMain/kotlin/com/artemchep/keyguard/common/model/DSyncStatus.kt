@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.common.model
 
+import com.artemchep.keyguard.common.model.icon.AccountIcons
 import com.artemchep.keyguard.common.service.permission.PermissionState
 import com.artemchep.keyguard.feature.home.settings.accounts.model.AccountType
 import kotlin.time.Instant
@@ -122,6 +123,7 @@ data class DSyncStatus(
         val failure: DMeta.LastSyncResult.Failure?,
         val failedSendCount: Int = 0,
         val exchange: Exchange? = null,
+        val accountIcons: AccountIcons = AccountIcons(),
     ) {
         enum class Status {
             UP_TO_DATE,

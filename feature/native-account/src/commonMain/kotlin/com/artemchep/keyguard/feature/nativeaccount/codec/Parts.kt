@@ -68,9 +68,7 @@ object Parts {
         bundle: Bundle,
         limit: Int = MESSAGE_BYTES_LIMIT,
     ): List<SessionMessage.BundlePart> {
-        // Reserve the nested map in every part of a bundle with ends, including when fitting rows.
-        val ends = if (bundle.ends.isEmpty) 0 else ENDS_IN_BUNDLE
-        val base = MAP_HEAD + (BUNDLE_FIELDS.size - 1) * FIELD + MORE + ends
+        val base = bundleOverhead(bundle)
         val parts = Splitter(limit, base)
         bundle.removals.forEach { (person, ids) -> ids.forEach { parts.removal(person, it) } }
         bundle.statements.forEach { parts.element(objectSize(it)) { statements += it } }
@@ -86,6 +84,7 @@ object Parts {
         bundle.payloads.forEach { parts.element(objectSize(it)) { payloads += it } }
         bundle.asks.forEach { parts.element(1 + HEAD + ID_ITEM) { asks += it } }
         bundle.names.forEach { parts.element(objectSize(it)) { names += it } }
+        bundle.icons.forEach { parts.element(objectSize(it)) { icons += it } }
         bundle.boxes.forEach { parts.element(objectSize(it)) { boxes += it } }
         bundle.ends.statements.forEach { (person, row) ->
             row.tips.forEach { parts.statementEnd(person, row, it) }
@@ -93,6 +92,14 @@ object Parts {
         bundle.ends.chains.forEach { (chain, ids) -> ids.forEach { parts.chainEnd(chain, it) } }
         val built = parts.finish().map { it.bundle() }
         return built.mapIndexed { index, part -> SessionMessage.BundlePart(part, more = index < built.lastIndex) }
+    }
+
+    private fun bundleOverhead(bundle: Bundle): Int {
+        // Reserve the nested map in every part of a bundle with ends, including when fitting rows.
+        val ends = if (bundle.ends.isEmpty) 0 else ENDS_IN_BUNDLE
+        // Preserve the existing frame budget when the optional icon field is absent.
+        val fields = BUNDLE_FIELDS.size - 1 - if (bundle.icons.isEmpty()) 1 else 0
+        return MAP_HEAD + fields * FIELD + MORE + ends
     }
 
     /**
@@ -146,6 +153,7 @@ private class Part {
     val payloads = mutableListOf<PublicBytes>()
     val asks = mutableListOf<Ask>()
     val names = mutableListOf<PublicBytes>()
+    val icons = mutableListOf<PublicBytes>()
     val boxes = mutableListOf<PublicBytes>()
 
     /** The `deviceAdd`s its rows name: each goes once in the part's `deviceAdds`, which the rows carry. */
@@ -172,6 +180,7 @@ private class Part {
         payloads = payloads,
         asks = asks,
         names = names,
+        icons = icons,
         boxes = boxes,
         ends = ends(),
     )

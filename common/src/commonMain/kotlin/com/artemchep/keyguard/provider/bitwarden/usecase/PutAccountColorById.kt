@@ -37,6 +37,7 @@ import kotlinx.serialization.json.Json
  * @author Artem Chepurnyi
  */
 class PutAccountColorByIdImpl internal constructor(
+    db: VaultDatabaseManager,
     logRepository: LogRepository,
     tokenRepository: ServiceTokenRepository,
     profileRepository: BitwardenProfileRepository,
@@ -69,8 +70,7 @@ class PutAccountColorByIdImpl internal constructor(
         },
         putNative = { color, _, profile ->
             // Local to the profile row: nothing is sent anywhere.
-            val newProfile = BitwardenProfile.avatarColor.set(profile, color.toHex())
-            profileRepository.put(newProfile)
+            ioEffect { db.updateProfileField(profile) { BitwardenProfile.avatarColor.set(it, color.toHex()) } }
         },
     )
 

@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.common.usecase.impl
 
+import com.artemchep.keyguard.common.model.icon.AccountIcons
 import com.artemchep.keyguard.common.model.AccountTask
 import com.artemchep.keyguard.common.model.DAccount
 import com.artemchep.keyguard.common.model.DMeta
@@ -216,6 +217,7 @@ class GetSyncStatusImpl(
             failedFolderCount = counts.failedFolders[id] ?: 0,
             failedSendCount = counts.failedSends[id] ?: 0,
             failure = meta?.forProvider(account.type)?.lastSyncResult as? DMeta.LastSyncResult.Failure,
+            accountIcons = profile?.accountIcons ?: AccountIcons(),
             exchange = if (native) exchange ?: DSyncStatus.Exchange.Unknown else null,
         )
     }

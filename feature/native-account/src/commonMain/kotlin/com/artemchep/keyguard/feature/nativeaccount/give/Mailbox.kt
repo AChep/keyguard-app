@@ -528,6 +528,7 @@ fun leaveItems(
     val ends = if (withEnds) endsToward(questions, receiver, giverState) else Ends.None
     val leaving = fitted.leaving(owed, notLeft, size, budget.signedLimit)
     val data = withEnds(withAsks(leaving, asks, size, budget), ends, size, budget)
+        .withVaultIcon(view, bytes, size, budget.signedLimit)
     return data.withSettings(changes.filterIsInstance<Settings>(), bytes, size, budget.signedLimit)
 }
 
@@ -554,6 +555,25 @@ private fun Fitted.leaving(
     // A statement that went in one item and beside a row of another, too large, went.
     val inItems = items.flatMapTo(HashSet()) { it.statements + it.entries }
     return Leaving(items, bySession.filter { it !in inItems }.distinct(), notLeft, endsLeft = false)
+}
+
+/** Only the item carrying the current owner decision may include its image. A live session can supply it later. */
+private fun Leaving.withVaultIcon(
+    view: PeerView,
+    bytes: ObjectBytes,
+    size: (Bundle) -> Int,
+    limit: Int,
+): Leaving {
+    val item = view.statements.vaultIcon
+        ?.takeIf { it.icon?.record != null && view.mayHandVaultIcon() }
+        ?.let { decision -> items.firstOrNull { decision.id in it.statements } }
+        ?: return this
+    val bundle = bytes.vaultIcon()?.let { item.bundle.copy(icons = listOf(it)) }
+    return if (bundle != null && size(bundle) <= limit) {
+        copy(items = items.map { if (it === item) it.copy(bundle = bundle) else it })
+    } else {
+        this
+    }
 }
 
 private fun Leaving.withSettings(

@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.feature.sync
 
+import com.artemchep.keyguard.common.model.icon.AccountIcons
 import com.artemchep.keyguard.common.model.DSyncStatus
 import com.artemchep.keyguard.common.model.SyncRecovery
 import com.artemchep.keyguard.common.model.SyncFailureCause
@@ -77,6 +78,7 @@ data class SyncStatusState(
         val onClick: () -> Unit,
         /** What a native account shows in place of [lastSyncTimestamp] and [host], `null` until it is read. */
         val native: Native? = null,
+        val accountIcons: AccountIcons = AccountIcons(),
     )
 
     /**

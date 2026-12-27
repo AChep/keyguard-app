@@ -45,6 +45,7 @@ class SessionMessagesTest {
         "asks" to Bundle(
             asks = listOf(Ask(AskKind.Header, id(10)), Ask(AskKind.Payload, id(11)), Ask(AskKind.Statement, id(14))),
         ),
+        "icons" to Bundle(icons = listOf(publicBytes(15, 76))),
         "names" to Bundle(names = listOf(publicBytes(12, 30))),
         "boxes" to Bundle(boxes = listOf(publicBytes(13, 327))),
         "ends" to Bundle(ends = ends),
@@ -143,6 +144,8 @@ class SessionMessagesTest {
             bundle(5 to CborList(listOf(CborList(listOf(id(1).cbor(), CborList(emptyList())))))),
         )
         refused.forEach { assertIs<SessionRead.Refused>(read(it), "$it") }
+        val icons = bundle(15 to CborList(listOf(publicBytes(1, 76).cbor())))
+        assertIs<SessionRead.Ok>(read(icons))
         // An odd key no build knows is ignored, as in any map.
         val odd = encodeCbor(cborMap(1 to CborUInt(1uL), 3 to CborUInt(9uL)))
         assertEquals(SessionRead.Ok(SessionMessage.Bye(1uL)), read(MessageBytes(SessionTypes.BYE, odd)))

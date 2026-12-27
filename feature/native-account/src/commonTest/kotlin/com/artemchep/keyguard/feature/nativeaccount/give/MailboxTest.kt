@@ -26,6 +26,7 @@ import com.artemchep.keyguard.feature.nativeaccount.model.KeyRef
 import com.artemchep.keyguard.feature.nativeaccount.model.KeysPart
 import com.artemchep.keyguard.feature.nativeaccount.model.PersonRemove
 import com.artemchep.keyguard.feature.nativeaccount.model.Statement
+import com.artemchep.keyguard.feature.nativeaccount.model.VaultIconChange
 import com.artemchep.keyguard.feature.nativeaccount.pass.HeldHeader
 import com.artemchep.keyguard.feature.nativeaccount.pass.StatementsHeld
 import com.artemchep.keyguard.feature.nativeaccount.pass.TestAccount
@@ -250,6 +251,50 @@ class MailboxTest {
         assertTrue(toGuest.items.isEmpty())
         val toOwn = leaveItems(questions, Objects(), hostB.id, emptyList(), listOf(part.id), withEnds = false)
         assertEquals(listOf(part.id), toOwn.items.single().entries)
+    }
+
+    @Test
+    fun `a shared image only goes in the same item as its decision when it fits`() {
+        val icon = PublicBytes(ByteArray(2_064))
+        val change = account.settings(1uL).copy(icon = VaultIconChange(account.id()))
+        val after = account.settings(1uL)
+        val questions = MemoryGiveQuestions.of(holdings(extra = listOf(change, after)))
+        val objects = Objects(statementSize = mapOf(change.id to 24_000))
+        val bytes = object : ObjectBytes by objects {
+            override fun vaultIcon() = icon
+        }
+        val owed = listOf(giver.id, change.id, after.id)
+        val budget = MailboxBudget(32_768, 100_000)
+        val items = leaveItems(questions, bytes, hostB.id, owed, emptyList(), withEnds = false, budget = budget).items
+        assertEquals(owed.map { listOf(it) }, items.map { it.statements })
+        assertTrue(items.all { it.bundle.icons.isEmpty() })
+
+        val decision = listOf(change.id)
+        val tight = leaveItems(questions, bytes, hostB.id, decision, emptyList(), false, budget = budget)
+        val alone = tight.items.single()
+        assertEquals(decision, alone.statements)
+        assertTrue(alone.bundle.icons.isEmpty())
+        val roomy = leaveItems(questions, bytes, hostB.id, decision, emptyList(), withEnds = false)
+        assertEquals(alone.bundle.copy(icons = listOf(icon)), roomy.items.single().bundle)
+    }
+
+    @Test
+    fun `a later decision is not anticipated by a page of older changes or an unfitted decision`() {
+        val old = account.settings(1uL).copy(icon = VaultIconChange(null))
+        val latest = account.settings(1uL).let {
+            it.copy(base = it.base.copy(n = old.base.n + 1uL), icon = VaultIconChange(account.id()))
+        }
+        val questions = MemoryGiveQuestions.of(holdings(extra = listOf(old, latest)))
+        val objects = Objects(statementSize = mapOf(latest.id to 40_000))
+        val bytes = object : ObjectBytes by objects {
+            override fun vaultIcon(): PublicBytes = error("The current decision has not gone yet")
+        }
+        val budget = MailboxBudget(32_768, 100_000)
+        for (ids in listOf(emptyList(), listOf(old.id), listOf(latest.id))) {
+            val page = leaveItems(questions, bytes, hostB.id, ids, emptyList(), budget = budget)
+            assertTrue(page.endsLeft)
+            assertTrue(page.items.all { it.bundle.icons.isEmpty() })
+        }
     }
 
     @Test

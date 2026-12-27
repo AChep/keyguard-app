@@ -2,6 +2,7 @@
 
 package com.artemchep.keyguard.provider.nativeaccount.rows
 
+import com.artemchep.keyguard.common.model.icon.IconPng
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenOrganization
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenProfile
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenService
@@ -11,6 +12,7 @@ import com.artemchep.keyguard.feature.nativeaccount.account.AccessLevel
 import com.artemchep.keyguard.feature.nativeaccount.account.AccountState
 import com.artemchep.keyguard.feature.nativeaccount.account.KeyState
 import com.artemchep.keyguard.feature.nativeaccount.account.mayRead
+import com.artemchep.keyguard.feature.nativeaccount.body.FormatNames
 import com.artemchep.keyguard.feature.nativeaccount.body.ItemIds
 import com.artemchep.keyguard.feature.nativeaccount.codec.PayloadValue
 import com.artemchep.keyguard.feature.nativeaccount.codec.Primitives
@@ -296,7 +298,10 @@ class NativeAccountRows(
     private fun projectRows(source: NativeRebuildItems) {
         rebuilding = source.batch
         try {
-            writeNames()
+            val metadata = source.name(ItemKey(store.person, ItemIds.CollectionItem))
+            writeProfile { personalIcon(metadata) }
+            opened.clear()
+            writeOrganization()
             val collections = readCollections(source.holdings, source.state, source.keys)
             val names = collections.mapTo(mutableSetOf()) { collection ->
                 val answer = source.name(ItemKey(collection, ItemIds.CollectionItem))
@@ -518,14 +523,23 @@ class NativeAccountRows(
         .any { lower -> lower in items && showsRow(lower, answerOf(lower)) }
 
     /**
-     * An item of the person's private part: a view, whose item is written again, or a folder,
-     * see [writeFolderOf]. Gives the items whose rows are to be written again.
+     * Project private account metadata, a view or a folder. Returns the items to write again.
      */
     private fun writePrivate(
         item: Id,
         answer: FieldAnswers,
         timeOf: (Id) -> ULong?,
-    ): List<ItemKey> = store.itemOfView(item)?.let(::listOf) ?: writeFolderOf(item, answer, timeOf)
+    ): List<ItemKey> {
+        if (item == ItemIds.CollectionItem) {
+            writeProfile { personalIcon(answer) }
+            return emptyList()
+        }
+        return store.itemOfView(item)?.let(::listOf) ?: writeFolderOf(item, answer, timeOf)
+    }
+
+    private fun personalIcon(answer: FieldAnswers?): String? = answer
+        ?.shownValue(FieldPath(FormatNames.ACCOUNT_ICON), ::opened)?.value
+        ?.let(mapping::text)?.takeIf(IconPng::isValid)
 
     /**
      * Writes the row of the folder [item] from its [answer], or takes it away where its name
@@ -567,11 +581,11 @@ class NativeAccountRows(
     private fun isOthers(owner: String?): Boolean = owner != null && owner != accountId
 
     /**
-     * Writes again the rows that show a person's name, after a name record was stored: the
-     * `profile` row, and the `organization` row of a shareable account.
+     * Refresh names and the shared icon after a record or owner decision arrives.
+     * The profile projection also drops a superseded image from local storage.
      */
     fun writeNames() {
-        writeProfile()
+        writeProfile { it?.accountIcons?.personal }
         writeOrganization()
     }
 
@@ -597,17 +611,17 @@ class NativeAccountRows(
     }
 
     /**
-     * The `profile` row: the person's id and their name in the account, from their own name
-     * record; what a server would fill in is empty. Whether it is hidden, its colour and a
-     * name the user gave it here are the device's own, and stay.
+     * Project the person's id, name and account icons. Preserve the device's own visibility,
+     * colour and local name override.
      */
-    private fun writeProfile() {
+    private inline fun writeProfile(personal: (BitwardenProfile?) -> String?) {
         val existing = database.profileQueries.getByAccountId(accountId).executeAsOneOrNull()?.data_
         val localName = existing?.takeUnless { it.useNativePersonName }?.name?.takeIf { it.isNotEmpty() }
         val profile = BitwardenProfile(
             accountId = accountId,
             profileId = existing?.profileId ?: store.person.toString(),
             avatarColor = existing?.avatarColor,
+            accountIcons = store.vaultIcons.project(personal(existing)),
             name = localName ?: store.personName(store.person).orEmpty(),
             useNativePersonName = localName == null,
             keyBase64 = "",

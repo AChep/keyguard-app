@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.core.store.bitwarden
 
+import com.artemchep.keyguard.common.model.icon.AccountIcons
 import arrow.optics.optics
 import kotlinx.serialization.Serializable
 import kotlin.time.Instant
@@ -40,6 +41,7 @@ data class BitwardenProfile(
     val serverVersion: String? = null,
     val creationDate: Instant? = null,
     val premiumFromOrganization: Boolean = false,
+    val accountIcons: AccountIcons = AccountIcons(),
     /** An older row can contain a local label. Opt in only when deriving a name from a native account. */
     val useNativePersonName: Boolean = false,
 ) {

@@ -146,6 +146,12 @@ class NativeAccountActionsTest {
         val offers = h2.offers()
         assertEquals(emptyList(), offers.devices)
         assertFalse(offers.helpsRecover)
+        val screen = NativeFakeScreen()
+        try {
+            assertFalse(runBlocking { screen.items(h2).canEditIcon })
+        } finally {
+            screen.scope.cancel()
+        }
     }
 
     @Test

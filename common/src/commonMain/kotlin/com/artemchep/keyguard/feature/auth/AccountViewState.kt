@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.feature.auth
 
+import com.artemchep.keyguard.common.model.icon.AccountIcons
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.vector.ImageVector
 import arrow.optics.optics
@@ -38,6 +39,7 @@ data class AccountViewState(
             /** The collections of a shareable native account, under the overview; `null` for other accounts. */
             val nativeCollections: NativeCollectionsCardState? = null,
             val sync: AccountSyncState? = null,
+            val accountIcons: AccountIcons = AccountIcons(),
         ) : Content {
             companion object;
 

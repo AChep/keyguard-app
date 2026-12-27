@@ -4,6 +4,7 @@ package com.artemchep.keyguard.provider.nativeaccount.save
 
 import app.cash.sqldelight.TransactionCallbacks
 import com.artemchep.keyguard.common.io.runCatchingNonFatal
+import com.artemchep.keyguard.common.model.icon.IconPng
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenFolder
 import com.artemchep.keyguard.core.store.bitwarden.NativeAccountToken
@@ -117,6 +118,7 @@ class NativeSaver(
         val itemLayout = BodyLayout.collectionItem(format)
         val viewLayout = BodyLayout.view(format)
         val folderLayout = BodyLayout.folder(format)
+        val accountLayout = BodyLayout.account(format)
         val items = Bodies(itemLayout, ids)
         val views = Bodies(viewLayout, ids)
         val folders = Bodies(folderLayout, ids)
@@ -290,8 +292,8 @@ class NativeSaver(
         }
     }
 
-    /** Thrown to stop a save that is refused; caught in the save, which answers with [answer]. */
-    private class Stop(val answer: NativeSaveAnswer.Refused) : RuntimeException("The save is refused.")
+    /** Stops a refused or handed-back save so the caller can roll it back and return [answer]. */
+    private class Stop(val answer: NativeSaveAnswer) : RuntimeException("The save was stopped.")
 
     @Suppress("TooManyFunctions", "LargeClass") // One function for each kind of change, and the steps.
     private inner class Saving(
@@ -412,7 +414,10 @@ class NativeSaver(
         ): T {
             if (id == null || onCipherFailure == null) return block()
             return runCatchingNonFatal(block).onFailure { error ->
-                if (error !is Stop || error.answer.reason in ITEM_REFUSALS) onCipherFailure(id)
+                val answer = (error as? Stop)?.answer
+                if (answer == null || (answer is NativeSaveAnswer.Refused && answer.reason in ITEM_REFUSALS)) {
+                    onCipherFailure(id)
+                }
             }.getOrThrow()
         }
 
@@ -426,6 +431,8 @@ class NativeSaver(
                 ?.takeIf { it.accountId == accountId } != null
 
             NativeRowKind.Collection -> true
+
+            NativeRowKind.Account -> id == accountId
         }
 
         // ------------------------------------------------------------ step 1
@@ -437,6 +444,8 @@ class NativeSaver(
             NativeRowKind.Folder -> database.folderQueries.getByFolderId(read.id).executeAsOneOrNull()
                 ?.let { it.accountId == accountId && it.revision == read.revision }
 
+            NativeRowKind.Account -> false // The private metadata item has no user-editable row revision.
+
             NativeRowKind.Collection -> database.collectionQueries.getByCollectionId(read.id).executeAsOneOrNull()
                 ?.let { it.accountId == accountId && it.revision == read.revision }
         } == true
@@ -445,6 +454,8 @@ class NativeSaver(
 
         private fun resolve(change: NativeChange) {
             when (change) {
+                is NativeChange.PersonalIcon -> personalIcon(change)
+
                 is NativeChange.NewItem -> newItem(change)
 
                 is NativeChange.Parts -> {
@@ -714,6 +725,34 @@ class NativeSaver(
 
             ElementIds.Tag -> elementMember(list, value)
                 ?.let { name -> ids.tag(checkNotNull(copy.collection), copy.item, name) }
+        }
+
+        private fun personalIcon(change: NativeChange.PersonalIcon) {
+            val write = write(
+                WritePlace.PrivatePart,
+                ItemKey(store.person, ItemIds.CollectionItem),
+                schema.accountLayout,
+                format.account,
+                NativeRowKind.Account,
+                accountId,
+            )
+            write.shown = true
+            val path = FormatNames.ACCOUNT_ICON
+            // The profile may still be awaiting a rebuild or the winning payload.
+            val previous = when (val current = held(write, path)) {
+                Held.None -> null
+
+                Held.NotHeld -> stop(NativeRefusal.ValueNotHeld, path)
+
+                is Held.Value -> (NativeValueModel.parse(current.json) as? JsonPrimitive)
+                    ?.takeIf { it.isString }?.content?.takeIf(IconPng::isValid)
+            }
+            if (previous != change.previous) {
+                val reason = NativeHandBack.RowChanged(NativeRowKind.Account, accountId)
+                throw Stop(NativeSaveAnswer.HandedBack(listOf(reason)))
+            }
+            val png = change.png
+            if (png == null) delete(write, path) else name(write, path, NativeValueModel.text(JsonPrimitive(png)))
         }
 
         private fun newFolder(folder: BitwardenFolder) {

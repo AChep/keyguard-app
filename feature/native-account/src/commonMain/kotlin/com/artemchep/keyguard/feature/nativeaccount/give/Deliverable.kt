@@ -2,6 +2,7 @@ package com.artemchep.keyguard.feature.nativeaccount.give
 
 import com.artemchep.keyguard.feature.nativeaccount.codec.Ask
 import com.artemchep.keyguard.feature.nativeaccount.codec.AskKind
+import com.artemchep.keyguard.feature.nativeaccount.codec.FORMAT_VERSION
 import com.artemchep.keyguard.feature.nativeaccount.codec.PublicBytes
 import com.artemchep.keyguard.feature.nativeaccount.codec.formatOf
 import com.artemchep.keyguard.feature.nativeaccount.model.Id
@@ -45,6 +46,7 @@ fun HandOver.forFormats(
         removals = removals,
         lacking = lacking,
         names = names.filter { id -> owned(nameFormat(id)) { bytes.nameRecord(id) } },
+        giveIcon = giveIcon && owned(FORMAT_VERSION, bytes::vaultIcon),
         boxes = boxes.filter { listed(bytes.recoveryBox(it)) },
         peerShowsMore = peerShowsMore,
         answered = answered,

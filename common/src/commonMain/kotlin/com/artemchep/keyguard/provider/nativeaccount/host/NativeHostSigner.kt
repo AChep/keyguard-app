@@ -12,6 +12,7 @@ import com.artemchep.keyguard.feature.nativeaccount.body.ItemIds
 import com.artemchep.keyguard.feature.nativeaccount.codec.NativeAccountCrypto
 import com.artemchep.keyguard.feature.nativeaccount.codec.Primitives
 import com.artemchep.keyguard.feature.nativeaccount.codec.PublicBytes
+import com.artemchep.keyguard.feature.nativeaccount.codec.VaultIconRecords
 import com.artemchep.keyguard.feature.nativeaccount.give.Basis
 import com.artemchep.keyguard.feature.nativeaccount.give.GiveQuestions
 import com.artemchep.keyguard.feature.nativeaccount.model.CollectionKey
@@ -19,6 +20,7 @@ import com.artemchep.keyguard.feature.nativeaccount.model.DeviceCut
 import com.artemchep.keyguard.feature.nativeaccount.model.GrantLevel
 import com.artemchep.keyguard.feature.nativeaccount.model.Id
 import com.artemchep.keyguard.feature.nativeaccount.model.PersonAdd
+import com.artemchep.keyguard.feature.nativeaccount.model.VaultIconChange
 import com.artemchep.keyguard.feature.nativeaccount.pass.StatementsHeld
 import com.artemchep.keyguard.feature.nativeaccount.write.FinishedStatement
 import com.artemchep.keyguard.feature.nativeaccount.write.Granted
@@ -36,7 +38,9 @@ import com.artemchep.keyguard.feature.nativeaccount.write.StatementRefusal
 import com.artemchep.keyguard.feature.nativeaccount.write.StatementWriter
 import com.artemchep.keyguard.feature.nativeaccount.write.isRekeyNeeded
 import com.artemchep.keyguard.feature.nativeaccount.write.settings
+import com.artemchep.keyguard.feature.nativeaccount.write.vaultIcon
 import com.artemchep.keyguard.provider.nativeaccount.crypto.nativePersonSigningKey
+import com.artemchep.keyguard.provider.nativeaccount.keys.NativeSigningAction
 import com.artemchep.keyguard.provider.nativeaccount.nativeAccountToken
 import com.artemchep.keyguard.provider.nativeaccount.rows.NativeAccountRows
 import com.artemchep.keyguard.provider.nativeaccount.save.NativeChange
@@ -49,6 +53,7 @@ import com.artemchep.keyguard.provider.nativeaccount.store.NativeAccountStore
 import com.artemchep.keyguard.provider.nativeaccount.store.NativeStatementSnapshots
 import com.artemchep.keyguard.provider.nativeaccount.store.within
 import com.artemchep.keyguard.provider.nativeaccount.sync.NativePeers
+import kotlin.io.encoding.Base64
 import kotlin.time.Instant
 
 /** The most `rekey` statements one command signs: the module plans each from the state the one before left. */
@@ -112,13 +117,14 @@ sealed interface NativeHostAnswer {
 /**
  * A statement this device's person signed, with what the device stores beside it in the
  * transaction that takes it: the secrets of the keys it declares ([newKeys], the writer's to
- * hand back and the caller's to store and wipe), and the name record it names, of its person.
+ * hand back and the caller's to store and wipe), and any name or shared icon record it names.
  */
 internal class NativeSigned(
     val statement: FinishedStatement,
     val newKeys: List<NewKey> = emptyList(),
     val nameRecord: ByteArray? = null,
     val pages: List<FinishedStatement> = emptyList(),
+    val iconRecord: PublicBytes? = null,
 ) {
     /** Wipes the secrets of [newKeys]. */
     fun wipe() = newKeys.forEach { it.key.secret.fill(0) }
@@ -373,6 +379,28 @@ class NativeHostSigner internal constructor(
                 if (selected.isNotEmpty()) yieldAll(rekeys(store, person, sources))
             }
         }
+    }
+
+    internal fun vaultIcon(
+        database: Database,
+        accountId: String,
+        change: NativeSigningAction.VaultIcon,
+        seed: ByteArray,
+        now: Instant,
+        after: (NativeAccountStore) -> Unit = {},
+    ): NativeHostAnswer = sign(database, accountId, seed, now, after = after) { store, person, _ ->
+        if (store.statements().vaultIcon?.id?.toString() != change.previousRevision) {
+            throw Answered(NativeHostAnswer.PlanChanged)
+        }
+        val codec = VaultIconRecords(primitives)
+        val record = change.png?.let { codec.create(Base64.decode(it)) }
+        val decision = VaultIconChange(record?.let(codec::id))
+        sequenceOf({
+            when (val signed = writer.vaultIcon(store.statements(), decision, person, genesisOf(store))) {
+                is Signed.Refused -> signed
+                is Signed.Done -> Signed.Done(NativeSigned(signed.value, iconRecord = record))
+            }
+        })
     }
 
     /** A `rename` of [of], an active person, to [name], with its new name record. */
@@ -777,8 +805,9 @@ class NativeHostSigner internal constructor(
      * caller's transaction, as every statement the device signs is taken: by the module's taking
      * rule; then the keybox of it for this device's person that the rules read is opened and its
      * keys stored, as an arrival's are (`NativeAccountStore.storeKeysOf`), and every key it
-     * declares that the writer handed back, and the name record it names. `false` at the first
-     * the rules do not take: the caller rolls back. The secrets are not wiped here.
+     * declares that the writer handed back, and any name or shared icon record it names.
+     * If the statement or its icon cannot be stored, returns `false` and the caller rolls
+     * back. The secrets are not wiped here.
      */
     internal fun take(
         store: NativeAccountStore,
@@ -791,7 +820,8 @@ class NativeHostSigner internal constructor(
         signed.newKeys.forEach { store.storeKey(it.collection, it.key.id, it.key.secret) }
         val record = signed.nameRecord
         if (record != null) store.storeNameRecord(record)
-        return true
+        val icon = signed.iconRecord
+        return icon == null || store.vaultIcons.take(listOf(icon)) { _, _ -> true }
     }
 
     /**

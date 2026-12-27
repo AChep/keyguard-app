@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.provider.nativeaccount.save
 
+import com.artemchep.keyguard.common.model.icon.IconPng
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentKeyMetadata
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenFolder
@@ -10,11 +11,12 @@ import com.artemchep.keyguard.provider.nativeaccount.rows.NativeRowsWritten
 // What a save is given and what it answers. A value may be a secret:
 // nothing here prints one.
 
-/** The kinds of row a native account writes, each with a revision. */
+/** The kinds of row a native account writes. Account metadata compares the edited value directly. */
 enum class NativeRowKind {
     Cipher,
     Folder,
     Collection,
+    Account,
 }
 
 /**
@@ -62,6 +64,18 @@ sealed interface NativePartChange {
 
 /** One change of a save. */
 sealed interface NativeChange {
+    /** Only this person's devices exchange this item. [previous] is the image the editor showed. */
+    class PersonalIcon(
+        val png: String?,
+        val previous: String?,
+    ) : NativeChange {
+        init {
+            require(png == null || IconPng.isValid(png))
+        }
+
+        override fun toString(): String = "PersonalIcon(redacted)"
+    }
+
     /**
      * A new item, the one change that is given a row: its id is the row's `cipherId`, a
      * UUID no row has. Every part of its body is set, and a list of two or more elements gets

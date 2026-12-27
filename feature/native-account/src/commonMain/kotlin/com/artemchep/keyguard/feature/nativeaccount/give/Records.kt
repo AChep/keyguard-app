@@ -13,14 +13,12 @@ import com.artemchep.keyguard.feature.nativeaccount.codec.StatementObject
 import com.artemchep.keyguard.feature.nativeaccount.codec.personKeys
 import com.artemchep.keyguard.feature.nativeaccount.model.Id
 
-// Name records and recovery boxes travel beside statements under bundle keys 10 and 11.
-
-/** What a device answers to a name record or a recovery box a peer handed it. */
+/** What a device answers to a name, shared icon or recovery box a peer handed it. */
 enum class RecordAnswer {
     /** The app stores it. */
     Keep,
 
-    /** It holds this name record, or a box of that person, already: nothing is stored. */
+    /** The record is already held or superseded. Nothing is stored. */
     Have,
 
     /** It does not read, no statement the device holds names it, or its signature does not check. */

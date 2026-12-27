@@ -80,6 +80,7 @@ Box(key, label, context, m)  = nonce ‖ Aead(key, nonce, label, context, m)    
 | --- | --- | --- |
 | `id/statement`, `id/entry`, `id/key`, `id/blob` | `H` | IDs |
 | `name` | `H` | ID of a name record |
+| `vault-icon` | `H` | ID of a salted shared vault icon record |
 | `key-commit`, `key-after`, `keybox-holds` | `H` | Collection key commitment, its removal set and a keybox's key list |
 | `hash/payload` | `H` | Payload hash in an entry header |
 | `mark`, `tag` | `H` | IDs of a person's view of an item and of a tag |
@@ -119,7 +120,8 @@ identity as new edits change its contents.
 | Private-part key | `H("id/key", 0x02 ‖ person)` |
 | Attachment blob | `H("id/blob", blob bytes)` |
 | Name record | `H("name", record bytes)` |
-| Item | 16 random bytes drawn by its first writer. The all-zero ID identifies the item that holds the collection name. |
+| Shared vault icon | `H("vault-icon", record bytes)` |
+| Item | 16 random bytes drawn by its first writer. The all-zero ID holds the collection name in a collection and account metadata in a private part. |
 
 The key ID's `tag` is 0x01 with the collection's ID.
 In the `create` statement that makes the collection, `tag` is 0x00 and the collection is left out.
@@ -199,6 +201,7 @@ These values have no signature of their own.
 | Entry payload | The header signs `H("hash/payload", payload bytes)`. |
 | Attachment blob | Its ID is the hash of its bytes, and the ID sits inside an entry payload. |
 | Name record | The signed statement carries the record's hash. |
+| Shared vault icon | The owner's signed `settings` statement carries the record's hash. |
 | Keybox | It sits inside a signed statement of the owner. |
 | Sealed person keys in pairing | The seal's context names the account, person, new `deviceAdd` and `hh`. |
 
@@ -286,7 +289,8 @@ sealed = Seal(person's sealKey, "keybox",
 
 ## Private-part keys
 
-A person's private part holds their own view of items, such as favorites and folders.
+A person's private part holds their personal icon, favorites, folders
+and other item preferences.
 Its key has no record and no keybox.
 
 | Property | Value |

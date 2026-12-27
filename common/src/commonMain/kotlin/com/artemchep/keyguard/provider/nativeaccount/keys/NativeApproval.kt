@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.provider.nativeaccount.keys
 
+import com.artemchep.keyguard.common.model.icon.IconPng
 import com.artemchep.keyguard.core.store.bitwarden.NativeAccountToken
 import com.artemchep.keyguard.core.store.bitwarden.NativeAccountToken.Secret
 import com.artemchep.keyguard.feature.nativeaccount.model.Id
@@ -85,6 +86,17 @@ expect fun nativeApprovalStore(context: LeContext): NativeApprovalStore
 
 /** One reviewed decision. A pairing uses a fresh identity for each handshake. */
 sealed interface NativeSigningAction {
+    data class VaultIcon(
+        val previousRevision: String?,
+        val png: String?,
+    ) : NativeSigningAction {
+        init {
+            require(png == null || IconPng.isValid(png))
+        }
+
+        override fun toString() = "VaultIcon(redacted)"
+    }
+
     data class Share(val plan: NativeSharingPlan) : NativeSigningAction
     data class Rename(
         val person: Id,

@@ -396,7 +396,8 @@ internal class NativeTestAccount(
     /** The tables a backup holds, which [backUp] copies and [restore] puts back. */
     private val backedUp = listOf(
         "nativeAccountState", "nativeStatement", "nativeEntry", "nativeEntryNames", "nativeChainTip",
-        "nativePayload", "nativeKey", "nativeName", "nativeBox", "nativeBlob", "nativeView", "nativeBlobItem",
+        "nativePayload", "nativeKey", "nativeName", "nativeVaultIcon", "nativeBox", "nativeBlob",
+        "nativeView", "nativeBlobItem",
         "nativeCopy", "nativeCopyStatement", "nativeCopyBytes", "nativeCopyEntry", "nativeCopyBlob", "nativeCopyRow",
         "cipher", "folder", "collection", "profile", "meta",
     )

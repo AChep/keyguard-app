@@ -27,6 +27,7 @@ import com.artemchep.keyguard.feature.nativeaccount.model.Revoke
 import com.artemchep.keyguard.feature.nativeaccount.model.Settings
 import com.artemchep.keyguard.feature.nativeaccount.model.Statement
 import com.artemchep.keyguard.feature.nativeaccount.model.StatementBase
+import com.artemchep.keyguard.feature.nativeaccount.model.VaultIconChange
 
 // The kinds of format 1, each with the keys of its fields,
 // how it is read and written, and the typed value of the rules it gives.
@@ -59,6 +60,7 @@ private const val PAGE_PREVIOUS = 42
 // Odd: fields added within format 1, which a build that does not know them ignores.
 private const val LABEL = 27
 private const val PLATFORM = 29
+private const val VAULT_ICON = 31
 
 private const val CUT_DEV = 1
 private const val CUT_AUTH = 2
@@ -188,23 +190,43 @@ data class GenesisFields(
     }
 }
 
-/** Kind 2, `settings`: the minimum version. */
-data class SettingsFields(val version: ULong) : KindFields() {
+/** Kind 2, `settings`: the minimum version and an optional shared icon decision. */
+data class SettingsFields(
+    val version: ULong,
+    val icon: VaultIconChange? = null,
+) : KindFields() {
+    init {
+        require(icon?.record == null || icon.record.toByteArray().size == ID_SIZE)
+    }
+
     override val layout: KindLayout get() = Companion
 
-    override fun toCbor() = listOf(VERSION to CborUInt(version))
+    override fun toCbor() = listOf(
+        VERSION to CborUInt(version),
+        VAULT_ICON to icon?.let { CborBytes(it.record?.toByteArray() ?: byteArrayOf()) },
+    )
 
     override fun toModel(
         base: StatementBase,
         keys: KeysPart,
         deviceSigned: Boolean,
-    ): Statement = Settings(base, version)
+    ): Statement = Settings(base, version, icon)
 
-    internal companion object : KindLayout(kind = 2, fields = setOf(VERSION)) {
+    internal companion object : KindLayout(kind = 2, fields = setOf(VERSION, VAULT_ICON)) {
         override fun read(
             findings: Findings,
             body: Fields,
-        ): KindFields? = body.uint(VERSION)?.let(::SettingsFields)
+        ): KindFields? {
+            // Ignore unusable optional metadata, just as an older reader does. It
+            // must never change whether a minimum-version statement counts.
+            val bytes = (body.optionalItem(VAULT_ICON) as? CborBytes)?.value
+            val icon = when (bytes?.size) {
+                0 -> VaultIconChange(null)
+                ID_SIZE -> VaultIconChange(Id.of(bytes))
+                else -> null
+            }
+            return body.uint(VERSION)?.let { SettingsFields(it, icon) }
+        }
     }
 }
 

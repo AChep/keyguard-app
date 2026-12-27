@@ -1961,7 +1961,7 @@ class NativeMailboxLeave(
         val peers = NativePeers(database, accountId)
         val person = peers.person(receiver)
         val giverState = snapshot.giverState
-        val bytes = storeBytes(store)
+        val bytes = storeBytes(store, giverState)
         // The fetch's notice this leave is made after: only that one is consumed by its ends.
         val tookAt = synchronized(lock) { took[accountId to receiver] }
         // What it asks an active receiver for, by what that one last showed.
@@ -2175,7 +2175,10 @@ class NativeMailboxLeave(
         }
     }
 
-    private fun storeBytes(store: NativeAccountStore) = object : ObjectBytes {
+    private fun storeBytes(
+        store: NativeAccountStore,
+        giverState: GiverState,
+    ) = object : ObjectBytes {
         private val statements = HashMap<Id, PublicBytes?>()
 
         override fun statement(id: Id): PublicBytes? = statements.getOrPut(id) {
@@ -2190,6 +2193,8 @@ class NativeMailboxLeave(
         override fun header(id: Id): PublicBytes? = store.headerBytes(id)?.let(::PublicBytes)
 
         override fun payload(id: Id): PublicBytes? = store.payloadBytes(id)?.let(::PublicBytes)
+
+        override fun vaultIcon(): PublicBytes? = store.vaultIcons.record(giverState.statements.vaultIcon)
 
         override fun nameRecord(person: Id): PublicBytes? = store.nameRecordBytes(person)?.let(::PublicBytes)
 

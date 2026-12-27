@@ -430,6 +430,8 @@ class IntakeTest {
         val full = Intake(questions(holdings(annOne)), benOne.id, limits = IntakeLimits(hostStatements = 10))
         val none = full.records(records.names.filter { it.answer == RecordAnswer.Keep }, records.boxes.take(0))
         assertTrue(none.kept.isEmpty())
+        assertFalse(full.vaultIcon(RecordAnswer.Keep, 100))
+        assertFalse(full.vaultIcon(RecordAnswer.Have, 100))
         assertTrue(full.charges.isEmpty())
     }
 

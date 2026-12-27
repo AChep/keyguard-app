@@ -55,6 +55,7 @@ import com.artemchep.keyguard.feature.nativeaccount.model.DeviceRemove
 import com.artemchep.keyguard.feature.nativeaccount.model.EntryHeader
 import com.artemchep.keyguard.feature.nativeaccount.model.Id
 import com.artemchep.keyguard.feature.nativeaccount.model.PersonRemove
+import com.artemchep.keyguard.feature.nativeaccount.model.Settings
 import com.artemchep.keyguard.feature.nativeaccount.model.Statement
 import com.artemchep.keyguard.feature.nativeaccount.pass.HeldHeader
 import com.artemchep.keyguard.provider.nativeaccount.nativeAccountToken
@@ -90,6 +91,7 @@ class NativeReadBundle internal constructor(
     internal val payloads: List<ByteArray>,
     val unreadable: Int,
     internal val names: List<PublicBytes> = emptyList(),
+    internal val icons: List<PublicBytes> = emptyList(),
     internal val boxes: List<PublicBytes> = emptyList(),
     /** What the giver showed it holds: the ends of a mailbox item. */
     internal val ends: Ends = Ends.None,
@@ -256,7 +258,7 @@ sealed interface NativeItemAnswer {
      * (`give.ItemTaken.shown`).
      * @property putOff the intake put something of it off: the item stays on the relay.
      * @property waits something of it this build cannot read waits: a
-     * statement, a name record, a recovery box, a header, a sealed `what` or a payload.
+     * statement, a name record, a shared icon, a recovery box, a header, a sealed `what` or a payload.
      * The item stays on the relay. The device takes the parts it can read.
      * @property stopped a statement of it stopped the device: it takes
      * nothing more.
@@ -450,6 +452,7 @@ class NativeArrivals(
             payloads = bundle.payloads.map { it.toByteArray() },
             unreadable = unreadable,
             names = bundle.names,
+            icons = bundle.icons,
             boxes = bundle.boxes,
             ends = bundle.ends,
             unreadableBytes = statementBytes to entryBytes,
@@ -525,7 +528,7 @@ class NativeArrivals(
      * ([NativeItemAnswer.NotRead]); then the signature ([NativeItemAnswer.BadSignature]). That is
      * the one check of the giver: the item is then judged by what it holds, even where one of its
      * statements makes the giver's `deviceAdd` void. Then as [takeIn] takes a session's bundle:
-     * statements first, name records and boxes, the rest through `give.takeItem`, which decides
+     * statements first, names, icons and boxes, the rest through `give.takeItem`, which decides
      * what differs from a session; what waits goes to the inbox with [NativeReadItem.giver] and
      * the removals the item named; the pass; what woke. The answer holds what the giver showed,
      * as the module answers it. [removals] is as for [takeIn]: an item may carry a removal. A
@@ -629,6 +632,8 @@ class NativeArrivals(
         /** The arrival's giver only. Filled by offer before judging, even if it must retry unjoined. */
         private val previous = mutableMapOf<Pair<ObjectKind, Id>, WaitingRow>()
 
+        private var deferredIcons: Set<Id> = emptySet()
+
         /** The intake put something of the arrival off: it stays with the giver. */
         var putOff = false
 
@@ -702,7 +707,10 @@ class NativeArrivals(
             val untilStop = untilStopped(judged)
             val taken = takeStatements(store, untilStop ?: judged, by)
             if (taken.taken.isNotEmpty() || taken.dropped.isNotEmpty()) stopped = store.isStopped(taken.statements)
-            if (taken.deferred.isNotEmpty()) putOff = true
+            if (taken.deferred.isNotEmpty()) {
+                putOff = true
+                deferredIcons = taken.deferred.mapNotNullTo(HashSet()) { (it as? Settings)?.icon?.record }
+            }
             val refusedNow = taken.answers.filterValues { it == StatementAnswer.Refuse }.keys
             // Only what the arrival offered counts as refused; one that waited is refused for good too.
             refused += refusedNow.count { it in offeredIds }
@@ -804,15 +812,21 @@ class NativeArrivals(
             return typed
         }
 
-        // ------------------------------------------------------------ names and boxes
+        // ------------------------------------------------------------ names, icons and boxes
 
-        /**
-         * Keeps the name records and recovery boxes of [bundle] that `give.TakeRecords` says to
-         * keep, by the statements held now, and writes again the rows that show a name.
-         */
-        @Suppress("CyclomaticComplexMethod") // Each answer to a name record and to a box, and the intake's.
+        /** Judge the records against the statements held now, then update the profile once. */
         fun records(bundle: NativeReadBundle) {
-            if (bundle.names.isEmpty() && bundle.boxes.isEmpty()) return
+            val icon = takeIcons(bundle)
+            val named = takeNamesAndBoxes(bundle)
+            if (icon || named) {
+                NativeAccountRows(database, store, primitives).writeNames()
+                changed = true
+            }
+        }
+
+        @Suppress("CyclomaticComplexMethod") // Each answer to a name record and to a box, and the intake's.
+        private fun takeNamesAndBoxes(bundle: NativeReadBundle): Boolean {
+            if (bundle.names.isEmpty() && bundle.boxes.isEmpty()) return false
             val statements = store.recordStatements()
             var named = false
             var kept = false
@@ -852,9 +866,20 @@ class NativeArrivals(
                     RecordAnswer.Refuse -> refused++
                 }
             }
-            if (named) NativeAccountRows(database, store, primitives).writeNames()
-            // A record kept is something new: the account's other sessions hand it on.
-            if (named || kept) changed = true
+            // A box kept is something new, even though it does not change the profile.
+            if (kept) changed = true
+            return named
+        }
+
+        private fun takeIcons(bundle: NativeReadBundle): Boolean = store.vaultIcons.take(
+            records = bundle.icons,
+            deferred = deferredIcons,
+            unreadableDecision = bundle.waitingStatements.isNotEmpty(),
+        ) { answer, size ->
+            val accepted = intake?.vaultIcon(answer, size) ?: (answer == RecordAnswer.Keep)
+            if (answer == RecordAnswer.Refuse) refused++
+            if (answer == RecordAnswer.Keep && !accepted) putOff = true
+            accepted
         }
 
         // ------------------------------------------------------------ the rest

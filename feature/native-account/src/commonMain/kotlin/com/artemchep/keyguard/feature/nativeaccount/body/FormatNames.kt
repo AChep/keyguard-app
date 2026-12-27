@@ -156,14 +156,25 @@ class BodyNames(
  * @property item an item of a collection.
  * @property view a person's view of an item.
  * @property folder a folder of a person's private part.
+ * @property account the reserved item in this person's private part.
  */
 class FormatNames(
     val version: Int,
     val item: BodyNames,
     val view: BodyNames,
     val folder: BodyNames,
+    val account: BodyNames = BodyNames(
+        shape = obj(ACCOUNT_ICON_KEY to optional(Shape.Text)),
+        split = emptySet(),
+        naming = emptyMap(),
+        kinds = emptyMap(),
+        leftOut = emptyMap(),
+    ),
 ) {
     companion object {
+        private const val ACCOUNT_ICON_KEY = "accountIcon"
+        const val ACCOUNT_ICON = "/$ACCOUNT_ICON_KEY"
+
         /**
          * Format 1: the names `BitwardenCipher` and `BitwardenFolder` wrote when it was frozen,
          * but an attachment and a passkey's `counter` and `discoverable`, which are the format's

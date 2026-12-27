@@ -153,6 +153,7 @@ private fun createAccount(
     onOpenAccount: (AccountId) -> Unit,
 ) = SyncStatusState.Account(
     key = account.id.id,
+    accountIcons = account.accountIcons,
     type = account.type,
     title = account.title,
     host = account.host,

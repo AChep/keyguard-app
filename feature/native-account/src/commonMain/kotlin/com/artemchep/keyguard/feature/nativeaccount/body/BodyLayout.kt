@@ -128,6 +128,9 @@ class BodyLayout private constructor(
         /** A folder of a person's private part, as [names] cut it into parts. */
         fun folder(names: FormatNames): BodyLayout = of(names.folder)
 
+        /** The reserved all-zero item in a person's private part. */
+        fun account(names: FormatNames): BodyLayout = of(names.account)
+
         private fun of(names: BodyNames): BodyLayout = BodyLayout(
             parts = names.parts.keys.map(::segmentsOf),
             lists = names.naming.map { (pointer, naming) ->

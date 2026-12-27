@@ -133,6 +133,7 @@ internal data class NativeAccountItems(
     val storage: List<VaultViewItem> = emptyList(),
     val notice: VaultViewItem? = null,
     val pairingWarnings: List<VaultViewItem.Label> = emptyList(),
+    val canEditIcon: Boolean = false,
 ) {
     val tooOld: Boolean get() = notice != null
 }
@@ -182,12 +183,12 @@ internal fun RememberStateFlowScope.nativeAccountItemsFlow(
             val offers = nativeAccountOffers(token, now.people, now.thisDevice, keptList, kitWaits)
             val own = nativeOwnDevices(now.people, now.thisDevice, offers)
             // Only where the sync screen it opens shows: under the check of `nativeSyncModel`.
-            val storageItem = stored
-                ?.takeIf { own != null }
+            val storageItem = stored?.takeIf { own != null }
                 ?.let { nativeStorageItem(actions, it) }
             nativeAccountItems(actions, token, offers, own, now.presence, vaultFingerprint)
                 .copy(
                     storage = listOfNotNull(storageItem),
+                    canEditIcon = own?.thisDevice?.active == true && !offers.tooOld,
                     pairingWarnings = buildList {
                         if (now.thisDevice?.pendingCuts == true) {
                             add(

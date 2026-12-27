@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material3.Button
@@ -32,6 +31,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.feature.editor.model.EditorOwnership
+import com.artemchep.keyguard.feature.entryicon.AccountColorIcon
 import com.artemchep.keyguard.ui.DefaultEmphasisAlpha
 import com.artemchep.keyguard.ui.DisabledEmphasisAlpha
 import com.artemchep.keyguard.ui.ExpandedIfNotEmpty
@@ -42,8 +42,6 @@ import com.artemchep.keyguard.ui.icons.icon
 import com.artemchep.keyguard.ui.shimmer.shimmer
 import com.artemchep.keyguard.ui.skeleton.SkeletonText
 import com.artemchep.keyguard.ui.theme.combineAlpha
-import com.artemchep.keyguard.ui.theme.isDark
-import com.artemchep.keyguard.ui.theme.toColor
 
 internal const val OWNERSHIP_ACCOUNT_WEIGHT = 1.5f
 
@@ -210,19 +208,8 @@ fun EditorOwnershipToolbar(
                     modifier = Modifier
                         .weight(OWNERSHIP_ACCOUNT_WEIGHT),
                     leading = {
-                        val accentColors = account.items.firstOrNull()
-                            ?.accentColors
-                            ?: return@OwnershipRow
-                        val backgroundColor = if (MaterialTheme.colorScheme.isDark) {
-                            accentColors.dark
-                        } else {
-                            accentColors.light
-                        }.toColor()
-                        Box(
-                            modifier = Modifier
-                                .size(24.dp)
-                                .background(backgroundColor, CircleShape),
-                        )
+                        val item = account.items.firstOrNull() ?: return@OwnershipRow
+                        AccountColorIcon(item.accountIcons, item.accentColors ?: return@OwnershipRow)
                     },
                     element = account,
                 )

@@ -514,6 +514,17 @@
     <string name="account_sync_failed_at">Sync failed at <xliff:g id="date" example="1 January 1970 12:30">%1$s</xliff:g></string>
     <string name="account_action_change_name_title">Change name</string>
     <string name="account_action_change_color_title">Change color</string>
+    <string name="account_action_change_icon_title">Change icon</string>
+    <string name="native_icon_personal">My icon</string>
+    <string name="native_icon_personal_hint">Only your devices in this vault receive this icon.</string>
+    <string name="native_icon_shared">Shared vault icon</string>
+    <string name="native_icon_shared_hint">Everyone in this vault can see the shared icon. Personal icons take priority.</string>
+    <string name="native_icon_shared_missing">The shared icon hasn’t synced to this device yet.</string>
+    <string name="native_icon_publish">Set shared vault icon</string>
+    <string name="native_icon_remove_shared">Remove shared vault icon</string>
+    <string name="native_icon_using_personal">Using my icon</string>
+    <string name="native_icon_using_shared">Using the shared vault icon</string>
+    <string name="native_icon_using_default">Using the default icon</string>
     <string name="account_action_change_master_password_hint_title">Change master password hint</string>
     <string name="account_action_sign_out_title">Sign out</string>
     <string name="account_action_sign_in_title">Sign in</string>

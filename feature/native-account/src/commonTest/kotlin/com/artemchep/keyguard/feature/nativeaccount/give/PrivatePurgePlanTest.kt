@@ -50,6 +50,7 @@ class PrivatePurgePlanTest {
         assertEquals(listOf(first.id, second.id), slice.statements)
         assertEquals(slice.statements, slice.packed)
         assertTrue(slice.spared.isEmpty())
+        assertFalse(slice.giveIcon)
     }
 
     @Test
@@ -129,8 +130,12 @@ class PrivatePurgePlanTest {
         val ends = endsToward(from, reader.id)
         val plan = planHandOver(to, writer.id, ends, deferPeerRepair = true)
         assertTrue(plan.deferredRepair)
-        assertTrue(plan.slice(to).statements.isEmpty())
-        assertTrue(writer.id in handOver(to, writer.id, ends).statements)
+        val deferred = plan.slice(to)
+        assertTrue(deferred.statements.isEmpty())
+        assertFalse(deferred.giveIcon)
+        val retry = handOver(to, writer.id, ends)
+        assertTrue(writer.id in retry.statements)
+        assertTrue(retry.giveIcon)
         val earlier = endsToward(to, writer.id)
         assertEquals(listOf(one.id, two.id), handOver(from, reader.id, earlier).statements)
         val removed = shared.deviceRemove(phone, lost = true)

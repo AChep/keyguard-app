@@ -18,6 +18,7 @@ import com.artemchep.keyguard.feature.nativeaccount.model.GrantLevel
 import com.artemchep.keyguard.feature.nativeaccount.model.Id
 import com.artemchep.keyguard.feature.nativeaccount.model.Settings
 import com.artemchep.keyguard.feature.nativeaccount.model.StatementBase
+import com.artemchep.keyguard.feature.nativeaccount.model.VaultIconChange
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -74,6 +75,37 @@ class VersionsWriterTest {
         assertEquals(
             Signed.Refused(StatementRefusal.NotHost),
             later(fixture).settings(guestHeld, 2uL, guest.signer, fixture.genesis),
+        )
+    }
+
+    @Test
+    fun `only an owner of a shared account sets or clears the icon at the current minimum`() {
+        val single = HostFixture(AccountType.Private)
+        val clear = VaultIconChange(null)
+        assertEquals(
+            Signed.Refused(StatementRefusal.PrivateAccount),
+            single.writer.vaultIcon(single.held, clear, single.host.signer, single.genesis),
+        )
+        val fixture = HostFixture()
+        val signer = fixture.host.signer
+        val guest = fixture.guest()
+        val device = fixture.device(guest)
+        val guestHeld = fixture.held.copy(person = guest.id, device = device.id)
+        assertEquals(
+            Signed.Refused(StatementRefusal.NotHost),
+            fixture.writer.vaultIcon(guestHeld, clear, guest.signer, fixture.genesis),
+        )
+        for (icon in listOf(VaultIconChange(Id.of(fixture.fresh())), clear)) {
+            val signed = fixture.writer.vaultIcon(fixture.held, icon, signer, fixture.genesis)
+            val made = fixture.hostTakes(assertIs<Signed.Done<FinishedStatement>>(signed).value)
+            assertEquals(SettingsFields(1uL, icon), fixture.codec.statements.read(made.bytes).ok().fields.kind)
+            assertEquals(icon, fixture.held.vaultIcon?.icon)
+        }
+        val upgrade = later(fixture).settings(fixture.held, 2uL, signer, fixture.genesis)
+        fixture.hostTakes(assertIs<Signed.Done<FinishedStatement>>(upgrade).value)
+        assertEquals(
+            Signed.Refused(StatementRefusal.VersionNotImplemented),
+            later(fixture).vaultIcon(fixture.held, clear, signer, fixture.genesis),
         )
     }
 
@@ -161,6 +193,7 @@ class VersionsWriterTest {
         val questions = fixture.questions()
 
         assertEquals(below, writer.create(held, signer, genesis))
+        assertEquals(below, writer.vaultIcon(held, VaultIconChange(null), signer, genesis))
         assertEquals(below, writer.purge(held, collection, listOf(Id.of(ByteArray(16) { 1 })), signer, genesis))
         assertEquals(below, writer.collectionDelete(held, collection, signer, genesis))
         val otherDevice = checkNotNull(second.device)

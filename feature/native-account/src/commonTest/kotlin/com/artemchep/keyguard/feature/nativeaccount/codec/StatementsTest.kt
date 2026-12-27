@@ -10,12 +10,15 @@ import com.artemchep.keyguard.feature.nativeaccount.model.DeviceCut
 import com.artemchep.keyguard.feature.nativeaccount.model.Genesis
 import com.artemchep.keyguard.feature.nativeaccount.model.Grant
 import com.artemchep.keyguard.feature.nativeaccount.model.GrantLevel
+import com.artemchep.keyguard.feature.nativeaccount.model.Id
 import com.artemchep.keyguard.feature.nativeaccount.model.KeyDeclaration
 import com.artemchep.keyguard.feature.nativeaccount.model.Keybox
 import com.artemchep.keyguard.feature.nativeaccount.model.KeysPart
+import com.artemchep.keyguard.feature.nativeaccount.model.VaultIconChange
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
@@ -373,6 +376,27 @@ class StatementsTest {
             body.putAll((changeAt(CborMap(body), listOf(18, 0)) { it[8uL] = CborUInt(1u) } as CborMap).entries)
         }
         statements.read(cut).assertWaits()
+    }
+
+    @Test
+    fun `optional icon decisions never invalidate settings and writers require a full record id`() {
+        val settings = write(everyKind[1])
+        val short = ByteArray(16)
+        assertFailsWith<IllegalArgumentException> { SettingsFields(1uL, VaultIconChange(Id.of(short))) }
+        for (invalid in listOf(CborBytes(short), CborText("invalid"))) {
+            val bytes = changeBody(settings) { it[31uL] = invalid }
+            val read = statements.read(bytes).ok()
+            assertEquals(everyKind[1], read.fields)
+            assertContentEquals(bytes, read.toByteArray())
+        }
+        for (reference in listOf(id(1).toByteArray(), byteArrayOf())) {
+            val bytes = changeBody(settings) { it[31uL] = CborBytes(reference) }
+            val read = statements.read(bytes).ok()
+            val change = assertIs<SettingsFields>(read.fields.kind)
+            assertEquals((everyKind[1].kind as SettingsFields).version, change.version)
+            assertEquals(id(1).takeIf { reference.isNotEmpty() }, assertNotNull(change.icon).record)
+            assertContentEquals(bytes, read.toByteArray())
+        }
     }
 
     @Test

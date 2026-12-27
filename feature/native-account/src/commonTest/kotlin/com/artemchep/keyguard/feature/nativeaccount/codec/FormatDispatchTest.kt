@@ -53,6 +53,7 @@ class FormatDispatchTest {
             override fun statement(id: Id) = header(id)
             override fun payload(id: Id) = PublicBytes(id.toByteArray())
             override fun nameRecord(person: Id) = payload(person)
+            override fun vaultIcon() = payload(other)
         }
         val both = listOf(older, newer)
         val hand = HandOver(
@@ -65,6 +66,7 @@ class FormatDispatchTest {
             writers = emptyMap(),
             removals = emptyMap(),
             names = both,
+            giveIcon = true,
             answered = both.flatMap { listOf(Ask(AskKind.Statement, it), Ask(AskKind.Payload, it)) }.toSet() +
                 Ask(AskKind.Header, other),
         )
@@ -82,6 +84,7 @@ class FormatDispatchTest {
             assertEquals(listOf(expected), ids.payloads)
             assertEquals(emptyList(), ids.entries)
             assertEquals(listOf(bytes.nameRecord(expected)), bundle.names)
+            assertEquals(listOf(bytes.vaultIcon()).filter { 1uL in formats }, bundle.icons)
             assertEquals(listOf(bytes.payload(expected)), bundle.payloads)
         }
     }

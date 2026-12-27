@@ -1,17 +1,12 @@
 package com.artemchep.keyguard.feature.confirmation.organization
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import com.artemchep.keyguard.feature.entryicon.AccountColorIcon
+import com.artemchep.keyguard.common.model.icon.AccountIcons
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.FolderOff
 import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import arrow.core.andThen
 import arrow.core.partially1
 import com.artemchep.keyguard.common.model.AccountId
@@ -48,7 +43,6 @@ import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.common.model.AccentColors
 import com.artemchep.keyguard.ui.icons.icon
-import com.artemchep.keyguard.ui.theme.isDark
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
@@ -62,7 +56,6 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.update
 import org.koin.compose.currentKoinScope
-import com.artemchep.keyguard.ui.theme.toColor
 
 @Composable
 fun organizationConfirmationState(
@@ -145,6 +138,7 @@ private data class AccountVariant(
     val text: String,
     val enabled: Boolean,
     val accentColors: AccentColors,
+    val accountIcons: AccountIcons,
 ) {
     val key = accountId
 }
@@ -310,6 +304,7 @@ suspend fun RememberStateFlowScope.organizationConfirmationStateProducer(
                     text = profile.accountHost,
                     enabled = enabled,
                     accentColors = profile.accentColor,
+                    accountIcons = profile.accountIcons,
                 )
             }
     }
@@ -577,16 +572,7 @@ suspend fun RememberStateFlowScope.organizationConfirmationStateProducer(
                     selected = selected,
                     onClick = onClick,
                     icon = {
-                        val accentColor = if (MaterialTheme.colorScheme.isDark) {
-                            account.accentColors.dark
-                        } else {
-                            account.accentColors.light
-                        }.toColor()
-                        Box(
-                            modifier = Modifier
-                                .size(24.dp)
-                                .background(accentColor, CircleShape),
-                        )
+                        AccountColorIcon(account.accountIcons, account.accentColors)
                     },
                 )
             }

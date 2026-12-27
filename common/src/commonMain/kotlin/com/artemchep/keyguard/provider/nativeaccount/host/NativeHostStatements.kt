@@ -177,6 +177,14 @@ class NativeHostStatements(
         }
     }
 
+    internal fun vaultIcon(
+        accountId: String,
+        change: NativeSigningAction.VaultIcon,
+        approval: NativeApproval,
+    ): IO<NativeHostAnswer> = approved(accountId, approval, change) { database, now, seed, after ->
+        vaultIcon(database, accountId, change, seed, now, after)
+    }
+
     /** A rename from People is password-only. Recheck the reviewed name in the signing transaction. */
     internal fun rename(
         accountId: String,

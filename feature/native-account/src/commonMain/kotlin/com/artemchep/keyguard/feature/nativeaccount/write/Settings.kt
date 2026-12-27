@@ -2,6 +2,8 @@ package com.artemchep.keyguard.feature.nativeaccount.write
 
 import com.artemchep.keyguard.feature.nativeaccount.codec.FORMAT_VERSION
 import com.artemchep.keyguard.feature.nativeaccount.codec.SettingsFields
+import com.artemchep.keyguard.feature.nativeaccount.model.AccountType
+import com.artemchep.keyguard.feature.nativeaccount.model.VaultIconChange
 import com.artemchep.keyguard.feature.nativeaccount.pass.StatementsHeld
 
 /**
@@ -30,4 +32,21 @@ fun StatementWriter.settings(
     }
     if (refusal != null) return Signed.Refused(refusal)
     return sign(statements, SettingsFields(version), person, limit = REMOVAL_LIMIT)
+}
+
+/** Update only the shared vault icon. Signing this decision never raises the minimum. */
+fun StatementWriter.vaultIcon(
+    statements: StatementsHeld,
+    icon: VaultIconChange,
+    person: PersonSigner,
+    genesis: ByteArray,
+): Signed<FinishedStatement> {
+    val minimum = statements.stateFor(implemented).minimumVersion
+    val refusal = hostKindRefusal(statements, implemented) ?: when {
+        statements.account.type != AccountType.Shareable -> StatementRefusal.PrivateAccount
+        minimum != FORMAT_VERSION -> StatementRefusal.VersionNotImplemented
+        else -> signerRefusal(statements, person, genesis)
+    }
+    if (refusal != null) return Signed.Refused(refusal)
+    return sign(statements, SettingsFields(minimum, icon), person, limit = REMOVAL_LIMIT)
 }

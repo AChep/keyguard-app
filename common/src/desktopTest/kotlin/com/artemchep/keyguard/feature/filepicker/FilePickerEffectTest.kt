@@ -6,6 +6,14 @@ import kotlin.test.assertNull
 
 class FilePickerEffectTest {
     @Test
+    fun `icon picker includes all supported image extensions`() {
+        assertEquals(
+            setOf("png", "jpg", "jpeg", "webp"),
+            mimeTypesToExtensions(FilePickerIntent.mimeTypesIcon.asIterable()),
+        )
+    }
+
+    @Test
     fun `deduplicates mixed mime types`() {
         assertEquals(
             setOf("png", "jpg", "jpeg"),

@@ -208,11 +208,13 @@ class HandOver(
      * room in a bundle, and goes only where that bundle goes whole ([toBundles]).
      */
     val spared: Set<Id> = emptySet(),
+    /** Same audience as the owner's name, even while that name record is missing. */
+    internal val giveIcon: Boolean = false,
 ) {
     /** `true` if there is nothing to hand over or ask for. */
     val isEmpty: Boolean
         get() = statements.isEmpty() && entries.isEmpty() && payloads.isEmpty() && asks.isEmpty() &&
-            names.isEmpty() && boxes.isEmpty()
+            names.isEmpty() && boxes.isEmpty() && !giveIcon
 }
 
 /**
@@ -240,8 +242,9 @@ class HandOver(
  *   peer may hold; the first page of [statementAsks] ([planHandOver]).
  * - **Answers** to the peer's statement asks: the statement asked for, where held; nothing more.
  *
- * - **Name records and recovery boxes** the peer may be handed ([PeerView.mayHandName],
- *   [PeerView.mayHandBox]). The session sends each distinct record once by its bytes.
+ * - **Name records, shared icon and recovery boxes** the peer may be handed
+ *   ([PeerView.mayHandName], [PeerView.mayHandVaultIcon], [PeerView.mayHandBox]). The icon
+ *   waits for any deferred statements. The session sends each distinct record once by its bytes.
  *
  * With [peerEnds] null, while the peer's ends are not known, it is the answers to the asks
  * alone, with the removals they name.
@@ -251,7 +254,7 @@ class HandOver(
  * ([HandOver.peerShowsMore]), and they are not asked for.
  *
  * A device whose build is below the account's minimum version ([PeerView.serves]) hands
- * nothing: no statement, entry, payload, name record or recovery box, and no answer to an ask.
+ * nothing: no statement, entry, payload, name, icon or recovery box, and no answer to an ask.
  * It still asks for what it lacks.
  *
  * Reads statements as a whole value, [GiveQuestions.chains] and each chain's ends, and headers

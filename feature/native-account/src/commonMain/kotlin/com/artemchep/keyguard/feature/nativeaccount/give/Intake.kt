@@ -36,7 +36,7 @@ const val BLOB_RANGES_PER_DAY: Long = 256L shl 20
 
 /** What a share is counted in. */
 enum class IntakeKind {
-    /** Statements with their keyboxes, a `deviceAdd` beside a header among them; name records and recovery boxes. */
+    /** Statements with their keyboxes, a `deviceAdd` beside a header among them, names, icons and boxes. */
     Statements,
 
     /** Headers, payloads, a void `deviceAdd` kept beside a header, and blobs fetched. */
@@ -748,6 +748,12 @@ class Intake(
         kept = names.filter { record(it.answer, sender.host, it.bytes.size.toLong()) },
         keptBoxes = boxes.filter { record(it.answer, it.person, it.bytes.size.toLong()) },
     )
+
+    /** A shared image is authorized by the owner's settings statement. */
+    fun vaultIcon(
+        answer: RecordAnswer,
+        size: Int,
+    ): Boolean = record(answer, sender.host, size.toLong())
 
     /** One record, which [signer] verifiably signed where it checked: `true` where the app keeps it. */
     private fun record(

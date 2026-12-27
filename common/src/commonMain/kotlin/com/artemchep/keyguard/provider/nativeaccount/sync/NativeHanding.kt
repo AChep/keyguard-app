@@ -622,6 +622,8 @@ class NativeHanding(
             (small[id]?.payload ?: store.payloadBytes(id))?.let(::PublicBytes)
         }
 
+        override fun vaultIcon(): PublicBytes? = store.vaultIcons.record()
+
         override fun nameRecord(person: Id): PublicBytes? = store.nameRecordBytes(person)?.let(::PublicBytes)
 
         override fun recoveryBox(person: Id): PublicBytes? = store.recoveryBoxBytes(person)?.let(::PublicBytes)
@@ -633,12 +635,12 @@ class NativeHanding(
 private fun List<Bundle>.smallChangesFirst(): List<Bundle> {
     val bundle = singleOrNull() ?: return this
     val entriesOnly = bundle.entries.isNotEmpty() && bundle.statements.isEmpty() && bundle.payloads.isEmpty()
-    val records = bundle.names.isNotEmpty() || bundle.boxes.isNotEmpty()
+    val records = bundle.names.isNotEmpty() || bundle.icons.isNotEmpty() || bundle.boxes.isNotEmpty()
     val bytes = bundle.entries.sumOf { it.header.size.toLong() + (it.payload?.size ?: 0) }
     return if (entriesOnly && records && bytes <= SMALL_PAYLOAD_BYTES) {
         listOf(
-            bundle.copy(names = emptyList(), boxes = emptyList()),
-            Bundle(names = bundle.names, boxes = bundle.boxes),
+            bundle.copy(names = emptyList(), icons = emptyList(), boxes = emptyList()),
+            Bundle(names = bundle.names, icons = bundle.icons, boxes = bundle.boxes),
         )
     } else {
         this

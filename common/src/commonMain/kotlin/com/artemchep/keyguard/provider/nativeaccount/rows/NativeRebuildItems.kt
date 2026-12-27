@@ -73,8 +73,10 @@ internal class NativeRebuildItems private constructor(
         }
         val folders = mutableListOf<ItemKey>()
         val unshown = mutableListOf<ItemKey>()
+        // The profile row shows it.
+        val account = ItemKey(holdings.person, ItemIds.CollectionItem)
         for (key in items) {
-            if (key.collection in collections) continue
+            if (key.collection in collections || key == account) continue
             if (key.collection == holdings.person && key.item !in views) {
                 folders += key
             } else if (batch != null) {

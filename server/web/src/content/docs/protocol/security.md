@@ -79,8 +79,9 @@ A signature alone can't tell the laptop whether it has the latest password.
 ## What others can see
 
 - **Other members** can see device labels, platforms and permissions by ID.
-  Everyone receives the owner's name. Guests receive other guests' names
-  when they share a collection.
+  Everyone receives the owner's name and the shared vault icon. Guests
+  receive other guests' names when they share a collection. Only your
+  devices receive your personal icon.
 - **A collection reader** can copy an item's contents even with view-only access.
 - **The relay** sees connection metadata and can link repeated exchanges.
   It can delay or discard messages. It has no vault keys and can't grant

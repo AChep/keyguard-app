@@ -270,12 +270,13 @@ class Session(
     private val waited = HashSet<Id>()
 
     /**
-     * The name records and recovery boxes that went either way in this session, by a digest of
+     * The names, icons and recovery boxes that went either way in this session, by a digest of
      * their bytes ([RecordKey]), not their bytes: one the peer handed does not go back to it, and
      * one this device sent goes once. A record that waits on this device costs its giver nothing,
      * so its bytes are not kept past the bundle that brought it; [recordsRemembered] counts them.
      */
     private val namesSent = HashSet<RecordKey>()
+    private val iconsSent = HashSet<RecordKey>()
     private val boxesSent = HashSet<RecordKey>()
 
     private val myTransfers = HashMap<PublicBytes, Transfer>()
@@ -309,8 +310,8 @@ class Session(
      */
     fun peerReads(format: ULong): Boolean = peerFormats?.let { format in it } ?: true
 
-    /** How many name records and recovery boxes the session remembers: the app counts them in its bound. */
-    val recordsRemembered: Int get() = namesSent.size + boxesSent.size
+    /** How many name, icon and recovery records the session remembers: the app counts them in its bound. */
+    val recordsRemembered: Int get() = namesSent.size + iconsSent.size + boxesSent.size
 
     /** The earliest unexpired deadline among open asks, or null if none are within grace. */
     val graceEndsAt: Long?
@@ -459,13 +460,14 @@ class Session(
         // asked for before it (the app makes each from the state it reads then).
         handOverPending = more
         this.peerShowsMore = peerShowsMore
-        // An object goes only in a format the peer reads; a name record or a recovery box once in a session.
+        // Send only formats the peer reads, each name, icon or recovery box once per session.
         val filter = peerFormats.takeUnless { onlyFormatOne }
         val sending = bundles
             .map { offered ->
                 val bundle = filter?.let { offered.inFormats(it, owners) } ?: offered
                 bundle.copy(
                     names = bundle.names.filter { namesSent.add(recordKey(it)) },
+                    icons = bundle.icons.filter { iconsSent.add(recordKey(it)) },
                     boxes = bundle.boxes.filter { boxesSent.add(recordKey(it)) },
                 )
             }
@@ -619,8 +621,9 @@ class Session(
         bundleJoined = null
         bundleParts = 0
         if (!joined.ends.isEmpty) peerEnds = joined.ends
-        // A name record or a recovery box the peer handed does not go back to it.
+        // Never echo a name, shared icon or recovery box.
         joined.names.forEach { namesSent += recordKey(it) }
+        joined.icons.forEach { iconsSent += recordKey(it) }
         joined.boxes.forEach { boxesSent += recordKey(it) }
         judging += 1
         val out = mutableListOf<SessionOut>(SessionOut.Judge(joined, asksSent.toSet()))
@@ -690,7 +693,7 @@ class Session(
 }
 
 /**
- * A name record or a recovery box as a session remembers it: its length and a digest of its
+ * A name, icon or recovery box as a session remembers it: its length and a digest of its
  * bytes, not the bytes. It keeps a record from going back to the peer that handed it, or going
  * twice, so two records must not share one: the digest is `H("name", bytes)` of the module's
  * primitives, the hash a name record's id is made with; a box has no id, and
@@ -703,4 +706,4 @@ private data class RecordKey(
 
 private fun Bundle.isEmpty(): Boolean =
     entries.isEmpty() && statements.isEmpty() && payloads.isEmpty() && asks.isEmpty() && names.isEmpty() &&
-        boxes.isEmpty()
+        icons.isEmpty() && boxes.isEmpty()

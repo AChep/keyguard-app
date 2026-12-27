@@ -394,6 +394,7 @@ private val DUMPED_TABLES = listOf(
     "nativePayload",
     "nativeKey",
     "nativeName",
+    "nativeVaultIcon",
     "nativeBox",
     "nativeBlob",
     "nativeBlobItem",

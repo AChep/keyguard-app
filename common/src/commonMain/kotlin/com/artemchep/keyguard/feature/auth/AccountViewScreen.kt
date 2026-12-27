@@ -1,5 +1,7 @@
 package com.artemchep.keyguard.feature.auth
 
+import com.artemchep.keyguard.feature.entryicon.rememberEntryImageBitmap
+import com.artemchep.keyguard.feature.entryicon.EntryImageView
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -322,7 +324,10 @@ private fun AccountAvatar(header: AccountViewHeaderState) {
 
     Avatar {
         val imageRes = header.logoImageRes
-        if (imageRes != null) {
+        val image = header.icons.effective?.let { rememberEntryImageBitmap(it) }
+        if (image != null) {
+            EntryImageView(image, Modifier.fillMaxSize())
+        } else if (imageRes != null) {
             Image(
                 modifier = Modifier
                     .fillMaxSize(),

@@ -53,6 +53,8 @@ private fun NativeReadBundle.classify(
         payloads = payloads,
         unreadable = unreadable,
         names = names,
+        // A deferred statement may be the one that authorizes the image. Retry them together.
+        icons = if (admittedStatements.size == statements.size) icons else emptyList(),
         boxes = admittedBoxes,
         ends = ends,
         unreadableBytes = unreadableBytes,

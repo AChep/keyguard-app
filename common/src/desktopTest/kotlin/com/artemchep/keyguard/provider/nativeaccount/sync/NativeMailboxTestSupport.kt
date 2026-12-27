@@ -100,6 +100,8 @@ internal class StoreBytes(private val store: NativeAccountStore) : ObjectBytes {
 
     override fun payload(id: Id): PublicBytes? = store.payloadBytes(id)?.let(::PublicBytes)
 
+    override fun vaultIcon(): PublicBytes? = store.vaultIcons.record()
+
     override fun nameRecord(person: Id): PublicBytes? = store.nameRecordBytes(person)?.let(::PublicBytes)
 
     override fun recoveryBox(person: Id): PublicBytes? = store.recoveryBoxBytes(person)?.let(::PublicBytes)

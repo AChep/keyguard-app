@@ -40,7 +40,7 @@ private const val REMOVAL_COST = 48
 /** An ask, counted high: `[what, entry id]`. */
 private const val ASK_COST = 48
 
-// Map, eight optional list fields, their list heads and the padding length prefix.
+// Map, nine optional list fields, their list heads and the padding length prefix.
 private const val MESSAGE_OVERHEAD = 64L
 
 /**
@@ -83,6 +83,7 @@ class SliceBudget(
             size?.let { chunk.statement(id, it, bytes = null, spared = spared) }
         }
         slice.names.mapNotNullTo(chunk.names, bytes::nameRecord)
+        if (slice.giveIcon) bytes.vaultIcon()?.let { chunk.icons += it }
         slice.boxes.mapNotNullTo(chunk.boxes, bytes::recoveryBox)
         chunk.asks += slice.asks
         slice.entries.drop(planned).forEach { Item.Row(it).build(bytes, singleMessage)?.let(chunk::add) }
@@ -127,6 +128,8 @@ interface ObjectBytes {
     /** The name record of [person] the device holds: the one the latest statement naming it names. None by default. */
     fun nameRecord(person: Id): PublicBytes? = null
 
+    fun vaultIcon(): PublicBytes? = null
+
     /** The recovery box of [person] the device keeps. None by default. */
     fun recoveryBox(person: Id): PublicBytes? = null
 }
@@ -159,9 +162,8 @@ class BundledIds {
 /**
  * [this] hand-over as bundles, in its order, each of which [Parts.bundle] sends in at most
  * [BUNDLE_PARTS_LIMIT] parts: the statements first, in the session's order (removals before the
- * rest), as many bundles as they need; the name records and recovery boxes
- * ([ObjectBytes.nameRecord], [ObjectBytes.recoveryBox]); the asks; then the entries and the
- * payloads. So every removal a bundle names goes in it or before it. Each bundle that holds
+ * rest), as many bundles as they need. Next come names, the shared icon and recovery boxes,
+ * then asks, entries and payloads. So every removal a bundle names goes in it or before it. Each bundle that holds
  * entries, headers or payloads names every removal the taking rule asks for of them, the list
  * never cut short; a bundle of statements alone names none. An object whose bytes are gone is left
  * out, and so is a header that comes with an entry while the giver holds no `deviceAdd` of its
@@ -263,8 +265,9 @@ internal fun HandOver.fitBundles(
             bytes.statement(id).let { fitter.statement(id, it?.size, it) }
         }
     }
-    names.mapNotNull(bytes::nameRecord).forEach(fitter::other)
-    boxes.mapNotNull(bytes::recoveryBox).forEach { fitter.other(it, box = true) }
+    names.mapNotNull(bytes::nameRecord).forEach { fitter.other(it) { names += it } }
+    if (giveIcon) bytes.vaultIcon()?.let { fitter.other(it) { icons += it } }
+    boxes.mapNotNull(bytes::recoveryBox).forEach { fitter.other(it) { boxes += it } }
     asks.forEach(fitter::ask)
     val items = entries.map { Item.Row(it) } + payloads.map { Item.Payload(it) }
     items.forEach { item -> item.build(bytes, budget)?.let(fitter::built) ?: fitter.gone(item.id) }
@@ -349,13 +352,13 @@ private class Fitter(
         }
     }
 
-    /** A name record, or with [box] a recovery box. */
+    /** A detached record, fitted before selecting its destination chunk. */
     fun other(
         bytes: PublicBytes,
-        box: Boolean = false,
+        add: Chunk.() -> Unit,
     ) {
         fit(bytes.size + OBJECT_OVERHEAD.toLong())
-        if (box) current.boxes += bytes else current.names += bytes
+        current.add()
     }
 
     fun ask(ask: Ask) {
@@ -591,6 +594,7 @@ private class Chunk(
     /** The statements in the order packed, each with whether it is spared ([HandOver.spared]). */
     private val statements = mutableListOf<Packed>()
     val names = mutableListOf<PublicBytes>()
+    val icons = mutableListOf<PublicBytes>()
     val boxes = mutableListOf<PublicBytes>()
     val asks = mutableListOf<Ask>()
     private val entries = mutableListOf<BundleEntry>()
@@ -605,16 +609,17 @@ private class Chunk(
 
     /** Nothing is packed in it: no statement, spared or not, and nothing else. */
     val isEmpty: Boolean
-        get() = !hasObjects && statements.isEmpty() && asks.isEmpty() && names.isEmpty() && boxes.isEmpty()
+        get() = !hasObjects && statements.isEmpty() && asks.isEmpty() && names.isEmpty() &&
+            icons.isEmpty() && boxes.isEmpty()
 
     /** Something of it goes: more than the statements it spares. */
     val goes: Boolean
-        get() = hasObjects || asks.isNotEmpty() || names.isNotEmpty() || boxes.isNotEmpty() ||
+        get() = hasObjects || asks.isNotEmpty() || names.isNotEmpty() || icons.isNotEmpty() || boxes.isNotEmpty() ||
             statements.any { !it.spared }
 
     /** What it holds, counted high, the statements it spares too. */
     val size: Long
-        get() = objects + deviceAdds.size + sizeOf(statements) + (names + boxes).sumOf { sizeOf(it) } +
+        get() = objects + deviceAdds.size + sizeOf(statements) + (names + icons + boxes).sumOf { sizeOf(it) } +
             ASK_COST.toLong() * asks.size + REMOVAL_COST * named + budget.removalRow * rows
 
     /**
@@ -691,6 +696,7 @@ private class Chunk(
         payloads = payloads,
         asks = asks,
         names = names,
+        icons = icons,
         boxes = boxes,
     )
 }

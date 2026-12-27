@@ -43,7 +43,7 @@ Only the owner signs the other kinds. A private vault rejects `personAdd`,
 | Kind | Statement | Effect |
 | --- | --- | --- |
 | 1 | `genesis` | Establishes the vault type, owner's public keys, name record ID, minimum version and recovery kit commitment. The embedded keys verify the signature. |
-| 2 | `settings` | Sets the minimum version. The highest declared minimum applies. |
+| 2 | `settings` | Sets the minimum version and can reference the shared vault icon. The highest declared minimum applies. |
 | 3 | `personAdd` | Registers a guest's public keys, name record ID and recovery kit commitment. The guest starts without collection access. |
 | 4 | `personRemove` | Removes a guest and limits which device registrations and edits survive. The owner can't be removed. |
 | 5 | `rename` | Points to a new name record for a person. The highest counter wins, then the highest statement ID. |
@@ -84,7 +84,7 @@ by the device signature.
 | Kind | Additional fields by number |
 | --- | --- |
 | `genesis` | `10 type`, `11 signKey`, `12 sealKey`, `13 name`, `14 version`, `15 kit`, `30 pqSignKey` |
-| `settings` | `14 version` |
+| `settings` | `14 version`, optional `31 icon` |
 | `personAdd` | `11 signKey`, `12 sealKey`, `13 name`, `15 kit`, `30 pqSignKey` |
 | `personRemove` | `16 person`, `17 last`, `18 cuts`, `19 keys` |
 | `rename` | `13 name`, `16 person` |
@@ -103,6 +103,14 @@ and `2 name` (UTF-8 text). The signed statement commits to the record
 with `H("name", encoded record)`.
 
 :::
+
+In a shared vault, the owner can sign `settings` at the current minimum
+to set or remove the vault icon. Field 31 holds the 32-byte record ID
+or an empty byte string to remove the icon. Among owner decisions the
+highest counter wins, then the highest statement ID. A statement without
+the field leaves the icon unchanged. Readers also ignore field 31 if it
+has the wrong type or length. The minimum version still applies. Older
+readers ignore the field entirely.
 
 ## Format versions
 
@@ -269,6 +277,11 @@ of the same person exchange these entries.
 
 - A view of an item holds `/favorite`, `/folderId` and ignored alerts.
   Its ID is the first 16 bytes of `H("mark", collection ID followed by item ID)`.
+- The all-zero 16-byte item ID holds private account metadata. Its optional
+  `/accountIcon` value uses standard Base64 with padding and no whitespace.
+  Decoding and encoding it again must produce the same text. The PNG
+  follows the same limits as the shared icon in [Bundle contents](/docs/protocol/sync/#bundle-contents).
+  Deleting the field removes the personal override.
 - A folder has its own random 16-byte ID. Removing its name deletes it.
 - Collection cut-offs leave private chains unchanged. Once a device
   learns of a removal, it stops taking private entries from the removed device.

@@ -1509,5 +1509,21 @@
         "naming": {},
         "kinds": {},
         "leftOut": {}
+    },
+    "account": {
+        "shape": {
+            "object": {
+                "accountIcon": {
+                    "shape": "text",
+                    "required": false,
+                    "nullable": true,
+                    "default": "null"
+                }
+            }
+        },
+        "split": [],
+        "naming": {},
+        "kinds": {},
+        "leftOut": {}
     }
 }

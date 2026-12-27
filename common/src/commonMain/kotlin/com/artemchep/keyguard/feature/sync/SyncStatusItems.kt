@@ -1,8 +1,12 @@
 package com.artemchep.keyguard.feature.sync
 
+import com.artemchep.keyguard.feature.entryicon.EntryImageView
+import com.artemchep.keyguard.feature.entryicon.rememberEntryImageBitmap
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Folder
@@ -20,6 +24,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -242,6 +247,11 @@ internal fun SyncStatusAccountItem(
 internal fun SyncStatusAccountIcon(
     account: SyncStatusState.Account,
 ) {
+    val bitmap = account.accountIcons.effective?.let { rememberEntryImageBitmap(it) }
+    if (bitmap != null) {
+        EntryImageView(bitmap, Modifier.size(24.dp).clip(CircleShape))
+        return
+    }
     Icon(
         imageVector = account.type.iconImageVector,
         contentDescription = null,

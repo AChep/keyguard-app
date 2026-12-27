@@ -35,6 +35,7 @@ import kotlinx.serialization.json.Json
  * @author Artem Chepurnyi
  */
 class PutAccountNameByIdImpl internal constructor(
+    db: VaultDatabaseManager,
     logRepository: LogRepository,
     tokenRepository: ServiceTokenRepository,
     profileRepository: BitwardenProfileRepository,
@@ -67,8 +68,7 @@ class PutAccountNameByIdImpl internal constructor(
         },
         putNative = { accountName, _, profile ->
             // Local to the profile row: nothing is sent anywhere.
-            val newProfile = profile.copy(name = accountName, useNativePersonName = false)
-            profileRepository.put(newProfile)
+            ioEffect { db.updateProfileField(profile) { it.copy(name = accountName, useNativePersonName = false) } }
         },
     )
 

@@ -93,7 +93,8 @@ class NativeFormatOneExchangeTest {
             "nativeCleanup", "nativeCopy", "nativeCopyBlob", "nativeCopyBytes", "nativeCopyEntry",
             "nativeCopyRow", "nativeCopyStatement", "nativeEntry", "nativeEntryNames", "nativeInbox",
             "nativeInboxWait", "nativeIntake", "nativeKey", "nativeName", "nativeOutbox",
-            "nativePayload", "nativePeer", "nativeStatement", "nativeView", "cipher", "collection", "folder",
+            "nativePayload", "nativePeer", "nativeStatement", "nativeVaultIcon", "nativeView",
+            "cipher", "collection", "folder",
         )
 
         val EXPECTED: Map<String, List<String>> = mapOf(
@@ -115,7 +116,7 @@ class NativeFormatOneExchangeTest {
             "nativeCopyEntry=0", "nativeCopyRow=0", "nativeCopyStatement=0", "nativeEntry=5", "nativeEntryNames=2",
             "nativeInbox=0", "nativeInboxWait=0", "nativeIntake=2", "nativeKey=1", "nativeName=2",
             "nativeOutbox=0", "nativePayload=5", "nativePeer=1", "nativeStatement=6",
-            "nativeView=2", "cipher=2", "collection=1", "folder=0",
+            "nativeVaultIcon=0", "nativeView=2", "cipher=2", "collection=1", "folder=0",
         )
     }
 }

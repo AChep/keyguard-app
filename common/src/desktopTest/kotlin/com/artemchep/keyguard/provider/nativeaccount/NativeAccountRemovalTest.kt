@@ -61,6 +61,8 @@ class NativeAccountRemovalTest {
         // The account's seed was wrapped with a key the platform keeps.
         val token = account.token.copy(signingSeed = account.token.signingSeed.copy(hardwareKey = "platform-key"))
         database.accountQueries.insert(accountId = token.id, data = token)
+        // Exercise the foreign key even when the row was left behind by a previous projection.
+        database.nativeVaultIconQueries.put(token.id, ByteArray(32), ByteArray(17))
         assertTrue(TABLES.all { count(it) > 0 }, TABLES.associateWith(::count).toString())
 
         removeAccount()(setOf(AccountId(account.accountId))).bind()
@@ -206,6 +208,7 @@ class NativeAccountRemovalTest {
             "nativePayload",
             "nativeKey",
             "nativeName",
+            "nativeVaultIcon",
             "nativeBox",
         )
     }

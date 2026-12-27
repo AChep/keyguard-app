@@ -10,6 +10,7 @@ import com.artemchep.keyguard.feature.filepicker.FilePickerIntent
 import com.artemchep.keyguard.feature.home.settings.accounts.model.AccountType
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
 import com.artemchep.keyguard.feature.navigation.registerRouteResultReceiver
+import com.artemchep.keyguard.platform.icon.readIconPng
 import com.artemchep.keyguard.provider.bitwarden.codec.transport.BitwardenIconImageCodec
 import com.artemchep.keyguard.res.*
 import kotlinx.coroutines.flow.Flow
@@ -54,11 +55,11 @@ internal suspend fun VaultPage.iconPicker(): Flow<AddState.IconPicker> {
 private fun VaultPage.chooseIconImage(selectImage: (EntryImage) -> Unit) {
     if (!form.isCurrent(fields)) return
     filePickerEvents.emit(
-        FilePickerIntent.OpenDocument(mimeTypes = arrayOf("image/png", "image/jpeg", "image/webp")) { info ->
+        FilePickerIntent.OpenDocument(mimeTypes = FilePickerIntent.mimeTypesIcon) { info ->
             if (info == null || !form.isCurrent(fields)) return@OpenDocument
             if (!form.iconBusy.compareAndSet(false, true)) return@OpenDocument
             fields.screenScope.launch {
-                val image = dependencies.fileService.readEntryImage(info)
+                val image = dependencies.fileService.readIconPng(info)?.let { EntryImage(png = it) }
                 if (image != null) selectImage(image) else showIconError(Res.string.entry_icon_invalid_image)
             }.invokeOnCompletion { form.iconBusy.value = false }
         },

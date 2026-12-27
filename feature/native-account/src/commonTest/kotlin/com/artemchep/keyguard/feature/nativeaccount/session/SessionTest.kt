@@ -506,18 +506,23 @@ class SessionTest {
     }
 
     @Test
-    fun `a name record or recovery box the peer handed does not go back to it`() {
+    fun `a name record icon or recovery box the peer handed does not go back to it`() {
         val (a, b) = opened()
         val name = PublicBytes(bytes(1, 40))
         val box = PublicBytes(bytes(2, 40))
         val other = PublicBytes(bytes(3, 40))
-        val judged = a.feed(b.send(listOf(Bundle(names = listOf(name), boxes = listOf(box))), emptyList()).frames())
+        val icon = PublicBytes(bytes(4, 40))
+        val incoming = Bundle(names = listOf(name), boxes = listOf(box), icons = listOf(icon))
+        val judged = a.feed(b.send(listOf(incoming), emptyList()).frames())
         assertIs<SessionOut.Judge>(judged.single())
         a.judged(view, refused = 0)
-        val sent = a.send(listOf(Bundle(names = listOf(name, other), boxes = listOf(box))), emptyList())
+        val outgoing = incoming.copy(names = listOf(name, other), icons = listOf(icon, other))
+        val sent = a.send(listOf(outgoing), emptyList())
         val bundle = (sent.filterIsInstance<SessionOut.Send>().single().message as SessionMessage.BundlePart).bundle
         assertEquals(listOf(other), bundle.names)
         assertEquals(emptyList(), bundle.boxes)
+        assertEquals(listOf(other), bundle.icons)
+        assertTrue(a.send(listOf(outgoing), emptyList()).frames().isEmpty())
     }
 
     @Test

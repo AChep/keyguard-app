@@ -214,9 +214,27 @@ inside keep their original signatures. Empty lists are omitted.
 | 11 | `boxes` | Encrypted recovery boxes |
 | 12 | `ends` | Statement and chain rows for this peer |
 | 14 | `deviceAdds` | Writer registrations referenced by headers, each once in ascending ID order per part |
+| 15 | `icons` | Optional shared vault icon records |
 
 Each part carries its own writer registrations. The receiver joins all parts
 before evaluating the Bundle, so it has the complete removal list.
+
+The current shared icon record contains a fresh 16-byte random salt
+followed by a PNG of at most 64 × 64 pixels and 2 KiB. The receiver checks
+`H("vault-icon", record)` against the owner's current decision and validates
+the image before displaying it. A mailbox item can include the image only
+alongside the owner's current `settings` statement. If the image doesn't
+fit, the statement still goes through. A live session can supply the
+missing image later. An old record can't undo a removal. Statement history
+alone carries no image.
+
+Both personal and shared icons use static, non-interlaced PNGs. Use 8-bit
+samples, or 1, 2 or 4 bits for grayscale or indexed images. After `IHDR`,
+each of `sRGB`, `gAMA`, `pHYs` and `cHRM` can occur once. Indexed images
+then require `PLTE`. Other types omit it. Only grayscale, RGB and indexed
+images can include `tRNS`, before the consecutive `IDAT` chunks. The file
+ends with `IEND`. Check chunk lengths, CRCs and the decompressed scanlines.
+Reject other chunks and trailing data.
 
 ## Access checks
 
@@ -226,7 +244,7 @@ each peer. A peer's requests and reported tips confer no access.
 | Data | Eligible recipients |
 | --- | --- |
 | Account statements and current members' encrypted recovery boxes | Every active device in the vault |
-| Owner's name | Every active device |
+| Owner's name and shared vault icon | Every active device |
 | Guest's name | The guest, the owner and people sharing a collection with the guest |
 | Collection headers, values and files | Active devices of people who can read the collection |
 | A person's private data, including its chain tips and contribution to digests | Only that person's active devices |
@@ -259,8 +277,9 @@ A device can request an object even when both sides report the same tips.
 | 2 | A payload identified by its entry ID | Live session |
 | 3 | A statement identified by its ID, including a missing `personAdd` | Live session or mailbox |
 
-A header reply includes its writer's `deviceAdd`. A statement reply carries
-the requested statement alone. Devices never serve a private part by ID.
+A header reply includes its writer's `deviceAdd`. A mailbox reply to a
+statement request can include the shared icon named by that statement.
+Devices never serve a private part by ID.
 
 If a change needs a key or an earlier change, Keyguard keeps it locally
 and checks again when the dependency arrives.

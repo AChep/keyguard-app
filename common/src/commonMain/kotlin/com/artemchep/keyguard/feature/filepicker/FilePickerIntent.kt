@@ -12,6 +12,8 @@ sealed interface FilePickerIntent<R> {
                 "application/x-keepass",
             )
 
+        val mimeTypesIcon get() = arrayOf("image/png", "image/jpeg", "image/webp")
+
         val mimeTypesPkcs12
             get() = arrayOf(
                 "application/x-pkcs12",

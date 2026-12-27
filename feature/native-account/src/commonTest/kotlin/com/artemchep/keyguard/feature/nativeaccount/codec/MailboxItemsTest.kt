@@ -153,6 +153,7 @@ class MailboxItemsTest {
         assertIs<ItemRead.Malformed>(with(9 to CborList(listOf(short))))
         assertIs<ItemRead.Ok<UnsignedItem>>(with(9 to CborList(listOf(CborList(listOf(CborUInt(3u), id(1).cbor()))))))
         assertIs<ItemRead.Malformed>(with(5 to CborList(listOf(CborList(listOf(id(1).cbor(), CborList(emptyList())))))))
+        assertIs<ItemRead.Ok<UnsignedItem>>(with(15 to CborList(listOf(publicBytes(1, 76).cbor()))))
         // An odd key no build knows is ignored.
         assertIs<ItemRead.Ok<UnsignedItem>>(with(13 to CborBool(true)))
         val twice = encodeCbor(CborList(listOf(body, signature, signature)))

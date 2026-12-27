@@ -4,7 +4,7 @@ package com.artemchep.keyguard.feature.nativeaccount.codec
 
 import com.artemchep.keyguard.feature.nativeaccount.model.Id
 
-// Keys 5 to 12 and 14 of a mailbox item's body are the bundle, which a
+// Keys 5 to 12, 14 and 15 of a mailbox item's body are the bundle, which a
 // session carries too, each left out where it would be empty. Key 13 is a
 // session's `more`.
 //
@@ -13,6 +13,7 @@ import com.artemchep.keyguard.feature.nativeaccount.model.Id
 //     8 payloads: [bytes]              9 asks: [[what, id]]
 //     10 names: [bytes]   11 boxes: [bytes]   12 ends: {1 statements, 2 chains}, as in Ends.kt
 //     14 deviceAdds: [bytes], each once, in ascending order of ids
+//     15 icons: [bytes], the salted shared vault image
 //
 // A header names its `deviceAdd` by `dev`. The wire carries each one once per bundle.
 // The reader associates it with each header that names it.
@@ -26,9 +27,10 @@ internal const val BUNDLE_NAMES = 10
 internal const val BUNDLE_BOXES = 11
 internal const val BUNDLE_ENDS = 12
 internal const val BUNDLE_DEVICE_ADDS = 14
+internal const val BUNDLE_ICONS = 15
 
 /** The keys of the bundle in a body: what a mailbox item's body and a session's Bundle message share. */
-internal val BUNDLE_FIELDS: Set<Int> = (BUNDLE_REMOVALS..BUNDLE_ENDS).toSet() + BUNDLE_DEVICE_ADDS
+internal val BUNDLE_FIELDS: Set<Int> = (BUNDLE_REMOVALS..BUNDLE_ENDS).toSet() + BUNDLE_DEVICE_ADDS + BUNDLE_ICONS
 
 private const val ENTRY_HEADER = 1
 private const val ENTRY_PAYLOAD = 2
@@ -144,6 +146,7 @@ interface BundleNaming {
  * @property payloads payloads for headers the receiver holds.
  * @property asks what the giver lacks and asks for.
  * @property names name records.
+ * @property icons detached records referenced by the current shared vault icon decision.
  * @property boxes recovery boxes.
  * @property ends what the giver holds; [Ends.None] where the bundle has none.
  */
@@ -156,6 +159,7 @@ data class Bundle(
     val names: List<PublicBytes> = emptyList(),
     val boxes: List<PublicBytes> = emptyList(),
     val ends: Ends = Ends.None,
+    val icons: List<PublicBytes> = emptyList(),
 ) {
     /**
      * `true` where this bundle and the [next] part may be joined: their `ends` do
@@ -179,6 +183,7 @@ data class Bundle(
         payloads = payloads + next.payloads,
         asks = asks + next.asks,
         names = names + next.names,
+        icons = icons + next.icons,
         boxes = boxes + next.boxes,
         ends = ends + next.ends,
     )
@@ -211,6 +216,7 @@ data class Bundle(
             BUNDLE_PAYLOADS to payloads.cbor(),
             BUNDLE_ASKS to CborList(asks.map { CborList(listOf(cborUInt(it.kind.code), it.entry.cbor())) }),
             BUNDLE_NAMES to names.cbor(),
+            BUNDLE_ICONS to icons.cbor(),
             BUNDLE_BOXES to boxes.cbor(),
             BUNDLE_ENDS to ends.takeUnless { it.isEmpty }?.toCbor(),
             BUNDLE_DEVICE_ADDS to (sorted ?: adds).cbor(),
@@ -246,6 +252,7 @@ fun Bundle.inFormats(
         entries = entries,
         payloads = payloads.filter(held),
         names = names.filter(held),
+        icons = icons.filter(held),
         boxes = boxes.filter(listed),
     )
 }
@@ -286,6 +293,7 @@ internal fun Findings.readBundle(
         payloads = objects(fields, BUNDLE_PAYLOADS, "$name: payloads") ?: return null,
         asks = fields.list(BUNDLE_ASKS).mapNotNull { readAsk(it, name) },
         names = objects(fields, BUNDLE_NAMES, "$name: names") ?: return null,
+        icons = objects(fields, BUNDLE_ICONS, "$name: icons") ?: return null,
         boxes = objects(fields, BUNDLE_BOXES, "$name: boxes") ?: return null,
         ends = fields.optionalItem(BUNDLE_ENDS)?.let { readBundleEnds(it, name) ?: return null } ?: Ends.None,
     )

@@ -89,7 +89,7 @@ class KeyguardSessionManagerTest {
     @Test
     fun `a pass with no held session gives up at its deadline`() = realTime {
         val relay = TestRelay().apply { stalled = true }
-        KeyguardSessionTestGroup(size = 2, relay = relay, exchangeDeadlineMs = 1_500L).use { group ->
+        KeyguardSessionTestGroup(size = 2, relay = relay, exchangeDeadlineMs = 300L).use { group ->
             val b = group.devices[1]
             b.addForwarder("Offline edit")
             val started = TimeSource.Monotonic.markNow()

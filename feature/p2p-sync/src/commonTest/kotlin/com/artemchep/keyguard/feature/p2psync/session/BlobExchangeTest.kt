@@ -79,7 +79,7 @@ class BlobExchangeTest {
     @Test
     fun `a full window pads to exactly 1 MiB`() {
         val window = ByteArray(BlobExchangeConfig.WINDOW_SIZE)
-        val data = BlobData(BlobExchange.hashOf(crypto, window), offset = 0, total = Long.MAX_VALUE, bytes = window)
+        val data = BlobData("a".repeat(HASH_LENGTH), offset = 0, total = Long.MAX_VALUE, bytes = window)
         assertEquals(1024 * 1024, MessagePadding.paddedSize(data.encode().size))
     }
 
@@ -263,12 +263,14 @@ class BlobExchangeTest {
     fun `the blob id is the base32 SHA-256`() {
         val hash = BlobExchange.hashOf(crypto, "abc".encodeToByteArray())
         assertEquals("xj4bnp4pahh6uqkbidpf3lrceoyagyndsylxvhfucd7wd4qacwwq", hash)
+        assertEquals(HASH_LENGTH, hash.length)
         assertTrue(hash.all { it.isLowerCase() || it.isDigit() })
     }
 
     @Test
     fun `an advertisement names no more blobs than its message takes`() {
-        val hashes = List(BlobExchange.MAX_ADVERTISED + 100) { blob(8).first }
+        // Of the length of a real id; the padding sorts after the digits, so they are not in order.
+        val hashes = List(BlobExchange.MAX_ADVERTISED + 100) { index -> index.toString().padStart(HASH_LENGTH, 'a') }
         val frames = BlobExchange(crypto).advertise(hashes).filterIsInstance<SessionEffect.SendFrame>()
         val reassembler = Reassembler()
         val message = assertIs<ReassemblyResult.Complete>(frames.map { reassembler.accept(it.frame) }.last()).message
@@ -276,5 +278,10 @@ class BlobExchangeTest {
             listOf(SessionEffect.PeerBlobs(hashes.sorted().take(BlobExchange.MAX_ADVERTISED))),
             BlobExchange(crypto).onMessage(FrameType.BLOB_HAVE, message.payload),
         )
+    }
+
+    private companion object {
+        /** The length of a blob id, the base32 of a SHA-256. */
+        const val HASH_LENGTH = 52
     }
 }

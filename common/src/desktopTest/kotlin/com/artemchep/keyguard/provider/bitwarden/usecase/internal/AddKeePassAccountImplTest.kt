@@ -14,6 +14,7 @@ import com.artemchep.keyguard.common.service.file.FileServiceImpl
 import com.artemchep.keyguard.common.service.googledrive.GoogleDriveClientFactory
 import com.artemchep.keyguard.common.service.googledrive.InMemoryGoogleDriveClient
 import com.artemchep.keyguard.common.service.keepass.FakeKeePassWebDavClientFactory
+import com.artemchep.keyguard.common.service.keepass.encodeCheapKeePassDatabase
 import com.artemchep.keyguard.common.service.keepass.prepareKeePassDatabase
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenProfile
 import com.artemchep.keyguard.core.store.bitwarden.FileLocation
@@ -86,15 +87,9 @@ class AddKeePassAccountImplTest {
     fun `open with wrong password fails before inserting account or scheduling sync`() = runTest {
         val testScope = this
         withTempDirectory("keyguard-add-keepass-test") { dir ->
-            val dbUri = dir.resolve("vault.kdbx").toUri().toString()
-            prepareKeePassDatabase(
-                fileService = fileService,
-                params = addKeePassAccountParams(
-                    mode = AddKeePassAccountParams.Mode.New(allowOverwrite = false),
-                    dbUri = dbUri,
-                    password = "correct",
-                ),
-            )
+            val dbUri = dir.resolve("vault.kdbx").apply {
+                writeBytes(encodeCheapKeePassDatabase("correct"))
+            }.toUri().toString()
             val db = createTestDatabase()
             val fixture = createAddKeePassAccountFixture(db = db, scope = testScope)
 
@@ -121,10 +116,11 @@ class AddKeePassAccountImplTest {
         val testScope = this
         withTempDirectory("keyguard-add-keepass-test") { dir ->
             val dbPath = dir.resolve("vault.kdbx")
+            dbPath.writeBytes(encodeCheapKeePassDatabase("secret"))
             val prepared = prepareKeePassDatabase(
                 fileService = fileService,
                 params = addKeePassAccountParams(
-                    mode = AddKeePassAccountParams.Mode.New(allowOverwrite = false),
+                    mode = AddKeePassAccountParams.Mode.Open,
                     dbUri = dbPath.toUri().toString(),
                     password = "secret",
                 ),

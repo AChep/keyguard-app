@@ -31,6 +31,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 internal const val WATCHTOWER_SCAN_TAG = "WatchtowerAlertClient"
+internal const val WATCHTOWER_SCAN_DEBOUNCE_MS = 1_000L
 
 internal class WatchtowerClient(
     private val getBreaches: GetBreaches,
@@ -43,6 +44,7 @@ internal class WatchtowerClient(
     private val defaultDispatcher: CoroutineDispatcher,
     private val dbDispatcher: CoroutineDispatcher,
     private val controlDispatcher: CoroutineDispatcher = Dispatchers.Default,
+    private val debounceMs: Long = WATCHTOWER_SCAN_DEBOUNCE_MS,
 ) {
     private companion object {
         const val EVALUATION_BATCH_SIZE = 128
@@ -73,7 +75,7 @@ internal class WatchtowerClient(
                 }
         }) { it.toList() }.distinctUntilChanged()
         combine(getCipherSnapshots(), versions, resetState.generation, ::ScanRequest)
-            .mapLatestWhenAllowed(allowedFlow = allowed, debounceMs = 1_000L) { request ->
+            .mapLatestWhenAllowed(allowedFlow = allowed, debounceMs = debounceMs) { request ->
                 // Keep collecting invalidations while a check occupies the scan dispatcher.
                 runCatchingNonFatal {
                     withContext(defaultDispatcher) { scan(storage, request, wholeVaultScans) }

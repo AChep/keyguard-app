@@ -96,6 +96,8 @@ class KeyguardRoomConnector(
     private val transportFactory: KeyguardTransportFactory,
     private val cryptoGenerator: CryptoGenerator,
     private val cipherEncryptor: CipherEncryptor,
+    /** The head start of each transport over the next one, see [TransportSelector]. */
+    private val headStartMs: Long = TransportSelector.HEAD_START_MS,
 ) {
     private val randomBytes: (Int) -> ByteArray = { length -> cryptoGenerator.seed(length = length) }
 
@@ -183,7 +185,7 @@ class KeyguardRoomConnector(
                     onSelectedPath = onSelectedPath,
                 ),
             )
-            selector = TransportSelector(transportFactory.create(context))
+            selector = TransportSelector(transportFactory.create(context), headStartMs)
             // The relay reader stalls unless all three run.
             roomScope.launch { connection.run() }
             roomScope.launch { signaling.run() }

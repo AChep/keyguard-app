@@ -23,7 +23,6 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.job
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -355,14 +354,10 @@ class BrowserSessionTest {
         val gate = CompletableDeferred<Unit>()
         client.pipe.writeGate = gate
         client.send(suggest(10))
-        // Long enough for the app to start writing its answer.
-        delay(500)
+        client.pipe.awaitHeldWrite()
         for (id in 11..19) client.send(suggest(id))
-        launch {
-            // Long enough for the app to read all of them.
-            delay(500)
-            gate.complete(Unit)
-        }
+        client.pipe.awaitTaken()
+        gate.complete(Unit)
         val answers = List(10) { checkNotNull(client.receive()) }
             .associate { it.long("id") to it }
         assertEquals((10L..19L).toSet(), answers.keys)
@@ -373,13 +368,10 @@ class BrowserSessionTest {
         val blocked = CompletableDeferred<Unit>()
         client.pipe.writeGate = blocked
         client.send(suggest(10))
-        delay(500)
+        client.pipe.awaitHeldWrite()
         client.send(suggest(20))
         client.send(suggest(20))
-        launch {
-            delay(500)
-            blocked.complete(Unit)
-        }
+        // The end of the session stops the write that is held back.
         client.awaitEnd()
     }
 
@@ -391,8 +383,7 @@ class BrowserSessionTest {
         val gate = CompletableDeferred<Unit>()
         client.pipe.writeGate = gate
         for (id in 10..17) client.send(suggest(id))
-        // Long enough for the app to read all of them.
-        delay(500)
+        client.pipe.awaitAccepted()
 
         // One answer reaches the extension; the app's write of it hasn't returned yet.
         val sent = CompletableDeferred<Unit>()
@@ -401,12 +392,9 @@ class BrowserSessionTest {
         val first = checkNotNull(client.receive())
         // The extension frees the slot and sends its next request at once.
         client.send(suggest(20))
-        launch {
-            // Long enough for the app to read it.
-            delay(500)
-            client.pipe.sentGate = null
-            sent.complete(Unit)
-        }
+        client.pipe.awaitAccepted()
+        client.pipe.sentGate = null
+        sent.complete(Unit)
         val answers = (listOf(first) + List(8) { checkNotNull(client.receive()) })
             .associate { it.long("id") to it }
         assertEquals((10L..17L).toSet() + 20L, answers.keys)
@@ -536,13 +524,12 @@ class BrowserSessionTest {
         val gate = CompletableDeferred<Unit>()
         client.pipe.writeGate = gate
         client.send("""{"id":10,"type":"unlock"}""")
-        // Long enough for the app to start writing its answer.
-        delay(500)
+        client.pipe.awaitHeldWrite()
         fixture.service.removePairing(fixture.store.pairings().single().id)
         // Long enough for the session to queue the event.
-        delay(500)
+        delay(SETTLE)
         client.send("""{"id":11,"type":"unlock"}""")
-        delay(500)
+        client.pipe.awaitAccepted()
         gate.complete(Unit)
         assertEquals("unlocked", client.receive()?.string("vault"))
         assertEquals("revoked", client.receive()?.string("event"))
@@ -658,14 +645,12 @@ class BrowserSessionTest {
         val gate = CompletableDeferred<Unit>()
         client.pipe.writeGate = gate
         client.send(commit(4, NONCE))
-        // Long enough for the app to start writing its answer.
-        delay(500)
+        client.pipe.awaitHeldWrite()
         fixture.service.respondToApproval(prompt.id, approved = true)
         // The pairing is stored and the handling ends; its answer waits.
-        withTimeout(TIMEOUT) { while (fixture.store.pairings().isEmpty()) delay(10) }
-        delay(500)
+        fixture.awaitRecorded(CliAgentUsageHistoryRequestType.BROWSER_PAIR)
+        // The app reads it once the busy answer is written.
         client.send(cancel(5, target = 3))
-        delay(500)
         gate.complete(Unit)
         val answers = List(3) { checkNotNull(client.receive()) }.associateBy { it.long("id") }
         assertEquals("busy", answers.getValue(4).string("error"))
@@ -729,8 +714,7 @@ class BrowserSessionTest {
         client.send("""{"id":12,"type":"unlock"}""")
         val prompt = fixture.service.approvals.first { it.isNotEmpty() }.single()
         assertIs<BrowserOperation.Unlock>(prompt.operation)
-        // Long enough for the app to read all of them.
-        delay(500)
+        client.pipe.awaitTaken()
         assertEquals(listOf(prompt.id), fixture.service.approvals.value.map { it.id })
         // A second unlock is still busy.
         assertEquals("busy", client.call("""{"id":13,"type":"unlock"}""").string("error"))

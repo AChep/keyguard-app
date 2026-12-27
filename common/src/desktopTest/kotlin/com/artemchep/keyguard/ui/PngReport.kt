@@ -4,8 +4,18 @@ import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Image
 import java.io.File
 
-/** Writes the image to [path], a PNG file for a person to look at. Returns the bytes of the file. */
-internal fun Image.writePng(path: String): ByteArray = writePng(File(path))
+/**
+ * Whether the tests save what they draw, for a person to look at: set
+ * `KEYGUARD_TEST_IMAGES` to `1`. It is slow, and no test reads the files.
+ */
+internal val savesTestImages: Boolean = System.getenv("KEYGUARD_TEST_IMAGES") == "1"
+
+/** Writes the image to [path], a PNG file for a person to look at, if [savesTestImages]. */
+internal fun Image.writeReportPng(path: String) {
+    if (savesTestImages) {
+        writePng(File(path))
+    }
+}
 
 /** Writes the image to the PNG [file]. Returns the bytes of the file. */
 internal fun Image.writePng(file: File): ByteArray {

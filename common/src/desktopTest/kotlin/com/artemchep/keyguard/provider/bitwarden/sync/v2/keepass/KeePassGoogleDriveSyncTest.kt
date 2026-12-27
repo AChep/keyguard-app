@@ -10,9 +10,9 @@ import com.artemchep.keyguard.common.model.toFileLocation
 import com.artemchep.keyguard.common.service.file.FileServiceImpl
 import com.artemchep.keyguard.common.service.googledrive.GoogleDriveClientFactory
 import com.artemchep.keyguard.common.service.googledrive.InMemoryGoogleDriveClient
+import com.artemchep.keyguard.common.service.keepass.encodeCheapKeePassDatabase
 import com.artemchep.keyguard.common.service.keepass.getKeePassDatabaseMetadata
 import com.artemchep.keyguard.common.service.keepass.openKeePassDatabase
-import com.artemchep.keyguard.common.service.keepass.prepareKeePassDatabase
 import com.artemchep.keyguard.common.service.keepass.saveKeePassDatabase
 import com.artemchep.keyguard.common.service.logging.LogRepositoryBridge
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenMeta
@@ -25,7 +25,6 @@ import com.artemchep.keyguard.crypto.staging.DefaultStagingSpoolFactory
 import com.artemchep.keyguard.data.Database
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.UploadTestPasswordStrength
 import com.artemchep.keyguard.provider.bitwarden.upload.FailingPendingUploadCoordinator
-import com.artemchep.keyguard.provider.bitwarden.usecase.internal.AddKeePassAccountParams
 import com.artemchep.keyguard.common.model.SyncFailureCause
 import com.artemchep.keyguard.util.googledrive.GoogleDriveByteRange
 import com.artemchep.keyguard.util.googledrive.GoogleDriveClient
@@ -130,27 +129,20 @@ class KeePassGoogleDriveSyncTest {
     /** Creates a database in Google Drive, and the account that uses it. */
     private suspend fun createGoogleDriveAccount(db: Database): KeePassToken {
         val folder = drive.putFolder("Keyguard")
+        val file = drive.putFile(
+            name = "vault.kdbx",
+            parentId = folder.id,
+            content = encodeCheapKeePassDatabase("password"),
+        )
         val location = GoogleDriveLocation.File(
             account = OAuthAccount(
                 providerAccountId = "p1",
                 email = "user@example.com",
                 grant = OAuthGrant.GooglePlayServices,
             ),
-            fileId = drive.generateFileIds(count = 1).single(),
-            fileName = "vault.kdbx",
+            fileId = file.id,
+            fileName = file.name,
             parentId = folder.id,
-        )
-        prepareKeePassDatabase(
-            fileService = fileService,
-            params = AddKeePassAccountParams(
-                mode = AddKeePassAccountParams.Mode.New(allowOverwrite = false),
-                dbUri = "Keyguard/vault.kdbx",
-                dbFileName = "vault.kdbx",
-                googleDrive = location,
-                keyUri = null,
-                password = "password",
-            ),
-            googleDriveClientFactory = driveFactory,
         )
         val token = KeePassToken(
             id = "drive-account",

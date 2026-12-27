@@ -11,7 +11,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.use
 import com.artemchep.keyguard.ui.wizard.WizardPreview
-import com.artemchep.keyguard.ui.writePng
+import com.artemchep.keyguard.ui.writeReportPng
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
 import java.io.File
@@ -396,7 +396,7 @@ private fun scene(
 }
 
 private fun save(image: org.jetbrains.skia.Image, name: String) {
-    image.writePng("build/reports/agent-setup/$name.png")
+    image.writeReportPng("build/reports/agent-setup/$name.png")
 }
 
 private fun text(node: SemanticsNode) =

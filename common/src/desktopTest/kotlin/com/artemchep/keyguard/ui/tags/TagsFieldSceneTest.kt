@@ -38,7 +38,8 @@ import com.artemchep.keyguard.feature.tags.TagsFieldModel
 import com.artemchep.keyguard.feature.tags.addTags
 import com.artemchep.keyguard.feature.tags.rankTagSuggestions
 import com.artemchep.keyguard.feature.tags.splitTags
-import com.artemchep.keyguard.ui.writePng
+import com.artemchep.keyguard.ui.savesTestImages
+import com.artemchep.keyguard.ui.writeReportPng
 import kotlinx.collections.immutable.toImmutableList
 import javax.swing.SwingUtilities
 import kotlin.test.Test
@@ -141,7 +142,7 @@ class TagsFieldSceneTest {
         fun snapshot(step: String) {
             settle()
             scene.render(time).use { image ->
-                image.writePng("build/tags-field/$name-$step.png")
+                image.writeReportPng("build/tags-field/$name-$step.png")
             }
         }
 
@@ -191,7 +192,9 @@ class TagsFieldSceneTest {
 
     @Test
     fun `tags field flows`() {
-        listOf(false, true).forEach { dark ->
+        // The assertions do not see colors.
+        val themes = if (savesTestImages) listOf(false, true) else listOf(false)
+        themes.forEach { dark ->
             val name = if (dark) "dark" else "light"
             withScene(name, dark = dark) {
                 snapshot("1-rest")

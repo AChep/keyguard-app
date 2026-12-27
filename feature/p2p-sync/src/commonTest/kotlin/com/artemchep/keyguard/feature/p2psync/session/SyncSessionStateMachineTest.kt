@@ -7,6 +7,7 @@ import com.artemchep.keyguard.feature.p2psync.clock.Hlc
 import com.artemchep.keyguard.feature.p2psync.clock.VersionVector
 import com.artemchep.keyguard.feature.p2psync.crypto.P2pEncoding
 import com.artemchep.keyguard.feature.p2psync.model.CanonicalJson
+import com.artemchep.keyguard.feature.p2psync.model.DeviceKeys
 import com.artemchep.keyguard.feature.p2psync.model.EntryKind
 import com.artemchep.keyguard.feature.p2psync.model.EntryVersion
 import com.artemchep.keyguard.feature.p2psync.model.Envelope
@@ -26,8 +27,8 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
@@ -262,9 +263,13 @@ class SyncSessionStateMachineTest {
         machine.start(BASE_TIME, founderEnvelope(group))
         deliver(machine, FrameType.HELLO, hello(group))
         assertTrue(machine.isEstablished)
-        // The roster of the peer, merged, would hold more devices than a roster may.
+        // The roster of the peer, merged, would hold more devices than a roster may. Without their
+        // encryption keys, most of a record: the limit counts the devices.
         val newcomers = List(Roster.MAX_DEVICES - 1) { index ->
-            group.admit(group.newKeys(random), by = group.founder, at = Hlc(2_000L + index, 0, group.id(0)))
+            val keys = group.newKeys(random)
+            val at = Hlc(2_000L + index, 0, group.id(0))
+            val unsigned = group.unsigned(keys, by = group.founder, at = at, encryptionKeys = DeviceKeys.EMPTY)
+            group.signer.admit(group.signer.selfSign(unsigned, keys.signPrivate), group.founder.authorityPrivate)
         }
         val full = group.roster.copy(devices = group.roster.devices + newcomers)
         val envelope = EnvelopeCodec.encode(Envelope(entries = emptyList()))
@@ -478,21 +483,25 @@ class SyncSessionStateMachineTest {
     }
 
     @Test
-    fun `a local state past the node limit is reported not sent`() {
+    fun `a local state past the limits of an envelope is reported not sent`() {
         val group = TestGroup(crypto, size = 2, random = random)
         val stamp = Hlc(BASE_TIME, 0, group.id(0))
-        val dense = SyncEntry(
+        // Past the depth, the cheapest limit to break; JsonLimitsTest checks the number of nodes.
+        val nested = (1..EnvelopeCodec.MAX_DEPTH).fold<Int, JsonElement>(JsonArray(emptyList())) { inner, _ ->
+            JsonArray(listOf(inner))
+        }
+        val deep = SyncEntry(
             id = random.nextUuid(),
             kind = EntryKind.WORDLIST,
             versions = listOf(
                 EntryVersion(
                     stamp = stamp,
                     history = VersionVector(mapOf(stamp.node to stamp)),
-                    body = JsonObject(mapOf("name" to JsonArray(List(EnvelopeCodec.MAX_NODES) { JsonPrimitive(0) }))),
+                    body = JsonObject(mapOf("name" to nested)),
                 ),
             ),
         )
-        val local = LocalEnvelope(group.roster, Envelope(entries = listOf(dense)), crypto::sha256)
+        val local = LocalEnvelope(group.roster, Envelope(entries = listOf(deep)), crypto::sha256)
         assertTrue(local.bytes.size < SyncSessionConfig.MAX_ENVELOPE_SIZE)
         val machine = machine(group)
         machine.start(BASE_TIME, local)

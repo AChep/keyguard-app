@@ -21,9 +21,11 @@ import com.artemchep.keyguard.provider.keyguard.P2pGroupHosts
 import com.artemchep.keyguard.provider.keyguard.enroll.KeyguardEnrollmentCoordinator
 import com.artemchep.keyguard.provider.keyguard.enroll.KeyguardEnrollmentVault
 import com.artemchep.keyguard.provider.keyguard.session.KeyguardMailboxTimings
+import com.artemchep.keyguard.provider.keyguard.session.KeyguardPeerSession
 import com.artemchep.keyguard.provider.keyguard.session.KeyguardRoomConnector
 import com.artemchep.keyguard.provider.keyguard.session.KeyguardSessionDependencies
 import com.artemchep.keyguard.provider.keyguard.session.KeyguardSessionLauncher
+import com.artemchep.keyguard.provider.keyguard.session.KeyguardSessionManagerTimings
 import com.artemchep.keyguard.provider.keyguard.session.KeyguardSessionRegistry
 import com.artemchep.keyguard.provider.keyguard.session.KeyguardSessionStore
 import com.artemchep.keyguard.provider.keyguard.session.VaultKeyguardRelayStorageUse
@@ -47,6 +49,9 @@ import kotlin.time.Instant
  * @param relayMailboxes the items each relay keeps for the devices that are offline.
  * @param blobRetryDelayMs how long a device that could not hand a blob over is passed over
  *   for it, see [AppLinkBlobs].
+ * @param managerTimings the waits of the session managers.
+ * @param enrollmentLingerMs how long a finished pairing stays connected.
+ * @param enrollmentTickMs how often a pairing gets a tick.
  */
 // A holder of what linked apps need.
 @Suppress("LongParameterList")
@@ -73,6 +78,9 @@ internal class AppLinkComponents(
     relayMailboxes: KeyguardRelayMailboxes = KeyguardRelayMailboxes.NONE,
     mailboxTimings: KeyguardMailboxTimings = KeyguardMailboxTimings(),
     blobRetryDelayMs: Long = AppLinkBlobs.PEER_RETRY_DELAY_MS,
+    managerTimings: KeyguardSessionManagerTimings = KeyguardSessionManagerTimings(),
+    enrollmentLingerMs: Long = KeyguardEnrollmentCoordinator.LINGER_MS,
+    enrollmentTickMs: Long = KeyguardPeerSession.TICK_MS,
 ) : AutoCloseable {
     /** The blobs that arrived and no record holds yet. */
     val receivedBlobs = AppLinkReceivedBlobs()
@@ -165,6 +173,7 @@ internal class AppLinkComponents(
             store = settings,
         ),
         objectDownloads = blobs.objectDownloads,
+        managerTimings = managerTimings,
     )
 
     private val registryLazy = lazy {
@@ -215,6 +224,8 @@ internal class AppLinkComponents(
         crypto = crypto,
         timings = enrollmentTimings,
         now = now,
+        lingerMs = enrollmentLingerMs,
+        tickMs = enrollmentTickMs,
     )
 
     /** Stops the sync passes and the sessions that started. */

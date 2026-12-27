@@ -4,6 +4,7 @@ import com.artemchep.keyguard.common.io.throwIfFatalOrCancellation
 import com.artemchep.keyguard.common.model.Password
 import com.artemchep.keyguard.crypto.PrivateTemporaryDirProvider
 import com.artemchep.keyguard.util.age.AgeIdentity
+import com.artemchep.keyguard.util.age.AgeSecret
 import com.artemchep.keyguard.util.zip.ZipArchiveError
 import com.artemchep.keyguard.util.zip.ZipArchiveException
 import com.artemchep.keyguard.util.zip.ZipService
@@ -82,6 +83,8 @@ internal class BackupAgeMigration(
     private val json: Json,
     private val zipService: ZipService,
     private val temporaryDirProvider: PrivateTemporaryDirProvider,
+    private val ageSecretOf: (Password?) -> AgeSecret?,
+    private val maxMetadataBytes: Long,
     /** Replaces `repo.zip` with the verified marker of the given age metadata. */
     private val replaceLegacyWithMarker: suspend (BackupObjectStore, BackupRepositoryMetadata) -> Unit,
 ) {
@@ -199,7 +202,8 @@ internal class BackupAgeMigration(
             source = store.read(key),
             password = password,
             temporaryDirProvider = temporaryDirProvider,
-            maxEntryBytes = BACKUP_METADATA_MAX_BYTES,
+            ageSecret = ageSecretOf(password),
+            maxEntryBytes = maxMetadataBytes,
         ).use {
             val member = requireNotNull(it.nextEntry()) { "Backup metadata is missing." }
             require(member.name == entry) { "Unexpected backup metadata entry." }
@@ -217,7 +221,14 @@ internal class BackupAgeMigration(
         text: String,
         mode: BackupWriteMode = BackupWriteMode.CreateOrReplace,
     ) {
-        store.writeBackupArchive(zipService, BackupObjectKey(path), mode, password, listOf(metadataEntry(entry, text)))
+        store.writeBackupArchive(
+            zipService = zipService,
+            key = BackupObjectKey(path),
+            mode = mode,
+            password = password,
+            entries = listOf(metadataEntry(entry, text, maxMetadataBytes)),
+            ageSecret = ageSecretOf(password),
+        )
     }
 
     private suspend fun exists(store: BackupObjectStore, path: String) = store.stat(BackupObjectKey(path)) != null

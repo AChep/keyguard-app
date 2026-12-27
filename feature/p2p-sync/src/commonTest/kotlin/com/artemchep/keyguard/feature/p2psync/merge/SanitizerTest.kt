@@ -340,16 +340,16 @@ class SanitizerTest {
 
     @Test
     fun `every entry a merge keeps passes the sanitizer of a fresh device`() {
-        val ids = List(3) { random.nextUuid() }
+        // Every version is signed once; a round merges a random run of the versions of one entry.
+        val signed = List(2) { concurrent(random.nextUuid(), 0 until 100) }
         var entries = emptyMap<EntryKey, SyncEntry>()
-        repeat(60) {
-            val id = ids.random(random)
-            val start = random.nextInt(0, 100)
-            val incoming = concurrent(id, start until start + random.nextInt(1, 40))
+        repeat(16) {
+            val all = signed.random(random)
+            val start = random.nextInt(0, 61)
+            val incoming = all.copy(versions = all.versions.subList(start, start + random.nextInt(1, 40)))
             entries = EnvelopeMerger().merge(entries, envelope(incoming), writer, sanitizer()).entries
-            entries.values.forEach { entry ->
-                assertEquals(entry, sanitizer().check(entry).entry)
-            }
+            val entry = entries.getValue(all.key)
+            assertEquals(entry, sanitizer().check(entry).entry)
         }
         // The merges got to the limit.
         assertTrue(entries.values.any { it.versions.size > SanitizerLimits.MAX_ELEMENTS / 2 })

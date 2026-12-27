@@ -170,6 +170,9 @@ internal const val SAFARI_WS_ORIGIN = BrowserOrigin.SAFARI_WEBSOCKET
 internal const val TIMEOUT = 10_000L
 internal const val ACCOUNT_ID = "account"
 
+/** Long enough for the app to handle a packet it took, where nothing shows that it did. */
+internal const val SETTLE = 200L
+
 /** The details of a browser's row of the request log. */
 internal val AddCliAgentUsageHistoryRequest.browserDetails: CliAgentUsageDetails.Browser
     get() = assertIs(details)
@@ -764,6 +767,18 @@ internal class BrowserPipe {
     private val toServer = Channel<ByteArray>(Channel.UNLIMITED)
     private val toClient = Channel<ByteArray>(Channel.UNLIMITED)
 
+    /** How many packets the extension sent. */
+    private val packetsSent = MutableStateFlow(0)
+
+    /** How many packets the app took. */
+    private val packetsTaken = MutableStateFlow(0)
+
+    /** How many times the app asked for a packet. */
+    private val packetsAsked = MutableStateFlow(0)
+
+    /** Whether a write of the app waits for the [writeGate]. */
+    private val writeHeld = MutableStateFlow(false)
+
     lateinit var serving: Job
 
     /** While set, every write of the app waits for it. */
@@ -775,10 +790,18 @@ internal class BrowserPipe {
     var sentGate: CompletableDeferred<Unit>? = null
 
     val server = object : AgentDuplexChannel {
-        override suspend fun readPacket(): ByteArray? = toServer.receiveCatching().getOrNull()
+        override suspend fun readPacket(): ByteArray? {
+            packetsAsked.update { it + 1 }
+            return toServer.receiveCatching().getOrNull()
+                ?.also { packetsTaken.update { it + 1 } }
+        }
 
         override suspend fun writePacket(packet: ByteArray): Boolean {
-            writeGate?.await()
+            writeGate?.let { gate ->
+                writeHeld.value = true
+                gate.await()
+                writeHeld.value = false
+            }
             val sent = toClient.trySend(packet.copyOf()).isSuccess
             sentGate?.await()
             return sent
@@ -789,6 +812,7 @@ internal class BrowserPipe {
         override suspend fun read(): ByteArray? = toClient.receiveCatching().getOrNull()
 
         override suspend fun write(bytes: ByteArray) {
+            packetsSent.update { it + 1 }
             toServer.send(bytes.copyOf())
         }
 
@@ -797,6 +821,26 @@ internal class BrowserPipe {
         override suspend fun close() {
             toServer.close()
         }
+    }
+
+    /** Waits until a write of the app waits for the [writeGate]. */
+    suspend fun awaitHeldWrite() {
+        withTimeout(TIMEOUT) { writeHeld.first { it } }
+    }
+
+    /**
+     * Waits until the app started or dropped every request sent so far: only
+     * then it asks for the next packet. It doesn't while the [writeGate] holds
+     * an answer that it gives at once, see [awaitTaken].
+     */
+    suspend fun awaitAccepted() {
+        withTimeout(TIMEOUT) { packetsAsked.first { it > packetsSent.value } }
+    }
+
+    /** Waits until the app took every packet sent so far, and had the time to handle the last one. */
+    suspend fun awaitTaken() {
+        withTimeout(TIMEOUT) { packetsTaken.first { it >= packetsSent.value } }
+        delay(SETTLE)
     }
 
     /** The app ended the stream. */

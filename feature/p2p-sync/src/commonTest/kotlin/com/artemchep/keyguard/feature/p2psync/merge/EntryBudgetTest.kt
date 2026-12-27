@@ -53,19 +53,21 @@ class EntryBudgetTest {
 
     @Test
     fun `envelopes that each fit never merge into state that does not`() {
-        val first = List(6) { entry(size = 200 * 1024) }
-        val second = List(6) { entry(size = 200 * 1024) }
-        val one = merger.merge(emptyMap(), Envelope(entries = first), writer, sanitizer())
-        assertEquals(first.size, one.accepted.size)
+        val victim = entry(size = 200 * 1024)
+        // The budget takes nine such entries. A merge does not check again what the device
+        // holds, so copies of one signed entry will do for the first eight.
+        val held = List(8) { victim.copy(id = random.nextUuid()) }.associateBy { it.key }
+        val one = merger.merge(held, Envelope(entries = listOf(victim)), writer, sanitizer())
+        assertEquals(1, one.accepted.size)
 
-        val two = merger.merge(one.entries, Envelope(entries = second), writer, sanitizer())
-        assertTrue(two.rejected.isNotEmpty())
-        assertTrue(two.rejected.all { it.reason == RejectReason.OVER_BUDGET })
+        val next = Envelope(entries = listOf(entry(size = 200 * 1024)))
+        val two = merger.merge(one.entries, next, writer, sanitizer())
+        assertEquals(listOf(RejectReason.OVER_BUDGET), two.rejected.map { it.reason })
+        assertEquals(one.entries, two.entries)
         val size = two.entries.values.envelopeSize()
         assertTrue(size <= SyncSessionConfig.MAX_ENVELOPE_SIZE, "The envelope takes $size bytes")
 
         // A delete takes less than the version it replaces, so it fits a full budget.
-        val victim = first.first()
         val at = Hlc(now + 1, 0, writer)
         val delete = signer.delete(victim.id, victim.kind, at, victim.vv.witness(at))
         val three = merger.merge(
@@ -80,7 +82,7 @@ class EntryBudgetTest {
 
     @Test
     fun `a local edit past the budget stays on this device`() {
-        val held = List(9) { entry(size = 200 * 1024) }
+        val one = entry(size = 200 * 1024)
         val clock = HlcClock(node = writer, physicalNow = { now }, persist = {})
         val refusal = assertFailsWith<EditRefusedException> {
             LocalEditPublisher().publish(
@@ -91,7 +93,7 @@ class EntryBudgetTest {
                 local = padded("new", size = 200 * 1024),
                 clock = clock,
                 signer = signer,
-                budget = EntryBudget.of(held),
+                budget = EntryBudget.of(List(9) { one }),
             )
         }
         assertEquals(RejectReason.OVER_BUDGET, refusal.reason)

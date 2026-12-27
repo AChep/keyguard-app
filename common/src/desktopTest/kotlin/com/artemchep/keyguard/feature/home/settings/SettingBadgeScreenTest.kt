@@ -24,7 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.use
 import com.artemchep.keyguard.ui.icons.ChevronIcon
 import com.artemchep.keyguard.ui.wizard.WizardPreview
-import com.artemchep.keyguard.ui.writePng
+import com.artemchep.keyguard.ui.writeReportPng
 import javax.swing.SwingUtilities
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -70,7 +70,7 @@ class SettingBadgeScreenTest {
                 scene(variant, badge = "1.5K").use { scene ->
                     scene.render(0).close()
                     scene.render(1_000_000_000L).use { image ->
-                        image.writePng("build/reports/setting-badge/${variant.name}.png")
+                        image.writeReportPng("build/reports/setting-badge/${variant.name}.png")
                     }
                     val nodes = nodes(scene)
                     assertEquals(originalTitle, nodes.single { text(it) == "Request log" }.boundsInRoot)

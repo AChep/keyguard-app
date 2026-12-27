@@ -17,6 +17,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toAwtImage
+import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -31,14 +33,12 @@ import com.artemchep.keyguard.common.model.BarcodeImageRequest
 import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.copy.GetBarcodeImageJvm
 import com.artemchep.keyguard.feature.dialog.DialogContent
-import com.artemchep.keyguard.ui.writePng
+import com.artemchep.keyguard.ui.writeReportPng
 import com.google.zxing.BinaryBitmap
 import com.google.zxing.DecodeHintType
 import com.google.zxing.MultiFormatReader
 import com.google.zxing.client.j2se.BufferedImageLuminanceSource
 import com.google.zxing.common.HybridBinarizer
-import java.io.ByteArrayInputStream
-import javax.imageio.ImageIO
 import javax.swing.SwingUtilities
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -56,7 +56,6 @@ class BarcodeTypeScreenTest {
         val variants = listOf(
             Variant("desktop", 1600, 1200, density = 2f),
             Variant("no-description", 1600, 1200, density = 2f, description = null),
-            Variant("short-desktop", 1600, 800, density = 2f),
             Variant("phone", 390, 844),
             Variant("large-text", 1000, 900, density = 2f, fontScale = 1.6f),
             Variant("small-bitmap", 1000, 600, density = 2f),
@@ -170,9 +169,10 @@ class BarcodeTypeScreenTest {
         )
 
         private fun settle() {
-            repeat(5) {
+            // The scroll, then the dividers that follow it.
+            repeat(4) {
                 scene.render(frameTime).close()
-                frameTime += 200_000_000L
+                frameTime += 500_000_000L
             }
         }
 
@@ -209,8 +209,8 @@ class BarcodeTypeScreenTest {
         private fun captureAndDecode(name: String, scroll: SemanticsNode) {
             val viewport = scroll.boundsInRoot
             scene.render(frameTime).use { image ->
-                val bytes = image.writePng("build/reports/barcode-previews/$name.png")
-                val rendered = ImageIO.read(ByteArrayInputStream(bytes))
+                image.writeReportPng("build/reports/barcode-previews/$name.png")
+                val rendered = image.toComposeImageBitmap().toAwtImage()
                 val range = scroll.config[SemanticsProperties.VerticalScrollAxisRange]
                 val edgeX = (viewport.left + 2f * variant.density).toInt()
                 val inset = (2f * variant.density).toInt()

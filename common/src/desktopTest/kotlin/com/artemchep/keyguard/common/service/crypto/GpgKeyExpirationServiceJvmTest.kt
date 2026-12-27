@@ -17,6 +17,7 @@ import com.artemchep.keyguard.crypto.NativeGpgKeyGenerator
 import com.artemchep.keyguard.crypto.NativeGpgKeyExpirationService
 import com.artemchep.keyguard.crypto.NativeGpgKeyMetadataResolver
 import com.artemchep.keyguard.crypto.NativeGpgPublicKeyParser
+import com.artemchep.keyguard.crypto.NativeGpgRsaTestKeys
 import com.artemchep.keyguard.crypto.GpgRevocationStatusJvm
 import com.artemchep.keyguard.crypto.armored
 import com.artemchep.keyguard.crypto.extractPrivateKeyEmptyPassphrase
@@ -118,12 +119,7 @@ class GpgKeyExpirationServiceJvmTest {
 
     @Test
     fun `weak RSA self signature digests are upgraded to SHA256`() {
-        val generated = generator.generate(
-            GpgKeyConfig.Rsa(
-                userId = "Legacy Digest <legacy-digest@test.invalid>",
-                length = GpgKeyConfig.RsaLength.B3072,
-            ),
-        )
+        val generated = NativeGpgRsaTestKeys.v4
 
         listOf(HashAlgorithmTags.SHA1, HashAlgorithmTags.RIPEMD160).forEach { weakHash ->
             val legacy = generated.withPrimarySelfSignatureHash(weakHash)
@@ -153,12 +149,7 @@ class GpgKeyExpirationServiceJvmTest {
 
     @Test
     fun `a SHA1 only key reads back as unauthenticated and template-only renewable`() {
-        val generated = generator.generate(
-            GpgKeyConfig.Rsa(
-                userId = "Template Only <template-only@test.invalid>",
-                length = GpgKeyConfig.RsaLength.B3072,
-            ),
-        )
+        val generated = NativeGpgRsaTestKeys.v4
         val legacy = generated.withPrimarySelfSignatureHash(HashAlgorithmTags.SHA1)
         val readAt = Clock.System.now() + 5.seconds
 
@@ -189,12 +180,7 @@ class GpgKeyExpirationServiceJvmTest {
 
     @Test
     fun `a key with no self signature reads back as unauthenticated and not renewable`() {
-        val generated = generator.generate(
-            GpgKeyConfig.Rsa(
-                userId = "No Self Signature <no-self-sig@test.invalid>",
-                length = GpgKeyConfig.RsaLength.B3072,
-            ),
-        )
+        val generated = NativeGpgRsaTestKeys.v4
         val orphaned = generated.withoutPrimarySelfSignatures()
         val readAt = Clock.System.now() + 5.seconds
 

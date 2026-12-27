@@ -174,25 +174,16 @@ class OpenPgpWriteBouncyCastleDifferentialTest {
 
     @Test
     fun `native and BC generated certificates have equivalent structural policy`() {
-        val configs = listOf(
-            modernConfig,
-            modernConfig.copy(version = GpgKeyVersion.V6),
-            GpgKeyConfig.Rsa(
-                userId = "OpenPGP write RSA differential <openpgp-write-rsa@test.invalid>",
-                length = GpgKeyConfig.RsaLength.B3072,
-                expiry = GpgKeyExpiry.Never,
-            ),
-            GpgKeyConfig.Rsa(
-                userId = "OpenPGP v6 RSA differential <openpgp-v6-rsa@test.invalid>",
-                length = GpgKeyConfig.RsaLength.B3072,
-                expiry = GpgKeyExpiry.Never,
-                version = GpgKeyVersion.V6,
-            ),
+        val modernV6Config = modernConfig.copy(version = GpgKeyVersion.V6)
+        val nativeKeys = listOf(
+            modernConfig to NativeGpgKeyGenerator.generate(modernConfig),
+            modernV6Config to NativeGpgKeyGenerator.generate(modernV6Config),
+            NativeGpgRsaTestKeys.v4Config to NativeGpgRsaTestKeys.v4,
+            NativeGpgRsaTestKeys.v6Config to NativeGpgRsaTestKeys.v6,
         )
 
-        configs.forEach { config ->
+        nativeKeys.forEach { (config, native) ->
             val bc = BcGpgKeyGeneratorTestOracle().generate(config)
-            val native = NativeGpgKeyGenerator.generate(config)
             assertEquals(certificateShape(bc), certificateShape(native), config.type.title)
             val text = "Cross-implementation certificate version ${config.version}"
             val signature = nativeService.signTextDetached(
@@ -209,27 +200,19 @@ class OpenPgpWriteBouncyCastleDifferentialTest {
 
     @Test
     fun `v6 signatures encryption and protected imports interoperate with BC`() {
-        val configs = listOf(
-            modernConfig.copy(version = GpgKeyVersion.V6),
-            GpgKeyConfig.Rsa(
-                userId = modernConfig.userId,
-                length = GpgKeyConfig.RsaLength.B3072,
-                expiry = GpgKeyExpiry.Never,
-                version = GpgKeyVersion.V6,
-            ),
+        val modernV6Config = modernConfig.copy(version = GpgKeyVersion.V6)
+        val keys = listOf(
+            NativeGpgKeyGenerator.generate(modernV6Config),
+            BcGpgKeyGeneratorTestOracle().generate(modernV6Config),
+            NativeGpgRsaTestKeys.v6,
+            BcGpgKeyGeneratorTestOracle().generate(NativeGpgRsaTestKeys.v6Config),
         )
-        for (config in configs) {
-            val keys = listOf(
-                NativeGpgKeyGenerator.generate(config),
-                BcGpgKeyGeneratorTestOracle().generate(config),
-            )
-            for (key in keys) {
-                val text = "RFC 9580 cross-implementation message"
-                assertBcSignatureVerifiesThroughNative(key, text)
-                assertEncryptionRoundTripsBetweenNativeAndBc(key, text)
-                assertArmorsReimportThroughNative(key)
-                assertProtectedSecretKeyImportsThroughNative(key)
-            }
+        for (key in keys) {
+            val text = "RFC 9580 cross-implementation message"
+            assertBcSignatureVerifiesThroughNative(key, text)
+            assertEncryptionRoundTripsBetweenNativeAndBc(key, text)
+            assertArmorsReimportThroughNative(key)
+            assertProtectedSecretKeyImportsThroughNative(key)
         }
     }
 

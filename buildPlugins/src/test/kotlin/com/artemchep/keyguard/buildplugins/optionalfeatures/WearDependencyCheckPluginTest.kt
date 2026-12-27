@@ -187,7 +187,6 @@ class WearDependencyCheckPluginTest {
     private fun fixture(dependencies: String): File {
         val root = temporaryFolder.newFolder()
         root.resolve("settings.gradle").writeText("rootProject.name = 'wear-dependencies'\n")
-        root.resolve("gradle.properties").writeText("org.gradle.jvmargs=-Xmx1024m\n")
         root.resolve("build.gradle").writeText(
             """
             plugins {

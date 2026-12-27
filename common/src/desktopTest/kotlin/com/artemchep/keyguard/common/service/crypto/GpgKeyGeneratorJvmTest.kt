@@ -9,6 +9,7 @@ import com.artemchep.keyguard.crypto.NativeGpgKeyGenerator
 import com.artemchep.keyguard.crypto.NativeGpgKeyMetadataResolver
 import com.artemchep.keyguard.crypto.NativeGpgOpenPgpService
 import com.artemchep.keyguard.crypto.NativeGpgPublicKeyParser
+import com.artemchep.keyguard.crypto.NativeGpgRsaTestKeys
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentMetadataResolution
 import com.artemchep.keyguard.common.service.gpgagent.authorizedAgentKeys
 import com.artemchep.keyguard.common.service.gpgagent.routableAgentKeys
@@ -53,10 +54,8 @@ class GpgKeyGeneratorJvmTest {
     @Test
     fun `rsa key generates valid armored rings metadata and usable key material`() {
         assertGeneratedKeyWorks(
-            config = GpgKeyConfig.Rsa(
-                userId = "Keyguard Test <rsa-gpg@test.invalid>",
-                length = GpgKeyConfig.RsaLength.B3072,
-            ),
+            config = NativeGpgRsaTestKeys.v4Config,
+            generated = NativeGpgRsaTestKeys.v4,
         )
     }
 
@@ -166,8 +165,10 @@ class GpgKeyGeneratorJvmTest {
     @Test
     fun `modern generated key keygrips match gpg`() {
         assertGeneratedKeyInteropsWithGpg(
-            config = GpgKeyConfig.Modern(
-                userId = "Keyguard Test <modern-gpg-interop@test.invalid>",
+            generated = generator.generate(
+                GpgKeyConfig.Modern(
+                    userId = "Keyguard Test <modern-gpg-interop@test.invalid>",
+                ),
             ),
         )
     }
@@ -175,10 +176,7 @@ class GpgKeyGeneratorJvmTest {
     @Test
     fun `rsa generated key keygrips match gpg`() {
         assertGeneratedKeyInteropsWithGpg(
-            config = GpgKeyConfig.Rsa(
-                userId = "Keyguard Test <rsa-gpg-interop@test.invalid>",
-                length = GpgKeyConfig.RsaLength.B3072,
-            ),
+            generated = NativeGpgRsaTestKeys.v4,
         )
     }
 
@@ -189,12 +187,11 @@ class GpgKeyGeneratorJvmTest {
      * means the agent would be asked for a key it does not recognize.
      */
     private fun assertGeneratedKeyInteropsWithGpg(
-        config: GpgKeyConfig,
+        generated: GeneratedGpgKey,
     ) {
         if (!GpgCliTestSupport.isGpgAvailable()) {
             return
         }
-        val generated = generator.generate(config)
 
         // A short base path keeps the gpg-agent's unix socket well under the ~104-char
         // limit (a long system temp path would make the agent fail to bind, which is
@@ -286,9 +283,9 @@ class GpgKeyGeneratorJvmTest {
      */
     private fun assertGeneratedKeyWorks(
         config: GpgKeyConfig,
+        generated: GeneratedGpgKey = generator.generate(config),
         agentKeys: Boolean = true,
     ): GeneratedGpgKey {
-        val generated = generator.generate(config)
         val authorization = assertGeneratedMetadata(generated, config.version, agentKeys)
 
         val parsed = parser.parse(generated.publicKeyArmored)

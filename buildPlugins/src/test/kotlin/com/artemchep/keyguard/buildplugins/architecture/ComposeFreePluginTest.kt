@@ -1,11 +1,15 @@
 package com.artemchep.keyguard.buildplugins.architecture
 
 import com.artemchep.keyguard.buildplugins.fixtureGradleRunner
+import com.artemchep.keyguard.buildplugins.policy.CheckDependencyPolicyTask
+import org.gradle.api.Plugin
+import org.gradle.api.Project
+import org.gradle.testfixtures.ProjectBuilder
 import org.gradle.testkit.runner.GradleRunner
 import org.gradle.testkit.runner.TaskOutcome
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -125,27 +129,19 @@ class ComposeFreePluginTest {
 
     @Test
     fun rejectsTheKotlinComposeCompilerPlugin() {
-        val root = fixture()
-        installComposePluginStub(root)
-        pureBuildFile(root).writeText(
-            """
-            plugins {
-                id 'keyguard.compose-free'
-                id 'org.jetbrains.kotlin.plugin.compose'
-                id 'base'
-            }
-            """.trimIndent(),
-        )
+        val project = ProjectBuilder.builder()
+            .withProjectDir(temporaryFolder.newFolder())
+            .build()
+        project.pluginManager.apply(ComposeFreePlugin::class.java)
+        // The tests hold no Compose plugin: src/test/resources gives its id to the stub below.
+        project.pluginManager.apply("org.jetbrains.kotlin.plugin.compose")
 
-        val result = runner(root).buildAndFail()
-
-        assertNotNull(result.output, result.task(":pure:$checkTask"))
-        assertTrue(
-            result.output,
-            result.output.contains(
-                "applies forbidden Compose plugin 'org.jetbrains.kotlin.plugin.compose'",
-            ),
+        val check = project.tasks.named(checkTask, CheckDependencyPolicyTask::class.java).get()
+        assertEquals(
+            listOf(": applies forbidden Compose plugin 'org.jetbrains.kotlin.plugin.compose'"),
+            check.violations.get(),
         )
+        assertThrows(IllegalStateException::class.java) { check.checkPolicy() }
     }
 
     private fun fixture(
@@ -167,7 +163,6 @@ class ComposeFreePluginTest {
             }
             """.trimIndent(),
         )
-        root.resolve("gradle.properties").writeText("org.gradle.jvmargs=-Xmx1024m\n")
         root.resolve("pure").mkdirs()
         val classpaths = if (withClasspaths) {
             """
@@ -216,33 +211,6 @@ class ComposeFreePluginTest {
             )
         }
         return root
-    }
-
-    private fun installComposePluginStub(root: File) {
-        root.resolve("buildSrc/src/main/groovy").mkdirs()
-        root.resolve("buildSrc/build.gradle").writeText(
-            """
-            plugins { id 'groovy-gradle-plugin' }
-            gradlePlugin {
-                plugins {
-                    composeStub {
-                        id = 'org.jetbrains.kotlin.plugin.compose'
-                        implementationClass = 'ComposeStubPlugin'
-                    }
-                }
-            }
-            """.trimIndent(),
-        )
-        root.resolve("buildSrc/src/main/groovy/ComposeStubPlugin.groovy").writeText(
-            """
-            import org.gradle.api.Plugin
-            import org.gradle.api.Project
-
-            class ComposeStubPlugin implements Plugin<Project> {
-                void apply(Project project) {}
-            }
-            """.trimIndent(),
-        )
     }
 
     private fun pureBuildFile(root: File): File = root.resolve("pure/build.gradle")
@@ -294,4 +262,9 @@ class ComposeFreePluginTest {
         const val composeUi = "androidx.compose.ui:ui:1.0"
         const val composeResources = "org.jetbrains.compose.components:components-resources:1.0"
     }
+}
+
+/** Stands in for the Kotlin Compose compiler plugin, under its id. */
+class ComposeCompilerPluginStub : Plugin<Project> {
+    override fun apply(target: Project) = Unit
 }

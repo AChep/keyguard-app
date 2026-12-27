@@ -255,7 +255,9 @@ class DesktopStartupWindowGuiTest {
     ) {
         val preference = MutableSharedFlow<Boolean>(replay = 1)
         val trayHost = MutableStateFlow(trayHost)
-        val grace = 200.milliseconds
+
+        // Short, as DesktopTrayHostTest covers the timing in virtual time.
+        val grace = 50.milliseconds
         val closeToTray = mutableStateOf(true)
         val ready = CompletableDeferred<DesktopStartupWindow>()
         val window = CompletableDeferred<AwtWindow>()

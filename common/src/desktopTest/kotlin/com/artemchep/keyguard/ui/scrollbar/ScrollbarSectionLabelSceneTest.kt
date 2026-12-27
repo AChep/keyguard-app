@@ -50,7 +50,7 @@ import com.artemchep.keyguard.ui.nodeWithText
 import com.artemchep.keyguard.ui.texts
 import com.artemchep.keyguard.ui.theme.plainLightColorScheme
 import com.artemchep.keyguard.ui.wizard.WizardPreview
-import com.artemchep.keyguard.ui.writePng
+import com.artemchep.keyguard.ui.writeReportPng
 import javax.swing.SwingUtilities
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -436,7 +436,7 @@ class ScrollbarSectionLabelSceneTest {
 
         fun snapshot(step: String) {
             scene.render(scene.frameTimeNanos).use { image ->
-                image.writePng("build/scrollbar-sections/$name-$step.png")
+                image.writeReportPng("build/scrollbar-sections/$name-$step.png")
             }
         }
     }

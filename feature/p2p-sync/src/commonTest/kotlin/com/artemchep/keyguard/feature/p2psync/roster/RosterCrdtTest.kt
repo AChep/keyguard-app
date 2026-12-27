@@ -107,7 +107,7 @@ class RosterCrdtTest {
     fun `merge is the union and is commutative associative and idempotent`() {
         val seed = 21
         val random = Random(seed)
-        val rosters = List(6) { index ->
+        val rosters = List(4) { index ->
             val devices = group.roster.devices
                 .filter { random.nextBoolean() || it.id == founder.id }
                 .map { device ->
@@ -119,14 +119,16 @@ class RosterCrdtTest {
             val revocation = group.revoke(group.roster, third, founder, at(5_000L + index)).revoked
             Roster(founder.id, devices.shuffled(random), if (index % 2 == 0) revocation else emptyList())
         }
-        rosters.forEach { a ->
-            rosters.forEach { b ->
-                assertEquals(RosterCrdt.merge(a, b), RosterCrdt.merge(b, a), "seed=$seed")
-                assertEquals(RosterCrdt.merge(a, a), a.normalized(), "seed=$seed")
-                rosters.forEach { c ->
+        // The merge of the rosters a and b is merged[a][b].
+        val merged = rosters.map { a -> rosters.map { b -> RosterCrdt.merge(a, b) } }
+        rosters.indices.forEach { a ->
+            assertEquals(rosters[a].normalized(), merged[a][a], "seed=$seed")
+            rosters.indices.forEach { b ->
+                assertEquals(merged[a][b], merged[b][a], "seed=$seed")
+                rosters.indices.forEach { c ->
                     assertEquals(
-                        RosterCrdt.merge(RosterCrdt.merge(a, b), c),
-                        RosterCrdt.merge(a, RosterCrdt.merge(b, c)),
+                        RosterCrdt.merge(merged[a][b], rosters[c]),
+                        RosterCrdt.merge(rosters[a], merged[b][c]),
                         "seed=$seed",
                     )
                 }

@@ -16,6 +16,28 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 /**
+ * Lets each of these devices receive from every other one, round after round, until a round
+ * changes nothing: no later one would. After one round more than there are devices it stops all
+ * the same, and devices that still disagree fail the checks of the test.
+ */
+fun List<SimDevice>.exchangeUntilQuiet() {
+    repeat(size + 1) {
+        var quiet = true
+        forEach { from ->
+            forEach { to -> if (from !== to && to.isChangedBy(from)) quiet = false }
+        }
+        if (quiet) return
+    }
+}
+
+/** Receives from [from]. Returns `true` if that changed the roster or an entry of this device. */
+private fun SimDevice.isChangedBy(from: SimDevice): Boolean {
+    val before = roster
+    val result = receive(from)
+    return result.changed.isNotEmpty() || roster != before
+}
+
+/**
  * A simulated device: its synced entries, the bodies its local database holds (the last
  * applied snapshot of every live entry of a known kind, by id) and its clock.
  */

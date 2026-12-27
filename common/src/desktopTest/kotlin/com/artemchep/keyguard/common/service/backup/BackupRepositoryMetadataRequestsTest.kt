@@ -1,7 +1,6 @@
 package com.artemchep.keyguard.common.service.backup
 
 import com.artemchep.keyguard.common.service.archive.writeAgeArchive
-import com.artemchep.keyguard.util.age.AgePassword
 import com.artemchep.keyguard.util.io.toLocalPath
 import com.artemchep.keyguard.util.io.toSource
 import com.artemchep.keyguard.util.zip.ZipEntry
@@ -9,6 +8,7 @@ import kotlin.io.path.createTempDirectory
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFails
+import kotlin.test.assertNotNull
 import kotlinx.coroutines.runBlocking
 import kotlinx.io.Source
 
@@ -60,8 +60,9 @@ class BackupRepositoryMetadataRequestsTest : BackupAgeTestBase() {
     @Test
     fun ageArchiveWithoutMetadataNeverFallsBackToLegacy() = runBlocking {
         withLegacy { _, store ->
+            val secret = assertNotNull(ageSecretOf(password))
             store.write(BackupObjectKey(BACKUP_AGE_REPO_FILE), BackupWriteMode.Create) { sink ->
-                writeAgeArchive(sink, AgePassword(password.value), listOf(
+                writeAgeArchive(sink, secret, listOf(
                     ZipEntry("other.json", data = ZipEntry.Data.In { "{}".toSource() }),
                 ))
             }

@@ -60,7 +60,9 @@ class KeyguardSessionHandoverTest {
 
     @Test
     fun `a session a pass started outlives it once the app holds it`() = realTime {
-        KeyguardSessionTestGroup(size = 2).use { group ->
+        // Long enough for the app to take the session over meanwhile.
+        val managerTimings = FAST_MANAGER_TIMINGS.copy(presenceGraceMs = 1_000L)
+        KeyguardSessionTestGroup(size = 2, managerTimings = managerTimings).use { group ->
             val (a, b) = group.devices
             // The pass starts the session: no one holds it yet, and with no peer
             // online it waits a while for one to show up.
@@ -149,7 +151,8 @@ class KeyguardSessionHandoverTest {
 
     @Test
     fun `a newer connection that never says HELLO does not replace the running session`() = realTime {
-        respondingPair(SLOW_DEATH) { switchboard, responder, initiator ->
+        val managerTimings = FAST_MANAGER_TIMINGS.copy(replacementHelloTimeoutMs = 1_000L)
+        respondingPair(SLOW_DEATH, managerTimings) { switchboard, responder, initiator ->
             responder.startLive()
             initiator.startLive()
             awaitConnected(responder, initiator)
@@ -163,7 +166,7 @@ class KeyguardSessionHandoverTest {
             // No HELLO ever comes on it: the running session goes on, then and after the wait.
             initiator.addForwarder("While the replay waits")
             eventually { "While the replay waits" in responder.forwarders() }
-            delay(KeyguardSessionManager.REPLACEMENT_HELLO_TIMEOUT_MS + 1_000L)
+            delay(managerTimings.replacementHelloTimeoutMs + 500L)
             initiator.addForwarder("After the replay")
             eventually { "After the replay" in responder.forwarders() }
             awaitConnected(responder, initiator)
@@ -202,7 +205,9 @@ class KeyguardSessionHandoverTest {
 
     @Test
     fun `a connection whose session fails to start is closed while the device runs on`() = realTime {
-        respondingPair(FAST_TIMINGS) { switchboard, responder, initiator ->
+        // The initiator never hears that the responder closed: it notices the silence.
+        val timings = SyncSessionTimings(heartbeatIntervalMs = 200L, deadAfterMs = 1_000L)
+        respondingPair(timings) { switchboard, responder, initiator ->
             // The first session of the responder fails as it starts: its blobs can not be read
             // once it took its connection. Its mailbox reads them first, as it starts: the
             // initiator dials only after that, so no session comes first.
@@ -231,11 +236,13 @@ class KeyguardSessionHandoverTest {
     }
 
     /**
-     * Runs [block] on two devices that connect through a [SilentSwitchboard], with [timings]:
-     * the founder has the larger id, so as the responder it waits for the initiator to dial.
+     * Runs [block] on two devices that connect through a [SilentSwitchboard], with [timings]
+     * and [managerTimings]: the founder has the larger id, so as the responder it waits for
+     * the initiator to dial.
      */
     private suspend fun respondingPair(
         timings: SyncSessionTimings,
+        managerTimings: KeyguardSessionManagerTimings = FAST_MANAGER_TIMINGS,
         block: suspend (
             switchboard: SilentSwitchboard,
             responder: SessionTestDevice,
@@ -249,6 +256,7 @@ class KeyguardSessionHandoverTest {
             timings = timings,
             transportFactory = switchboard.factory,
             identities = listOf(high, low),
+            managerTimings = managerTimings,
         ).use { group ->
             val (responder, initiator) = group.devices
             block(switchboard, responder, initiator)

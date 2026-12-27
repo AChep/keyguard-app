@@ -59,7 +59,7 @@ import com.artemchep.keyguard.feature.sharing.WebLimits
 import com.artemchep.keyguard.ui.theme.plainDarkColorScheme
 import com.artemchep.keyguard.ui.theme.plainLightColorScheme
 import com.artemchep.keyguard.ui.wizard.WizardPreview
-import com.artemchep.keyguard.ui.writePng
+import com.artemchep.keyguard.ui.writeReportPng
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
@@ -920,7 +920,7 @@ private fun ImageComposeScene.frame(name: String? = null) {
     time += 1_000_000_000
     render(time).use { image ->
         if (name != null) {
-            image.writePng("build/reports/vault-share/$name.png")
+            image.writeReportPng("build/reports/vault-share/$name.png")
         }
     }
 }

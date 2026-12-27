@@ -75,12 +75,27 @@ import kotlin.time.Instant
  * request with its original signature, which S3 rejects after 15 minutes.
  */
 @Suppress("TooManyFunctions")
-class KtorS3Client(
+class KtorS3Client internal constructor(
     private val httpClient: HttpClient,
     config: S3ClientConfig,
-    private val closeHttpClient: Boolean = false,
-    private val clock: Clock = Clock.System,
+    private val closeHttpClient: Boolean,
+    private val clock: Clock,
+    /** The longest listing it reads; only tests set another than [MAX_LIST_RESPONSE_CHARS]. */
+    private val maxListResponseChars: Int,
 ) : S3Client {
+    constructor(
+        httpClient: HttpClient,
+        config: S3ClientConfig,
+        closeHttpClient: Boolean = false,
+        clock: Clock = Clock.System,
+    ) : this(
+        httpClient = httpClient,
+        config = config,
+        closeHttpClient = closeHttpClient,
+        clock = clock,
+        maxListResponseChars = MAX_LIST_RESPONSE_CHARS,
+    )
+
     init {
         require(httpClient.pluginOrNull(HttpRedirect) == null) {
             "S3 requests need an HTTP client that does not follow redirects."
@@ -433,8 +448,8 @@ class KtorS3Client(
         response: HttpResponse,
     ): S3ListBucketResult {
         return try {
-            val text = response.readS3ResponseText(MAX_LIST_RESPONSE_CHARS + 1)
-            require(text.length <= MAX_LIST_RESPONSE_CHARS) {
+            val text = response.readS3ResponseText(maxListResponseChars + 1)
+            require(text.length <= maxListResponseChars) {
                 "Listing response is too large."
             }
             S3Xml.parseListBucketResult(text)

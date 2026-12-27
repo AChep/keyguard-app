@@ -1,9 +1,8 @@
 package com.artemchep.keyguard.common.service.crypto
 
-import com.artemchep.keyguard.common.model.GpgKeyConfig
-import com.artemchep.keyguard.crypto.NativeGpgKeyGenerator
 import com.artemchep.keyguard.crypto.NativeGpgKeyMetadataResolver
 import com.artemchep.keyguard.crypto.NativeGpgOpenPgpService
+import com.artemchep.keyguard.crypto.NativeGpgRsaTestKeys
 import com.artemchep.keyguard.crypto.GpgUnsupportedKeyVersionException
 import com.artemchep.keyguard.crypto.armored
 import com.artemchep.keyguard.crypto.extractPrivateKeyEmptyPassphrase
@@ -1343,12 +1342,7 @@ class GpgOpenPgpServiceJvmTest {
 
     @Test
     fun `preferred RSA primary fingerprint selects its authenticated signing subkey`() {
-        val generated = NativeGpgKeyGenerator.generate(
-            GpgKeyConfig.Rsa(
-                userId = "Signing selection <signing-selection@test.invalid>",
-                length = GpgKeyConfig.RsaLength.B3072,
-            ),
-        )
+        val generated = NativeGpgRsaTestKeys.v4
         val signingFingerprint = assertNotNull(
             NativeGpgKeyMetadataResolver.resolve(
                 privateKeyArmored = generated.privateKeyArmored,

@@ -19,10 +19,13 @@ import kotlinx.io.Source
 import kotlinx.io.discardingSink
 import kotlinx.serialization.json.Json
 
-class BackupRepositoryZipImpl(
+class BackupRepositoryZipImpl internal constructor(
     private val json: Json,
     private val zipService: ZipService,
     private val temporaryDirProvider: PrivateTemporaryDirProvider,
+    /** The secret that protects the age metadata of a repository with this password. */
+    private val ageSecretOf: (Password?) -> AgeSecret? = { password -> password.toAgeSecret() },
+    private val maxMetadataBytes: Long = BACKUP_METADATA_MAX_BYTES,
 ) : BackupRepository {
     companion object {
         private const val INDEXES_DIR = "indexes"
@@ -73,6 +76,7 @@ class BackupRepositoryZipImpl(
                     metadataEntry(
                         name = BACKUP_REPO_ENTRY,
                         text = json.encodeToString(metadata),
+                        maxBytes = maxMetadataBytes,
                     ),
                 ),
             )
@@ -100,7 +104,7 @@ class BackupRepositoryZipImpl(
             store = store,
             key = objectKey(BACKUP_AGE_REPO_FILE),
             password = password,
-            ageSecret = password.toAgeSecret(),
+            ageSecret = ageSecretOf(password),
             entryName = BACKUP_REPO_ENTRY,
             stat = false,
             requireEntry = true,
@@ -182,7 +186,7 @@ class BackupRepositoryZipImpl(
         }
         val key = indexGenerationKey(index, metadata.isAge)
         val indexIdentity = metadata.indexIdentity
-        val entry = metadataEntry(INDEX_ENTRY, json.encodeToString(index))
+        val entry = metadataEntry(INDEX_ENTRY, json.encodeToString(index), maxMetadataBytes)
         return BackupIndexWrite {
             requireNoPendingEncryptionUpgrade(store)
             writeZip(
@@ -291,6 +295,7 @@ class BackupRepositoryZipImpl(
                     metadataEntry(
                         name = MANIFEST_ENTRY,
                         text = json.encodeToString(manifest),
+                        maxBytes = maxMetadataBytes,
                     ),
                     textEntry(
                         name = VAULT_ENTRY,
@@ -349,7 +354,7 @@ class BackupRepositoryZipImpl(
         entries.forEach { entry ->
             when (entry.name) {
                 MANIFEST_ENTRY -> {
-                    manifest = json.decodeFromString(entry.readMetadataText())
+                    manifest = json.decodeFromString(entry.readMetadataText(maxMetadataBytes))
                 }
 
                 // The writer puts the manifest first, and an entry is only
@@ -412,7 +417,7 @@ class BackupRepositoryZipImpl(
         key: BackupObjectKey,
         password: Password?,
         entryName: String,
-        ageSecret: AgeSecret? = password.toAgeSecret(),
+        ageSecret: AgeSecret? = ageSecretOf(password),
         stat: Boolean = true,
     ): T? {
         val text = readZipTextOrNull(
@@ -445,7 +450,7 @@ class BackupRepositoryZipImpl(
     ) { entries ->
         val text = entries
             .firstOrNull { entry -> entry.name == entryName }
-            ?.readMetadataText()
+            ?.readMetadataText(maxMetadataBytes)
         check(text != null || !requireEntry) { "The backup metadata entry '$entryName' is missing." }
         text
     }
@@ -458,7 +463,7 @@ class BackupRepositoryZipImpl(
         store: BackupObjectStore,
         key: BackupObjectKey,
         password: Password?,
-        ageSecret: AgeSecret? = password.toAgeSecret(),
+        ageSecret: AgeSecret? = ageSecretOf(password),
         /**
          * Whether to look the object up before reading it. Not needed to
          * find a missing one: [BackupObjectStore.read] reports that too.
@@ -578,7 +583,7 @@ class BackupRepositoryZipImpl(
         mode: BackupWriteMode,
         password: Password?,
         entries: List<ZipEntry>,
-        ageSecret: AgeSecret? = password.toAgeSecret(),
+        ageSecret: AgeSecret? = ageSecretOf(password),
     ): BackupObjectInfo = store.writeBackupArchive(zipService, key, mode, password, entries, ageSecret)
 
     private suspend fun readBlobInfoOrNull(
@@ -664,7 +669,7 @@ class BackupRepositoryZipImpl(
     }
 
     override suspend fun upgradeEncryption(store: BackupObjectStore, password: Password) {
-        BackupAgeMigration(json, zipService, temporaryDirProvider) { store, metadata ->
+        BackupAgeMigration(json, zipService, temporaryDirProvider, ageSecretOf, maxMetadataBytes) { store, metadata ->
             writeCompatibilityMarker(store, metadata, replace = true)
         }.run(store, password)
     }
@@ -684,7 +689,7 @@ class BackupRepositoryZipImpl(
             val mode = if (replace) BackupWriteMode.CreateOrReplace else BackupWriteMode.Create
             try {
                 writeZip(store, objectKey(BACKUP_REPO_FILE), mode, null, listOf(
-                    metadataEntry(BACKUP_REPO_ENTRY, json.encodeToString(marker)),
+                    metadataEntry(BACKUP_REPO_ENTRY, json.encodeToString(marker), maxMetadataBytes),
                 ))
             } catch (_: BackupObjectStoreException.AlreadyExists) {
                 // Verify a concurrent publication below.

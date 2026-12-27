@@ -17,6 +17,9 @@ import com.artemchep.keyguard.common.model.icon.EntryImage
 import com.artemchep.keyguard.common.model.icon.encodeIcon
 import com.artemchep.keyguard.common.service.export.ExportVaultData
 import com.artemchep.keyguard.common.service.export.KdbxAttachmentLoader
+import com.artemchep.keyguard.common.service.keepass.KEEPASS_ATTACHMENT_MEMORY_BYTES
+import com.artemchep.keyguard.common.service.keepass.createCheapKeePassDatabase
+import com.artemchep.keyguard.common.service.keepass.createKeePassDatabase
 import com.artemchep.keyguard.common.service.keepass.keePassCipherProviders
 import com.artemchep.keyguard.common.service.staging.StagingSpoolBacking
 import com.artemchep.keyguard.common.service.staging.StagingSpoolEvent
@@ -67,7 +70,8 @@ class KdbxExportServiceImplTest {
 
         val REVISION_DATE = Instant.parse("2024-01-01T00:00:00Z")
 
-        const val LARGE_ATTACHMENT_SIZE = 3 * 1024 * 1024
+        /** Just larger than the part of the staging spool that is kept in memory. */
+        const val LARGE_ATTACHMENT_SIZE = KEEPASS_ATTACHMENT_MEMORY_BYTES.toInt() + 1
     }
 
     @Test
@@ -340,7 +344,6 @@ class KdbxExportServiceImplTest {
     @Test
     fun `export keeps large attachments in the staging spool and releases it`() = runTest {
         val note = noteWithAttachment(size = LARGE_ATTACHMENT_SIZE.toLong())
-        // Larger than the part of the spool that is kept in memory.
         val content = Random(seed = 42).nextBytes(LARGE_ATTACHMENT_SIZE)
         val storages = mutableListOf<TestPrivateTemporaryStorage>()
         val events = mutableListOf<StagingSpoolEvent>()
@@ -390,9 +393,8 @@ class KdbxExportServiceImplTest {
                 },
             )
         }
-        // Larger than the part of the spool that is kept in memory.
         val contents = ids.associateWith { id ->
-            Random(seed = id.hashCode()).nextBytes(LARGE_ATTACHMENT_SIZE)
+            ByteArray(LARGE_ATTACHMENT_SIZE) { id.first().code.toByte() }
         }
         val storages = mutableListOf<TestPrivateTemporaryStorage>()
         val stagingSpoolFactory = DefaultStagingSpoolFactory.forTesting(
@@ -610,8 +612,10 @@ class KdbxExportServiceImplTest {
     fun `export can not be opened with a wrong password`() = runTest {
         val note = testBitwardenCipher(cipherId = NOTE_CIPHER_ID, name = "Note")
 
+        // The one test here that pays for the production key derivation.
         val bytes = exportToBytes(
             ciphers = listOf(note),
+            createDatabase = ::createKeePassDatabase,
         )
 
         assertFailsWith<CryptoError.InvalidKey> {
@@ -641,6 +645,7 @@ class KdbxExportServiceImplTest {
         folders: List<DFolder> = emptyList(),
         stagingSpoolFactory: StagingSpoolFactory = createStagingSpoolFactory(),
         loadAttachment: KdbxAttachmentLoader? = null,
+        createDatabase: (Credentials) -> KeePassDatabase.Ver4x = ::createCheapKeePassDatabase,
     ): ByteArray {
         val service = KdbxExportServiceImpl(
             cipherRepository = FakeCipherRepository(ciphers),
@@ -652,6 +657,7 @@ class KdbxExportServiceImplTest {
             ),
             cipherCodec = createTestCipherCodec(),
             stagingSpoolFactory = stagingSpoolFactory,
+            createDatabase = createDatabase,
         )
         val data = ExportVaultData(
             ciphers = ciphers.map { it.toDomain(UploadTestPasswordStrength) },

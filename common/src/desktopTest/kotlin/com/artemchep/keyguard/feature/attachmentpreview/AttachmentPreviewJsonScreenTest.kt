@@ -16,7 +16,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.use
 import com.artemchep.keyguard.ui.wizard.WizardPreview
-import com.artemchep.keyguard.ui.writePng
+import com.artemchep.keyguard.ui.writeReportPng
 import javax.swing.SwingUtilities
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -228,7 +228,7 @@ class AttachmentPreviewJsonScreenTest {
     private fun save(scene: ImageComposeScene, name: String) {
         frameTime += 200_000_000L
         scene.render(frameTime).use { image ->
-            image.writePng("build/reports/attachment-json/$name.png")
+            image.writeReportPng("build/reports/attachment-json/$name.png")
         }
     }
 

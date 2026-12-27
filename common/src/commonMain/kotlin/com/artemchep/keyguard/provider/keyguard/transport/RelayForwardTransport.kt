@@ -245,6 +245,8 @@ class RelayForwardTransport(
     private val randomBytes: (Int) -> ByteArray,
     /** How long [connect] waits in all: an initiator for [run] to see the room's join, then for the other device. */
     private val connectTimeoutMs: Long = CONNECT_TIMEOUT_MS,
+    /** A monotonic clock in milliseconds. */
+    private val nowMs: () -> Long = monotonicMs(),
 ) : Transport {
     companion object {
         /** 30 seconds. */
@@ -304,8 +306,6 @@ class RelayForwardTransport(
 
     /** The latest `OPEN` of each relay peer that is not accepted yet. */
     private val opens = MutableStateFlow<Map<String, PendingOpen>>(emptyMap())
-
-    private val nowMs = monotonicMs()
 
     /**
      * Held by [register] as it checks the join, claims an `OPEN` and adds the stream, and by [run]

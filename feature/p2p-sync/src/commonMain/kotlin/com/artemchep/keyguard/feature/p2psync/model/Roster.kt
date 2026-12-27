@@ -477,9 +477,12 @@ data class Roster(
         EnvelopeCodec.hashOf(CanonicalJson.encodeToByteArray(serializer(), normalized()), hasher)
 
     /** `true` if this roster fits a ROSTER message, see [MAX_BYTES]. */
-    fun fitsMessage(): Boolean {
+    fun fitsMessage(): Boolean = fitsMessage(MAX_BYTES)
+
+    /** `true` if this roster fits a message that carries at most [maxBytes] of it. */
+    internal fun fitsMessage(maxBytes: Int): Boolean {
         val bytes = CanonicalJson.encodeToByteArray(serializer(), this)
-        return bytes.size <= MAX_BYTES && messageLimits.admits(bytes)
+        return bytes.size <= maxBytes && messageLimits.admits(bytes)
     }
 
     companion object {

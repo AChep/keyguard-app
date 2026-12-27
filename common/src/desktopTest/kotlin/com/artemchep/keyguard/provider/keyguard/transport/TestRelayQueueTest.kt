@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.provider.keyguard.transport
 
+import com.artemchep.keyguard.crypto.NativeCryptoGenerator
 import com.artemchep.keyguard.feature.p2psync.mailbox.MailboxKind
 import com.artemchep.keyguard.provider.keyguard.session.eventually
 import com.artemchep.keyguard.provider.keyguard.session.realTime
@@ -13,8 +14,8 @@ import java.security.MessageDigest
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
-import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 
 /** The queue slots of the tests' relay keep the rules of the relay. */
@@ -249,42 +250,41 @@ class TestRelayQueueTest {
         RelayCodec.decodeText(assertIs<Frame.Text>(incoming.receive()).readText())
 
     @Test
-    fun `a connection held with no room gets a ticket, and a new one after a reconnect`() = realTime {
-        // The real clock: the hub pings and reconnects in real time.
+    fun `a connection held with no room gets a ticket, and a closed connector ends what it runs`() = realTime {
+        // The real clock: the connector runs its WebSockets on a dispatcher of its own.
         val relay = TestRelay(mailbox = TestRelayMailbox())
         val queue = relay.queues.get(endpoint)
         val wire = TestRelayWire(relay)
         val connector = ClosableKeyguardRelayConnector(dialerOf = { wire })
+        val invite = RelayRoom.forInvite(ByteArray(32) { 1 }, NativeCryptoGenerator())
         val hold = connector.hold(endpoint)
-        val job = launch { hold.run() }
+        val room = connector.open(endpoint, invite)
         try {
+            val holding = launch { assertFailsWith<TransportException> { hold.run() } }
             eventually { hold.state.value is RelayHoldState.Open }
-            val first = assertIs<RelayHoldState.Open>(hold.state.value)
-            val ticket = assertNotNull(first.ticket)
-            assertEquals(RelayMailboxQueueLimits(batch = RelayMailboxQueueBatchLimits()), first.limits.mailboxQueue)
-            val ref = RelayQueueRef(ticket, slot(1))
+            val opened = assertIs<RelayHoldState.Open>(hold.state.value)
+            assertEquals(RelayMailboxQueueLimits(batch = RelayMailboxQueueBatchLimits()), opened.limits.mailboxQueue)
+            val ref = RelayQueueRef(assertNotNull(opened.ticket), slot(1))
             added(queue.add(ref, bytes("held")))
             assertEquals(listOf(entryOf("held")), listed(ref, queue).map { it.entry })
+            val joined = launch { assertFailsWith<TransportException> { room.run() } }
+            eventually { room.client.state.value is RelayState.Joined }
 
-            // The relay drops the WebSocket: the hold comes back with a new ticket.
-            wire.dropAll()
-            eventually {
-                val state = hold.state.value
-                state is RelayHoldState.Open && state.ticket != ticket
+            // Closed: its WebSockets are gone, and their ticket is refused.
+            connector.close()
+            withTimeout(10_000L) {
+                holding.join()
+                joined.join()
             }
-            val second = assertIs<RelayHoldState.Open>(hold.state.value)
-            assertNotEquals(first.self, second.self)
+            eventually { wire.open.get() == 0 }
             assertEquals(RelayQueueResult.TicketRequired, queue.list(ref))
-            val again = RelayQueueRef(assertNotNull(second.ticket), slot(1))
-            assertEquals(listOf(entryOf("held")), listed(again, queue).map { it.entry })
-            assertEquals(2, wire.dials.get())
 
-            // Closed: its ticket is refused.
-            job.cancel()
-            eventually { hold.state.value == RelayHoldState.Disconnected(null) && wire.open.get() == 0 }
-            assertEquals(RelayQueueResult.TicketRequired, queue.list(again))
+            // Nothing runs on it any more.
+            val dials = wire.dials.get()
+            assertFailsWith<TransportException> { hold.run() }
+            assertFailsWith<TransportException> { connector.open(endpoint, invite).run() }
+            assertEquals(dials, wire.dials.get())
         } finally {
-            job.cancel()
             connector.close()
         }
     }

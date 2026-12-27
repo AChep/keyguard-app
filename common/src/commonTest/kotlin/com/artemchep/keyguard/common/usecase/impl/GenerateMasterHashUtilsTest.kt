@@ -31,6 +31,7 @@ class GenerateMasterHashUtilsTest {
 
         assertEquals(1, cryptoGenerator.pbkdf2Calls.size)
         assertEquals(100_000, cryptoGenerator.pbkdf2Calls.single().iterations)
+        assertEquals(KdfInput(seed = listOf(1, 2, 3), salt = listOf(4, 5, 6)), cryptoGenerator.kdfInputs.single())
         assertEquals(0, cryptoGenerator.argon2Calls.size)
     }
 
@@ -48,6 +49,7 @@ class GenerateMasterHashUtilsTest {
         ).bindBlocking()
 
         assertEquals(0, cryptoGenerator.pbkdf2Calls.size)
+        assertEquals(KdfInput(seed = listOf(1, 2, 3), salt = listOf(4, 5, 6)), cryptoGenerator.kdfInputs.single())
         assertEquals(
             Argon2Call(
                 mode = Argon2Mode.ARGON2_ID,
@@ -145,7 +147,7 @@ class GenerateMasterHashUtilsTest {
     }
 
     @Test
-    fun `custom Argon2id derivation is deterministic and differs from v1`() {
+    fun `Argon2id derivation is deterministic and depends on its parameters`() {
         val cryptoGenerator = NativeCryptoGenerator()
         val utils = GenerateMasterHashUtils(
             cryptoGenerator = cryptoGenerator,
@@ -158,22 +160,13 @@ class GenerateMasterHashUtilsTest {
             parallelism = 1,
         )
 
-        val v1 = utils.hash(password, salt, MasterKdf.Argon2id.V1).bindBlocking()
+        // MasterKeyWrappingTest pins what version 1 derives.
         val first = utils.hash(password, salt, custom).bindBlocking()
         val second = utils.hash(password, salt, custom).bindBlocking()
+        val other = utils.hash(password, salt, custom.copy(iterations = 1)).bindBlocking()
 
-        // Version 1 must keep deriving with its literal parameters.
-        val expectedV1 = cryptoGenerator.argon2(
-            mode = Argon2Mode.ARGON2_ID,
-            seed = password,
-            salt = salt,
-            iterations = 3,
-            memoryKb = 65536,
-            parallelism = 4,
-        )
-        assertContentEquals(expectedV1, v1)
         assertContentEquals(first, second)
-        assertFalse(first.contentEquals(v1))
+        assertFalse(first.contentEquals(other))
     }
 
     @Test

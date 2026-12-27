@@ -331,24 +331,24 @@ class SignedRosterFormatTest {
 
     @Test
     fun `a merge into a roster that no message carries is refused whole`() {
-        val padding = "x".repeat(DeviceRecordRules.MAX_REVOCATION_BYTES - 1_024)
-        fun revocations(count: Int) = List(count) { index ->
-            // An authority key may revoke a device no roster holds.
-            val target = random.nextUuid()
-            val revocation = group.signer
-                .revoke(group.roster, target, at(8_000L + index), founder.id, founder.authorityPrivate)
-            val padded = revocation.raw - "sig" + ("padding" to JsonPrimitive(padding))
-            val unsigned = Revocation.fromRaw(JsonObject(padded))
-            val bytes = RosterSignatures.revocationBytes(group.groupId, unsigned)
-            unsigned.copy(sig = crypto.signToBase64Url(founder.authorityPrivate, bytes))
+        // An authority key may revoke a device no roster holds.
+        val revocations = List(3) { index ->
+            group.signer
+                .revoke(group.roster, random.nextUuid(), at(8_000L + index), founder.id, founder.authorityPrivate)
         }
-        val few = group.roster.copy(revoked = revocations(8))
-        assertEquals(8, validator.merge(group.roster, few).revoked.size)
-        assertEquals(validator.merge(group.roster, few), validator.mergeOrNull(group.roster, few))
+        val fits = group.roster.copy(revoked = revocations.take(2))
+        val merged = validator.merge(group.roster, fits)
+        assertEquals(2, merged.revoked.size)
+        // A message that carries that roster and not a byte more; RosterLimitsTest has the real limit.
+        val size = CanonicalJson.encodeToByteArray(Roster.serializer(), merged).size
+        val exact = RosterValidator(crypto, group.groupId, maxBytes = size)
+        assertEquals(merged, exact.merge(group.roster, fits))
+        assertEquals(merged, exact.mergeOrNull(group.roster, fits))
+        assertNull(RosterValidator(crypto, group.groupId, maxBytes = size - 1).mergeOrNull(group.roster, fits))
 
-        val many = group.roster.copy(revoked = revocations(Roster.MAX_BYTES / padding.length + 1))
-        assertEquals(validator.validate(group.roster), validator.merge(group.roster, many))
-        assertNull(validator.mergeOrNull(group.roster, many))
+        val tooLarge = group.roster.copy(revoked = revocations)
+        assertEquals(validator.validate(group.roster), exact.merge(group.roster, tooLarge))
+        assertNull(exact.mergeOrNull(group.roster, tooLarge))
     }
 
     @Test
@@ -373,14 +373,20 @@ class SignedRosterFormatTest {
     }
 
     @Test
-    fun `a roster holds at most 256 devices and a merge past it is refused whole`() {
-        val full = Roster(
-            founder = founder.id,
-            devices = group.roster.devices + List(Roster.MAX_DEVICES - group.roster.devices.size) { index ->
-                group.admit(group.newKeys(random), by = founder, at = at(2_000L + index))
-            },
+    fun `a message carries the most devices a roster holds`() {
+        // A record as large as a real one, with its keys and signatures.
+        val record = record(group.roster, founder.id)
+        assertTrue(Roster(founder = founder.id, devices = List(Roster.MAX_DEVICES) { record }).fitsMessage())
+    }
+
+    @Test
+    fun `a merge past the most devices of a roster is refused whole`() {
+        // The refusal does not depend on the number; RosterLimitsTest has the real one.
+        val validator = RosterValidator(crypto, group.groupId, maxDevices = 4)
+        val full = group.roster.copy(
+            devices = group.roster.devices + group.admit(group.newKeys(random), by = founder, at = at(2_000)),
         )
-        assertEquals(Roster.MAX_DEVICES, validator.validate(full).devices.size)
+        assertEquals(4, validator.validate(full).devices.size)
         val newcomer = group.newKeys(random)
         val revocation = group.revoke(full, third, founder, at(9_000)).revoked
         val incoming = full.copy(

@@ -5,6 +5,7 @@ import com.artemchep.keyguard.common.model.DFilter
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.Password
 import com.artemchep.keyguard.common.model.create.CreateRequest
+import com.artemchep.keyguard.common.service.backup.BACKUP_METADATA_MAX_BYTES
 import com.artemchep.keyguard.common.service.backup.BackupByteRange
 import com.artemchep.keyguard.common.service.backup.BackupConfig
 import com.artemchep.keyguard.common.service.backup.BackupDiagnostics
@@ -20,6 +21,7 @@ import com.artemchep.keyguard.common.service.backup.CountingDownloadTask
 import com.artemchep.keyguard.common.service.backup.FakeDownloadAttachmentMetadata
 import com.artemchep.keyguard.common.service.backup.FixedDateFormatter
 import com.artemchep.keyguard.common.service.backup.ProbeFakeBackupObjectStore
+import com.artemchep.keyguard.common.service.backup.testAgeSecrets
 import com.artemchep.keyguard.common.service.backup.testCipher
 import com.artemchep.keyguard.common.service.download.asSourceLoader
 import com.artemchep.keyguard.common.service.export.ExportVaultData
@@ -49,7 +51,9 @@ import kotlinx.serialization.json.Json
  * Backups written by the real [BackupRunner] into an in-memory store, read
  * back through the import.
  */
-abstract class BackupImportTestBase {
+abstract class BackupImportTestBase(
+    maxMetadataBytes: Long = BACKUP_METADATA_MAX_BYTES,
+) {
     protected companion object {
         val LOCATION = BackupStoreConfig.Local(path = "/tmp/keyguard-backups")
     }
@@ -61,6 +65,8 @@ abstract class BackupImportTestBase {
         },
         zipService = createZipService(),
         temporaryDirProvider = importTestTemporaryDirProvider(),
+        ageSecretOf = testAgeSecrets(),
+        maxMetadataBytes = maxMetadataBytes,
     )
 
     internal val store = ProbeFakeBackupObjectStore()

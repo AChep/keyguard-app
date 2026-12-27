@@ -36,10 +36,13 @@ abstract class BackupRepositoryZipTestBase {
         encodeDefaults = true
     }
 
+    protected val ageSecretOf = testAgeSecrets()
+
     protected val repository = BackupRepositoryZipImpl(
         json = json,
         zipService = createZipService(),
         temporaryDirProvider = PrivateTemporaryDirProvider.Default,
+        ageSecretOf = ageSecretOf,
     )
 
     /**

@@ -73,8 +73,8 @@ class CliAgentIpcServerTest {
             assertTrue(client.authenticateCli(authToken))
             client.writeFrame(cliRunRequestPayload())
             withTimeout(5_000L) { run.started.await() }
-            // The client keeps its side open: the budget does not end the request.
-            delay(1_000L)
+            // The client keeps its side open: twice the budget does not end the request.
+            delay(400L)
             assertFalse(run.cancelled.isCompleted, "A request must outlast the budget")
         }
         // The client left, so the request is cancelled.
@@ -108,8 +108,8 @@ class CliAgentIpcServerTest {
                     val answer = assertNotNull(client.readFrame())
                     val response = ProtoBuf.decodeFromByteArray<CliAgentMessages.Response>(answer)
                     assertIs<CliAgentMessages.Response.Kind.BrowserOpen>(response.response)
-                    // The stream waits for the extension past the budget of a request.
-                    delay(1_000L)
+                    // The stream waits for the extension for twice the budget of a request.
+                    delay(400L)
                     client.writeFrame("ping".encodeToByteArray())
                     assertEquals("echo ping", client.readFrame()?.decodeToString())
                     client.writeFrame("pong".encodeToByteArray())

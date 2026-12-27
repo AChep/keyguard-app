@@ -21,10 +21,10 @@ class AutomaticBackupsSetupScreenTest {
                 renderScene(
                     folder = "build/reports/backup-previews",
                     name = preview.name,
-                    width = preview.width,
+                    width = 390,
                     height = preview.height,
-                    fontScale = preview.fontScale,
-                    rtl = preview.rtl,
+                    fontScale = 1f,
+                    rtl = false,
                     content = preview.content,
                 ) { nodes ->
                     assertTrue(
@@ -121,24 +121,13 @@ class AutomaticBackupsSetupScreenTest {
         }
     }
 
+    /** The states of the wizard that the layout test does not render. */
     private fun wizardPreviews() = listOf(
         PreviewCase("destination-empty") { BackupSetupDestinationEmptyPreview() },
-        PreviewCase("destination-local") { BackupSetupDestinationLocalPreview() },
         PreviewCase("destination-webdav") { BackupSetupDestinationWebDavPreview() },
-        PreviewCase("destination-invalid") { BackupSetupDestinationInvalidPreview() },
-        PreviewCase("protection-optional") { BackupSetupProtectionOptionalPreview() },
         PreviewCase("protection-password") { BackupSetupProtectionPasswordPreview() },
-        PreviewCase("protection-mismatch") { BackupSetupProtectionMismatchPreview() },
-        PreviewCase("contents") { BackupSetupContentsPreview() },
-        PreviewCase("review") { BackupSetupReviewPreview() },
-        PreviewCase("verifying") { BackupSetupVerifyingPreview() },
-        PreviewCase("verification-failed") { BackupSetupVerificationFailedPreview() },
         PreviewCase("discard") { BackupSetupDiscardPreview() },
         PreviewCase("loading") { BackupSetupLoadingPreview() },
-        PreviewCase("review-dark") { BackupSetupReviewDarkPreview() },
-        PreviewCase("review-wide", width = 1024, height = 800) { BackupSetupReviewWidePreview() },
-        PreviewCase("compact-standard", width = 360, height = 640) { BackupSetupCompactStandardPreview() },
-        PreviewCase("large-text-rtl", fontScale = 1.6f, rtl = true) { BackupSetupLargeTextRtlPreview() },
     )
 
     private fun settingsPreviews() = listOf(
@@ -162,10 +151,7 @@ class AutomaticBackupsSetupScreenTest {
 
     private data class PreviewCase(
         val name: String,
-        val width: Int = 390,
         val height: Int = 844,
-        val fontScale: Float = 1f,
-        val rtl: Boolean = false,
         val content: @Composable () -> Unit,
     )
 

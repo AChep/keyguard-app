@@ -167,12 +167,23 @@ class AttachmentArchiveSessionTest {
 
     @Test
     fun implicitFolderCountIsBoundedAndUnsafePathsAreNotActions() = runTest {
-        zip(listOf("../outside.txt", "good.txt")).use { archive ->
-            val unsafe = archiveTree(archive.entries).getValue("").first { it.name == "../outside.txt" }
-            assertEquals(false, assertIs<ArchiveNode.File>(unsafe).entry.isSafe)
-        }
-        zip((0 until 5001).map { "folder$it/a.txt" }).use { archive ->
-            assertFailsWith<ZipArchiveException> { archiveTree(archive.entries) }
+        val archive = zip(listOf("../outside.txt", "good.txt"))
+        val unsafe = archiveTree(archive.entries).getValue("").first { it.name == "../outside.txt" }
+        assertEquals(false, assertIs<ArchiveNode.File>(unsafe).entry.isSafe)
+        val session = AttachmentArchiveSession(
+            backgroundScope, "test.zip", archive, testCopyText(), testGpgKeyDecoder(), testPemDecoder(),
+            onError = {},
+        )
+        try {
+            val content = assertIs<AttachmentPreviewContent.Archive>(session.state.value.content)
+            val item = content.items.first { it.name == "../outside.txt" }
+            assertNull(item.onOpen)
+            assertNull(item.onSave)
+        } finally { session.close() }
+
+        // 202 nodes each, and only 50 of them are entries.
+        zip((0 until 50).map { "$it/" + "a/".repeat(200) + "f" }).use { deep ->
+            assertFailsWith<ZipArchiveException> { archiveTree(deep.entries) }
         }
     }
 

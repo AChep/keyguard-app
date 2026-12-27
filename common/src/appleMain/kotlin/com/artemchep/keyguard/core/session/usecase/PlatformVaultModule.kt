@@ -145,6 +145,7 @@ class PlatformVaultModule {
 class DatabaseSqlManagerInFileApple<Database>(
     private val directory: LocalPath,
     private val fileName: String,
+    private val busyTimeoutMs: Int = DatabaseConfiguration.Extended().busyTimeout,
     private val onCreate: (Database) -> IO<Unit>,
 ) : DatabaseSqlManager<Database> {
     override fun create(
@@ -160,6 +161,7 @@ class DatabaseSqlManagerInFileApple<Database>(
             return copy(
                 extendedConfig = extendedConfig.copy(
                     basePath = directory.value,
+                    busyTimeout = busyTimeoutMs,
                     foreignKeyConstraints = true,
                 ),
                 lifecycleConfig = lifecycleConfig.copy(

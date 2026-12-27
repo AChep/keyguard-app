@@ -78,6 +78,8 @@ internal class KeyguardPeerSession(
     /** A monotonic clock in milliseconds. */
     private val clock: () -> Long,
     private val blobs: KeyguardPeerBlobs? = null,
+    private val tickMs: Long = TICK_MS,
+    private val byeLingerMs: Long = BYE_LINGER_MS,
 ) {
     companion object {
         /** How often a state machine, of a session or an enrollment, gets a tick. */
@@ -190,7 +192,7 @@ internal class KeyguardPeerSession(
             // Let the last frames, such as BYE, leave before the stream closes.
             outgoing.close()
             withTimeoutOrNull(FLUSH_TIMEOUT_MS) { writer.join() }
-            if (byeSent) delay(BYE_LINGER_MS)
+            if (byeSent) delay(byeLingerMs)
             coroutineContext.cancelChildren()
             reason
         }
@@ -350,7 +352,7 @@ internal class KeyguardPeerSession(
 
     private suspend fun tick() {
         while (true) {
-            delay(TICK_MS)
+            delay(tickMs)
             step { machine.onTick(clock()) }
         }
     }

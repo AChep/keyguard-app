@@ -716,7 +716,7 @@ mod tests {
                 .unwrap();
         }
 
-        #[tokio::test]
+        #[tokio::test(start_paused = true)]
         async fn a_host_that_waits_for_its_socket_connects_once_it_appears() {
             let directory = tempfile::tempdir().unwrap();
             let socket = directory.path().join("s");
@@ -737,7 +737,7 @@ mod tests {
             browser.close().await.unwrap();
         }
 
-        #[tokio::test]
+        #[tokio::test(start_paused = true)]
         async fn a_host_whose_copy_socket_stays_absent_tries_the_cli_socket() {
             let agent = Agent::new();
             let absent = agent.socket.with_file_name("absent");
@@ -750,7 +750,7 @@ mod tests {
             browser.close().await.unwrap();
         }
 
-        #[tokio::test]
+        #[tokio::test(start_paused = true)]
         async fn a_development_copy_never_tries_the_cli_socket() {
             let release = Agent::new();
             let absent = release.socket.with_file_name("absent");

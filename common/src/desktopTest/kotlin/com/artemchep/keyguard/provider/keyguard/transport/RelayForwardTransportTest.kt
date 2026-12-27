@@ -54,11 +54,11 @@ class RelayForwardTransportTest {
     )
 
     @Test
-    fun `a stream carries ordered messages both ways`() = realTime {
+    fun `a stream carries ordered messages both ways`() = runTest {
         withPair { a, b ->
             val initiator = async { a.transport.connect("device-b", ConnectRole.INITIATOR) }
-            // B starts listening after A's first open; the open repeats.
-            delay(RelayForwardTransport.OPEN_RESEND_MS + 500L)
+            // B starts listening once A's first open is too old to take: only a repeated one is fresh.
+            delay(2 * RelayForwardTransport.OPEN_RESEND_MS + 500L)
             val sb = withTimeout(TIMEOUT) { b.transport.connect("device-a", ConnectRole.RESPONDER) }
             val sa = withTimeout(TIMEOUT) { initiator.await() }
 
@@ -76,7 +76,7 @@ class RelayForwardTransportTest {
     }
 
     @Test
-    fun `a busy reader's window grows to the most a stream may hold, and a writer that far ahead waits`() = realTime {
+    fun `a busy reader's window grows to the most a stream may hold, and a writer that far ahead waits`() = runTest {
         withPair { a, b ->
             val (sa, sb) = connect(a, b)
             val credit = checkNotNull(b.client.forwardCredit)
@@ -105,7 +105,7 @@ class RelayForwardTransportTest {
     }
 
     @Test
-    fun `a stream that reads only now and then comes to hold one credit`() = realTime {
+    fun `a stream that reads only now and then comes to hold one credit`() = runTest {
         withPair { a, b ->
             val (sa, sb) = connect(a, b)
             val credit = checkNotNull(b.client.forwardCredit)
@@ -120,7 +120,7 @@ class RelayForwardTransportTest {
     }
 
     @Test
-    fun `a second stream can send while the first holds its credit idle`() = realTime {
+    fun `a second stream can send while the first holds its credit idle`() = runTest {
         val relay = TestRelay(limits = RelayLimits(queuedBytes = 1024L * 1024L))
         withHub(relay = relay) { a, b, _ ->
             assertEquals(23, a.client.forwardCredit?.total)
@@ -134,7 +134,7 @@ class RelayForwardTransportTest {
     }
 
     @Test
-    fun `the streams of a connection never hold more credit than its queue allows`() = realTime {
+    fun `the streams of a connection never hold more credit than its queue allows`() = runTest {
         // 16 queued frames: 12 for the streams, 4 for the other frames.
         val relay = TestRelay(limits = RelayLimits(queuedFrames = 16))
         withHub(relay = relay) { a, b, _ ->
@@ -174,7 +174,7 @@ class RelayForwardTransportTest {
     }
 
     @Test
-    fun `a responder never takes the open of an attempt the initiator gave up`() = realTime {
+    fun `a responder never takes the open of an attempt the initiator gave up`() = runTest {
         withPair(connectTimeoutMs = 1_000L) { a, b ->
             assertFailsWith<TransportException> { a.transport.connect("device-b", ConnectRole.INITIATOR) }
             // The close follows the open. Then, well within the freshness of the open, the
@@ -798,7 +798,7 @@ class RelayForwardTransportTest {
     }
 
     @Test
-    fun `streams close when the peer leaves or a frame is dropped`() = realTime {
+    fun `streams close when the peer leaves or a frame is dropped`() = runTest {
         withHub { a, b, hub ->
             val (sa, sb) = connect(a, b)
             b.client.emitError(RelayError.RateLimited)
@@ -810,7 +810,7 @@ class RelayForwardTransportTest {
     }
 
     @Test
-    fun `connect fails when nobody answers or the device is unknown`() = realTime {
+    fun `connect fails when nobody answers or the device is unknown`() = runTest {
         withPair(connectTimeoutMs = 1_000L) { a, b ->
             // No open arrives, then no accept.
             assertFailsWith<TransportException> { b.transport.connect("device-a", ConnectRole.RESPONDER) }
@@ -944,7 +944,7 @@ class RelayForwardTransportTest {
     private fun ByteArray.readCount(): Int = ByteBuffer.wrap(this, 1 + STREAM_ID_BYTES, 4).int
 
     @Test
-    fun `oversized messages are refused`() = realTime {
+    fun `oversized messages are refused`() = runTest {
         withPair { a, b ->
             val (sa, _) = connect(a, b)
             assertFailsWith<IllegalArgumentException> {
@@ -959,12 +959,13 @@ class RelayForwardTransportTest {
         return withTimeout(TIMEOUT) { initiator.await() } to sb
     }
 
-    private suspend fun withPair(
+    private suspend fun TestScope.withPair(
         connectTimeoutMs: Long = RelayForwardTransport.CONNECT_TIMEOUT_MS,
         block: suspend CoroutineScope.(Side, Side) -> Unit,
     ) = withHub(connectTimeoutMs) { a, b, _ -> block(a, b) }
 
-    private suspend fun withHub(
+    /** Runs [block] with two devices on the virtual time of the test, their transports too. */
+    private suspend fun TestScope.withHub(
         connectTimeoutMs: Long = RelayForwardTransport.CONNECT_TIMEOUT_MS,
         relay: TestRelay = TestRelay(),
         block: suspend CoroutineScope.(Side, Side, TestRelayRoom) -> Unit,
@@ -973,8 +974,18 @@ class RelayForwardTransportTest {
         val clientA = hub.join()
         val clientB = hub.join()
         val devices = mapOf("device-a" to clientA.id, "device-b" to clientB.id)
-        val a = Side(clientA, RelayForwardTransport(clientA, devices::get, Random(1)::nextBytes, connectTimeoutMs))
-        val b = Side(clientB, RelayForwardTransport(clientB, devices::get, Random(2)::nextBytes, connectTimeoutMs))
+        fun side(client: TestRelayClient, seed: Int) = Side(
+            client = client,
+            transport = RelayForwardTransport(
+                client = client,
+                resolveRelayPeer = devices::get,
+                randomBytes = Random(seed)::nextBytes,
+                connectTimeoutMs = connectTimeoutMs,
+                nowMs = { testScheduler.currentTime },
+            ),
+        )
+        val a = side(clientA, seed = 1)
+        val b = side(clientB, seed = 2)
         val jobs = listOf(launch { a.transport.run() }, launch { b.transport.run() })
         try {
             block(a, b, hub)

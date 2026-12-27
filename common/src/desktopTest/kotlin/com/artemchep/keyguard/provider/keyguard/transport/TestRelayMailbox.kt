@@ -154,7 +154,11 @@ class TestRelayMailbox(
     }
 
     /** The PUT requests of the [kind] so far. */
-    fun puts(kind: MailboxKind): Int = requests.count { it.method == "PUT" && it.kind == kind }
+    fun puts(kind: MailboxKind): Int = count("PUT", kind)
+
+    /** The requests of the [kind] with the [method] so far; the workers may send more meanwhile. */
+    fun count(method: String, kind: MailboxKind): Int =
+        requests.toList().count { it.method == method && it.kind == kind }
 
     override suspend fun put(
         ref: RelayMailboxRef,

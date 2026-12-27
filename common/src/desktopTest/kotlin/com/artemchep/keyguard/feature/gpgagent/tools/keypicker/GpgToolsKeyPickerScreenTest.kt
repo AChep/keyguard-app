@@ -31,7 +31,7 @@ import androidx.compose.ui.use
 import com.artemchep.keyguard.feature.auth.common.TextFieldModel
 import com.artemchep.keyguard.feature.dialog.DialogContent
 import com.artemchep.keyguard.feature.gpgagent.tools.GpgToolsState
-import com.artemchep.keyguard.ui.writePng
+import com.artemchep.keyguard.ui.writeReportPng
 import javax.swing.SwingUtilities
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -87,7 +87,7 @@ class GpgToolsKeyPickerScreenTest {
         }.use { scene ->
             scene.render(0).close()
             scene.render(1_000_000_000).use { image ->
-                image.writePng("build/reports/gpg-tools-key-picker/${variant.name}.png")
+                image.writeReportPng("build/reports/gpg-tools-key-picker/${variant.name}.png")
             }
             val nodes = scene.semanticsOwners.flatMap { descendants(it.rootSemanticsNode) }
             assertDialog(variant, nodes)

@@ -539,6 +539,11 @@ tasks.named<Test>("desktopTest") {
     val snapshotsVerify = providers.environmentVariable("KEYGUARD_NATIVE_SNAPSHOTS_VERIFY").getOrElse("0")
     inputs.property("KEYGUARD_NATIVE_SNAPSHOTS_VERIFY", snapshotsVerify)
     environment("KEYGUARD_NATIVE_SNAPSHOTS_VERIFY", snapshotsVerify)
+
+    // 1: the tests save the screens they draw under build/, for a person to look at.
+    val images = providers.environmentVariable("KEYGUARD_TEST_IMAGES").getOrElse("0")
+    inputs.property("KEYGUARD_TEST_IMAGES", images)
+    environment("KEYGUARD_TEST_IMAGES", images)
 }
 
 registerJvmBenchmark(

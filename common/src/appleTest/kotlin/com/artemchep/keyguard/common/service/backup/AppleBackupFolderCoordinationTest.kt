@@ -218,6 +218,8 @@ class AppleBackupFolderCoordinationTest {
 
     companion object {
         private const val TIMEOUT_MS = 5_000L
-        private const val QUIET_MS = 200L
+
+        /** Uncontended, a coordinated access of a small file takes a few milliseconds. */
+        private const val QUIET_MS = 50L
     }
 }

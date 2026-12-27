@@ -555,8 +555,8 @@ class CxfImportHostileDocumentTest {
     @Test
     fun `breadth is not capped only depth`() {
         // The recursion guard bounds nesting; a very wide but flat tree is
-        // perfectly ordinary and must import whole.
-        val width = 5_000
+        // perfectly ordinary and must import whole. Wider than either depth cap.
+        val width = CXF_MAX_JSON_DEPTH + 1
         val siblings = (0 until width).joinToString(separator = ",") { index ->
             """{"id": "Yy$index", "title": "c$index", "items": []}"""
         }

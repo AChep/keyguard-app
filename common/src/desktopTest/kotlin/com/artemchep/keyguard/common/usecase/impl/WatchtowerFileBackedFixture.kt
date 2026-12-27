@@ -169,6 +169,7 @@ internal class WatchtowerFileBackedFixture(
     suspend fun start(
         processors: List<WatchtowerClientTyped>,
         snapshotSource: GetCipherSnapshots = snapshots,
+        debounceMs: Long = WATCHTOWER_SCAN_DEBOUNCE_MS,
     ): Job {
         database()
         return WatchtowerClient(
@@ -184,6 +185,7 @@ internal class WatchtowerFileBackedFixture(
             defaultDispatcher = workerDispatcher,
             dbDispatcher = dbDispatcher,
             controlDispatcher = dbDispatcher,
+            debounceMs = debounceMs,
         ).launch(session)
     }
 

@@ -38,6 +38,7 @@ import com.artemchep.keyguard.feature.p2psync.transport.ByteStream
 import com.artemchep.keyguard.nativecrypto.NativeCryptoNoise
 import com.artemchep.keyguard.nativecrypto.NativeCryptoPrimitives
 import com.artemchep.keyguard.provider.bitwarden.usecase.RevokeKeyguardDeviceImpl
+import com.artemchep.keyguard.provider.keyguard.CheapArgon2CryptoGenerator
 import com.artemchep.keyguard.provider.keyguard.KeyguardAuthorityKey
 import com.artemchep.keyguard.provider.keyguard.KeyguardAuthorityKeys
 import com.artemchep.keyguard.provider.keyguard.P2pGroupBlobs
@@ -59,6 +60,7 @@ import com.artemchep.keyguard.provider.keyguard.transport.KeyguardRelayConnector
 import com.artemchep.keyguard.provider.keyguard.transport.KeyguardRelayMailboxes
 import com.artemchep.keyguard.provider.keyguard.transport.KeyguardTransportFactory
 import com.artemchep.keyguard.provider.keyguard.transport.TestRelay
+import com.artemchep.keyguard.provider.keyguard.transport.TransportSelector
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respondError
@@ -96,10 +98,23 @@ internal val SLOW_DEATH = SyncSessionTimings(
     deadAfterMs = 60_000L,
 )
 
+/**
+ * Short pauses between the attempts of a session, so tests do not sit them out. The waits
+ * that decide how a session goes stay as in the app; a test that sits one out shortens it.
+ */
+internal val FAST_MANAGER_TIMINGS = KeyguardSessionManagerTimings(
+    changeDebounceMs = 50L,
+    initiatorRetryMs = 50L,
+    responderRetryMs = 100L,
+    revokedRetryMs = 50L,
+    tickMs = 100L,
+    byeLingerMs = 50L,
+)
+
 /** How long a session test waits for something to happen. */
 internal val SESSION_TIMEOUT = 40.seconds
 
-internal const val POLL_MS = 100L
+internal const val POLL_MS = 25L
 
 /** No ICE servers: the tests connect over loopback, or relay forwarding. */
 private val testHttpClient: HttpClient by lazy {
@@ -114,6 +129,7 @@ internal fun testRoomConnector(
     relayConnector: KeyguardRelayConnector,
     transportFactory: KeyguardTransportFactory = KeyguardTransportFactory.RelayOnly,
     iceServers: KeyguardIceServers = KeyguardIceServers(testHttpClient),
+    headStartMs: Long = TransportSelector.HEAD_START_MS,
 ): KeyguardRoomConnector {
     val cryptoGenerator = NativeCryptoGenerator()
     return KeyguardRoomConnector(
@@ -122,12 +138,13 @@ internal fun testRoomConnector(
         transportFactory = transportFactory,
         cryptoGenerator = cryptoGenerator,
         cipherEncryptor = NativeCipherEncryptor(cryptoGenerator, Base64ServiceImpl()),
+        headStartMs = headStartMs,
     )
 }
 
 /** TEST ONLY: seals authority keys under [TEST_MASTER_PASSWORD]. */
 internal val testAuthorityKeys: KeyguardAuthorityKeys by lazy {
-    val cryptoGenerator = NativeCryptoGenerator()
+    val cryptoGenerator = CheapArgon2CryptoGenerator()
     KeyguardAuthorityKeys(cryptoGenerator, NativeCipherEncryptor(cryptoGenerator, Base64ServiceImpl()))
 }
 
@@ -181,6 +198,8 @@ internal class KeyguardSessionTestGroup(
     /** The caps every record starts with; a device lists its own once it syncs. */
     caps: DeviceCaps = DeviceCaps.current(relayStorage),
     objectKey: Boolean = true,
+    managerTimings: KeyguardSessionManagerTimings = FAST_MANAGER_TIMINGS,
+    headStartMs: Long = TransportSelector.HEAD_START_MS,
 ) : AutoCloseable {
     val crypto = NativeP2pCrypto(NativeCryptoGenerator())
 
@@ -218,13 +237,14 @@ internal class KeyguardSessionTestGroup(
         SessionTestDevice(
             membership = membership,
             roster = roster,
-            roomConnector = testRoomConnector(relay.connector, transportFactory, iceServers()),
+            roomConnector = testRoomConnector(relay.connector, transportFactory, iceServers(), headStartMs),
             timings = timings,
             exchangeDeadlineMs = exchangeDeadlineMs,
             maxEnvelopeSize = maxEnvelopeSize,
             relayMailboxes = relay.mailboxes,
             mailboxTimings = mailboxTimings,
             blobRetryDelayMs = blobRetryDelayMs,
+            managerTimings = managerTimings,
         )
     }
 
@@ -289,6 +309,8 @@ internal class KeyguardSessionTestGroup(
             override fun onRoster(roster: Roster) = Unit
         },
         clock = clock,
+        tickMs = FAST_MANAGER_TIMINGS.tickMs,
+        byeLingerMs = FAST_MANAGER_TIMINGS.byeLingerMs,
     )
 
     override fun close() {
@@ -316,6 +338,7 @@ internal class SessionTestDevice(
     relayMailboxes: KeyguardRelayMailboxes = KeyguardRelayMailboxes.NONE,
     mailboxTimings: KeyguardMailboxTimings = KeyguardMailboxTimings(),
     blobRetryDelayMs: Long = AppLinkBlobs.PEER_RETRY_DELAY_MS,
+    managerTimings: KeyguardSessionManagerTimings = FAST_MANAGER_TIMINGS,
 ) : AutoCloseable {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -333,6 +356,7 @@ internal class SessionTestDevice(
         relayMailboxes = relayMailboxes,
         mailboxTimings = mailboxTimings,
         blobRetryDelayMs = blobRetryDelayMs,
+        managerTimings = managerTimings,
     )
 
     val deviceId: String get() = membership.device.deviceId
@@ -419,6 +443,7 @@ internal class SessionTestDevice(
             mailboxTimings = dependencies.mailboxTimings,
             relayStorageUse = relayStorageUse,
             objectDownloads = dependencies.objectDownloads,
+            managerTimings = dependencies.managerTimings,
         )
     }
 

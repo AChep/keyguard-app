@@ -7,7 +7,7 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.use
-import com.artemchep.keyguard.ui.writePng
+import com.artemchep.keyguard.ui.writeReportPng
 
 /**
  * Renders a settled frame to [folder] and runs [check] while the semantics tree is attached.
@@ -37,7 +37,7 @@ internal fun renderScene(
         scene.render(0).close()
         beforeSettle()
         scene.render(1_000_000_000).use { image ->
-            image.writePng("$folder/$name.png")
+            image.writeReportPng("$folder/$name.png")
         }
         check(scene.semanticsOwners.flatMap { descendants(it.rootSemanticsNode) })
     }

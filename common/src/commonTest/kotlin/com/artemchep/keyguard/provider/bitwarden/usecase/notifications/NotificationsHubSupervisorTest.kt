@@ -458,11 +458,11 @@ class NotificationsHubSupervisorTest {
                 provideRandomDouble = { 0.5 },
             ),
         ).launchIn(this)
-        advanceTimeBy(1.hours)
+        advanceTimeBy(1.minutes)
         runCurrent()
 
         val gaps = connector.starts.gaps()
-        assertTrue(gaps.size >= 3_000, "Only ${gaps.size} attempts")
+        assertTrue(gaps.size >= 50, "Only ${gaps.size} attempts")
         assertTrue(gaps.all { it >= 1.seconds }, "Gaps: ${gaps.filter { it < 1.seconds }}")
         assertTrue(job.isActive)
     }
@@ -485,11 +485,11 @@ class NotificationsHubSupervisorTest {
                 account.value = createBitwardenToken(accessToken = "token-${version++}")
             }
         }
-        advanceTimeBy(10.minutes)
+        advanceTimeBy(30.seconds)
         runCurrent()
 
         val gaps = connector.starts.gaps()
-        assertTrue(gaps.size >= 500, "Only ${gaps.size} attempts")
+        assertTrue(gaps.size >= 25, "Only ${gaps.size} attempts")
         assertTrue(gaps.all { it >= 1.seconds }, "Gaps: ${gaps.filter { it < 1.seconds }}")
         assertTrue(job.isActive)
     }

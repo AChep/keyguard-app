@@ -16,6 +16,7 @@ import com.artemchep.keyguard.common.model.toFileLocation
 import com.artemchep.keyguard.common.service.file.FileServiceImpl
 import com.artemchep.keyguard.common.service.googledrive.GoogleDriveClientFactory
 import com.artemchep.keyguard.common.service.googledrive.InMemoryGoogleDriveClient
+import com.artemchep.keyguard.common.service.keepass.encodeCheapKeePassDatabase
 import com.artemchep.keyguard.common.service.keepass.keePassCipherProviders
 import com.artemchep.keyguard.common.service.keepass.prepareKeePassDatabase
 import com.artemchep.keyguard.common.service.logging.LogRepositoryBridge
@@ -59,7 +60,7 @@ class AddKeePassAccountReconnectTest {
         val factory = GoogleDriveClientFactory { drive }
         val db = createTestDatabase()
         val folder = drive.putFolder("Keyguard")
-        val fileId = drive.generateFileIds(count = 1).single()
+        val fileId = drive.putDatabase(folder.id)
         val location = googleDriveFile(fileId = fileId, parentId = folder.id, refreshToken = "expired")
         val accountId = createAddKeePassAccountFixture(
             db = db,
@@ -67,7 +68,7 @@ class AddKeePassAccountReconnectTest {
             googleDriveClientFactory = factory,
         ).useCase(
             addKeePassAccountParams(
-                mode = AddKeePassAccountParams.Mode.New(allowOverwrite = false),
+                mode = AddKeePassAccountParams.Mode.Open,
                 dbUri = "Keyguard/vault.kdbx",
                 password = "secret",
                 googleDrive = location,
@@ -127,7 +128,7 @@ class AddKeePassAccountReconnectTest {
             googleDriveClientFactory = GoogleDriveClientFactory { drive },
         )
         val folder = drive.putFolder("Keyguard")
-        val fileId = drive.generateFileIds(count = 1).single()
+        val fileId = drive.putDatabase(folder.id)
 
         suspend fun add(
             mode: AddKeePassAccountParams.Mode,
@@ -141,7 +142,7 @@ class AddKeePassAccountReconnectTest {
             ),
         ).bind()
 
-        val accountId = add(AddKeePassAccountParams.Mode.New(allowOverwrite = false), refreshToken = "expired")
+        val accountId = add(AddKeePassAccountParams.Mode.Open, refreshToken = "expired")
         val original = keePassToken(db, accountId)
         watchdog.track(accountId, AccountTask.SYNC) {
             assertFailsWith<AccountAlreadyExistsException> {
@@ -175,11 +176,11 @@ class AddKeePassAccountReconnectTest {
             val db = createTestDatabase()
             val fixture = createAddKeePassAccountFixture(db = db, scope = testScope, googleDriveClientFactory = factory)
             val folder = drive.putFolder("Keyguard")
-            val fileId = drive.generateFileIds(count = 1).single()
+            val fileId = drive.putDatabase(folder.id)
             val location = googleDriveFile(fileId = fileId, parentId = folder.id, refreshToken = "expired")
             val accountId = fixture.useCase(
                 addKeePassAccountParams(
-                    mode = AddKeePassAccountParams.Mode.New(allowOverwrite = false),
+                    mode = AddKeePassAccountParams.Mode.Open,
                     dbUri = "Keyguard/vault.kdbx",
                     password = "secret",
                     googleDrive = location,
@@ -226,10 +227,10 @@ class AddKeePassAccountReconnectTest {
         val db = createTestDatabase()
         val fixture = createAddKeePassAccountFixture(db = db, scope = this, googleDriveClientFactory = factory)
         val folder = drive.putFolder("Keyguard")
-        val location = googleDriveFile(fileId = drive.generateFileIds(count = 1).single(), parentId = folder.id)
+        val location = googleDriveFile(fileId = drive.putDatabase(folder.id), parentId = folder.id)
         val accountId = fixture.useCase(
             addKeePassAccountParams(
-                mode = AddKeePassAccountParams.Mode.New(allowOverwrite = false),
+                mode = AddKeePassAccountParams.Mode.Open,
                 dbUri = "Keyguard/vault.kdbx",
                 password = "secret",
                 googleDrive = location,
@@ -274,16 +275,14 @@ class AddKeePassAccountReconnectTest {
                 googleDriveClientFactory = GoogleDriveClientFactory { drive },
             )
             val dbPath = dir.resolve("vault.kdbx")
+            dbPath.writeBytes(encodeCheapKeePassDatabase("secret"))
             val localParams = addKeePassAccountParams(
-                mode = AddKeePassAccountParams.Mode.New(allowOverwrite = false),
+                mode = AddKeePassAccountParams.Mode.Open,
                 dbUri = dbPath.toUri().toString(),
                 password = "secret",
             )
             val accountId = fixture.useCase(localParams).bind()
-            val rootGroupId = prepareKeePassDatabase(
-                fileService = fileService,
-                params = localParams.copy(mode = AddKeePassAccountParams.Mode.Open),
-            ).rootGroupId
+            val rootGroupId = prepareKeePassDatabase(fileService = fileService, params = localParams).rootGroupId
             markSynced(db, accountId, rootGroupId = rootGroupId)
             val folder = drive.putFolder("Keyguard")
             val copy = drive.putFile(name = "vault.kdbx", parentId = folder.id, content = Files.readAllBytes(dbPath))
@@ -305,6 +304,13 @@ class AddKeePassAccountReconnectTest {
             assertEquals(listOf(accountId), fixture.queuedSyncs)
         }
     }
+
+    /** Stores a database in the folder and returns its file ID. */
+    private fun InMemoryGoogleDriveClient.putDatabase(folderId: String): String = putFile(
+        name = "vault.kdbx",
+        parentId = folderId,
+        content = encodeCheapKeePassDatabase("secret"),
+    ).id
 
     private fun googleDriveFile(
         fileId: String,
@@ -379,15 +385,15 @@ class AddKeePassAccountRecoveryTest {
             val db = createTestDatabase()
             val fixture = createAddKeePassAccountFixture(db, testScope, syncFailure = IllegalStateException("offline"))
             val path = dir.resolve("vault.kdbx")
+            path.writeBytes(encodeCheapKeePassDatabase("secret"))
             val params = addKeePassAccountParams(
-                mode = AddKeePassAccountParams.Mode.New(allowOverwrite = false),
+                mode = AddKeePassAccountParams.Mode.Open,
                 dbUri = path.toUri().toString(),
                 password = "secret",
                 managedByApp = true,
                 syncMode = AddKeePassAccountParams.SyncMode.Direct,
             )
-            prepareKeePassDatabase(fileService = FileServiceImpl(), params = params)
-            val id = fixture.useCase(params.copy(mode = AddKeePassAccountParams.Mode.Open)).bind()
+            val id = fixture.useCase(params).bind()
             assertEquals(id.id, db.accountQueries.get().executeAsOne().accountId)
             assertTrue(Files.exists(path))
             assertEquals(listOf(id), fixture.directSyncs)
@@ -400,17 +406,18 @@ class AddKeePassAccountRecoveryTest {
         withTempDirectory("keyguard-legacy") { dir ->
             val db = createTestDatabase()
             val fixture = createAddKeePassAccountFixture(db, testScope)
+            val path = dir.resolve("vault.kdbx")
+            path.writeBytes(encodeCheapKeePassDatabase("password"))
             val params = addKeePassAccountParams(
-                mode = AddKeePassAccountParams.Mode.New(allowOverwrite = false),
-                dbUri = dir.resolve("vault.kdbx").toUri().toString(),
+                mode = AddKeePassAccountParams.Mode.Open,
+                dbUri = path.toUri().toString(),
                 password = "password",
             )
-            prepareKeePassDatabase(fileService = FileServiceImpl(), params = params)
             val legacy = insertAccount(db, uri = params.dbUri)
             val edit = testBitwardenCipher("pending")
             insertLocalCipher(db, edit)
             assertFailsWith<AccountAlreadyExistsException> {
-                fixture.useCase(params.copy(mode = AddKeePassAccountParams.Mode.Open)).bind()
+                fixture.useCase(params).bind()
             }
             assertEquals(legacy, db.accountQueries.get().executeAsOne().data_)
             assertEquals(edit, db.cipherQueries.getByAccountId(legacy.id).executeAsOne().data_)

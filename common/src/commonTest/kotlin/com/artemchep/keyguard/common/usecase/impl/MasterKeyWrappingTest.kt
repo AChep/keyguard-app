@@ -10,6 +10,7 @@ import com.artemchep.keyguard.common.model.FingerprintPassword
 import com.artemchep.keyguard.common.model.MasterKdf
 import com.artemchep.keyguard.common.model.MasterKdfVersion
 import com.artemchep.keyguard.common.model.MasterPassword
+import com.artemchep.keyguard.common.model.MasterPasswordHash
 import com.artemchep.keyguard.common.model.MasterPasswordSalt
 import com.artemchep.keyguard.common.service.logging.LogRepositoryBridge
 import com.artemchep.keyguard.common.service.text.impl.Base64ServiceImpl
@@ -124,20 +125,29 @@ class MasterKeyWrappingTest {
     @Test
     fun `the derived format keeps working`() {
         val kdf = MasterKdf.Argon2id.V1
-        val salt = MasterPasswordSalt(SALT)
-        val hash = GenerateMasterHashUseCaseImpl(log, cryptoGenerator)(MasterPassword.of(PASSWORD), salt, kdf)
-            .bindBlocking()
-        val key = GenerateMasterKeyUseCaseImpl(log, cryptoGenerator)(MasterPassword.of(PASSWORD), hash)
-            .bindBlocking()
         val token = FingerprintPassword.Derived(
             kdf = kdf,
-            hash = hash,
-            salt = salt,
+            hash = MasterPasswordHash(kdf, V1_HASH.hexToByteArray()),
+            salt = MasterPasswordSalt(SALT),
         )
 
         val result = confirm(token)(MasterPassword.of(PASSWORD)).bindBlocking()
         assertEquals(MasterKdfVersion.V1, result.key.version)
-        assertEquals(key, result.key)
+        assertContentEquals(V1_KEY.hexToByteArray(), result.key.byteArray)
+    }
+
+    @Test
+    fun `a wrong password does not derive the master key`() {
+        // The check does not depend on the parameters, so it skips the cost of version 1.
+        val salt = MasterPasswordSalt(SALT)
+        val hash = GenerateMasterHashUseCaseImpl(log, cryptoGenerator)(MasterPassword.of(PASSWORD), salt, KDF)
+            .bindBlocking()
+        val token = FingerprintPassword.Derived(
+            kdf = KDF,
+            hash = hash,
+            salt = salt,
+        )
+
         assertIs<PasswordMismatchException>(confirm(token)(MasterPassword.of("wrong")).failure())
     }
 
@@ -176,5 +186,14 @@ class MasterKeyWrappingTest {
         const val GOLDEN = "2.9EU+Uy1xKXCv9nSaiDJ7aA==|" +
                 "npWzizAGvMH1CtNFjIvv0pvgieXR3EPF6zfPEvSIqgf76m2TQ5gh+bPN5BWwZMvr|" +
                 "Yd9Ix5mwSwvlw3kgmUq489p2SDwrO/54FC2KPv9TcXw="
+
+        /**
+         * The version 1 hash of [PASSWORD] under [SALT]. Computed with the `ARGON2ID`
+         * KDF of OpenSSL: 3 passes, 65536 KiB, 4 lanes, 32 bytes.
+         */
+        const val V1_HASH = "a364b450006bd5f099e4bb4dde6712516c1f58bcec345ecdd5319e9c339c6ce3"
+
+        /** The version 1 master key: the same derivation with [V1_HASH] as the salt. */
+        const val V1_KEY = "eebdeee7bde615b21fadebb6d2e6cfbb8307bcb28d6cdd0199c5f466e8b0cebd"
     }
 }

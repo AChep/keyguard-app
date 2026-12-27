@@ -3,15 +3,14 @@ package com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass
 import app.keemobile.kotpass.constants.BasicField
 import app.keemobile.kotpass.models.Entry
 import com.artemchep.keyguard.common.service.file.FileServiceImpl
+import com.artemchep.keyguard.common.service.keepass.encodeCheapKeePassDatabase
 import com.artemchep.keyguard.common.service.keepass.openKeePassDatabase
-import com.artemchep.keyguard.common.service.keepass.prepareKeePassDatabase
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.crypto.CryptoGeneratorJvm
 import com.artemchep.keyguard.feature.home.vault.add.SyncEditor
 import com.artemchep.keyguard.feature.home.vault.add.withSyncEditor
 import com.artemchep.keyguard.presentation.editor.ConflictChoice
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.UploadTestPasswordStrength
-import com.artemchep.keyguard.provider.bitwarden.usecase.internal.AddKeePassAccountParams
 import com.artemchep.keyguard.test.withTempDirectory
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -70,16 +69,7 @@ class KeePassEditorSyncTest {
         val file = dir.toFile().resolve("vault.kdbx")
         val uri = file.toURI().toString()
         val files = FileServiceImpl()
-        prepareKeePassDatabase(
-            fileService = files,
-            params = AddKeePassAccountParams(
-                mode = AddKeePassAccountParams.Mode.New(allowOverwrite = false),
-                dbUri = uri,
-                dbFileName = file.name,
-                keyUri = null,
-                password = "password",
-            ),
-        )
+        file.writeBytes(encodeCheapKeePassDatabase("password"))
         val db = createTestDatabase()
         val token = insertAccount(db, uri = uri)
         val local = createOfflineCoordinator(db, files)

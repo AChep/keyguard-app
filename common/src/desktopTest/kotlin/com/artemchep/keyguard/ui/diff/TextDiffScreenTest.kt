@@ -15,7 +15,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.use
 import com.artemchep.keyguard.ui.wizard.WizardPreview
-import com.artemchep.keyguard.ui.writePng
+import com.artemchep.keyguard.ui.writeReportPng
 import kotlinx.coroutines.runBlocking
 import javax.swing.SwingUtilities
 import kotlin.test.Test
@@ -173,7 +173,7 @@ class TextDiffScreenTest {
 
     private fun save(scene: ImageComposeScene, name: String) {
         scene.render(1_000_000_000).use { image ->
-            image.writePng("build/reports/text-diff/$name.png")
+            image.writeReportPng("build/reports/text-diff/$name.png")
         }
     }
 

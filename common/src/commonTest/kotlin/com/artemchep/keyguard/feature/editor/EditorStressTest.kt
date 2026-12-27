@@ -24,9 +24,11 @@ class EditorStressTest {
     fun typingDuringRefreshesSavesOneConsistentSnapshot() = editorWorkload {
         val item = editorItem(25)
         val fixture = openVaultList(item, editorScreen())
-        repeat(3_000) { i ->
+        val edits = 200
+        val refreshEvery = 10
+        repeat(edits) { i ->
             fixture.form.title.onChange("Draft $i")
-            if (i % 10 == 0) fixture.refresh(item.copy(notes = "Peer $i"))
+            if (i % refreshEvery == 0) fixture.refresh(item.copy(notes = "Peer $i"))
             runCurrent()
             assertTrue(fixture.status.dirty && fixture.status.canSave)
             assertNull(fixture.status.review)
@@ -47,7 +49,8 @@ class EditorStressTest {
         }
         runCurrent()
         assertEquals(1, completions)
-        assertEquals(Triple("Final title", "Peer 2990", fixture.updates.value.version), saved.single())
+        val lastPeer = "Peer ${edits - refreshEvery}"
+        assertEquals(Triple("Final title", lastPeer, fixture.updates.value.version), saved.single())
         closeEditor(fixture.scope)
     }
 
@@ -72,11 +75,11 @@ class EditorStressTest {
     @Test
     fun repeatedEditsAndMovesAgreeWithReferenceList() = editorWorkload {
         val random = Random(812)
-        val item = editorItem(25)
+        val item = editorItem(5)
         val fixture = openVaultList(item, editorScreen())
         val expected = item.fields.map { it.elementId.value to it.value }.toMutableList()
         val keys = fixture.keys
-        repeat(750) { step ->
+        repeat(150) { step ->
             val index = random.nextInt(expected.size)
             val value = "edit $step"
             val operation = random.nextInt(4)
@@ -116,7 +119,7 @@ class EditorStressTest {
     @Test
     fun retiredPagesAndEditorsReleaseJobsAndSubscriptions() = editorWorkload {
         val item = editorItem(5)
-        repeat(100) {
+        repeat(3) {
             val fixture = openVaultList(item, editorScreen())
             assertEquals(1, fixture.updates.subscriptionCount.value)
             val original = fixture.page

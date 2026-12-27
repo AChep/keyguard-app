@@ -42,7 +42,7 @@ import com.artemchep.keyguard.ui.nodeWithText
 import com.artemchep.keyguard.ui.press
 import com.artemchep.keyguard.ui.withScene
 import com.artemchep.keyguard.ui.wizard.WizardPreview
-import com.artemchep.keyguard.ui.writePng
+import com.artemchep.keyguard.ui.writeReportPng
 import javax.swing.SwingUtilities
 import kotlin.io.encoding.Base64
 import kotlin.test.Test
@@ -228,7 +228,7 @@ class EntryIconPickerSceneTest {
                     assertTrue(scene.focused()[SemanticsProperties.Selected])
                     scene.assertFocusedFullyInView()
                     scene.render(500_000_000L).use { image ->
-                        image.writePng("build/reports/entry-icon/picker-${if (compact) "compact" else "desktop"}.png")
+                        image.writeReportPng("build/reports/entry-icon/picker-${if (compact) "compact" else "desktop"}.png")
                     }
                     scene.press(Key.Tab, shift = true)
                     scene.press(Key.Enter)

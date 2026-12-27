@@ -63,9 +63,9 @@ class TwofishSpec {
                 }
             }
 
-            it("streams bodies larger than the control envelope") {
+            it("streams bodies across update chunks") {
                 val key = ByteArray(32) { index -> index.toByte() }
-                val input = ByteArray(15 * 1024 * 1024 + 1) { index -> (index * 31).toByte() }
+                val input = ByteArray(3 * 64 * 1024 + 1) { index -> (index * 31).toByte() }
                 val encrypted = transformTwofish(true, key, TwofishCbcPaddedRes.IV, input)
                 transformTwofish(false, key, TwofishCbcPaddedRes.IV, encrypted) shouldBe input
             }

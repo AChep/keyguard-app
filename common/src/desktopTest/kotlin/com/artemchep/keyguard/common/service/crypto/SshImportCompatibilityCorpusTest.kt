@@ -25,8 +25,14 @@ class SshImportCompatibilityCorpusTest {
     @Test
     fun `frozen corpus preserves import results and exact public identity`() {
         val goldens = goldenRows().associateBy { it.required("id") }
+        val rows = manifestRows()
+        // A passphrase of an OpenSSH key costs a bcrypt run. The Rust tests try a wrong one on
+        // every cipher, so here the default cipher of ssh-keygen stands for all of them.
+        val openSshWrongPassphraseRow = rows.first { row ->
+            row.required("container") == "OPENSSH" && row.required("encryption") == "aes256-ctr"
+        }
 
-        manifestRows().forEach { row ->
+        rows.forEach { row ->
             assertTrue(
                 row.required("coverage").startsWith("FROZEN_"),
                 "${row.required("id")}: unchecked compatibility row",
@@ -52,6 +58,11 @@ class SshImportCompatibilityCorpusTest {
                     result = import(content, resource, passphrase),
                     golden = golden,
                 )
+            }
+            if (
+                passphrase != null &&
+                (row.required("container") != "OPENSSH" || row === openSshWrongPassphraseRow)
+            ) {
                 assertExpected(
                     caseId = "${row.required("id")}: wrong-passphrase result",
                     expectation = row.required("wrong_passphrase"),

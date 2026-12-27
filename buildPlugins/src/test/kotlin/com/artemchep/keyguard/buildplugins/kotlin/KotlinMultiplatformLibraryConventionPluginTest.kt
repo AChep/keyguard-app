@@ -31,7 +31,7 @@ class KotlinMultiplatformLibraryConventionPluginTest {
             """.trimIndent(),
         )
         projectDir.resolve("gradle.properties").writeText(
-            "org.gradle.jvmargs=-Xmx1536m\nkotlin.mpp.applyDefaultHierarchyTemplate=false\n",
+            "kotlin.mpp.applyDefaultHierarchyTemplate=false\n",
         )
         projectDir.resolve("build.gradle.kts").writeText(
             """
@@ -85,7 +85,7 @@ class KotlinMultiplatformLibraryConventionPluginTest {
             """.trimIndent(),
         )
         projectDir.resolve("gradle.properties").writeText(
-            "org.gradle.jvmargs=-Xmx1536m\nkotlin.mpp.applyDefaultHierarchyTemplate=false\n",
+            "kotlin.mpp.applyDefaultHierarchyTemplate=false\n",
         )
         projectDir.resolve("util/sample-lib").mkdirs()
         projectDir.resolve("util/sample-lib/build.gradle.kts").writeText(

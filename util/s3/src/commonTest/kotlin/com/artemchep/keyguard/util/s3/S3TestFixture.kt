@@ -19,9 +19,11 @@ internal fun testS3Config(
     credentials = S3Credentials("test-access", "test-secret"),
 )
 
+/** Runs the [block] with a client; [maxListResponseChars] replaces its limit on a listing. */
 internal suspend fun <T> withS3Client(
     config: S3ClientConfig = testS3Config(),
     configure: HttpClientConfig<*>.() -> Unit = {},
+    maxListResponseChars: Int? = null,
     handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData,
     block: suspend (KtorS3Client) -> T,
 ): T {
@@ -29,9 +31,13 @@ internal suspend fun <T> withS3Client(
         followRedirects = false
         configure()
     }
-    val client = KtorS3Client(http, config, clock = object : Clock {
+    val clock = object : Clock {
         override fun now(): Instant = testS3Time
-    })
+    }
+    val client = when (maxListResponseChars) {
+        null -> KtorS3Client(http, config, clock = clock)
+        else -> KtorS3Client(http, config, closeHttpClient = false, clock, maxListResponseChars)
+    }
     return try {
         block(client)
     } finally {

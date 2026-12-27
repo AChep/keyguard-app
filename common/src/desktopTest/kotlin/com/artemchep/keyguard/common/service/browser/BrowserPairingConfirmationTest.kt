@@ -20,7 +20,6 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
@@ -355,7 +354,7 @@ class BrowserPairingConfirmationTest {
         assertEquals(emptyList(), fixture.vaultPairings.records())
         client.send(suggest(5))
         // Long enough for the app to check the pairing.
-        delay(500)
+        client.pipe.awaitTaken()
         resumed.complete(Unit)
 
         val error = assertFailsWith<BrowserRequestException> { removal.await() }

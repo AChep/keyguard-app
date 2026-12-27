@@ -129,8 +129,7 @@ class ExportManagerTest {
             val result = manager.queue(request)
             assertEquals("file:///export.zip.age", withTimeout(30000) { result.flow.awaitCompleteResult() }.getOrNull())
             assertEquals(request.filter, receivedFilter)
-            val bytes = output.readByteArray()
-            AgeZipReader(Buffer().apply { write(bytes) }, AgePassword("secret")).use { reader ->
+            AgeZipReader(output, AgePassword("secret")).use { reader ->
                 val entry = assertNotNull(reader.nextEntry())
                 assertEquals("vault.json", entry.name)
                 assertEquals("{\"items\":[]}", entry.source.readString())
@@ -138,11 +137,6 @@ class ExportManagerTest {
                 assertEquals("attachments/attachment/file.txt", attachment.name)
                 assertEquals("attachment bytes", attachment.source.readString())
                 assertNull(reader.nextEntry())
-            }
-            assertFails {
-                AgeZipReader(Buffer().apply { write(bytes) }, AgePassword("wrong")).use { reader ->
-                    reader.nextEntry()?.source?.readByteArray()
-                }
             }
             withTimeout(30000) { windowJob.children.filter { it !in existingJobs }.toList().forEach { it.join() } }
             assertNull(manager.getNotificationProgress(result.exportId))

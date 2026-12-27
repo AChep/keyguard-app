@@ -51,6 +51,9 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.measureTime
 
+/** Three evaluation batches, two read batches and ten write batches of a scan. */
+private const val FOREGROUND_LOGINS = 300
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class WatchtowerFileBackedIntegrationTest {
     @Test
@@ -79,8 +82,9 @@ class WatchtowerFileBackedIntegrationTest {
                     heldWrite = held,
                 )
                 try {
-                    fixture.seed(logins = 1_050)
-                    fixture.start(listOf(processor))
+                    fixture.seed(logins = FOREGROUND_LOGINS)
+                    // This test runs in real time, and nothing edits the vault before the scan.
+                    fixture.start(listOf(processor), debounceMs = 0L)
                     withTimeout(10.seconds) { held.watchtowerReachedSql.await() }
 
                     val history = async { measureTime { fixture.openCipher(0) } }
@@ -95,7 +99,7 @@ class WatchtowerFileBackedIntegrationTest {
 
                     val historyWait = withTimeout(10.seconds) { history.await() }
                     val ids = fixture.snapshots().first().map { it.key.cipherId }
-                    assertEquals(1_050, ids.size)
+                    assertEquals(FOREGROUND_LOGINS, ids.size)
                     if (expectRows) {
                         fixture.awaitReports(processor, ids)
                         fixture.assertHistoryWriteOrder(processor.mode)

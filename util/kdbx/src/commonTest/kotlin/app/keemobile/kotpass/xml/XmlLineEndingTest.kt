@@ -93,10 +93,13 @@ class XmlLineEndingTest {
                         separator == "\r\u0085" -> "\n\u0085"
                         else -> separator
                     }
-                    forEachReader(xml) { reader ->
+                    val assertText: (XmlReader) -> Unit = { reader ->
                         reader.enterDocumentRoot()
                         assertEquals(padding + normalizedSeparator + "b", reader.readElementText())
                     }
+                    assertText(xmlReader(xml.encodeToByteArray()))
+                    // This source ends a read after every byte, whatever the offset.
+                    if (offset == -1) withOneByteReader(xml, assertText)
                 }
             }
         }
@@ -153,6 +156,10 @@ class XmlLineEndingTest {
     private fun forEachReader(xml: String, block: (XmlReader) -> Unit) {
         block(xmlReader(xml))
         block(xmlReader(xml.encodeToByteArray()))
+        withOneByteReader(xml, block)
+    }
+
+    private fun withOneByteReader(xml: String, block: (XmlReader) -> Unit) {
         val source = OneByteSource(xml.encodeToByteArray()).buffer()
         try {
             block(xmlReader(source))

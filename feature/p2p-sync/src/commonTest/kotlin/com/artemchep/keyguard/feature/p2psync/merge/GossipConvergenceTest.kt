@@ -7,6 +7,7 @@ import com.artemchep.keyguard.feature.p2psync.testing.RandomEdits
 import com.artemchep.keyguard.feature.p2psync.testing.SimDevice
 import com.artemchep.keyguard.feature.p2psync.testing.TestCrypto
 import com.artemchep.keyguard.feature.p2psync.testing.TestGroup
+import com.artemchep.keyguard.feature.p2psync.testing.exchangeUntilQuiet
 import com.artemchep.keyguard.feature.p2psync.testing.nextUuid
 import kotlin.random.Random
 import kotlin.test.Test
@@ -59,19 +60,13 @@ class GossipConvergenceTest {
 
         fun heal() {
             islands = List(size) { 0 }
-            repeat(size + 1) {
-                devices.forEach { from -> devices.forEach { to -> if (from !== to) to.receive(from) } }
-            }
+            devices.exchangeUntilQuiet()
         }
     }
 
     @Test
     fun `devices converge to the sequential merge of every version`() {
-        repeat(SEEDS) { seed ->
-            val simulation = Simulation(seed)
-            repeat(OPERATIONS) { simulation.step() }
-            simulation.heal()
-
+        healed.forEachIndexed { seed, simulation ->
             val reference = simulation.devices.first().entries
             simulation.devices.forEach { device ->
                 assertEquals(reference, device.entries, "seed=$seed: device ${device.id} diverged")
@@ -88,10 +83,7 @@ class GossipConvergenceTest {
     fun `the simulation exercises concurrency and deletes`() {
         var deleted = 0
         var concurrent = 0
-        repeat(SEEDS) { seed ->
-            val simulation = Simulation(seed)
-            repeat(OPERATIONS) { simulation.step() }
-            simulation.heal()
+        healed.forEach { simulation ->
             val entries: Collection<SyncEntry> = simulation.devices.first().entries.values
             deleted += entries.count { it.deleted }
             concurrent += entries.count { it.vv.stamps.size > 1 }
@@ -124,6 +116,16 @@ class GossipConvergenceTest {
 
     private companion object {
         const val SEEDS = 20
-        const val OPERATIONS = 200
+        const val OPERATIONS = 120
+
+        /** The simulation of each seed, run and healed. No test changes the devices, so they run once for all. */
+        val healed: List<Simulation> by lazy {
+            List(SEEDS) { seed ->
+                Simulation(seed).apply {
+                    repeat(OPERATIONS) { step() }
+                    heal()
+                }
+            }
+        }
     }
 }

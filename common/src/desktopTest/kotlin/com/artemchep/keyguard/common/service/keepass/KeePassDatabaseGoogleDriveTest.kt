@@ -45,6 +45,17 @@ class KeePassDatabaseGoogleDriveTest {
         )
     }
 
+    /** The location of a database that is already in Google Drive. */
+    private suspend fun existingLocation(): GoogleDriveLocation.File {
+        val location = location()
+        val file = drive.putFile(
+            name = location.fileName,
+            parentId = location.parentId!!,
+            content = encodeCheapKeePassDatabase("secret"),
+        )
+        return location.copy(fileId = file.id)
+    }
+
     private suspend fun create(location: GoogleDriveLocation.File) = prepareKeePassDatabase(
         fileService = fileService,
         params = params(location, AddKeePassAccountParams.Mode.New(allowOverwrite = false)),
@@ -85,8 +96,7 @@ class KeePassDatabaseGoogleDriveTest {
 
     @Test
     fun `a save replaces the file only while the entity tag matches`() = runTest {
-        val location = location()
-        create(location)
+        val location = existingLocation()
         val token = token(location)
         val database = openKeePassDatabase(token, fileService, base64Service, googleDriveClientFactory = factory)
         val metadata = assertNotNull(getKeePassDatabaseMetadata(fileService, token, googleDriveClientFactory = factory))
@@ -113,8 +123,7 @@ class KeePassDatabaseGoogleDriveTest {
 
     @Test
     fun `a save without an expected version replaces the content`() = runTest {
-        val location = location()
-        create(location)
+        val location = existingLocation()
         val token = token(location)
         val database = openKeePassDatabase(token, fileService, base64Service, googleDriveClientFactory = factory)
         val before = assertNotNull(getKeePassDatabaseMetadata(fileService, token, googleDriveClientFactory = factory))
@@ -133,8 +142,7 @@ class KeePassDatabaseGoogleDriveTest {
 
     @Test
     fun `a database in the trash is a readable error`() = runTest {
-        val location = location()
-        create(location)
+        val location = existingLocation()
         drive.trash(location.fileId)
         val token = token(location)
 

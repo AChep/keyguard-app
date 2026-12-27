@@ -7,14 +7,22 @@ import com.artemchep.keyguard.common.service.crypto.GPG_KEY_EXPIRATION_MAX_INSTA
 import com.artemchep.keyguard.common.service.crypto.GpgKeyGenerator
 import com.artemchep.keyguard.common.service.crypto.GpgKeyMetadataResolver
 import com.artemchep.keyguard.common.service.crypto.resolve
+import java.security.KeyFactory
+import java.security.KeyPair
+import java.security.interfaces.RSAPrivateCrtKey
+import java.security.spec.PKCS8EncodedKeySpec
+import java.security.spec.RSAPublicKeySpec
 import java.util.Date
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
+import org.bouncycastle.bcpg.PublicKeyAlgorithmTags
 import org.bouncycastle.bcpg.PublicKeyPacket
 import org.bouncycastle.bcpg.SignatureSubpacketTags
 import org.bouncycastle.openpgp.api.SignatureParameters
 import org.bouncycastle.openpgp.api.jcajce.JcaOpenPGPKeyGenerator
+import org.bouncycastle.openpgp.operator.jcajce.JcaPGPKeyPair
+import org.bouncycastle.util.io.pem.PemReader
 
 class BcGpgKeyGeneratorTestOracle(
     private val metadataResolver: GpgKeyMetadataResolver = NativeGpgKeyMetadataResolver,
@@ -46,8 +54,10 @@ class BcGpgKeyGeneratorTestOracle(
             )
         }
         val expirySignatureParameters = expirationSignatureParameters(expirationSeconds)
+        val keyVersion =
+            if (config.version == GpgKeyVersion.V6) PublicKeyPacket.VERSION_6 else PublicKeyPacket.VERSION_4
         val generator = JcaOpenPGPKeyGenerator(
-            if (config.version == GpgKeyVersion.V6) PublicKeyPacket.VERSION_6 else PublicKeyPacket.VERSION_4,
+            keyVersion,
             creationTime,
             provider,
         )
@@ -87,22 +97,30 @@ class BcGpgKeyGeneratorTestOracle(
                 .addUserId(userId, expirySignatureParameters)
                 .build()
 
-            is GpgKeyConfig.Rsa -> generator
-                .withPrimaryKey(
-                    { it.generateRsaKeyPair(config.length.size) },
-                    expirySignatureParameters,
-                )
-                .addSigningSubkey(
-                    { it.generateRsaKeyPair(config.length.size) },
-                    expirySignatureParameters,
-                    null,
-                )
-                .addEncryptionSubkey(
-                    { it.generateRsaKeyPair(config.length.size) },
-                    expirySignatureParameters,
-                )
-                .addUserId(userId, expirySignatureParameters)
-                .build()
+            is GpgKeyConfig.Rsa -> {
+                require(config.length == GpgKeyConfig.RsaLength.B3072) {
+                    "The fixed RSA key pairs have 3072 bits."
+                }
+                val (primary, signing, encryption) = rsaKeyPairs.map { keyPair ->
+                    JcaPGPKeyPair(keyVersion, PublicKeyAlgorithmTags.RSA_GENERAL, keyPair, creationTime)
+                }
+                generator
+                    .withPrimaryKey(
+                        { primary },
+                        expirySignatureParameters,
+                    )
+                    .addSigningSubkey(
+                        { signing },
+                        expirySignatureParameters,
+                        null,
+                    )
+                    .addEncryptionSubkey(
+                        { encryption },
+                        expirySignatureParameters,
+                    )
+                    .addUserId(userId, expirySignatureParameters)
+                    .build()
+            }
 
             is GpgKeyConfig.MlDsa65MlKem768 ->
                 throw UnsupportedOperationException("The BouncyCastle oracle does not generate RFC 9980 keys.")
@@ -150,5 +168,29 @@ class BcGpgKeyGeneratorTestOracle(
             "GPG key expiry must be after creation and fit the OpenPGP duration field."
         }
         return seconds
+    }
+
+    private companion object {
+        /**
+         * The primary, signing and encryption key pair of every RSA certificate. BC takes seconds
+         * to find three of them, and the oracle is about the certificate that BC builds around them.
+         */
+        val rsaKeyPairs: List<KeyPair> by lazy {
+            val resource = checkNotNull(
+                BcGpgKeyGeneratorTestOracle::class.java.classLoader.getResourceAsStream("openpgp/rsa-3072.pem"),
+            )
+            val keyFactory = KeyFactory.getInstance("RSA")
+            PemReader(resource.reader()).use { reader ->
+                generateSequence { reader.readPemObject() }
+                    .map { pem ->
+                        val privateKey =
+                            keyFactory.generatePrivate(PKCS8EncodedKeySpec(pem.content)) as RSAPrivateCrtKey
+                        val publicKey =
+                            keyFactory.generatePublic(RSAPublicKeySpec(privateKey.modulus, privateKey.publicExponent))
+                        KeyPair(publicKey, privateKey)
+                    }
+                    .toList()
+            }
+        }
     }
 }

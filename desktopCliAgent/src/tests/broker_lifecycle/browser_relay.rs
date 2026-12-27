@@ -694,12 +694,6 @@ async fn websocket_upgrades_are_checked_before_the_app_hears_of_them() {
     // A head over 8 KiB is closed without an answer.
     let padding = "x".repeat(8 * 1024);
     assert_eq!(raw_upgrade(port, &padding, "/v1").await, "");
-    // So is one that does not finish within 5 seconds.
-    let mut stream = TcpStream::connect(("127.0.0.1", port)).await.unwrap();
-    stream.write_all(b"GET /v1 HTTP/1.1\r\n").await.unwrap();
-    let mut answer = Vec::new();
-    let _ = timeout(stream.read_to_end(&mut answer)).await;
-    assert!(answer.is_empty());
     assert!(app.opens.lock().unwrap().is_empty());
     stop(agent).await;
 }

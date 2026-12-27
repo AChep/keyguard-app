@@ -56,12 +56,15 @@ import kotlin.time.TimeSource
 @Suppress("TooManyFunctions", "LargeClass")
 class KeyguardMailboxTest {
     private val timings = KeyguardMailboxTimings(
-        fetchIntervalMs = 500L,
-        postDebounceMs = 200L,
-        recheckMs = 500L,
-        maxBackoffMs = 1_000L,
+        fetchIntervalMs = 100L,
+        postDebounceMs = 50L,
+        recheckMs = 100L,
+        maxBackoffMs = 100L,
         settleMs = 10_000L,
     )
+
+    /** The devices are never online at the same time: a one-shot exchange waits for a peer in vain. */
+    private val managerTimings = FAST_MANAGER_TIMINGS.copy(presenceGraceMs = 300L)
 
     private fun group(
         mailbox: TestRelayMailbox,
@@ -76,6 +79,7 @@ class KeyguardMailboxTest {
         relayStorage = relayStorage,
         mailboxTimings = mailboxTimings,
         blobRetryDelayMs = blobRetryDelayMs,
+        managerTimings = managerTimings,
     )
 
     /** Turns relay storage of the [device] on or off, as its user does. */
@@ -162,8 +166,17 @@ class KeyguardMailboxTest {
         stateOrNull(mailbox, from, to)?.envelope?.envelope?.entries?.size ?: 0
 
     /** The blob GETs the relay served so far. */
-    private fun blobGets(mailbox: TestRelayMailbox): Int =
-        mailbox.requests.count { it.kind == MailboxKind.BLOB && it.method == "GET" }
+    private fun blobGets(mailbox: TestRelayMailbox): Int = mailbox.count("GET", MailboxKind.BLOB)
+
+    /**
+     * Waits until the devices that are online asked the relay for [count] more states. Each
+     * worker asks for one every [KeyguardMailboxTimings.fetchIntervalMs], and looks for
+     * something to leave after it, as the worker of the blobs does.
+     */
+    private suspend fun awaitRounds(mailbox: TestRelayMailbox, count: Int) {
+        val gets = mailbox.count("GET", MailboxKind.STATE)
+        eventually { mailbox.count("GET", MailboxKind.STATE) >= gets + count }
+    }
 
     /** The words of the wordlist [name] on [device], sorted, as the blob holds them. */
     private suspend fun wordsOf(device: SessionTestDevice, name: String): List<String>? =
@@ -342,7 +355,7 @@ class KeyguardMailboxTest {
             visit(b) { eventually { stateOrNull(mailbox, b, a)?.missing == listOf(hash) } }
             assertNull(b.wordlists()["Repair"])
             assertTrue(mailbox.items(MailboxKind.BLOB).isEmpty())
-            assertEquals(1, mailbox.requests.count { it.kind == MailboxKind.BLOB && it.method == "DELETE" })
+            assertEquals(1, mailbox.count("DELETE", MailboxKind.BLOB))
 
             // A leaves them again on its next visit, and B gets them on its next one.
             visit(a) { eventually { id in mailbox.items(MailboxKind.BLOB) } }
@@ -370,10 +383,8 @@ class KeyguardMailboxTest {
                 mailbox.replace(MailboxKind.BLOB, id, body)
                 val gets = blobGets(mailbox)
                 // B reads neither, so it misses the words, but leaves the object for the others.
-                visit(b) {
-                    eventually { blobGets(mailbox) > gets }
-                    delay(500L)
-                }
+                // It looks for them again, and by then it is done with what it got before.
+                visit(b) { eventually { blobGets(mailbox) >= gets + 3 } }
                 assertNull(b.wordlists()["Newer"])
                 assertTrue(id in mailbox.items(MailboxKind.BLOB))
             }
@@ -399,7 +410,7 @@ class KeyguardMailboxTest {
                 group.revoke(c)
                 eventually { objectKeyOf(a).keyId(a.crypto::sha256) != before.keyId }
                 eventually { settledOf(a, objectsOf(a).keyId) == setOf(hash) }
-                delay(1_000L)
+                awaitRounds(mailbox, count = 5)
             }
             val after = objectsOf(a)
             assertEquals(listOf(c.deviceId), objectKeyOf(a).covers)
@@ -436,11 +447,12 @@ class KeyguardMailboxTest {
             group.revoke(c)
             eventually { !objectKeyOf(a).key.contentEquals(before.key) }
             val after = objectKeyOf(a)
-            // Past a few rounds of the worker of C, had it stayed.
-            delay(2_000L)
+            // Past a few rounds of the worker of C, had it stayed: half of these are of B.
+            awaitRounds(mailbox, count = 6)
             live.cancel()
 
             val sent = mailbox.putBodies
+                .toList()
                 .filter { (item, _) -> item == toC }
                 .mapNotNull { (_, body) -> openState(body, a, c) }
                 .mapNotNull { state -> state.envelope?.envelope?.entries }
@@ -541,6 +553,7 @@ class KeyguardMailboxTest {
             relayStorage = true,
             mailboxTimings = timings.copy(settleMs = 30_000L),
             blobRetryDelayMs = 100L,
+            managerTimings = managerTimings,
             caps = older,
             objectKey = false,
         )
@@ -556,7 +569,7 @@ class KeyguardMailboxTest {
             visit(a) {
                 a.addWordlist("Fresh", listOf("three"))
                 eventually { entriesOf(mailbox, a, b) > 0 }
-                delay(2_000L)
+                awaitRounds(mailbox, count = 5)
             }
             assertTrue(mailbox.requests.none { it.kind == MailboxKind.BLOB })
         }
@@ -576,10 +589,10 @@ class KeyguardMailboxTest {
                 eventually { mailbox.exists == 1 }
                 // Past the longest back-off and a few rounds: the object is neither looked up
                 // again, as after a failure, nor written again.
-                delay(2_000L)
+                awaitRounds(mailbox, count = 5)
             }
             assertEquals(1, mailbox.puts(MailboxKind.BLOB))
-            assertEquals(1, mailbox.requests.count { it.kind == MailboxKind.BLOB && it.method == "HEAD" })
+            assertEquals(1, mailbox.count("HEAD", MailboxKind.BLOB))
 
             // The object the other device wrote is the same.
             visit(b) { eventually { wordsOf(b, "Compass") == words } }
@@ -858,7 +871,8 @@ class KeyguardMailboxTest {
             // A adds a wordlist while its session runs: the gate is closed, so it leaves no words.
             visit(a) {
                 a.addWordlist("Fresh", listOf("three"))
-                delay(2_000L)
+                // It asks for the states of both peers.
+                awaitRounds(mailbox, count = 10)
             }
             assertTrue(mailbox.items(MailboxKind.BLOB).isEmpty())
             assertTrue(mailbox.requests.none { it.kind == MailboxKind.BLOB })
@@ -891,7 +905,7 @@ class KeyguardMailboxTest {
     @Test
     fun `an item the relay drops while its sender stays connected is posted again`() = realTime {
         val mailbox = TestRelayMailbox()
-        group(mailbox, mailboxTimings = timings.copy(relayRecheckMs = 1_000L)).use { group ->
+        group(mailbox, mailboxTimings = timings.copy(relayRecheckMs = 100L)).use { group ->
             val (a, _) = group.devices
             val live = a.startLive()
             eventually { mailbox.items(MailboxKind.STATE).isNotEmpty() }
@@ -907,7 +921,7 @@ class KeyguardMailboxTest {
 
     @Test
     fun `an item about to expire is posted again while its sender keeps it`() = realTime {
-        val limits = RelayMailboxLimits(ttlSeconds = 4L)
+        val limits = RelayMailboxLimits(ttlSeconds = 2L)
         val mailbox = TestRelayMailbox(limits)
         val relay = TestRelay(limits = RelayLimits(mailbox = limits), mailbox = mailbox)
         group(mailbox, relay = relay).use { group ->
@@ -915,12 +929,11 @@ class KeyguardMailboxTest {
             val live = a.startLive()
             eventually { mailbox.items(MailboxKind.STATE).isNotEmpty() }
             val puts = mailbox.puts(MailboxKind.STATE)
-            // Each one lives 4 seconds; the same state replaces it before it expires.
-            repeat(8) {
-                delay(1_000L)
+            // Each one lives 2 seconds; the same state replaces it before it expires.
+            eventually {
                 assertTrue(mailbox.items(MailboxKind.STATE).isNotEmpty())
+                mailbox.puts(MailboxKind.STATE) > puts + 1
             }
-            assertTrue(mailbox.puts(MailboxKind.STATE) > puts + 1)
             live.cancel()
         }
     }
@@ -928,21 +941,21 @@ class KeyguardMailboxTest {
     @Test
     fun `a pause that comes while a worker backs off holds its next request`() = realTime {
         val mailbox = TestRelayMailbox()
-        // The first state GET fails, and its worker backs off for about a second.
+        // The first state GET fails, and its worker backs off for about 400 ms.
         mailbox.stateGetAnswers += RelayMailboxResult.Failed(RelayMailboxError.NETWORK)
-        group(mailbox, size = 3).use { group ->
+        group(mailbox, size = 3, mailboxTimings = timings.copy(maxBackoffMs = 400L)).use { group ->
             val a = group.devices.first()
             val live = a.startLive()
             eventually { mailbox.stateGetAnswers.isEmpty() }
             // Meanwhile the worker of the other peer asks again, and the relay pauses every
-            // worker for 4 seconds.
-            val pause = RelayMailboxResult.RetryLater(RelayMailboxError.STORAGE_FULL, retryAfterSeconds = 4)
+            // worker for 2 seconds.
+            val pause = RelayMailboxResult.RetryLater(RelayMailboxError.STORAGE_FULL, retryAfterSeconds = 2)
             mailbox.stateGetAnswers += pause
             eventually { mailbox.stateGetAnswers.isEmpty() }
             val requests = mailbox.requests.size
 
             // The back-off ends within the pause: no request goes out until the pause does.
-            delay(2_500L)
+            delay(1_000L)
             assertEquals(requests, mailbox.requests.size)
             eventually { mailbox.requests.size > requests }
             live.cancel()
@@ -961,7 +974,7 @@ class KeyguardMailboxTest {
 
             // A local change would be posted, and the peer asked again, if the relay had room.
             a.addForwarder("While full")
-            delay(2_000L)
+            delay(500L)
             assertEquals(requests, mailbox.requests.size)
             assertIs<DKeyguardRelayStorageStatus.Paused>(a.registry.get(P2pGroupId.APP_LINK_ID)?.status?.value?.storage)
             assertTrue(mailbox.items(MailboxKind.STATE).isEmpty())

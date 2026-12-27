@@ -4548,6 +4548,8 @@
     <string name="secret_scan_dotenv_intro">Find .env files on this computer and import them into your vault.</string>
     <!-- The list of folders is comma-separated, for example "~, /work" -->
     <string name="secret_scan_intro_where">Searches <xliff:g id="folders" example="~, /work">%1$s</xliff:g>.</string>
+    <string name="secret_scan_portable_home_folder">your home folder on this computer (~)</string>
+    <string name="secret_scan_portable_intro_import">The scan runs locally and leaves your files in place. Items you import may sync with your account.</string>
     <string name="secret_scan_ssh_intro_import">Nothing leaves this device, and the files stay where they are. Once the SSH agent is set up, you can delete them.</string>
     <string name="secret_scan_dotenv_intro_import">Nothing leaves this device, and the files stay where they are.</string>
     <string name="secret_scan_rescan">Rescan</string>

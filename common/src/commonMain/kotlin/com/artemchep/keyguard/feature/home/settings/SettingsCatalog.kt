@@ -164,7 +164,7 @@ fun settingsCatalog(
             destination = SettingsDestination.DEVELOPER,
             title = Res.string.pref_item_developer_title,
             text = Res.string.pref_item_developer_text,
-        ).takeIf { includeDeveloper && !portable },
+        ).takeIf { includeDeveloper },
         SettingsCatalogItem.Action(
             destination = SettingsDestination.DEBUG,
             title = Res.string.pref_item_dev_title,

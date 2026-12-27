@@ -48,9 +48,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import org.koin.compose.currentKoinScope
 
-/** The home folder in the list of roots. */
-private const val HOME_ROOT = "~"
-
 @Composable
 fun produceSecretScanState(
     kind: SecretScanKind,
@@ -276,15 +273,11 @@ private fun RememberStateFlowScope.secretScanStateProducer(
     ) { listing, extraRoots, selection, importing ->
         val selected = listing.snapshot.items
             .filter { it.isSelected(selection) }
-        val roots = buildList {
-            if (scanner.defaultRootsAvailable) add(HOME_ROOT)
-            addAll(extraRoots)
-        }
         val state = SecretScanState(
             kind = kind,
             checkedFlow = checkedFlow,
             phase = listing.snapshot.phase,
-            roots = roots,
+            extraRoots = extraRoots,
             defaultRootsAvailable = scanner.defaultRootsAvailable,
             items = listing.rows.withSelection(selection),
             selectedCount = selected.size,

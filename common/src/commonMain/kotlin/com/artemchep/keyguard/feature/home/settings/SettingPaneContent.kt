@@ -585,7 +585,6 @@ internal fun portableSettingAvailable(key: String): Boolean = when (key) {
     Setting.REQUIRE_MASTER_PASSWORD, Setting.AUTO_UNLOCK_FALLBACK, Setting.CREDENTIAL_PROVIDER,
     Setting.LAUNCH_AT_LOGIN, Setting.START_IN_BACKGROUND, Setting.CLOSE_TO_TRAY,
     Setting.CONNECTED_APPS, Setting.AGENT_HISTORY_RETENTION, Setting.GPG_SETTINGS,
-    Setting.PLAINTEXT_SSH_KEY_SCAN, Setting.PLAINTEXT_DOTENV_SCAN,
     -> false
     else -> !key.startsWith("ssh_") && !key.startsWith("gpg_agent") &&
         !key.startsWith("cli_") && key != Setting.CLI &&

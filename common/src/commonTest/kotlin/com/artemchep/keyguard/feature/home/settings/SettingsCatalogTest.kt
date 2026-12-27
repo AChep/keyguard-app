@@ -14,16 +14,20 @@ import kotlin.test.assertTrue
 
 class SettingsCatalogTest {
     @Test
-    fun portableWindowsOmitsHostIntegrationsFromNavigationAndSearch() {
+    fun portableDesktopOffersSecretScansWithoutHostIntegrations() {
         val ids = settingsCatalog(
             config = FlavorConfig(isFreeAsBeer = true),
             platform = Platform.Desktop.Windows,
             release = true,
             portable = true,
         ).map { it.id }
-        assertFalse(ids.any { it in setOf("developer", "autofill") })
-        assertTrue(ids.containsAll(listOf("security", "behavior", "watchtower", "automatic_backups")))
+        assertFalse("autofill" in ids)
+        assertTrue(ids.containsAll(listOf("security", "behavior", "watchtower", "automatic_backups", "developer")))
+        assertTrue(portableSettingAvailable(Setting.PLAINTEXT_SSH_KEY_SCAN))
+        assertTrue(portableSettingAvailable(Setting.PLAINTEXT_DOTENV_SCAN))
         val hidden = listOf(
+            Setting.SSH_SETTINGS, Setting.GPG_SETTINGS, Setting.CLI_SETTINGS, Setting.ENVIRONMENTS,
+            Setting.AGENT_HISTORY_RETENTION, Setting.CONNECTED_APPS,
             Setting.SSH_AGENT_SETUP, Setting.GPG_AGENT, Setting.CLI, Setting.ENVIRONMENTS_MCP,
             Setting.BROWSER_EXTENSION_CONNECTORS, Setting.CREDENTIAL_PROVIDER, Setting.BIOMETRIC,
             Setting.LAUNCH_AT_LOGIN, Setting.START_IN_BACKGROUND, Setting.CLOSE_TO_TRAY, Setting.VAULT_PERSIST,

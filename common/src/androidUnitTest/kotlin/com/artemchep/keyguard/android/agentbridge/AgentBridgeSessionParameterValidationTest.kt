@@ -2,6 +2,7 @@ package com.artemchep.keyguard.android.agentbridge
 
 import java.util.Base64
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -20,10 +21,19 @@ class AgentBridgeSessionParameterValidationTest {
 
     @Test
     fun `oversized encoded parameter is rejected before decoding`() {
+        val longest = Base64.getEncoder().encodeToString(ByteArray(96))
+        assertEquals(128, longest.length)
+        assertTrue(
+            isValidAgentBridgeSessionParameter(
+                value = longest,
+                expectedDecodedSize = 96,
+            ),
+        )
+        // Valid Base64 of the expected size, so only the length limit can refuse it.
         assertFalse(
             isValidAgentBridgeSessionParameter(
-                value = "A".repeat(129),
-                expectedDecodedSize = 32,
+                value = Base64.getEncoder().encodeToString(ByteArray(99)),
+                expectedDecodedSize = 99,
             ),
         )
     }

@@ -400,6 +400,7 @@ class SshAgentRequestProcessingTest {
 
     @Test
     fun `handleListKeys returns exposed cached keys without unlock prompt when vault is locked`() = runTest {
+        var approvalPromptCount = 0
         val publicKey = buildOpenSshPublicKey("ssh-ed25519")
         val server = createServer(
             sshAgentPublicKeyRepository = FakeSshAgentPublicKeyRepository(
@@ -416,6 +417,10 @@ class SshAgentRequestProcessingTest {
                     ),
                 ),
             ),
+            onApprovalRequest = {
+                approvalPromptCount++
+                true
+            },
         )
 
         val response = server.handleListKeys(
@@ -431,6 +436,7 @@ class SshAgentRequestProcessingTest {
         assertEquals(publicKey, key.publicKey)
         assertEquals("ssh-ed25519", key.keyType)
         assertEquals("SHA256:cached", key.fingerprint)
+        assertEquals(0, approvalPromptCount)
     }
 
     @Test
@@ -1246,6 +1252,7 @@ class SshAgentRequestProcessingTest {
         var approvalPromptCount = 0
         val keyPair = signerKeyPair
         val publicKey = keyPair.publicKeyOpenSsh
+        val otherKeyPair = generateEcdsaSshKeyPair(TestEcdsaCurve.P256)
         val server = createServer(
             vaultSession = MutableVaultSession(
                 createUnlockedSession(
@@ -1254,6 +1261,12 @@ class SshAgentRequestProcessingTest {
                         publicKey = "$publicKey signer@example",
                         fingerprint = "SHA256:signer",
                         privateKey = keyPair.privateKeyPem,
+                    ),
+                    createSshSecret(
+                        name = "Other signer",
+                        publicKey = otherKeyPair.publicKeyOpenSsh,
+                        fingerprint = "SHA256:other-signer",
+                        privateKey = otherKeyPair.privateKeyPem,
                     ),
                 ),
             ),
@@ -1276,6 +1289,18 @@ class SshAgentRequestProcessingTest {
         assertNull(firstResponse.error)
         assertNull(secondResponse.error)
         assertEquals(1, approvalPromptCount)
+
+        // The approval of one key does not cover another one.
+        val otherResponse = server.handleSignData(
+            requestId = 43L,
+            req = req.copy(publicKey = otherKeyPair.publicKeyOpenSsh),
+        )
+        assertNull(otherResponse.error)
+        assertEquals(2, approvalPromptCount)
+
+        val thirdResponse = server.handleSignData(requestId = 44L, req = req)
+        assertNull(thirdResponse.error)
+        assertEquals(2, approvalPromptCount)
     }
 
     @Test

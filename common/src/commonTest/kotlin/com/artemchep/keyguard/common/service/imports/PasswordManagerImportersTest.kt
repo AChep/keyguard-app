@@ -1,6 +1,7 @@
 package com.artemchep.keyguard.common.service.imports
 
 import com.artemchep.keyguard.common.model.DSecret
+import com.artemchep.keyguard.common.model.create.CreateRequest
 import com.artemchep.keyguard.test.FakeSshKeyImportService
 import com.artemchep.keyguard.test.sshKeyImportFailure
 import kotlin.test.Test
@@ -353,6 +354,65 @@ class PasswordManagerImportersTest {
             assertEquals(0, plan.skips[ImportSkipReason.Item], type)
             plan.assertVaultStorable()
         }
+    }
+
+    @Test
+    fun `proton pass maps identity members and the address of an alias`() = runTest {
+        val plan = parseImportPlan(
+            format = ImportFormatId.ProtonPass,
+            text = """
+                {"vaults": {"v": {"name": "Personal", "items": [
+                  {"state": 1, "data": {"type": "identity", "metadata": {"name": "Me"}, "content": {
+                    "fullName": "Ana Lima", "middleName": "Rosa", "lastName": "Lima",
+                    "email": "ana@example.org", "phoneNumber": "+15550100", "organization": "Example Co",
+                    "streetAddress": "12 Sample Road", "city": "Springfield", "stateOrProvince": "Illinois",
+                    "zipOrPostalCode": "62701", "countryOrRegion": "US", "socialSecurityNumber": "123-45-6789",
+                    "passportNumber": "P123", "licenseNumber": "L456", "website": "https://ana.test",
+                    "extraPersonalDetails": [
+                      {"fieldName": "Nickname", "type": "text", "data": {"content": "Annie"}}
+                    ],
+                    "extraSections": [{"sectionName": "Travel", "sectionFields": [
+                      {"fieldName": "Visa", "type": "hidden", "data": {"content": "V789"}}
+                    ]}]
+                  }}},
+                  {"state": 1, "aliasEmail": "shop@alias.test", "data": {"type": "alias", "metadata": {"name": "Shop"}}}
+                ]}}}
+            """.trimIndent(),
+        )
+        plan.assertVaultStorable()
+        assertTrue(plan.skips.isEmpty)
+        val (identity, alias) = plan.items.map { it.request }
+        assertEquals(DSecret.Type.Identity, identity.type)
+        assertEquals(
+            CreateRequest.Identity(
+                firstName = "Ana Lima",
+                middleName = "Rosa",
+                lastName = "Lima",
+                address1 = "12 Sample Road",
+                city = "Springfield",
+                state = "Illinois",
+                postalCode = "62701",
+                country = "US",
+                company = "Example Co",
+                email = "ana@example.org",
+                phone = "+15550100",
+                ssn = "123-45-6789",
+                passportNumber = "P123",
+                licenseNumber = "L456",
+            ),
+            identity.identity,
+        )
+        // A member without a place in the identity is kept as a field.
+        assertEquals(
+            listOf(
+                DSecret.Field("website", "https://ana.test", type = DSecret.Field.Type.Text),
+                DSecret.Field("Nickname", "Annie", type = DSecret.Field.Type.Text),
+                DSecret.Field("Travel: Visa", "V789", type = DSecret.Field.Type.Hidden),
+            ),
+            identity.fields,
+        )
+        assertEquals(DSecret.Type.Login, alias.type)
+        assertEquals("shop@alias.test", alias.login.username)
     }
 
     @Test

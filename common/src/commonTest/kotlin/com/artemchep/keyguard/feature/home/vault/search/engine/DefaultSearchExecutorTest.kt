@@ -16,10 +16,9 @@ class DefaultSearchExecutorTest {
 
     @Test
     fun `maps large inputs preserving deterministic order`() = runTest {
-        val values = (0 until 5000).toList()
+        // Enough values for all the workers, with a last chunk that is not full.
+        val values = (0 until 20_001).toList()
         val out = executor.map(values) { it + 1 }
-        assertEquals(values.size, out.size)
-        assertEquals(1, out.first())
-        assertEquals(5000, out.last())
+        assertEquals((1..20_001).toList(), out)
     }
 }

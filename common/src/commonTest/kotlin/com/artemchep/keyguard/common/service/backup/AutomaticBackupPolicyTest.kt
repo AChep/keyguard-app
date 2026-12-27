@@ -81,11 +81,11 @@ class AutomaticBackupPolicyTest {
                 session(origin = MasterSession.Key.Persisted),
             ),
         )
-        assertTrue(
-            AutomaticBackupPolicy.isAuthenticatedInMemory(
-                session(origin = MasterSession.Key.Authenticated),
-            ),
-        )
+        val authenticated = session(origin = MasterSession.Key.Authenticated)
+        assertTrue(AutomaticBackupPolicy.isAuthenticatedInMemory(authenticated))
+
+        authenticated.session.retire()
+        assertFalse(AutomaticBackupPolicy.isAuthenticatedInMemory(authenticated))
     }
 
     @Test

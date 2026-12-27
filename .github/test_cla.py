@@ -3,8 +3,11 @@ import copy
 import io
 import json
 import unittest
+from email.message import Message
 from unittest.mock import Mock, patch
 from urllib.error import HTTPError
+from urllib.request import BaseHandler
+from urllib.response import addinfourl
 
 import cla
 
@@ -49,6 +52,23 @@ def registry_response(records, sha="registry-sha"):
         "type": "file", "encoding": "base64", "sha": sha,
         "content": base64.b64encode(json.dumps({"signedContributors": records}).encode()).decode(),
     }
+
+
+class RedirectingHttps(BaseHandler):
+    """Answers every HTTPS request with a redirect to another host, without the network."""
+
+    handler_order = 0  # Before the real HTTPS handler.
+
+    def __init__(self):
+        self.urls = []
+
+    def https_open(self, request):
+        self.urls.append(request.full_url)
+        headers = Message()
+        headers["Location"] = "https://attacker.example/"
+        response = addinfourl(io.BytesIO(), headers, request.full_url, 302)
+        response.msg = "Found"
+        return response
 
 
 class EventTest(unittest.TestCase):
@@ -362,8 +382,13 @@ class GitHubClientTest(unittest.TestCase):
         self.assertEqual(api.request.call_args.args[1], "/comments?per_page=100&page=2")
 
     def test_credentials_never_follow_redirects(self):
-        handler = cla.NoRedirects()
-        self.assertIsNone(handler.redirect_request(None, None, 302, "", {}, "https://attacker.example"))
+        api = cla.GitHub("test-token", "TEST_TOKEN")
+        server = RedirectingHttps()
+        api.opener.add_handler(server)
+        with self.assertRaises(cla.ApiError) as raised:
+            api.request("GET", "/test")
+        self.assertEqual(raised.exception.status, 302)
+        self.assertEqual(server.urls, ["https://api.github.com/test"])
 
     def test_missing_token_and_unexpected_paths_fail_before_network_access(self):
         for token, path in ((None, "/repos"), ("test-token", "//attacker.example"), ("test-token", "https://attacker.example")):

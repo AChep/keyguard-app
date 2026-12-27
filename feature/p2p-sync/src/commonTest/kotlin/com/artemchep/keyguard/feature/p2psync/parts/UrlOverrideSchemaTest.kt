@@ -30,7 +30,7 @@ class UrlOverrideSchemaTest {
     fun `an override has a name part a rule part and an enabled part`() {
         val entry = edits.create(override("Docs", "^http:.*", "https://{url:rmvscm}"), edits.clock("a"))
         assertEquals(
-            setOf("/name", KeyguardPartSchemas.URL_OVERRIDE_RULE_PART, "/enabled", EntryVersion.REMAINDER),
+            setOf("/name", "/command", "/enabled", EntryVersion.REMAINDER),
             entry.versions.single().parts.keys,
         )
     }

@@ -351,6 +351,27 @@ mod tests {
             task_id: default_task(),
         }
     }
+
+    /// Hands the request to the core's own parser. Skips the backends of this host, which
+    /// would query the operating system.
+    fn assert_core_accepts(config: &Config) {
+        let native: &[&str] = if cfg!(windows) {
+            &["windows", "msix"]
+        } else if cfg!(target_os = "macos") {
+            &["macos"]
+        } else {
+            &["xdg", "flatpak"]
+        };
+        if !native.contains(&config.backend.as_str()) {
+            assert_eq!(
+                invoke(0, &request(config).unwrap()),
+                Ok(Status::Unavailable as i32),
+                "{}",
+                config.backend
+            );
+        }
+    }
+
     #[test]
     fn guards_reject_production_identity_wrong_account_and_missing_attestation() {
         let mut config = config();
@@ -385,6 +406,7 @@ mod tests {
     #[test]
     fn windows_and_msix_send_one_windows_target_with_its_task() {
         let mut config = config();
+        config.arguments.clear();
         config.backend = "windows".into();
         config.launcher = env::temp_dir().join("fixture.exe").display().to_string();
         let fields: Vec<_> = request(&config)
@@ -394,9 +416,11 @@ mod tests {
             .collect();
         assert_eq!(fields[0], "windows");
         assert_eq!(fields[4], "KeyguardStartup");
+        assert_core_accepts(&config);
         config.backend = "msix".into();
         config.launcher.clear();
         assert!(request(&config).unwrap().starts_with("windows\0"));
+        assert_core_accepts(&config);
     }
 
     #[test]
@@ -405,6 +429,7 @@ mod tests {
         config.arguments.clear();
         config.backend = "macos".into();
         assert_eq!(request(&config).unwrap(), "macos\0\0\0\0");
+        assert_core_accepts(&config);
         config.backend = "flatpak".into();
         config.arguments = vec!["keyguard".into()];
         let request_text = request(&config).unwrap();
@@ -412,6 +437,7 @@ mod tests {
         assert_eq!(fields.len(), 6);
         assert_eq!(fields[4], "");
         assert_eq!(fields[5], "keyguard");
+        assert_core_accepts(&config);
     }
 
     #[test]

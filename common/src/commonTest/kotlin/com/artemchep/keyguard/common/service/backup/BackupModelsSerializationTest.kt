@@ -1,6 +1,7 @@
 package com.artemchep.keyguard.common.service.backup
 
 import com.artemchep.keyguard.common.model.Password
+import com.artemchep.keyguard.common.service.serialization.createApplicationJson
 import com.artemchep.keyguard.core.store.bitwarden.OAuthAccount
 import com.artemchep.keyguard.core.store.bitwarden.OAuthGrant
 import kotlin.test.Test
@@ -164,8 +165,9 @@ class BackupModelsSerializationTest {
         val root = json.parseToJsonElement(encoded)
             .jsonObject
 
+        // The saved settings hold this number.
         assertEquals(
-            BackupRetention.NEVER_CLEAR_MAX_SNAPSHOTS.toString(),
+            "0",
             root
                 .getValue("retention")
                 .jsonObject
@@ -202,24 +204,121 @@ class BackupModelsSerializationTest {
     @Test
     fun `repository metadata round trips through json`() {
         val model = BackupRepositoryMetadata(
+            formatVersion = 1,
             repoId = "repo-1",
             createdAt = Instant.fromEpochMilliseconds(1L),
+            app = "keyguard",
+            features = listOf(
+                "encrypted-zip-metadata",
+                "generational-index-zips",
+                "authoritative-index",
+                "index-snapshot-catalog",
+                "index-object-keys",
+                "snapshot-vault-json",
+                "attachment-blob-zips",
+                "random-blob-ids",
+            ),
+            crypto = BackupRepositoryCrypto(
+                archive = "zip-aes-256",
+                objectArchive = "zip-aes-256",
+                indexArchive = null,
+                attachmentFingerprint = "hmac-sha256",
+            ),
+            layout = BackupRepositoryLayout(
+                repo = "repo.zip",
+                indexes = "indexes/",
+                snapshots = "snapshots/",
+                blobs = "blobs/",
+            ),
+            keys = null,
         )
 
-        assertEquals(
-            model,
-            json.decodeFromString<BackupRepositoryMetadata>(
-                json.encodeToString(model),
+        // The app omits default values, so the defaults are part of the format.
+        assertStoredAs(
+            expected = """
+            {
+              "repoId": "repo-1",
+              "createdAt": "1970-01-01T00:00:00.001Z"
+            }
+            """,
+            model = model,
+        )
+    }
+
+    @Test
+    fun `age repository metadata round trips through json`() {
+        val features = listOf(
+            "generational-index-zips",
+            "authoritative-index",
+            "index-snapshot-catalog",
+            "index-object-keys",
+            "snapshot-vault-json",
+            "attachment-blob-zips",
+            "random-blob-ids",
+            "age-encrypted-metadata",
+            "age-index-key",
+        )
+        val model = BackupRepositoryMetadata(
+            formatVersion = 2,
+            repoId = "repo-1",
+            createdAt = Instant.fromEpochMilliseconds(1L),
+            features = features,
+            crypto = BackupRepositoryCrypto(
+                archive = "zip-age-scrypt",
+                objectArchive = "zip-aes-256",
+                indexArchive = "zip-age-x25519",
             ),
+            layout = BackupRepositoryLayout(
+                repo = "repo.zip.age",
+            ),
+            keys = BackupRepositoryKeys(
+                index = BackupSecretKey("AGE-SECRET-KEY-1TEST"),
+            ),
+        )
+
+        assertStoredAs(
+            expected = """
+            {
+              "formatVersion": 2,
+              "repoId": "repo-1",
+              "createdAt": "1970-01-01T00:00:00.001Z",
+              "features": [
+                "generational-index-zips",
+                "authoritative-index",
+                "index-snapshot-catalog",
+                "index-object-keys",
+                "snapshot-vault-json",
+                "attachment-blob-zips",
+                "random-blob-ids",
+                "age-encrypted-metadata",
+                "age-index-key"
+              ],
+              "crypto": {
+                "archive": "zip-age-scrypt",
+                "indexArchive": "zip-age-x25519"
+              },
+              "layout": {
+                "repo": "repo.zip.age"
+              },
+              "keys": {
+                "index": "AGE-SECRET-KEY-1TEST"
+              }
+            }
+            """,
+            model = model,
         )
     }
 
     @Test
     fun `index round trips through json`() {
         val now = Instant.fromEpochMilliseconds(2L)
-        val encryption = BackupObjectEncryption(
+        val snapshotEncryption = BackupObjectEncryption(
             method = BackupObjectEncryptionMethod.ZipAes256,
-            keyBase64 = "object-key",
+            keyBase64 = "snapshot-key",
+        )
+        val blobEncryption = BackupObjectEncryption(
+            method = BackupObjectEncryptionMethod.ZipAes256,
+            keyBase64 = "blob-key",
         )
         val model = BackupIndex(
             indexId = "index-1",
@@ -232,12 +331,13 @@ class BackupModelsSerializationTest {
                     createdAt = now,
                     vaultSize = 123L,
                     blobIds = setOf("blob-1"),
-                    encryption = encryption,
+                    encryption = snapshotEncryption,
                     stats = BackupSnapshotStats(
-                        cipherCount = 1,
-                        attachmentCount = 1,
-                        newBlobCount = 1,
-                        reusedBlobCount = 0,
+                        cipherCount = 5,
+                        attachmentCount = 4,
+                        skippedAttachmentCount = 3,
+                        newBlobCount = 2,
+                        reusedBlobCount = 1,
                     ),
                 ),
             ),
@@ -245,8 +345,8 @@ class BackupModelsSerializationTest {
                 "fingerprint-1" to BackupIndexAttachment(
                     blobId = "blob-1",
                     plainSize = 12L,
-                    createdAt = now,
-                    lastSeenAt = now,
+                    createdAt = Instant.fromEpochMilliseconds(3L),
+                    lastSeenAt = Instant.fromEpochMilliseconds(4L),
                 ),
             ),
             blobs = mapOf(
@@ -254,19 +354,65 @@ class BackupModelsSerializationTest {
                     path = "blobs/bl/ob/blob-1.zip",
                     plainSize = 12L,
                     encryptedSize = 34L,
-                    createdAt = now,
-                    lastSeenAt = now,
-                    lastValidatedAt = now,
-                    encryption = encryption,
+                    createdAt = Instant.fromEpochMilliseconds(5L),
+                    lastSeenAt = Instant.fromEpochMilliseconds(6L),
+                    lastValidatedAt = Instant.fromEpochMilliseconds(7L),
+                    encryption = blobEncryption,
                 ),
             ),
         )
 
-        assertEquals(
-            model,
-            json.decodeFromString<BackupIndex>(
-                json.encodeToString(model),
-            ),
+        assertStoredAs(
+            expected = """
+            {
+              "indexId": "index-1",
+              "generation": 7,
+              "parentIndexIds": ["index-0"],
+              "updatedAt": "1970-01-01T00:00:00.002Z",
+              "snapshots": {
+                "snapshot-1": {
+                  "path": "snapshots/snapshot-1.zip",
+                  "createdAt": "1970-01-01T00:00:00.002Z",
+                  "vaultSize": 123,
+                  "blobIds": ["blob-1"],
+                  "encryption": {
+                    "method": "zip_aes_256",
+                    "keyBase64": "snapshot-key"
+                  },
+                  "stats": {
+                    "cipherCount": 5,
+                    "attachmentCount": 4,
+                    "skippedAttachmentCount": 3,
+                    "newBlobCount": 2,
+                    "reusedBlobCount": 1
+                  }
+                }
+              },
+              "attachments": {
+                "fingerprint-1": {
+                  "blobId": "blob-1",
+                  "plainSize": 12,
+                  "createdAt": "1970-01-01T00:00:00.003Z",
+                  "lastSeenAt": "1970-01-01T00:00:00.004Z"
+                }
+              },
+              "blobs": {
+                "blob-1": {
+                  "path": "blobs/bl/ob/blob-1.zip",
+                  "plainSize": 12,
+                  "encryptedSize": 34,
+                  "createdAt": "1970-01-01T00:00:00.005Z",
+                  "lastSeenAt": "1970-01-01T00:00:00.006Z",
+                  "lastValidatedAt": "1970-01-01T00:00:00.007Z",
+                  "encryption": {
+                    "method": "zip_aes_256",
+                    "keyBase64": "blob-key"
+                  }
+                }
+              }
+            }
+            """,
+            model = model,
         )
     }
 
@@ -321,18 +467,49 @@ class BackupModelsSerializationTest {
                 ),
             ),
             stats = BackupSnapshotStats(
-                cipherCount = 1,
-                attachmentCount = 1,
-                newBlobCount = 1,
-                reusedBlobCount = 0,
+                cipherCount = 5,
+                attachmentCount = 4,
+                skippedAttachmentCount = 3,
+                newBlobCount = 2,
+                reusedBlobCount = 1,
             ),
         )
 
-        assertEquals(
-            model,
-            json.decodeFromString<BackupSnapshotManifest>(
-                json.encodeToString(model),
-            ),
+        assertStoredAs(
+            expected = """
+            {
+              "snapshotId": "snapshot-1",
+              "createdAt": "1970-01-01T00:00:00.003Z",
+              "options": {
+                "includeAttachments": true
+              },
+              "vault": {
+                "size": 123
+              },
+              "attachments": [
+                {
+                  "accountId": "account-1",
+                  "localCipherId": "local-cipher-1",
+                  "remoteCipherId": "remote-cipher-1",
+                  "attachmentId": "attachment-1",
+                  "fileName": "file.txt",
+                  "plainSize": 12,
+                  "fingerprint": "fingerprint-1",
+                  "blobId": "blob-1",
+                  "blobPath": "blobs/bl/ob/blob-1.zip",
+                  "exportPath": "attachments/attachment-1/file.txt"
+                }
+              ],
+              "stats": {
+                "cipherCount": 5,
+                "attachmentCount": 4,
+                "skippedAttachmentCount": 3,
+                "newBlobCount": 2,
+                "reusedBlobCount": 1
+              }
+            }
+            """,
+            model = model,
         )
     }
 
@@ -342,18 +519,46 @@ class BackupModelsSerializationTest {
             lastStartedAt = Instant.fromEpochMilliseconds(4L),
             lastFinishedAt = Instant.fromEpochMilliseconds(5L),
             lastSnapshotId = "snapshot-1",
-            changeGeneration = 2L,
+            lastSkippedReason = "vault_locked",
+            lastErrorMessage = "Storage unavailable",
+            lastStats = BackupSnapshotStats(
+                cipherCount = 5,
+                attachmentCount = 4,
+                skippedAttachmentCount = 3,
+                newBlobCount = 2,
+                reusedBlobCount = 1,
+            ),
+            changeGeneration = 3L,
             lastChangedAt = Instant.fromEpochMilliseconds(6L),
             lastSuccessfulBackupAt = Instant.fromEpochMilliseconds(7L),
             lastSuccessfulBackupChangeGeneration = 2L,
+            repositoryEncryption = BackupRepositoryEncryption.ZipAes,
             currentRun = null,
         )
 
-        assertEquals(
-            model,
-            json.decodeFromString<BackupStatus>(
-                json.encodeToString(model),
-            ),
+        assertStoredAs(
+            expected = """
+            {
+              "lastStartedAt": "1970-01-01T00:00:00.004Z",
+              "lastFinishedAt": "1970-01-01T00:00:00.005Z",
+              "lastSnapshotId": "snapshot-1",
+              "lastSkippedReason": "vault_locked",
+              "lastErrorMessage": "Storage unavailable",
+              "lastStats": {
+                "cipherCount": 5,
+                "attachmentCount": 4,
+                "skippedAttachmentCount": 3,
+                "newBlobCount": 2,
+                "reusedBlobCount": 1
+              },
+              "changeGeneration": 3,
+              "lastChangedAt": "1970-01-01T00:00:00.006Z",
+              "lastSuccessfulBackupAt": "1970-01-01T00:00:00.007Z",
+              "lastSuccessfulBackupChangeGeneration": 2,
+              "repositoryEncryption": "zip_aes"
+            }
+            """,
+            model = model,
         )
     }
 
@@ -456,5 +661,15 @@ class BackupModelsSerializationTest {
         assertEquals(true, BackupConfig(enabled = true, store = store).requiresNetwork())
         val signedOut = BackupStoreConfig.GoogleDrive(folderId = "folder1")
         assertEquals(false, BackupConfig(enabled = true, store = signedOut).canRun())
+    }
+
+    /** Reads and writes [model] with the settings of the app, as existing backups and settings have it. */
+    private inline fun <reified T> assertStoredAs(expected: String, model: T) {
+        val appJson = createApplicationJson()
+        assertEquals(model, appJson.decodeFromString<T>(expected))
+        assertEquals(
+            appJson.parseToJsonElement(expected),
+            appJson.parseToJsonElement(appJson.encodeToString(model)),
+        )
     }
 }

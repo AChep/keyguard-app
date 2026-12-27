@@ -46,7 +46,6 @@ import java.nio.file.Path
 import java.security.SecureRandom
 import java.security.Security
 import java.util.Date
-import kotlin.io.path.createTempDirectory
 import kotlin.io.path.writeBytes
 import kotlin.io.path.writeText
 import kotlin.test.BeforeTest
@@ -857,20 +856,38 @@ class GpgOpenPgpServiceJvmTest {
 
     @Test
     fun `malformed pasted key fails encryption`() {
-        assertFailsWith<Exception> {
+        // Next to a valid recipient, who must not get the message alone.
+        val recipients = listOf(GpgOpenPgpPublicKey("not a public key"), publicKey)
+        val textFailure = assertFailsWith<NativeCryptoException> {
             service.encryptText(
                 GpgOpenPgpEncryptTextRequest(
                     candidateRevocationKeys = emptyList(),
                     text = "cannot encrypt",
-                    publicKeys = listOf(GpgOpenPgpPublicKey("not a public key")),
+                    publicKeys = recipients,
                 ),
             )
         }
+        assertEquals(NativeCryptoErrorCode.INVALID_ARGUMENT, textFailure.code)
+
+        val output = Buffer()
+        val fileFailure = assertFailsWith<NativeCryptoException> {
+            service.encryptFile(
+                GpgOpenPgpEncryptFileRequest(
+                    input = "cannot encrypt".encodeToByteArray().toSource(),
+                    output = output,
+                    publicKeys = recipients,
+                    candidateRevocationKeys = emptyList(),
+                    fileName = GpgOpenPgpLiteralFileName.fromUntrusted("message.txt"),
+                ),
+            )
+        }
+        assertEquals(NativeCryptoErrorCode.INVALID_ARGUMENT, fileFailure.code)
+        assertEquals(0L, output.size)
     }
 
     @Test
     fun `malformed detached signature fails verification`() {
-        assertFailsWith<Exception> {
+        val failure = assertFailsWith<NativeCryptoException> {
             service.verifyFile(
                 GpgOpenPgpVerifyFileRequest(
                     input = "payload".encodeToByteArray().toSource(),
@@ -879,6 +896,7 @@ class GpgOpenPgpServiceJvmTest {
                 ),
             )
         }
+        assertEquals(NativeCryptoErrorCode.INVALID_ARGUMENT, failure.code)
     }
 
     @Test
@@ -886,24 +904,23 @@ class GpgOpenPgpServiceJvmTest {
         if (!GpgCliTestSupport.isGpgAvailable()) {
             return
         }
-        val home = createTempDirectory("keyguard-gpg-clear")
-        if (!tryImportPublicKey(home)) {
-            return
-        }
-        val signedFile = home.resolve("signed.asc")
-        signedFile.writeText(
-            service.clearSignText(
-                GpgOpenPgpSignTextRequest(
-                    candidateRevocationKeys = emptyList(),
-                    text = "gpg verify clear text",
-                    privateKey = privateKey,
+        withGpgHome("keyguard-gpg-clear") { home ->
+            importPublicKey(home)
+            val signedFile = home.resolve("signed.asc")
+            signedFile.writeText(
+                service.clearSignText(
+                    GpgOpenPgpSignTextRequest(
+                        candidateRevocationKeys = emptyList(),
+                        text = "gpg verify clear text",
+                        privateKey = privateKey,
+                    ),
                 ),
-            ),
-        )
+            )
 
-        val result = GpgCliTestSupport.runGpg(home, "--batch", "--verify", signedFile.toString())
+            val result = GpgCliTestSupport.runGpg(home, "--batch", "--verify", signedFile.toString())
 
-        assertEquals(0, result.exitCode, result.stderr)
+            assertEquals(0, result.exitCode, result.stderr)
+        }
     }
 
     @Test
@@ -911,28 +928,33 @@ class GpgOpenPgpServiceJvmTest {
         if (!GpgCliTestSupport.isGpgAvailable()) {
             return
         }
-        val home = createTempDirectory("keyguard-gpg-detached")
-        if (!tryImportPublicKey(home)) {
-            return
+        withGpgHome("keyguard-gpg-detached") { home ->
+            importPublicKey(home)
+            val data = "gpg detached verification".encodeToByteArray()
+            val inputFile = home.resolve("input.txt")
+            val signatureFile = home.resolve("input.txt.sig.asc")
+            val signature = Buffer()
+            service.signFile(
+                GpgOpenPgpSignFileRequest(
+                    candidateRevocationKeys = emptyList(),
+                    input = data.toSource(),
+                    signatureOutput = signature,
+                    privateKey = privateKey,
+                ),
+            )
+            inputFile.writeBytes(data)
+            signatureFile.writeBytes(signature.readByteArray())
+
+            val result = GpgCliTestSupport.runGpg(
+                home,
+                "--batch",
+                "--verify",
+                signatureFile.toString(),
+                inputFile.toString(),
+            )
+
+            assertEquals(0, result.exitCode, result.stderr)
         }
-        val data = "gpg detached verification".encodeToByteArray()
-        val inputFile = home.resolve("input.txt")
-        val signatureFile = home.resolve("input.txt.sig.asc")
-        val signature = Buffer()
-        service.signFile(
-            GpgOpenPgpSignFileRequest(
-                candidateRevocationKeys = emptyList(),
-                input = data.toSource(),
-                signatureOutput = signature,
-                privateKey = privateKey,
-            ),
-        )
-        inputFile.writeBytes(data)
-        signatureFile.writeBytes(signature.readByteArray())
-
-        val result = GpgCliTestSupport.runGpg(home, "--batch", "--verify", signatureFile.toString(), inputFile.toString())
-
-        assertEquals(0, result.exitCode, result.stderr)
     }
 
     @Test
@@ -940,8 +962,7 @@ class GpgOpenPgpServiceJvmTest {
         if (!GpgCliTestSupport.isGpgAvailable()) {
             return
         }
-        val home = GpgCliTestSupport.createHome("keyguard-gpg-decrypt")
-        try {
+        withGpgHome("keyguard-gpg-decrypt") { home ->
             importPrivateKey(home)
             val encryptedFile = home.resolve("message.asc")
             val encrypted = service.encryptText(
@@ -965,12 +986,6 @@ class GpgOpenPgpServiceJvmTest {
 
             assertGpgSuccess(result)
             assertEquals("gpg decrypt interop", result.stdout.trimEnd())
-        } finally {
-            try {
-                GpgCliTestSupport.killAgent(home)
-            } finally {
-                home.toFile().deleteRecursively()
-            }
         }
     }
 
@@ -1275,24 +1290,23 @@ class GpgOpenPgpServiceJvmTest {
         if (!GpgCliTestSupport.isGpgAvailable()) {
             return
         }
-        val home = createTempDirectory("keyguard-gpg-marker")
-        if (!tryImportPublicKey(home)) {
-            return
-        }
-        val signedFile = home.resolve("signed.asc")
-        signedFile.writeText(
-            service.clearSignText(
-                GpgOpenPgpSignTextRequest(
-                    candidateRevocationKeys = emptyList(),
-                    text = MARKER_LINES_TEXT,
-                    privateKey = privateKey,
+        withGpgHome("keyguard-gpg-marker") { home ->
+            importPublicKey(home)
+            val signedFile = home.resolve("signed.asc")
+            signedFile.writeText(
+                service.clearSignText(
+                    GpgOpenPgpSignTextRequest(
+                        candidateRevocationKeys = emptyList(),
+                        text = MARKER_LINES_TEXT,
+                        privateKey = privateKey,
+                    ),
                 ),
-            ),
-        )
+            )
 
-        val result = GpgCliTestSupport.runGpg(home, "--batch", "--verify", signedFile.toString())
+            val result = GpgCliTestSupport.runGpg(home, "--batch", "--verify", signedFile.toString())
 
-        assertEquals(0, result.exitCode, result.stderr)
+            assertEquals(0, result.exitCode, result.stderr)
+        }
     }
 
     @Test
@@ -1431,16 +1445,19 @@ class GpgOpenPgpServiceJvmTest {
         // and must be refused; silently decrypting it re-introduces the classic OpenPGP
         // integrity-oracle weakness.
         val recipient = encryptionPublicKeyOf(GpgTestKeyFixtures.CV25519)
-        val message = encryptWithoutIntegrity("no integrity", recipient)
+        fun decrypt(withIntegrity: Boolean) = service.decryptText(
+            GpgOpenPgpDecryptTextRequest(
+                encryptedText = encryptWithBouncyCastle("integrity", recipient, withIntegrity),
+                privateKeys = listOf(privateKey),
+            ),
+        )
 
-        assertFailsWith<Exception> {
-            service.decryptText(
-                GpgOpenPgpDecryptTextRequest(
-                    encryptedText = message,
-                    privateKeys = listOf(privateKey),
-                ),
-            )
+        // The control: only the integrity packet differs.
+        assertEquals("integrity", decrypt(withIntegrity = true).text)
+        val failure = assertFailsWith<NativeCryptoException> {
+            decrypt(withIntegrity = false)
         }
+        assertEquals(NativeCryptoErrorCode.AUTHENTICATION_FAILED, failure.code)
     }
 
     private fun rsaEncryptionSubkeyId(): Long {
@@ -1481,9 +1498,10 @@ class GpgOpenPgpServiceJvmTest {
             ?: throw IllegalStateException("The message does not contain an encrypted data list.")
     }
 
-    private fun encryptWithoutIntegrity(
+    private fun encryptWithBouncyCastle(
         text: String,
         recipient: PGPPublicKey,
+        withIntegrity: Boolean,
     ): String {
         val out = ByteArrayOutputStream()
         ArmoredOutputStream(out).use { armoredOut ->
@@ -1491,7 +1509,7 @@ class GpgOpenPgpServiceJvmTest {
                 JcePGPDataEncryptorBuilder(SymmetricKeyAlgorithmTags.AES_256)
                     .setProvider(BouncyCastleProvider.PROVIDER_NAME)
                     .setSecureRandom(SecureRandom())
-                    .setWithIntegrityPacket(false),
+                    .setWithIntegrityPacket(withIntegrity),
             )
             encryptedDataGenerator.addMethod(
                 JcePublicKeyKeyEncryptionMethodGenerator(recipient)
@@ -1513,11 +1531,27 @@ class GpgOpenPgpServiceJvmTest {
         return out.toString(Charsets.UTF_8)
     }
 
-    private fun tryImportPublicKey(home: Path): Boolean {
+    private fun withGpgHome(
+        prefix: String,
+        block: (Path) -> Unit,
+    ) {
+        val home = GpgCliTestSupport.createHome(prefix)
+        try {
+            block(home)
+        } finally {
+            try {
+                GpgCliTestSupport.killAgent(home)
+            } finally {
+                home.toFile().deleteRecursively()
+            }
+        }
+    }
+
+    private fun importPublicKey(home: Path) {
         val publicKeyFile = home.resolve("public.asc")
         publicKeyFile.writeText(publicKey.armored)
         val result = GpgCliTestSupport.runGpg(home, "--batch", "--import", publicKeyFile.toString())
-        return result.exitCode == 0
+        assertGpgSuccess(result)
     }
 
     private fun importPrivateKey(home: Path) {

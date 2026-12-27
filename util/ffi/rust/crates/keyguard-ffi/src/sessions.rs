@@ -227,6 +227,7 @@ mod tests {
     use std::{
         panic::{AssertUnwindSafe, catch_unwind},
         sync::mpsc,
+        time::Duration,
     };
 
     const A: SessionTag = SessionTag::new(1);
@@ -321,12 +322,17 @@ mod tests {
         }
     }
 
-    /// A slow call holds only its own session; others proceed meanwhile.
+    /// A slow call holds only its own session; others proceed meanwhile, also
+    /// those of the same shard.
     #[test]
     fn a_running_call_does_not_block_other_sessions() {
         let table = Arc::new(table());
         let slow = table.insert(0_u8).expect("insert must succeed");
-        let fast = table.insert(0_u8).expect("insert must succeed");
+        for _ in 1..SHARD_COUNT {
+            table.insert(0).expect("insert must succeed");
+        }
+        let fast = table.insert(0).expect("insert must succeed");
+        assert_eq!(slow as usize % SHARD_COUNT, fast as usize % SHARD_COUNT);
         let (entered, wait_entered) = mpsc::channel();
         let (release, wait_release) = mpsc::channel::<()>();
 
@@ -342,10 +348,20 @@ mod tests {
             })
         };
         wait_entered.recv().expect("worker must enter");
-        table
-            .with(fast, |value| *value = 1)
-            .expect("another session must not wait");
-        assert_eq!(table.take(fast), Ok(1));
+        // On its own thread, so a table that waits fails instead of hanging.
+        let (finished, wait_finished) = mpsc::channel();
+        {
+            let table = Arc::clone(&table);
+            std::thread::spawn(move || {
+                let called = table.with(fast, |value| *value = 1);
+                let _ = finished.send((called, table.take(fast)));
+            });
+        }
+        assert_eq!(
+            wait_finished.recv_timeout(Duration::from_secs(10)),
+            Ok((Ok(()), Ok(1))),
+            "another session must not wait"
+        );
         release.send(()).expect("worker must be waiting");
         worker.join().expect("worker must not panic");
         assert_eq!(table.take(slow), Ok(0));

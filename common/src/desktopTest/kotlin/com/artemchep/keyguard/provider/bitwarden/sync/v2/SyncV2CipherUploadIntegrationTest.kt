@@ -935,19 +935,34 @@ class SyncV2CipherUploadIntegrationTest {
     @Test
     fun `cipher remote attachment deletion and pending upload are synced together`() = runTest {
         withTempUploadFile("mixed cipher bytes") { file, pendingUpload ->
-            val keptRemote =
-                testAttachmentEntity(
+            val server = UploadTestServer()
+            val fixture = createProductionCipherOpsFixture(server)
+            val attachmentKeyBase64 =
+                fixture.base64Service.encodeToString(ByteArray(64) { index -> (index + 41).toByte() })
+            val keptAttachment =
+                BitwardenCipher.Attachment.Remote(
                     id = "attachment-keep-1",
+                    url = "https://vault.example.com/attachments/attachment-keep-1",
                     fileName = "keep.bin",
-                    key = "keep-key",
+                    keyBase64 = attachmentKeyBase64,
                     size = 7L,
                 )
-            val deletedRemote =
-                testAttachmentEntity(
+            val deletedAttachment =
+                BitwardenCipher.Attachment.Remote(
                     id = "attachment-delete-1",
+                    url = "https://vault.example.com/attachments/attachment-delete-1",
                     fileName = "delete.bin",
-                    key = "delete-key",
+                    keyBase64 = attachmentKeyBase64,
                     size = 8L,
+                )
+            val localAttachment =
+                BitwardenCipher.Attachment.Local(
+                    id = "attachment-local-1",
+                    url = "file://${file.absolutePath}",
+                    fileName = "mixed.bin",
+                    size = pendingUpload.encryptedSize,
+                    keyBase64 = fixture.base64Service.encodeToString(ByteArray(64) { index -> (index + 42).toByte() }),
+                    pendingUpload = pendingUpload,
                 )
             val remoteEntity =
                 testCipher(
@@ -955,49 +970,32 @@ class SyncV2CipherUploadIntegrationTest {
                     remoteId = "cipher-remote-1",
                     localRevisionDate = T0,
                     remoteRevisionDate = T0,
-                    attachments = listOf(
-                        keptRemote.toLocalRemoteAttachment(),
-                        deletedRemote.toLocalRemoteAttachment(),
-                    ),
-                )
-            val server = UploadTestServer()
-            server.seedCipher(
-                testCipherEntity(
-                    id = "cipher-remote-1",
-                    attachments = listOf(keptRemote, deletedRemote),
-                ),
-            )
-            val coordinator = UploadTestPendingUploadCoordinator()
-            val store = CipherUploadStore(
-                testCipher(
-                    localId = "cipher-local-1",
-                    remoteId = "cipher-remote-1",
-                    localRevisionDate = T2,
-                    remoteRevisionDate = T0,
+                    attachments = listOf(keptAttachment, deletedAttachment),
+                ).copy(keyBase64 = fixture.cipherKeyBase64())
+            val local =
+                remoteEntity.copy(
+                    revisionDate = T2,
+                    attachments = listOf(keptAttachment, localAttachment),
                     remoteEntity = remoteEntity,
-                    attachments = listOf(
-                        keptRemote.toLocalRemoteAttachment(),
-                        BitwardenCipher.Attachment.Local(
-                            id = "attachment-local-1",
-                            url = "file://${file.absolutePath}",
-                            fileName = "mixed.bin",
-                            size = 18L,
-                            keyBase64 = "mixed-key",
-                            pendingUpload = pendingUpload,
-                        ),
-                    ),
+                )
+            server.seedCipher(
+                remoteEntity.toEncryptedCipherEntity(
+                    crypto = fixture.crypto,
+                    base64Service = fixture.base64Service,
                 ),
             )
+            fixture.ops.saveLocal(local, previousLocal = null)
 
-            val outcome = runCipherUploadSync(server, store, coordinator)
+            val result = fixture.syncCipher(local)
 
-            assertIs<EntityTypeOutcome.Completed>(outcome)
+            assertEquals(1, result.succeeded)
             assertEquals(listOf("attachment-delete-1"), server.deletedCipherAttachmentIds)
             assertEquals(
                 listOf("attachment-keep-1", "attachment-created-1"),
-                store.locals.getValue("cipher-local-1").attachments.map { it.id },
+                assertNotNull(fixture.ops.readLocal(local.cipherId)).attachments.map { it.id },
             )
             assertTrue(server.uploadedCipherAttachmentBodies.getValue("attachment-created-1").contains("mixed cipher bytes"))
+            assertEquals(listOf(pendingUpload.path), fixture.coordinator.deleteCalls.map { it.path })
         }
     }
 

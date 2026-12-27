@@ -387,20 +387,22 @@ mod tests {
 
     #[test]
     fn the_operation_round_trips_through_its_wire_byte() {
-        for operation in [
-            Operation::Bridge,
-            Operation::Open,
-            Operation::BeginEntry,
-            Operation::Write,
-            Operation::EndEntry,
-            Operation::Finish,
-            Operation::Abort,
-            Operation::ReaderOpen,
-            Operation::NextEntry,
-            Operation::Read,
-            Operation::Close,
+        // Kotlin names the failed step by these codes.
+        for (operation, code) in [
+            (Operation::Bridge, 0),
+            (Operation::Open, 1),
+            (Operation::BeginEntry, 2),
+            (Operation::Write, 3),
+            (Operation::EndEntry, 4),
+            (Operation::Finish, 5),
+            (Operation::Abort, 6),
+            (Operation::ReaderOpen, 7),
+            (Operation::NextEntry, 8),
+            (Operation::Read, 9),
+            (Operation::Close, 10),
         ] {
-            assert_eq!(Operation::try_from(operation as u8), Ok(operation));
+            assert_eq!(operation as u8, code, "{operation:?}");
+            assert_eq!(Operation::try_from(code), Ok(operation));
         }
         assert_eq!(Operation::try_from(11), Err(()));
     }

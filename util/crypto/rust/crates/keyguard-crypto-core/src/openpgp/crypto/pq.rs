@@ -728,10 +728,34 @@ mod tests {
     #[test]
     fn wrapped_session_keys_need_whole_blocks() {
         let kek = [1_u8; KEY_SHARE_BYTES];
-        for len in [0, 8, 15, 23, 25] {
-            assert!(unwrap_session_key(&kek, &vec![0_u8; len]).is_err(), "{len}");
+        let session_key = [7_u8; 32];
+        let wrapped = pgp::crypto::aes_kw::wrap(&kek, &session_key).unwrap();
+        assert_eq!(
+            *unwrap_session_key(&kek, &wrapped).unwrap(),
+            session_key.to_vec()
+        );
+
+        let error = |wrapped: &[u8]| unwrap_session_key(&kek, wrapped).unwrap_err().to_string();
+        let mut longer = wrapped.clone();
+        longer.push(0);
+        for wrapped in [
+            &[],
+            &wrapped[..8],
+            &wrapped[..15],
+            &wrapped[..39],
+            longer.as_slice(),
+        ] {
+            assert!(
+                error(wrapped).contains("invalid wrapped session key"),
+                "{}",
+                wrapped.len()
+            );
         }
         // Well-formed length, wrong integrity check.
-        assert!(unwrap_session_key(&kek, &[0_u8; 40]).is_err());
+        let mut damaged = wrapped.clone();
+        damaged[0] ^= 1;
+        for wrapped in [damaged.as_slice(), &wrapped[..32]] {
+            assert!(error(wrapped).contains("session key unwrap failed"));
+        }
     }
 }

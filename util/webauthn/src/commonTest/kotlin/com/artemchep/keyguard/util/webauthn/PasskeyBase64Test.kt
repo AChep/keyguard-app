@@ -17,6 +17,8 @@ class PasskeyBase64Test {
 
     @Test
     fun `storage decoding does not relax WebAuthn wire decoding`() {
-        assertFailsWith<IllegalArgumentException> { PasskeyBase64.decode("+/8=") }
+        for (encoded in listOf("+/8", "-_8=", "+/8=")) {
+            assertFailsWith<IllegalArgumentException>(encoded) { PasskeyBase64.decode(encoded) }
+        }
     }
 }

@@ -513,7 +513,13 @@ mod tests {
     #[tokio::test(start_paused = true)]
     async fn partial_assuan_line_has_an_absolute_completion_deadline() {
         let (mut client, server) = tokio::io::duplex(16);
-        client.write_all(b"N").await.unwrap();
+        let started = Instant::now();
+        // A slow client must not extend the deadline with each byte.
+        let client = tokio::spawn(async move {
+            while client.write_all(b"N").await.is_ok() {
+                tokio::time::sleep(Duration::from_secs(4)).await;
+            }
+        });
         let line_timeout = Duration::from_secs(10);
         let mut reader = DeadlineReader::new(
             BufReader::new(server),
@@ -531,6 +537,12 @@ mod tests {
 
         assert!(error.to_string().contains("complete a line"));
         assert!(error.to_string().contains("10s"));
+        let elapsed = started.elapsed();
+        assert!(
+            (line_timeout..line_timeout + Duration::from_secs(1)).contains(&elapsed),
+            "{elapsed:?}"
+        );
+        client.abort();
     }
 
     #[tokio::test(start_paused = true)]

@@ -290,6 +290,9 @@ kotlin {
 
         getByName("androidHostTest") {
             kotlin.srcDir("src/androidUnitTest/kotlin")
+            // The contracts of the Termux helpers, fixtures/, which their
+            // Rust tests check as well.
+            resources.srcDir("../commonAgent/android-bridge/tests")
         }
 
         getByName("desktopTest") {

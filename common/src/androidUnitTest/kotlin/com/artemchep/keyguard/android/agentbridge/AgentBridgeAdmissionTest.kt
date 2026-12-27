@@ -119,23 +119,32 @@ class AgentBridgeAdmissionTest {
 
     @Test
     fun `broadcast outcome wire values are versioned and unique`() {
-        val outcomes = AgentBridgeContract.BroadcastOutcome.entries
         val prefixes = mapOf(
             AgentBridge.SSH to "keyguard.ssh-agent.broadcast.v1:",
             AgentBridge.GPG to "keyguard.gpg-agent.broadcast.v1:",
         )
+        // The Termux helpers are installed separately and parse these names.
+        val wireNames = mapOf(
+            AgentBridgeContract.BroadcastOutcome.ACCEPTED to "accepted",
+            AgentBridgeContract.BroadcastOutcome.DEFERRED to "deferred",
+            AgentBridgeContract.BroadcastOutcome.BUSY to "busy",
+            AgentBridgeContract.BroadcastOutcome.DISABLED to "disabled",
+            AgentBridgeContract.BroadcastOutcome.INVALID to "invalid",
+            AgentBridgeContract.BroadcastOutcome.START_FAILED to "start_failed",
+            AgentBridgeContract.BroadcastOutcome.INTERNAL_ERROR to "internal_error",
+        )
 
-        val wireValues = prefixes.flatMap { (bridge, prefix) ->
-            outcomes.map { outcome ->
-                outcome.wireValue(bridge).also { assertTrue(it.startsWith(prefix)) }
-            }
+        prefixes.forEach { (bridge, prefix) ->
+            assertEquals(
+                wireNames.mapValues { (_, wireName) -> prefix + wireName },
+                AgentBridgeContract.BroadcastOutcome.entries.associateWith { it.wireValue(bridge) },
+            )
         }
-        assertEquals(wireValues.size, wireValues.distinct().size)
     }
 
     @Test
     fun `each agent has its own intent contract`() {
-        val contracts = AgentBridge.entries.map { bridge ->
+        val contracts = AgentBridge.entries.associateWith { bridge ->
             listOf(
                 bridge.action,
                 bridge.extraProtocolVersion,
@@ -145,7 +154,26 @@ class AgentBridgeAdmissionTest {
             )
         }
 
-        assertEquals(contracts.flatten().size, contracts.flatten().distinct().size)
+        // The Termux helpers are installed separately and send these names.
+        assertEquals(
+            mapOf(
+                AgentBridge.SSH to listOf(
+                    "com.artemchep.keyguard.action.RUN_ANDROID_SSH_AGENT",
+                    "com.artemchep.keyguard.extra.SSH_AGENT_PROTOCOL_VERSION",
+                    "com.artemchep.keyguard.extra.SSH_AGENT_PROXY_PORT",
+                    "com.artemchep.keyguard.extra.SSH_AGENT_SESSION_ID",
+                    "com.artemchep.keyguard.extra.SSH_AGENT_SESSION_SECRET",
+                ),
+                AgentBridge.GPG to listOf(
+                    "com.artemchep.keyguard.action.RUN_ANDROID_GPG_AGENT",
+                    "com.artemchep.keyguard.extra.GPG_AGENT_PROTOCOL_VERSION",
+                    "com.artemchep.keyguard.extra.GPG_AGENT_PROXY_PORT",
+                    "com.artemchep.keyguard.extra.GPG_AGENT_SESSION_ID",
+                    "com.artemchep.keyguard.extra.GPG_AGENT_SESSION_SECRET",
+                ),
+            ),
+            contracts,
+        )
         AgentBridge.entries.forEach { bridge ->
             assertEquals(bridge, AgentBridge.ofAction(bridge.action))
         }

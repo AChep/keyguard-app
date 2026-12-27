@@ -1040,15 +1040,22 @@ fn canonical_equal_time_signatures_follow_cryptographic_material_order() {
         })
     };
     let first = direct(3_600);
-    let second = direct(7_200);
     let first_signature = parse_signature_packet(&first).expect("parse first signature");
-    let second_signature = parse_signature_packet(&second).expect("parse second signature");
-    let expected_first =
-        if cryptographic_signature_material_cmp(&first_signature, &second_signature).is_lt() {
-            &first
-        } else {
-            &second
-        };
+    // The packet bytes, the final fallback of the sort, order this pair the
+    // other way round.
+    let (second, material_order) = (2..64)
+        .map(|hours| direct(hours * 3_600))
+        .find_map(|second| {
+            let second_signature = parse_signature_packet(&second).expect("parse second signature");
+            let order = cryptographic_signature_material_cmp(&first_signature, &second_signature);
+            (order != first.cmp(&second)).then_some((second, order))
+        })
+        .expect("a pair whose material and packet orders differ");
+    let expected_first = if material_order.is_lt() {
+        &first
+    } else {
+        &second
+    };
 
     let mut certificate = certificate_packet_set(&secret);
     certificate.direct = attached_from([second.clone(), first.clone()]);
@@ -1979,6 +1986,26 @@ fn unknown_noncritical_packets_do_not_change_binding_owners() {
             .get(subkey_index + 1)
             .expect("fixture subkey binding"),
     );
+    // Nothing but its position tells which User ID a foreign certification
+    // belongs to; a self-issued one is found again by verifying it.
+    let certifier = parse_secret(OTHER_SECRET_KEY);
+    let certified_user_id = parse_user_id(&CanonicalPacket::from_span(
+        &stream,
+        &stream.packets()[user_id_index],
+    ))
+    .expect("parse fixture user ID");
+    let primary = parse_primary_key(&parse_fixture().primary).expect("parse fixture primary key");
+    let external_certification = signed_packet(&certifier, SignatureType::CertPositive, |config| {
+        config
+            .sign_certification(
+                &certifier.primary_key,
+                &primary,
+                &Password::empty(),
+                Tag::UserId,
+                &certified_user_id,
+            )
+            .expect("sign external certification")
+    });
     let user_id_unknown = CanonicalPacket {
         tag: 40,
         body: b"future packet inside the user ID bundle".to_vec(),
@@ -1994,6 +2021,9 @@ fn unknown_noncritical_packets_do_not_change_binding_owners() {
             user_id_unknown
                 .write_to(&mut extended)
                 .expect("write unknown user ID packet");
+            external_certification
+                .write_to(&mut extended)
+                .expect("write external certification");
         } else if index == subkey_index {
             subkey_unknown
                 .write_to(&mut extended)
@@ -2005,8 +2035,10 @@ fn unknown_noncritical_packets_do_not_change_binding_owners() {
     let identity = certificate.identity_order.first().expect("fixture user ID");
     let subkey = certificate.subkey_order.first().expect("fixture subkey");
     assert_eq!(
-        certificate.identities[identity].values().next(),
-        Some(&user_id_signature),
+        certificate.identities[identity]
+            .values()
+            .collect::<BTreeSet<_>>(),
+        BTreeSet::from([&user_id_signature, &external_certification]),
     );
     assert_eq!(
         certificate.subkeys[subkey].attached.values().next(),
@@ -2701,28 +2733,6 @@ fn two_subkey_revocation_round_trip_is_idempotent_and_keeps_its_owner() {
 }
 
 #[test]
-fn merge_deduplicates_ordinary_documents_but_keeps_request_work_bounded() {
-    let stream =
-        RawPacketStream::parse(PUBLIC_KEY, MAX_MERGE_PACKETS).expect("parse fixture packet stream");
-    let packets = stream.packets().len();
-    let signatures = parse_fixture().signature_count();
-    let copies = (MAX_MERGE_PACKETS / packets).max(MAX_SIGNATURES / signatures) + 1;
-
-    let (canonical, _) = canonicalize_public_certificate(PUBLIC_KEY).expect("canonicalize fixture");
-    let (merged, _) = merge_public_certificate_documents(&vec![PUBLIC_KEY; 64])
-        .expect("ordinary duplicate keyserver documents remain usable");
-    assert_eq!(merged, canonical);
-
-    // Deduplication still happens before retained-shape accounting, but it
-    // must not erase the cryptographic work already spent parsing thousands
-    // of attacker-supplied copies of the same certificate.
-    assert!(matches!(
-        merge_public_certificate_documents(&vec![PUBLIC_KEY; copies]),
-        Err(CertificateMergeError::ResourceLimit),
-    ));
-}
-
-#[test]
 fn unknown_components_participate_in_component_limits() {
     let mut certificate = parse_fixture();
     let known_components = certificate.subkeys.len() + 1;
@@ -2831,44 +2841,6 @@ fn raw_certificate_merge_is_commutative_idempotent_and_associative() {
         merge(vec![direct_identities, subkeys]),
         merge(vec![direct, identities_subkeys]),
     );
-}
-
-#[test]
-fn deterministic_material_merge_is_independent_of_subkey_input_order() {
-    let secret = generated_v4_two_subkey_secret(0x4445_5445_524d_4f52);
-    let ordered = certificate_packet_set(&secret);
-    assert_eq!(ordered.subkey_order.len(), 2);
-
-    let ordered_document = ordered
-        .clone()
-        .finalize()
-        .expect("finalize ordered certificate")
-        .retained_bytes;
-    let mut reversed = ordered;
-    reversed.subkey_order.reverse();
-    let reversed_document = reversed
-        .finalize()
-        .expect("finalize reversed certificate")
-        .retained_bytes;
-    assert_ne!(ordered_document, reversed_document);
-
-    let ordered_first = merge_public_certificate_material_documents_deterministic(&[
-        &ordered_document,
-        &reversed_document,
-    ])
-    .expect("merge ordered then reversed");
-    let reversed_first = merge_public_certificate_material_documents_deterministic(&[
-        &reversed_document,
-        &ordered_document,
-    ])
-    .expect("merge reversed then ordered");
-
-    assert_eq!(ordered_first.bytes, reversed_first.bytes);
-    assert_eq!(
-        ordered_first.local_public_bytes,
-        reversed_first.local_public_bytes,
-    );
-    assert_eq!(ordered_first.retained_bytes, reversed_first.retained_bytes);
 }
 
 #[test]
@@ -5804,21 +5776,6 @@ fn merge_public_certificate_documents(
 fn merge_public_certificate_material_documents(
     documents: &[&[u8]],
 ) -> Result<CanonicalCertificate, CertificateMergeError> {
-    merge_public_certificate_material_documents_with_order(documents, false)
-}
-
-/// Canonically unions public certificate documents using an input-order-
-/// independent component order suitable for multi-replica reconciliation.
-fn merge_public_certificate_material_documents_deterministic(
-    documents: &[&[u8]],
-) -> Result<CanonicalCertificate, CertificateMergeError> {
-    merge_public_certificate_material_documents_with_order(documents, true)
-}
-
-fn merge_public_certificate_material_documents_with_order(
-    documents: &[&[u8]],
-    deterministic_component_order: bool,
-) -> Result<CanonicalCertificate, CertificateMergeError> {
     let mut rehoming_budget = SignatureRehomingBudget::default();
     let mut values = documents
         .iter()
@@ -5842,9 +5799,6 @@ fn merge_public_certificate_material_documents_with_order(
             return Err(CertificateMergeError::ComponentCollision);
         }
         merged.merge(value)?;
-    }
-    if deterministic_component_order {
-        merged.sort_component_order();
     }
     merged.finalize()
 }

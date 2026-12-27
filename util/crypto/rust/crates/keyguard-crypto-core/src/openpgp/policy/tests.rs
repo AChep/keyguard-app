@@ -2197,6 +2197,7 @@ fn issuer_metadata_rejects_hashed_hints_above_cap_and_truncates_unhashed_hints()
 
 #[test]
 fn issuer_metadata_hint_cap_applies_across_both_areas() {
+    let secret = generated_test_secret("Shared Cap Issuer <shared-cap-issuer@example.test>");
     let first_key_id = KeyId::from([0x44; 8]);
     let mut config = SignatureConfig::v4(
         SignatureType::Binary,
@@ -2206,12 +2207,19 @@ fn issuer_metadata_hint_cap_applies_across_both_areas() {
     config.hashed_subpackets = vec![
         Subpacket::regular(SubpacketData::IssuerKeyId(first_key_id)).expect("first issuer key ID"),
     ];
-    config.unhashed_subpackets = (0..MAX_SIGNATURE_ISSUER_HINTS - 1)
+    config.unhashed_subpackets = (0..MAX_SIGNATURE_ISSUER_HINTS - 2)
         .map(|_| {
             Subpacket::regular(SubpacketData::IssuerKeyId([0xa5; 8].into()))
                 .expect("unhashed issuer key ID")
         })
         .collect();
+    // The real signer is the last hint that still fits the shared cap.
+    config.unhashed_subpackets.push(
+        Subpacket::regular(SubpacketData::IssuerKeyId(
+            secret.primary_key.legacy_key_id(),
+        ))
+        .expect("matching issuer key ID"),
+    );
     let signature =
         Signature::from_config(config.clone(), [0, 0], SignatureBytes::Mpis(Vec::new()))
             .expect("synthetic boundary signature");
@@ -2219,8 +2227,11 @@ fn issuer_metadata_hint_cap_applies_across_both_areas() {
     let issuer = SignatureIssuerMetadata::from_signature(&signature);
     assert!(!issuer.is_invalid());
     assert_eq!(issuer.key_id(), Some(&first_key_id));
+    assert!(issuer.matches(&secret.primary_key));
 
-    config.unhashed_subpackets.push(
+    // One more hint before it pushes the signer over the cap.
+    config.unhashed_subpackets.insert(
+        0,
         Subpacket::regular(SubpacketData::IssuerKeyId([0xa5; 8].into()))
             .expect("over-limit issuer key ID"),
     );
@@ -2229,6 +2240,7 @@ fn issuer_metadata_hint_cap_applies_across_both_areas() {
     let issuer = SignatureIssuerMetadata::from_signature(&signature);
     assert!(!issuer.is_invalid());
     assert_eq!(issuer.key_id(), Some(&first_key_id));
+    assert!(!issuer.matches(&secret.primary_key));
 }
 
 fn add_designated_revoker_declaration(target: &mut SignedSecretKey, revoker: &SignedSecretKey) {
@@ -6632,6 +6644,9 @@ fn sha1_user_attribute_self_revocation_requires_collision_resistance() {
 
 #[test]
 fn sha1_self_revocation_tolerance_ends_at_2030_cutoff() {
+    // 2030-02-01 00:00:00 UTC.
+    const REVOCATION_CUTOFF: u64 = 1_896_134_400;
+
     let mut secret = generated_test_secret_with_kind(
         "Weak Revocation <weak-revocation@example.test>",
         OpenPgpKeyKind::Rsa,
@@ -6645,13 +6660,10 @@ fn sha1_self_revocation_tolerance_ends_at_2030_cutoff() {
 
     let public = secret.to_public_key();
     let candidates = all_components(std::slice::from_ref(&public));
-    let revocation_cutoff = SHA1_SECOND_PREIMAGE_REJECT_AT
-        .checked_add(LEGACY_REVOCATION_GRACE_SECONDS)
-        .expect("SHA-1 revocation cutoff");
     let before_cutoff = validate_certificate(
         &public,
         &candidates,
-        revocation_cutoff - 1,
+        REVOCATION_CUTOFF - 1,
         &mut OpenPgpPolicyBudget::default(),
     )
     .expect("evaluate just before SHA-1 revocation cutoff");
@@ -6663,7 +6675,7 @@ fn sha1_self_revocation_tolerance_ends_at_2030_cutoff() {
     let at_cutoff = validate_certificate(
         &public,
         &candidates,
-        revocation_cutoff,
+        REVOCATION_CUTOFF,
         &mut OpenPgpPolicyBudget::default(),
     )
     .expect("evaluate at SHA-1 revocation cutoff");

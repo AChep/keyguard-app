@@ -2,7 +2,6 @@ package com.artemchep.keyguard.buildplugins.testing
 
 import org.gradle.api.GradleException
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -61,18 +60,19 @@ class E2ePreflightTest {
 
     @Test
     fun `terminates a timed out command`() {
-        val pidFile = File(temporaryFolder.root, "child.pid")
+        val command = fixtureCommand("sleep")
+        // Other tests may leave a process of their own, such as a Gradle daemon.
+        val before = liveChildren()
         val failure = assertThrows(GradleException::class.java) {
             runner().requireRuns(
-                command = fixtureCommand("sleep", pidFile.absolutePath),
-                timeout = Duration.ofSeconds(1),
+                command = command,
+                timeout = Duration.ofMillis(100),
                 requirement = "Fixture must run",
             )
         }
 
         assertTrue(failure.message.orEmpty().contains("Timed out"))
-        val child = ProcessHandle.of(pidFile.readText().trim().toLong())
-        assertFalse(child.map(ProcessHandle::isAlive).orElse(false))
+        assertEquals(emptySet<ProcessHandle>(), liveChildren() - before)
     }
 
     @Test
@@ -125,6 +125,12 @@ class E2ePreflightTest {
         assertTrue(message.contains("-PkdbxE2ePython="))
     }
 
+    private fun liveChildren(): Set<ProcessHandle> = ProcessHandle.current()
+        .children()
+        .filter(ProcessHandle::isAlive)
+        .toList()
+        .toSet()
+
     private fun runner() = E2eCommandRunner(temporaryFolder.newFolder())
 
     private fun fixtureCommand(vararg arguments: String): List<String> {
@@ -144,10 +150,6 @@ class E2ePreflightTest {
                                 System.exit(7);
                                 break;
                             case "sleep":
-                                java.nio.file.Files.writeString(
-                                    java.nio.file.Path.of(args[1]),
-                                    Long.toString(ProcessHandle.current().pid())
-                                );
                                 Thread.sleep(30000);
                                 break;
                         }

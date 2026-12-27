@@ -33,6 +33,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.io.Buffer
 import kotlin.coroutines.CoroutineContext
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
@@ -104,6 +105,14 @@ class DownloadManagerImplTest {
         assertEquals(listOf("download-1"), fileStore.writerIds)
         assertIs<Either.Right<String?>>(complete.result)
         assertEquals(null, repository.getById("download-1").bind()?.error)
+        assertContentEquals(byteArrayOf(1, 2, 3), task.dataRequests.single().key)
+        assertEquals("AQID", queue.info.encryptionKeyBase64)
+
+        // A restart from the metadata decrypts with the same key.
+        manager.queue(queue.info).flow
+            .filterIsInstance<DownloadProgress.Complete>()
+            .first()
+        assertContentEquals(byteArrayOf(1, 2, 3), task.urlRequests.single().key)
     }
 
     @Test

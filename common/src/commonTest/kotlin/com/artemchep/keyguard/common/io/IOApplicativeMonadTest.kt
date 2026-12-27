@@ -3,7 +3,8 @@ package com.artemchep.keyguard.common.io
 import arrow.core.left
 import arrow.core.right
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.CoroutineName
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -30,11 +31,14 @@ class IOApplicativeMonadTest {
 
     @Test
     fun `effectMap context transforms success value`() = runTest {
-        val dispatcher = StandardTestDispatcher(testScheduler)
-        assertEquals(
-            11,
-            io(4).effectMap(context = dispatcher) { it + 7 }.bind(),
-        )
+        val context = CoroutineName("effect-map-test")
+        var blockContext: CoroutineName? = null
+        val value = io(4).effectMap(context = context) {
+            blockContext = currentCoroutineContext()[CoroutineName]
+            it + 7
+        }.bind()
+        assertEquals(11, value)
+        assertEquals(context, blockContext)
     }
 
     @Test
@@ -109,9 +113,14 @@ class IOApplicativeMonadTest {
 
     @Test
     fun `flatTap keeps original value on tap success`() = runTest {
+        var tapped = false
         val value = io(21).flatTap {
-            ioUnit()
+            ioEffect {
+                tapped = true
+                999
+            }
         }.bind()
+        assertTrue(tapped)
         assertEquals(21, value)
     }
 

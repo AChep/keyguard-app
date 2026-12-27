@@ -7,6 +7,8 @@ import unittest
 
 from scripts.classify_native_changes import FLAGS, changed_paths, classify
 
+REPOSITORY = Path(__file__).resolve().parents[1]
+
 
 class NativeChangeClassificationTest(unittest.TestCase):
     def test_mtls_changes_run_real_network_checks_on_all_engines(self):
@@ -327,6 +329,13 @@ class NativeChangeClassificationTest(unittest.TestCase):
                 result = classify([path])
                 self.assertEqual(tuple(result[flag] for flag in ("desktop", "android", "apple")), expected)
                 self.assertTrue(result["native_quality"])
+        manifests = [path.relative_to(REPOSITORY).as_posix() for path in REPOSITORY.glob("util/*/rust/crates/*/Cargo.toml")]
+        self.assertLessEqual(set(cases), set(manifests))
+        for path in manifests:
+            with self.subTest(path=path):
+                result = classify([path])
+                self.assertTrue(result["native_quality"] or result["crypto"])
+                self.assertTrue(result["desktop"] or result["android"] or result["apple"])
 
     def test_device_sync_modules_select_their_consumers(self):
         # WebRTC ships on desktop, Android and Apple; Wear is covered by the
@@ -688,6 +697,9 @@ class NativeChangeClassificationTest(unittest.TestCase):
                 self.assertTrue(result["apple"])
                 self.assertFalse(result["desktop"])
                 self.assertFalse(result["android_run"])
+                # The macOS host of the desktop job builds the Apple apps.
+                self.assertTrue(result["desktop_run"])
+                self.assertEqual([row["platform"] for row in result["desktop_matrix"]["include"]], ["macos"])
 
     def test_apple_bridge_tests_select_macos_regressions(self):
         result = classify(["appleApp/src/appleTest/kotlin/NativeBundleSmokeTest.kt"])
@@ -795,9 +807,13 @@ class NativeChangeClassificationTest(unittest.TestCase):
                     self.assertEqual(result[flag], flag not in {"crypto", "fuzz", "wear"}, flag)
 
     def test_security_policy_records_keep_validation(self):
-        result = classify(["docs/security/native-crypto-exceptions.md"])
-        self.assertTrue(result["crypto"])
-        self.assertFalse(result["desktop"])
+        # The export lists are text files, but not documentation.
+        for path in (".github/native-crypto-exceptions.toml", ".github/native-crypto-jni-exports.txt"):
+            with self.subTest(path=path):
+                self.assertTrue((REPOSITORY / path).is_file())
+                result = classify([path])
+                for flag in ("crypto", "desktop", "android", "apple"):
+                    self.assertTrue(result[flag], flag)
 
     def test_full_manual_matrix_covers_all_hosts_and_wear(self):
         result = classify([], full=True)

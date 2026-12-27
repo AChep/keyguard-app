@@ -14,7 +14,6 @@ import dev.snipme.highlights.model.SyntaxLanguage
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
-import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 class AttachmentPreviewTypesTest {
@@ -215,60 +214,26 @@ class AttachmentPreviewTypesTest {
     }
 
     @Test
-    fun `route is created for remote previewable attachments on android wear ios and desktop`() {
-        val attachment = remoteAttachment(fileName = "diagram.png")
-
-        val androidRoute = assertIs<AttachmentPreviewRoute>(
-            assertNotNull(
-                createAttachmentPreviewRouteOrNull(
-                    localCipherId = "local-cipher",
-                    remoteCipherId = "remote-cipher",
-                    attachment = attachment,
-                    canPreviewAttachment = CanPreviewAttachmentImpl(),
-                    attachmentPreviewRouteFactory = AttachmentPreviewRouteFactoryDefault,
-                ),
+    fun `route is created for a remote previewable attachment`() {
+        val route = assertIs<AttachmentPreviewRoute>(
+            createAttachmentPreviewRouteOrNull(
+                localCipherId = "local-cipher",
+                remoteCipherId = "remote-cipher",
+                attachment = remoteAttachment(fileName = "diagram.png", size = 7L),
+                canPreviewAttachment = CanPreviewAttachmentImpl(),
+                attachmentPreviewRouteFactory = AttachmentPreviewRouteFactoryDefault,
             ),
         )
-        assertEquals(1L, androidRoute.args.encryptedSize)
-
-        val wearRoute = assertIs<AttachmentPreviewRoute>(
-            assertNotNull(
-                createAttachmentPreviewRouteOrNull(
-                    localCipherId = "local-cipher",
-                    remoteCipherId = "remote-cipher",
-                    attachment = attachment,
-                    canPreviewAttachment = CanPreviewAttachmentImpl(),
-                    attachmentPreviewRouteFactory = AttachmentPreviewRouteFactoryDefault,
-                ),
+        assertEquals(
+            AttachmentPreviewRoute.Args(
+                localCipherId = "local-cipher",
+                remoteCipherId = "remote-cipher",
+                attachmentId = "attachment",
+                fileName = "diagram.png",
+                encryptedSize = 7L,
             ),
+            route.args,
         )
-        assertEquals(1L, wearRoute.args.encryptedSize)
-
-        val iosRoute = assertIs<AttachmentPreviewRoute>(
-            assertNotNull(
-                createAttachmentPreviewRouteOrNull(
-                    localCipherId = "local-cipher",
-                    remoteCipherId = "remote-cipher",
-                    attachment = attachment,
-                    canPreviewAttachment = CanPreviewAttachmentImpl(),
-                    attachmentPreviewRouteFactory = AttachmentPreviewRouteFactoryDefault,
-                ),
-            ),
-        )
-        assertEquals(1L, iosRoute.args.encryptedSize)
-
-        val desktopRoute = assertIs<AttachmentPreviewRoute>(
-            assertNotNull(
-                createAttachmentPreviewRouteOrNull(
-                    localCipherId = "local-cipher",
-                    remoteCipherId = "remote-cipher",
-                    attachment = attachment,
-                    canPreviewAttachment = CanPreviewAttachmentImpl(),
-                    attachmentPreviewRouteFactory = AttachmentPreviewRouteFactoryDefault,
-                ),
-            ),
-        )
-        assertEquals(1L, desktopRoute.args.encryptedSize)
     }
 
     @Test

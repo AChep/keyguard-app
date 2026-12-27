@@ -2,6 +2,12 @@ package com.artemchep.keyguard.core.store.bitwarden
 
 import com.artemchep.keyguard.common.model.icon.EntryImage
 import com.artemchep.keyguard.common.service.patch.ModelDiffUtil
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.descriptors.elementNames
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -713,6 +719,12 @@ class BitwardenCipherMergeRulesTest {
             ),
             merged.bankAccount,
         )
+        assertMergeKeepsLocalMembers(
+            oldRemote = oldRemote,
+            currentLocal = oldRemote.copy(
+                bankAccount = withEveryMember(BitwardenCipher.BankAccount.serializer()),
+            ),
+        )
     }
 
     @Test
@@ -771,6 +783,12 @@ class BitwardenCipherMergeRulesTest {
                 middleName = null,
             ),
             merged.driversLicense,
+        )
+        assertMergeKeepsLocalMembers(
+            oldRemote = oldRemote,
+            currentLocal = oldRemote.copy(
+                driversLicense = withEveryMember(BitwardenCipher.DriversLicense.serializer()),
+            ),
         )
     }
 
@@ -831,7 +849,56 @@ class BitwardenCipherMergeRulesTest {
             ),
             merged.passport,
         )
+        assertMergeKeepsLocalMembers(
+            oldRemote = oldRemote,
+            currentLocal = oldRemote.copy(
+                passport = withEveryMember(BitwardenCipher.Passport.serializer()),
+            ),
+        )
     }
+
+    @Test
+    fun `merge keeps local edits of every card and identity member`() {
+        val card = loginCipher().copy(
+            type = BitwardenCipher.Type.Card,
+            login = null,
+            card = BitwardenCipher.Card(number = "4111111111111111"),
+        )
+        assertMergeKeepsLocalMembers(
+            oldRemote = card,
+            currentLocal = card.copy(card = withEveryMember(BitwardenCipher.Card.serializer())),
+        )
+        val identity = loginCipher().copy(
+            type = BitwardenCipher.Type.Identity,
+            login = null,
+            identity = BitwardenCipher.Identity(firstName = "Alice"),
+        )
+        assertMergeKeepsLocalMembers(
+            oldRemote = identity,
+            currentLocal = identity.copy(identity = withEveryMember(BitwardenCipher.Identity.serializer())),
+        )
+    }
+
+    /** A member without a merge rule goes back to its remote value. */
+    private fun assertMergeKeepsLocalMembers(
+        oldRemote: BitwardenCipher,
+        currentLocal: BitwardenCipher,
+    ) {
+        val merged = merge(
+            oldRemote = oldRemote,
+            currentLocal = currentLocal,
+            currentRemote = oldRemote.copy(notes = "Updated"),
+        )
+
+        assertEquals(currentLocal.copy(notes = "Updated"), merged)
+    }
+
+    /** Sets every member of a type that has text members only, also one that is added later. */
+    @OptIn(ExperimentalSerializationApi::class)
+    private fun <T> withEveryMember(serializer: KSerializer<T>): T = Json.decodeFromJsonElement(
+        serializer,
+        JsonObject(serializer.descriptor.elementNames.associateWith { JsonPrimitive("local $it") }),
+    )
 
     private fun merge(
         oldRemote: BitwardenCipher,

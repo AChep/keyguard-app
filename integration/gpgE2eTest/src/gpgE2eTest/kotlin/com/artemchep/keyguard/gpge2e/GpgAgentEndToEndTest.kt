@@ -607,10 +607,14 @@ class GpgAgentEndToEndTest {
             "BYE\n",
         )
 
-        assertTrue(
-            transcript.any { it.startsWith("S KEYINFO ") },
-            transcript.joinToString("\n"),
-        )
+        val expected = (keys.all + generatedKeys.map { it.key } + splitPassphraseImported)
+            .flatMap { it.metadataKeys }
+            .filter { it.canSign || it.canDecrypt }
+            .map { it.keygrip.trim().uppercase() }
+        val listed = transcript
+            .filter { it.startsWith("S KEYINFO ") }
+            .map { it.removePrefix("S KEYINFO ").substringBefore(' ') }
+        assertEquals(expected.sorted(), listed.sorted(), transcript.joinToString("\n"))
         assertAtLeastOkCount(transcript, 1)
     }
 

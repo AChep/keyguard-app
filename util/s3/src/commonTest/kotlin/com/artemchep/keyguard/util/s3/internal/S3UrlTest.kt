@@ -208,7 +208,10 @@ class S3UrlTest {
 
     @Test
     fun `a blank region defaults to us-east-1`() {
-        assertEquals("us-east-1", S3Addressing(config(region = null)).region)
+        listOf(null, "", " ").forEach { region ->
+            assertEquals("us-east-1", S3Addressing(config(region = region)).region, "'$region'")
+        }
+        assertEquals("eu-west-1", S3Addressing(config(region = " eu-west-1 ")).region)
     }
 
     @Test

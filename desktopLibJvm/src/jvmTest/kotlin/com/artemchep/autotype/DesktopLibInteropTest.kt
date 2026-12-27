@@ -34,8 +34,19 @@ class DesktopLibInteropTest {
 
     @Test
     fun `login typing decodes native status codes`() {
-        val cases = AutoTypeLoginStatus.entries.map { it.code to it } +
-            (-1 to AutoTypeLoginStatus.INPUT_FAILED)
+        // The codes of `Failure` in desktopLibNative autotype.rs, where 0 means success.
+        val cases = listOf(
+            0 to AutoTypeLoginStatus.SUCCESS,
+            1 to AutoTypeLoginStatus.UNAVAILABLE,
+            2 to AutoTypeLoginStatus.INVALID_TEXT,
+            3 to AutoTypeLoginStatus.INTERRUPTED,
+            4 to AutoTypeLoginStatus.INPUT_FAILED,
+            5 to AutoTypeLoginStatus.BUSY,
+            6 to AutoTypeLoginStatus.KEYS_HELD,
+            // Not a known code.
+            -1 to AutoTypeLoginStatus.INPUT_FAILED,
+        )
+        assertEquals(AutoTypeLoginStatus.entries.toSet(), cases.map { it.second }.toSet())
         for ((code, status) in cases) {
             val lib = FakeDesktopLibJna().apply {
                 loginResult = code
@@ -213,28 +224,41 @@ class DesktopLibInteropTest {
 
     @Test
     fun `biometrics verify preserves native failure status`() = runTest {
-        val lib = FakeDesktopLibJna()
+        // The codes of `ChallengeStatus` in desktopLibNative biometrics.rs.
+        val failures = listOf(
+            1 to BiometricsStatus.USER_CANCELED,
+            2 to BiometricsStatus.CREDENTIAL_NOT_FOUND,
+            3 to BiometricsStatus.SECURITY_DEVICE_LOCKED,
+            4 to BiometricsStatus.UNAVAILABLE,
+            5 to BiometricsStatus.USER_PREFERS_PASSWORD,
+            6 to BiometricsStatus.UNKNOWN,
+            7 to BiometricsStatus.POLICY_NOT_INSTALLED,
+        )
+        assertEquals(BiometricsStatus.entries - BiometricsStatus.SUCCESS, failures.map { it.second })
+        for ((code, status) in failures) {
+            val lib = FakeDesktopLibJna()
 
-        val result = async {
-            runCatching {
-                biometricsVerifyOrThrow(
-                    lib = lib,
-                    windowHandle = 0L,
-                    title = "Verify",
-                )
+            val result = async {
+                runCatching {
+                    biometricsVerifyOrThrow(
+                        lib = lib,
+                        windowHandle = 0L,
+                        title = "Verify",
+                    )
+                }
             }
-        }
-        runCurrent()
+            runCurrent()
 
-        Memory(9).use { error ->
-            error.setString(0L, "canceled")
-            lib.biometricsCallback!!.invoke(BiometricsStatus.USER_CANCELED.code, error)
-        }
+            Memory(7).use { error ->
+                error.setString(0L, "failed")
+                lib.biometricsCallback!!.invoke(code, error)
+            }
 
-        val exception = result.await().exceptionOrNull()
-        assertIs<BiometricsException>(exception)
-        assertEquals(BiometricsStatus.USER_CANCELED, exception.status)
-        assertEquals("canceled", exception.message)
+            val exception = result.await().exceptionOrNull()
+            assertIs<BiometricsException>(exception)
+            assertEquals(status, exception.status)
+            assertEquals("failed", exception.message)
+        }
     }
 
     @Test

@@ -73,9 +73,15 @@ class CredentialProviderPlatformConfigTest {
         )
         val credential = findCredentialOrNull(
             ciphers = listOf(
+                // An organization item has the same id in every account.
+                createSecret(
+                    id = "cipher-1",
+                    accountId = "account-2",
+                    credentialIds = listOf("credential-1", "credential-2"),
+                ),
                 createSecret(
                     id = "cipher-2",
-                    accountId = "account-2",
+                    accountId = "account-1",
                     credentialIds = listOf("credential-1", "credential-2"),
                 ),
             ),
@@ -125,20 +131,32 @@ class CredentialProviderPlatformConfigTest {
             userVerified = false,
         )
 
-        val credential = findPasswordCipherOrNull(
-            ciphers = listOf(
-                createSecret(
-                    id = "cipher-1",
-                    accountId = "account-1",
-                    username = "alice@example.com",
-                    password = "secret",
-                ),
+        val cipher = createSecret(
+            id = "cipher-1",
+            accountId = "account-1",
+            username = "alice@example.com",
+            password = "secret",
+        )
+        val ciphers = listOf(
+            // An organization item has the same id in every account.
+            createSecret(
+                id = "cipher-1",
+                accountId = "account-2",
+                username = "alice@example.com",
+                password = "secret",
             ),
-            args = args,
+            createSecret(
+                id = "cipher-2",
+                accountId = "account-1",
+                username = "alice@example.com",
+                password = "secret",
+            ),
+            cipher,
         )
 
-        assertNotNull(credential)
-        assertEquals("cipher-1", credential?.id)
+        assertEquals(cipher, findPasswordCipherOrNull(ciphers = ciphers, args = args))
+        // The username has changed since the entry was listed.
+        assertNull(findPasswordCipherOrNull(ciphers = ciphers, args = args.copy(id = "bob@example.com")))
     }
 
     @Test

@@ -19,13 +19,25 @@ final class LoginSessionModelTests: XCTestCase {
     }
 
     @MainActor
-    func testCleanKeePassFormCanExitImmediately() {
-        let form = AccountLoginForm.keepass(KeePassLoginModel(source: KeePassSourceProbe()))
+    func testKeePassExitAndDiscardGoThroughTheLoginSession() async throws {
+        let source = KeePassSourceProbe()
+        let model = KeePassLoginModel(source: source)
+        let form = AccountLoginForm.keepass(model)
         XCTAssertFalse(form.hasUnsavedChanges)
         XCTAssertNil(form.exitId)
         var approved = false
         form.requestExit { approved = true }
         XCTAssertTrue(approved)
+        model.startKeePassLoginObservation()
+        source.publish(
+            KeePassLoginSnapshot(
+                tabs: [], locations: [], dbFile: nil, canClearDbFile: false, keyFile: nil, canClearKeyFile: false,
+                password: KeePassLoginSnapshot.companion.empty.password, canSubmit: false, isLoading: false,
+                hasUnsavedChanges: true, exitId: "question"))
+        try await settle()
+        XCTAssertTrue(form.hasUnsavedChanges)
+        form.answerExit(id: try XCTUnwrap(form.exitId), discard: true)
+        XCTAssertEqual(source.actions, ["exit", "exit-question-true"])
     }
 
     @MainActor
@@ -415,6 +427,7 @@ private final class BitwardenSourceProbe: BitwardenLoginSource {
 
 @MainActor
 final class KeePassSourceProbe: KeePassLoginSource, RemoteSettingsSource {
+    var publish: (KeePassLoginSnapshot) -> Void = { _ in }
     var publishWebDav: (WebDavSettingsSnapshot?) -> Void = { _ in }
     var publishS3: (S3SettingsSnapshot?) -> Void = { _ in }
     var publishGoogleDrive: (GoogleDriveSettingsSnapshot?) -> Void = { _ in }
@@ -426,6 +439,7 @@ final class KeePassSourceProbe: KeePassLoginSource, RemoteSettingsSource {
     var complete: () -> Void = {}
     var starts = 0
     var closes = 0
+    var actions: [String] = []
     func subscribe(
         onChange: @escaping (KeePassLoginSnapshot) -> Void, onClose: @escaping () -> Void,
         onWebDavChange: @escaping (WebDavSettingsSnapshot?) -> Void,
@@ -433,6 +447,7 @@ final class KeePassSourceProbe: KeePassLoginSource, RemoteSettingsSource {
         onGoogleDriveChange: @escaping (GoogleDriveSettingsSnapshot?) -> Void
     ) -> BridgeObservation {
         starts += 1
+        publish = onChange
         complete = onClose
         publishWebDav = onWebDavChange
         publishS3 = onS3Change
@@ -447,8 +462,11 @@ final class KeePassSourceProbe: KeePassLoginSource, RemoteSettingsSource {
     func pickKeePassKeyFile() {}
     func clearKeePassKeyFile() {}
     func setKeePassPassword(text: String) {}
-    func requestLoginExit(onApproved: @escaping () -> Void) { onApproved() }
-    func answerLoginExit(id: String, discard: Bool) {}
+    func requestLoginExit(onApproved: @escaping () -> Void) {
+        actions.append("exit")
+        onApproved()
+    }
+    func answerLoginExit(id: String, discard: Bool) { actions.append("exit-\(id)-\(discard)") }
     func submitKeePassLogin() {}
     var remoteSettings: any RemoteSettingsSource { self }
     func setWebDavField(sessionId: String, id: String, text: String) {}

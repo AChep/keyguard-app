@@ -169,12 +169,20 @@ class WebAuthnRelatedOriginDocumentTest {
                     "https://three.example",
                     "https://four.example",
                     "https://five.example",
-                    "https://target.example"
+                    "https://target.example",
+                    "https://one.example:8443"
                   ]
                 }
             """.trimIndent(),
         )
 
+        // The fifth label is within the cap, and a known label does not count again.
+        for (origin in listOf("https://five.example", "https://one.example:8443")) {
+            validator.requireRpMatchesOrigin(
+                rpId = "example.com",
+                origin = origin,
+            )
+        }
         assertFailsWith<RuntimeException> {
             validator.requireRpMatchesOrigin(
                 rpId = "example.com",

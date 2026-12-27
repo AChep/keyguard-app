@@ -89,8 +89,15 @@ class AgentCallerAuthorizationTest {
 
     @Test
     fun `cache policy storage keys are stable and unknown persisted values fail closed`() {
-        AgentApprovalCachePolicy.entries.forEach { policy ->
-            assertEquals(policy, AgentApprovalCachePolicy.fromStorageKey(policy.storageKey))
+        val storageKeys = mapOf(
+            "connection" to AgentApprovalCachePolicy.Connection,
+            "process" to AgentApprovalCachePolicy.Process,
+            "application" to AgentApprovalCachePolicy.Application,
+            "application_and_terminal_session" to AgentApprovalCachePolicy.ApplicationAndTerminalSession,
+        )
+        assertEquals(storageKeys, AgentApprovalCachePolicy.entries.associateBy { it.storageKey })
+        storageKeys.forEach { (storageKey, policy) ->
+            assertEquals(policy, AgentApprovalCachePolicy.fromStorageKey(storageKey))
         }
         assertEquals(
             AgentApprovalCachePolicy.ApplicationAndTerminalSession,

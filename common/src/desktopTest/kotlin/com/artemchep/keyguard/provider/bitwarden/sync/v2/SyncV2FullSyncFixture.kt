@@ -8,6 +8,7 @@ import com.artemchep.keyguard.common.service.logging.LogRepository
 import com.artemchep.keyguard.copy.Base64ServiceJvm
 import com.artemchep.keyguard.core.store.DatabaseSyncer
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
+import com.artemchep.keyguard.core.store.bitwarden.BitwardenFolder
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenToken
 import com.artemchep.keyguard.crypto.CipherEncryptorImpl
 import com.artemchep.keyguard.crypto.CryptoGeneratorJvm
@@ -102,6 +103,18 @@ internal class FullSyncFixture(
         )
     }
 
+    /** Saves a local folder, in the place of the one with its id. */
+    fun insertLocal(folder: BitwardenFolder) {
+        database.folderQueries.insert(
+            folderId = folder.folderId,
+            accountId = folder.accountId,
+            data = folder,
+        )
+    }
+
+    fun savedFolders(): List<BitwardenFolder> =
+        database.folderQueries.getByAccountId(ACCOUNT_ID).executeAsList().map { it.data_ }
+
     fun savedCiphers(): List<BitwardenCipher> =
         database.cipherQueries.getByAccountId(ACCOUNT_ID).executeAsList().map { it.data_ }
 
@@ -114,6 +127,11 @@ internal class FullSyncFixture(
             key = crypto.keyring.userKey,
             contentFormat = NativeBitwardenContentFormat.UTF8,
         )
+
+    fun decryptUserString(value: String): String =
+        codec
+            .open(value, crypto.keyring.userKey, NativeBitwardenContentFormat.UTF8)
+            .decodeToString()
 
     fun encryptedCipherEntity(remoteId: String): CipherEntity =
         testCipher(

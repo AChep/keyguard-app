@@ -33,29 +33,31 @@ class BitwardenTokenEnvironmentTest {
 
     @Test
     fun `custom environment round trips notifications url and mutual tls`() {
-        val env = BitwardenToken.Environment.of(
-            ServerEnv(
-                baseUrl = "https://vault.example.com",
-                notificationsUrl = "https://notify.example.com",
-                headers = listOf(
-                    ServerHeader(
-                        key = "X-Test",
-                        value = "1",
-                    ),
-                ),
-                mutualTls = ServerEnv.MutualTls.ImportedPkcs12(
-                    pkcs12Base64 = "Zm9v",
+        // Every value differs from the others and from its default.
+        val source = ServerEnv(
+            baseUrl = "https://vault.example.com",
+            webVaultUrl = "https://web.example.com",
+            apiUrl = "https://api.example.com",
+            identityUrl = "https://identity.example.com",
+            iconsUrl = "https://icons.example.com",
+            notificationsUrl = "https://notify.example.com",
+            region = ServerEnv.Region.EU,
+            headers = listOf(
+                ServerHeader(
+                    key = "X-Test",
+                    value = "1",
                 ),
             ),
+            mutualTls = ServerEnv.MutualTls.ImportedPkcs12(
+                pkcs12Base64 = "Zm9v",
+            ),
         )
+        val env = BitwardenToken.Environment.of(source)
 
         val decoded = roundTrip(env)
-        val back = decoded.back()
 
-        assertEquals(env.notificationsUrl, decoded.notificationsUrl)
-        assertEquals(env.mutualTls, decoded.mutualTls)
-        assertEquals("https://notify.example.com", back.notificationsUrl)
-        assertEquals(env.mutualTls, back.mutualTls)
+        assertEquals(env, decoded)
+        assertEquals(source, decoded.back())
     }
 
     @Test

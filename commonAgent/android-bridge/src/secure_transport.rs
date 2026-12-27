@@ -580,13 +580,67 @@ mod tests {
         let app_result =
             super_test_open_as_app(app_stream, &[0x33; SESSION_ID_LEN], &session_secret).await;
 
+        // The session id salts the keys, so the app can not read the tool's hello.
+        assert!(matches!(app_result, Err(TransportError::Authentication(_))));
         let message = tool.await.unwrap();
-        assert!(
-            app_result.is_err()
-                || message.contains("authentication failed")
-                || message.contains("session id mismatch"),
-            "unexpected handshake failure: tool={message}",
-        );
+        assert!(message.contains("stream closed"), "{message}");
+    }
+
+    #[tokio::test]
+    async fn tool_handshake_rejects_bad_app_hello() {
+        let session_id = [0x11; SESSION_ID_LEN];
+        let session_secret = [0x22; SESSION_SECRET_LEN];
+        let tool_challenge = [0x33; CHALLENGE_LEN];
+        let hello = [
+            session_id.as_slice(),
+            &tool_challenge,
+            &[0x44; CHALLENGE_LEN],
+        ]
+        .concat();
+        let changed = |index: usize| {
+            let mut hello = hello.clone();
+            hello[index] ^= 1;
+            hello
+        };
+
+        for (app_hello, expected) in [
+            (changed(0), "App hello session id mismatch"),
+            (changed(SESSION_ID_LEN - 1), "App hello session id mismatch"),
+            (changed(SESSION_ID_LEN), "App hello challenge mismatch"),
+            (
+                changed(SESSION_ID_LEN + CHALLENGE_LEN - 1),
+                "App hello challenge mismatch",
+            ),
+            (
+                hello[..hello.len() - 1].to_vec(),
+                "Invalid app hello payload size=79",
+            ),
+            (
+                [hello.as_slice(), &[0]].concat(),
+                "Invalid app hello payload size=81",
+            ),
+        ] {
+            let (tool_stream, app_stream) = duplex(64 * 1024);
+            let mut app =
+                SecureTransport::new_app(app_stream, &session_id, &session_secret).unwrap();
+            app.write_frame(FRAME_TYPE_APP_HELLO, &app_hello)
+                .await
+                .unwrap();
+
+            let result = SecureTransport::connect_as_tool_with_challenge(
+                tool_stream,
+                &session_id,
+                &session_secret,
+                &tool_challenge,
+            )
+            .await;
+
+            assert!(
+                matches!(&result, Err(TransportError::Protocol(message)) if message == expected),
+                "expected {expected:?}, got {:?}",
+                result.err(),
+            );
+        }
     }
 
     #[tokio::test]

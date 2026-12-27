@@ -140,14 +140,22 @@ class WebAuthnRpIdOriginTest {
 
     @Test
     fun `https rp validation rejects public suffix rp id`() = runTest {
-        val validator = createWebAuthnRpIdTestValidator()
+        var requestCount = 0
+        val validator = createWebAuthnRpIdTestValidator(
+            responseBody = """{"origins":["https://example.co.uk"]}""",
+        ) {
+            requestCount++
+        }
 
-        assertFailsWith<RuntimeException> {
+        assertFailsWith<IllegalArgumentException> {
             validator.requireRpMatchesOrigin(
                 rpId = "co.uk",
                 origin = "https://example.co.uk",
             )
         }
+
+        // The document of a public suffix must not be able to allow an origin.
+        assertEquals(0, requestCount)
     }
 
     @Test

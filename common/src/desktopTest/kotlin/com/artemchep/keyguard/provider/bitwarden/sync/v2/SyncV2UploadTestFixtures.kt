@@ -116,6 +116,7 @@ import com.artemchep.keyguard.provider.bitwarden.entity.request.CipherCreateRequ
 import com.artemchep.keyguard.provider.bitwarden.entity.request.CipherDeleteRequest
 import com.artemchep.keyguard.provider.bitwarden.entity.request.CipherRequest
 import com.artemchep.keyguard.provider.bitwarden.entity.request.DriversLicenseRequest
+import com.artemchep.keyguard.provider.bitwarden.entity.request.FolderRequest
 import com.artemchep.keyguard.provider.bitwarden.entity.request.PassportRequest
 import com.artemchep.keyguard.provider.bitwarden.entity.request.SendRequest
 import com.artemchep.keyguard.provider.bitwarden.entity.request.of
@@ -228,6 +229,7 @@ internal class UploadTestServer(
     var nextSendFileUploadFailure: HttpStatusCode? = null
     var nextSendFileUploadFailureMessage: String = "send file upload failed"
     var nextSendGetFailure: HttpStatusCode? = null
+    var nextFolderPutFailure: Pair<HttpStatusCode, String>? = null
     var corruptNextCipherGetResponse: Boolean = false
     var revisionDate: String = "rev-upload-test"
     var profile: ProfileEntity = testProfile
@@ -241,6 +243,7 @@ internal class UploadTestServer(
     private var nextAttachmentIndex = 1
     private var nextCipherIndex = 1
     private var nextSendIndex = 1
+    private var nextFolderIndex = 1
 
     val client = HttpClient(
         MockEngine { request ->
@@ -771,6 +774,45 @@ internal class UploadTestServer(
             } else {
                 respondJson(requireNotNull(sends[sendId]))
             }
+        }
+
+        request.method == HttpMethod.Post &&
+            request.path == "/api/folders/" -> {
+            val body = json.decodeFromString<FolderRequest>(request.body)
+            val folder = FolderEntity(
+                id = "folder-created-${nextFolderIndex++}",
+                name = body.name,
+                revisionDate = T4,
+            )
+            folders[folder.id] = folder
+            respondJson(folder)
+        }
+
+        request.method == HttpMethod.Put &&
+            request.path.startsWith("/api/folders/") -> {
+            val failure = nextFolderPutFailure
+            if (failure != null) {
+                nextFolderPutFailure = null
+                respondApiError(
+                    status = failure.first,
+                    description = failure.second,
+                )
+            } else {
+                val folderId = request.path.removePrefix("/api/folders/")
+                val body = json.decodeFromString<FolderRequest>(request.body)
+                val updated = requireNotNull(folders[folderId]).copy(
+                    name = body.name,
+                    revisionDate = T4,
+                )
+                folders[folderId] = updated
+                respondJson(updated)
+            }
+        }
+
+        request.method == HttpMethod.Delete &&
+            request.path.startsWith("/api/folders/") -> {
+            folders.remove(request.path.removePrefix("/api/folders/"))
+            respondText("")
         }
 
         else -> respondText(

@@ -150,13 +150,38 @@ mod tests {
 
     #[test]
     fn rejects_bad_arguments_before_accessing_files() {
+        // `create` names a directory after the time, which the other test can share.
+        let directory = TemporaryDirectory(std::env::temp_dir().join(format!(
+            "keyguard-native-protocol-arguments-{}",
+            std::process::id()
+        )));
+        fs::create_dir(directory.path()).unwrap();
+        let schema = directory.path().join("example.proto");
+        let output = directory.path().join("output.rs");
+        fs::write(
+            &schema,
+            "syntax = \"proto3\"; package example.v1; message Example {}",
+        )
+        .unwrap();
+        // Every argument but the bad one works, so only its own check refuses it.
+        let planted = directory.path().join("planted.rs");
+        fs::write(&planted, "planted").unwrap();
+        let outside = Path::new("..")
+            .join(directory.path().file_name().unwrap())
+            .join("planted.rs");
+        let invoke = |command: &str, generated_file: &Path| {
+            run([
+                OsString::from(command),
+                schema.as_os_str().to_owned(),
+                generated_file.as_os_str().to_owned(),
+                output.as_os_str().to_owned(),
+            ])
+        };
+
         assert!(run([]).is_err());
-        assert!(
-            run(["invalid", "missing.proto", "example.rs", "out.rs"].map(OsString::from)).is_err()
-        );
-        assert!(
-            run(["generate", "missing.proto", "../example.rs", "out.rs"].map(OsString::from))
-                .is_err()
-        );
+        assert!(invoke("invalid", Path::new("example.v1.rs")).is_err());
+        assert!(invoke("generate", &outside).is_err());
+        assert!(invoke("generate", &planted).is_err());
+        assert!(!output.exists());
     }
 }

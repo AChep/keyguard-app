@@ -274,7 +274,8 @@ class CsvImportersTest {
             text = """
                 name,url,username,password,note
                 ok,https://ok.test,u,p,
-                bad,https://bad.test,u,"p,
+                bad,https://bad.test,u,p,"note
+                swallowed,https://swallowed.test,u,p,
             """.trimIndent() + "\n",
         )
         assertEquals(listOf("ok"), plan.items.map { it.request.title })

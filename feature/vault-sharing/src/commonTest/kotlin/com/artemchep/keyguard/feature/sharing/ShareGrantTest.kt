@@ -16,6 +16,8 @@ class ShareGrantTest {
     fun oneUseIsConsumedBeforeWriting() {
         grant.begin(1, 0)
         assertFailsWith<IllegalStateException> { grant.begin(2, 1) }
+        // The interval is over, but the first prompt is still open.
+        assertFailsWith<IllegalStateException> { grant.begin(2, 2500) }
         assertEquals(0, grant.approve(1, item, emptySet(), 4000))
         assertFailsWith<IllegalStateException> { grant.begin(2, 5000) }
         assertFailsWith<IllegalStateException> { grant.approve(1, item, emptySet(), 5000) }

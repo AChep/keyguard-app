@@ -27,8 +27,11 @@ class BackupSetupCommitTest {
     fun savesTheCompleteVerifiedConfigurationExactlyOnce() = runTest {
         val events = mutableListOf<String>()
         val savedConfigs = mutableListOf<BackupConfig>()
+        val enteredConfig = config.copy(
+            store = BackupStoreConfig.Local("  file:///backups ", FileAccessToken("bookmark")),
+        )
         val saved = verifyAndSaveBackupSetup(
-            config = config,
+            config = enteredConfig,
             verify = {
                 assertEquals(config, it)
                 events += "verify"

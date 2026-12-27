@@ -127,15 +127,39 @@ mod tests {
         );
     }
 
+    /// Users copy this path to `SSH_AUTH_SOCK` or `IdentityAgent`: a new one
+    /// breaks their setup.
     #[test]
-    fn default_socket_path_contains_keyguard() {
-        let path = default_ssh_agent_socket_path();
-        let path_str = path.to_string_lossy();
-        assert!(
-            path_str.contains("keyguard"),
-            "Default socket path should contain 'keyguard', got: {}",
-            path_str
-        );
+    fn default_socket_path_is_the_documented_one() {
+        #[cfg(target_os = "linux")]
+        {
+            // The path depends on the environment, so set it for a child.
+            const CHILD: &str = "KEYGUARD_TEST_DEFAULT_SOCKET_PATH";
+            if std::env::var_os(CHILD).is_none() {
+                let child = std::process::Command::new(std::env::current_exe().unwrap())
+                    .args([
+                        "--exact",
+                        "config::tests::default_socket_path_is_the_documented_one",
+                    ])
+                    .env(CHILD, "1")
+                    .env("XDG_RUNTIME_DIR", "/run/user/1000")
+                    .env_remove("container")
+                    .output()
+                    .unwrap();
+                let output = String::from_utf8_lossy(&child.stdout);
+                assert!(child.status.success(), "{output}");
+                assert!(output.contains("1 passed"), "{output}");
+                return;
+            }
+        }
+
+        #[cfg(target_os = "macos")]
+        let documented = dirs::home_dir().unwrap().join(".keyguard/ssh-agent.sock");
+        #[cfg(target_os = "linux")]
+        let documented = PathBuf::from("/run/user/1000/keyguard-ssh-agent.sock");
+        #[cfg(target_os = "windows")]
+        let documented = PathBuf::from(r"\\.\pipe\keyguard-ssh-agent");
+        assert_eq!(default_ssh_agent_socket_path(), documented);
     }
 
     #[cfg(target_os = "macos")]

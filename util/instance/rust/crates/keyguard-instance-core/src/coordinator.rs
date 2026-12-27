@@ -697,6 +697,16 @@ mod tests {
         );
         assert!(started.elapsed() < Duration::from_millis(500));
         assert!(!fixture.instance.metadata.exists());
+        // The stop can also land after the backoff, while the replacement starts.
+        let directory = platform::prepare_directory(&fixture.coordination).unwrap();
+        let restarted = start_server(
+            &directory,
+            &fixture.runtime,
+            &fixture.instance.metadata,
+            &fixture.instance.shutdown,
+        );
+        assert!(matches!(restarted, Ok(None)));
+        assert!(!fixture.instance.metadata.exists());
         fixture.assert_owned();
     }
 

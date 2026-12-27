@@ -11,6 +11,7 @@ import com.artemchep.keyguard.util.webauthn.PasskeyBase64
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -71,19 +72,18 @@ class PassEntryCborPasskeyTest {
 
     @Test
     fun `line 1 reads with or without padding`() {
-        // One of three lengths in a row needs padding.
-        val padded = listOf("UTC", "UTC+1", "Etc/UTC")
-            .map { zone -> PasskeyBase64.encodeToStringPadding(cborOf(apsPasskeyMap("zone" to zone))) }
-            .first { it.endsWith("=") }
+        // With this zone the encoding has both padding and a character
+        // of the base64url alphabet only.
+        val padded = PasskeyBase64.encodeToStringPadding(cborOf(apsPasskeyMap("zone" to "~~~")))
+        assertTrue(padded.endsWith("="))
         val unpadded = parse(apsPath, padded.trimEnd('=')).passkeys.single()
         assertEquals(apsPasskey.rpId, unpadded.rpId)
 
         assertEquals(unpadded, parse(apsPath, padded).passkeys.single())
         // In the standard alphabet it is not base64url.
         val standard = padded.replace('-', '+').replace('_', '/')
-        if (standard != padded) {
-            assertEquals(standard, parse(apsPath, standard).password)
-        }
+        assertNotEquals(padded, standard)
+        assertEquals(standard, parse(apsPath, standard).password)
     }
 
     @Test

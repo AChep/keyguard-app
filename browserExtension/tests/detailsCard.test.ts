@@ -4,7 +4,13 @@
 // sides it reports, and focus between its frame and the menu's.
 // happy-dom has no layout or top layer: the tests give the boxes.
 import { describe, expect, it, vi } from "vitest";
-import { DETAILS_GAP, ELEVATION_2_LAYERS, ELEVATION_3_LAYERS, shadowReach } from "../src/lib/content/detailsCard";
+import {
+  boxShadow,
+  DETAILS_GAP,
+  ELEVATION_2_LAYERS,
+  ELEVATION_3_LAYERS,
+  shadowReach,
+} from "../src/lib/content/detailsCard";
 import { BIND_MESSAGE, parseContentRequest } from "../src/lib/page/messages";
 import { EXTENSION_ORIGINS, runFrame, setup, useContentUiHooks, viewport } from "./support/contentUi";
 import { byId, render } from "./support/dom";
@@ -276,10 +282,11 @@ describe("menu details", () => {
     const menuElement = ui.menuElement!;
     // Shown after the menu: later in the top layer, or later in the root with the same z-index.
     expect(menuElement.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(getComputedStyle(element).boxShadow).not.toBe(getComputedStyle(menuElement).boxShadow);
+    // The layers that DETAILS_GAP is computed from.
+    expect(getComputedStyle(element).boxShadow).toBe(boxShadow(ELEVATION_3_LAYERS));
+    expect(getComputedStyle(menuElement).boxShadow).toBe(boxShadow(ELEVATION_2_LAYERS));
     const css = Array.from(shadow.querySelectorAll("style"), (style) => style.textContent).join("\n");
     expect(css).toContain(".popup::backdrop, .icon::backdrop { display: none; }");
-    expect(css).toMatch(/\.popup\.menu-details \{ box-shadow: 0px 1px 3px 0px rgb\(0 0 0 \/ 0\.3\), 0px 4px 8px 3px/);
   });
 
   it("keeps the card past its shadow's reach, as measured in Chrome", () => {

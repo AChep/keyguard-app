@@ -2,6 +2,7 @@ package com.artemchep.keyguard.util.ffi
 
 import java.io.IOException
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.concurrent.thread
 import kotlin.test.Test
@@ -118,9 +119,13 @@ class JniLibraryTest {
     @Test
     fun concurrentCallersLoadOnce() {
         val loads = AtomicInteger()
+        val secondLoad = CountDownLatch(2)
         val library = JniLibrary(
             load = {
                 loads.incrementAndGet()
+                // Keeps the first load open: without the lock another caller gets in.
+                secondLoad.countDown()
+                secondLoad.await(SECOND_LOAD_WAIT_MILLIS, TimeUnit.MILLISECONDS)
                 true
             },
             unavailable = ::Unavailable,
@@ -145,3 +150,5 @@ class JniLibraryTest {
 }
 
 private const val THREAD_COUNT = 8
+
+private const val SECOND_LOAD_WAIT_MILLIS = 300L

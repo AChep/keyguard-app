@@ -140,6 +140,22 @@ class CipherPassportItemsTest {
 
     @Test
     fun `an empty passport shows nothing`() = runTest {
+        val blank = DSecret.Passport(
+            surname = "",
+            givenName = "",
+            dateOfBirth = "",
+            sex = "",
+            birthPlace = "",
+            nationality = "",
+            issuingCountry = "",
+            passportNumber = "",
+            passportType = "",
+            nationalIdentificationNumber = "",
+            issuingAuthority = "",
+            issueDate = "",
+            expirationDate = "",
+        )
+        assertEquals(emptyList(), items(blank, concealFields = false))
         assertEquals(emptyList(), items(DSecret.Passport(), concealFields = false))
         assertEquals(emptyList(), items(null, concealFields = false))
     }

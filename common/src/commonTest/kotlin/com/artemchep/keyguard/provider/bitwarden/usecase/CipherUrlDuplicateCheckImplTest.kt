@@ -18,15 +18,19 @@ class CipherUrlDuplicateCheckImplTest {
     @Test
     fun `never match on either side is not a duplicate`() = runTest {
         val duplicateCheck = CipherUrlDuplicateCheckImpl(RecordingDuplicateCipherUrlCheck(result = true))
+        val never = DSecret.Uri("https://example.com", DSecret.Uri.MatchType.Never)
+        val exact = DSecret.Uri("https://example.com", DSecret.Uri.MatchType.Exact)
 
-        val result = duplicateCheck(
-            a = DSecret.Uri("https://example.com", DSecret.Uri.MatchType.Never),
-            b = DSecret.Uri("https://example.com", DSecret.Uri.MatchType.Exact),
-            defaultMatchDetection = DSecret.Uri.MatchType.Domain,
-            equivalentDomains = equivalentDomains,
-        ).bind()
+        listOf(never to exact, exact to never).forEach { (a, b) ->
+            val result = duplicateCheck(
+                a = a,
+                b = b,
+                defaultMatchDetection = DSecret.Uri.MatchType.Domain,
+                equivalentDomains = equivalentDomains,
+            ).bind()
 
-        assertNull(result)
+            assertNull(result, "$a, $b")
+        }
     }
 
     @Test

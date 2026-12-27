@@ -2,8 +2,11 @@ package com.artemchep.keyguard.crypto
 
 import com.artemchep.keyguard.common.model.GeneratedGpgKey
 import com.artemchep.keyguard.common.model.GpgKeyConfig
+import com.artemchep.keyguard.common.model.GpgKeyExpiry
 import com.artemchep.keyguard.common.service.crypto.GpgLegacyKeyFixtures
 import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpPublicKey
+import com.artemchep.keyguard.common.service.crypto.GpgPublicKeyInfo
+import com.artemchep.keyguard.common.service.crypto.GpgPublicKeyParseError
 import com.artemchep.keyguard.common.service.crypto.GpgPublicKeyParseResult
 import com.artemchep.keyguard.common.service.gpgagent.authorizedAgentKeys
 import org.bouncycastle.bcpg.ArmoredOutputStream
@@ -12,6 +15,7 @@ import org.bouncycastle.bcpg.sig.KeyFlags
 import org.bouncycastle.openpgp.PGPPrivateKey
 import org.bouncycastle.openpgp.PGPPublicKey
 import org.bouncycastle.openpgp.PGPPublicKeyRing
+import org.bouncycastle.openpgp.PGPSecretKey
 import org.bouncycastle.openpgp.PGPSecretKeyRing
 import org.bouncycastle.openpgp.PGPSignature
 import org.bouncycastle.openpgp.PGPSignatureGenerator
@@ -57,6 +61,10 @@ class GpgCertificateInspectorJvmTest {
         assertFailsWith<GpgUnsupportedKeyVersionException> {
             parseGpgPublicKeyRingCollection(mixedRing.armored())
         }
+        assertEquals(
+            GpgPublicKeyParseResult.Error(GpgPublicKeyParseError.UnsupportedKeyVersion),
+            NativeGpgPublicKeyParser.parse(mixedRing.armored()),
+        )
     }
 
     @Test
@@ -551,11 +559,16 @@ class GpgCertificateInspectorJvmTest {
                 it.publicKey.fingerprint.contentEquals(victimSubkey.fingerprint)
             }.revoked,
         )
+        val parsed = parseNative(poisonedRing)
+        assertFalse(parsed.revoked)
+        assertFalse(parsed.subKeys.single { it.fingerprint == victimSubkey.fingerprintHex() }.revoked)
+        assertTrue(parsed.canSign)
+        assertTrue(parsed.canEncrypt)
     }
 
     @Test
     fun `newer invalid self signature cannot replace authenticated expiry or key flags`() {
-        val victim = generate("Victim <victim@test.invalid>")
+        val victim = generateOld("Victim <victim@test.invalid>")
         val victimRing = publicRing(victim)
         val victimSecretRing = secretRing(victim)
         val victimPrimary = victimRing.publicKey
@@ -592,11 +605,15 @@ class GpgCertificateInspectorJvmTest {
         assertTrue(
             originalEffectiveSignature.encoded.contentEquals(inspected.effectiveSignature?.encoded),
         )
+        val parsed = parseNative(poisonedRing)
+        assertNull(parsed.expiresAt)
+        assertTrue(parsed.canSign)
+        assertTrue(parsed.canEncrypt)
     }
 
     @Test
     fun `expired direct key signature is ignored for effective policy`() {
-        val generated = generate("Expired direct <expired-direct@test.invalid>")
+        val generated = generateOld("Expired direct <expired-direct@test.invalid>")
         val ring = publicRing(generated)
         val primary = ring.publicKey
         val primaryPrivate = secretRing(generated).secretKey.extractPrivateKeyEmptyPassphrase()
@@ -647,6 +664,10 @@ class GpgCertificateInspectorJvmTest {
         )
         assertEquals(baseline.keyFlags, inspected.primary.keyFlags)
         assertEquals(baseline.validSeconds, inspected.primary.validSeconds)
+        val parsed = parseNative(poisonedRing)
+        assertNull(parsed.expiresAt)
+        assertTrue(parsed.canSign)
+        assertTrue(parsed.canEncrypt)
     }
 
     @Test
@@ -850,17 +871,21 @@ class GpgCertificateInspectorJvmTest {
             barePrimary = PGPPublicKey.removeCertification(barePrimary, signature)
         }
         val bareCertificate = PGPPublicKeyRing(listOf(barePrimary))
+        val bareSecretRing = PGPSecretKeyRing(
+            listOf(PGPSecretKey.replacePublicKey(secretRing(generated).secretKey, barePrimary)),
+        )
 
         val inspected = assertNotNull(GpgCertificateInspectorJvm.inspect(bareCertificate))
         assertFalse(inspected.primary.authenticated)
         assertTrue(inspected.authenticatedKeys.isEmpty())
         val metadata = assertNotNull(
             NativeGpgKeyMetadataResolver.resolve(
-                privateKeyArmored = null,
+                privateKeyArmored = bareSecretRing.armored(),
                 publicKeyArmored = bareCertificate.armored(),
                 fingerprint = barePrimary.fingerprintHex(),
             ),
         )
+        assertTrue(metadata.metadata.certificates.single().components.single().storedSecretMaterial)
         assertTrue(metadata.authorizedAgentKeys.isEmpty())
         assertEquals(barePrimary.fingerprintHex(), metadata.metadata.certificates.single().primaryFingerprint)
     }
@@ -870,6 +895,24 @@ class GpgCertificateInspectorJvmTest {
     ): GeneratedGpgKey = generator.generate(
         GpgKeyConfig.Modern(userId = userId),
     )
+
+    /**
+     * A key from the past. The native parser uses the current time, so a signature that is newer
+     * than the key but not in the future needs a key that is old enough.
+     */
+    private fun generateOld(
+        userId: String,
+    ): GeneratedGpgKey = BcGpgKeyGeneratorTestOracle(
+        now = { Instant.parse("2025-01-02T03:04:05Z") },
+    ).generate(
+        GpgKeyConfig.Modern(userId = userId, expiry = GpgKeyExpiry.Never),
+    )
+
+    private fun parseNative(
+        ring: PGPPublicKeyRing,
+    ): GpgPublicKeyInfo = assertIs<GpgPublicKeyParseResult.Success>(
+        NativeGpgPublicKeyParser.parse(ring.armored()),
+    ).keys.single()
 
     private fun publicRing(
         generated: GeneratedGpgKey,

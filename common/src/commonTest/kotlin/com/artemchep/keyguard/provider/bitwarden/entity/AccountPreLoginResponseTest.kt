@@ -178,11 +178,27 @@ class AccountPreLoginResponseTest {
 
     @Test
     fun `new response json decodes from bitwarden server shape`() {
-        val response = Json.decodeFromString<AccountPreLoginResponse>(
-            """
+        val expected = AccountPreLoginResponse(
+            kdfType = 0,
+            kdfIterationsCount = 600000,
+            kdfMemory = 32,
+            kdfParallelism = 3,
+            kdfSettings = AccountPreLoginResponse.KdfSettings(
+                kdfType = 1,
+                iterations = 5,
+                memory = 128,
+                parallelism = 2,
+            ),
+            salt = "stored-salt",
+        )
+        // Servers differ in the case of the names, and a name that is not
+        // recognized does not fail: it falls back to the default KDF.
+        val pascalCase = """
             {
               "Kdf": 0,
               "KdfIterations": 600000,
+              "KdfMemory": 32,
+              "KdfParallelism": 3,
               "KdfSettings": {
                 "KdfType": 1,
                 "Iterations": 5,
@@ -191,19 +207,43 @@ class AccountPreLoginResponseTest {
               },
               "Salt": "stored-salt"
             }
-            """.trimIndent(),
-        )
+        """.trimIndent()
+        val camelCase = """
+            {
+              "kdf": 0,
+              "kdfIterations": 600000,
+              "kdfMemory": 32,
+              "kdfParallelism": 3,
+              "kdfSettings": {
+                "kdfType": 1,
+                "iterations": 5,
+                "memory": 128,
+                "parallelism": 2
+              },
+              "salt": "stored-salt"
+            }
+        """.trimIndent()
 
-        val prelogin = response.toDomain("user@example.com")
+        listOf(pascalCase, camelCase).forEach { text ->
+            val response = lenientJson.decodeFromString<AccountPreLoginResponse>(text)
+            assertEquals(expected, response)
 
-        assertEquals(
-            PreLogin.Hash.Argon2id(
-                iterationsCount = 5,
-                memoryMb = 128,
-                parallelism = 2,
-            ),
-            prelogin.hash,
-        )
-        assertEquals("stored-salt", prelogin.salt)
+            val prelogin = response.toDomain("user@example.com")
+
+            assertEquals(
+                PreLogin.Hash.Argon2id(
+                    iterationsCount = 5,
+                    memoryMb = 128,
+                    parallelism = 2,
+                ),
+                prelogin.hash,
+            )
+            assertEquals("stored-salt", prelogin.salt)
+        }
+    }
+
+    private companion object {
+        // Unknown keys are ignored, as they are for the real responses.
+        val lenientJson = Json { ignoreUnknownKeys = true }
     }
 }

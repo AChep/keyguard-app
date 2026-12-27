@@ -8,8 +8,6 @@ import com.artemchep.keyguard.common.service.imports.ImportFormatId
 import com.artemchep.keyguard.common.service.imports.ImportPlan
 import com.artemchep.keyguard.common.service.imports.importSkips
 import com.artemchep.keyguard.feature.credentialexchange.imports.debugPayloadOrNull
-import com.artemchep.keyguard.feature.filepicker.FilePickerResult
-import com.artemchep.keyguard.platform.leParseUri
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -77,31 +75,6 @@ class ImportGateTest {
         )
         assertNotNull(start.formats[1].onClick).invoke()
         assertEquals(listOf(ImportFormatId.Firefox), picked)
-    }
-
-    @Test
-    fun `a file error offers to pick another file`() {
-        val picked = mutableListOf<ImportFormatId>()
-        val stage = Step.Error(
-            message = "Not a Firefox export",
-            retry = Retry.Pick(
-                ImportSourceRef.File(
-                    format = formats[1],
-                    file = FilePickerResult(leParseUri("file:///tmp/export.csv"), "export.csv", null),
-                ),
-            ),
-        ).toTestStage(
-            actions = importStageActions(
-                onPickFile = { format ->
-                    picked += format.id
-                },
-            ),
-            formats = formats,
-        )
-
-        val error = assertIs<ImportState.Stage.Error>(stage)
-        assertNotNull(error.onRetry)
-        assertEquals(emptyList(), picked)
     }
 
     @Test

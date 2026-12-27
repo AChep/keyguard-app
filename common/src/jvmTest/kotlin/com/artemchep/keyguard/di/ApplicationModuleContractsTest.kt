@@ -2,26 +2,13 @@ package com.artemchep.keyguard.di
 
 import com.artemchep.keyguard.common.model.MasterKdfVersion
 import com.artemchep.keyguard.common.model.MasterKey
-import com.artemchep.keyguard.common.model.TotpToken
 import com.artemchep.keyguard.common.service.crypto.CryptoGenerator
-import com.artemchep.keyguard.common.service.extract.LinkInfoExtractorRegistry
 import com.artemchep.keyguard.common.service.keyboard.KeyboardShortcutsService
 import com.artemchep.keyguard.common.service.keyboard.KeyboardShortcutsServiceHost
 import com.artemchep.keyguard.common.service.keyboard.KeyboardShortcutsServiceImpl
-import com.artemchep.keyguard.common.service.logging.LogSinkRegistry
-import com.artemchep.keyguard.common.service.placeholder.PlaceholderFactoryRegistry
-import com.artemchep.keyguard.common.service.placeholder.impl.CipherPlaceholder
-import com.artemchep.keyguard.common.service.placeholder.impl.CommentPlaceholder
-import com.artemchep.keyguard.common.service.placeholder.impl.CustomPlaceholder
-import com.artemchep.keyguard.common.service.placeholder.impl.DateTimePlaceholder
-import com.artemchep.keyguard.common.service.placeholder.impl.EnvironmentPlaceholder
-import com.artemchep.keyguard.common.service.placeholder.impl.TextReplaceRegexPlaceholder
-import com.artemchep.keyguard.common.service.placeholder.impl.TextTransformPlaceholder
-import com.artemchep.keyguard.common.service.placeholder.impl.UrlPlaceholder
 import com.artemchep.keyguard.common.service.relays.EmailRelayRegistry
 import com.artemchep.keyguard.common.service.text.Base64Service
 import com.artemchep.keyguard.common.service.text.impl.Base64ServiceImpl
-import com.artemchep.keyguard.common.service.totp.TotpService
 import com.artemchep.keyguard.common.service.vault.SessionReadRepository
 import com.artemchep.keyguard.common.service.vault.SessionReadWriteRepository
 import com.artemchep.keyguard.common.service.vault.impl.SessionRepositoryImpl
@@ -29,7 +16,6 @@ import com.artemchep.keyguard.common.usecase.MessageHub
 import com.artemchep.keyguard.common.usecase.ShowMessage
 import com.artemchep.keyguard.common.usecase.WindowCoroutineScope
 import com.artemchep.keyguard.common.usecase.impl.MessageHubImpl
-import com.artemchep.keyguard.common.worker.WorkerRegistry
 import com.artemchep.keyguard.test.TestCryptoGenerator
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -39,7 +25,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotSame
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
-import kotlin.time.Instant
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import org.koin.core.Koin
@@ -113,11 +98,8 @@ class ApplicationModuleContractsTest {
     }
 
     @Test
-    fun `typed registries coexist and preserve production matching and display order`() {
+    fun `relay types stay the ones that saved relays are found by`() {
         val httpClient = HttpClient(MockEngine { error("Resolving relay providers must not make requests") })
-        val logSinks = LogSinkRegistry(emptyList())
-        val extractors = LinkInfoExtractorRegistry(emptyList())
-        val workers = WorkerRegistry(emptyList())
         val koin = Koin()
         koin.loadModules(
             listOf(
@@ -126,41 +108,13 @@ class ApplicationModuleContractsTest {
                     single { httpClient }
                     single<Base64Service> { Base64ServiceImpl() }
                     single<CryptoGenerator> { TestCryptoGenerator() }
-                    single<TotpService> {
-                        object : TotpService {
-                            override fun generate(token: TotpToken, timestamp: Instant, offset: Int): Nothing =
-                                error("Resolving placeholder factories must not generate codes")
-                        }
-                    }
-                    single { logSinks }
-                    single { extractors }
-                    single { workers }
                 },
             ),
         )
         try {
-            val placeholders = koin.get<PlaceholderFactoryRegistry>()
-            assertEquals(
-                listOf(
-                    CipherPlaceholder.Factory::class,
-                    CommentPlaceholder.Factory::class,
-                    CustomPlaceholder.Factory::class,
-                    DateTimePlaceholder.Factory::class,
-                    EnvironmentPlaceholder.Factory::class,
-                    TextReplaceRegexPlaceholder.Factory::class,
-                    TextTransformPlaceholder.Factory::class,
-                    UrlPlaceholder.Factory::class,
-                ),
-                placeholders.values.map { it::class },
-            )
-            assertSame(placeholders, koin.get<PlaceholderFactoryRegistry>())
-
             val relays = koin.get<EmailRelayRegistry>()
             assertEquals(EXPECTED_RELAY_TYPES, relays.values.map { it.type })
             assertSame(relays, koin.get<EmailRelayRegistry>())
-            assertSame(logSinks, koin.get<LogSinkRegistry>())
-            assertSame(extractors, koin.get<LinkInfoExtractorRegistry>())
-            assertSame(workers, koin.get<WorkerRegistry>())
         } finally {
             koin.close()
             httpClient.close()

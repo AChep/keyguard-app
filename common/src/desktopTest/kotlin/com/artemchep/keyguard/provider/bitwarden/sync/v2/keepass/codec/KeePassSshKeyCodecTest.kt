@@ -34,6 +34,16 @@ class KeePassSshKeyCodecTest {
     @Test
     fun `encode-decode preserves the key and its certificate`() {
         val writes = codec.encode(sshKey())
+        // The names are spelled out: existing databases store them.
+        assertEquals(
+            mapOf(
+                "ssh_privateKey" to true,
+                "ssh_publicKey" to false,
+                "ssh_fingerprint" to false,
+                "ssh_certificate" to false,
+            ),
+            writes.associate { it.key to (it.value is EntryValue.Encrypted) },
+        )
         val entry = Entry(
             uuid = Uuid.parse("00000000-0000-0000-0000-000000000001"),
             fields = EntryFields.of(*writes.map { it.key to it.value }.toTypedArray()),

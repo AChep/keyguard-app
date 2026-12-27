@@ -19,32 +19,20 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class GpgKeyMetadataResolutionTest {
 
     @Test
-    fun `non-canonical stored metadata is regenerated when material is touched`() {
-        var resolutions = 0
-        val resolver = object : GpgKeyMetadataResolver {
-            override fun resolve(
-                privateKeyArmored: String?,
-                publicKeyArmored: String?,
-                fingerprint: String?,
-                candidateRevocationKeys: List<GpgOpenPgpPublicKey>,
-            ): GpgAgentMetadataResolution {
-                resolutions += 1
-                return RESOLUTION
-            }
-        }
-        val old = key(metadata = GpgAgentKeyMetadata())
+    fun `non-canonical metadata is not reused without a resolver`() {
+        val nonCanonical = key(metadata = GpgAgentKeyMetadata())
 
-        val resolved = key(metadata = null).resolveGpgMetadata(old, resolver)
+        val fromOld = key(metadata = null).resolveGpgMetadata(old = nonCanonical, resolver = null)
+        assertNull(fromOld.metadata)
 
-        assertEquals(1, resolutions)
-        assertEquals(CANONICAL_METADATA, resolved.metadata)
+        val own = nonCanonical.resolveGpgMetadata(old = null, resolver = null)
+        assertNull(own.metadata)
     }
 
     @Test
@@ -87,12 +75,32 @@ class GpgKeyMetadataResolutionTest {
 
     @Test
     fun `serialization persists only the certificate index`() {
-        val encoded = Json.encodeToString(CANONICAL_METADATA)
+        // With the defaults, so that no field stays unnoticed.
+        val encoded = Json { encodeDefaults = true }.encodeToString(CANONICAL_METADATA)
         val decoded = Json.decodeFromString<GpgAgentKeyMetadata>(encoded)
 
-        assertFalse(encoded.contains("authorization"))
-        assertFalse(encoded.contains("evaluatedAtEpochSeconds"))
-        assertFalse(encoded.contains("revocations"))
+        val expected = """
+            {
+              "certificates": [
+                {
+                  "primaryFingerprint": "$FINGERPRINT",
+                  "components": [
+                    {
+                      "fingerprint": "$FINGERPRINT",
+                      "role": "PRIMARY",
+                      "publicKeyAlgorithmId": 22,
+                      "algorithm": "EDDSA",
+                      "keygrips": ["$KEYGRIP"],
+                      "storedSecretMaterial": true,
+                      "agentOperations": ["SIGN"]
+                    }
+                  ],
+                  "legacyDesignatedRevokers": []
+                }
+              ]
+            }
+        """
+        assertEquals(Json.parseToJsonElement(expected), Json.parseToJsonElement(encoded))
         assertEquals(CANONICAL_METADATA.certificates, decoded.certificates)
         assertEquals(listOf(POLICY_KEY), decoded.routableAgentKeys)
     }

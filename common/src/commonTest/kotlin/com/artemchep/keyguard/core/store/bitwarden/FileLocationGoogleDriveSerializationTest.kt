@@ -56,6 +56,9 @@ class FileLocationGoogleDriveSerializationTest {
             displayName = "vault.kdbx",
         )
         val encoded = json.encodeToString(FileLocation.serializer(), location)
+        val grant = json.parseToJsonElement(encoded).jsonObject["account"]!!.jsonObject["grant"]!!.jsonObject
+        assertEquals("google_play_services", grant["__type"]?.jsonPrimitive?.content)
+
         assertEquals(location, json.decodeFromString(FileLocation.serializer(), encoded))
     }
 

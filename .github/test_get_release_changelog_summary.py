@@ -1,4 +1,5 @@
 import json
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -8,7 +9,9 @@ from get_flathub_listing_releases import convert_versions_to_xml
 from get_release_changelog_summary import (
     ALL_PLATFORMS,
     FALLBACK_SUMMARY,
+    FULL_PROMPT_TEMPLATE,
     NO_CHANGES_SENTINEL,
+    PREFIX_PLATFORMS,
     bullet_platforms,
     filter_notes_for_platform,
     main,
@@ -138,6 +141,15 @@ class CommitInputTest(unittest.TestCase):
 
 
 class BulletPlatformsTest(unittest.TestCase):
+    def test_knows_every_prefix_the_prompt_offers(self):
+        rule = next(line for line in FULL_PROMPT_TEMPLATE.splitlines() if line.startswith("- Prefix:"))
+        # Two lists: the platforms, some with a note such as "Desktop (all desktop OSes)", and the feature areas.
+        lists = re.findall(r': ([^:;."]+)[;.]', rule)
+        prefixes = re.sub(r" \([^)]*\)", "", ", ".join(lists)).split(", ")
+        self.assertIn("Wear OS", prefixes)
+        self.assertIn("Vault", prefixes)
+        self.assertEqual(set(prefixes) - set(PREFIX_PLATFORMS), set())
+
     def test_desktop_applies_to_desktop_platforms(self):
         self.assertEqual(bullet_platforms("- Desktop: Fixed copying."), {"windows", "macos", "linux"})
 

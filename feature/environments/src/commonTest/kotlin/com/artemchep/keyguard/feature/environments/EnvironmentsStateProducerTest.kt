@@ -323,6 +323,12 @@ class EnvironmentsStateProducerTest {
         // An unnamed draft cannot be saved.
         assertNull(producer.editor.onSave)
         producer.edit { onNameChange!!("Development") }
+        service.saveFailure = IllegalStateException("Not saved")
+        producer.edit { onSave!!() }
+        assertTrue(producer.value.failed)
+        assertEquals(emptyList(), producer.effects)
+        assertNull(assertNotNull(producer.draft).id)
+        service.saveFailure = null
         producer.edit { onSave!!() }
         assertEquals(listOf<EnvironmentsEffect>(EnvironmentsEffect.Saved("created")), producer.effects)
         assertEquals("created", producer.draft?.id)
@@ -468,6 +474,7 @@ class EnvironmentsStateProducerTest {
         override val approvals = MutableStateFlow(emptyList<EnvironmentApprovalRequest>())
         var loadGate: CompletableDeferred<Unit>? = null
         var saveGate: CompletableDeferred<Unit>? = null
+        var saveFailure: Exception? = null
         var challenge: String? = null
         var granted = false
         var loaded = false
@@ -499,6 +506,7 @@ class EnvironmentsStateProducerTest {
         ): String {
             check(id == null || challenge == null || granted)
             saveGate?.await()
+            saveFailure?.let { throw it }
             savedAccountId = accountId
             savedDefinition = definition
             savedOwnership = ownership

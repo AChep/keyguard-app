@@ -3,7 +3,6 @@
 package com.artemchep.keyguard.common.service.browser
 
 import com.artemchep.keyguard.common.model.AddCipherOpenedHistoryRequest
-import com.artemchep.keyguard.common.model.AddCipherUsedPasskeyHistoryRequest
 import com.artemchep.keyguard.common.model.AddCliAgentUsageHistoryRequest
 import com.artemchep.keyguard.common.model.CliAgentUsageHistoryClient
 import com.artemchep.keyguard.common.model.CliAgentUsageHistoryRequestType
@@ -777,29 +776,20 @@ class BrowserVaultOperationsTest {
     }
 
     @Test
-    fun `suggest counts a passkey sign-in as a use`() = browserTest { scope ->
+    fun `suggest orders a login listed only for its passkey by its last use too`() = browserTest { scope ->
         val fixture = BrowserFixture(scope)
-        val passkeys = mapOf(
-            "a" to fixture.passkeyLogin("a"),
-            // A login of another site with a passkey of the page.
-            "b" to fixture.passkeyLogin("b", uri = "https://other.org", userName = "bob"),
-        )
+        fixture.passkeyLogin("a")
+        // A login of another site with a passkey of the page.
+        fixture.passkeyLogin("b", uri = "https://other.org", userName = "bob")
         val client = paired(fixture)
-        val matchOrder = client.call(suggestPasskeys(10)).items().names()
-        assertEquals(setOf("Login a", "Login b"), matchOrder.toSet())
+        // It follows the login of the page until it is used.
+        val matched = client.call(suggestPasskeys(10)).items()
+        assertEquals(listOf("Login a", "Login b"), matched.names())
+        assertTrue(matched.all { it["last_used"] == null })
 
-        // The one listed last signs in with its passkey.
-        val id = fixture.ciphers.value.single { it.name == matchOrder.last() }.id
-        synchronized(fixture.passkeyHistory) {
-            fixture.passkeyHistory += AddCipherUsedPasskeyHistoryRequest(
-                accountId = ACCOUNT_ID,
-                cipherId = id,
-                credentialId = passkeys.getValue(id).credential.credentialId,
-                instant = Instant.fromEpochSeconds(1),
-            )
-        }
+        fixture.used("b", seconds = 1)
         val items = client.call(suggestPasskeys(11)).items()
-        assertEquals(matchOrder.reversed(), items.names())
+        assertEquals(listOf("Login b", "Login a"), items.names())
         assertEquals(listOf(true, null), items.map { it.bool("last_used") })
     }
 

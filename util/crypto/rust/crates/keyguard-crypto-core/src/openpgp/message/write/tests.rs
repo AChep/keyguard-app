@@ -3783,15 +3783,15 @@ fn generated_intended_recipient_rejects_reencryption_and_sign_only_omits_binding
 #[test]
 fn cleartext_hash_header_is_limited_to_v4_sha2_legacy_compatibility() {
     let bare_preamble = b"-----BEGIN PGP SIGNED MESSAGE-----\n\n";
-    for hash_algorithm in [
-        HashAlgorithm::Sha224,
-        HashAlgorithm::Sha256,
-        HashAlgorithm::Sha384,
-        HashAlgorithm::Sha512,
+    for (hash_algorithm, name) in [
+        (HashAlgorithm::Sha224, "SHA224"),
+        (HashAlgorithm::Sha256, "SHA256"),
+        (HashAlgorithm::Sha384, "SHA384"),
+        (HashAlgorithm::Sha512, "SHA512"),
     ] {
         assert_eq!(
             cleartext_signature_header(SignatureVersion::V4, hash_algorithm),
-            format!("-----BEGIN PGP SIGNED MESSAGE-----\nHash: {hash_algorithm}\n\n").into_bytes(),
+            format!("-----BEGIN PGP SIGNED MESSAGE-----\nHash: {name}\n\n").into_bytes(),
         );
         assert_eq!(
             cleartext_signature_header(SignatureVersion::V6, hash_algorithm),
@@ -4880,6 +4880,37 @@ fn import_uses_valid_binding_when_newer_foreign_binding_is_present() {
         imported_secret.secret_subkeys[0]
             .signatures
             .contains(&foreign_binding)
+    );
+
+    // Once the foreign binding is the newest one, the subkey still signs.
+    let content = b"signed after the foreign binding";
+    let signature = sign_request(OpenPgpSignRequest {
+        kind: OpenPgpSignKind::Detached as i32,
+        content: content.to_vec(),
+        private_key: imported.private_key_armored.clone(),
+        preferred_fingerprint: String::new(),
+        armored: true,
+        signature_time_epoch_seconds: Some(TEST_TIME + 11),
+        reference_time_epoch_seconds: Some(TEST_TIME + 11),
+        candidate_revocation_keys: Vec::new(),
+    })
+    .expect("sign with the imported subkey");
+    let verification = OpenPgpVerification::decode(
+        crate::openpgp::adapter::verify(OpenPgpVerifyRequest {
+            kind: OpenPgpVerifyKind::Detached as i32,
+            content: content.to_vec(),
+            signature,
+            public_keys: vec![imported.public_key_armored.clone()],
+            reference_time_epoch_seconds: Some(TEST_TIME + 11),
+        })
+        .expect("verify with the imported public key")
+        .as_slice(),
+    )
+    .expect("decode verification");
+    assert_eq!(verification.status, OpenPgpVerificationStatus::Valid as i32);
+    assert_eq!(
+        verification.fingerprint,
+        Some(format!("{:X}", subkey.fingerprint())),
     );
 }
 
@@ -8876,25 +8907,31 @@ fn streaming_clear_sign_matches_one_shot_across_utf8_and_line_boundaries() {
         );
     }
     content.extend_from_slice(b"final trailing whitespace\t ");
-    let expected = sign_request(OpenPgpSignRequest {
-        kind: OpenPgpSignKind::ClearText as i32,
-        content: content.clone(),
-        private_key: material.private_key_armored.clone(),
-        preferred_fingerprint: String::new(),
-        armored: true,
-        signature_time_epoch_seconds: Some(TEST_TIME + 5),
-        reference_time_epoch_seconds: Some(TEST_TIME + 5),
-        candidate_revocation_keys: Vec::new(),
-    })
-    .expect("one-shot clear signature");
-    let mut session = open_clear_sign_session(OpenPgpClearSignStreamOpenRequest {
-        private_key: material.private_key_armored.clone(),
-        preferred_fingerprint: String::new(),
-        signature_time_epoch_seconds: Some(TEST_TIME + 5),
-        reference_time_epoch_seconds: Some(TEST_TIME + 5),
-        candidate_revocation_keys: Vec::new(),
-    })
-    .expect("open clear-sign stream");
+    let one_shot = |content: &[u8]| {
+        sign_request(OpenPgpSignRequest {
+            kind: OpenPgpSignKind::ClearText as i32,
+            content: content.to_vec(),
+            private_key: material.private_key_armored.clone(),
+            preferred_fingerprint: String::new(),
+            armored: true,
+            signature_time_epoch_seconds: Some(TEST_TIME + 5),
+            reference_time_epoch_seconds: Some(TEST_TIME + 5),
+            candidate_revocation_keys: Vec::new(),
+        })
+        .expect("one-shot clear signature")
+    };
+    let open_session = || {
+        open_clear_sign_session(OpenPgpClearSignStreamOpenRequest {
+            private_key: material.private_key_armored.clone(),
+            preferred_fingerprint: String::new(),
+            signature_time_epoch_seconds: Some(TEST_TIME + 5),
+            reference_time_epoch_seconds: Some(TEST_TIME + 5),
+            candidate_revocation_keys: Vec::new(),
+        })
+        .expect("open clear-sign stream")
+    };
+    let expected = one_shot(&content);
+    let mut session = open_session();
     let mut actual = Vec::new();
     for_odd_chunks(&content, &[1, 2, 7, 31], |chunk| {
         actual.extend_from_slice(&session.update(chunk).expect("clear-sign update"));
@@ -8903,6 +8940,39 @@ fn streaming_clear_sign_matches_one_shot_across_utf8_and_line_boundaries() {
 
     assert_eq!(actual, expected);
     assert!(actual.windows(4).any(|window| window == b"- - "));
+
+    // Chunks of these sizes split the two, three and four byte characters at
+    // every position.
+    let multibyte = "λ€𝄞 é\r\n- 𝄞€λ".as_bytes();
+    let expected = one_shot(multibyte);
+    for chunk_size in 1..=4 {
+        let mut session = open_session();
+        let mut actual = Vec::new();
+        for chunk in multibyte.chunks(chunk_size) {
+            actual.extend_from_slice(&session.update(chunk).expect("clear-sign split character"));
+        }
+        actual.extend_from_slice(&session.finish().expect("finish split characters"));
+        assert_eq!(actual, expected, "chunk size {chunk_size}");
+    }
+
+    let mut unfinished = open_session();
+    unfinished
+        .update(&"€".as_bytes()[..2])
+        .expect("a later chunk may complete the character");
+    assert_eq!(
+        unfinished.finish(),
+        Err(OpenPgpWriteError::InvalidArgument),
+        "text that ends inside a character",
+    );
+    let mut broken = open_session();
+    broken
+        .update(&"€".as_bytes()[..2])
+        .expect("a later chunk may complete the character");
+    assert_eq!(
+        broken.update(b"x"),
+        Err(OpenPgpWriteError::InvalidArgument),
+        "a character completed by a foreign byte",
+    );
 }
 
 #[test]
@@ -9590,97 +9660,51 @@ fn literal_metadata_boundaries_preserve_explicit_values_and_reject_overflow() {
 
 #[test]
 fn signed_encryption_uses_an_independent_nonzero_signature_time() {
+    let _stream_guard = STREAM_TEST_LOCK
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     let material = generated_modern_material();
     let plaintext = b"literal time and signature creation time are independent";
-    let literal_time = Timestamp::from_secs(0);
-    let signature_time = Timestamp::from_secs((TEST_TIME + 5) as u32);
-    let secret = parse_private_certificate(&material.private_key_armored)
-        .expect("parse signing certificate");
-    let signing_packet =
-        select_signing_packet(&secret, "", TEST_TIME + 6, &[]).expect("select signing packet");
-    let signer: &dyn SigningKey = match signing_packet {
-        SecretPacketRef::Primary(key) => key,
-        SecretPacketRef::Subkey(key) => key,
-    };
-    let (certificate, _) =
-        SignedPublicKey::from_reader_single(Cursor::new(&material.public_key_armored))
-            .expect("parse encryption certificate");
-    let recipient = certificate
-        .public_subkeys
-        .iter()
-        .find(|subkey| subkey.key.algorithm().can_encrypt())
-        .map(|subkey| PublicComponent::Subkey(subkey.key.clone()))
-        .expect("encryption subkey");
+    let literal_time = TEST_TIME + 5;
+    let now = || u64::from(Timestamp::now().as_secs());
 
     assert_eq!(
         resolve_signature_time(false, || panic!("unsigned path read the signing clock")),
         None,
     );
-    assert_eq!(
-        resolve_signature_time(true, || signature_time),
-        Some(signature_time),
-    );
 
-    for streaming_composition in [false, true] {
-        let composed = if streaming_composition {
-            let mut reader = SignedLiteralReader::new(
-                Cursor::new(plaintext),
-                b"",
-                literal_time,
-                Some(signature_time),
-                Some(signer),
-                &[],
-            )
-            .expect("create signed literal stream");
-            let mut output = Zeroizing::new(Vec::new());
-            reader
-                .read_to_end(&mut output)
-                .expect("read signed literal stream");
-            output
-        } else {
-            build_composed_message(
-                plaintext,
-                b"",
-                literal_time,
-                Some(signature_time),
-                Some(signing_packet),
-                &[],
-                None,
-            )
-            .expect("compose signed literal message")
-        };
-        let mode = if streaming_composition {
-            ProtectionMode::SeipdV2Aead
-        } else {
-            ProtectionMode::SeipdV1Mdc
-        };
-        let encrypted = encrypt_composed_message(
-            &composed,
-            std::slice::from_ref(&recipient),
-            mode,
-            SymmetricKeyAlgorithm::AES256,
-        )
-        .expect("encrypt signed literal message");
+    for streaming in [false, true] {
+        let before = now();
+        let encrypted = signed_encryption_output(
+            &material.private_key_armored,
+            std::slice::from_ref(&material.public_key_armored),
+            &[],
+            plaintext,
+            literal_time,
+            streaming,
+        );
+        let after = now();
         let decrypted = decrypt_literal_metadata_case(
             encrypted,
             &material.private_key_armored,
             Some(&material.public_key_armored),
-            TEST_TIME + 6,
+            after,
         );
         assert_eq!(decrypted.data, plaintext);
         let metadata = decrypted.metadata.as_ref().expect("literal metadata");
-        assert!(metadata.file_name.is_empty());
-        assert_eq!(metadata.modification_time_epoch_seconds, 0);
+        assert_eq!(metadata.modification_time_epoch_seconds, literal_time);
         let verification = decrypted
             .verification
             .as_ref()
             .expect("inline signature verification");
         assert_eq!(verification.status, OpenPgpVerificationStatus::Valid as i32);
-        assert_eq!(
-            verification.created_at_epoch_seconds,
-            Some(u64::from(signature_time.as_secs())),
+        let created_at = verification
+            .created_at_epoch_seconds
+            .expect("signature creation time");
+        assert!(
+            (before..=after).contains(&created_at),
+            "signed at {created_at}, streaming={streaming}",
         );
-        assert_ne!(verification.created_at_epoch_seconds, Some(0));
     }
 }
 
@@ -9964,7 +9988,8 @@ fn streaming_dual_mode_seipd_v2_armor_roundtrip_preserves_large_compressible_pla
         staging_directory: None,
         private_keys: vec![material.private_key_armored.clone()],
         verification_public_keys: vec![signer.public_key_armored.clone()],
-        reference_time_epoch_seconds: Some(1_800_000_000),
+        // The signature above carries the real time.
+        reference_time_epoch_seconds: Some(u64::from(Timestamp::now().as_secs())),
         allow_signed_only: None,
     })
     .expect("open decryption stream");
@@ -9982,7 +10007,14 @@ fn streaming_dual_mode_seipd_v2_armor_roundtrip_preserves_large_compressible_pla
     .expect("decode decryption final");
     decrypted.extend_from_slice(&final_output.data);
     assert_eq!(decrypted.as_slice(), plaintext.as_slice());
-    assert!(final_output.verification.is_some());
+    assert_eq!(
+        final_output
+            .verification
+            .as_ref()
+            .expect("inline signature verification")
+            .status,
+        OpenPgpVerificationStatus::Valid as i32,
+    );
     assert_eq!(final_output.declared_charset.as_deref(), Some("ISO-8859-1"));
 }
 

@@ -346,20 +346,19 @@ class EnrollmentCoordinatorTest {
     fun `a pairing whose peer stops reading fails at its deadline`() = realTime {
         val stalled = MutableStateFlow(false)
         val timings = KeyguardEnrollmentCoordinator.DEFAULT_TIMINGS
-            .copy(bundleTimeoutMs = 1_000L, ackTimeoutMs = 1_000L)
+            .copy(bundleTimeoutMs = 200L, ackTimeoutMs = 200L)
         withPair(timings = timings, memberTransports = StallingTransports(stalled)) { pair ->
             coroutineScope {
                 val (adding, joining) = pair.untilVerify(this)
-                // The joiner confirms; its confirmation reaches the member before the stall.
-                joining.confirm()
-                delay(1.seconds)
+                // The bundle can not leave the member, while the confirmation of the joiner still arrives.
                 stalled.value = true
+                joining.confirm()
                 adding.confirm()
-                // Nothing cancels it: the deadline of the acknowledgement ends it, well before
-                // the stuck write would time out.
+                // Nothing cancels it: the deadline of the acknowledgement ends it, before the
+                // stuck write times out, which would fail with the same error.
                 assertEquals(
                     EnrollmentStep.Failed(KeyguardPairingError.NETWORK),
-                    withTimeoutOrNull(10.seconds) { adding.step.first { it is EnrollmentStep.Failed } },
+                    withTimeoutOrNull(20.seconds) { adding.step.first { it is EnrollmentStep.Failed } },
                 )
                 joining.cancel()
             }
@@ -390,11 +389,9 @@ class EnrollmentCoordinatorTest {
         withPair(memberTransports = StallingTransports(stalled)) { pair ->
             coroutineScope {
                 val (adding, joining) = pair.untilVerify(this)
-                // The joiner confirms; its confirmation reaches the member before the stall.
-                joining.confirm()
-                delay(1.seconds)
+                // The bundle can not leave the member, while the confirmation of the joiner still arrives.
                 stalled.value = true
-                // The bundle can not leave the member when the joiner's user cancels.
+                joining.confirm()
                 adding.confirm()
                 adding.await { it == EnrollmentStep.Transferring }
                 joining.cancel()

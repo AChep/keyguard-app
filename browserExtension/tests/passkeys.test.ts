@@ -10,7 +10,7 @@ import type { AppAccess, PagePort } from "../src/lib/background/pages";
 import { PasskeyController, rpIdOf } from "../src/lib/background/passkeys";
 import type { NativeCryptoNoise } from "@keyguard/browser-shared/noise";
 import { loadNoise } from "@keyguard/browser-shared/wasm";
-import { OptionsStore, type ExtensionOptions, type OptionsArea } from "../src/lib/options/store";
+import { OptionsStore, transportOf, type ExtensionOptions, type OptionsArea } from "../src/lib/options/store";
 import type { JsonObject } from "../src/lib/protocol/framing";
 import { ProtocolError, SessionClosed } from "../src/lib/protocol/session";
 import { WEBAUTHN_PORT, type WebAuthnResult } from "../src/lib/webauthn/bridge";
@@ -755,7 +755,12 @@ describe("with the app session", () => {
     expect(passkeys.conditionalFor(FRAME)).not.toBeNull();
 
     // As entrypoints/background.ts on `storage.onChanged`.
-    passkeys.optionsChanged(await options.setOptions({ passkeys: false }));
+    const change = async (patch: Partial<ExtensionOptions>) => {
+      const changed = await options.setOptions(patch);
+      passkeys.optionsChanged(changed);
+      controller.setTransport(transportOf(changed));
+    };
+    await change({ passkeys: false });
     expect(conditional.posted).toEqual([{ kind: "fallback" }]);
     const off = new FakePort(contentSender());
     passkeys.connect(off);
@@ -763,7 +768,7 @@ describe("with the app session", () => {
     await settle();
     expect(off.posted).toEqual([{ kind: "fallback" }]);
 
-    passkeys.optionsChanged(await options.setOptions({ passkeys: true }));
+    await change({ passkeys: true });
     const on = new FakePort(contentSender());
     passkeys.connect(on);
     on.emit(getRequest({ mediation: "conditional" }));

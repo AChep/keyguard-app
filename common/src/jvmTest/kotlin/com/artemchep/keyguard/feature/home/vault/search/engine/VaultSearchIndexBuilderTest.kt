@@ -24,7 +24,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
-import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import com.artemchep.keyguard.common.model.ArgbColor
 
@@ -524,41 +523,49 @@ class VaultSearchIndexBuilderTest {
     }
 
     @Test
-    fun `unchanged data revision counters skip search fingerprints`() = runTest {
+    fun `unchanged data revision counters skip search fingerprints and reuse the corpus`() = runTest {
         var fingerprintCalls = 0
+        // Building the corpus normalizes the tags of every item.
+        var tokenizerCalls = 0
+        val countingTokenizer = object : SearchTokenizer {
+            override fun tokenize(
+                value: String,
+                profile: SearchTokenizerProfile,
+                config: SearchTokenizerConfig,
+            ): SearchTokenization {
+                tokenizerCalls += 1
+                return tokenizer.tokenize(value, profile, config)
+            }
+        }
         val traceSink = BuilderRecordingVaultSearchTraceSink()
         val builder = createBuilder(
             traceSink = traceSink,
+            tokenizer = countingTokenizer,
             fingerprintOf = { secret ->
                 fingerprintCalls += 1
                 searchFingerprint(secret)
             },
         )
-        val alpha = createSecret(id = "alpha", name = "Alpha Account")
+        val alpha = createSecret(id = "alpha", name = "Alpha Account", tags = listOf("Ops-Team"))
         val beta = createSecret(id = "beta", name = "Beta Account")
         val revisions = mapOf(
             alpha.id to 0L,
             beta.id to 0L,
         )
-        val initialIndex = builder.build(
+        builder.build(
             items = listOf(alpha, beta),
             dataRevCounters = revisions,
         )
         assertEquals(2, fingerprintCalls)
+        val initialTokenizerCalls = tokenizerCalls
+        assertTrue(initialTokenizerCalls > 0)
 
-        val reusedIndex = builder.build(
+        builder.build(
             items = listOf(alpha, beta),
             dataRevCounters = revisions,
         )
         assertEquals(2, fingerprintCalls)
-        assertSame(
-            initialIndex.privateField<Map<*, *>>("documents"),
-            reusedIndex.privateField<Map<*, *>>("documents"),
-        )
-        assertSame(
-            initialIndex.privateField<Map<*, *>>("postings"),
-            reusedIndex.privateField<Map<*, *>>("postings"),
-        )
+        assertEquals(initialTokenizerCalls, tokenizerCalls)
 
         builder.build(
             items = listOf(alpha, beta),
@@ -694,6 +701,7 @@ class VaultSearchIndexBuilderTest {
 
     private fun createBuilder(
         traceSink: VaultSearchTraceSink,
+        tokenizer: SearchTokenizer = this.tokenizer,
         fingerprintOf: (DSecret) -> Int = ::searchFingerprint,
     ): DefaultVaultSearchIndexBuilder = DefaultVaultSearchIndexBuilder(
         tokenizer = tokenizer,
@@ -725,12 +733,6 @@ class VaultSearchIndexBuilderTest {
         )
         assertEquals(listOf(matchingSecret.id), result.map { it.id })
     }
-
-    @Suppress("UNCHECKED_CAST")
-    private fun <T> Any.privateField(name: String): T =
-        javaClass.getDeclaredField(name).apply {
-            isAccessible = true
-        }.get(this) as T
 
     private fun metadata(
         folderName: String,

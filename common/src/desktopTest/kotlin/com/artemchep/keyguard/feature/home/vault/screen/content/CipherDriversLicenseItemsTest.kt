@@ -119,6 +119,20 @@ class CipherDriversLicenseItemsTest {
 
     @Test
     fun `an empty driver's license shows nothing`() = runTest {
+        val blank = DSecret.DriversLicense(
+            firstName = "",
+            middleName = "",
+            lastName = "",
+            dateOfBirth = "",
+            licenseNumber = "",
+            issuingCountry = "",
+            issuingState = "",
+            issueDate = "",
+            expirationDate = "",
+            issuingAuthority = "",
+            licenseClass = "",
+        )
+        assertEquals(emptyList(), items(blank, concealFields = false))
         assertEquals(emptyList(), items(DSecret.DriversLicense(), concealFields = false))
         assertEquals(emptyList(), items(null, concealFields = false))
     }

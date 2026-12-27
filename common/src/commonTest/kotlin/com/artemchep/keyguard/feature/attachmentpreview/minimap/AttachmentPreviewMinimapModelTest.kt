@@ -172,30 +172,22 @@ class AttachmentPreviewMinimapModelTest {
 
     @Test
     fun `minimap panel height clamps invalid inputs to zero`() {
-        assertEquals(
-            0f,
-            attachmentPreviewMinimapPanelHeightPx(
-                fullHeightPx = 300f,
-                lineCount = 0,
-                maxRowPitchPx = 4f,
-            ),
+        fun height(
+            fullHeightPx: Float = 300f,
+            lineCount: Int = 10,
+            maxRowPitchPx: Float = 4f,
+        ) = attachmentPreviewMinimapPanelHeightPx(
+            fullHeightPx = fullHeightPx,
+            lineCount = lineCount,
+            maxRowPitchPx = maxRowPitchPx,
         )
-        assertEquals(
-            0f,
-            attachmentPreviewMinimapPanelHeightPx(
-                fullHeightPx = 0f,
-                lineCount = 10,
-                maxRowPitchPx = 4f,
-            ),
-        )
-        assertEquals(
-            0f,
-            attachmentPreviewMinimapPanelHeightPx(
-                fullHeightPx = 300f,
-                lineCount = 10,
-                maxRowPitchPx = 0f,
-            ),
-        )
+        for (lineCount in listOf(0, -1)) {
+            assertEquals(0f, height(lineCount = lineCount), "lineCount=$lineCount")
+        }
+        for (size in listOf(0f, -1f, Float.NaN)) {
+            assertEquals(0f, height(fullHeightPx = size), "fullHeightPx=$size")
+            assertEquals(0f, height(maxRowPitchPx = size), "maxRowPitchPx=$size")
+        }
     }
 
     private fun String.minimapRows(

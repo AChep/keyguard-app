@@ -20,17 +20,17 @@ import kotlin.test.assertSame
 
 @OptIn(InternalKeyguardIoApi::class)
 class DefaultStagingSpoolFactoryTest {
+    /** The purposes whose bytes are encrypted before they are staged. */
+    private val rawPurposes = setOf(
+        StagingPurpose.FileCiphertext,
+        StagingPurpose.KeePassDatabase,
+    )
+
     @Test
     fun plaintextPurposesEncryptSpilledBytes() {
         val plaintext = "recognizable provisional plaintext".encodeToByteArray()
-        val purposes = listOf(
-            StagingPurpose.DownloadSinkPlaintext,
-            StagingPurpose.PendingUploadPlaintext,
-            StagingPurpose.OpenPgpPlaintext,
-            StagingPurpose.KeePassAttachmentPlaintext,
-            StagingPurpose.BackupObjectUpload,
-            StagingPurpose.NativePairing,
-        )
+        // A new purpose must encrypt too, unless it is listed as raw below.
+        val purposes = StagingPurpose.entries - rawPurposes
 
         purposes.forEach { purpose ->
             val storage = TestPrivateTemporaryStorage()
@@ -62,12 +62,8 @@ class DefaultStagingSpoolFactoryTest {
     @Test
     fun ciphertextAndKeePassPurposesUseRawPrivateScratch() {
         val payload = "recognizable non-transient payload".encodeToByteArray()
-        val purposes = listOf(
-            StagingPurpose.FileCiphertext,
-            StagingPurpose.KeePassDatabase,
-        )
 
-        purposes.forEach { purpose ->
+        rawPurposes.forEach { purpose ->
             val storage = TestPrivateTemporaryStorage()
             val factory = DefaultStagingSpoolFactory.forTesting(
                 scratchStorageFactory = { storage },

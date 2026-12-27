@@ -16,13 +16,20 @@ import com.artemchep.keyguard.common.service.keyvalue.KeyValueStoreFactory
 import com.artemchep.keyguard.common.usecase.ClearData
 import com.artemchep.keyguard.common.usecase.WindowCoroutineScope
 import com.artemchep.keyguard.crypto.PrivateTemporaryDirProvider
+import com.artemchep.keyguard.platform.CurrentPlatform
 import com.artemchep.keyguard.platform.LocalPath
 import com.artemchep.keyguard.platform.withTestAppleStorage
+import com.artemchep.keyguard.provider.bitwarden.api.BitwardenPersona
 import com.artemchep.keyguard.provider.bitwarden.upload.EncryptedFilePendingUploadService
 import com.artemchep.keyguard.util.io.readBytes
 import com.artemchep.keyguard.util.io.resolve
 import com.artemchep.keyguard.util.io.toKotlinxIoPath
 import io.ktor.client.HttpClient
+import io.ktor.client.plugins.HttpSend
+import io.ktor.client.plugins.plugin
+import io.ktor.client.request.get
+import io.ktor.http.HttpHeaders
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitCancellation
@@ -154,6 +161,9 @@ class AppleStorageGraphTest {
                 val default = koin.get<HttpClient>()
                 val curl = koin.get<HttpClient>(named("curl"))
                 assertNotSame(default, curl)
+                assertEquals(BitwardenPersona.of(CurrentPlatform).userAgent, default.userAgent())
+                val curlUserAgent = curl.userAgent()
+                assertTrue(curlUserAgent.orEmpty().startsWith("curl/"), "User agent: $curlUserAgent")
             }
         }
     }
@@ -175,5 +185,17 @@ class AppleStorageGraphTest {
         }
         assertFalse(SystemFileSystem.exists(assertNotNull(root).toKotlinxIoPath()))
         assertTrue(assertNotNull(worker).isCompleted)
+    }
+
+    /** The user agent of a request of this client. The request itself is never sent. */
+    private suspend fun HttpClient.userAgent(): String? {
+        var userAgent: String? = null
+        plugin(HttpSend).intercept { request ->
+            userAgent = request.headers[HttpHeaders.UserAgent]
+            // The client retries most of the other failures.
+            throw CancellationException("The request must not be sent")
+        }
+        assertFailsWith<CancellationException> { get("https://example.invalid/") }
+        return userAgent
     }
 }

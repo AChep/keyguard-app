@@ -368,9 +368,18 @@ mod tests {
 
     #[test]
     fn public_response_rejects_nested_secret_fields() {
-        assert!(!public_result_is_metadata(
-            &json!({"variables":[{"name":"A","value":"secret"}]})
-        ));
+        for key in [
+            "value", "content", "bookmark", "token", "password", "secret",
+        ] {
+            let secret = json!({"name":"A",key:"x"});
+            for response in [
+                secret.clone(),
+                json!({"environment":secret.clone()}),
+                json!({"variables":[{"name":"B"},secret]}),
+            ] {
+                assert!(!public_result_is_metadata(&response), "{response}");
+            }
+        }
         assert!(public_result_is_metadata(
             &json!({"variables":[{"name":"A","hasValue":true}]})
         ));
@@ -435,16 +444,42 @@ mod tests {
 
     #[test]
     fn schemas_expose_only_management_and_no_raw_read_tool() {
-        assert_eq!(TOOL_SPECS.len(), 8);
+        const READ_ONLY: &str = "read-only";
+        let tools: Vec<_> = TOOL_SPECS
+            .iter()
+            .map(|spec| {
+                let effect = match spec.effect {
+                    ToolEffect::ReadOnly => READ_ONLY,
+                    ToolEffect::Write {
+                        destructive,
+                        idempotent,
+                    } => match (destructive, idempotent) {
+                        (false, false) => "adds",
+                        (false, true) => "adds once",
+                        (true, false) => "replaces",
+                        (true, true) => "replaces once",
+                    },
+                };
+                (spec.name, effect)
+            })
+            .collect();
+        assert_eq!(
+            tools,
+            [
+                ("authenticate", READ_ONLY),
+                ("list_environments", READ_ONLY),
+                ("create_environment", "adds"),
+                ("rename_environment", "replaces once"),
+                ("list_variables", READ_ONLY),
+                ("append_variables", "replaces once"),
+                ("create_local_env_file", "adds once"),
+                ("list_local_env_files", READ_ONLY),
+            ]
+        );
         for spec in TOOL_SPECS {
             assert_eq!(
                 input_schema(spec).get("additionalProperties"),
                 Some(&Value::Bool(false))
-            );
-            assert!(
-                !spec.name.contains("resolve")
-                    && !spec.name.contains("export")
-                    && !spec.name.contains("delete")
             );
         }
     }

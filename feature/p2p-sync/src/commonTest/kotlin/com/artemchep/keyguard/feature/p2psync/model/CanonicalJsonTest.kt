@@ -21,7 +21,12 @@ class CanonicalJsonTest {
 
     @Test
     fun `keys sort by UTF-16 code units`() {
-        assertEquals("""{"A":1,"a":2,"é":3,"😀":4}""", canonical("""{"😀":4,"é":3,"a":2,"A":1}"""))
+        // Its code unit is above the surrogates of the emoji, but its code point is below the emoji.
+        val high = "\uFB33"
+        assertEquals(
+            """{"A":1,"a":2,"é":3,"😀":4,"$high":5}""",
+            canonical("""{"$high":5,"😀":4,"é":3,"a":2,"A":1}"""),
+        )
     }
 
     @Test

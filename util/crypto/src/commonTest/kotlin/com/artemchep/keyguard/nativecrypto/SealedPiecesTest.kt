@@ -94,12 +94,15 @@ class SealedPiecesTest {
 
     @Test
     fun aSealedPieceOfAnotherSizeDoesNotOpen() {
-        val full = pieces.seal(key, 0, last = false, ad, ByteArray(PIECE_SIZE))
-        val empty = pieces.seal(key, 0, last = true, ad, ByteArray(0))
-        assertNull(pieces.open(key, 0, last = false, ad, full.copyOf(full.size - 1)))
-        assertNull(pieces.open(key, 0, last = true, ad, empty.copyOf(TAG_SIZE - 1)))
-        assertNull(pieces.open(key, 0, last = true, ad, ByteArray(STORED_PIECE_SIZE + 1)))
-        assertNull(pieces.open(key, 1, last = true, ad, ByteArray(TAG_SIZE)))
+        // Sealed without the size checks of seal: the tag is right, so only the size can refuse the piece.
+        fun sealAnySize(index: Long, last: Boolean, size: Int): ByteArray =
+            NativeCryptoPrimitives.xChaCha20Poly1305Seal(key, SealedPieces.nonce(index, last), ad, ByteArray(size))
+
+        assertNotNull(pieces.open(key, 0, last = false, ad, sealAnySize(0, last = false, PIECE_SIZE)))
+        assertNull(pieces.open(key, 0, last = false, ad, sealAnySize(0, last = false, PIECE_SIZE - 1)))
+        assertNull(pieces.open(key, 0, last = true, ad, sealAnySize(0, last = true, PIECE_SIZE + 1)))
+        assertNull(pieces.open(key, 1, last = true, ad, sealAnySize(1, last = true, 0)))
+        assertNull(pieces.open(key, 0, last = true, ad, sealAnySize(0, last = true, 0).copyOf(TAG_SIZE - 1)))
     }
 
     @Test

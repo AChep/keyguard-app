@@ -3,14 +3,17 @@ package com.artemchep.keyguard.common.io
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
+import kotlin.coroutines.ContinuationInterceptor
 import kotlin.math.max
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.time.Duration
 
@@ -18,8 +21,13 @@ class IOResourceControlTest {
     @Test
     fun `dispatchOn executes IO and preserves value`() = runTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
-        val value = io(50).dispatchOn(dispatcher).bind()
+        var interceptor: ContinuationInterceptor? = null
+        val value = ioEffect {
+            interceptor = currentCoroutineContext()[ContinuationInterceptor]
+            50
+        }.dispatchOn(dispatcher).bind()
         assertEquals(50, value)
+        assertSame<ContinuationInterceptor?>(dispatcher, interceptor)
     }
 
     @Test

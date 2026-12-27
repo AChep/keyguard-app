@@ -1,12 +1,19 @@
 package com.artemchep.keyguard.common.service.credentialexchange
 
 import com.artemchep.keyguard.common.model.DSecret
+import com.artemchep.keyguard.common.service.credentialexchange.impl.CxfExportServiceImpl
 import com.artemchep.keyguard.common.service.credentialexchange.impl.mapCertificateFingerprint
 import com.artemchep.keyguard.common.service.credentialexchange.impl.mapScope
+import com.artemchep.keyguard.common.service.credentialexchange.model.CxfCredentialType
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Instant
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
 
 /**
  * `mapScope` and the certificate fingerprint beside it.
@@ -19,6 +26,10 @@ import kotlin.test.assertTrue
  * their import twins in `CxfImportSilentDropTest`.
  */
 class CxfExportScopeMatrixTest {
+    private val service = CxfExportServiceImpl(
+        sshKeyPkcs8Exporter = FakeSshKeyPkcs8Exporter(byteArrayOf(1, 2, 3, 4, 5, 6)),
+    )
+
     private data class ScopeCase(
         val name: String,
         val uri: DSecret.Uri,
@@ -212,7 +223,35 @@ class CxfExportScopeMatrixTest {
         // `[]` rather than being omitted.
         val urlsOnly = mapScope(listOf(DSecret.Uri(uri = "https://example.com")))
         assertTrue(urlsOnly?.androidApps?.isEmpty() == true)
+        assertEquals(
+            Json.parseToJsonElement("""{"urls": ["https://example.com"], "androidApps": []}"""),
+            encodedScope(DSecret.Uri(uri = "https://example.com")),
+        )
         val appsOnly = mapScope(listOf(DSecret.Uri(uri = "androidapp://com.example.app")))
         assertTrue(appsOnly?.urls?.isEmpty() == true)
+        assertEquals(
+            Json.parseToJsonElement("""{"urls": [], "androidApps": [{"bundleId": "com.example.app"}]}"""),
+            encodedScope(DSecret.Uri(uri = "androidapp://com.example.app")),
+        )
+    }
+
+    /** The `scope` of an item with the [uri], as an exported document has it. */
+    private fun encodedScope(uri: DSecret.Uri): JsonElement? {
+        val account = service.buildAccount(
+            profile = cxfProfile(),
+            ciphers = listOf(
+                cxfLoginSecret(uris = listOf(uri), login = DSecret.Login(password = "s3cr3t")),
+            ),
+            allowedTypes = CxfCredentialType.ALL,
+        )
+        val document = service.buildDocument(
+            accounts = listOfNotNull(account),
+            exporterRpId = "com.example.importer",
+            exporterDisplayName = "Example Importer",
+            timestamp = Instant.parse("2024-01-30T14:09:33Z"),
+        )
+        return Json.parseToJsonElement(service.encode(document)).jsonObject
+            .getValue("accounts").jsonArray.single().jsonObject
+            .getValue("items").jsonArray.single().jsonObject["scope"]
     }
 }

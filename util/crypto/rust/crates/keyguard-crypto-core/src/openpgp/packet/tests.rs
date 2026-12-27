@@ -286,20 +286,22 @@ fn crc24_tolerance_keeps_payload_headers_boundaries_and_types_strict() {
 }
 
 #[test]
-fn streaming_crc24_normalizer_rejects_oversized_footer_candidates() {
-    let mut armor = b"-----BEGIN PGP MESSAGE-----\n\nYQ==\n=".to_vec();
-    armor.extend(std::iter::repeat_n(
-        b'A',
-        dearmor::MAX_ARMOR_INPUT_LINE_BYTES,
-    ));
-    armor.extend_from_slice(b"\n-----END PGP MESSAGE-----\n");
+fn streaming_crc24_normalizer_rejects_oversized_lines_and_footers() {
+    let long_line = vec![b'A'; dearmor::MAX_ARMOR_INPUT_LINE_BYTES + 1];
+    // Every line is short, but together they exceed the 64 KiB footer limit.
+    let long_footer = b"=A\n".repeat(64 * 1024 / 3 + 1);
+    for (name, body) in [("line", long_line), ("footer", long_footer)] {
+        let mut armor = b"-----BEGIN PGP MESSAGE-----\n\nYQ==\n".to_vec();
+        armor.extend_from_slice(&body);
+        armor.extend_from_slice(b"\n-----END PGP MESSAGE-----\n");
 
-    let mut reader = TolerantArmorReader::new(BufReader::new(Cursor::new(armor)));
-    let mut output = Vec::new();
-    let error = reader
-        .read_to_end(&mut output)
-        .expect_err("oversized checksum footer must be bounded");
-    assert_eq!(error.kind(), std::io::ErrorKind::InvalidData);
+        let mut reader = TolerantArmorReader::new(BufReader::new(Cursor::new(armor)));
+        let error = reader
+            .read_to_end(&mut Vec::new())
+            .err()
+            .unwrap_or_else(|| panic!("oversized {name} must be bounded"));
+        assert_eq!(error.kind(), std::io::ErrorKind::InvalidData, "{name}");
+    }
 }
 
 #[test]
@@ -480,7 +482,9 @@ fn keyring_recovery_rejects_partial_length_primary_candidates() {
     // RFC 9580 permits partial lengths only for streaming data packets.
     // Treating this as a primary boundary would also make recovery walk
     // every partial chunk before it has established the candidate's tag.
-    keyring.extend_from_slice(&[0xc6, 0xe0, 0x04, 0x00]);
+    // The eight-octet first chunk is long enough to look like a V4 key body
+    // and overlaps the real primary that follows.
+    keyring.extend_from_slice(&[0xc6, 0xe3, 0x04, 0, 0, 0, 0, 1]);
     keyring.extend_from_slice(&OTHER_MINIMAL_V4_PRIMARY);
 
     let recovered = RawPacketStream::parse_transferable_keyring(&keyring, 2)

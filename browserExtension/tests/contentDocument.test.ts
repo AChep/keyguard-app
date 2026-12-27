@@ -325,6 +325,11 @@ async function ownToken(): Promise<string> {
   return tokens.at(-1)!;
 }
 
+/** The host of the extension's UI: the element of the page above every other. */
+function extensionHost(): Element | null {
+  return document.querySelector(':root > div[style*="2147483647"]');
+}
+
 /** Focuses [field] and opens its menu with a trusted Down Arrow, as the user does. */
 async function openMenuOn(field: HTMLElement): Promise<void> {
   field.focus();
@@ -597,11 +602,7 @@ describe("the page's top layer", () => {
     vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
       return this.id === "username" ? new DOMRect(10, 10, 200, 32) : new DOMRect(10, 60, 300, 200);
     });
-    // The extension's host: the element of the page above every other.
-    const host = () => document.querySelector(':root > div[style*="2147483647"]');
-    vi.spyOn(document, "elementFromPoint").mockImplementation((_x, y) =>
-      y < 50 ? byId("username") : (host() ?? null),
-    );
+    vi.spyOn(document, "elementFromPoint").mockImplementation((_x, y) => (y < 50 ? byId("username") : extensionHost()));
     /** Shows [element], as `showPopover` with its toggle events. */
     return (element: Element) => {
       element.dispatchEvent(Object.assign(new Event("beforetoggle"), { newState: "open" }));
@@ -762,13 +763,23 @@ describe("the shortcut's menu", () => {
   }
 
   it("watches the same-origin ancestors again after falling back to a local menu", async () => {
+    // The top window, which shows the frame.
     const parentDoc = document.implementation.createHTMLDocument();
-    const frame = parentDoc.createElement("iframe");
-    const listen = vi.spyOn(parentDoc, "addEventListener");
+    const frame = parentDoc.body.appendChild(parentDoc.createElement("iframe"));
+    const parentWindow = { frameElement: null, innerWidth: 1024, innerHeight: 768, getComputedStyle };
+    Object.assign(parentWindow, { top: parentWindow });
+    Object.defineProperty(parentDoc, "defaultView", { value: parentWindow });
+    vi.spyOn(parentDoc, "elementFromPoint").mockReturnValue(frame);
     vi.stubGlobal("frameElement", frame);
     try {
       await openEmbedded(true);
-      expect(listen).toHaveBeenCalledWith("fullscreenchange", expect.any(Function), expect.any(Object));
+      vi.spyOn(document, "elementFromPoint").mockImplementation((_x, y) =>
+        y < 50 ? byId("username") : extensionHost(),
+      );
+      const guard = { kind: "guard", popup: "menu", doc: tokens.at(-1)!, origin: ORIGIN } as const;
+      expect(await deliver(guard)).toEqual({ ok: true, url: PAGE });
+      parentDoc.dispatchEvent(new Event("fullscreenchange"));
+      expect(await deliver(guard)).toEqual({ ok: false, reason: "popup_covered" });
     } finally {
       vi.unstubAllGlobals();
     }
@@ -1429,15 +1440,6 @@ describe("a changing page", () => {
     field.focus();
     field.blur();
     await scanned();
-    const isConnected = Object.getOwnPropertyDescriptor(Node.prototype, "isConnected")!.get!;
-    let reads = 0;
-    Object.defineProperty(field, "isConnected", {
-      configurable: true,
-      get() {
-        reads++;
-        return isConnected.call(this);
-      },
-    });
     const own = tokens.at(-1)!;
     const fill = {
       kind: "fill",
@@ -1448,14 +1450,19 @@ describe("a changing page", () => {
       password: "pw",
     } as const;
     // Without focus in a field, a fill for the focused one takes the last.
-    await deliver(fill);
-    expect(reads).toBeGreaterThan(0);
+    expect(await deliver(fill)).toEqual({ ok: true });
+    expect(field.value).toBe("pw");
 
-    document.body.innerHTML = "<p>Signed in</p>";
+    field.value = "";
+    const form = document.querySelector("form")!;
+    form.remove();
+    expect(await deliver(fill)).toEqual({ ok: false, reason: "no_form" });
+    // Forgotten, even once it's back.
     await scanned();
-    reads = 0;
-    await deliver(fill);
-    expect(reads).toBe(0);
+    document.body.append(form);
+    await scanned();
+    expect(await deliver(fill)).toEqual({ ok: false, reason: "no_form" });
+    expect(field.value).toBe("");
   });
 });
 

@@ -345,18 +345,23 @@ mod tests {
             };
             MAX_USER_INPUTS + 1
         ];
-        let mut result = empty_result();
-        // SAFETY: Every pointer refers to live initialized storage.
-        let packed = unsafe {
-            keyguard_zxcvbn_estimate(
-                password.as_ptr(),
-                password.len(),
-                views.as_ptr(),
-                views.len(),
-                &mut result,
-            )
-        };
-        assert_eq!(packed, pack_bridge_invalid_argument());
+        // The core refuses the first count too. No slice can have the second one, so
+        // forming it aborts the test instead of returning.
+        for length in [views.len(), usize::MAX] {
+            let mut result = empty_result();
+            // SAFETY: Every pointer refers to live initialized storage. Both counts must be
+            // rejected before the records are read.
+            let packed = unsafe {
+                keyguard_zxcvbn_estimate(
+                    password.as_ptr(),
+                    password.len(),
+                    views.as_ptr(),
+                    length,
+                    &mut result,
+                )
+            };
+            assert_eq!(packed, pack_bridge_invalid_argument());
+        }
     }
 
     #[test]

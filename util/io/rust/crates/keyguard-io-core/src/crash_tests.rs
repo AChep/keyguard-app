@@ -13,6 +13,11 @@ use std::{
     path::Path,
 };
 
+#[cfg(unix)]
+use std::{ffi::OsString, path::PathBuf};
+
+#[cfg(unix)]
+use crate::fsops::{PublicationAttemptError, RealFs};
 use crate::{
     durability::{AchievedSyncLevel, SyncLevel},
     error::{FailureKind, Operation},
@@ -65,6 +70,21 @@ fn options(publication: PublishPolicy, durability: SyncLevel) -> AtomicWriteOpti
         existing_parent_links: ExistingParentLinkPolicy::FollowAndPin,
         synchronization: crate::SyncPolicy::Required(durability),
     }
+}
+
+#[cfg(unix)]
+fn real_directory() -> PathBuf {
+    let directory = std::env::temp_dir().join(format!("keyguard-io-crash-{}", crate::test_nonce()));
+    std::fs::create_dir(&directory).expect("test directory must be created");
+    directory
+}
+
+#[cfg(unix)]
+fn real_listing(directory: &Path) -> Vec<OsString> {
+    std::fs::read_dir(directory)
+        .expect("test directory must be readable")
+        .map(|entry| entry.expect("entry must be readable").file_name())
+        .collect()
 }
 
 fn operation_labels(fs: &SimFs) -> Vec<SimOp> {
@@ -369,17 +389,19 @@ fn verification_rejects_a_silent_wrong_permission_application_before_publication
 #[test]
 fn missing_preserved_destination_uses_the_explicit_fallback_permissions() {
     let fs = SimFsBuilder::new().build();
-    run_protocol(
-        &fs,
-        replace_preserving_publication(),
-        SyncLevel::FileAndNamespaceSynchronized,
-    )
-    .expect("replace against a missing destination must use its fallback");
+    // Not owner-only: that is how an existing destination is always staged.
+    let publication = PublishPolicy::Replace {
+        access: ReplacementAccessPolicy::PreserveExistingBasicPermissions {
+            if_destination_missing: Permissions::ProcessDefault,
+        },
+    };
+    run_protocol(&fs, publication, SyncLevel::FileAndNamespaceSynchronized)
+        .expect("replace against a missing destination must use its fallback");
 
     let live = fs.final_snapshot().live_listing();
     let destination = live.get(DEST).expect("destination must be published");
     assert_eq!(destination.bytes, NEW);
-    assert_eq!(destination.basic_permissions, OWNER_ONLY_BASIC_PERMISSIONS);
+    assert_eq!(destination.basic_permissions, 0o666);
     assert!(
         fs.snapshots().iter().all(|snapshot| {
             !matches!(snapshot.label, SimOp::ApplyMetadata | SimOp::VerifyMetadata)
@@ -1293,6 +1315,37 @@ fn create_mode_treats_an_existing_leaf_directory_link_as_occupied() {
     assert!(!operations.contains(&SimOp::HardLink));
 }
 
+/// [`SimFs`] decides itself that a link occupies its name. The real filesystem
+/// must not follow it: a dangling link would then look like a free name.
+#[cfg(unix)]
+#[test]
+fn real_create_mode_treats_a_dangling_leaf_link_as_occupied() {
+    let directory = real_directory();
+    std::os::unix::fs::symlink("missing", directory.join(DEST)).expect("link must be created");
+
+    let mut txn = AtomicWriteTxn::begin(
+        RealFs,
+        &directory.join(DEST),
+        options(
+            create_publication(),
+            SyncLevel::FileAndNamespaceSynchronized,
+        ),
+    )
+    .expect("begin must succeed");
+    txn.write(NEW).expect("write must succeed");
+    let success = txn
+        .commit()
+        .expect("leaf link collision must complete without publication");
+
+    assert_eq!(success.outcome(), CommitOutcome::DestinationExists);
+    assert_eq!(real_listing(&directory), [DEST]);
+    assert_eq!(
+        std::fs::read_link(directory.join(DEST)).expect("link must remain"),
+        Path::new("missing")
+    );
+    let _ = std::fs::remove_dir_all(directory);
+}
+
 #[test]
 fn create_mode_reobserves_destination_before_a_rename_retry() {
     let fs = SimFsBuilder::new()
@@ -1480,6 +1533,44 @@ fn rename_rejects_a_substituted_source_before_dispatch() {
         !operation_labels(&fs).contains(&SimOp::Unlink),
         "cleanup must not unlink the substituted entry"
     );
+}
+
+/// The two tests above run the check of [`SimFs`]; this one runs the real one.
+#[cfg(unix)]
+#[test]
+fn real_publication_rejects_a_substituted_source_before_dispatch() {
+    let directory = real_directory();
+    let fs = RealFs;
+    let dir = fs.open_root(&directory).expect("directory must open");
+    let mut staged = fs
+        .create_staged_at(&dir, TemporaryFileRole::New, true)
+        .expect("staging must succeed");
+    std::fs::rename(directory.join(&staged.name), directory.join("moved"))
+        .expect("staged file must be moved");
+    std::fs::write(directory.join(&staged.name), b"substitute")
+        .expect("substitute must be created");
+
+    let attempts = [
+        fs.hard_link(&dir, &staged.name, &staged.file, DEST),
+        fs.rename(&dir, &staged.name, &mut staged.file, DEST, true),
+        fs.rename(&dir, &staged.name, &mut staged.file, DEST, false),
+    ];
+
+    for attempt in attempts {
+        assert!(
+            matches!(
+                attempt,
+                Err(PublicationAttemptError::DefinitelyUnchanged(_))
+            ),
+            "publication must prove that the source still names the retained staged file"
+        );
+    }
+    assert!(!directory.join(DEST).exists());
+    assert_eq!(
+        std::fs::read(directory.join(&staged.name)).expect("substitute must remain"),
+        b"substitute"
+    );
+    let _ = std::fs::remove_dir_all(directory);
 }
 
 #[test]

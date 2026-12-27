@@ -455,6 +455,11 @@ mod tests {
 
     #[test]
     fn retained_directory_close_reports_busy_unknown_and_double_close() {
+        /// `TxnError(Bridge, ResourceBusy)`.
+        const BUSY: i64 = 0x8000_0000_0000_0700_u64 as i64;
+        /// `TxnError(Bridge, NotFound, Bridge domain, code 4)`.
+        const UNKNOWN: i64 = 0x8000_0000_0403_0300_u64 as i64;
+
         let directory = unique_test_directory("close-errors");
         std::fs::create_dir_all(&directory).expect("test root must be created");
         let handle = directory_open(directory.to_str().expect("test path must be UTF-8")) as u64;
@@ -473,21 +478,12 @@ mod tests {
         // A busy close consumes the handle: the capability is destroyed by the
         // concurrent user's last reference, so the caller must not — and cannot
         // — close it again.
-        assert_eq!(directory_close(handle), registry_error(SessionError::Busy));
-        assert_eq!(
-            directory_close(handle),
-            registry_error(SessionError::Unknown)
-        );
+        assert_eq!(directory_close(handle), BUSY);
+        assert_eq!(directory_close(handle), UNKNOWN);
         release.send(()).expect("holder must be waiting");
         holder.join().expect("holder must not panic");
-        assert_eq!(
-            directory_close(handle),
-            registry_error(SessionError::Unknown)
-        );
-        assert_eq!(
-            directory_close(u64::MAX),
-            registry_error(SessionError::Unknown)
-        );
+        assert_eq!(directory_close(handle), UNKNOWN);
+        assert_eq!(directory_close(u64::MAX), UNKNOWN);
 
         std::fs::remove_dir_all(directory).expect("test root must be removed");
     }

@@ -72,15 +72,19 @@ class WebRtcTransportFactoryTest {
     @Test
     fun withoutTheLocalNetworkOnlyTurnIsTried() = realTime {
         val hub = InMemorySignalingHub()
+        val paths = MutableStateFlow(emptyList<TransportPath>())
+        val addPath = { _: String, path: TransportPath -> paths.update { it + path } }
         val sessionA = CoroutineScope(Dispatchers.Default + Job())
         val sessionB = CoroutineScope(Dispatchers.Default + Job())
         try {
-            val a = transport(hub, "device-a", sessionA, allowLocalNetwork = false)
-            val b = transport(hub, "device-b", sessionB, allowLocalNetwork = false)
+            val a = transport(hub, "device-a", sessionA, allowLocalNetwork = false, onSelectedPath = addPath)
+            val b = transport(hub, "device-b", sessionB, allowLocalNetwork = false, onSelectedPath = addPath)
             // No TURN server is configured, so there is nothing to connect through; the
-            // session falls back to the relay.
-            assertFails { a.connect("device-b", ConnectRole.INITIATOR) }
+            // session falls back to the relay. Both sides try at once: one alone never connects.
+            val connecting = async { assertFails { a.connect("device-b", ConnectRole.INITIATOR) } }
             assertFails { b.connect("device-a", ConnectRole.RESPONDER) }
+            connecting.await()
+            assertEquals(emptyList(), paths.value)
         } finally {
             sessionA.coroutineContext.job.cancelAndJoin()
             sessionB.coroutineContext.job.cancelAndJoin()

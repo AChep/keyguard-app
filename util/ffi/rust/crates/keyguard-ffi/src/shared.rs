@@ -158,6 +158,7 @@ impl<T> SharedTable<T> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::TryLockError;
 
     #[test]
     fn handles_are_positive_tagged_and_never_reused() {
@@ -221,15 +222,26 @@ mod tests {
     #[test]
     fn admission_and_bulk_removal_share_the_lock() {
         let table = SharedTable::<u8>::new(SessionTag::new(1), 8);
-        let refused: Result<u64, SharedError> =
-            table.insert_with(Arc::new(1), || Err(SharedError::Closed));
+        let assert_locked = || {
+            assert!(matches!(
+                table.state.try_lock(),
+                Err(TryLockError::WouldBlock)
+            ));
+        };
+        let refused: Result<u64, SharedError> = table.insert_with(Arc::new(1), || {
+            assert_locked();
+            Err(SharedError::Closed)
+        });
         assert_eq!(refused, Err(SharedError::Closed));
         let odd = table.insert(Arc::new(1)).expect("the value is stored");
         let even = table.insert(Arc::new(2)).expect("the value is stored");
         // A refused insert issues no sequence.
         assert_eq!(odd & SEQUENCE_MASK, 1);
 
-        let removed = table.remove_where(|value| value % 2 == 1);
+        let removed = table.remove_where(|value| {
+            assert_locked();
+            value % 2 == 1
+        });
         assert_eq!(removed.iter().map(|value| **value).collect::<Vec<_>>(), [1]);
         assert_eq!(table.get(odd).err(), Some(SharedError::Closed));
         assert_eq!(table.get(even).ok().as_deref(), Some(&2));

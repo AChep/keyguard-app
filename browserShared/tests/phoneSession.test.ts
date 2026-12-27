@@ -605,5 +605,11 @@ describe.each(snapshots)("sharing fixtures $name", ({ B1, W1, control }) => {
     for (const message of control.errors) {
       expect(() => decode(utf8(JSON.stringify(message)))).toThrow("Sharing peer ended the session");
     }
+    for (const message of [
+      { type: "error", code: "timeout" },
+      { ...control.errors[0], reason: "timeout" },
+    ]) {
+      expect(() => decode(utf8(JSON.stringify(message)))).toThrow("Invalid sharing session");
+    }
   });
 });

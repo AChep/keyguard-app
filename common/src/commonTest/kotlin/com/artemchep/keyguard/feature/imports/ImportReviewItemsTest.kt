@@ -259,6 +259,44 @@ class ImportReviewItemsTest {
     }
 
     @Test
+    fun `every item type is counted on a line of its own`() {
+        val types = DSecret.Type.entries - DSecret.Type.None
+        val lines = types.map { type ->
+            countLines(request(title = "Item", type = type)).single()
+        }
+        assertEquals(
+            types.map { type ->
+                if (type == DSecret.Type.SecureNote) "Note" else type.name
+            },
+            lines.map { it.kind.name },
+        )
+        assertEquals(types.map { 1 }, lines.map { it.count })
+        assertEquals(types.size, lines.map { it.res }.toSet().size)
+    }
+
+    @Test
+    fun `the passkeys and one-time passwords of a login are counted`() {
+        val lines = countLines(
+            request(
+                title = "Netflix",
+                type = DSecret.Type.Login,
+                login = CreateRequest.Login(
+                    totp = "otpauth://totp/Netflix?secret=JBSWY3DPEHPK3PXP",
+                ),
+                fido2Credentials = persistentListOf(cxfFido2Credential(), cxfFido2Credential()),
+            ),
+        )
+        assertEquals(
+            listOf(
+                ImportCountLine.Kind.Login to 1,
+                ImportCountLine.Kind.Passkey to 2,
+                ImportCountLine.Kind.Otp to 1,
+            ),
+            lines.map { it.kind to it.count },
+        )
+    }
+
+    @Test
     fun `a blank title becomes the placeholder rather than an empty row`() {
         // A CXF item title may legally be blank, and a row with no text at all reads
         // as a rendering bug.
@@ -340,6 +378,17 @@ class ImportReviewItemsTest {
         },
         skips = importSkips(),
     )
+
+    private fun countLines(
+        vararg requests: CreateRequest,
+    ): List<ImportCountLine> = ImportState.Stage.Review(
+        exporterName = "Exporter",
+        sourceAccountCount = 1,
+        folderCount = 0,
+        counts = plan(*requests).toUiCounts(),
+        items = emptyList(),
+        skipped = emptyList(),
+    ).countLines()
 
     private fun reviewItems(
         vararg requests: CreateRequest,

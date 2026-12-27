@@ -6,7 +6,7 @@ import struct
 import tempfile
 import unittest
 import zipfile
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
 from pathlib import Path
 
@@ -85,17 +85,17 @@ class BouncyCastlePolicyTest(unittest.TestCase):
         package.mkdir()
         self.write("package/lib/keyguard_crypto_jni.so", "native bytes")
 
-        with redirect_stdout(StringIO()):
-            result = main(
-                [
-                    "--repository",
-                    str(self.repository),
-                    "--artifact",
-                    "package",
-                ],
-            )
+        arguments = ["--repository", str(self.repository), "--artifact", "package"]
 
-        self.assertEqual(0, result)
+        with redirect_stdout(StringIO()):
+            self.assertEqual(0, main(arguments))
+
+        self.write("package/lib/bcprov-jdk18on.jar", "not even a valid jar")
+
+        errors = StringIO()
+        with redirect_stdout(StringIO()), redirect_stderr(errors):
+            self.assertEqual(1, main(arguments))
+        self.assertIn("bcprov-jdk18on.jar", errors.getvalue())
 
     def test_artifact_scan_allows_only_exact_okhttp_optional_bc_entries(self) -> None:
         package = self.repository / "okhttp-jvm-5.5.1-deadbeef.jar"

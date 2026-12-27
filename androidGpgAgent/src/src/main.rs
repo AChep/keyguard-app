@@ -172,16 +172,29 @@ mod tests {
         );
     }
 
+    /// The Kotlin `AgentBridgeContractTest` checks the same file against the app's `AgentBridge`.
     #[test]
-    fn contract_is_separate_from_the_ssh_agent() {
-        assert!(GPG_AGENT_CONTRACT.action.ends_with("RUN_ANDROID_GPG_AGENT"));
-        for extra in [
-            GPG_AGENT_CONTRACT.extra_protocol_version,
-            GPG_AGENT_CONTRACT.extra_proxy_port,
-            GPG_AGENT_CONTRACT.extra_session_id,
-            GPG_AGENT_CONTRACT.extra_session_secret,
-        ] {
-            assert!(extra.contains(".GPG_AGENT_"), "{extra}");
-        }
+    fn contract_matches_the_app() {
+        let fixture =
+            include_str!("../../../commonAgent/android-bridge/tests/fixtures/agent_contracts.txt");
+        let expected: Vec<_> = fixture
+            .lines()
+            .filter_map(|line| line.strip_prefix("gpg."))
+            .collect();
+        let contract = &GPG_AGENT_CONTRACT;
+
+        assert_eq!(
+            [
+                format!("component {DEFAULT_COMPONENT}"),
+                format!("action {}", contract.action),
+                format!("extra_protocol_version {}", contract.extra_protocol_version),
+                format!("extra_proxy_port {}", contract.extra_proxy_port),
+                format!("extra_session_id {}", contract.extra_session_id),
+                format!("extra_session_secret {}", contract.extra_session_secret),
+                format!("result_prefix {}", contract.result_prefix),
+            ]
+            .as_slice(),
+            expected,
+        );
     }
 }

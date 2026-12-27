@@ -18,10 +18,20 @@ import com.artemchep.keyguard.common.service.credentialexchange.model.CxfAccount
 import com.artemchep.keyguard.common.service.credentialexchange.model.CxfCredentialType
 import com.artemchep.keyguard.common.service.credentialexchange.model.CxfDocument
 import com.artemchep.keyguard.common.service.credentialexchange.FakeSshKeyPkcs8Exporter
+import com.artemchep.keyguard.common.usecase.GetCiphers
+import com.artemchep.keyguard.common.usecase.GetFolders
+import com.artemchep.keyguard.common.usecase.GetProfiles
+import com.artemchep.keyguard.feature.home.vault.add.AddStateTestScope
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -131,6 +141,26 @@ private class CancellingExportService : CxfExportService {
     override fun encode(document: CxfDocument): String = error("unused")
 }
 
+/** Counts the accounts that the screen asked to map. */
+private class CountingExportService(
+    private val delegate: CxfExportService = CxfExportServiceImpl(
+        sshKeyPkcs8Exporter = FakeSshKeyPkcs8Exporter(byteArrayOf(1, 2, 3)),
+    ),
+) : CxfExportService by delegate {
+    var mappedAccounts = 0
+        private set
+
+    override fun buildAccountResult(
+        profile: DProfile,
+        ciphers: List<DSecret>,
+        allowedTypes: Set<CxfCredentialType>,
+        folders: List<DFolder>,
+    ): CxfAccountResult {
+        mappedAccounts++
+        return delegate.buildAccountResult(profile, ciphers, allowedTypes, folders)
+    }
+}
+
 private const val ERROR_MESSAGE = "Something went wrong while preparing the items."
 private const val UNAVAILABLE_MESSAGE = "This account is no longer available in Keyguard."
 
@@ -140,6 +170,7 @@ private const val UNAVAILABLE_MESSAGE = "This account is no longer available in 
  * be reported to the requesting app as user consent withdrawal, and must never
  * leave the screen on a spinner it cannot leave.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 class CredentialExchangeExportStateProducerTest {
     private val profileA = cxfProfile(accountId = "acc-1", name = "Alice")
     private val profileB = cxfProfile(accountId = "acc-2", name = "Bob")
@@ -420,18 +451,62 @@ class CredentialExchangeExportStateProducerTest {
         assertEquals(CredentialExchangeExportResult.Cancel, recorder.results.single())
     }
 
+    /** The states of the screen, collected until the end of the test. */
+    private suspend fun TestScope.collectStates(
+        service: CxfExportService,
+        userVerified: Boolean,
+    ): List<Loadable<CredentialExchangeExportState>> {
+        val states = mutableListOf<Loadable<CredentialExchangeExportState>>()
+        AddStateTestScope(backgroundScope).credentialExchangeExportScreenStateProducer(
+            args = CredentialExchangeExportRoute.Args(
+                accountId = AccountId("acc-1"),
+                requestedTypes = CxfCredentialType.ALL,
+                userVerified = userVerified,
+                onComplete = {},
+            ),
+            getProfiles = object : GetProfiles {
+                override fun invoke() = flowOf(listOf(profileA, profileB))
+            },
+            getCiphers = object : GetCiphers {
+                override fun invoke() = flowOf(allCiphers)
+            },
+            getFolders = object : GetFolders {
+                override fun invoke() = flowOf(emptyList<DFolder>())
+            },
+            cxfExportService = service,
+        ).onEach { states += it }.launchIn(backgroundScope)
+        runCurrent()
+        return states
+    }
+
     @Test
-    fun `the un-verified gate renders the verification stage not a spinner`() {
+    fun `the un-verified gate renders the verification stage not a spinner`() = runTest {
         // The stage carries the verification form itself, so it can never be a
         // `Loadable.Loading` — a spinner cannot collect a password, and the screen
         // would have no way forward and no way to answer the requesting app.
-        val stage = lockedLoadableState(
-            onAuthenticated = {},
-        ).stage()
-        assertIs<CredentialExchangeExportState.Stage.Locked>(stage)
+        val service = CountingExportService()
+        val states = collectStates(service, userVerified = false)
+        val stage = states.single().stage()
+        val locked = assertIs<CredentialExchangeExportState.Stage.Locked>(stage)
         // The type-level half of the guarantee: the gate is not something the review
         // scaffold can render, so it cannot reach the toolbar/FAB surface at all.
         assertFalse(stage is CredentialExchangeExportState.Stage.Reviewable)
+        // Nothing of the vault is mapped behind a closed gate.
+        assertEquals(0, service.mappedAccounts)
+
+        locked.onAuthenticated()
+        runCurrent()
+        assertIs<CredentialExchangeExportState.Stage.Mapping>(states[1].stage())
+        val review = assertIs<CredentialExchangeExportState.Stage.Review>(states.last().stage())
+        assertEquals(1, review.items.size)
+        assertEquals(1, service.mappedAccounts)
+    }
+
+    @Test
+    fun `a host that has verified the user skips the gate`() = runTest {
+        val states = collectStates(CountingExportService(), userVerified = true)
+        assertIs<CredentialExchangeExportState.Stage.Mapping>(states.first().stage())
+        assertIs<CredentialExchangeExportState.Stage.Review>(states.last().stage())
     }
 
     @Test

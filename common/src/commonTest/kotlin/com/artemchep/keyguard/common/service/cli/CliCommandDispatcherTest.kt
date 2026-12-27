@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.common.service.cli
 
+import com.artemchep.keyguard.common.service.agent.CallerIdentity
 import com.artemchep.keyguard.common.service.cli.agent.CliAgentMessages
 import com.artemchep.keyguard.common.service.cli.agent.cliRequest
 import com.artemchep.keyguard.common.service.cli.agent.cliResult
@@ -159,9 +160,28 @@ class CliCommandDispatcherTest {
             fixture.cli,
             listOf(handler { context -> caller = context.caller; Answer() }),
         )
-        val response = dispatcher.handle(runRequest())
+        val response = dispatcher.handle(
+            runRequest(
+                caller = CallerIdentity(
+                    pid = 42,
+                    processName = "keyguard",
+                    executablePath = "/usr/bin/keyguard",
+                    appName = "Terminal",
+                    appBundlePath = "/Applications/Terminal.app",
+                ),
+            ),
+        )
         assertEquals(ANSWER, response.cliResult())
-        assertEquals(CliCaller(pid = 42, processName = "keyguard"), caller)
+        assertEquals(
+            CliCaller(
+                pid = 42,
+                processName = "keyguard",
+                executablePath = "/usr/bin/keyguard",
+                appName = "Terminal",
+                appBundlePath = "/Applications/Terminal.app",
+            ),
+            caller,
+        )
     }
 
     @Test

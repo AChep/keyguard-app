@@ -301,50 +301,21 @@ class AgentIpcHostTest {
     fun eventMessagesAreFixedText() {
         val info = AgentIpcEvent.Severity.INFO
         val error = AgentIpcEvent.Severity.ERROR
-        val expected = listOf(
-            Triple(AgentIpcEvent.Listening, info, "IPC server listening"),
-            Triple(AgentIpcEvent.ClientDisconnected, info, "Client disconnected"),
-            Triple(
-                AgentIpcEvent.Rejected(AgentIpcEvent.Reason.OVER_LIMIT, 8),
-                error,
-                "Connection rejected: too many concurrent IPC connections (limit=8)",
-            ),
-            Triple(
-                AgentIpcEvent.Rejected(AgentIpcEvent.Reason.PEER_UNVERIFIED),
-                error,
-                "Connection rejected: the IPC peer could not be verified",
-            ),
-            Triple(
-                AgentIpcEvent.Rejected(AgentIpcEvent.Reason.PEER_NOT_EXPECTED),
-                error,
-                "Connection rejected: the IPC peer is not the agent process",
-            ),
-            Triple(
-                AgentIpcEvent.Rejected(AgentIpcEvent.Reason.PEER_NOT_RUNNING),
-                error,
-                "Connection rejected: the agent process is not running",
-            ),
-            // Diagnostics stay in their own field.
-            Triple(
-                AgentIpcEvent.AcceptFailed(AgentIpcFailureKind.IO, "accept: accept4 (os 24)"),
-                error,
-                "IPC accept failed: io",
-            ),
-            Triple(
-                AgentIpcEvent.ConnectionFailed(AgentIpcFailureKind.INTERNAL, "read: panic"),
-                error,
-                "IPC connection failed: internal",
-            ),
-            // Never the exception's message, which may carry bytes.
-            Triple(
-                AgentIpcEvent.SessionFailed(IllegalArgumentException("secret 0x41")),
-                error,
-                "IPC session failed: IllegalArgumentException",
-            ),
+        val failures = listOf<(String) -> AgentIpcEvent>(
+            { AgentIpcEvent.AcceptFailed(AgentIpcFailureKind.IO, it) },
+            { AgentIpcEvent.ConnectionFailed(AgentIpcFailureKind.INTERNAL, it) },
+            { AgentIpcEvent.SessionFailed(IllegalArgumentException(it)) },
         )
-        expected.forEach { (event, severity, message) ->
-            assertEquals(severity, event.severity, message)
-            assertEquals(message, event.message)
+        // The details stay in their own field, as an exception's message may carry bytes.
+        failures.forEach { failure ->
+            assertEquals(failure("accept: accept4 (os 24)").message, failure("secret 0x41").message)
+        }
+
+        val severities = listOf(AgentIpcEvent.Listening to info, AgentIpcEvent.ClientDisconnected to info) +
+            AgentIpcEvent.Reason.entries.map { AgentIpcEvent.Rejected(it, 8) to error } +
+            failures.map { it("details") to error }
+        severities.forEach { (event, severity) ->
+            assertEquals(severity, event.severity, event.message)
         }
     }
 
@@ -431,10 +402,12 @@ class AgentIpcHostTest {
             // The slot frees once the handler returns and its connection is closed.
             release.complete(Unit)
             assertEquals(0, held.readToEnd().size)
-            // The permit is released right after the close the client just saw.
-            delay(100)
-            connectAgentIpcTestClient(host.endpoint).use {
-                withTimeout(BOUND) { handled.receive() }
+            // The permit is released only after the close the client just saw, so the host
+            // may still reject a few connections.
+            withTimeout(BOUND) {
+                do {
+                    connectAgentIpcTestClient(host.endpoint).use { it.readToEnd() }
+                } while (handled.tryReceive().isFailure)
             }
         } finally {
             held.close()

@@ -1,10 +1,13 @@
 package com.artemchep.keyguard.util.foundation.crypto
 
 import com.artemchep.keyguard.nativecrypto.NativeCrypto
+import com.artemchep.keyguard.nativecrypto.NativeCryptoSession
 import com.artemchep.keyguard.nativecrypto.NativeHashAlgorithm
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
 
 class HmacKatTest {
     private val crypto = NativeCrypto.primitives
@@ -166,5 +169,36 @@ class HmacKatTest {
         state.update(dataHiThere, 0, dataHiThere.size)
         state.close()
         state.close()
+    }
+
+    @Test
+    fun closeWithoutDoFinalReleasesTheNativeSession() {
+        val session = RecordingSession()
+        val state = NativeHashSessionState(session, label = "HMAC")
+        state.update(dataHiThere, 0, dataHiThere.size)
+
+        state.close()
+
+        assertTrue(session.closed)
+        assertFailsWith<IllegalStateException> {
+            state.update(dataHiThere, 0, dataHiThere.size)
+        }
+    }
+
+    private class RecordingSession : NativeCryptoSession {
+        var closed = false
+            private set
+
+        override fun update(
+            data: ByteArray,
+            offset: Int,
+            length: Int,
+        ): ByteArray = ByteArray(0)
+
+        override fun finish(): ByteArray = error("The state is abandoned.")
+
+        override fun close() {
+            closed = true
+        }
     }
 }

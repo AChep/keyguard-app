@@ -1,7 +1,10 @@
 package com.artemchep.keyguard.feature.home.vault.search.engine
 
+import com.artemchep.keyguard.common.usecase.GetVaultSearchIndex
+import com.artemchep.keyguard.common.usecase.GetVaultSearchQualifierCatalog
 import com.artemchep.keyguard.feature.auth.common.TextCell
 import com.artemchep.keyguard.feature.home.vault.VaultRoute
+import com.artemchep.keyguard.feature.home.vault.add.AddStateTestScope
 import com.artemchep.keyguard.feature.home.vault.search.query.VaultSearchQualifierCatalog
 import com.artemchep.keyguard.feature.home.vault.search.query.defaultVaultSearchQualifierCatalog
 import com.artemchep.keyguard.feature.home.vault.search.query.highlight.QueryHighlightRole
@@ -16,12 +19,14 @@ import com.artemchep.keyguard.feature.search.search.SEARCH_DEBOUNCE
 import com.artemchep.keyguard.feature.search.search.SEARCH_DEBOUNCE_LONG
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -63,11 +68,15 @@ class VaultSearchQueryHandleFlowsTest {
 
     @Test
     fun `blank query emits null immediately`() = runTest {
-        val result = flowOf(TextCell("") to "")
-            .vaultSearchDebouncedQueryFlow()
-            .first()
+        for (text in listOf("", "  ")) {
+            // A flow that completes would flush the debounce at once.
+            val result = MutableStateFlow(TextCell(text) to "")
+                .vaultSearchDebouncedQueryFlow()
+                .first()
 
-        assertNull(result)
+            assertNull(result)
+            assertEquals(0L, currentTime)
+        }
     }
 
     @Test
@@ -210,21 +219,34 @@ class VaultSearchQueryHandleFlowsTest {
 
     @Test
     fun `compile failure keeps context but resets revision to zero`() = runTest {
-        val searchIndex = TestVaultSearchIndex(
-            compilePlan = null,
+        val searchIndex = TestVaultSearchIndex()
+        val queryHandle = AddStateTestScope(backgroundScope).vaultSearchQueryHandle(
+            key = "query",
+            searchBy = VaultRoute.Args.SearchBy.ALL,
+            getVaultSearchQualifierCatalog = object : GetVaultSearchQualifierCatalog {
+                override fun invoke() = flowOf(defaultVaultSearchQualifierCatalog)
+            },
+            getVaultSearchIndex = object : GetVaultSearchIndex {
+                override fun invoke(surface: String?) = flowOf<VaultSearchIndex>(searchIndex)
+            },
+            surface = "test",
+            queryHighlighter = RecordingQueryHighlighter(),
+            sharingStarted = SharingStarted.Eagerly,
         )
 
-        val revision = flowOf("alice")
-            .vaultSearchContextFlow(
-                searchIndexFlow = flowOf<VaultSearchIndex>(searchIndex),
-                qualifierCatalogFlow = flowOf(defaultVaultSearchQualifierCatalog),
-                searchBy = VaultRoute.Args.SearchBy.ALL,
-            )
-            .map { it?.queryPlan?.id ?: 0 }
-            .first()
+        queryHandle.setText("alice")
+        advanceTimeBy(SEARCH_DEBOUNCE)
+        runCurrent()
+        assertEquals(fakeQueryPlan("alice").id, queryHandle.queryRevisionFlow.first())
 
-        assertEquals(0, revision)
-        assertEquals(listOf("alice"), searchIndex.compileQueries)
+        searchIndex.compilePlan = null
+        queryHandle.setText("broken")
+        advanceTimeBy(SEARCH_DEBOUNCE)
+        runCurrent()
+        val context = assertNotNull(queryHandle.searchContextFlow.first())
+        assertNull(context.queryPlan)
+        assertEquals(0, queryHandle.queryRevisionFlow.first())
+        assertEquals(listOf("alice", "broken"), searchIndex.compileQueries)
     }
 }
 
@@ -250,7 +272,7 @@ private class RecordingQueryHighlighter : VaultSearchQueryHighlighter {
 }
 
 private class TestVaultSearchIndex(
-    private val compilePlan: CompiledQueryPlan? = fakeQueryPlan("alice"),
+    var compilePlan: CompiledQueryPlan? = fakeQueryPlan("alice"),
 ) : VaultSearchIndex {
     val compileQueries = mutableListOf<String>()
 

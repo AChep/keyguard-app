@@ -317,22 +317,41 @@ mod tests {
         )
     }
 
-    /// Starts a blocking `next`; the returned function awaits its result.
-    fn next_in_background(
-        requests: &Arc<Requests>,
-        known: Option<u64>,
-    ) -> impl FnOnce() -> Summary {
-        let (sent, received) = std::sync::mpsc::channel();
-        let waiter = requests.clone();
-        let thread = std::thread::spawn(move || {
-            let event = waiter.poll(known, Duration::from_secs(30)).unwrap();
-            sent.send(summary(event)).unwrap();
-        });
-        move || {
-            let result = received.recv_timeout(Duration::from_secs(2)).unwrap();
-            thread.join().unwrap();
+    /// A call that blocks on a thread of its own.
+    struct Waiter<T> {
+        received: std::sync::mpsc::Receiver<T>,
+        thread: std::thread::JoinHandle<()>,
+    }
+    impl<T: Send + 'static> Waiter<T> {
+        fn start(call: impl FnOnce() -> T + Send + 'static) -> Self {
+            let (sent, received) = std::sync::mpsc::channel();
+            let thread = std::thread::spawn(move || {
+                let _ = sent.send(call());
+            });
+            Self { received, thread }
+        }
+
+        /// Requires that the call is asleep by now, so what happens next has to wake it.
+        fn blocked(self) -> Self {
+            assert!(
+                self.received
+                    .recv_timeout(Duration::from_millis(50))
+                    .is_err()
+            );
+            self
+        }
+
+        fn result(self) -> T {
+            let result = self.received.recv_timeout(Duration::from_secs(2)).unwrap();
+            self.thread.join().unwrap();
             result
         }
+    }
+
+    /// Starts a blocking `next`.
+    fn next_in_background(requests: &Arc<Requests>, known: Option<u64>) -> Waiter<Summary> {
+        let requests = requests.clone();
+        Waiter::start(move || summary(requests.poll(known, Duration::from_secs(30)).unwrap()))
     }
 
     #[test]
@@ -417,9 +436,9 @@ mod tests {
     #[test]
     fn a_new_request_wakes_the_event_waiter() {
         let requests = Arc::new(Requests::default());
-        let event = next_in_background(&requests, None);
+        let event = next_in_background(&requests, None).blocked();
         let id = requests.begin(context()).unwrap();
-        assert_eq!(event(), (Some(id), Some(id), false));
+        assert_eq!(event.result(), (Some(id), Some(id), false));
     }
 
     #[test]
@@ -435,9 +454,9 @@ mod tests {
         for end in ends {
             let id = requests.begin(context()).unwrap();
             requests.poll(None, Duration::ZERO).unwrap();
-            let event = next_in_background(&requests, Some(id));
+            let event = next_in_background(&requests, Some(id)).blocked();
             end(&requests, id);
-            assert_eq!(event(), (None, None, false));
+            assert_eq!(event.result(), (None, None, false));
             let _ = requests.wait(id);
         }
 
@@ -446,22 +465,22 @@ mod tests {
         requests.poll(None, Duration::ZERO).unwrap();
         set_deadline(&requests, Instant::now() + Duration::from_millis(50));
         let event = next_in_background(&requests, Some(id));
-        assert_eq!(event(), (None, None, false));
+        assert_eq!(event.result(), (None, None, false));
     }
 
     #[test]
     fn status_change_and_close_wake_the_event_waiter() {
         let requests = Arc::new(Requests::default());
-        let event = next_in_background(&requests, None);
+        let event = next_in_background(&requests, None).blocked();
         requests.status_changed();
-        assert_eq!(event(), (None, None, false));
+        assert_eq!(event.result(), (None, None, false));
         // The change is consumed: an idle wait now times out.
         let event = requests.poll(None, Duration::from_millis(10)).unwrap();
         assert_eq!(summary(event), (None, None, false));
 
-        let event = next_in_background(&requests, None);
+        let event = next_in_background(&requests, None).blocked();
         requests.close();
-        assert_eq!(event(), (None, None, true));
+        assert_eq!(event.result(), (None, None, true));
         let event = requests.poll(None, Duration::from_secs(30)).unwrap();
         assert!(event.closed);
     }
@@ -539,24 +558,19 @@ mod tests {
     #[test]
     fn closing_when_idle_wakes_the_event_waiter() {
         let requests = Arc::new(Requests::default());
-        let event = next_in_background(&requests, None);
+        let event = next_in_background(&requests, None).blocked();
         assert_eq!(requests.close_if_idle(), Ok(true));
-        assert_eq!(event(), (None, None, true));
+        assert_eq!(event.result(), (None, None, true));
     }
 
     #[test]
     fn cancellation_wakes_the_waiting_com_call() {
         let requests = Arc::new(Requests::default());
         let id = requests.begin(context()).unwrap();
-        let (sent, received) = std::sync::mpsc::channel();
-        let waiter = requests.clone();
-        let thread = std::thread::spawn(move || sent.send(waiter.wait(id)).unwrap());
+        let call = requests.clone();
+        let response = Waiter::start(move || call.wait(id)).blocked();
         requests.cancel();
-        assert_eq!(
-            received.recv_timeout(Duration::from_secs(2)).unwrap(),
-            Err(Error::Cancelled)
-        );
-        thread.join().unwrap();
+        assert_eq!(response.result(), Err(Error::Cancelled));
         assert!(requests.current().is_none());
     }
 }

@@ -341,7 +341,7 @@ class KeyguardDevicesStateProducerTest {
     }
 
     @Test
-    fun `a removed device can only leave`() = runTest {
+    fun `a removed device can only leave, without the master password`() = runTest {
         val harness = DevicesHarness(this)
         harness.relay.value = DKeyguardRelayStatus(DKeyguardRelayStatus.State.CONNECTED, revoked = true)
         val states = harness.states()
@@ -351,7 +351,12 @@ class KeyguardDevicesStateProducerTest {
         assertTrue(state.removed)
         assertTrue(state.addDeviceActions.isEmpty())
         assertTrue(state.devices.all { it.onRemove == null })
-        assertNotNull(state.onLeave)
+        assertNotNull(state.onLeave).invoke()
+        runCurrent()
+        harness.confirm(ConfirmationResult.Confirm(emptyMap()))
+        advanceTimeBy(1.seconds)
+        runCurrent()
+        assertEquals(listOf<Pair<P2pGroupId, String?>>(GROUP_ID to null), harness.left)
     }
 
     private fun StateFlow<Loadable<KeyguardDevicesState>?>.ok() =

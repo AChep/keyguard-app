@@ -1,10 +1,12 @@
 package com.artemchep.keyguard.common.io
 
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.async
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
 import kotlin.test.Test
@@ -46,19 +48,20 @@ class IOTimeoutTest {
 
     @Test
     fun `timeout does not convert coroutine cancellation into IOTimeoutException`() = runTest {
-        val deferred = async {
-            ioEffect {
-                awaitCancellation()
+        val started = CompletableDeferred<Unit>()
+        val job = launch {
+            assertFailsWith<CancellationException> {
+                ioEffect<Unit> {
+                    started.complete(Unit)
+                    awaitCancellation()
+                }
+                    .timeout(1_000L)
+                    .bind()
             }
-                .timeout(1_000L)
-                .bind()
         }
 
-        deferred.cancel()
-
-        assertFailsWith<CancellationException> {
-            deferred.await()
-        }
+        started.await()
+        job.cancelAndJoin()
     }
 
     @Test

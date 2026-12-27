@@ -45,7 +45,7 @@ class UnescapeAndroidTest(unittest.TestCase):
         self.assertEqual(unescape_android(r"a\\'b"), "a\\'b")
 
     def test_resolves_newline_and_unicode(self):
-        self.assertEqual(unescape_android(r"a\nbé"), "a\nbé")
+        self.assertEqual(unescape_android(r"a\nb\u00e9"), "a\nbé")
 
     def test_collapses_whitespace(self):
         self.assertEqual(unescape_android("  a \n   b\t"), "a b")

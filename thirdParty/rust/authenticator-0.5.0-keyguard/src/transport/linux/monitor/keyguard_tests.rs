@@ -133,7 +133,10 @@ fn run_cleans_up_workers_when_canceled() {
     fixture.worker(&node.0, true);
     let _ = fixture.monitor.run(&|| false);
     assert!(fixture.monitor.runloops.is_empty());
-    fixture.worker(&node.0, false);
+    // `run` also starts a worker for every real hidraw node of this machine.
+    let stopped = std::iter::repeat_with(|| fixture.workers.recv_timeout(TIMEOUT).unwrap())
+        .find(|(path, _)| *path == node.0);
+    assert_eq!(stopped, Some((node.0.clone(), false)));
 }
 
 #[test]
@@ -181,7 +184,13 @@ fn completed_worker_stays_cached_until_node_is_replaced() {
     fixture.monitor.rescan(node.scan());
     fixture.worker(&node.0, true);
     fixture.worker(&node.0, false);
+    assert!(matches!(
+        fixture.events.recv_timeout(TIMEOUT).unwrap(),
+        DeviceSelectorEvent::DevicesAdded(_)
+    ));
     fixture.monitor.rescan(node.scan());
+    // A new worker reports later from its own thread. Its announcement does not.
+    assert!(fixture.events.try_recv().is_err());
     assert!(fixture.workers.try_recv().is_err());
     node.replace();
     fixture.monitor.rescan(node.scan());

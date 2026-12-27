@@ -8,7 +8,9 @@ import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.yield
 import kotlin.test.Test
@@ -251,8 +253,23 @@ class OfflineAttachmentServiceTest {
         fixture.sourceLoader.contents[other.attachmentId] = CONTENT
         fixture.pinAndAwait()
 
-        assertEquals(OfflineAttachmentStatus.Available, fixture.service.status(TEST_TAG).first())
-        assertEquals(OfflineAttachmentStatus.None, fixture.service.status(other).first())
+        var queries = 0
+        val repository = object : AttachmentOfflineRepository by fixture.repository {
+            override fun getAllFlow(): Flow<List<AttachmentOfflineEntity>> =
+                fixture.repository.getAllFlow().onStart { queries++ }
+        }
+        val service = fixture.createService(repository = repository)
+
+        // Two attachments on the screen at the same time.
+        val statuses = combine(
+            service.status(TEST_TAG),
+            service.status(other),
+        ) { status, otherStatus ->
+            listOf(status, otherStatus)
+        }.first()
+
+        assertEquals(listOf(OfflineAttachmentStatus.Available, OfflineAttachmentStatus.None), statuses)
+        assertEquals(1, queries)
     }
 
     @Test

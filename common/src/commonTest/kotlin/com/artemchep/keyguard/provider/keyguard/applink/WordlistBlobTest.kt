@@ -58,7 +58,11 @@ class WordlistBlobTest {
 
     @Test
     fun `a blob larger than the limit is refused`() {
-        val bytes = ByteArray(AppLinkBlobs.MAX_BLOB_SIZE.toInt() + 1) { 'a'.code.toByte() }
-        assertNull(WordlistBlob.decodeOrNull(bytes))
+        // Canonical words that fill a blob to the last byte, so that only the size refuses one more.
+        val words = List(65_281) { it.toString().padStart(256, '0') }
+        val largest = WordlistBlob.encode(words)
+        assertEquals(AppLinkBlobs.MAX_BLOB_SIZE, largest.size.toLong())
+        assertEquals(words.size, WordlistBlob.decodeOrNull(largest)?.size)
+        assertNull(WordlistBlob.decodeOrNull(largest + '0'.code.toByte()))
     }
 }

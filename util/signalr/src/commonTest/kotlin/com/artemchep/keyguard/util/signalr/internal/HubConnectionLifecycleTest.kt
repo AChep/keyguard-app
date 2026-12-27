@@ -712,6 +712,7 @@ class HubConnectionLifecycleTest {
         }
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     @Test
     fun `ignored invocations do not block cancellation`() = runTest {
         val session = FakeWebSocketSession()
@@ -719,20 +720,32 @@ class HubConnectionLifecycleTest {
         val connection = testConnection(client, session)
 
         try {
-            val events = Channel<HubConnectionEvent>(Channel.UNLIMITED)
-            val job = launchConnection(
-                connection = connection,
-                events = events,
-            )
-            events.awaitState(HubConnectionState.CONNECTED)
+            val connected = CompletableDeferred<Unit>()
+            val job = launch {
+                connection.events()
+                    .collect { event ->
+                        if (event is HubConnectionEvent.StateChanged &&
+                            event.state == HubConnectionState.CONNECTED
+                        ) {
+                            connected.complete(Unit)
+                            // Reads no event after this one.
+                            awaitCancellation()
+                        }
+                    }
+            }
+            connected.await()
 
-            repeat(100) { index ->
+            // The event and the command buffer take 64 each.
+            repeat(200) { index ->
                 session.receiveInvocation("Event$index")
             }
+            runCurrent()
+            assertFalse(session.incoming.isEmpty, "The buffers must be full")
 
-            withTimeout(5.seconds) {
-                job.cancelAndJoin()
-            }
+            job.cancel()
+            runCurrent()
+            assertTrue(job.isCompleted, "Cancellation must not wait for the unread invocations")
+            session.awaitCloseFrame()
         } finally {
             close(client, session)
         }

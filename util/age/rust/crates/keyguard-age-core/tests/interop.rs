@@ -94,6 +94,19 @@ fn writes_archive_for_reference_cli() {
     writer.call(5, &[]);
     drain(&mut output);
     assert!(output.starts_with(b"age-encryption.org/v1\n"));
+    let recipient = output
+        .split(|byte| *byte == b'\n')
+        .nth(1)
+        .expect("recipient");
+    let recipient = std::str::from_utf8(recipient).expect("utf8 recipient");
+    // Without a fixed work factor age picks one for the speed of the device.
+    assert!(recipient.starts_with("-> scrypt "), "{recipient}");
+    assert!(recipient.ends_with(" 17"), "{recipient}");
+    let (reader, status) = open_archive(&output, 7, b"fixture-password");
+    assert_eq!(status, vec![0]);
+    while reader.call(10, &[]) == [0] {}
+    assert_eq!(reader.call(8, &[]), b"vault.json");
+    assert_eq!(reader.call(9, &[]), b"{\"items\":[]}");
     // Opt-in artifact for running the independent CLI during development.
     if let Ok(path) = std::env::var("KEYGUARD_AGE_INTEROP_OUTPUT") {
         std::fs::write(path, output).expect("write interoperability artifact");

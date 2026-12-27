@@ -113,7 +113,10 @@ class SyncRecoveryTest {
         val failure = assertIs<DMeta.LastSyncResult.Failure>(meta.toDomain().lastSyncResult)
         assertEquals(SyncRecovery.REVIEW, failure.recovery)
         assertFalse(failure.recovery.allowsManualSync)
-        assertTrue(failure.recovery.messageResource(failure.cause) != null)
+        assertEquals(
+            Res.string.syncstatus_issue_untrusted_profile_text,
+            failure.recovery.messageResource(failure.cause),
+        )
         assertFalse(SyncRecovery.SIGN_IN.allowsManualSync)
         assertTrue(SyncRecovery.RETRY.allowsManualSync)
     }
@@ -149,7 +152,10 @@ class SyncRecoveryTest {
         val meta = BitwardenMeta("account", lastSyncResult = failure).toDomain()
         val result = assertIs<DMeta.LastSyncResult.Failure>(meta.lastSyncResult)
         assertEquals(SyncRecovery.REVIEW, result.recovery)
-        assertTrue(result.recovery.messageResource(cause) != null)
+        assertEquals(
+            Res.string.error_google_drive_unavailable,
+            result.recovery.messageResource(result.cause),
+        )
     }
 
     @Test
@@ -181,6 +187,22 @@ class SyncRecoveryTest {
             val result = assertIs<DMeta.LastSyncResult.Failure>(meta.lastSyncResult)
             assertEquals(message, result.recovery.messageResource(result.cause))
         }
+    }
+
+    @Test
+    fun `every cause has a message except for a plain sync failure`() {
+        val messages = SyncFailureCause.entries.associateWith { cause ->
+            val failure = BitwardenMeta.LastSyncResult.Failure(Instant.fromEpochSeconds(1), causeCode = cause.code)
+            val meta = BitwardenMeta("account", lastSyncResult = failure).toDomain()
+            val result = assertIs<DMeta.LastSyncResult.Failure>(meta.lastSyncResult)
+            result.recovery.messageResource(result.cause)
+        }
+        assertEquals(setOf(SyncFailureCause.SYNC), messages.filterValues { it == null }.keys)
+        // Only a cause this version does not know may say so.
+        assertEquals(
+            setOf(SyncFailureCause.UNKNOWN),
+            messages.filterValues { it == Res.string.syncstatus_issue_unknown_text }.keys,
+        )
     }
 
     @Test

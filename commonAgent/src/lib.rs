@@ -313,10 +313,12 @@ mod tests {
     }
 
     #[test]
-    fn generated_connection_principal_has_wire_length() {
-        let principal = ConnectionPrincipal::generate().expect("OS randomness");
+    fn generated_connection_principals_are_random() {
+        let first = ConnectionPrincipal::generate().expect("OS randomness");
+        let second = ConnectionPrincipal::generate().expect("OS randomness");
 
-        assert_eq!(principal.as_bytes().len(), PRINCIPAL_FINGERPRINT_LEN);
+        assert_ne!(first, second);
+        assert_ne!(first.as_bytes(), &[0; PRINCIPAL_FINGERPRINT_LEN]);
     }
 
     #[test]
@@ -343,7 +345,8 @@ mod tests {
 
     #[test]
     fn authorization_context_is_separate_from_subject_identity() {
-        let subject = SubjectFingerprint::derive(b"test-subject-v1", b"application")
+        // The same evidence and domain as the context `first`.
+        let subject = SubjectFingerprint::derive(b"verified-protocol-context", b"host-a")
             .expect("valid subject fingerprint");
         let first =
             AuthorizationContextFingerprint::derive(b"host-a").expect("valid context fingerprint");

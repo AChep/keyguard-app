@@ -654,17 +654,11 @@ mod tests {
     }
 
     #[test]
-    fn panic_payload_is_replaced_by_typed_response() {
-        core::install_redacting_panic_hook();
-        let response = std::panic::catch_unwind(AssertUnwindSafe(|| -> Vec<u8> {
-            panic!("test-only secret-like panic payload")
-        }))
-        .unwrap_or_else(|_| core::panic_response("jni_test"));
-        let response = NativeResponse::decode(response.as_slice()).expect("response must decode");
-        assert_eq!(
-            response.status.map(|status| status.code),
-            Some(NativeErrorCode::Panic as i32)
-        );
+    fn scalar_boundary_replaces_a_panic_with_a_typed_status() {
+        let packed =
+            scalar_boundary(|| panic!("test-only secret-like panic payload")).cast_unsigned();
+        assert_eq!((packed >> 32) as u32, NativeErrorCode::Panic as u32);
+        assert_eq!(packed as u32, 0);
     }
 
     #[test]

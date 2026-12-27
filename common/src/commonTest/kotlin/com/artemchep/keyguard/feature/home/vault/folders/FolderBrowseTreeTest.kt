@@ -246,7 +246,9 @@ class FolderBrowseTreeTest {
     fun `same path folders in different accounts stay separate`() {
         val folders = listOf(
             folder(id = "1", accountId = "account1", name = "Work"),
-            folder(id = "2", accountId = "account2", name = "Work"),
+            folder(id = "2", accountId = "account1", name = "Work/Clients"),
+            // The same id as in the first account.
+            folder(id = "1", accountId = "account2", name = "Work"),
         )
 
         val root = buildFolderBrowseTree(
@@ -258,6 +260,22 @@ class FolderBrowseTreeTest {
         assertEquals(2, root.items.size)
         assertEquals(setOf("account1", "account2"), root.items.mapTo(mutableSetOf()) { it.anchor.accountId })
         assertEquals(2, root.items.map { it.key }.distinct().size)
+
+        val childrenByAccountId = root.items.associate { item ->
+            val screen = buildFolderBrowseTree(
+                folders = folders,
+                visibleFolderIds = setOf("1", "2"),
+                parent = item.anchor,
+            )
+            item.anchor.accountId to screen.items.map { it.name }
+        }
+        assertEquals(
+            mapOf(
+                "account1" to listOf("Clients"),
+                "account2" to emptyList(),
+            ),
+            childrenByAccountId,
+        )
     }
 
     @Test

@@ -123,7 +123,8 @@ class CxfConformanceEditableFieldTest {
 
     // A vault touching every field-type-emitting export mapper: basic-auth,
     // credit-card (year-month), the identity split (email, country-code,
-    // subdivision-code, concealed-string) and the three custom-field kinds.
+    // subdivision-code, concealed-string), the documents (date), the bank
+    // account and the three custom-field kinds.
     private val maximalVaultCiphers = listOf(
         cxfLoginSecret(
             login = DSecret.Login(
@@ -165,6 +166,49 @@ class CxfConformanceEditableFieldTest {
                 username = "acme",
                 passportNumber = "P123456",
                 licenseNumber = "DL123456",
+            ),
+        ),
+        cxfSecret(
+            id = "license-1",
+            name = "License",
+            type = DSecret.Type.DriversLicense,
+        ).copy(
+            driversLicense = DSecret.DriversLicense(
+                firstName = "Alice",
+                lastName = "Example",
+                dateOfBirth = "1990-01-02",
+                licenseNumber = "DL123456",
+                issuingCountry = "US",
+                issuingState = "OR",
+                issueDate = "2020-01-02",
+                expirationDate = "2030-01-02",
+            ),
+        ),
+        cxfSecret(
+            id = "passport-1",
+            name = "Passport",
+            type = DSecret.Type.Passport,
+        ).copy(
+            passport = DSecret.Passport(
+                surname = "Example",
+                givenName = "Alice",
+                dateOfBirth = "1990-01-02",
+                nationality = "US",
+                issuingCountry = "US",
+                passportNumber = "P123456",
+                issueDate = "2020-01-02",
+                expirationDate = "2030-01-02",
+            ),
+        ),
+        cxfSecret(
+            id = "bank-1",
+            name = "Bank",
+            type = DSecret.Type.BankAccount,
+        ).copy(
+            bankAccount = DSecret.BankAccount(
+                bankName = "Bank",
+                accountNumber = "000123",
+                pin = "1234",
             ),
         ),
         cxfSecret(
@@ -225,7 +269,7 @@ class CxfConformanceEditableFieldTest {
         val encoded = encodeDocument(maximalVaultCiphers)
         val emitted = collectJsonMembers(Json.parseToJsonElement(encoded), "fieldType")
             .map { it.content }
-        assertTrue(emitted.isNotEmpty())
+        assertTrue("date" in emitted, "the vault must reach the date fields")
         val offenders = emitted.filter { it !in specFieldTypes }
         assertTrue(
             offenders.isEmpty(),

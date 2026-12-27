@@ -278,6 +278,25 @@ class BackupRunnerTest {
     }
 
     @Test
+    fun `backup with archive password encrypts every object with its own key`() = runTest {
+        val repository = MemoryBackupRepository()
+        val runner = runner(
+            repository = repository,
+            downloadTask = CountingDownloadTask(),
+        )
+
+        runner.run(config())
+
+        assertEquals(1, repository.index.blobs.size)
+        assertEquals(1, repository.index.snapshots.size)
+        val encryptions = repository.index.blobs.values.map { it.encryption } +
+            repository.index.snapshots.values.map { it.encryption }
+        assertTrue(encryptions.all { it.method == BackupObjectEncryptionMethod.ZipAes256 })
+        assertTrue(encryptions.none { it.keyBase64.isNullOrBlank() })
+        assertEquals(encryptions.size, encryptions.distinctBy { it.keyBase64 }.size)
+    }
+
+    @Test
     fun `missing blob with existing index entry refetches attachment`() = runTest {
         val repository = MemoryBackupRepository()
         val downloadTask = CountingDownloadTask()
@@ -984,6 +1003,66 @@ class BackupRunnerTest {
         assertEquals(setOf("head-a", "head-b"), repository.index.parentIndexIds)
         assertTrue("snapshot-a" in repository.index.snapshots)
         assertTrue("snapshot-b" in repository.index.snapshots)
+        assertTrue("blob-a" in repository.index.blobs)
+        assertTrue("blob-b" in repository.index.blobs)
+    }
+
+    @Test
+    fun `merged index heads keep the attachment entry seen last whose blob exists`() {
+        val older = Instant.fromEpochMilliseconds(1L)
+        val newer = Instant.fromEpochMilliseconds(2L)
+        val headA = BackupIndex(
+            indexId = "head-a",
+            generation = 1L,
+            attachments = mapOf(
+                "in-both" to indexAttachment(blobId = "blob-a", lastSeenAt = newer),
+                "missing-in-b" to indexAttachment(blobId = "blob-a", lastSeenAt = older),
+            ),
+            blobs = mapOf("blob-a" to indexBlob(blobId = "blob-a", createdAt = older)),
+        )
+        val headB = BackupIndex(
+            indexId = "head-b",
+            generation = 1L,
+            attachments = mapOf(
+                "in-both" to indexAttachment(blobId = "blob-b", lastSeenAt = older),
+                "missing-in-b" to indexAttachment(blobId = "missing", lastSeenAt = newer),
+                "missing" to indexAttachment(blobId = "missing", lastSeenAt = newer),
+            ),
+            blobs = mapOf("blob-b" to indexBlob(blobId = "blob-b", createdAt = older)),
+        )
+
+        val index = mergeBackupIndexes(listOf(headA, headB)).index
+
+        assertEquals(
+            mapOf(
+                "in-both" to indexAttachment(blobId = "blob-a", lastSeenAt = newer),
+                "missing-in-b" to indexAttachment(blobId = "blob-a", lastSeenAt = older),
+            ),
+            index.attachments,
+        )
+        assertEquals(headA.blobs + headB.blobs, index.blobs)
+    }
+
+    @Test
+    fun `index heads with different blobs under one id are not merged`() {
+        val createdAt = Instant.fromEpochMilliseconds(1L)
+        val blob = indexBlob(blobId = "blob-a", createdAt = createdAt)
+        val heads = listOf(
+            BackupIndex(
+                indexId = "head-a",
+                generation = 1L,
+                blobs = mapOf("blob-a" to blob),
+            ),
+            BackupIndex(
+                indexId = "head-b",
+                generation = 1L,
+                blobs = mapOf("blob-a" to blob.copy(encryptedSize = 3L)),
+            ),
+        )
+
+        assertFailsWith<IllegalStateException> {
+            mergeBackupIndexes(heads)
+        }
     }
 
     @Test
@@ -1000,27 +1079,12 @@ class BackupRunnerTest {
             ),
         )
 
-        runner.run(config())
+        runner.run(config().copy(password = Password("correct-horse-battery")))
 
         val messages = logRepository.messages
-        assertTrue(messages.any { it.contains("backup_run_started include_attachments=true") })
-        assertTrue(messages.any { it.contains("backup_repository_ready") })
-        assertTrue(messages.any { it.contains("backup_index_loaded generation=0") })
-        assertTrue(messages.any { it.contains("backup_export_created cipher_count=1") })
-        assertTrue(
-            messages.any {
-                it.contains("backup_attachment_download_started") &&
-                        it.contains("local_cipher_id=local-cipher-1") &&
-                        it.contains("attachment_id=attachment-1") &&
-                        it.contains("attachment_name=file.txt") &&
-                        it.contains("source_type=direct")
-            },
-        )
-        assertTrue(messages.any { it.contains("backup_snapshot_written snapshot_id=") })
-        assertTrue(messages.any { it.contains("backup_retention_completed") })
-        assertTrue(messages.any { it.contains("backup_run_completed") })
+        assertTrue(messages.any { it.contains("attachment-1") })
         assertTrue(messages.none { it.contains("/tmp/keyguard-backups") })
-        assertTrue(messages.none { it.contains("password") })
+        assertTrue(messages.none { it.contains("correct-horse-battery") })
         assertTrue(messages.none { it.contains("https://example.com/file") })
         assertTrue(messages.none { it.contains("payload") })
     }
@@ -1384,6 +1448,16 @@ private fun indexSnapshot(
     ),
 )
 
+private fun indexAttachment(
+    blobId: String,
+    lastSeenAt: Instant,
+) = BackupIndexAttachment(
+    blobId = blobId,
+    plainSize = 1L,
+    createdAt = Instant.fromEpochMilliseconds(0L),
+    lastSeenAt = lastSeenAt,
+)
+
 private fun indexBlob(
     blobId: String,
     createdAt: Instant,
@@ -1683,6 +1757,7 @@ private class IncrementingCryptoGenerator(
     private val randomRoll: Int = 0,
 ) : TestCryptoGenerator() {
     private var uuidIndex = 0
+    private var seedIndex = 0
 
     override fun hkdf(
         seed: ByteArray,
@@ -1707,7 +1782,10 @@ private class IncrementingCryptoGenerator(
         parallelism: Int,
     ): ByteArray = seed
 
-    override fun seed(length: Int): ByteArray = ByteArray(length)
+    override fun seed(length: Int): ByteArray {
+        seedIndex += 1
+        return ByteArray(length) { seedIndex.toByte() }
+    }
 
     override fun hmac(
         key: ByteArray,

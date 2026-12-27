@@ -40,6 +40,7 @@ import com.artemchep.keyguard.provider.bitwarden.sync.v2.bitwarden.strategy.Send
 import com.artemchep.keyguard.test.IdentityBase64Service
 import com.artemchep.keyguard.provider.bitwarden.codec.sendEncryptors
 import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenAccountCrypto
+import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadFile
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import kotlin.test.Test
@@ -55,6 +56,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.coroutineContext
+import kotlin.time.Instant
 
 private suspend fun assertSendFailure(
     block: suspend () -> RemoteWriteOutcome<BitwardenSend>,
@@ -854,40 +856,25 @@ class SyncV2SendUploadIntegrationTest {
     fun `pending send upload is pushed when local and remote revisions match`() = runTest {
         withTempUploadFile("matched revision send bytes") { _, pendingUpload ->
             val server = UploadTestServer()
-            server.seedSend(
-                testSendEntity(
-                    id = "send-remote-1",
-                    file =
-                        testSendFileEntity(
-                            id = "file-remote-1",
-                            fileName = "send.bin",
-                            size = pendingUpload.encryptedSize,
-                        ),
-                ),
-            )
-            val coordinator = UploadTestPendingUploadCoordinator()
-            val store = SendUploadStore(
-                testSend(
-                    localId = "send-local-1",
-                    remoteId = "send-remote-1",
-                    localRevisionDate = T0,
-                    remoteRevisionDate = T0,
-                    file =
-                        testSendFile(
-                            id = "file-remote-1",
-                            fileName = "send.bin",
-                            pendingUpload = pendingUpload,
-                        ),
-                ),
-            )
+            val fixture = createProductionSendOpsFixture(server)
+            val local = fixture.seedPendingSend(pendingUpload, localRevisionDate = T0)
 
-            val outcome = runSendUploadSync(server, store, coordinator)
+            val result = fixture.syncSend(local)
 
-            assertIs<EntityTypeOutcome.Completed>(outcome)
-            assertNull(store.locals.getValue("send-local-1").file?.pendingUpload)
+            assertEquals(1, result.succeeded)
+            assertNull(fixture.savedSend().file?.pendingUpload)
             assertTrue(server.uploadedSendFileBodies.getValue("file-remote-1").contains("matched revision send bytes"))
-            assertEquals(listOf(pendingUpload), coordinator.markUploadedCalls)
-            assertEquals(listOf(pendingUpload), coordinator.deleteCalls)
+            // Only the file is new, so the send itself is not uploaded.
+            assertEquals(
+                listOf(
+                    HttpMethod.Get to "/api/sends/send-remote-1/file/file-remote-1",
+                    HttpMethod.Post to "/api/sends/send-remote-1/file/file-remote-1",
+                    HttpMethod.Get to "/api/sends/send-remote-1",
+                ),
+                server.requests.map { it.method to it.path },
+            )
+            assertEquals(listOf(pendingUpload), fixture.coordinator.markUploadedCalls)
+            assertEquals(listOf(pendingUpload), fixture.coordinator.deleteCalls)
         }
     }
 
@@ -984,37 +971,15 @@ class SyncV2SendUploadIntegrationTest {
     fun `existing send file upload fetches upload target uploads bytes and clears pending state`() = runTest {
         withTempUploadFile("send update bytes") { _, pendingUpload ->
             val server = UploadTestServer()
-            server.seedSend(
-                testSendEntity(
-                    id = "send-remote-1",
-                    file = testSendFileEntity(
-                        id = "file-remote-1",
-                        fileName = "send.bin",
-                        size = pendingUpload.encryptedSize,
-                    ),
-                ),
-            )
-            val coordinator = UploadTestPendingUploadCoordinator()
-            val store = SendUploadStore(
-                testSend(
-                    localId = "send-local-1",
-                    remoteId = "send-remote-1",
-                    localRevisionDate = T2,
-                    remoteRevisionDate = T0,
-                    file = testSendFile(
-                        id = "file-remote-1",
-                        fileName = "send.bin",
-                        pendingUpload = pendingUpload,
-                    ),
-                ),
-            )
+            val fixture = createProductionSendOpsFixture(server)
+            val local = fixture.seedPendingSend(pendingUpload, localRevisionDate = T2)
 
-            val outcome = runSendUploadSync(server, store, coordinator)
+            val result = fixture.syncSend(local)
 
-            assertIs<EntityTypeOutcome.Completed>(outcome)
-            val local = store.locals.getValue("send-local-1")
-            assertEquals("file-remote-1", local.file?.id)
-            assertNull(local.file?.pendingUpload)
+            assertEquals(1, result.succeeded)
+            val saved = fixture.savedSend()
+            assertEquals("file-remote-1", saved.file?.id)
+            assertNull(saved.file?.pendingUpload)
             assertTrue(server.uploadedSendFileBodies.getValue("file-remote-1").contains("send update bytes"))
             assertEquals(
                 listOf(
@@ -1025,8 +990,8 @@ class SyncV2SendUploadIntegrationTest {
                 ),
                 server.requests.map { it.method to it.path },
             )
-            assertEquals(listOf(pendingUpload), coordinator.markUploadedCalls)
-            assertEquals(listOf(pendingUpload), coordinator.deleteCalls)
+            assertEquals(listOf(pendingUpload), fixture.coordinator.markUploadedCalls)
+            assertEquals(listOf(pendingUpload), fixture.coordinator.deleteCalls)
         }
     }
 
@@ -1034,35 +999,14 @@ class SyncV2SendUploadIntegrationTest {
     fun `send uploaded marker reconciles matching remote file without reuploading bytes`() = runTest {
         withTempUploadFile("already uploaded send bytes") { _, pendingUpload ->
             val server = UploadTestServer()
-            server.seedSend(
-                testSendEntity(
-                    id = "send-remote-1",
-                    file = testSendFileEntity(
-                        id = "file-remote-1",
-                        fileName = "send.bin",
-                        size = pendingUpload.encryptedSize,
-                    ),
-                ),
-            )
             val coordinator = UploadTestPendingUploadCoordinator(uploaded = setOf(pendingUpload))
-            val store = SendUploadStore(
-                testSend(
-                    localId = "send-local-1",
-                    remoteId = "send-remote-1",
-                    localRevisionDate = T2,
-                    remoteRevisionDate = T0,
-                    file = testSendFile(
-                        id = "file-remote-1",
-                        fileName = "send.bin",
-                        pendingUpload = pendingUpload,
-                    ),
-                ),
-            )
+            val fixture = createProductionSendOpsFixture(server, coordinator)
+            val local = fixture.seedPendingSend(pendingUpload, localRevisionDate = T2)
 
-            val outcome = runSendUploadSync(server, store, coordinator)
+            val result = fixture.syncSend(local)
 
-            assertIs<EntityTypeOutcome.Completed>(outcome)
-            assertNull(store.locals.getValue("send-local-1").file?.pendingUpload)
+            assertEquals(1, result.succeeded)
+            assertNull(fixture.savedSend().file?.pendingUpload)
             assertEquals(emptyMap(), server.uploadedSendFileBodies)
             assertEquals(
                 listOf(
@@ -1080,35 +1024,24 @@ class SyncV2SendUploadIntegrationTest {
     fun `send uploaded marker with mismatched remote file reuploads bytes`() = runTest {
         withTempUploadFile("reuploaded send bytes") { _, pendingUpload ->
             val server = UploadTestServer()
-            server.seedSend(
-                testSendEntity(
-                    id = "send-remote-1",
-                    file = testSendFileEntity(
-                        id = "file-remote-1",
-                        fileName = "other.bin",
-                        size = 999L,
-                    ),
-                ),
-            )
             val coordinator = UploadTestPendingUploadCoordinator(uploaded = setOf(pendingUpload))
-            val store = SendUploadStore(
-                testSend(
-                    localId = "send-local-1",
-                    remoteId = "send-remote-1",
-                    localRevisionDate = T2,
-                    remoteRevisionDate = T0,
-                    file = testSendFile(
-                        id = "file-remote-1",
-                        fileName = "send.bin",
-                        pendingUpload = pendingUpload,
-                    ),
-                ),
+            val fixture = createProductionSendOpsFixture(server, coordinator)
+            val local = fixture.seedPendingSend(
+                pendingUpload = pendingUpload,
+                localRevisionDate = T2,
+                remoteFileName = "other.bin",
+                remoteFileSize = 999L,
             )
 
-            val outcome = runSendUploadSync(server, store, coordinator)
+            val result = fixture.syncSend(local)
 
-            assertIs<EntityTypeOutcome.Completed>(outcome)
-            assertTrue(server.uploadedSendFileBodies.getValue("file-remote-1").contains("reuploaded send bytes"))
+            assertEquals(1, result.succeeded)
+            assertTrue(
+                server.uploadedSendFileBodies["file-remote-1"]?.contains("reuploaded send bytes") == true,
+            )
+            // The server still lists the other file, so the staged one is kept.
+            assertEquals(pendingUpload, fixture.savedSend().file?.pendingUpload)
+            assertEquals(emptyList(), coordinator.deleteCalls)
             assertEquals(listOf(pendingUpload), coordinator.markUploadedCalls)
         }
     }
@@ -1163,8 +1096,8 @@ class SyncV2SendUploadIntegrationTest {
             val server = UploadTestServer()
             server.nextSendFileUploadFailure = HttpStatusCode.InternalServerError
             server.sendDeleteFailuresById["send-created-1"] = HttpStatusCode.InternalServerError
-            val coordinator = UploadTestPendingUploadCoordinator()
-            val store = SendUploadStore(
+            val fixture = createProductionSendOpsFixture(server)
+            val local =
                 testSend(
                     localId = "send-local-1",
                     remoteId = null,
@@ -1174,19 +1107,17 @@ class SyncV2SendUploadIntegrationTest {
                         id = "file-local-1",
                         pendingUpload = pendingUpload,
                     ),
-                ),
-            )
+                ).copy(keyBase64 = fixture.sendKeyBase64())
+            fixture.insertLocal(local)
 
-            val outcome = assertIs<EntityTypeOutcome.Completed>(
-                runSendUploadSync(server, store, coordinator),
-            )
+            val result = fixture.syncSend(local)
 
-            assertEquals(1, outcome.result.failures.size)
-            val local = store.locals.getValue("send-local-1")
-            assertEquals("send-created-1", local.service.remote?.id)
-            assertEquals("file-created-1", local.file?.id)
-            assertEquals(pendingUpload, local.file?.pendingUpload)
-            assertEquals(500, local.service.error?.code)
+            assertEquals(1, result.failures.size)
+            val saved = fixture.savedSend()
+            assertEquals("send-created-1", saved.service.remote?.id)
+            assertEquals("file-created-1", saved.file?.id)
+            assertEquals(pendingUpload, saved.file?.pendingUpload)
+            assertEquals(500, saved.service.error?.code)
             assertEquals("send-created-1", server.sends["send-created-1"]?.id)
             assertEquals(listOf("send-created-1"), server.deletedSendIds)
             assertEquals(
@@ -1197,8 +1128,8 @@ class SyncV2SendUploadIntegrationTest {
                 ),
                 server.requests.map { it.method to it.path },
             )
-            assertEquals(emptyList(), coordinator.markUploadedCalls)
-            assertEquals(emptyList(), coordinator.deleteCalls)
+            assertEquals(emptyList(), fixture.coordinator.markUploadedCalls)
+            assertEquals(emptyList(), fixture.coordinator.deleteCalls)
         }
     }
 
@@ -1207,42 +1138,20 @@ class SyncV2SendUploadIntegrationTest {
         withTempUploadFile("failed send update bytes") { _, pendingUpload ->
             val server = UploadTestServer()
             server.nextSendFileUploadFailure = HttpStatusCode.InternalServerError
-            server.seedSend(
-                testSendEntity(
-                    id = "send-remote-1",
-                    file = testSendFileEntity(
-                        id = "file-remote-1",
-                        fileName = "send.bin",
-                        size = pendingUpload.encryptedSize,
-                    ),
-                ),
-            )
-            val coordinator = UploadTestPendingUploadCoordinator()
-            val store = SendUploadStore(
-                testSend(
-                    localId = "send-local-1",
-                    remoteId = "send-remote-1",
-                    localRevisionDate = T2,
-                    remoteRevisionDate = T0,
-                    file = testSendFile(
-                        id = "file-remote-1",
-                        fileName = "send.bin",
-                        pendingUpload = pendingUpload,
-                    ),
-                ),
-            )
+            val fixture = createProductionSendOpsFixture(server)
+            val local = fixture.seedPendingSend(pendingUpload, localRevisionDate = T2)
 
-            val outcome = assertIs<EntityTypeOutcome.Completed>(
-                runSendUploadSync(server, store, coordinator),
-            )
+            val result = fixture.syncSend(local)
 
-            assertEquals(1, outcome.result.failures.size)
-            val local = store.locals.getValue("send-local-1")
-            assertEquals("send-remote-1", local.service.remote?.id)
-            assertEquals(pendingUpload, local.file?.pendingUpload)
-            assertEquals(500, local.service.error?.code)
-            assertEquals(emptyList(), coordinator.markUploadedCalls)
-            assertEquals(emptyList(), coordinator.deleteCalls)
+            assertEquals(1, result.failures.size)
+            val saved = fixture.savedSend()
+            assertEquals("send-remote-1", saved.service.remote?.id)
+            // The update itself reached the server before the upload failed.
+            assertEquals(T4, saved.service.remote?.revisionDate)
+            assertEquals(pendingUpload, saved.file?.pendingUpload)
+            assertEquals(500, saved.service.error?.code)
+            assertEquals(emptyList(), fixture.coordinator.markUploadedCalls)
+            assertEquals(emptyList(), fixture.coordinator.deleteCalls)
         }
     }
 
@@ -1250,41 +1159,18 @@ class SyncV2SendUploadIntegrationTest {
     fun `send uploaded marker with missing refreshed send preserves pending file`() = runTest {
         withTempUploadFile("missing refreshed send bytes") { _, pendingUpload ->
             val server = UploadTestServer()
-            server.seedSend(
-                testSendEntity(
-                    id = "send-remote-1",
-                    file = testSendFileEntity(
-                        id = "file-remote-1",
-                        fileName = "send.bin",
-                        size = pendingUpload.encryptedSize,
-                    ),
-                ),
-            )
             server.nextSendGetFailure = HttpStatusCode.NotFound
             val coordinator = UploadTestPendingUploadCoordinator(uploaded = setOf(pendingUpload))
-            val store = SendUploadStore(
-                testSend(
-                    localId = "send-local-1",
-                    remoteId = "send-remote-1",
-                    localRevisionDate = T2,
-                    remoteRevisionDate = T0,
-                    file = testSendFile(
-                        id = "file-remote-1",
-                        fileName = "send.bin",
-                        pendingUpload = pendingUpload,
-                    ),
-                ),
-            )
+            val fixture = createProductionSendOpsFixture(server, coordinator)
+            val local = fixture.seedPendingSend(pendingUpload, localRevisionDate = T2)
 
-            val outcome = assertIs<EntityTypeOutcome.Completed>(
-                runSendUploadSync(server, store, coordinator),
-            )
+            val result = fixture.syncSend(local)
 
-            assertEquals(1, outcome.result.failures.size)
-            val local = store.locals.getValue("send-local-1")
-            assertEquals("send-remote-1", local.service.remote?.id)
-            assertEquals(pendingUpload, local.file?.pendingUpload)
-            assertEquals(404, local.service.error?.code)
+            assertEquals(1, result.failures.size)
+            val saved = fixture.savedSend()
+            assertEquals("send-remote-1", saved.service.remote?.id)
+            assertEquals(pendingUpload, saved.file?.pendingUpload)
+            assertEquals(404, saved.service.error?.code)
             assertEquals(emptyMap(), server.uploadedSendFileBodies)
             assertEquals(emptyList(), coordinator.deleteCalls)
         }
@@ -1409,13 +1295,76 @@ private suspend fun assertProductionSendPendingFilePreservedOnFailure(
 }
 
 private data class ProductionSendOpsFixture(
+    private val server: UploadTestServer,
     val database: Database,
+    val crypto: BitwardenAccountCrypto,
+    val cryptoGenerator: CryptoGeneratorJvm,
     val base64Service: Base64ServiceJvm,
     val coordinator: UploadTestPendingUploadCoordinator,
     val ops: SendSyncOps,
 ) {
     fun sendKeyBase64(): String =
         base64Service.encodeToString(ByteArray(64) { index -> (index + 65).toByte() })
+
+    fun insertLocal(send: BitwardenSend) {
+        database.sendQueries.insert(
+            accountId = send.accountId,
+            sendId = send.sendId,
+            data = send,
+        )
+    }
+
+    fun savedSend(): BitwardenSend =
+        database.sendQueries.getBySendId("send-local-1").executeAsOne().data_
+
+    /** Saves a send that is on the server already and has a file waiting for the upload. */
+    fun seedPendingSend(
+        pendingUpload: PendingUploadFile,
+        localRevisionDate: Instant,
+        remoteFileName: String = "send.bin",
+        remoteFileSize: Long = pendingUpload.encryptedSize,
+    ): BitwardenSend {
+        val file = testSendFile(
+            id = "file-remote-1",
+            pendingUpload = pendingUpload,
+        )
+        val local = testSend(
+            localId = "send-local-1",
+            remoteId = "send-remote-1",
+            localRevisionDate = localRevisionDate,
+            remoteRevisionDate = T0,
+            file = file,
+        ).copy(keyBase64 = sendKeyBase64())
+        val remote = local.copy(
+            revisionDate = T0,
+            file = file.copy(
+                fileName = remoteFileName,
+                size = remoteFileSize,
+                pendingUpload = null,
+            ),
+        )
+        server.seedSend(
+            remote.toEncryptedSendEntity(
+                crypto = crypto,
+                cryptoGenerator = cryptoGenerator,
+                base64Service = base64Service,
+            ),
+        )
+        insertLocal(local)
+        return local
+    }
+
+    suspend fun syncSend(local: BitwardenSend) = assertIs<EntityTypeOutcome.Completed>(
+        SyncCoordinator().safeSyncEntityType(
+            EntitySyncConfig(
+                name = "sends",
+                strategy = SendSyncStrategy(),
+                localEntities = listOf(local),
+                serverEntities = server.sends.values.toList(),
+                ops = ops,
+            ),
+        ),
+    ).result
 }
 
 private fun createProductionSendOpsFixture(
@@ -1442,7 +1391,10 @@ private fun createProductionSendOpsFixture(
         pendingUploadCoordinator = coordinator,
     )
     return ProductionSendOpsFixture(
+        server = server,
         database = database,
+        crypto = crypto,
+        cryptoGenerator = cryptoGenerator,
         base64Service = base64Service,
         coordinator = coordinator,
         ops = ops,

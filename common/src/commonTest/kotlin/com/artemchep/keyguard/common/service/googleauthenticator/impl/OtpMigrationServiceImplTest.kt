@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.common.service.googleauthenticator.impl
 
+import com.artemchep.keyguard.common.model.CryptoHashAlgorithm
 import com.artemchep.keyguard.common.model.TotpToken
 import com.artemchep.keyguard.common.service.googleauthenticator.model.OtpAuthMigrationData
 import com.artemchep.keyguard.common.service.googleauthenticator.model.OtpAuthMigrationData.OtpParameters
@@ -12,7 +13,6 @@ import kotlinx.serialization.encodeToByteArray
 import kotlinx.serialization.protobuf.ProtoBuf
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -27,26 +27,44 @@ class OtpMigrationServiceImplTest {
 
     @Test
     fun `parse returns every account of the code`() {
-        val uri = migrationUri(
-            OtpAuthMigrationData(
-                otpParameters = listOf(
-                    params(secret = ByteArray(10) { 1 }, issuer = "Example", name = "alice"),
-                    params(secret = ByteArray(10) { 2 }, issuer = null, name = "bob"),
-                ),
-            ),
-        )
+        // Encoded by protoc from the schema in OtpAuthMigrationData.kt, not by
+        // the model, so a wrong field or enum number of the model fails here.
+        val uri = "otpauth-migration://offline?data=" +
+            "CiIKCgEBAQEBAQEBAQESBWFsaWNlGgdFeGFtcGxlIAIoAjACChkKCgICAgICAgICAgISA2JvYiADKAEwATgFEAEYAyACKCo%3D"
 
         val batch = service.parse(uri).getOrNull()
 
         assertNotNull(batch)
         assertEquals(listOf("Example", null), batch.entries.map { it.issuer })
         assertEquals(listOf("alice", "bob"), batch.entries.map { it.name })
+        assertEquals(listOf("AEAQCAIBAEAQCAIB", "AIBAEAQCAIBAEAQC"), batch.entries.map { it.secret })
         assertEquals(0, batch.unsupportedCount)
-        batch.entries.forEach { entry ->
-            val token = TotpToken.parse(entry.uri).getOrNull()
-            assertIs<TotpToken.TotpAuth>(token)
-            assertEquals(entry.secret, token.keyBase32)
-        }
+        assertEquals(3, batch.batchSize)
+        assertEquals(2, batch.batchIndex)
+        assertEquals(42, batch.batchId)
+        val (alice, bob) = batch.entries.map { it.uri }
+        assertEquals(
+            TotpToken.TotpAuth(
+                algorithm = CryptoHashAlgorithm.SHA_256,
+                keyBase32 = "AEAQCAIBAEAQCAIB",
+                raw = alice,
+                digits = 8,
+                period = 30L,
+                username = "alice",
+                issuer = "Example",
+            ),
+            TotpToken.parse(alice).getOrNull(),
+        )
+        assertEquals(
+            TotpToken.HotpAuth(
+                algorithm = CryptoHashAlgorithm.SHA_512,
+                keyBase32 = "AIBAEAQCAIBAEAQC",
+                raw = bob,
+                digits = 6,
+                counter = 5L,
+            ),
+            TotpToken.parse(bob).getOrNull(),
+        )
     }
 
     @Test

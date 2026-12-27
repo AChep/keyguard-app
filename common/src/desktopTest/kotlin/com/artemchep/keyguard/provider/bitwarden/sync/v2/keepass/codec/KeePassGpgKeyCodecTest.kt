@@ -31,21 +31,22 @@ class KeePassGpgKeyCodecTest {
     fun `encode writes gpg fields with concealment`() {
         val writes = codec.encode(gpgKey())
 
+        // The names are spelled out: existing databases store them.
         assertWrite(
             writes = writes,
-            key = KeePassFieldKey.GPG_PRIVATE_KEY_ARMORED,
+            key = "gpg_privateKeyArmored",
             content = PRIVATE_KEY_ARMORED,
             concealed = true,
         )
         assertWrite(
             writes = writes,
-            key = KeePassFieldKey.GPG_PUBLIC_KEY_ARMORED,
+            key = "gpg_publicKeyArmored",
             content = PUBLIC_KEY_ARMORED,
             concealed = false,
         )
         assertWrite(
             writes = writes,
-            key = KeePassFieldKey.GPG_FINGERPRINT,
+            key = "gpg_fingerprint",
             content = FINGERPRINT,
             concealed = false,
         )

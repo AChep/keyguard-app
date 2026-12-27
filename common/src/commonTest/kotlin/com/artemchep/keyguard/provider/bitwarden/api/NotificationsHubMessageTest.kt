@@ -87,7 +87,7 @@ class NotificationsHubMessageTest {
     fun `auth request has explicit action with the request id`() {
         val action = resolveNotificationsHubMessageAction(
             message = mapOf(
-                "Type" to NotificationsHubEventType.AUTH_REQUEST.code,
+                "Type" to 15,
                 "ContextId" to "device-2",
                 "Payload" to mapOf(
                     "Id" to "request-1",
@@ -104,7 +104,7 @@ class NotificationsHubMessageTest {
     fun `auth request response has explicit action with the request id`() {
         val action = resolveNotificationsHubMessageAction(
             message = mapOf(
-                "Type" to NotificationsHubEventType.AUTH_REQUEST_RESPONSE.code,
+                "Type" to 16,
                 "ContextId" to "device-3",
                 "Payload" to mapOf(
                     "Id" to "request-1",
@@ -122,7 +122,7 @@ class NotificationsHubMessageTest {
         val action = resolveNotificationsHubMessageAction(
             message = JsonObject(
                 mapOf(
-                    "type" to JsonPrimitive(NotificationsHubEventType.AUTH_REQUEST.code),
+                    "type" to JsonPrimitive(15),
                     "contextId" to JsonPrimitive("device-2"),
                     "payload" to JsonObject(
                         mapOf(
@@ -139,15 +139,10 @@ class NotificationsHubMessageTest {
 
     @Test
     fun `auth request messages without a request id are ignored`() {
-        val types = listOf(
-            NotificationsHubEventType.AUTH_REQUEST,
-            NotificationsHubEventType.AUTH_REQUEST_RESPONSE,
-        )
-
-        types.forEach { type ->
+        listOf(15, 16).forEach { type ->
             val action = resolveNotificationsHubMessageAction(
                 message = mapOf(
-                    "Type" to type.code,
+                    "Type" to type,
                     "Payload" to mapOf("Id" to " "),
                 ),
                 currentDeviceId = "device-1",
@@ -159,14 +154,9 @@ class NotificationsHubMessageTest {
 
     @Test
     fun `notification center messages are ignored`() {
-        val ignoredTypes = listOf(
-            NotificationsHubEventType.NOTIFICATION,
-            NotificationsHubEventType.NOTIFICATION_STATUS,
-        )
-
-        ignoredTypes.forEach { type ->
+        listOf(20, 21).forEach { type ->
             val action = resolveNotificationsHubMessageAction(
-                message = mapOf("Type" to type.code),
+                message = mapOf("Type" to type),
                 currentDeviceId = "device-1",
             )
 
@@ -177,7 +167,7 @@ class NotificationsHubMessageTest {
     @Test
     fun `logout message has explicit action`() {
         val action = resolveNotificationsHubMessageAction(
-            message = mapOf("Type" to NotificationsHubEventType.LOG_OUT.code),
+            message = mapOf("Type" to 11),
             currentDeviceId = "device-1",
         )
 

@@ -17,6 +17,8 @@ final class VaultContextMenuSelectionTests: XCTestCase {
 
     func testUnavailableMembershipNeverExposesBulkActions() {
         XCTAssertNil(VaultSelection(count: 2, actions: []).contextualItemIds(for: "a", minimumCount: 2))
+        let partial = VaultSelection(count: 3, actions: [], selectedIds: ["a", "b"])
+        XCTAssertNil(partial.contextualItemIds(for: "a", minimumCount: 2))
         let selection = VaultSelection(count: 2, actions: [], selectedIds: ["a", "b"])
         XCTAssertNil(selection.contextualItemIds(for: nil, minimumCount: 2))
     }

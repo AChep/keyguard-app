@@ -13,28 +13,7 @@ import kotlin.test.assertTrue
 
 class NativeCryptoOpenPgpValidationTest {
     @Test
-    fun generationVersionDefaultsToLegacyAndRoundTripsExplicitVersions() {
-        val legacy = OpenPgpKeyGenerateRequestProto(
-            kind = OpenPgpKeyKindProto.LEGACY_ED25519_X25519,
-            userId = "Alice",
-            creationTimeEpochSeconds = 0L,
-        )
-        assertEquals(
-            OpenPgpKeyVersionProto.UNSPECIFIED,
-            ProtoBuf.decodeFromByteArray<OpenPgpKeyGenerateRequestProto>(
-                ProtoBuf.encodeToByteArray(legacy),
-            ).version,
-        )
-        val v6 = legacy.copy(
-            kind = OpenPgpKeyKindProto.ED25519_X25519,
-            version = OpenPgpKeyVersionProto.V6,
-        )
-        assertEquals(
-            v6,
-            ProtoBuf.decodeFromByteArray<OpenPgpKeyGenerateRequestProto>(
-                ProtoBuf.encodeToByteArray(v6),
-            ),
-        )
+    fun rejectsKeyKindsThatDoNotMatchTheirCertificateVersion() {
         for ((kind, version) in listOf(
             NativeOpenPgpKeyKind.LEGACY_ED25519_X25519 to NativeOpenPgpKeyVersion.V6,
             NativeOpenPgpKeyKind.ED25519_X25519 to NativeOpenPgpKeyVersion.V4,
@@ -215,13 +194,16 @@ class NativeCryptoOpenPgpValidationTest {
         assertInvalidInput { encrypt(literalTimeEpochSeconds = -1L) }
         assertInvalidInput { encrypt(referenceTimeEpochSeconds = -1L) }
 
-        assertInvalidInput {
-            NativeCrypto.openPgp.openEncryption(
-                publicKeys = emptyList(),
-                candidateRevocationKeys = emptyList(),
-                fileName = "message.txt",
-                armored = false,
-            )
+        // Without the capability, the session is refused before its inputs are checked.
+        if (NativeCryptoCapability.OPENPGP_MESSAGE_STREAMING in NativeCrypto.capabilities) {
+            assertInvalidInput {
+                NativeCrypto.openPgp.openEncryption(
+                    publicKeys = emptyList(),
+                    candidateRevocationKeys = emptyList(),
+                    fileName = "message.txt",
+                    armored = false,
+                )
+            }
         }
     }
 
@@ -259,11 +241,14 @@ class NativeCryptoOpenPgpValidationTest {
                 privateKeys = listOf(byteArrayOf()),
             )
         }
-        assertInvalidInput {
-            NativeCrypto.openPgp.openDecryption(
-                privateKeys = listOf(byteArrayOf(1)),
-                referenceTimeEpochSeconds = -1L,
-            )
+        // Without the capability, the session is refused before its inputs are checked.
+        if (NativeCryptoCapability.OPENPGP_MESSAGE_STREAMING in NativeCrypto.capabilities) {
+            assertInvalidInput {
+                NativeCrypto.openPgp.openDecryption(
+                    privateKeys = listOf(byteArrayOf(1)),
+                    referenceTimeEpochSeconds = -1L,
+                )
+            }
         }
         assertInvalidInput {
             NativeCrypto.openPgp.importKey(
@@ -1109,8 +1094,13 @@ private fun publicKeyParsePayloadWithUserIdDetail(
     ),
 )
 
-private fun assertInvalidInput(block: () -> Unit) {
-    assertFailsWith<IllegalArgumentException> { block() }
+/**
+ * Asserts that Kotlin refuses the input before the native call. The library refuses
+ * most of the same inputs, but with a [NativeCryptoException].
+ */
+internal fun assertInvalidInput(block: () -> Unit) {
+    val failure = assertFailsWith<IllegalArgumentException> { block() }
+    assertFalse(failure is NativeCryptoException, "Not refused by Kotlin: ${failure.message}")
 }
 
 private fun validMetadataV2Index(

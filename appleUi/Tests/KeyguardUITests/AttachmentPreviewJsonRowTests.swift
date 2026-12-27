@@ -9,12 +9,15 @@ final class AttachmentPreviewJsonRowTests: XCTestCase {
     func testLongRowsStayWithinNarrowWidth() {
         let row = AttachmentPreviewJsonRowsFixtures.longRow
         for size in [DynamicTypeSize.large, .accessibility3] {
-            let host = NSHostingView(
+            let host = NSHostingController(
                 rootView: AttachmentPreviewJsonRow(row: row, expanded: false, toggle: {}, copy: {})
                     .dynamicTypeSize(size)
-                    .frame(width: 220)
             )
-            XCTAssertEqual(host.fittingSize.width, 220, accuracy: 0.5)
+            let narrow = host.sizeThatFits(in: CGSize(width: 220, height: 10_000))
+            let wide = host.sizeThatFits(in: CGSize(width: 10_000, height: 10_000))
+            XCTAssertLessThanOrEqual(narrow.width, 220.5)
+            // It wraps there.
+            XCTAssertGreaterThan(narrow.height, wide.height)
         }
     }
 

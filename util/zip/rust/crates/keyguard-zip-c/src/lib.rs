@@ -410,21 +410,17 @@ mod tests {
 
     #[test]
     fn memory_reader_rejects_null_and_oversized_input() {
-        // SAFETY: These invalid pointer/length pairs must be rejected before dereferencing.
+        // Readable, so only its size can make it an invalid argument.
+        let oversized = vec![0_u8; MAX_MEMORY_ARCHIVE_BYTES + 1];
+        // SAFETY: The null pointer/length pair must be rejected before dereferencing, and the
+        // oversized buffer is live for the call. The empty password is null/zero.
         unsafe {
             assert_eq!(
                 keyguard_zip_memory_open(ptr::null(), 1, 0, 0, ptr::null(), 0),
                 pack_bridge_invalid_argument(),
             );
             assert_eq!(
-                keyguard_zip_memory_open(
-                    ptr::null(),
-                    MAX_MEMORY_ARCHIVE_BYTES + 1,
-                    0,
-                    0,
-                    ptr::null(),
-                    0
-                ),
+                keyguard_zip_memory_open(oversized.as_ptr(), oversized.len(), 0, 0, ptr::null(), 0),
                 pack_bridge_invalid_argument(),
             );
         }

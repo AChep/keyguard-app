@@ -1,11 +1,13 @@
 package com.artemchep.keyguard.common.io
 
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class IOCombineExtrasTest {
     @Test
     fun `combineSeq executes all IOs sequentially and returns ordered results`() = runTest {
@@ -25,17 +27,27 @@ class IOCombineExtrasTest {
         ).combineSeq().bind()
 
         assertEquals(listOf(1, 2, 3), values)
+        // The sum of the delays: no two IOs overlap.
+        assertEquals(60L, testScheduler.currentTime)
     }
 
     @Test
     fun `combineIo combines two successful IOs`() = runTest {
-        val result = combineIo(
-            a = io(2),
-            b = io(3),
+        val result = combineIo<String, String, String>(
+            a = ioEffect {
+                delay(10L)
+                "a"
+            },
+            b = ioEffect {
+                delay(30L)
+                "b"
+            },
             combine = { a, b -> a + b },
         ).bind()
 
-        assertEquals(5, result)
+        assertEquals("ab", result)
+        // The longer delay, not the sum: the IOs run at the same time.
+        assertEquals(30L, testScheduler.currentTime)
     }
 
     @Test

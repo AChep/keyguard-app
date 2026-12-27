@@ -388,9 +388,15 @@ mod tests {
         let material = encode_material(&secret_key).expect("material");
 
         assert_eq!(material.profile, PasskeyKeyProfile::EcP256 as i32);
-        assert_eq!(material.public_key_x.len(), 32);
-        assert_eq!(material.public_key_y.len(), 32);
-        assert!(parse_private_key(&material.private_key_pkcs8).is_ok());
+        // The fixture ends with its uncompressed public point.
+        let (x, y) = input[input.len() - 64..].split_at(32);
+        assert_eq!(material.public_key_x, x);
+        assert_eq!(material.public_key_y, y);
+        let canonical = parse_private_key(&material.private_key_pkcs8).expect("canonical key");
+        assert_eq!(
+            encode_material(&canonical).expect("canonical material"),
+            material
+        );
     }
 
     #[test]

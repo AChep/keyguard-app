@@ -1,13 +1,16 @@
 package com.artemchep.keyguard.common.io
 
+import kotlinx.coroutines.CoroutineName
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.CoroutineName
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertSame
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class IOFactoryBindTest {
     @Test
     fun `io returns provided value`() = runTest {
@@ -43,13 +46,14 @@ class IOFactoryBindTest {
 
     @Test
     fun `ioEffect context runs block and returns value`() = runTest {
-        var executed = false
-        val value = ioEffect(context = CoroutineName("io-effect-test")) {
-            executed = true
+        val context = CoroutineName("io-effect-test")
+        var blockContext: CoroutineName? = null
+        val value = ioEffect(context = context) {
+            blockContext = currentCoroutineContext()[CoroutineName]
             5
         }.bind()
         assertEquals(5, value)
-        assertEquals(true, executed)
+        assertEquals(context, blockContext)
     }
 
     @Test
@@ -81,6 +85,8 @@ class IOFactoryBindTest {
         ).bind()
 
         assertEquals(listOf(1, 2, 3), values)
+        // The longest delay, not the sum: the IOs run at the same time.
+        assertEquals(30L, testScheduler.currentTime)
     }
 
     @Test

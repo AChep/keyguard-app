@@ -85,6 +85,8 @@ class EnvironmentProviderAuthorizationTest {
             fixture.resume.complete(Unit)
             val failure = assertIs<EnvironmentServiceException>(pending.await().exceptionOrNull())
             assertEquals("integration_disabled", failure.code)
+            // Refused right after the wait, not by the later check before the transaction.
+            assertEquals(0, fixture.persistCalls)
             assertNull(fixture.row())
         }
     }
@@ -194,6 +196,8 @@ class EnvironmentProviderAuthorizationTest {
         private val database = createUploadTestDatabase(driver.also { Database.Schema.create(it) })
         val entered = CompletableDeferred<Unit>()
         val resume = CompletableDeferred<Unit>()
+        var persistCalls = 0
+            private set
 
         init { database.insertUploadTestAccount("account") }
 
@@ -216,6 +220,7 @@ class EnvironmentProviderAuthorizationTest {
                 removedPendingUploads: Collection<PendingUploadFile>,
                 block: suspend () -> T,
             ): T {
+                persistCalls += 1
                 waitAt(Boundary.TRANSACTION)
                 return block()
             }

@@ -617,6 +617,8 @@ mod tests {
 
     #[test]
     fn parses_pbes2_encrypted_pkcs8_and_sec1_ec_keys() {
+        use pkcs8::EncodePublicKey as _;
+
         // Minimal EncryptedPrivateKeyInfo with PBES2 + AES-256-CBC.
         // SEQUENCE {
         //   SEQUENCE { OID PBES2, SEQUENCE { SEQUENCE { OID PBKDF2, NULL }, SEQUENCE { OID AES-256-CBC, NULL } } }
@@ -655,6 +657,16 @@ mod tests {
         assert!(!ec.encrypted);
         assert_eq!(ec.format, PemKeyFormat::Sec1 as i32);
         assert_eq!(ec.key_type, "EC P-256");
+        // The key carries no public point, so it is derived from the scalar.
+        let spki = p256::SecretKey::from_slice(&[0x11u8; 32])
+            .unwrap()
+            .public_key()
+            .to_public_key_der()
+            .unwrap();
+        assert_eq!(
+            Some(&ec.public_sha256_fingerprint),
+            sha256(spki.as_bytes()).as_ref()
+        );
     }
 
     #[test]

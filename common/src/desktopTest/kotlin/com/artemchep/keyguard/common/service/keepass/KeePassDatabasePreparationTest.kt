@@ -13,6 +13,8 @@ import com.artemchep.keyguard.util.webdav.WebDavAuthorization
 import com.artemchep.keyguard.util.webdav.WebDavException
 import com.artemchep.keyguard.util.webdav.WebDavOperation
 import com.artemchep.keyguard.util.webdav.WebDavWriteStrategy
+import java.io.FileNotFoundException
+import kotlin.io.path.readText
 import kotlin.io.path.writeBytes
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -122,7 +124,7 @@ class KeePassDatabasePreparationTest {
             val dbPath = dir.resolve("vault.kdbx")
             dbPath.writeBytes("existing".encodeToByteArray())
 
-            assertFails {
+            assertFailsWith<KeePassFileAlreadyExistsException> {
                 prepareKeePassDatabase(
                     fileService = fileService,
                     params = params(
@@ -132,6 +134,7 @@ class KeePassDatabasePreparationTest {
                     ),
                 )
             }
+            assertEquals("existing", dbPath.readText())
         }
     }
 
@@ -242,8 +245,17 @@ class KeePassDatabasePreparationTest {
         withTempDirectory("keyguard-keepass-test") { dir ->
             val dbUri = dir.resolve("vault.kdbx").toUri().toString()
             val keyUri = dir.resolve("missing.key").toUri().toString()
+            // Opens with the password alone, so ignoring the key file would succeed.
+            prepareKeePassDatabase(
+                fileService = fileService,
+                params = params(
+                    mode = AddKeePassAccountParams.Mode.New(allowOverwrite = false),
+                    dbUri = dbUri,
+                    password = "secret",
+                ),
+            )
 
-            assertFails {
+            assertFailsWith<FileNotFoundException> {
                 prepareKeePassDatabase(
                     fileService = fileService,
                     params = params(

@@ -2844,18 +2844,29 @@ mod posix {
         }
 
         #[test]
-        fn staged_discard_unlinks_before_releasing_the_retained_file() {
+        fn staged_discard_removes_the_data_and_its_sidecar() {
             let directory = test_directory();
             let fs = RealFs;
             let dir = fs.open_root(&directory).expect("directory must open");
             let staged = fs
                 .create_file_at(&dir, "stage.tmp", true)
                 .expect("staged file must be created");
+            let CreatedStaged { name, file: pair } =
+                create_sidecar_lease_staged(dir.fd.as_raw_fd(), TemporaryFileRole::New, true)
+                    .expect("sidecar staged artifact must be created");
 
             fs.discard_staged(&dir, "stage.tmp", staged)
                 .expect("staged discard must succeed");
+            fs.discard_staged(&dir, &name, pair)
+                .expect("sidecar staged discard must succeed");
 
-            assert!(!directory.join("stage.tmp").exists());
+            assert_eq!(
+                std::fs::read_dir(&directory)
+                    .expect("directory must remain readable")
+                    .count(),
+                0,
+                "neither the data nor its sidecar may be left behind",
+            );
             let _ = std::fs::remove_dir_all(directory);
         }
 
@@ -2890,6 +2901,12 @@ mod posix {
                 LeaseAttempt::Busy,
             );
             second.release().expect("second writer lease must release");
+            assert_eq!(
+                try_lock_fd(sweeper.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB)
+                    .expect("sweeper probe after one release must complete"),
+                LeaseAttempt::Busy,
+                "the first writer must keep its own lease",
+            );
             first.release().expect("first writer lease must release");
             assert_eq!(
                 try_lock_fd(sweeper.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB)
@@ -3294,6 +3311,29 @@ mod posix {
                 std::fs::symlink_metadata(directory.join(&lease_name)).expect("sidecar must exist");
             assert_eq!(metadata.mode() & 0o777, 0o600);
             assert_eq!(metadata.nlink(), 1);
+            let data = std::fs::symlink_metadata(directory.join(&name)).expect("data must exist");
+            // Neither file has been written since its creation. A coarse clock
+            // may give both the same time.
+            assert!(
+                metadata.modified().expect("sidecar time must be readable")
+                    <= data.modified().expect("data time must be readable"),
+                "the lease must exist before the data it protects"
+            );
+
+            // Data that cannot be removed must keep its sidecar.
+            let aside = directory.join("aside");
+            std::fs::rename(directory.join(&name), &aside).expect("data must move aside");
+            std::fs::write(directory.join(&name), b"unrelated")
+                .expect("substitute must be written");
+            finalize_posix_staged(
+                dir.fd.as_raw_fd(),
+                &name,
+                &mut staged,
+                StagedNameResidual::PresentAfterHardLink,
+            )
+            .expect_err("a substituted data name must not be removed");
+            assert!(directory.join(&lease_name).exists());
+            std::fs::rename(&aside, directory.join(&name)).expect("data must move back");
 
             finalize_posix_staged(
                 dir.fd.as_raw_fd(),
@@ -3369,6 +3409,49 @@ mod posix {
                 b"replacement",
             );
             assert!(directory.join("original.tmp").exists());
+            let _ = std::fs::remove_dir_all(directory);
+        }
+
+        #[test]
+        fn finalization_never_unlinks_a_substituted_sidecar() {
+            use std::os::unix::fs::PermissionsExt as _;
+
+            let directory = test_directory();
+            let fs = RealFs;
+            let dir = fs.open_root(&directory).expect("directory must open");
+            let CreatedStaged {
+                name,
+                file: mut staged,
+            } = create_sidecar_lease_staged(dir.fd.as_raw_fd(), TemporaryFileRole::New, true)
+                .expect("sidecar staged artifact must be created");
+            let Some(PosixProducerLease::Sidecar {
+                name: lease_name, ..
+            }) = staged.lease.as_ref()
+            else {
+                panic!("sidecar creation must retain its sidecar lease");
+            };
+            let lease = directory.join(lease_name);
+            std::fs::rename(&lease, directory.join("original.lease"))
+                .expect("retained sidecar must be moved");
+            // Private like a real sidecar, so only its identity gives it away.
+            std::fs::write(&lease, b"replacement").expect("substitute must be created");
+            std::fs::set_permissions(&lease, std::fs::Permissions::from_mode(0o600))
+                .expect("substitute must become private");
+
+            finalize_posix_staged(
+                dir.fd.as_raw_fd(),
+                &name,
+                &mut staged,
+                StagedNameResidual::PresentAfterHardLink,
+            )
+            .expect_err("changed sidecar binding must be rejected");
+
+            assert_eq!(
+                std::fs::read(&lease).expect("substitute must remain"),
+                b"replacement",
+            );
+            assert!(!directory.join(&name).exists());
+            close_posix_file(staged).expect("staged file must close");
             let _ = std::fs::remove_dir_all(directory);
         }
 
@@ -3547,34 +3630,33 @@ mod posix {
         #[cfg(any(target_os = "linux", target_vendor = "apple"))]
         #[test]
         fn reject_refuses_an_existing_distinct_mount() {
+            use std::os::unix::fs::MetadataExt as _;
+
             let fs = RealFs;
             let root = fs
                 .open_root(Path::new("/"))
                 .expect("filesystem root must open");
-            let root_identity = mount_identity(root.fd.as_raw_fd())
-                .expect("the root mount identity must resolve on every supported kernel");
+            let root_device = std::fs::metadata("/")
+                .expect("filesystem root must be readable")
+                .dev();
 
-            for candidate in ["proc", "sys", "dev"] {
-                let Ok(followed) = fs.open_dir_at(&root, candidate, true) else {
-                    continue;
-                };
-                let Ok(candidate_identity) = mount_identity(followed.fd.as_raw_fd()) else {
-                    continue;
-                };
-                // Compared through `same_mount` rather than `==` so the
-                // pre-5.8 device fallback is exercised on the same terms
-                // production uses.
-                if same_mount(&candidate_identity, &root_identity) {
-                    continue;
-                }
+            // Selected by the device, not through `same_mount`: a comparison
+            // that always matches must fail here, not leave nothing to test.
+            let candidate = ["proc", "sys", "dev"]
+                .into_iter()
+                .find(|name| {
+                    std::fs::symlink_metadata(Path::new("/").join(name))
+                        .is_ok_and(|metadata| metadata.is_dir() && metadata.dev() != root_device)
+                })
+                .expect("/proc, /sys or /dev must be a mount of its own");
+            fs.open_dir_at(&root, candidate, true)
+                .expect("follow mode must cross the mount");
 
-                let error = match fs.open_dir_at(&root, candidate, false) {
-                    Ok(_) => panic!("reject mode must not cross the {candidate} mount"),
-                    Err(error) => error,
-                };
-                assert_eq!(error.raw_os_error(), Some(libc::EXDEV));
-                return;
-            }
+            let error = match fs.open_dir_at(&root, candidate, false) {
+                Ok(_) => panic!("reject mode must not cross the {candidate} mount"),
+                Err(error) => error,
+            };
+            assert_eq!(error.raw_os_error(), Some(libc::EXDEV));
         }
     }
 }
@@ -5005,8 +5087,10 @@ mod win {
                     .expect("destination DACL must be readable")
                     .expect("destination must exist");
                 let mut staged = fs
-                    .create_file_at(&root, "staged.bin", true)
-                    .expect("owner-only staged file must be created");
+                    .create_file_at(&root, "staged.bin", false)
+                    .expect("staged file must be created");
+                fs.verify_replace_metadata(&mut staged, &metadata)
+                    .expect_err("the staged file must start with a different DACL");
 
                 fs.apply_replace_metadata(&mut staged, &metadata)
                     .expect("captured destination DACL must apply");

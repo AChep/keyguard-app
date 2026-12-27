@@ -429,13 +429,26 @@ fn disable_requires_actual_response() {
 fn disconnected_portal_fails_within_deadline() {
     runtime().block_on(async {
         let fixture = Fixture::new(Scenario::Early(true)).await;
+        if cfg!(target_os = "linux") {
+            // The bus may notice the closed socket only after the request, so give the name
+            // up first: then no portal exists, as on a desktop without one.
+            assert!(
+                fixture
+                    .server
+                    .release_name(fixture.destination)
+                    .await
+                    .unwrap()
+            );
+        }
         fixture.server.clone().close().await.unwrap();
-        assert!(
-            tokio::time::timeout(Duration::from_secs(3), fixture.run(Operation::Enable))
-                .await
-                .unwrap()
-                .is_err()
-        );
+        let failure = tokio::time::timeout(Duration::from_secs(3), fixture.run(Operation::Enable))
+            .await
+            .unwrap()
+            .unwrap_err();
+        // Only a bus reports a missing name; a socket pair just breaks.
+        if cfg!(target_os = "linux") {
+            assert_eq!(failure.code, Error::Unavailable);
+        }
     });
 }
 

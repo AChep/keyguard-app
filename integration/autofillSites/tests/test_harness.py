@@ -8,6 +8,7 @@ from __future__ import annotations
 from pathlib import Path
 import tempfile
 import unittest
+from urllib.parse import urlsplit
 import xml.etree.ElementTree as ET
 
 from harness import evidence, fixtures, keyboard, keyguard, runner, ui
@@ -437,8 +438,12 @@ class FixturesTest(unittest.TestCase):
         self.assertFalse(fixtures.needs_fixtures(["https://a.test/", "http://127.0.0.1:9999/login.html"]))
 
     def test_the_local_pages_exist(self):
-        self.assertTrue((fixtures.FIXTURES_DIR / "login.html").is_file())
-        self.assertTrue((fixtures.FIXTURES_DIR / "otp.html").is_file())
+        sites = load_sites(Path(__file__).resolve().parents[1] / "sites.toml")
+        names = [urlsplit(s.url).path.lstrip("/") for s in sites if fixtures.needs_fixtures([s.url])]
+        self.assertTrue(names)
+        for name in names:
+            with self.subTest(name=name):
+                self.assertTrue((fixtures.FIXTURES_DIR / name).is_file())
 
 
 class ProbeTest(unittest.TestCase):

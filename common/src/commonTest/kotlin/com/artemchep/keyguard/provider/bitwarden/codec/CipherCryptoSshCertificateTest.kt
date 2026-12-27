@@ -56,6 +56,13 @@ class CipherCryptoSshCertificateTest {
         assertTrue(encrypted.fields.isEmpty())
         val decrypted = encrypted.decrypt(identityDecrypt, identityDecrypt)
         assertNull(decrypted.sshKey?.certificate)
+
+        listOf("", " ").forEach { blank ->
+            val fields = cipher(certificate = blank).copy(fields = listOf(userField))
+                .encrypt(identityEncrypt, identityEncrypt)
+                .fields
+            assertEquals(listOf(userField), fields)
+        }
     }
 
     @Test

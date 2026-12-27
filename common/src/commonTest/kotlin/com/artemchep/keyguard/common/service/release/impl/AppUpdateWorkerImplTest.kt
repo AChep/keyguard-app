@@ -224,8 +224,14 @@ class AppUpdateWorkerImplTest {
         // newest release past the delay is still 3.9.0.
         updates.value = DAppUpdate(version = "3.9.1", url = null, eligibleTag = "r20261101")
         runCurrent()
-        assertEquals(listOf(notification(first)), notifications)
         assertEquals("r20261101", settings.notifiedTag.value)
+
+        // A wrong notification is created on another dispatcher: it
+        // is only sure to be there once the next one is.
+        val next = DAppUpdate(version = "3.9.2", url = null, eligibleTag = "r20261105")
+        updates.value = next
+        settings.awaitNotifiedTag("r20261105")
+        assertEquals(listOf(notification(first), notification(next)), notifications)
     }
 
     @Test
@@ -233,18 +239,24 @@ class AppUpdateWorkerImplTest {
         val settings = FakeAppUpdateSettings()
         settings.level.value = AppUpdateLevel.OFF
         settings.notifiedTag.value = "r20261101"
+        val updates = MutableStateFlow<DAppUpdate?>(
+            DAppUpdate(version = "3.9.0", url = null, eligibleTag = "r20261101"),
+        )
         val notifications = mutableListOf<DNotification>()
         createWorker(
             settings = settings,
             repository = FakeAppReleaseRepository(),
-            updates = MutableStateFlow(
-                DAppUpdate(version = "3.9.0", url = null, eligibleTag = "r20261101"),
-            ),
+            updates = updates,
             notifications = notifications,
         ).launch(backgroundScope)
-
         runCurrent()
-        assertTrue(notifications.isEmpty())
+
+        // A wrong notification is created on another dispatcher: it
+        // is only sure to be there once the next one is.
+        val next = DAppUpdate(version = "3.9.1", url = null, eligibleTag = "r20261105")
+        updates.value = next
+        settings.awaitNotifiedTag("r20261105")
+        assertEquals(listOf(notification(next)), notifications)
     }
 
     @Test

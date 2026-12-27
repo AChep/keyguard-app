@@ -30,6 +30,7 @@ import io.ktor.client.plugins.cache.HttpCache
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import io.ktor.utils.io.ByteChannel
 import io.ktor.utils.io.ByteReadChannel
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.runTest
@@ -37,6 +38,7 @@ import kotlinx.io.Buffer
 import kotlinx.io.readByteArray
 import kotlinx.io.readString
 import java.io.File
+import java.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -145,7 +147,8 @@ class GetAttachmentPreviewImplTest {
 
     @Test
     fun `url source rejects content length above the size limit before reading body`() = runTest {
-        val bytes = ByteArray(AttachmentPreviewLimits.MAX_ENCRYPTED_BYTES.toInt() + 1)
+        // Reading the body would end in a network failure.
+        val unreadable = ByteChannel().apply { cancel(IOException("The body must not be read.")) }
         val useCase = useCase(
             metadata = metadata(
                 source = DownloadAttachmentRequestData.UrlSource(
@@ -156,7 +159,7 @@ class GetAttachmentPreviewImplTest {
             httpClient = HttpClient(
                 MockEngine {
                     respond(
-                        content = ByteReadChannel(bytes),
+                        content = unreadable,
                         status = HttpStatusCode.OK,
                         headers = headersOf(
                             HttpHeaders.ContentLength,

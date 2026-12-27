@@ -606,13 +606,8 @@ async fn request_identities_ipc_error_returns_failure() {
 #[tokio::test]
 async fn sign_no_matching_key_returns_failure() {
     // Provide one key but request signing with a different pubkey.
-    let provider = FakeKeyProvider::new(vec![SshKey {
-        name: "other-key".to_string(),
-        public_key: TEST_ED25519_PUBKEY.to_string(),
-        key_type: "ssh-ed25519".to_string(),
-        fingerprint: "".to_string(),
-    }]);
-    let mut agent = KeyguardAgent::new(provider);
+    let provider = test_key_provider();
+    let mut agent = KeyguardAgent::new(provider.clone());
 
     // Build a SignRequest with a pubkey that doesn't match any key.
     let request = SignRequest {
@@ -625,6 +620,7 @@ async fn sign_no_matching_key_returns_failure() {
 
     let result = agent.sign(request).await;
     assert!(result.is_err(), "Should fail when no key matches");
+    assert_eq!(provider.last_sign_request(), None);
 }
 
 #[tokio::test]
@@ -1059,7 +1055,7 @@ async fn sign_list_keys_failure_during_sign_returns_error() {
     // Fail the list_keys call that sign() makes internally.
     provider.set_list_failure(true);
 
-    let mut agent = KeyguardAgent::new(provider);
+    let mut agent = KeyguardAgent::new(provider.clone());
 
     let pubkey = ssh_key::PublicKey::from_openssh(TEST_ED25519_PUBKEY).unwrap();
     let request = SignRequest {
@@ -1068,41 +1064,48 @@ async fn sign_list_keys_failure_during_sign_returns_error() {
         flags: 0,
     };
 
-    let result = agent.sign(request).await;
+    let (result, logs) = capture_logs(agent.sign(request)).await;
     assert!(
         result.is_err(),
         "Should fail when list_keys fails during sign"
     );
+    assert_eq!(provider.last_sign_request(), None);
+    // The failed request must not look like one for an unknown key.
+    assert!(logs.contains("Failed to list keys for sign"), "{logs}");
+    assert!(!logs.contains("Simulated list_keys failure"), "{logs}");
 }
 
 #[tokio::test]
-async fn sign_with_only_invalid_keys_returns_failure() {
-    // All keys are unparseable, so no match can be found.
-    let provider = FakeKeyProvider::new(vec![SshKey {
-        name: "bad-key".to_string(),
-        public_key: "not-a-real-key".to_string(),
-        key_type: "unknown".to_string(),
-        fingerprint: "".to_string(),
-    }])
-    .with_sign_result(SignDataResponse {
-        signature: vec![0; 64],
-        algorithm: "ssh-ed25519".to_string(),
-    });
+async fn sign_skips_invalid_keys() {
+    let mut provider = test_key_provider();
+    let valid_keys = std::mem::replace(
+        &mut provider.keys,
+        vec![SshKey {
+            name: "bad-key".to_string(),
+            public_key: "not-a-real-key".to_string(),
+            key_type: "unknown".to_string(),
+            fingerprint: "".to_string(),
+        }],
+    );
 
-    let mut agent = KeyguardAgent::new(provider);
-
-    let request = SignRequest {
-        credential: PublicCredential::Key(ssh_key::public::KeyData::Ed25519(
-            ssh_key::public::Ed25519PublicKey(Default::default()),
-        )),
-        data: vec![1, 2, 3],
-        flags: 0,
-    };
-
-    let result = agent.sign(request).await;
+    let result = KeyguardAgent::new(provider.clone())
+        .sign(test_key_request(vec![1, 2, 3]))
+        .await;
     assert!(
         result.is_err(),
         "Should fail when no keys can be parsed to match"
+    );
+    assert_eq!(provider.last_sign_request(), None);
+
+    // One bad key in the vault must not block the keys after it.
+    provider.keys.extend(valid_keys);
+    KeyguardAgent::new(provider.clone())
+        .sign(test_key_request(vec![1, 2, 3]))
+        .await
+        .unwrap();
+    assert_eq!(
+        provider.last_sign_request().unwrap().public_key,
+        TEST_ED25519_PUBKEY
     );
 }
 
@@ -1170,28 +1173,40 @@ async fn session_bind_valid_signature_records_verified_context() {
 }
 
 #[tokio::test]
-async fn session_bind_digest_is_deterministic_for_the_ordered_path() {
-    let provider = FakeKeyProvider::new(vec![]);
-    let mut first_agent = KeyguardAgent::new(provider.clone());
-    let mut second_agent = KeyguardAgent::new(provider);
-    let path = [
-        session_bind_extension(8, b"forwarded-hop", true),
-        session_bind_extension(9, b"authentication-hop", false),
-    ];
-
-    for request in path.iter().cloned() {
-        first_agent.extension(request).await.unwrap();
-    }
-    for request in path {
-        second_agent.extension(request).await.unwrap();
+async fn session_bind_digests_identify_the_ordered_path() {
+    /// Binds two hops, given their host keys and the forwarding flag of the last.
+    async fn context(hosts: [u8; 2], final_is_forwarding: bool) -> VerifiedSessionBindingContext {
+        let mut agent = KeyguardAgent::new(FakeKeyProvider::new(vec![]));
+        for request in [
+            session_bind_extension(hosts[0], b"first-hop", true),
+            session_bind_extension(hosts[1], b"last-hop", final_is_forwarding),
+        ] {
+            agent.extension(request).await.unwrap();
+        }
+        agent.verified_session_binding_context().unwrap()
     }
 
-    let first = first_agent.verified_session_binding_context().unwrap();
-    let second = second_agent.verified_session_binding_context().unwrap();
-    assert_eq!(first, second);
+    let first = context([8, 9], false).await;
+    assert_eq!(first, context([8, 9], false).await);
     assert_eq!(first.binding_count(), 2);
     assert_eq!(first.forwarding_hops(), 1);
     assert!(!first.final_is_forwarding());
+
+    // An approval for one path must not cover another.
+    for (label, hosts, final_is_forwarding) in [
+        ("another first host", [10, 9], false),
+        ("another last host", [8, 10], false),
+        ("swapped hosts", [9, 8], false),
+        ("another forwarding flag", [8, 9], true),
+    ] {
+        let other = context(hosts, final_is_forwarding).await;
+        assert_ne!(first.digest(), other.digest(), "{label}");
+        assert_ne!(
+            first.cache_context_digest(),
+            other.cache_context_digest(),
+            "{label}"
+        );
+    }
 }
 
 #[tokio::test]

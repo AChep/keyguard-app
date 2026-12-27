@@ -42,6 +42,7 @@ import com.artemchep.keyguard.feature.localization.TextHolder
 import com.artemchep.keyguard.ui.FabState
 import com.artemchep.keyguard.ui.ScaffoldLazyColumn
 import com.artemchep.keyguard.ui.advanceTimeBy
+import com.artemchep.keyguard.ui.assertWhole
 import com.artemchep.keyguard.ui.frameTimeNanos
 import com.artemchep.keyguard.ui.keyboardScene
 import com.artemchep.keyguard.ui.mergedNodes
@@ -71,6 +72,8 @@ class ScrollbarSectionLabelSceneTest {
 
         /** The center of the thumb, which is 6 dp wide and 4 dp from the edge. */
         private const val THUMB_X_DP = WIDTH_DP - 7f
+
+        private const val THUMB_LEFT_DP = THUMB_X_DP - 3f
 
         /** Inside the wide handle, but left of the thumb. */
         private const val HANDLE_X_DP = WIDTH_DP - 40f
@@ -121,7 +124,11 @@ class ScrollbarSectionLabelSceneTest {
         reveal()
         drag(fromY = 30f, toY = 420f)
         snapshot("dragging")
-        assertEquals(1, labels().size)
+        val label = scene.nodeWithText(assertNotNull(labels().singleOrNull(), "One label"))
+        assertWhole(label)
+        val bounds = label.boundsInRoot
+        assertEquals(label.size.width.toFloat(), bounds.width, 1f, "The edge of the screen cuts the label")
+        assertTrue(bounds.right <= THUMB_LEFT_DP * DENSITY, "The label at $bounds covers the thumb")
     }
 
     @Test

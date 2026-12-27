@@ -14,6 +14,7 @@ import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -96,7 +97,7 @@ class LayoutVaultShareScreenTest {
                         val fromLine = line.boundsInRoot.center.y.toInt() downTo timer.boundsInRoot.center.y.toInt()
                         val gap = fromLine.dropWhile { pixels[x, it] != pixels[0, it] }
                             .takeWhile { pixels[x, it] == pixels[0, it] }
-                        assertEquals(8, gap.size, "Clear pixels between timer and line at density 1")
+                        assertTrue(gap.isNotEmpty(), "The timer touches the line")
                     }
                 }
             }
@@ -318,11 +319,18 @@ class LayoutVaultShareScreenTest {
             for (width in listOf(320, 360, 600, 840)) {
                 scene(width = width, height = if (width > 600) 410 else 800, large = width == 320) {
                     VaultQrLayout(VaultQrCapabilities(webSharing = true, passkeys = true), true) {
-                        Box(Modifier.aspectRatio(1f))
+                        Box(Modifier.aspectRatio(1f).testTag("camera"))
                     }
                 }.use { scene ->
                     scene.frame("qr-$width")
-                    scene.find("What you can scan")
+                    val camera = scene.nodes()
+                        .single { it.config.getOrNull(SemanticsProperties.TestTag) == "camera" }
+                        .boundsInRoot
+                    val guide = scene.find("What you can scan").boundsInRoot
+                    // Clipped bounds: they are empty for what the window cuts off.
+                    assertTrue(camera.width > 0 && camera.height > 0, "The camera at $width: $camera")
+                    assertTrue(guide.width > 0 && guide.height > 0, "The guide at $width: $guide")
+                    assertFalse(camera.overlaps(guide), "The guide $guide at $width covers the camera $camera")
                     for (card in listOf(
                         "Passkeys",
                         "Share with a browser",

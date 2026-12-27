@@ -6,14 +6,15 @@ import app.cash.sqldelight.db.SqlDriver
 import com.artemchep.keyguard.common.service.database.exposed.TestExposedDatabaseManager
 import com.artemchep.keyguard.common.service.database.exposed.createExposedTestDatabase
 import com.artemchep.keyguard.common.service.database.exposed.createExposedTestDriver
+import com.artemchep.keyguard.common.service.gpgagent.GpgAgentKeyInfoRow
 import com.artemchep.keyguard.common.service.gpgagent.GpgCertificationAuthorityEntry
 import com.artemchep.keyguard.common.service.gpgagent.GpgPublicKeyEntry
+import com.artemchep.keyguard.common.service.gpgagent.GpgPublicKeyRow
 import com.artemchep.keyguard.dataexposed.DatabaseExposed
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class GpgPublicKeyRepositoryImplTest {
@@ -26,29 +27,65 @@ class GpgPublicKeyRepositoryImplTest {
             fingerprint = "ABCDEF0123456789ABCDEF0123456789ABCDEF01",
             keygrip = "0123456789abcdef0123456789abcdef01234567",
         )
+        val signOnly = createEntry(
+            cipherId = "sign-only",
+            name = "Sign only",
+            fingerprint = "ABCDEF0123456789ABCDEF0123456789ABCDEF02",
+            keygrip = "1123456789abcdef0123456789abcdef01234567",
+            canSign = true,
+        )
+        val decryptOnly = createEntry(
+            cipherId = "decrypt-only",
+            name = "Decrypt only",
+            fingerprint = "ABCDEF0123456789ABCDEF0123456789ABCDEF03",
+            keygrip = "2123456789abcdef0123456789abcdef01234567",
+            canDecrypt = true,
+        )
+        val entries = listOf(publicOnly, signOnly, decryptOnly)
 
         repository.replaceSnapshot(
-            publicKeys = listOf(publicOnly),
+            publicKeys = entries,
             certificationAuthorities = emptyList(),
         ).invoke()
 
-        val row = repository.getSnapshot().invoke().publicKeys.single()
-        assertEquals(publicOnly.accountId, row.accountId)
-        assertEquals(publicOnly.cipherId, row.cipherId)
-        assertEquals(publicOnly.publicKeyArmored, row.publicKeyArmored)
-        assertEquals(publicOnly.primaryFingerprint, row.primaryFingerprint)
-        assertEquals(publicOnly.name, row.name)
+        val rows = entries.map { entry ->
+            GpgPublicKeyRow(
+                accountId = "account",
+                cipherId = entry.cipherId,
+                publicKeyArmored = "-----BEGIN PGP PUBLIC KEY BLOCK-----",
+                primaryFingerprint = entry.primaryFingerprint.orEmpty(),
+                canSign = entry == signOnly,
+                canDecrypt = entry == decryptOnly,
+                name = entry.name,
+            )
+        }
+        assertEquals(rows, repository.getSnapshot().invoke().publicKeys)
 
         // The keygrip is normalized on write and on lookup.
-        val keyInfo = repository.getKeyInfoByKeygrip(publicOnly.keyInfo.single().keygrip).invoke()
-        assertEquals(1, keyInfo.size)
-        assertEquals(publicOnly.keyInfo.single().keygrip.uppercase(), keyInfo.single().keygrip)
-        assertEquals("Public only", keyInfo.single().name)
+        val keyInfoRows = entries.map { entry ->
+            GpgAgentKeyInfoRow(
+                accountId = "account",
+                cipherId = entry.cipherId,
+                keygrip = entry.keyInfo.single().keygrip.uppercase(),
+                fingerprint = entry.primaryFingerprint.orEmpty(),
+                algorithm = "ED25519",
+                canSign = entry == signOnly,
+                canDecrypt = entry == decryptOnly,
+                name = entry.name,
+            )
+        }
+        assertEquals(keyInfoRows, repository.getKeyInfo().invoke())
+        entries.zip(keyInfoRows).forEach { (entry, row) ->
+            assertEquals(
+                listOf(row),
+                repository.getKeyInfoByKeygrip(entry.keyInfo.single().keygrip).invoke(),
+            )
+        }
 
         repository.clearNames().invoke()
 
-        assertNull(repository.getSnapshot().invoke().publicKeys.single().name)
-        assertNull(repository.getKeyInfo().invoke().single().name)
+        assertEquals(rows.map { it.copy(name = null) }, repository.getSnapshot().invoke().publicKeys)
+        assertEquals(keyInfoRows.map { it.copy(name = null) }, repository.getKeyInfo().invoke())
     }
 
     @Test
@@ -250,21 +287,23 @@ class GpgPublicKeyRepositoryImplTest {
         name: String,
         fingerprint: String,
         keygrip: String,
+        canSign: Boolean = false,
+        canDecrypt: Boolean = false,
     ) = GpgPublicKeyEntry(
         accountId = "account",
         cipherId = cipherId,
         publicKeyArmored = "-----BEGIN PGP PUBLIC KEY BLOCK-----",
         primaryFingerprint = fingerprint,
-        canSign = false,
-        canDecrypt = false,
+        canSign = canSign,
+        canDecrypt = canDecrypt,
         name = name,
         keyInfo = listOf(
             GpgPublicKeyEntry.KeyInfo(
                 keygrip = keygrip,
                 fingerprint = fingerprint,
                 algorithm = "ED25519",
-                canSign = false,
-                canDecrypt = false,
+                canSign = canSign,
+                canDecrypt = canDecrypt,
             ),
         ),
     )

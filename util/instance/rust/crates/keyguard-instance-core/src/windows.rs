@@ -1594,17 +1594,20 @@ mod tests {
     #[test]
     fn endpoint_parser_never_connects_to_remote_or_arbitrary_pipes() {
         let deadline = Instant::now() + CLIENT_TIMEOUT;
-        assert_eq!(
-            activate(
-                r"\\server\pipe\keyguard-instance-00",
-                &[0; TOKEN_LEN],
-                deadline
-            ),
-            Err(Error::Protocol.into())
-        );
-        assert_eq!(
-            activate(r"\\.\pipe\other", &[0; TOKEN_LEN], deadline),
-            Err(Error::Protocol.into())
-        );
+        let suffix = "0".repeat(32);
+        for endpoint in [
+            format!(r"\\server\pipe\keyguard-instance-{suffix}"),
+            format!(r"\\.\pipe\other-{suffix}"),
+            r"\\.\pipe\other".to_owned(),
+            format!(r"\\.\pipe\keyguard-instance-{}", &suffix[1..]),
+            format!(r"\\.\pipe\keyguard-instance-g{}", &suffix[1..]),
+            format!(r"\\.\pipe\keyguard-instance-\{}", &suffix[1..]),
+        ] {
+            assert_eq!(
+                activate(&endpoint, &[0; TOKEN_LEN], deadline),
+                Err(Error::Protocol.into()),
+                "{endpoint}"
+            );
+        }
     }
 }

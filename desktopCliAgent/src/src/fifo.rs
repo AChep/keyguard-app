@@ -1350,11 +1350,51 @@ mod tests {
         drop(stalled);
     }
 
+    /// The user's primary group, and whether it is named after the user and
+    /// has no other member. This starts no process: a child could hold the
+    /// record lock of another test until its exec.
+    fn primary_group() -> (libc::gid_t, bool) {
+        use std::ffi::CStr;
+        // SAFETY: only this test calls getpwuid and getgrgid, so nothing
+        // overwrites a found entry while its fields are read.
+        let (user, group, gid) = unsafe {
+            let user = libc::getpwuid(current_euid());
+            assert!(!user.is_null());
+            let group = libc::getgrgid((*user).pw_gid);
+            assert!(!group.is_null());
+            (
+                CStr::from_ptr((*user).pw_name).to_str().unwrap(),
+                CStr::from_ptr((*group).gr_name).to_str().unwrap(),
+                (*user).pw_gid,
+            )
+        };
+        // Each line is `name:password:gid:member,member`.
+        let groups = fs::read_to_string("/etc/group").unwrap_or_default();
+        let has_others = groups
+            .lines()
+            .map(|line| line.split(':').collect::<Vec<_>>())
+            .filter(|fields| fields[0] == group)
+            .filter_map(|fields| fields.get(3).copied())
+            .flat_map(|members| members.split(','))
+            .any(|member| !member.is_empty() && member != user);
+        (gid, user == group && !has_others)
+    }
+
+    fn supplementary_groups() -> Vec<libc::gid_t> {
+        let mut groups = vec![0; 256];
+        // SAFETY: the buffer holds as many groups as stated.
+        let count = unsafe { libc::getgroups(256, groups.as_mut_ptr()) };
+        groups.truncate(count.try_into().unwrap());
+        groups
+    }
+
     #[test]
     fn a_group_writable_parent_is_accepted_only_for_a_private_group() {
+        use std::os::unix::fs::chown;
+        let (primary, private) = primary_group();
         let temp = tempfile::tempdir().unwrap();
+        chown(temp.path(), None, Some(primary)).unwrap();
         fs::set_permissions(temp.path(), fs::Permissions::from_mode(0o775)).unwrap();
-        let private = is_private_group(fs::metadata(temp.path()).unwrap().gid());
         let path = temp.path().join(".env");
         let fifo = Fifo::create("id", &path, &temp.path().join("state"), None);
         assert_eq!(fifo.is_ok(), private);
@@ -1367,6 +1407,17 @@ mod tests {
             None,
         );
         assert!(fifo.is_err());
+        // The user's other groups are not private, whatever their name.
+        for group in supplementary_groups() {
+            let other = tempfile::tempdir().unwrap();
+            // A container may not map each group.
+            if group == primary || chown(other.path(), None, Some(group)).is_err() {
+                continue;
+            }
+            fs::set_permissions(other.path(), fs::Permissions::from_mode(0o775)).unwrap();
+            let metadata = fs::metadata(other.path()).unwrap();
+            assert!(!is_owner_writable(&metadata), "{group}");
+        }
     }
 
     #[test]

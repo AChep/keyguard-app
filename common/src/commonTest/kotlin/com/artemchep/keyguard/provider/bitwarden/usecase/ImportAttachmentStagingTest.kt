@@ -15,18 +15,25 @@ import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadTarget
 import com.artemchep.keyguard.provider.bitwarden.upload.assertKeyCleared
 import com.artemchep.keyguard.test.IdentityBase64Service
 import com.artemchep.keyguard.test.TestCryptoGenerator
-import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotEquals
 import kotlin.time.Instant
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.Buffer
 import kotlinx.io.Source
 import kotlinx.io.readString
 import kotlinx.io.writeString
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class ImportAttachmentStagingTest {
     private val coordinator = RecordingPendingUploadCoordinator()
 
@@ -135,12 +142,17 @@ class ImportAttachmentStagingTest {
         val plan = plan(listOf(attachment("a", "a.txt")))
         val source = MemoryAttachmentSource("a" to "alpha")
 
-        assertFailsWith<CancellationException> {
-            staging.discardOnFailure {
+        // Cancelled for real, as when the vault locks: this job
+        // cannot suspend after that, not even to delete a file.
+        val commit = launch {
+            staging.discardOnFailure<Unit> {
                 staging.stage(plan, source)
-                throw CancellationException("The vault locked.")
+                awaitCancellation()
             }
         }
+        runCurrent()
+        assertEquals(1, coordinator.stageCalls.size)
+        commit.cancelAndJoin()
 
         assertEquals(coordinator.stageCalls.map { it.file }, coordinator.deleteCalls)
         assertEquals(1, coordinator.deleteCalls.size)
@@ -281,6 +293,8 @@ internal class RecordingPendingUploadCoordinator : PendingUploadCoordinator by F
     override suspend fun delete(
         pendingUpload: PendingUploadFile,
     ) {
+        // The real one switches to the IO dispatcher, which a cancelled caller cannot do.
+        currentCoroutineContext().ensureActive()
         deleteCalls += pendingUpload
     }
 }

@@ -250,6 +250,7 @@ class KeePassDatabaseSpec {
                 DatabaseRes.GroupsAndEntries.Entry2,
                 DatabaseRes.GroupsAndEntries.Entry3
             )
+            database.getGroup { it.uuid == DatabaseRes.GroupsAndEntries.Group2 } shouldBe null
         }
 
         it("Group modification") {
@@ -318,6 +319,7 @@ class KeePassDatabaseSpec {
                 .map(DeletedObject::id)
 
             deletedObjects shouldContain DatabaseRes.GroupsAndEntries.Entry1
+            database.getEntry { it.uuid == DatabaseRes.GroupsAndEntries.Entry1 } shouldBe null
         }
 
         it("Old entries are removed from history when performing cleanup") {
@@ -340,6 +342,23 @@ class KeePassDatabaseSpec {
                 .getEntry { it.uuid == DatabaseRes.GroupsAndEntries.Entry1 }!!
 
             entry.history.size shouldBe 0
+        }
+
+        it("Performing cleanup keeps the newest history entries up to the max items setting") {
+            val now = Clock.System.now()
+            val older = Entry(uuid = Uuid.random(), times = TimeData.create(now - 2.days))
+            val newer = Entry(uuid = Uuid.random(), times = TimeData.create(now - 1.days))
+            val entry = buildEntry(DatabaseRes.GroupsAndEntries.Entry1) {
+                history += older
+                history += newer
+            }
+            val (_, cleanedEntry) = EmptyDatabase
+                .modifyMeta { copy(maintenanceHistoryDays = 365U, historyMaxItems = 1) }
+                .modifyParentGroup { copy(entries = listOf(entry)) }
+                .cleanupHistory(now)
+                .getEntry { it.uuid == DatabaseRes.GroupsAndEntries.Entry1 }!!
+
+            cleanedEntry.history.map(Entry::uuid) shouldBe listOf(newer.uuid)
         }
 
         it("Performing cleanup with infinite max items setting") {

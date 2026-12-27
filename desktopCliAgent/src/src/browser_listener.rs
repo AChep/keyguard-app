@@ -322,6 +322,14 @@ mod tests {
     fn other_bind_failures_are_failures() {
         let error = io::Error::from(io::ErrorKind::AddrNotAvailable);
         assert_eq!(bind_failure(&error), BrowserListenerStatus::Failed);
+        // Windows reports a held or reserved port this way.
+        let error = io::Error::from(io::ErrorKind::PermissionDenied);
+        let expected = if cfg!(windows) {
+            BrowserListenerStatus::PortInUse
+        } else {
+            BrowserListenerStatus::Failed
+        };
+        assert_eq!(bind_failure(&error), expected);
     }
 
     #[tokio::test]
@@ -333,8 +341,12 @@ mod tests {
             pid: std::process::id(),
             token: AuthToken::from_bytes([0; AUTH_TOKEN_LEN]),
         };
-        let mut reporter = Reporter { app, last: None };
+        let mut reporter = Reporter {
+            app,
+            last: Some((BrowserListenerStatus::Listening, 1)),
+        };
         reporter.report(BrowserListenerStatus::PortInUse, 1).await;
+        // Nothing is answered, so the next report of any status is sent.
         assert_eq!(reporter.last, None);
     }
 

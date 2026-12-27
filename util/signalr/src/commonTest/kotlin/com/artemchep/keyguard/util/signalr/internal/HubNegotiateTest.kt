@@ -223,7 +223,19 @@ class HubNegotiateTest {
         val client = HttpClient(
             MockEngine {
                 respond(
-                    content = """{"ProtocolVersion":"1.5"}""",
+                    // Without the version it is a response that negotiate accepts.
+                    content = """
+                        {
+                          "ProtocolVersion": "1.5",
+                          "connectionId": "public-id",
+                          "availableTransports": [
+                            {
+                              "transport": "WebSockets",
+                              "transferFormats": ["Binary"]
+                            }
+                          ]
+                        }
+                    """.trimIndent(),
                     headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
                 )
             },
@@ -234,7 +246,7 @@ class HubNegotiateTest {
         )
 
         try {
-            assertFailsWith<RuntimeException> {
+            assertFailsWith<UnsupportedOperationException> {
                 negotiate(options)
             }
         } finally {

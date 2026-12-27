@@ -1486,44 +1486,63 @@ mod tests {
     fn newest_sidecar_activity_controls_pair_age() {
         let directory = TestDirectory::new();
         let names = create_sidecar_pair(&directory.0, "123e4567-e89b-42d3-a456-426614174002");
-        let report = sweep_orphans(
-            &directory.0,
+        let lease = directory.0.join(names.lease.expect("lease is present"));
+        // At this time the data is an hour old, and the sidecar has just changed.
+        let now = SystemTime::now() + Duration::from_secs(3600);
+        File::options()
+            .write(true)
+            .open(&lease)
+            .and_then(|lease| lease.set_modified(now))
+            .expect("age the data relative to the sidecar");
+        let (descriptor, candidates) = enumerate_test_candidates(&directory.0);
+        let mut report = SweepReport {
+            candidate_names: 2,
+            ..SweepReport::default()
+        };
+
+        process_candidate_group(
+            descriptor.as_raw_fd(),
+            &candidates,
+            DirectoryLease::Unsupported,
+            now,
             SweepOptions {
                 older_than: Duration::from_secs(60),
                 ..options()
             },
-        )
-        .expect("sweep succeeds");
+            &|_| Ok(LeaseAttempt::Acquired),
+            &mut report,
+        );
 
-        assert_eq!(report.candidate_names, 2);
         assert_eq!(report.skipped_young, 2);
         assert!(report.candidate_partition_holds());
         assert!(directory.0.join(names.data).exists());
-        assert!(
-            directory
-                .0
-                .join(names.lease.expect("lease is present"))
-                .exists()
-        );
+        assert!(lease.exists());
     }
 
     #[test]
     fn sidecar_must_be_exact_owner_only_single_link_regular_file() {
-        let directory = TestDirectory::new();
-        let names = create_sidecar_pair(&directory.0, "123e4567-e89b-42d3-a456-426614174003");
-        let lease = directory
-            .0
-            .join(names.lease.as_ref().expect("lease is present"));
-        std::fs::set_permissions(&lease, std::fs::Permissions::from_mode(0o644))
-            .expect("weaken sidecar mode");
+        for case in ["mode", "second link"] {
+            let directory = TestDirectory::new();
+            let names = create_sidecar_pair(&directory.0, "123e4567-e89b-42d3-a456-426614174003");
+            let lease = directory
+                .0
+                .join(names.lease.as_ref().expect("lease is present"));
+            if case == "mode" {
+                std::fs::set_permissions(&lease, std::fs::Permissions::from_mode(0o644))
+                    .expect("weaken sidecar mode");
+            } else {
+                std::fs::hard_link(&lease, directory.0.join("pinned"))
+                    .expect("link the sidecar again");
+            }
 
-        let report = sweep_orphans(&directory.0, options()).expect("sweep succeeds");
+            let report = sweep_orphans(&directory.0, options()).expect("sweep succeeds");
 
-        assert_eq!(report.candidate_names, 2);
-        assert_eq!(report.skipped_unsafe, 2);
-        assert!(report.candidate_partition_holds());
-        assert!(directory.0.join(names.data).exists());
-        assert!(lease.exists());
+            assert_eq!(report.candidate_names, 2, "{case}");
+            assert_eq!(report.skipped_unsafe, 2, "{case}");
+            assert!(report.candidate_partition_holds(), "{case}");
+            assert!(directory.0.join(names.data).exists(), "{case}");
+            assert!(lease.exists(), "{case}");
+        }
     }
 
     #[test]

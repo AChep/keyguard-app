@@ -1322,6 +1322,21 @@ mod tests {
         };
 
         assert!(error.to_string().contains("owned by uid"));
+
+        // The lock directory above has the wrong owner already. This one only
+        // has a lock with the wrong owner.
+        let prepared_directory = tmp.path().join("prepared-locks");
+        LIFECYCLE
+            .ensure_lifecycle_lock_directory(&prepared_directory, current_uid())
+            .expect("prepare lock directory");
+        let result =
+            LIFECYCLE.acquire_lifecycle_lock_prepared(&socket_path, wrong_uid, &prepared_directory);
+        let Err(error) = result else {
+            panic!("lifecycle lock file with an unexpected owner uid unexpectedly succeeded");
+        };
+
+        assert!(error.to_string().contains("lifecycle lock at"), "{error}");
+        assert!(error.to_string().contains("owned by uid"), "{error}");
     }
 
     #[test]
@@ -1332,10 +1347,6 @@ mod tests {
         let lock_path =
             lifecycle_lock_path(&socket_path, current_uid()).expect("derive lifecycle lock path");
 
-        assert_eq!(
-            lock_path.parent(),
-            Some(lifecycle_lock_directory(current_uid()).as_path())
-        );
         assert!(!lock_path.starts_with(tmp.path()));
         assert_eq!(
             lock_path
@@ -1344,6 +1355,15 @@ mod tests {
                 .as_bytes()
                 .len(),
             "sha256-".len() + 64 + ".lock".len()
+        );
+        // Agents of different versions exclude each other only while they agree
+        // on this path.
+        assert_eq!(
+            lifecycle_lock_path(Path::new("/S.gpg-agent"), 1000).expect("derive fixed lock path"),
+            Path::new(
+                "/tmp/keyguard-1000/agent-locks/\
+                sha256-726ffbd842a6e633e5a83228ebb1a4b8c8e4267626c128114559baf2cd7432ea.lock"
+            )
         );
     }
 

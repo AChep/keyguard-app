@@ -669,72 +669,27 @@ mod tests {
         assert!(!logs.contains("private-"), "{logs}");
     }
 
-    #[test]
-    fn ipc_error_mapping_preserves_specific_assuan_codes() {
-        let cases = [
-            (
-                ErrorCode::VaultLocked,
-                AssuanError {
-                    code: ERR_CANCELED,
-                    message: "vault locked",
-                },
-            ),
-            (
-                ErrorCode::UserDenied,
-                AssuanError {
-                    code: ERR_CANCELED,
-                    message: "canceled",
-                },
-            ),
-            (
-                ErrorCode::ApprovalTimeout,
-                AssuanError {
-                    code: ERR_TIMEOUT,
-                    message: "timeout",
-                },
-            ),
-            (
-                ErrorCode::KeyNotFound,
-                AssuanError {
-                    code: ERR_NO_SECKEY,
-                    message: "no secret key",
-                },
-            ),
-            (
-                ErrorCode::Unsupported,
-                AssuanError {
-                    code: ERR_UNSUPPORTED_ALGORITHM,
-                    message: "unsupported algorithm",
-                },
-            ),
-            (
-                ErrorCode::AuthFailed,
-                AssuanError {
-                    code: ERR_NO_AUTH,
-                    message: "not authenticated",
-                },
-            ),
-            (
-                ErrorCode::NotAuthenticated,
-                AssuanError {
-                    code: ERR_NO_AUTH,
-                    message: "not authenticated",
-                },
-            ),
-            (
-                ErrorCode::Unspecified,
-                AssuanError {
-                    code: ERR_GENERAL,
-                    message: "operation failed",
-                },
-            ),
-        ];
+    #[tokio::test]
+    async fn ipc_error_mapping_preserves_specific_assuan_codes() {
+        // The numbers are GPG_ERR_* codes of libgpg-error.
+        for (code, expected) in [
+            (ErrorCode::VaultLocked, "ERR 99 vault locked\n"),
+            (ErrorCode::UserDenied, "ERR 99 canceled\n"),
+            (ErrorCode::ApprovalTimeout, "ERR 62 timeout\n"),
+            (ErrorCode::KeyNotFound, "ERR 17 no secret key\n"),
+            (ErrorCode::Unsupported, "ERR 84 unsupported algorithm\n"),
+            (ErrorCode::AuthFailed, "ERR 314 not authenticated\n"),
+            (ErrorCode::NotAuthenticated, "ERR 314 not authenticated\n"),
+            (ErrorCode::Unspecified, "ERR 1 operation failed\n"),
+        ] {
+            let error = anyhow::Error::new(IpcError::new(code, "from app"));
+            let mut output = Vec::new();
 
-        for (code, expected) in cases {
-            assert_eq!(
-                assuan_error_for_ipc_error(&IpcError::new(code, "from app"), "operation failed"),
-                expected,
-            );
+            write_ipc_or_general_error(&mut output, &error, "operation failed")
+                .await
+                .unwrap();
+
+            assert_eq!(String::from_utf8(output).unwrap(), expected);
         }
     }
 

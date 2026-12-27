@@ -69,12 +69,19 @@ class PortalSettingsTest {
 
     @Test
     fun `ignores unrelated setting changed value`() {
-        val result = portalColorSchemeFromSettingChanged(
-            namespace = "org.freedesktop.interface",
-            key = "accent-color",
-            value = Variant(UInt32(1)),
+        // Each has one half of the color scheme setting: its namespace, or its key.
+        val unrelated = listOf(
+            "org.freedesktop.appearance" to "contrast",
+            "org.gnome.desktop.interface" to "color-scheme",
         )
+        for ((namespace, key) in unrelated) {
+            val result = portalColorSchemeFromSettingChanged(
+                namespace = namespace,
+                key = key,
+                value = Variant(UInt32(1)),
+            )
 
-        assertNull(result)
+            assertNull(result, "$namespace $key")
+        }
     }
 }

@@ -38,6 +38,7 @@ import io.ktor.http.HttpStatusCode
 import java.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -137,19 +138,33 @@ class SyncV2PipelineIntegrationTest {
 
     @Test
     fun `unchanged revision does not skip local-only upload`() = runTest {
-        val server = BitwardenSyncV2TestServer()
+        val server = UploadTestServer()
         server.revisionDate = "rev-stable"
-        val store = FolderIntegrationStore()
-        store.addLocalOnly("local-folder-1", "Local folder")
-        val runner = FolderSyncV2IntegrationRunner(server, store)
-        runner.meta = cleanMeta("rev-stable")
+        val fixture = createFullSyncFixture(server)
+        server.profile = fixture.profile
+        fixture.insertLocal(
+            BitwardenFolder(
+                accountId = ACCOUNT_ID,
+                folderId = "local-folder-1",
+                revisionDate = INSTANT_2,
+                service = BitwardenService(version = BitwardenService.VERSION),
+                name = "Local folder",
+            ),
+        )
+        fixture.database.metaQueries.insert(
+            accountId = ACCOUNT_ID,
+            data = cleanMeta("rev-stable"),
+        )
 
-        val result = runner.run()
+        fixture.sync.invoke(fixture.user).invoke()
 
-        assertEquals(false, result.skipped)
-        assertEquals(1, result.executionResult?.succeeded)
-        assertEquals(listOf("Local folder"), server.folders.values.map { it.name })
-        val local = store.locals.getValue("local-folder-1")
+        assertEquals(
+            listOf("Local folder"),
+            server.folders.values.map { fixture.decryptUserString(it.name) },
+        )
+        val local = fixture.savedFolders().single()
+        assertEquals("local-folder-1", local.folderId)
+        assertEquals("Local folder", local.name)
         assertEquals("folder-created-1", local.service.remote?.id)
         assertEquals(INSTANT_4, local.service.remote?.revisionDate)
         assertNull(local.service.error)
@@ -161,39 +176,45 @@ class SyncV2PipelineIntegrationTest {
             ),
             server.requests.map { it.method to it.path },
         )
-        assertEquals(
-            """{"name":"Local folder"}""",
-            server.requests.single { it.method == HttpMethod.Post }.body,
-        )
     }
 
     @Test
     fun `local folder edit uploads with official PUT and updates local remote metadata`() = runTest {
-        val server = BitwardenSyncV2TestServer()
-        server.seedFolder("folder-remote-1", "Old remote name", INSTANT_0)
+        val server = UploadTestServer()
         server.revisionDate = "rev-stable"
-        val store = FolderIntegrationStore()
-        store.addSynced(
-            localId = "local-folder-1",
-            remoteId = "folder-remote-1",
-            name = "Local rename",
-            localRevisionDate = INSTANT_2,
-            remoteRevisionDate = INSTANT_0,
+        val fixture = createFullSyncFixture(server)
+        server.profile = fixture.profile
+        server.seedFolder(fixture.encryptedFolderEntity("Old remote name"))
+        fixture.insertLocal(
+            syncedFolder(
+                localId = "local-folder-1",
+                remoteId = "folder-remote-1",
+                name = "Local rename",
+                localRevisionDate = INSTANT_2,
+                remoteRevisionDate = INSTANT_0,
+            ),
         )
-        val runner = FolderSyncV2IntegrationRunner(server, store)
-        runner.meta = cleanMeta("rev-stable")
+        fixture.database.metaQueries.insert(
+            accountId = ACCOUNT_ID,
+            data = cleanMeta("rev-stable"),
+        )
 
-        val result = runner.run()
+        fixture.sync.invoke(fixture.user).invoke()
 
-        assertEquals(1, result.executionResult?.succeeded)
-        assertEquals("Local rename", server.folders.getValue("folder-remote-1").name)
-        val local = store.locals.getValue("local-folder-1")
+        assertEquals(
+            "Local rename",
+            fixture.decryptUserString(server.folders.getValue("folder-remote-1").name),
+        )
+        val local = fixture.savedFolders().single()
+        assertEquals("local-folder-1", local.folderId)
         assertEquals("Local rename", local.name)
         assertEquals(INSTANT_4, local.revisionDate)
         assertEquals(INSTANT_4, local.service.remote?.revisionDate)
         assertEquals(
-            """{"name":"Local rename"}""",
-            server.requests.single { it.method == HttpMethod.Put }.body,
+            listOf(HttpMethod.Put to "/api/folders/folder-remote-1"),
+            server.requests
+                .filter { it.method != HttpMethod.Get }
+                .map { it.method to it.path },
         )
     }
 
@@ -300,62 +321,76 @@ class SyncV2PipelineIntegrationTest {
 
     @Test
     fun `pending local folder deletion sends official DELETE and removes local live record`() = runTest {
-        val server = BitwardenSyncV2TestServer()
-        server.seedFolder("folder-remote-1", "Remote folder", INSTANT_0)
+        val server = UploadTestServer()
         server.revisionDate = "rev-stable"
-        val store = FolderIntegrationStore()
-        store.addSynced(
-            localId = "local-folder-1",
-            remoteId = "folder-remote-1",
-            name = "Remote folder",
-            localRevisionDate = INSTANT_2,
-            remoteRevisionDate = INSTANT_0,
-            locallyDeleted = true,
+        val fixture = createFullSyncFixture(server)
+        server.profile = fixture.profile
+        server.seedFolder(fixture.encryptedFolderEntity("Remote folder"))
+        fixture.insertLocal(
+            syncedFolder(
+                localId = "local-folder-1",
+                remoteId = "folder-remote-1",
+                name = "Remote folder",
+                localRevisionDate = INSTANT_2,
+                remoteRevisionDate = INSTANT_0,
+                locallyDeleted = true,
+            ),
         )
-        val runner = FolderSyncV2IntegrationRunner(server, store)
-        runner.meta = cleanMeta("rev-stable")
+        fixture.database.metaQueries.insert(
+            accountId = ACCOUNT_ID,
+            data = cleanMeta("rev-stable"),
+        )
 
-        val result = runner.run()
+        fixture.sync.invoke(fixture.user).invoke()
 
-        assertEquals(1, result.executionResult?.succeeded)
         assertEquals(emptyMap(), server.folders)
-        assertEquals(emptyMap(), store.locals)
+        assertEquals(emptyList(), fixture.savedFolders())
         assertEquals(
-            HttpMethod.Delete to "/api/folders/folder-remote-1",
-            server.requests.last().method to server.requests.last().path,
+            listOf(HttpMethod.Delete to "/api/folders/folder-remote-1"),
+            server.requests
+                .filter { it.method != HttpMethod.Get }
+                .map { it.method to it.path },
         )
     }
 
     @Test
     fun `server validation error records item error and does not advance cached revision`() = runTest {
-        val server = BitwardenSyncV2TestServer()
-        server.seedFolder("folder-remote-1", "Remote folder", INSTANT_0)
-        server.revisionDate = "rev-stable"
-        server.nextFolderPutFailure = TestHttpFailure(
-            status = HttpStatusCode.BadRequest,
-            body = """{"error":{"description":"Folder name is invalid"}}""",
+        val server = UploadTestServer()
+        server.revisionDate = "rev-new"
+        server.nextFolderPutFailure = HttpStatusCode.BadRequest to "Folder name is invalid"
+        val fixture = createFullSyncFixture(server)
+        server.profile = fixture.profile
+        server.seedFolder(fixture.encryptedFolderEntity("Remote folder"))
+        fixture.insertLocal(
+            syncedFolder(
+                localId = "local-folder-1",
+                remoteId = "folder-remote-1",
+                name = "Invalid local name",
+                localRevisionDate = INSTANT_2,
+                remoteRevisionDate = INSTANT_0,
+            ),
         )
-        val store = FolderIntegrationStore()
-        store.addSynced(
-            localId = "local-folder-1",
-            remoteId = "folder-remote-1",
-            name = "Invalid local name",
-            localRevisionDate = INSTANT_2,
-            remoteRevisionDate = INSTANT_0,
+        fixture.database.metaQueries.insert(
+            accountId = ACCOUNT_ID,
+            data = cleanMeta("rev-old").copy(lastSyncTimestamp = INSTANT_1),
         )
-        val runner = FolderSyncV2IntegrationRunner(server, store)
-        runner.meta = cleanMeta("rev-stable")
 
-        val result = runner.run()
+        assertFailsWith<IllegalStateException> {
+            fixture.sync.invoke(fixture.user).invoke()
+        }
 
-        assertNotNull(result.failure)
-        assertEquals("rev-stable", runner.meta?.lastServerRevisionDate)
-        assertIs<BitwardenMeta.LastSyncResult.Failure>(runner.meta?.lastSyncResult)
-        val local = store.locals.getValue("local-folder-1")
+        val meta = fixture.database.metaQueries.getByAccountId(ACCOUNT_ID).executeAsOne().data_
+        assertEquals("rev-old", meta.lastServerRevisionDate)
+        assertEquals(INSTANT_1, meta.lastSyncTimestamp)
+        assertIs<BitwardenMeta.LastSyncResult.Failure>(meta.lastSyncResult)
+        val local = fixture.savedFolders().single()
         assertEquals("Invalid local name", local.name)
         assertEquals(400, local.service.error?.code)
-        assertEquals("Folder name is invalid", local.service.error?.message)
-        assertEquals("Remote folder", server.folders.getValue("folder-remote-1").name)
+        assertTrue(local.service.error?.message?.contains("Folder name is invalid") == true)
+        assertEquals(
+            "Remote folder",
+            fixture.decryptUserString(server.folders.getValue("folder-remote-1").name),
+        )
     }
 
     @Test
@@ -559,6 +594,12 @@ class SyncV2PipelineIntegrationTest {
         lastSyncServiceVersion = BitwardenService.VERSION,
         lastSyncKnownTypesVersion = BitwardenMeta.KNOWN_TYPES_VERSION,
     )
+
+    private fun FullSyncFixture.encryptedFolderEntity(name: String) = FolderEntity(
+        id = "folder-remote-1",
+        name = encryptUserString(name),
+        revisionDate = INSTANT_0,
+    )
 }
 
 private class FolderSyncV2IntegrationRunner(
@@ -658,22 +699,33 @@ private data class FolderSyncV2IntegrationResult(
     val failure: Throwable? = null,
 )
 
+private fun syncedFolder(
+    localId: String,
+    remoteId: String,
+    name: String,
+    localRevisionDate: kotlin.time.Instant,
+    remoteRevisionDate: kotlin.time.Instant,
+    locallyDeleted: Boolean = false,
+) = BitwardenFolder(
+    accountId = ACCOUNT_ID,
+    folderId = localId,
+    revisionDate = localRevisionDate,
+    service =
+        BitwardenService(
+            remote =
+                BitwardenService.Remote(
+                    id = remoteId,
+                    revisionDate = remoteRevisionDate,
+                    deletedDate = null,
+                ),
+            deleted = locallyDeleted,
+            version = BitwardenService.VERSION,
+        ),
+    name = name,
+)
+
 private class FolderIntegrationStore {
     val locals = linkedMapOf<String, BitwardenFolder>()
-
-    fun addLocalOnly(
-        localId: String,
-        name: String,
-    ) {
-        locals[localId] =
-            BitwardenFolder(
-                accountId = ACCOUNT_ID,
-                folderId = localId,
-                revisionDate = INSTANT_2,
-                service = BitwardenService(version = BitwardenService.VERSION),
-                name = name,
-            )
-    }
 
     fun addSynced(
         localId: String,
@@ -681,25 +733,14 @@ private class FolderIntegrationStore {
         name: String,
         localRevisionDate: kotlin.time.Instant,
         remoteRevisionDate: kotlin.time.Instant,
-        locallyDeleted: Boolean = false,
     ) {
         locals[localId] =
-            BitwardenFolder(
-                accountId = ACCOUNT_ID,
-                folderId = localId,
-                revisionDate = localRevisionDate,
-                service =
-                    BitwardenService(
-                        remote =
-                            BitwardenService.Remote(
-                                id = remoteId,
-                                revisionDate = remoteRevisionDate,
-                                deletedDate = null,
-                            ),
-                        deleted = locallyDeleted,
-                        version = BitwardenService.VERSION,
-                    ),
+            syncedFolder(
+                localId = localId,
+                remoteId = remoteId,
                 name = name,
+                localRevisionDate = localRevisionDate,
+                remoteRevisionDate = remoteRevisionDate,
             )
     }
 

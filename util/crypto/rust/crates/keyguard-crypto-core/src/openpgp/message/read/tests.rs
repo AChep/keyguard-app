@@ -8,8 +8,8 @@ use pgp::{
         Subpacket, SubpacketData, UserId,
     },
     types::{
-        Password, RevocationKey, RevocationKeyClass, RsaPublicParams, SignatureBytes, SignedUser,
-        Timestamp,
+        ElgamalPublicParams, Password, RevocationKey, RevocationKeyClass, RsaPublicParams,
+        SignatureBytes, SignedUser, Timestamp,
     },
 };
 use rand::{SeedableRng, rngs::StdRng};
@@ -33,14 +33,13 @@ use crate::openpgp::crypto::verification::{
     signature_verification_compatible,
 };
 use crate::openpgp::key::generate_rsa_certificate_for_test;
-use crate::openpgp::packet::USER_ID_TAG;
+use crate::openpgp::packet::{PADDING_TAG, USER_ID_TAG};
 use crate::openpgp::policy::{
     PolicyContext, PolicySelection, authenticated_key_flags, select_newest_policy_signature,
     select_primary_user_id, signature_expired_at,
 };
 use crate::test_support::verifier_worker_test_guard;
 use pgp::composed::{Deserializable, DetachedSignature};
-use std::io::{BufRead, BufReader};
 const PUBLIC_KEY: &[u8] = include_bytes!("../../../../tests/fixtures/openpgp/cv25519-public.asc");
 const SECRET_KEY: &[u8] = include_bytes!("../../../../tests/fixtures/openpgp/cv25519-secret.asc");
 const DETACHED_BODY: &[u8] = include_bytes!("../../../../tests/fixtures/openpgp/detached-body.txt");
@@ -974,17 +973,17 @@ fn clear_verify_session_fresh(
     Ok((body, result))
 }
 
-fn rsa_public_parameter_bytes(exponent_bytes: usize) -> Vec<u8> {
-    let mut encoded = Vec::new();
-    let mut modulus = vec![0u8; usize::try_from(MAX_RSA_MODULUS_BITS).unwrap().div_ceil(8)];
-    modulus[0] = 0x80;
-    *modulus.last_mut().expect("non-empty modulus") = 1;
-    encoded.extend_from_slice(
-        &u16::try_from(MAX_RSA_MODULUS_BITS)
-            .expect("RSA limit fits MPI")
-            .to_be_bytes(),
-    );
-    encoded.extend_from_slice(&modulus);
+/// An odd MPI of exactly `bits` bits.
+fn mpi_with_bits(bits: u32) -> Vec<u8> {
+    let mut value = vec![0u8; usize::try_from(bits).unwrap().div_ceil(8)];
+    value[0] = 1 << ((bits - 1) % 8);
+    *value.last_mut().expect("non-empty MPI") |= 1;
+    let bits = u16::try_from(bits).expect("bit count fits MPI");
+    [bits.to_be_bytes().as_slice(), &value].concat()
+}
+
+fn rsa_public_parameter_bytes(modulus_bits: u32, exponent_bytes: usize) -> Vec<u8> {
+    let mut encoded = mpi_with_bits(modulus_bits);
 
     let mut exponent = vec![0u8; exponent_bytes];
     if exponent_bytes == 3 {
@@ -1010,7 +1009,7 @@ fn rsa_public_parameter_bytes(exponent_bytes: usize) -> Vec<u8> {
 
 fn rsa_public_params() -> PublicParams {
     PublicParams::RSA(
-        RsaPublicParams::try_from_reader(rsa_public_parameter_bytes(3).as_slice())
+        RsaPublicParams::try_from_reader(rsa_public_parameter_bytes(8_192, 3).as_slice())
             .expect("8192-bit RSA parameters with exponent 65537 must parse"),
     )
 }
@@ -3193,13 +3192,30 @@ fn rsa_v3_document_signature_remains_compatible() {
         ),
         &secret.primary_key,
     );
-    signature
-        .verify(secret.primary_key.public_key(), DETACHED_BODY)
-        .expect("RSA V3 fixture remains mathematically valid");
-    assert!(signature_verification_compatible(
-        &signature,
-        &secret.primary_key,
-    ));
+    // rPGP dates its own certification with the real clock.
+    let mut signing_flags = KeyFlags::default();
+    signing_flags.set_sign(true);
+    let mut public = secret.to_public_key();
+    public.details.users[0].signatures = vec![identity_policy_signature_at(
+        &secret,
+        signing_flags,
+        (REFERENCE_TIME - 60) as u32,
+    )];
+    let mut request = detached_request(
+        DETACHED_BODY.to_vec(),
+        vec![serialized_public_certificate(&public)],
+    );
+    request.signature = serialized_detached_signature(signature);
+
+    let result = verification(request.clone());
+    assert_eq!(result.status, OpenPgpVerificationStatus::Valid as i32);
+    assert_eq!(result.created_at_epoch_seconds, Some(REFERENCE_TIME - 1));
+
+    request.content[0] ^= 1;
+    assert_eq!(
+        verification(request).status,
+        OpenPgpVerificationStatus::Invalid as i32,
+    );
 }
 
 #[test]
@@ -4273,9 +4289,9 @@ fn data_signature_primary_usage_follows_selected_v4_user_id_policy() {
 
 #[test]
 fn each_primary_signature_uses_selected_v4_user_id_policy_at_its_creation_time() {
-    const USER_ID_POLICY_TIME: u32 = (REFERENCE_TIME - 100) as u32;
-    const DIRECT_POLICY_TIME: u32 = (REFERENCE_TIME - 50) as u32;
+    const EARLY_POLICY_TIME: u32 = (REFERENCE_TIME - 100) as u32;
     const EARLY_SIGNATURE_TIME: u32 = (REFERENCE_TIME - 75) as u32;
+    const LATE_POLICY_TIME: u32 = (REFERENCE_TIME - 50) as u32;
     const LATE_SIGNATURE_TIME: u32 = (REFERENCE_TIME - 25) as u32;
 
     let (secret, _) = SignedSecretKey::from_reader_single(Cursor::new(SECRET_KEY))
@@ -4298,17 +4314,16 @@ fn each_primary_signature_uses_selected_v4_user_id_policy_at_its_creation_time()
     let mut certifying_flags = KeyFlags::default();
     certifying_flags.set_certify(true);
     let mut public = secret.to_public_key();
-    public.details.users[0].signatures = vec![identity_policy_signature_at(
-        &secret,
-        signing_flags,
-        USER_ID_POLICY_TIME,
-    )];
-    public.details.direct_signatures = vec![direct_policy_signature_at(
-        &secret,
-        certifying_flags,
-        false,
-        DIRECT_POLICY_TIME,
-    )];
+    // The User ID stops allowing data signatures between the two; the Direct
+    // Key signatures say the opposite each time.
+    public.details.users[0].signatures = vec![
+        identity_policy_signature_at(&secret, signing_flags.clone(), EARLY_POLICY_TIME),
+        identity_policy_signature_at(&secret, certifying_flags.clone(), LATE_POLICY_TIME),
+    ];
+    public.details.direct_signatures = vec![
+        direct_policy_signature_at(&secret, certifying_flags, false, EARLY_POLICY_TIME),
+        direct_policy_signature_at(&secret, signing_flags, false, LATE_POLICY_TIME),
+    ];
 
     let result = verification(OpenPgpVerifyRequest {
         kind: OpenPgpVerifyKind::Detached as i32,
@@ -4327,7 +4342,7 @@ fn each_primary_signature_uses_selected_v4_user_id_policy_at_its_creation_time()
             .collect::<Vec<_>>(),
         [
             OpenPgpVerificationStatus::Valid as i32,
-            OpenPgpVerificationStatus::Valid as i32,
+            OpenPgpVerificationStatus::Invalid as i32,
         ],
     );
 }
@@ -5552,67 +5567,109 @@ fn ordinary_multi_certificate_document_stays_within_global_work_budgets() {
 }
 
 #[test]
-fn packet_count_and_body_size_limits_are_inclusive() {
-    let mut empty_packet = Vec::new();
-    PacketHeader::new_fixed(Tag::Padding, 0)
-        .to_writer(&mut empty_packet)
-        .expect("padding header must serialize");
-    let mut budget = OpenPgpReadBudget::default();
-    assert_eq!(
-        preflight_openpgp_packets(&empty_packet.repeat(MAX_PACKETS_PER_REQUEST), &mut budget),
-        Ok(())
-    );
-    assert_eq!(budget.packets, MAX_PACKETS_PER_REQUEST);
-    assert_eq!(
-        preflight_openpgp_packets(
-            &empty_packet.repeat(MAX_PACKETS_PER_REQUEST + 1),
-            &mut OpenPgpReadBudget::default(),
-        ),
-        Err(ParseFailure::ResourceLimit),
-    );
+fn merge_deduplicates_ordinary_documents_but_keeps_request_work_bounded() {
+    let merge = |copies: usize, request_limit: usize| {
+        let mut budget = OpenPgpReadBudget {
+            signature_rehoming: SignatureRehomingBudget::with_request_limit(request_limit),
+            ..OpenPgpReadBudget::default()
+        };
+        merge_public_key_documents(&vec![PUBLIC_KEY.to_vec(); copies], &mut budget).map(
+            |certificates| {
+                certificates
+                    .into_iter()
+                    .map(|certificate| certificate.bytes)
+                    .collect::<Vec<_>>()
+            },
+        )
+    };
 
-    let mut boundary_packet = Vec::new();
-    PacketHeader::new_fixed(
-        Tag::Padding,
-        u32::try_from(MAX_PACKET_BODY_BYTES).expect("packet limit fits u32"),
-    )
-    .to_writer(&mut boundary_packet)
-    .expect("padding header must serialize");
-    boundary_packet.resize(boundary_packet.len() + MAX_PACKET_BODY_BYTES, 0);
-    assert_eq!(
-        preflight_openpgp_packets(&boundary_packet, &mut OpenPgpReadBudget::default(),),
-        Ok(())
-    );
-
-    let mut oversized_header = Vec::new();
-    PacketHeader::new_fixed(
-        Tag::Padding,
-        u32::try_from(MAX_PACKET_BODY_BYTES + 1).expect("packet limit fits u32"),
-    )
-    .to_writer(&mut oversized_header)
-    .expect("padding header must serialize");
-    assert_eq!(
-        preflight_openpgp_packets(&oversized_header, &mut OpenPgpReadBudget::default(),),
-        Err(ParseFailure::ResourceLimit),
-    );
+    // Each copy verifies its User ID certification and its subkey binding.
+    let single = merge(1, 2).expect("one document fits its own work");
+    assert_eq!(single.len(), 1);
+    assert_eq!(merge(2, 4), Ok(single));
+    // Deduplication must not erase the cryptographic work already spent on the
+    // attacker-supplied copies of the same certificate.
+    assert_eq!(merge(2, 3), Err(OpenPgpReadError::ResourceLimit));
 }
 
 #[test]
-fn rsa_parameter_caps_preserve_8192_bit_keys_and_bound_exponents() {
+fn packet_count_and_body_size_limits_are_inclusive() {
+    let charge = |data: &[u8], budget: &mut OpenPgpReadBudget| {
+        let stream = RawPacketStream::parse(data, MAX_PACKETS_PER_REQUEST)
+            .expect("bounded packets must parse");
+        charge_stream(&stream, budget)
+    };
+
+    let empty_packet = fixed_openpgp_packet(PADDING_TAG, &[]);
+    let mut budget = OpenPgpReadBudget::default();
+    assert_eq!(
+        charge(&empty_packet.repeat(MAX_PACKETS_PER_REQUEST), &mut budget),
+        Ok(())
+    );
+    assert_eq!(
+        charge(&empty_packet, &mut budget),
+        Err(ParseFailure::ResourceLimit),
+        "the documents of one request share the packet limit",
+    );
+
+    for (body_len, expected) in [
+        (MAX_PACKET_BODY_BYTES, Ok(())),
+        (MAX_PACKET_BODY_BYTES + 1, Err(ParseFailure::ResourceLimit)),
+    ] {
+        assert_eq!(
+            charge(
+                &fixed_openpgp_packet(PADDING_TAG, &vec![0; body_len]),
+                &mut OpenPgpReadBudget::default(),
+            ),
+            expected,
+            "body length: {body_len}",
+        );
+    }
+}
+
+#[test]
+fn public_key_parameter_caps_preserve_8192_bit_keys_and_bound_exponents() {
     assert_eq!(
         validate_public_key_parameter_values(&rsa_public_params()),
         Ok(()),
     );
-    assert_eq!(
-        validate_rsa_parameter_bytes(&rsa_public_parameter_bytes(MAX_RSA_PUBLIC_EXPONENT_BYTES,)),
-        Ok(()),
-    );
-    assert_eq!(
-        validate_rsa_parameter_bytes(&rsa_public_parameter_bytes(
+    for (modulus_bits, exponent_bytes, expected) in [
+        (8_192, MAX_RSA_PUBLIC_EXPONENT_BYTES, Ok(())),
+        (
+            8_192,
             MAX_RSA_PUBLIC_EXPONENT_BYTES + 1,
-        )),
-        Err(ParseFailure::ResourceLimit),
-    );
+            Err(ParseFailure::ResourceLimit),
+        ),
+        (8_193, 3, Err(ParseFailure::ResourceLimit)),
+    ] {
+        assert_eq!(
+            validate_rsa_parameter_bytes(
+                &rsa_public_parameter_bytes(modulus_bits, exponent_bytes,)
+            ),
+            expected,
+            "modulus bits: {modulus_bits}, exponent bytes: {exponent_bytes}",
+        );
+    }
+
+    // rPGP itself refuses a DSA prime of this size, so Elgamal stands in for
+    // the discrete-log keys.
+    for (prime_bits, expected) in [(8_192, Ok(())), (8_193, Err(ParseFailure::ResourceLimit))] {
+        let encoded = [
+            mpi_with_bits(prime_bits),
+            mpi_with_bits(2),
+            mpi_with_bits(2),
+        ]
+        .concat();
+        let params = PublicParams::Elgamal(
+            ElgamalPublicParams::try_from_reader(encoded.as_slice(), true)
+                .expect("Elgamal parameters must parse"),
+        );
+        assert_eq!(
+            validate_public_key_parameter_values(&params),
+            expected,
+            "prime bits: {prime_bits}",
+        );
+    }
 }
 
 #[test]
@@ -7225,42 +7282,6 @@ impl DataSignatureVerificationTime {
             latest_acceptable_creation_time: reference_time,
         }
     }
-}
-
-fn preflight_openpgp_packets(
-    data: &[u8],
-    budget: &mut OpenPgpReadBudget,
-) -> Result<(), ParseFailure> {
-    let input = openpgp_packet_input(data, None)?;
-    preflight_packet_reader(BufReader::new(Cursor::new(input.as_slice())), budget)
-}
-
-fn preflight_packet_reader<R: BufRead>(
-    reader: R,
-    budget: &mut OpenPgpReadBudget,
-) -> Result<(), ParseFailure> {
-    let mut packets = PacketParser::new(reader);
-    while let Some(packet) = packets.next_ref() {
-        let mut body = packet.map_err(|_| ParseFailure::Malformed)?;
-        budget.charge_packets(1)?;
-        if body
-            .packet_header()
-            .packet_length()
-            .maybe_len()
-            .is_some_and(|length| length as usize > MAX_PACKET_BODY_BYTES)
-        {
-            return Err(ParseFailure::ResourceLimit);
-        }
-        let read = io::copy(
-            &mut body.by_ref().take((MAX_PACKET_BODY_BYTES + 1) as u64),
-            &mut io::sink(),
-        )
-        .map_err(|_| ParseFailure::Malformed)?;
-        if read > MAX_PACKET_BODY_BYTES as u64 {
-            return Err(ParseFailure::ResourceLimit);
-        }
-    }
-    Ok(())
 }
 
 fn decode_openpgp_packets(data: &[u8]) -> Result<Vec<u8>, ParseFailure> {

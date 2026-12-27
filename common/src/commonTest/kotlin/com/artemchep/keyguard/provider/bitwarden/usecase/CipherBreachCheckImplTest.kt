@@ -34,15 +34,6 @@ class CipherBreachCheckImplTest {
 
     @Test
     fun `empty uris and non login ciphers short circuit without url lookups`() = runTest {
-        val strictUrlCheck = object : CipherUrlCheck {
-            override fun invoke(
-                uri: DSecret.Uri,
-                url: String,
-                matchType: DSecret.Uri.MatchType,
-                equivalentDomains: EquivalentDomains,
-            ): IO<Boolean> = ioEffect { error("CipherUrlCheck must not be invoked") }
-        }
-        val check = CipherBreachCheckImpl(strictUrlCheck)
         val breaches = HibpBreachGroup(
             breaches = listOf(
                 breach(domain = "example.com", date = LocalDate(2025, 1, 1)),
@@ -60,14 +51,16 @@ class CipherBreachCheckImplTest {
             uris = listOf(DSecret.Uri(uri = "https://example.com", match = DSecret.Uri.MatchType.Never)),
         )
 
-        assertFalse(check(emptyUriLogin, breaches, DSecret.Uri.MatchType.Domain, emptyEquivalentDomains).bind())
-        assertFalse(check(cardCipher, breaches, DSecret.Uri.MatchType.Domain, emptyEquivalentDomains).bind())
-        assertFalse(check(neverOnlyLogin, breaches, DSecret.Uri.MatchType.Domain, emptyEquivalentDomains).bind())
+        assertFalse(breachCheck(emptyUriLogin, breaches, DSecret.Uri.MatchType.Domain, emptyEquivalentDomains).bind())
+        assertFalse(breachCheck(cardCipher, breaches, DSecret.Uri.MatchType.Domain, emptyEquivalentDomains).bind())
+        assertFalse(breachCheck(neverOnlyLogin, breaches, DSecret.Uri.MatchType.Domain, emptyEquivalentDomains).bind())
 
-        val prepared = check.prepare(breaches).bind()
+        val prepared = breachCheck.prepare(breaches).bind()
         assertFalse(prepared(emptyUriLogin, DSecret.Uri.MatchType.Domain, emptyEquivalentDomains).bind())
         assertFalse(prepared(cardCipher, DSecret.Uri.MatchType.Domain, emptyEquivalentDomains).bind())
         assertFalse(prepared(neverOnlyLogin, DSecret.Uri.MatchType.Domain, emptyEquivalentDomains).bind())
+        // A lookup that fails is skipped, so only the record of them tells that there was none.
+        assertEquals(emptyList<String>(), cipherUrlCheck.checkedUrls)
     }
 
     @Test

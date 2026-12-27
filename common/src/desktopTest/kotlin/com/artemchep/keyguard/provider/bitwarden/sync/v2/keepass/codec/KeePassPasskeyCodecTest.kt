@@ -12,7 +12,6 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
@@ -37,10 +36,23 @@ class KeePassPasskeyCodecTest {
     }
 
     @Test
-    fun `encode skips a passkey without a PRF secret`() {
-        val writes = codec.encode(listOf(passkey(prfSecret = null)), sourceData = null).writes
+    fun `encode writes a passkey without a PRF secret`() {
+        val encoded = codec.encode(listOf(passkey(prfSecret = null)), sourceData = null)
 
-        assertNull(writes.firstOrNull { it.key == PRF_FIELD_KEY })
+        // Only the field of the secret is missing, not the passkey.
+        assertEquals(1, encoded.encodedCount)
+        assertEquals(
+            setOf(
+                "KPEX_PASSKEY_USERNAME",
+                CREDENTIAL_ID_FIELD_KEY,
+                "KPEX_PASSKEY_PRIVATE_KEY_PEM",
+                "KPEX_PASSKEY_RELYING_PARTY",
+                "KPEX_PASSKEY_USER_HANDLE",
+                "KPEX_PASSKEY_FLAG_BE",
+                "KPEX_PASSKEY_FLAG_BS",
+            ),
+            encoded.writes.map { it.key }.toSet(),
+        )
     }
 
     @Test
@@ -53,7 +65,7 @@ class KeePassPasskeyCodecTest {
         val scope = DecodeToCipherScope(entry)
 
         val decoded = codec.decode(scope, entry, CREATION_DATE)
-        assertEquals(listOf(SECRET), decoded.credentials.map { it.prfSecret })
+        assertEquals(listOf(passkey()), decoded.credentials)
         assertTrue(scope.getAvailableFields().isEmpty())
     }
 

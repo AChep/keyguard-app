@@ -106,25 +106,45 @@ class NativeZxcvbnWireTest {
 
     @Test
     fun warningWireCodesAreTheDeclarationIndexes() {
-        assertEquals(14, ZxcvbnWarning.entries.size)
-        ZxcvbnWarning.entries.forEach { warning ->
-            assertEquals(warning.ordinal, warning.wireCode)
-        }
-        assertEquals(0, ZxcvbnWarning.StraightRowsOfKeysAreEasyToGuess.wireCode)
-        assertEquals(4, ZxcvbnWarning.ThisIsATop10Password.wireCode)
-        assertEquals(13, ZxcvbnWarning.CommonNamesAndSurnamesAreEasyToGuess.wireCode)
+        // `enum keyguard_zxcvbn_warning` in keyguard_zxcvbn.h.
+        val expected = mapOf(
+            0 to ZxcvbnWarning.StraightRowsOfKeysAreEasyToGuess,
+            1 to ZxcvbnWarning.ShortKeyboardPatternsAreEasyToGuess,
+            2 to ZxcvbnWarning.RepeatsLikeAaaAreEasyToGuess,
+            3 to ZxcvbnWarning.RepeatsLikeAbcAbcAreOnlySlightlyHarderToGuess,
+            4 to ZxcvbnWarning.ThisIsATop10Password,
+            5 to ZxcvbnWarning.ThisIsATop100Password,
+            6 to ZxcvbnWarning.ThisIsACommonPassword,
+            7 to ZxcvbnWarning.ThisIsSimilarToACommonlyUsedPassword,
+            8 to ZxcvbnWarning.SequencesLikeAbcAreEasyToGuess,
+            9 to ZxcvbnWarning.RecentYearsAreEasyToGuess,
+            10 to ZxcvbnWarning.AWordByItselfIsEasyToGuess,
+            11 to ZxcvbnWarning.DatesAreOftenEasyToGuess,
+            12 to ZxcvbnWarning.NamesAndSurnamesByThemselvesAreEasyToGuess,
+            13 to ZxcvbnWarning.CommonNamesAndSurnamesAreEasyToGuess,
+        )
+        assertEquals(expected, ZxcvbnWarning.entries.associateBy { it.wireCode })
     }
 
     @Test
     fun suggestionWireBitsAreDistinctPowersOfTwo() {
-        assertEquals(13, ZxcvbnSuggestion.entries.size)
-        ZxcvbnSuggestion.entries.forEach { suggestion ->
-            assertEquals(1 shl suggestion.ordinal, suggestion.wireBit)
-        }
-        val mask = ZxcvbnSuggestion.entries.fold(0) { acc, suggestion ->
-            acc or suggestion.wireBit
-        }
-        assertEquals(0x1FFF, mask)
+        // `enum keyguard_zxcvbn_suggestion` in keyguard_zxcvbn.h.
+        val expected = mapOf(
+            0x0001 to ZxcvbnSuggestion.UseAFewWordsAvoidCommonPhrases,
+            0x0002 to ZxcvbnSuggestion.NoNeedForSymbolsDigitsOrUppercaseLetters,
+            0x0004 to ZxcvbnSuggestion.AddAnotherWordOrTwo,
+            0x0008 to ZxcvbnSuggestion.CapitalizationDoesntHelpVeryMuch,
+            0x0010 to ZxcvbnSuggestion.AllUppercaseIsAlmostAsEasyToGuessAsAllLowercase,
+            0x0020 to ZxcvbnSuggestion.ReversedWordsArentMuchHarderToGuess,
+            0x0040 to ZxcvbnSuggestion.PredictableSubstitutionsDontHelpVeryMuch,
+            0x0080 to ZxcvbnSuggestion.UseALongerKeyboardPatternWithMoreTurns,
+            0x0100 to ZxcvbnSuggestion.AvoidRepeatedWordsAndCharacters,
+            0x0200 to ZxcvbnSuggestion.AvoidSequences,
+            0x0400 to ZxcvbnSuggestion.AvoidRecentYears,
+            0x0800 to ZxcvbnSuggestion.AvoidYearsThatAreAssociatedWithYou,
+            0x1000 to ZxcvbnSuggestion.AvoidDatesAndYearsThatAreAssociatedWithYou,
+        )
+        assertEquals(expected, ZxcvbnSuggestion.entries.associateBy { it.wireBit })
     }
 
     @Test

@@ -385,18 +385,15 @@ class CxfRoundTripViewTest {
             cxfLoginSecret(
                 login = DSecret.Login(
                     password = "s3cr3t",
+                    // One credential per member, so each is refused on its own.
                     fido2Credentials = listOf(
-                        cxfFido2Credential(
-                            keyAlgorithm = "RSA",
-                            keyCurve = "P-384",
-                            keyType = "not-public-key",
-                            rpName = "Example Inc",
-                            discoverable = false,
-                        ),
+                        cxfFido2Credential(keyType = "not-public-key"),
+                        cxfFido2Credential(keyAlgorithm = "RSA"),
+                        cxfFido2Credential(keyCurve = "P-521"),
                     ),
                 ),
             ),
-            expectedExportSkips = cxfExportSkips(CxfExportSkipReason.Passkey to 1),
+            expectedExportSkips = cxfExportSkips(CxfExportSkipReason.Passkey to 3),
         )
     }
 

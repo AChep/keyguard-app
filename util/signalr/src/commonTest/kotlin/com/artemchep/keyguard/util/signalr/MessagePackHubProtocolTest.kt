@@ -311,7 +311,10 @@ class MessagePackHubProtocolTest {
                     "ReceiveMessage",
                     listOf(notificationArgument(type = 5)),
                 ),
-            ) to HubMessage.Invocation.NonBlocking::class,
+            ) to HubMessage.Invocation.NonBlocking(
+                target = "ReceiveMessage",
+                arguments = listOf(notificationArgument(type = 5).toJsonElement()),
+            ),
             dynamicFrame(
                 listOf(
                     1,
@@ -321,7 +324,12 @@ class MessagePackHubProtocolTest {
                     listOf("arg"),
                     listOf("stream-1"),
                 ),
-            ) to HubMessage.Invocation.Blocking::class,
+            ) to HubMessage.Invocation.Blocking(
+                target = "NeedsResult",
+                arguments = listOf(JsonPrimitive("arg")),
+                invocationId = "invocation-1",
+                streamIds = listOf("stream-1"),
+            ),
             dynamicFrame(
                 listOf(
                     2,
@@ -329,7 +337,10 @@ class MessagePackHubProtocolTest {
                     "invocation-1",
                     mapOf("value" to 7),
                 ),
-            ) to HubMessage.StreamItem::class,
+            ) to HubMessage.StreamItem(
+                invocationId = "invocation-1",
+                item = JsonObject(mapOf("value" to JsonPrimitive(7))),
+            ),
             dynamicFrame(
                 listOf(
                     3,
@@ -338,7 +349,10 @@ class MessagePackHubProtocolTest {
                     1,
                     "boom",
                 ),
-            ) to HubMessage.Completion.Error::class,
+            ) to HubMessage.Completion.Error(
+                invocationId = "invocation-1",
+                error = "boom",
+            ),
             dynamicFrame(
                 listOf(
                     3,
@@ -346,7 +360,9 @@ class MessagePackHubProtocolTest {
                     "invocation-1",
                     2,
                 ),
-            ) to HubMessage.Completion.Simple::class,
+            ) to HubMessage.Completion.Simple(
+                invocationId = "invocation-1",
+            ),
             dynamicFrame(
                 listOf(
                     3,
@@ -355,7 +371,10 @@ class MessagePackHubProtocolTest {
                     3,
                     mapOf("ok" to true),
                 ),
-            ) to HubMessage.Completion.Resulted::class,
+            ) to HubMessage.Completion.Resulted(
+                invocationId = "invocation-1",
+                result = JsonObject(mapOf("ok" to JsonPrimitive(true))),
+            ),
             dynamicFrame(
                 listOf(
                     4,
@@ -365,24 +384,36 @@ class MessagePackHubProtocolTest {
                     listOf(1, 2),
                     listOf("upload-1"),
                 ),
-            ) to HubMessage.StreamInvocation::class,
+            ) to HubMessage.StreamInvocation(
+                target = "StreamItems",
+                arguments = listOf(JsonPrimitive(1), JsonPrimitive(2)),
+                invocationId = "stream-1",
+                streamIds = listOf("upload-1"),
+            ),
             dynamicFrame(
                 listOf(
                     5,
                     emptyMap<String, Any?>(),
                     "stream-1",
                 ),
-            ) to HubMessage.CancelInvocation::class,
-            dynamicFrame(listOf(6)) to HubMessage.Ping::class,
-            dynamicFrame(listOf(7, "closing", true)) to HubMessage.Close::class,
+            ) to HubMessage.CancelInvocation(
+                invocationId = "stream-1",
+            ),
+            dynamicFrame(listOf(6)) to HubMessage.Ping(),
+            dynamicFrame(listOf(7, "closing", true)) to HubMessage.Close(
+                error = "closing",
+                allowReconnect = true,
+            ),
         )
 
-        cases.forEach { (frame, expectedType) ->
+        cases.forEach { (frame, expected) ->
             val message = protocol.parseMessages(frame).single()
-            assertTrue(
-                expectedType.isInstance(message),
-                "Expected $expectedType, got $message.",
-            )
+            if (expected is HubMessage.Ping) {
+                // It has no fields to compare.
+                assertIs<HubMessage.Ping>(message)
+            } else {
+                assertEquals(expected, message)
+            }
         }
     }
 

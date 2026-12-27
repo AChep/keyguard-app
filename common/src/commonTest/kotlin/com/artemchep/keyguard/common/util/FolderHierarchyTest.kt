@@ -267,7 +267,7 @@ class FolderHierarchyTest {
     @Test
     fun `ParentId mode keeps full names without slicing`() {
         val root = TestFolder(id = "1", name = "Work/Projects", parentId = null)
-        val leaf = TestFolder(id = "2", name = "Alpha", parentId = "1")
+        val leaf = TestFolder(id = "2", name = "Work/Projects/Alpha", parentId = "1")
         val allFolders = listOf(root, leaf)
 
         val hierarchy = parentIdHierarchy(
@@ -277,7 +277,7 @@ class FolderHierarchyTest {
 
         // ParentId mode does not strip path prefixes from the name.
         assertEquals(
-            expected = listOf("Work/Projects", "Alpha"),
+            expected = listOf("Work/Projects", "Work/Projects/Alpha"),
             actual = hierarchy.nodes.map { it.name },
         )
     }

@@ -545,6 +545,7 @@ async fn heavy_senders_wait_for_light_ones() {
     );
 
     let payload = vec![0xaa; 60_000 - forward_frame(1, &light.peer, &[]).len()];
+    let sent = Instant::now();
     send_binary(&mut heavy, forward_frame(1, &light.peer, &payload)).await;
     assert_eq!(
         recv_binary(&mut light).await,
@@ -557,8 +558,8 @@ async fn heavy_senders_wait_for_light_ones() {
     );
 
     // Under half of the budget is left: the sender above its fair share waits until the
-    // budget is half full again, the one under it goes on.
-    let sent = Instant::now();
+    // budget is half full again, about 415 ms after the first frame. The one under it
+    // goes on.
     send_binary(&mut heavy, forward_frame(1, &light.peer, b"more")).await;
     for _ in 0..3 {
         send_binary(&mut light, forward_frame(1, &heavy.peer, b"small")).await;
@@ -572,7 +573,7 @@ async fn heavy_senders_wait_for_light_ones() {
         forward_frame(1, &heavy.peer, b"more")
     );
     assert!(
-        sent.elapsed() >= Duration::from_millis(300),
+        sent.elapsed() >= Duration::from_millis(400),
         "the heavy sender waited"
     );
     expect_silence(&mut heavy).await;

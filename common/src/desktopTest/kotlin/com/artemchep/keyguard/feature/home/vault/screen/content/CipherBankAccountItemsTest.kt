@@ -102,6 +102,19 @@ class CipherBankAccountItemsTest {
 
     @Test
     fun `an empty bank account shows nothing`() = runTest {
+        val blank = DSecret.BankAccount(
+            bankName = "",
+            nameOnAccount = "",
+            accountType = "",
+            accountNumber = "",
+            routingNumber = "",
+            branchNumber = "",
+            pin = "",
+            swiftCode = "",
+            iban = "",
+            bankContactPhone = "",
+        )
+        assertEquals(emptyList(), items(blank, concealFields = false))
         assertEquals(emptyList(), items(DSecret.BankAccount(), concealFields = false))
         assertEquals(emptyList(), items(null, concealFields = false))
     }

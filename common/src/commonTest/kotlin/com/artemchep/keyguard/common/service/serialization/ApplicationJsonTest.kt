@@ -28,13 +28,18 @@ class ApplicationJsonTest {
 
     @Test
     fun `local and remote attachments retain their discriminator`() {
-        val attachments = listOf(
-            BitwardenCipher.Attachment.Remote("remote", "https://example.com", "remote.txt", size = 12),
-            BitwardenCipher.Attachment.Local("local", "file:///local.txt", "local.txt"),
+        val attachments = mapOf<String, BitwardenCipher.Attachment>(
+            """{"type":"remote","id":"1","url":"https://example.com","fileName":"remote.txt","size":12}""" to
+                BitwardenCipher.Attachment.Remote("1", "https://example.com", "remote.txt", size = 12),
+            """{"type":"local","id":"2","url":"file:///local.txt","fileName":"local.txt"}""" to
+                BitwardenCipher.Attachment.Local("2", "file:///local.txt", "local.txt"),
         )
-        attachments.forEach { attachment ->
+        attachments.forEach { (stored, attachment) ->
+            assertEquals(attachment, json.decodeFromString<BitwardenCipher.Attachment>(stored))
+            // An unknown discriminator reads as a remote attachment, so
+            // reading alone does not pin the name of that one.
             val encoded = json.encodeToString<BitwardenCipher.Attachment>(attachment)
-            assertEquals(attachment, json.decodeFromString<BitwardenCipher.Attachment>(encoded))
+            assertEquals(json.parseToJsonElement(stored), json.parseToJsonElement(encoded))
         }
     }
 
@@ -74,6 +79,22 @@ class ApplicationJsonTest {
             files = KeePassToken.Files(databaseUri = "file:///vault.kdbx"),
         )
         assertEquals(account, json.decodeFromString<ServiceToken>(json.encodeToString(account)))
+
+        // Stored before the `database` field existed.
+        val legacy = json.decodeFromString<ServiceToken>(
+            """{
+                "__type":"keepass",
+                "id":"legacy",
+                "key":{"passwordBase64":"password"},
+                "files":{"databaseUri":"file:///dir/vault.kdbx"}
+            }""",
+        )
+        assertIs<KeePassToken>(legacy)
+        val database = KeePassToken.Database(
+            fileName = "vault.kdbx",
+            location = FileLocation.Local(uri = "file:///dir/vault.kdbx", displayName = "vault.kdbx"),
+        )
+        assertEquals(database, legacy.database)
     }
 
     @Test

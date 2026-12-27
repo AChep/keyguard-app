@@ -669,11 +669,15 @@ class VaultSearchEngineTest {
     @Test
     fun `bank qualifier skips concealed values of a re-prompt item`() =
         runTest {
+            val openSecret = bankAccountSecret(id = "open-id")
+            val openItem = createItem(openSecret, text = "old text")
             val secret = bankAccountSecret(id = "bank-id").copy(reprompt = true)
             val item = createItem(secret, text = "old text")
-            val index = builder.build(listOf(secret))
+            val index = builder.build(listOf(openSecret, secret))
 
-            assertEquals(emptyList(), evaluateIds(index, "bank:DE8937", listOf(item)))
+            listOf("bank:DE8937", "bank:000123", "bank:COBADE").forEach { query ->
+                assertEquals(listOf("open-id"), evaluateIds(index, query, listOf(openItem, item)), query)
+            }
             assertEquals(listOf("bank-id"), evaluateIds(index, "bank:example", listOf(item)))
         }
 
@@ -889,6 +893,7 @@ class VaultSearchEngineTest {
                     bankName = "Example Bank",
                     accountNumber = "000123456789",
                     pin = "97531",
+                    swiftCode = "COBADEFFXXX",
                     iban = "DE89370400440532013000",
                     bankContactPhone = "+1 555 0100",
                 ),

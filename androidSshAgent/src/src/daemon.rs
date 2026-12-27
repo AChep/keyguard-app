@@ -465,9 +465,11 @@ fn describe_caller(caller: Option<&CallerIdentity>) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use keyguard_android_agent_bridge::broadcast::BroadcastCommandSpec;
     use keyguard_android_agent_bridge::secure_transport;
     use std::fs;
     use std::time::{SystemTime, UNIX_EPOCH};
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
     use tokio::time::sleep;
 
     struct TestDir {
@@ -522,24 +524,53 @@ mod tests {
     }
 
     #[test]
-    fn inspect_sign_request_reports_lengths_and_algorithm() {
+    fn every_packet_is_described_without_its_contents() {
         let key_blob = encode_ssh_string(b"ssh-ed25519");
-        let data = b"payload";
-        let flags = 7u32.to_be_bytes();
-        let payload = [
-            encode_ssh_string(&key_blob).as_slice(),
-            encode_ssh_string(data).as_slice(),
-            flags.as_slice(),
+        let signature_blob = [
+            encode_ssh_string(b"ssh-ed25519"),
+            encode_ssh_string(b"private"),
         ]
         .concat();
-        let packet = [[SSH_AGENT_SIGN_REQUEST].as_slice(), payload.as_slice()].concat();
+        let packets = [
+            vec![SSH_AGENT_REQUEST_IDENTITIES],
+            [
+                vec![SSH_AGENT_IDENTITIES_ANSWER, 0, 0, 0, 1],
+                encode_ssh_string(&key_blob),
+                encode_ssh_string(b"private"),
+            ]
+            .concat(),
+            [
+                vec![SSH_AGENT_SIGN_REQUEST],
+                encode_ssh_string(&key_blob),
+                encode_ssh_string(b"private"),
+                vec![0, 0, 0, 7],
+            ]
+            .concat(),
+            [
+                vec![SSH_AGENT_SIGN_RESPONSE],
+                encode_ssh_string(&signature_blob),
+            ]
+            .concat(),
+        ];
+        let assert_described = |packet: &[u8]| {
+            // Clients send these packets, so a parser that panics ends the session.
+            let summary = describe_agent_packet(packet);
+            assert!(!summary.is_empty());
+            assert!(!summary.contains("private"), "{summary}");
+        };
 
-        let summary = describe_agent_packet(&packet);
-
-        assert!(summary.contains("type=13(sign_request)"));
-        assert!(summary.contains("embeddedType=ssh-ed25519"));
-        assert!(summary.contains("dataLen=7"));
-        assert!(summary.contains("flags=7"));
+        for packet in &packets {
+            for length in 0..=packet.len() {
+                assert_described(&packet[..length]);
+            }
+            // Covers every length field with a value beyond the packet.
+            for offset in 1..packet.len().saturating_sub(3) {
+                let mut oversized = packet.clone();
+                oversized[offset..offset + 4].fill(0xff);
+                assert_described(&oversized);
+            }
+        }
+        assert!(describe_agent_packet(&packets[2]).contains("ssh-ed25519"));
     }
 
     #[tokio::test]
@@ -620,27 +651,52 @@ mod tests {
 
     #[tokio::test]
     async fn rejected_broadcast_returns_ssh_agent_failure() {
-        let (mut server, mut client) = tokio::io::duplex(64);
+        for (am, rejected) in [
+            (
+                "echo 'Broadcast completed: result=0, data=\"keyguard.ssh-agent.broadcast.v1:busy\"'",
+                true,
+            ),
+            ("exit 1", false),
+        ] {
+            let config = Config {
+                bridge: BridgeConfig {
+                    android_component: "component".to_string(),
+                    connect_timeout: Duration::from_secs(60),
+                    debug: false,
+                    broadcast_command: BroadcastCommandSpec::new(
+                        OsString::from("sh"),
+                        ["-c", am, "sh"].map(OsString::from).to_vec(),
+                    ),
+                },
+                socket_path: std::path::PathBuf::from("/unused"),
+            };
+            let (mut client, server) = UnixStream::pair().unwrap();
+            let session = tokio::spawn(handle_client_connection(server, config));
 
-        write_client_failure(&mut server).await.unwrap();
-        let packet = read_ssh_agent_packet(&mut client, MAX_FRAME_PAYLOAD_SIZE)
-            .await
-            .unwrap()
-            .unwrap();
+            // SSH_AGENTC_REQUEST_IDENTITIES, then SSH_AGENT_FAILURE.
+            client.write_all(&[0, 0, 0, 1, 11]).await.unwrap();
+            let mut response = Vec::new();
+            timeout(Duration::from_secs(30), client.read_to_end(&mut response))
+                .await
+                .expect("a failed activation must end the session")
+                .unwrap();
 
-        assert_eq!(packet, build_failure_packet());
+            assert_eq!(response, [0, 0, 0, 1, 5], "{am}");
+            assert_eq!(session.await.unwrap().is_ok(), rejected, "{am}");
+        }
     }
 
     #[tokio::test]
     async fn supervised_command_receives_termination_on_shutdown() {
         let temp = TestDir::new();
+        let ready_path = temp.path().join("ready");
         let marker_path = temp.path().join("terminated.txt");
         let marker_dir_arg = temp.path().display().to_string();
         let command = vec![
             OsString::from("sh"),
             OsString::from("-c"),
             OsString::from(
-                "trap 'printf terminated > \"$1\"/terminated.txt; exit 0' TERM; while :; do sleep 1; done",
+                "trap 'printf terminated > \"$1\"/terminated.txt; exit 0' TERM; : > \"$1\"/ready; while :; do sleep 0.05; done",
             ),
             OsString::from("sh"),
             OsString::from(marker_dir_arg),
@@ -648,7 +704,7 @@ mod tests {
         let socket_path = temp.path().join("agent.sock");
         let mut server = tokio::spawn(async move { std::future::pending::<Result<()>>().await });
         let mut shutdown = tokio::spawn(async move {
-            sleep(Duration::from_millis(100)).await;
+            assert!(wait_for_test_condition(|| ready_path.exists(), Duration::from_secs(30)).await);
             Ok(())
         });
 
@@ -658,8 +714,7 @@ mod tests {
                 .unwrap();
 
         assert_eq!(exit_code, 1);
-        let marker = wait_for_test_condition(|| marker_path.exists(), Duration::from_secs(2)).await;
-        assert!(marker);
+        assert!(marker_path.exists());
     }
 
     #[tokio::test]

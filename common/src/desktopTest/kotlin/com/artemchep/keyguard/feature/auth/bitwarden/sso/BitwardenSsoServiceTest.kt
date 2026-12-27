@@ -74,6 +74,8 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 
 // Keep the cases together so they share the same server fixtures.
 @Suppress("TooManyFunctions")
@@ -583,9 +585,14 @@ class BitwardenSsoServiceTest {
             respond("{}", headers = jsonHeaders)
         }
         client.use { service(it).resendEmail(authorization, "user@example.test", "proof").bind() }
-        assertTrue(body.contains("proof"))
-        assertTrue(body.contains("device"))
-        assertFalse(body.contains("masterPasswordHash"))
+        assertEquals(
+            buildJsonObject {
+                put("email", "user@example.test")
+                put("deviceIdentifier", "device")
+                put("ssoEmail2FaSessionToken", "proof")
+            },
+            json.parseToJsonElement(body),
+        )
     }
 }
 

@@ -50,12 +50,18 @@ class ZipArchiveTest {
     fun rejectsForgedExpandedSizeAtReadTime() = runTest {
         val bytes = archive(null, listOf(bytesEntry("large.txt", ByteArray(100_000) { 65 })))
         val central = signature(bytes, 0x02014b50)
-        if ((bytes[central + 24].toInt() and 255) == 255) {
-            val nameSize = (bytes[central + 28].toInt() and 255) or ((bytes[central + 29].toInt() and 255) shl 8)
-            put32(bytes, central + 46 + nameSize + 4, 1)
-        } else put32(bytes, central + 24, 1)
-        ZipArchive(bytes).use { zip ->
-            assertFailsWith<ZipArchiveException> { zip.openEntry(0, maxBytes = 10).use { it.readByteArray() } }
+        val zip64 = (bytes[central + 24].toInt() and 255) == 255
+        for (size in listOf(1L, 100_001L)) {
+            if (zip64) {
+                val nameSize = (bytes[central + 28].toInt() and 255) or ((bytes[central + 29].toInt() and 255) shl 8)
+                put32(bytes, central + 46 + nameSize + 4, size)
+            } else put32(bytes, central + 24, size)
+            ZipArchive(bytes).use { zip ->
+                assertEquals(size, zip.entries.single().size)
+                assertEquals(ZipArchiveError.Invalid, assertFailsWith<ZipArchiveException> {
+                    zip.openEntry(0, maxBytes = 200_000).use { it.readByteArray() }
+                }.reason)
+            }
         }
     }
 

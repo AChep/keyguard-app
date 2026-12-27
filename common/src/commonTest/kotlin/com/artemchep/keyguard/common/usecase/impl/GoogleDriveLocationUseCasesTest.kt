@@ -11,6 +11,9 @@ import com.artemchep.keyguard.common.usecase.PrepareGoogleDriveLocation
 import com.artemchep.keyguard.core.store.bitwarden.OAuthAccount
 import com.artemchep.keyguard.core.store.bitwarden.OAuthGrant
 import com.artemchep.keyguard.util.googledrive.GoogleDrive
+import com.artemchep.keyguard.util.googledrive.GoogleDriveClient
+import com.artemchep.keyguard.util.googledrive.GoogleDriveFilePage
+import com.artemchep.keyguard.util.googledrive.GoogleDriveFileQuery
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -30,8 +33,10 @@ class GoogleDriveLocationUseCasesTest {
     private suspend fun list(kind: ListGoogleDriveItems.Kind) =
         ListGoogleDriveItemsImpl(factory)(ListGoogleDriveItems.Request(account, kind)).bind()
 
-    private suspend fun prepare(request: PrepareGoogleDriveLocation.Request) =
-        PrepareGoogleDriveLocationImpl(factory)(request).bind()
+    private suspend fun prepare(
+        request: PrepareGoogleDriveLocation.Request,
+        client: GoogleDriveClient = drive,
+    ) = PrepareGoogleDriveLocationImpl(GoogleDriveClientFactory { client })(request).bind()
 
     private fun putDatabase(name: String, parentId: String) = drive.putFile(
         name = name,
@@ -93,8 +98,20 @@ class GoogleDriveLocationUseCasesTest {
         val oldest = drive.putFolder("Keyguard backups")
         drive.putFolder("Keyguard backups")
         drive.putFolder("Keyguard backups", parentId = oldest.id)
+        // Drive lists files in no promised order.
+        val newestFirst = object : GoogleDriveClient by drive {
+            override suspend fun listFiles(
+                query: GoogleDriveFileQuery,
+                pageToken: String?,
+                pageSize: Int?,
+            ): GoogleDriveFilePage = drive.listFiles(query, pageToken, pageSize)
+                .let { page -> page.copy(files = page.files.asReversed()) }
+        }
 
-        val location = prepare(PrepareGoogleDriveLocation.Request.Folder(account, null, "Keyguard backups"))
+        val location = prepare(
+            request = PrepareGoogleDriveLocation.Request.Folder(account, null, "Keyguard backups"),
+            client = newestFirst,
+        )
 
         assertEquals(oldest.id, assertIs<GoogleDriveLocation.Folder>(location).folderId)
         assertTrue("createFolder" !in drive.calls)

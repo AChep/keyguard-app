@@ -474,7 +474,27 @@ mod tests {
 
     #[test]
     fn rejects_oversized_der() {
-        let oversized = vec![0u8; MAX_CERTIFICATE_DER_BYTES + 1];
+        // A valid certificate, padded by an extension with a private OID.
+        let certificate = |padding: usize| {
+            let extension = der_tlv(
+                0x30,
+                &[
+                    der_tlv(0x06, &[0x2a, 0x03, 0x04]),
+                    der_tlv(0x04, &vec![0; padding]),
+                ]
+                .concat(),
+            );
+            build_test_cert(Some(2), &[0x01], &[extension])
+        };
+        let padding = MAX_CERTIFICATE_DER_BYTES - 1024;
+        let largest_padding = padding + MAX_CERTIFICATE_DER_BYTES - certificate(padding).len();
+
+        let largest = certificate(largest_padding);
+        assert_eq!(largest.len(), MAX_CERTIFICATE_DER_BYTES);
+        assert!(inspect_certificate_der(&largest).is_ok());
+
+        let oversized = certificate(largest_padding + 1);
+        assert_eq!(oversized.len(), MAX_CERTIFICATE_DER_BYTES + 1);
         assert_eq!(
             inspect_certificate_der(&oversized),
             Err(X509InspectError::Invalid)
@@ -572,6 +592,9 @@ mod tests {
         } else if content.len() <= 0xff {
             out.push(0x81);
             out.push(content.len() as u8);
+        } else if content.len() > 0xffff {
+            out.push(0x83);
+            out.extend_from_slice(&(content.len() as u32).to_be_bytes()[1..]);
         } else {
             out.push(0x82);
             out.push((content.len() >> 8) as u8);

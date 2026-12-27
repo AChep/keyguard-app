@@ -170,9 +170,18 @@ mod tests {
 
     #[test]
     fn status_wire_values_are_stable() {
-        assert_eq!(SweepStatus::Complete as u8, 0);
-        assert_eq!(SweepStatus::Busy as u8, 1);
-        assert_eq!(SweepStatus::Incomplete as u8, 2);
+        for (status, code) in [
+            (SweepStatus::Complete, 0),
+            (SweepStatus::Busy, 1),
+            (SweepStatus::Incomplete, 2),
+        ] {
+            let report = SweepReport {
+                status,
+                ..SweepReport::default()
+            };
+            let wire = crate::abi::SweepReportWire::from_report(report);
+            assert_eq!(wire.status, code, "{status:?}");
+        }
     }
 
     #[test]

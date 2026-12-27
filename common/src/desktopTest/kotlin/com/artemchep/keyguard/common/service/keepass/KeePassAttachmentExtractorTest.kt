@@ -13,6 +13,11 @@ import app.keemobile.kotpass.models.Meta
 import com.artemchep.keyguard.common.service.keepass.storage.KeePassDatabaseMetadata
 import com.artemchep.keyguard.common.service.keepass.storage.KeePassDatabaseStorage
 import com.artemchep.keyguard.common.service.keepass.storage.KeePassDatabaseWriteMode
+import com.artemchep.keyguard.common.service.staging.StagingPurpose
+import com.artemchep.keyguard.common.service.staging.StagingSpoolBacking
+import com.artemchep.keyguard.common.service.staging.StagingSpoolEvent
+import com.artemchep.keyguard.common.service.staging.StagingSpoolObserver
+import com.artemchep.keyguard.common.service.staging.StagingSpoolOutcome
 import com.artemchep.keyguard.common.service.text.impl.Base64ServiceImpl
 import com.artemchep.keyguard.core.store.bitwarden.FileLocation
 import com.artemchep.keyguard.core.store.bitwarden.KeePassToken
@@ -231,9 +236,11 @@ class KeePassAttachmentExtractorTest {
         val target = "target attachment".encodeToByteArray()
         val encoded = databaseWith(decoy, target).encode()
         val scratch = TestPrivateTemporaryStorage()
+        val spools = mutableListOf<StagingSpoolEvent>()
         val extractor = KeePassAttachmentExtractor(
             stagingSpoolFactory = DefaultStagingSpoolFactory.forTesting(
                 scratchStorageFactory = { scratch },
+                observer = StagingSpoolObserver(spools::add),
             ),
         )
 
@@ -252,6 +259,16 @@ class KeePassAttachmentExtractorTest {
         }
         // The oversized decoy precedes the target but declares a wrong size,
         // so it is drained without staging; the small target stays in memory.
+        assertEquals(
+            listOf(
+                StagingSpoolEvent(
+                    purpose = StagingPurpose.KeePassAttachmentPlaintext,
+                    outcome = StagingSpoolOutcome.Sealed,
+                    backing = StagingSpoolBacking.Memory,
+                ),
+            ),
+            spools,
+        )
         assertEquals(0, scratch.closeCount)
         assertEquals(0, scratch.storedBytes().size)
     }

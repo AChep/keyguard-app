@@ -231,13 +231,76 @@ class AutofillKeyboardFieldValuesTest {
     }
 
     @Test
-    fun resolvesTheValueOfEachField() = runTest {
+    fun resolvesTheValueOfEachBuiltInField() = runTest {
+        // Every value is different, so a field that reads another one shows.
+        val secret = secret(
+            login = DSecret.Login(username = "login-username", password = "login-password", totp = totp),
+            card = DSecret.Card(
+                cardholderName = "card-holder",
+                number = "card-number",
+                expMonth = "4",
+                expYear = "2031",
+                code = "card-code",
+            ),
+            identity = DSecret.Identity(
+                title = "id-title",
+                firstName = "id-first",
+                middleName = "id-middle",
+                lastName = "id-last",
+                username = "id-username",
+                company = "id-company",
+                email = "id-email",
+                phone = "id-phone",
+                address1 = "id-address-1",
+                address2 = "id-address-2",
+                address3 = "id-address-3",
+                city = "id-city",
+                state = "id-state",
+                postalCode = "id-postal-code",
+                country = "id-country",
+            ),
+        )
+        val expected = mapOf(
+            FieldDescriptorKind.Username to "login-username",
+            FieldDescriptorKind.Password to "login-password",
+            FieldDescriptorKind.OneTimeCode to "123456",
+            FieldDescriptorKind.OneTimeCodeDigits to "123456",
+            FieldDescriptorKind.CardholderName to "card-holder",
+            FieldDescriptorKind.CardNumber to "card-number",
+            FieldDescriptorKind.CardExpiryMonth to "4",
+            FieldDescriptorKind.CardExpiryYear to "2031",
+            FieldDescriptorKind.CardExpiry to "04/31",
+            FieldDescriptorKind.CardSecurityCode to "card-code",
+            FieldDescriptorKind.IdentityTitle to "id-title",
+            FieldDescriptorKind.IdentityFirstName to "id-first",
+            FieldDescriptorKind.IdentityMiddleName to "id-middle",
+            FieldDescriptorKind.IdentityLastName to "id-last",
+            FieldDescriptorKind.IdentityUsername to "id-username",
+            FieldDescriptorKind.IdentityCompany to "id-company",
+            FieldDescriptorKind.IdentityEmail to "id-email",
+            FieldDescriptorKind.IdentityPhone to "id-phone",
+            FieldDescriptorKind.IdentityAddress1 to "id-address-1",
+            FieldDescriptorKind.IdentityAddress2 to "id-address-2",
+            FieldDescriptorKind.IdentityAddress3 to "id-address-3",
+            FieldDescriptorKind.IdentityCity to "id-city",
+            FieldDescriptorKind.IdentityState to "id-state",
+            FieldDescriptorKind.IdentityPostalCode to "id-postal-code",
+            FieldDescriptorKind.IdentityCountry to "id-country",
+        )
+        // Text and Hidden are the kinds of the custom fields.
+        assertEquals(
+            FieldDescriptorKind.entries.toSet() - FieldDescriptorKind.Text - FieldDescriptorKind.Hidden,
+            expected.keys,
+        )
+        expected.forEach { (kind, value) ->
+            assertEquals(value, secret.autofillKeyboardFieldValue(FieldRef.BuiltIn(kind), getTotpCode), "$kind")
+        }
+    }
+
+    @Test
+    fun resolvesTheValueOfEachTextAndHiddenCustomField() = runTest {
         val secret = loginWithEverything
         suspend fun value(field: FieldRef) = secret.autofillKeyboardFieldValue(field, getTotpCode)
-        assertEquals("artem", value(FieldRef.BuiltIn(FieldDescriptorKind.Username)))
-        assertEquals("hunter2", value(FieldRef.BuiltIn(FieldDescriptorKind.Password)))
-        assertEquals("123456", value(FieldRef.BuiltIn(FieldDescriptorKind.OneTimeCode)))
-        assertEquals("123456", value(FieldRef.BuiltIn(FieldDescriptorKind.OneTimeCodeDigits)))
         assertEquals("a@example.test", value(FieldRef.Custom(0)))
         assertEquals("4321", value(FieldRef.Custom(1)))
         // Not a text: never typed.

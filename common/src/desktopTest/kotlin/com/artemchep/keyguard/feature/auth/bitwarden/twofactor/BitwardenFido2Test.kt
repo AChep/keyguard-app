@@ -34,8 +34,10 @@ class BitwardenFido2Test {
         assertEquals(appId, request.appId)
         assertFails { request(rp = "bitwarden.com") }
         assertFails { request(appId = "https://foreign.example/app-id.json") }
-        assertFails { bitwardenFido2Request(options(), "http://vault.example.com") }
-        assertFails { bitwardenFido2Request(options(), "https://user@vault.example.com") }
+        assertEquals("https://vault.example.com", requestAt("https://vault.example.com").origin)
+        assertFails { requestAt("http://vault.example.com") }
+        assertFails { requestAt("https://user@vault.example.com") }
+        assertEquals("http://localhost:8080", requestAt("http://localhost:8080", rp = "localhost").origin)
     }
 
     @Test
@@ -86,6 +88,12 @@ class BitwardenFido2Test {
         verification: String = "discouraged",
     ) =
         bitwardenFido2Request(options(rp, appId, verification), vault)
+
+    /** A request with the app id of the [vault], so that only the address itself can be refused. */
+    private fun requestAt(
+        vault: String,
+        rp: String = "vault.example.com",
+    ) = bitwardenFido2Request(options(rp = rp, appId = "$vault/app-id.json"), vault)
 
     private fun options(
         rp: String = "vault.example.com",

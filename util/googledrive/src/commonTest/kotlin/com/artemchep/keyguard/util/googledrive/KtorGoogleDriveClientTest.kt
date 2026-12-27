@@ -200,21 +200,55 @@ class KtorGoogleDriveClientTest {
 
     @Test
     fun `a ranged download checks the content range`() = runTest {
+        var contentRange: String? = "bytes 2-3/10"
+        var content = byteArrayOf(3, 4)
         val client = client { request ->
             assertEquals("bytes=2-3", request.headers[HttpHeaders.Range])
             respond(
-                content = byteArrayOf(3, 4),
+                content = content,
                 status = HttpStatusCode.PartialContent,
                 headers = headersOf(
-                    HttpHeaders.ContentLength to listOf("2"),
-                    HttpHeaders.ContentRange to listOf("bytes 2-3/10"),
+                    HttpHeaders.ContentLength to listOf(content.size.toString()),
+                    HttpHeaders.ContentRange to listOfNotNull(contentRange),
                 ),
             )
         }
+        val range = GoogleDriveByteRange(offset = 2, length = 2)
 
-        val bytes = client.download("file1", GoogleDriveByteRange(offset = 2, length = 2))
-            .use { it.readByteArray() }
+        val bytes = client.download("file1", range).use { it.readByteArray() }
         assertContentEquals(byteArrayOf(3, 4), bytes)
+
+        // The body of each answer agrees with its headers, so only the comparison with the
+        // requested range can tell that the bytes are the wrong ones.
+        listOf(
+            "bytes 1-3/10" to byteArrayOf(2, 3, 4),
+            "bytes 2-2/10" to byteArrayOf(3),
+            null to byteArrayOf(3, 4),
+        ).forEach { (otherRange, otherContent) ->
+            contentRange = otherRange
+            content = otherContent
+            val e = assertFailsWith<GoogleDriveException.Protocol>("Content-Range: $otherRange") {
+                client.download("file1", range).use { it.readByteArray() }
+            }
+            assertTrue(e.retryable)
+        }
+    }
+
+    @Test
+    fun `a whole file sent for a range is cut or refused`() = runTest {
+        val client = client {
+            respond(
+                content = byteArrayOf(1, 2, 3, 4),
+                headers = headersOf(HttpHeaders.ContentLength, "4"),
+            )
+        }
+
+        val bytes = client.download("file1", GoogleDriveByteRange(offset = 0, length = 2))
+            .use { it.readByteArray() }
+        assertContentEquals(byteArrayOf(1, 2), bytes)
+        assertFailsWith<GoogleDriveException.Protocol> {
+            client.download("file1", GoogleDriveByteRange(offset = 2, length = 2)).use { it.readByteArray() }
+        }
     }
 
     @Test

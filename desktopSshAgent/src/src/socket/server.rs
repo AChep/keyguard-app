@@ -722,6 +722,7 @@ mod tests {
         let limits = test_limits(8);
         let (mut client, mut server) = duplex(16);
         let reader = tokio::spawn(async move { read_frame(&mut server, limits).await });
+        let start = Instant::now();
 
         client.write_all(&[0]).await.unwrap();
         yield_now().await;
@@ -737,6 +738,8 @@ mod tests {
             .await
             .unwrap()
             .expect_err("partial frame must expire at the original deadline");
+        // The paused clock runs on to a later deadline while the test waits.
+        assert_eq!(start.elapsed(), Duration::from_secs(11));
         assert!(matches!(
             error,
             ConnectionError::FrameTimeout(duration) if duration == limits.frame_timeout

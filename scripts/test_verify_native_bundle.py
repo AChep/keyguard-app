@@ -275,7 +275,7 @@ class NativeBundleTest(unittest.TestCase):
     def test_android_default_contract_covers_all_four_abis(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp, "complete.apk")
-            apk(path, abis=android.DEFAULT_ABIS)
+            apk(path, abis=("arm64-v8a", "armeabi-v7a", "x86", "x86_64"))
             self.assertEqual(0, verify.main(["android", str(path)]))
 
     def test_existing_hardening_requirements_remain_enforced(self) -> None:
@@ -361,13 +361,16 @@ class NativeBundleTest(unittest.TestCase):
                 self.assertEqual(set(symbols), verify.read_exports(path, ".dll"))
             verify.binary.inspect_pe_hardening(path, path.read_bytes())
 
-    def test_pe_hardening_is_architecture_agnostic(self) -> None:
+    def test_pe_hardening_requires_aslr_and_nx_on_every_architecture(self) -> None:
         for machine in (0x8664, 0xAA64):
+            data = bytearray(pe_exports(machine=machine))
             with self.subTest(machine=machine):
-                verify.binary.inspect_pe_hardening(
-                    Path("native.dll"),
-                    pe_exports(machine=machine),
-                )
+                verify.binary.inspect_pe_hardening(Path("native.dll"), data)
+            for flags in (0x40, 0x100):  # Only DYNAMIC_BASE, only NX_COMPAT.
+                struct.pack_into("<H", data, 88 + 70, flags)
+                with self.subTest(machine=machine, flags=flags), \
+                        self.assertRaisesRegex(verify.InspectionError, "missing DYNAMIC_BASE or NX_COMPAT"):
+                    verify.binary.inspect_pe_hardening(Path("native.dll"), data)
 
     def test_pe_coff_symbols_do_not_satisfy_export_contract(self) -> None:
         data = bytearray(pe_exports())

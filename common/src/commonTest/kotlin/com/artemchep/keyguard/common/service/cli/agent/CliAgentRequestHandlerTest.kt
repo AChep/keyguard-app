@@ -3,7 +3,9 @@ package com.artemchep.keyguard.common.service.cli.agent
 import com.artemchep.keyguard.common.service.agent.AgentDuplex
 import com.artemchep.keyguard.common.service.agent.AgentDuplexChannel
 import com.artemchep.keyguard.common.service.agent.AgentIpcMessages
+import com.artemchep.keyguard.common.service.browser.BrowserExtensionStreams
 import com.artemchep.keyguard.common.service.browser.FakeBrowserExtensionStreams
+import com.artemchep.keyguard.common.service.browser.UnsupportedBrowserExtension
 import com.artemchep.keyguard.common.service.environment.EnvironmentFixture
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -69,10 +71,20 @@ class CliAgentRequestHandlerTest {
     fun `the listener status is answered`() = runTest {
         val fixture = EnvironmentFixture(backgroundScope)
         fixture.ready()
-        val request = CliAgentMessages.Request.Kind.BrowserListenerStatus(
-            CliAgentMessages.BrowserListenerStatusRequest(CliAgentMessages.BrowserListenerStatus.LISTENING, 27584),
+        val received = mutableListOf<CliAgentMessages.BrowserListenerStatusRequest>()
+        val browser = object : BrowserExtensionStreams by UnsupportedBrowserExtension {
+            override fun listenerStatus(request: CliAgentMessages.BrowserListenerStatusRequest) {
+                received += request
+            }
+        }
+        val status = CliAgentMessages.BrowserListenerStatusRequest(
+            status = CliAgentMessages.BrowserListenerStatus.LISTENING,
+            port = 27584,
         )
-        assertIs<CliAgentMessages.Response.Kind.BrowserListenerStatus>(fixture.agent().respond(request))
+        val response = fixture.agent(browser = browser)
+            .respond(CliAgentMessages.Request.Kind.BrowserListenerStatus(status))
+        assertIs<CliAgentMessages.Response.Kind.BrowserListenerStatus>(response)
+        assertEquals(listOf(status), received)
     }
 
     @Test

@@ -21,6 +21,7 @@ import java.io.ByteArrayInputStream
 import java.io.FileNotFoundException
 import java.io.IOException
 import java.io.InputStream
+import java.nio.file.AccessDeniedException
 import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.FileAlreadyExistsException
 import java.nio.file.FileSystems
@@ -212,17 +213,23 @@ class LocalFolderBackupObjectStoreTest {
         val file = root.toJavaFile().resolve(key.value)
         assertTrue(requireNotNull(file.parentFile).mkdirs())
         file.writeText("payload")
-        val store = LocalFolderBackupObjectStore(root) {
-            throw FileNotFoundException("permission denied")
-        }
+        // `Files.newInputStream`, which the store opens objects with, throws the first one.
+        listOf(
+            AccessDeniedException(file.path),
+            FileNotFoundException("permission denied"),
+        ).forEach { cause ->
+            val store = LocalFolderBackupObjectStore(root) {
+                throw cause
+            }
 
-        val error = assertFailsWith<BackupObjectStoreException.PermissionDenied> {
-            store.readAll(key)
-        }
+            val error = assertFailsWith<BackupObjectStoreException.PermissionDenied> {
+                store.readAll(key)
+            }
 
-        assertEquals(BackupObjectStoreOperation.Read, error.operation)
-        assertEquals(key, error.key)
-        assertTrue(error.cause is FileNotFoundException)
+            assertEquals(BackupObjectStoreOperation.Read, error.operation)
+            assertEquals(key, error.key)
+            assertEquals<Throwable?>(cause, error.cause)
+        }
     }
 
     @Test

@@ -637,6 +637,7 @@ mod tests {
     struct PartialWriter {
         accept: usize,
         remaining_calls: usize,
+        landed: Vec<u8>,
     }
 
     impl io::Write for PartialWriter {
@@ -645,7 +646,9 @@ mod tests {
                 return Err(io::Error::from(io::ErrorKind::StorageFull));
             }
             self.remaining_calls -= 1;
-            Ok(self.accept.min(buffer.len()))
+            let count = self.accept.min(buffer.len());
+            self.landed.extend_from_slice(&buffer[..count]);
+            Ok(count)
         }
 
         fn flush(&mut self) -> io::Result<()> {
@@ -662,6 +665,7 @@ mod tests {
         let mut writer = PartialWriter {
             accept: 3,
             remaining_calls: 2,
+            landed: Vec::new(),
         };
         let mut length = 0_u64;
 
@@ -670,6 +674,10 @@ mod tests {
 
         assert_eq!(error.kind(), io::ErrorKind::StorageFull);
         assert_eq!(length, 6, "both accepted chunks must be counted");
+        assert_eq!(
+            writer.landed, b"secret",
+            "the second chunk must continue after the first"
+        );
     }
 
     /// A writer that accepts nothing must not spin forever.
@@ -678,6 +686,7 @@ mod tests {
         let mut writer = PartialWriter {
             accept: 0,
             remaining_calls: usize::MAX,
+            landed: Vec::new(),
         };
         let mut length = 0_u64;
 

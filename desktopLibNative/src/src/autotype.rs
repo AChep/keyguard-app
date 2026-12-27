@@ -298,6 +298,7 @@ mod tests {
     #[derive(Default)]
     struct Fake {
         typed: String,
+        activations: usize,
         press_times: Vec<Duration>,
         waits: Vec<Duration>,
         lose_focus_after: Option<usize>,
@@ -313,6 +314,7 @@ mod tests {
     }
     impl Destination for Fake {
         fn activate(&mut self) -> bool {
+            self.activations += 1;
             if let Some(active) = &self.retire_on_activate {
                 active.set(false);
             }
@@ -522,13 +524,19 @@ mod tests {
         assert_eq!(target.typed, "u\t");
     }
     #[test]
-    fn retired_session_never_types() {
-        let mut target = Fake::default();
-        assert_eq!(
-            execute_with(&mut target, "u", "p", Speed::Fast, || false),
-            Err(Failure::Interrupted)
-        );
-        assert!(target.typed.is_empty());
+    fn retired_session_never_types_or_takes_focus() {
+        // Retired before the call, and while the triggering keys are released.
+        for passing_checks in [0, 1] {
+            let checks = Cell::new(0);
+            let active = || checks.replace(checks.get() + 1) < passing_checks;
+            let mut target = Fake::default();
+            assert_eq!(
+                execute_with(&mut target, "u", "p", Speed::Fast, active),
+                Err(Failure::Interrupted)
+            );
+            assert!(target.typed.is_empty());
+            assert_eq!(target.activations, 0);
+        }
     }
 
     #[test]
@@ -536,6 +544,8 @@ mod tests {
         let active = Rc::new(Cell::new(true));
         let mut target = Fake {
             retire_during_probe: Some(Rc::clone(&active)),
+            // One probe outlasts the pause, so no later poll sees the retirement.
+            focus_probe_delay: CHARACTER_PAUSE,
             ..Fake::default()
         };
         assert_eq!(
@@ -732,6 +742,12 @@ mod tests {
 
     #[test]
     fn rejects_commands_inside_fields() {
+        let registry = Registry::new();
+        let typed = Rc::default();
+        let id = registry.capture(|| recorder(&typed));
+        let execute =
+            |username, password| registry.execute(id, username, password, Speed::Fast, || true);
+        let too_long = "a".repeat(4097);
         for text in [
             "a\tb",
             "a\nb",
@@ -742,12 +758,17 @@ mod tests {
             "a\u{85}b",
             "a\u{2028}b",
             "a\u{2029}b",
+            &too_long,
         ] {
-            assert!(!valid_text(text));
+            assert_eq!(execute(text, "p"), Err(Failure::InvalidText), "{text:?}");
+            assert_eq!(execute("u", text), Err(Failure::InvalidText), "{text:?}");
         }
-        assert!(!valid_text(&"a".repeat(4097)));
-        assert!(valid_text(&"😀".repeat(4096)));
-        assert!(valid_text("密碼😀{ENTER}"));
+        assert_eq!(execute("", ""), Err(Failure::InvalidText));
+        assert!(typed.borrow().is_empty());
+        // A refused login keeps the destination.
+        let longest = "😀".repeat(4096);
+        assert_eq!(execute(&longest, "密碼😀{ENTER}"), Ok(()));
+        assert_eq!(*typed.borrow(), format!("{longest}\t密碼😀{{ENTER}}"));
     }
 
     extern "C" fn exported_active() -> i32 {

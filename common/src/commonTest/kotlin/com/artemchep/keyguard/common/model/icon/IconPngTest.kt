@@ -41,6 +41,13 @@ class IconPngTest {
         assertTrue(IconPng.isValid(Base64.encode(png)))
         assertFalse(IconPng.isValid(Base64.encode(ByteArray(2049))))
         assertFalse(IconPng.isValid("A".repeat(2733)))
+        // A well-formed image with every chunk below the limit, but not the sum.
+        val lines = okio.Buffer()
+        repeat(44) { lines.writeByte(0).write(random.nextBytes(44)) }
+        val palette = IntArray(256) { it or 0xff000000.toInt() }
+        val large = IconPng.encode(44, 44, lines, palette)
+        assertTrue(large.size > IconPng.MAX_BYTES)
+        assertFalse(IconPng.isValid(Base64.encode(large)))
     }
 
     @Test

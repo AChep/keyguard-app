@@ -212,47 +212,52 @@ class NativeCryptoOpenPgpCertificateMaterialValidationTest {
 
     @Test
     fun certificateReconcileV2RejectsInconsistentWithholdingAndClearsEveryOutput() {
-        val localPublic = byteArrayOf(1)
-        val localSecret = byteArrayOf(2)
-        val transferablePublic = byteArrayOf(3)
-        val transferableSecret = byteArrayOf(4)
-        val response =
-            OpenPgpCertificateMaterialReconcileV2ResultProto(
-                OpenPgpCertificateMaterialReconcileV2SuccessOutcomeProto(
-                    OpenPgpCertificateMaterialReconcileV2SuccessProto(
-                        localPublicMaterial = localPublic,
-                        localSecretMaterial = localSecret,
-                        transferablePublicCertificate = transferablePublic,
-                        transferableSecretKey = transferableSecret,
-                        primaryFingerprint = FINGERPRINT,
-                        contributions =
-                            OpenPgpCertificateMaterialContributionsProto(
-                                existingPublic = contribution(present = true),
-                                incomingPublic = contribution(present = false),
-                                existingSecret = contribution(present = false),
-                                incomingSecret = contribution(present = false),
-                            ),
-                        // Both local and transferable outputs differ, so omitting
-                        // the matching reasons is a malformed native response.
-                        withheldReasons = emptyList(),
-                    ),
-                ),
+        // One transferable output differs from the local one at a time. Omitting the
+        // matching reason is a malformed native response.
+        val transferableOutputs =
+            listOf(
+                byteArrayOf(3) to byteArrayOf(2),
+                byteArrayOf(1) to byteArrayOf(4),
             )
-
-        val failure =
-            assertFailsWith<NativeCryptoException> {
-                response.toPublicCertificateMaterialReconcileV2Result(
-                    operation = RECONCILE_V2_OPERATION,
-                    expectedPrimaryFingerprint = FINGERPRINT,
-                    expectedInputPresence = listOf(true, false, false, false),
+        transferableOutputs.forEach { (transferablePublic, transferableSecret) ->
+            val localPublic = byteArrayOf(1)
+            val localSecret = byteArrayOf(2)
+            val response =
+                OpenPgpCertificateMaterialReconcileV2ResultProto(
+                    OpenPgpCertificateMaterialReconcileV2SuccessOutcomeProto(
+                        OpenPgpCertificateMaterialReconcileV2SuccessProto(
+                            localPublicMaterial = localPublic,
+                            localSecretMaterial = localSecret,
+                            transferablePublicCertificate = transferablePublic,
+                            transferableSecretKey = transferableSecret,
+                            primaryFingerprint = FINGERPRINT,
+                            contributions =
+                                OpenPgpCertificateMaterialContributionsProto(
+                                    existingPublic = contribution(present = true),
+                                    incomingPublic = contribution(present = false),
+                                    existingSecret = contribution(present = true),
+                                    incomingSecret = contribution(present = false),
+                                ),
+                            withheldReasons = emptyList(),
+                        ),
+                    ),
                 )
-            }
 
-        assertEquals(NativeCryptoErrorCode.MALFORMED_RESPONSE, failure.code)
-        assertTrue(localPublic.all { it == 0.toByte() })
-        assertTrue(localSecret.all { it == 0.toByte() })
-        assertTrue(transferablePublic.all { it == 0.toByte() })
-        assertTrue(transferableSecret.all { it == 0.toByte() })
+            val failure =
+                assertFailsWith<NativeCryptoException> {
+                    response.toPublicCertificateMaterialReconcileV2Result(
+                        operation = RECONCILE_V2_OPERATION,
+                        expectedPrimaryFingerprint = FINGERPRINT,
+                        expectedInputPresence = listOf(true, false, true, false),
+                    )
+                }
+
+            assertEquals(NativeCryptoErrorCode.MALFORMED_RESPONSE, failure.code)
+            assertTrue(localPublic.all { it == 0.toByte() })
+            assertTrue(localSecret.all { it == 0.toByte() })
+            assertTrue(transferablePublic.all { it == 0.toByte() })
+            assertTrue(transferableSecret.all { it == 0.toByte() })
+        }
     }
 
     @Test

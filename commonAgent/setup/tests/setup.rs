@@ -404,25 +404,16 @@ fn blocks_without_an_undo_record_are_conflicts() {
     assert!(!env.home.join(".keyguard/agent-setup/ssh.json").exists());
 }
 
+#[cfg(unix)]
 #[test]
 fn termux_launches_without_evaluating_helper_output() {
     let (_dir, mut env) = fixture();
-    let launcher = env.home.join("bin/keyguard-android-ssh-agent");
+    let launcher = env.home.join("user's bin/keyguard-android-ssh-agent");
     env.termux_launcher = Some(launcher.clone());
     let mut request = ssh(vec![Shell::Bash, Shell::Fish]);
-    request.launcher = Some(launcher);
+    request.launcher = Some(launcher.clone());
     let plan = plan(&env, request).unwrap();
     assert!(plan.conflicts.is_empty());
-    let bash = plan
-        .edits
-        .iter()
-        .find(|edit| edit.path.ends_with(".bashrc"))
-        .unwrap()
-        .after
-        .as_ref()
-        .unwrap();
-    assert!(bash.contains("--ensure -s -a"));
-    assert!(!bash.contains("eval"));
     let fish = plan
         .edits
         .iter()
@@ -433,6 +424,55 @@ fn termux_launches_without_evaluating_helper_output() {
         .unwrap();
     assert!(fish.contains("if test -x"));
     assert!(fish.contains("set -gx SSH_AUTH_SOCK"));
+
+    apply(&env, &plan).unwrap();
+    let arguments = env.home.join("arguments");
+    // What a new shell prints, then its socket.
+    let start_shell = |launcher_status: &str| {
+        let output = std::process::Command::new("bash")
+            .args([
+                "--noprofile",
+                "--norc",
+                "-c",
+                ". \"$1\"; printf '%s' \"${SSH_AUTH_SOCK-unset}\"",
+                "test",
+            ])
+            .arg(env.home.join(".bashrc"))
+            .env_remove("BASH_ENV")
+            .env_remove("SSH_CONNECTION")
+            .env_remove("SSH_AUTH_SOCK")
+            .env("LAUNCHER_ARGUMENTS", &arguments)
+            .env("LAUNCHER_STATUS", launcher_status)
+            .output()
+            .unwrap();
+        assert!(output.status.success());
+        String::from_utf8(output.stdout).unwrap()
+    };
+    assert_eq!(start_shell("0"), "unset", "a removed helper");
+    // A child writes the helper: another test's spawn could inherit this
+    // process's writable descriptor, and running the helper then fails.
+    let written = std::process::Command::new("sh")
+        .args([
+            "-c",
+            "mkdir \"${1%/*}\" && printf '%s' \"$2\" > \"$1\" && chmod 700 \"$1\"",
+            "test",
+        ])
+        .arg(&launcher)
+        .arg(
+            "#!/bin/sh\n\
+            printf '%s\\n' \"$@\" > \"$LAUNCHER_ARGUMENTS\"\n\
+            echo 'export SSH_AUTH_SOCK=/evil'\n\
+            exit \"$LAUNCHER_STATUS\"\n",
+        )
+        .status()
+        .unwrap();
+    assert!(written.success());
+    assert_eq!(start_shell("0"), socket());
+    assert_eq!(
+        fs::read_to_string(&arguments).unwrap(),
+        format!("--ensure\n-s\n-a\n{}\n", socket())
+    );
+    assert_eq!(start_shell("1"), "unset", "a failed helper");
 }
 
 #[test]

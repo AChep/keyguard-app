@@ -236,7 +236,20 @@ class CxfImportAssemblyMatrixTest {
 
     @Test
     fun `a totp only login has no username`() {
-        assertNull(requests(TOTP).single().login.username)
+        val request = requests(
+            """
+            {
+              "type": "totp",
+              "secret": "JBSWY3DPEHPK3PXP",
+              "period": 30,
+              "digits": 6,
+              "algorithm": "sha1",
+              "username": "alice"
+            }
+            """.trimIndent(),
+        ).single()
+        assertEquals(DSecret.Type.Login, request.type)
+        assertNull(request.login.username)
     }
 
     @Test

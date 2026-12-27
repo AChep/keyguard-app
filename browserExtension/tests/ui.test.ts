@@ -4,6 +4,7 @@
 // follows its field, and the keyboard path into the menu.
 // happy-dom has no layout, top layer or `:modal`: the tests give the boxes and
 // say which dialogs are modal. Animation frames run when a test says so.
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ContentUi } from "../src/lib/content/ui";
 import { BIND_MESSAGE } from "../src/lib/page/messages";
@@ -490,10 +491,14 @@ describe("frame color", () => {
   }
 
   it("is Keyguard's surface container without a theme", () => {
-    expect(frameOn("light")).toBe("#f5f5f5");
-    expect(frameOn("dark")).toBe("#202121");
-    expect(frameOn("light", frameColors(null))).toBe("#f5f5f5");
-    expect(frameOn("dark", frameColors(null))).toBe("#202121");
+    // The pages' own, light then dark: the frame shows it until its page draws.
+    const css = readFileSync("src/lib/ui/theme.css", "utf8");
+    const [light, dark, ...others] = [...css.matchAll(/--surface-container:\s*(#[0-9a-f]{6});/g)].map((it) => it[1]!);
+    expect(others).toEqual([]);
+    expect(frameOn("light")).toBe(light);
+    expect(frameOn("dark")).toBe(dark);
+    expect(frameOn("light", frameColors(null))).toBe(light);
+    expect(frameOn("dark", frameColors(null))).toBe(dark);
   });
 
   it("is a dark theme's on every page, and a light theme's on a light page only", () => {

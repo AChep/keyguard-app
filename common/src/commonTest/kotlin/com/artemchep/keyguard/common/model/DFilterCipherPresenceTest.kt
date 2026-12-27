@@ -90,6 +90,14 @@ class DFilterCipherPresenceTest {
         service = BitwardenService(),
     )
 
+    // A login with none of the features that a login can have.
+    private val cipherC = createSecret(
+        id = "c",
+        accountId = "acc-3",
+        type = DSecret.Type.Login,
+        login = DSecret.Login(username = "alice"),
+    )
+
     private val ciphers = listOf(cipherA, cipherB)
 
     private val presence = DFilterCipherPresence.of(ciphers) { it }
@@ -98,8 +106,8 @@ class DFilterCipherPresenceTest {
 
     private suspend fun assertEquivalent(
         primitive: DFilter.Primitive,
-        ciphers: List<DSecret> = this.ciphers,
-        presence: DFilterCipherPresence = this.presence,
+        ciphers: List<DSecret>,
+        presence: DFilterCipherPresence,
     ) {
         val predicate = primitive.prepare(filterContext, ciphers)
         val expected = ciphers.any(predicate)
@@ -107,12 +115,22 @@ class DFilterCipherPresenceTest {
         assertEquals(
             expected,
             actual,
-            "existsIn disagrees with prepare for $primitive",
+            "existsIn disagrees with prepare for $primitive in ${ciphers.map { it.id }}",
         )
     }
 
     @Test
     fun `existsIn matches prepare for every indexable primitive`() = runTest {
+        // Cipher A has every feature, so it would hide a feature that the
+        // index wrongly sees in the other ciphers.
+        listOf(ciphers, listOf(cipherB), listOf(cipherC)).forEach { ciphers ->
+            assertEveryIndexablePrimitiveEquivalent(ciphers)
+        }
+    }
+
+    private suspend fun assertEveryIndexablePrimitiveEquivalent(ciphers: List<DSecret>) {
+        val presence = DFilterCipherPresence.of(ciphers) { it }
+
         // Every ById.What crossed with a present id, an absent id, and a null id.
         DFilter.ById.What.entries.forEach { what ->
             val presentId = when (what) {
@@ -124,33 +142,33 @@ class DFilterCipherPresenceTest {
                 DFilter.ById.What.COLLECTION -> "col-1"
             }
             listOf(presentId, "absent-id", null).forEach { id ->
-                assertEquivalent(DFilter.ById(id = id, what = what))
+                assertEquivalent(DFilter.ById(id = id, what = what), ciphers, presence)
             }
         }
 
         // Types (hits and misses).
         DSecret.Type.entries.forEach { type ->
-            assertEquivalent(DFilter.ByType(type = type))
+            assertEquivalent(DFilter.ByType(type = type), ciphers, presence)
         }
 
         // Password strength (hit and miss).
         PasswordStrength.Score.entries.forEach { score ->
-            assertEquivalent(DFilter.ByPasswordStrength(score = score))
+            assertEquivalent(DFilter.ByPasswordStrength(score = score), ciphers, presence)
         }
 
         // Parameterized booleans, both polarities.
         listOf(true, false).forEach { value ->
-            assertEquivalent(DFilter.BySync(synced = value))
-            assertEquivalent(DFilter.ByReprompt(reprompt = value))
-            assertEquivalent(DFilter.ByError(error = value))
+            assertEquivalent(DFilter.BySync(synced = value), ciphers, presence)
+            assertEquivalent(DFilter.ByReprompt(reprompt = value), ciphers, presence)
+            assertEquivalent(DFilter.ByError(error = value), ciphers, presence)
         }
 
         // Object primitives.
-        assertEquivalent(DFilter.ByFavorite)
-        assertEquivalent(DFilter.ByOtp)
-        assertEquivalent(DFilter.ByAttachments)
-        assertEquivalent(DFilter.ByPasskeys)
-        assertEquivalent(DFilter.ByIgnoredAlerts)
+        assertEquivalent(DFilter.ByFavorite, ciphers, presence)
+        assertEquivalent(DFilter.ByOtp, ciphers, presence)
+        assertEquivalent(DFilter.ByAttachments, ciphers, presence)
+        assertEquivalent(DFilter.ByPasskeys, ciphers, presence)
+        assertEquivalent(DFilter.ByIgnoredAlerts, ciphers, presence)
     }
 
     @Test

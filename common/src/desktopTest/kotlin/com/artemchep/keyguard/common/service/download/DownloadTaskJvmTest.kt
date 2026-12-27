@@ -3,12 +3,16 @@ package com.artemchep.keyguard.common.service.download
 import arrow.core.Either
 import com.artemchep.keyguard.common.exception.HttpException
 import com.artemchep.keyguard.common.service.crypto.FileEncryptionCodec
+import com.artemchep.keyguard.common.service.staging.StagingSpoolFactory
 import com.artemchep.keyguard.crypto.CryptoGeneratorJvm
 import com.artemchep.keyguard.crypto.FileEncryptionFormat
 import com.artemchep.keyguard.crypto.FileEncryptionCodecJvm
+import com.artemchep.keyguard.crypto.TestPrivateTemporaryStorage
+import com.artemchep.keyguard.crypto.staging.DefaultStagingSpoolFactory
 import com.artemchep.keyguard.provider.bitwarden.transport.AccountHttpClient
 import com.artemchep.keyguard.provider.bitwarden.transport.configureBitwardenMutualTlsClient
 import com.artemchep.keyguard.test.withTempDirectory
+import com.artemchep.keyguard.util.io.InternalKeyguardIoApi
 import com.artemchep.keyguard.util.io.atomic.AtomicFileDestination
 import com.artemchep.keyguard.util.io.atomic.AtomicPathComponent
 import com.artemchep.keyguard.util.io.atomic.AtomicRelativePath
@@ -67,7 +71,6 @@ import okio.Buffer as OkioBuffer
 
 private const val TEST_BYTE_PATTERN_MODULUS = 251
 private const val FILE_ENCRYPTION_KEY_SIZE_BYTES = 64
-private const val MULTI_BYTE_KEY_LAST_BYTE: Byte = 3
 private const val CALL_CANCELLATION_TIMEOUT_SECONDS = 5L
 
 @Suppress("FunctionNaming")
@@ -249,6 +252,7 @@ class DownloadTaskJvmSuccessfulOutputTest {
         assertEquals(0, trackingSink.closeCount)
     }
 
+    @OptIn(InternalKeyguardIoApi::class)
     @Test
     fun `url loader spills large plaintext before publishing to sink`() = runTest {
         val data = ByteArray(
@@ -257,7 +261,13 @@ class DownloadTaskJvmSuccessfulOutputTest {
             (index % TEST_BYTE_PATTERN_MODULUS).toByte()
         }
         val sink = Buffer()
-        val task = downloadTask(responseBody = data)
+        val storage = TestPrivateTemporaryStorage()
+        val task = downloadTask(
+            responseBody = data,
+            stagingSpoolFactory = DefaultStagingSpoolFactory.forTesting(
+                scratchStorageFactory = { storage },
+            ),
+        )
 
         val complete = task
             .fileLoader(
@@ -270,6 +280,8 @@ class DownloadTaskJvmSuccessfulOutputTest {
 
         assertIs<Either.Right<String?>>(complete.result)
         assertContentEquals(data, sink.readByteArray())
+        assertTrue(storage.storedByteCount >= data.size)
+        assertEquals(1, storage.closeCount)
     }
 
     @Test
@@ -349,27 +361,36 @@ class DownloadTaskJvmFailureAndEdgeCaseTest {
     @Test
     fun `byte array loader decrypts and writes local path download`() = runTest {
         withTempDirectory("download-task") { root ->
-            val output = root.resolve("nested").resolve("payload.bin")
-            val encrypted = "encrypted".encodeToByteArray()
-            val plain = "plain payload".encodeToByteArray()
-
+            // Longer than one read of the loader, so that it has to continue where it stopped.
+            val plain = ByteArray(3 * 64 * 1024 + 1) { index ->
+                (index % TEST_BYTE_PATTERN_MODULUS).toByte()
+            }
+            val key = ByteArray(FILE_ENCRYPTION_KEY_SIZE_BYTES) { index -> index.toByte() }
+            val fileEncryptionCodec = FileEncryptionCodecJvm(CryptoGeneratorJvm())
             val task = downloadTask(
                 responseBody = ByteArray(0),
-                fileEncryptionCodec = ByteArrayDecryptingFileEncryptionCodec(plain),
+                fileEncryptionCodec = fileEncryptionCodec,
             )
 
-            val complete = task
-                .fileLoader(
-                    data = encrypted,
-                    key = byteArrayOf(1, 2, MULTI_BYTE_KEY_LAST_BYTE),
-                    writer = output.localPathWriter(existingRoot = root),
-                )
-                .filterIsInstance<DownloadProgress.Complete>()
-                .single()
+            val downloads = listOf<Pair<ByteArray?, ByteArray>>(
+                key to fileEncryptionCodec.encrypt(plain, key),
+                null to plain,
+            )
+            downloads.forEachIndexed { index, (downloadKey, data) ->
+                val output = root.resolve("nested-$index").resolve("payload.bin")
+                val complete = task
+                    .fileLoader(
+                        data = data,
+                        key = downloadKey,
+                        writer = output.localPathWriter(existingRoot = root),
+                    )
+                    .filterIsInstance<DownloadProgress.Complete>()
+                    .single()
 
-            val result = assertIs<Either.Right<String?>>(complete.result)
-            assertEquals(output.toFile().toURI().toString(), result.value)
-            assertContentEquals(plain, output.readBytes())
+                val result = assertIs<Either.Right<String?>>(complete.result)
+                assertEquals(output.toFile().toURI().toString(), result.value)
+                assertContentEquals(plain, output.readBytes())
+            }
         }
     }
 
@@ -599,19 +620,23 @@ private fun downloadTask(
     responseBody: ByteArray,
     responseStatus: HttpStatusCode = HttpStatusCode.OK,
     fileEncryptionCodec: FileEncryptionCodec = CopyingFileEncryptionCodec(),
+    stagingSpoolFactory: StagingSpoolFactory = DefaultStagingSpoolFactory(),
 ) = downloadTask(
     responseBody = responseBody.toResponseBody(),
     responseStatus = responseStatus,
     fileEncryptionCodec = fileEncryptionCodec,
+    stagingSpoolFactory = stagingSpoolFactory,
 )
 
 private fun downloadTask(
     responseBody: ResponseBody,
     responseStatus: HttpStatusCode = HttpStatusCode.OK,
     fileEncryptionCodec: FileEncryptionCodec = CopyingFileEncryptionCodec(),
+    stagingSpoolFactory: StagingSpoolFactory = DefaultStagingSpoolFactory(),
 ) = DownloadTaskImpl(
     httpClient = downloadHttpClient(responseBody, responseStatus),
     fileEncryptionCodec = fileEncryptionCodec,
+    stagingSpoolFactory = stagingSpoolFactory,
 )
 
 private fun downloadHttpClient(
@@ -747,43 +772,6 @@ private class CopyingFileEncryptionCodec : FileEncryptionCodec {
         checkCancellation: () -> Unit,
     ) {
         output.write(input.readByteArray())
-    }
-
-    override fun encrypt(
-        data: ByteArray,
-        key: ByteArray,
-    ): ByteArray = data
-
-    override fun encrypt(
-        input: Source,
-        output: Sink,
-        key: ByteArray,
-        checkCancellation: () -> Unit,
-    ): FileEncryptionCodec.EncryptionResult {
-        val data = input.readByteArray()
-        output.write(data)
-        return FileEncryptionCodec.EncryptionResult(
-            plainSize = data.size.toLong(),
-            encryptedSize = data.size.toLong(),
-        )
-    }
-}
-
-private class ByteArrayDecryptingFileEncryptionCodec(
-    private val plain: ByteArray,
-) : FileEncryptionCodec {
-    override fun decrypt(
-        input: ByteArray,
-        key: ByteArray,
-    ): ByteArray = plain
-
-    override fun decrypt(
-        input: Source,
-        output: Sink,
-        key: ByteArray,
-        checkCancellation: () -> Unit,
-    ) {
-        output.write(plain)
     }
 
     override fun encrypt(

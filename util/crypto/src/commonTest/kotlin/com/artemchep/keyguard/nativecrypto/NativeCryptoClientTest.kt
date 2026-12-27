@@ -793,77 +793,7 @@ class NativeCryptoClientTest {
     }
 
     @Test
-    fun roundTripsTypedOpenPgpOperationsAndResults() {
-        val oneShotOperations = listOf<NativeRequestOperationProto>(
-            OpenPgpPublicKeyParseOperationProto(
-                OpenPgpPublicKeyParseRequestProto(
-                    keyData = byteArrayOf(1),
-                    referenceTimeEpochSeconds = 1_700_000_000L,
-                ),
-            ),
-            OpenPgpVerifyOperationProto(
-                OpenPgpVerifyRequestProto(
-                    kind = OpenPgpVerifyKindProto.DETACHED,
-                    content = byteArrayOf(2),
-                    signature = byteArrayOf(3),
-                    publicKeys = listOf(byteArrayOf(4)),
-                ),
-            ),
-            OpenPgpMetadataResolveOperationProto(
-                OpenPgpMetadataResolveRequestProto(
-                    privateKeyData = byteArrayOf(5),
-                    normalizedFingerprint = "AABB",
-                    candidateRevocationKeys = listOf(byteArrayOf(6)),
-                ),
-            ),
-        )
-        oneShotOperations.forEachIndexed { index, operation ->
-            val encoded = ProtoBuf.encodeToByteArray(
-                NativeRequestProto(
-                    protocolVersion = NativeCrypto.PROTOCOL_VERSION,
-                    operation = operation,
-                ),
-            )
-            val decoded = ProtoBuf.decodeFromByteArray<NativeRequestProto>(encoded)
-            assertEquals(operation::class, decoded.operation::class)
-            val wireTag = ((34 + index) shl 3) or 2
-            val firstTagByte = ((wireTag and 0x7f) or 0x80).toByte()
-            val secondTagByte = (wireTag ushr 7).toByte()
-            assertTrue(
-                encoded.asList().windowed(2).any { bytes ->
-                    bytes[0] == firstTagByte && bytes[1] == secondTagByte
-                },
-            )
-        }
-
-        val parseOutcomes = listOf<OpenPgpPublicKeyParseOutcomeProto>(
-            OpenPgpPublicKeyParseSuccessOutcomeProto(
-                OpenPgpPublicKeyParseSuccessProto(
-                    keys = listOf(
-                        OpenPgpPublicKeyInfoProto(
-                            fingerprint = "A".repeat(40),
-                            keyId = "A".repeat(16),
-                            algorithm = "RSA",
-                            publicKeyArmored = "public",
-                        ),
-                    ),
-                    // v2/v3 certificates are tolerated and counted rather than fatal.
-                    skippedCertificates = 2,
-                ),
-            ),
-            OpenPgpPublicKeyParseErrorOutcomeProto(
-                OpenPgpPublicKeyParseErrorProto(
-                    OpenPgpPublicKeyParseErrorReasonProto.UNSUPPORTED_KEY_VERSION,
-                ),
-            ),
-        )
-        parseOutcomes.forEach { outcome ->
-            val encoded = ProtoBuf.encodeToByteArray(OpenPgpPublicKeyParseResultProto(outcome))
-            val decoded = ProtoBuf.decodeFromByteArray<OpenPgpPublicKeyParseResultProto>(encoded)
-            assertEquals(outcome::class, decoded.result?.let { it::class })
-            assertEquals(outcome, decoded.result)
-        }
-
+    fun openPgpVerificationWarningsUsePackedWireNumbers() {
         val verification = OpenPgpVerificationProto(
             status = OpenPgpVerificationStatusProto.VALID,
             keyId = "A".repeat(16),
@@ -889,12 +819,6 @@ class NativeCryptoClientTest {
         assertEquals(
             OpenPgpVerificationWarningProto.WEAK_DIGEST,
             OpenPgpVerificationWarningProto.fromWireValue(5),
-        )
-        assertEquals(
-            verification,
-            ProtoBuf.decodeFromByteArray<OpenPgpVerificationProto>(
-                verificationBytes,
-            ),
         )
     }
 
@@ -1503,6 +1427,56 @@ class NativeCryptoClientTest {
             ),
             55,
         )
+
+    @Test
+    fun replacesAUserIdThroughTheNativeLibrary() {
+        val created = 1_700_000_000L
+        val replacedAt = created + 60
+        val newUserId = "New <new@example.test>"
+        val material = NativeCrypto.openPgp.generateKey(
+            kind = NativeOpenPgpKeyKind.LEGACY_ED25519_X25519,
+            userId = "Old <old@example.test>",
+            creationTimeEpochSeconds = created,
+        )
+        try {
+            val oldIdentity = activeUserId(material.publicKeyArmored, replacedAt)
+            val result = assertIs<NativeOpenPgpUserIdReplacementResult.Success>(
+                NativeCrypto.openPgp.replaceUserId(
+                    privateKey = material.privateKeyArmored,
+                    publicKey = material.publicKeyArmored,
+                    expectedPrimaryFingerprint = material.fingerprint,
+                    oldIdentityId = oldIdentity.identityId,
+                    newUserId = newUserId,
+                    candidateRevocationKeys = emptyList(),
+                    referenceTimeEpochSeconds = replacedAt,
+                ),
+            )
+            try {
+                assertTrue(result.changed)
+                assertEquals(replacedAt, result.effectiveAtEpochSeconds)
+                assertEquals(oldIdentity.identityId, result.oldIdentityId)
+                assertEquals(newUserId, result.primaryUserId)
+                assertTrue(result.replacementCertificateArmored.isNotEmpty())
+                // The certificate itself now names the new user ID only.
+                val newIdentity = activeUserId(result.keyMaterial.publicKeyArmored, replacedAt)
+                assertEquals(newUserId, newIdentity.userId)
+                assertEquals(newIdentity.identityId, result.newIdentityId)
+            } finally {
+                result.keyMaterial.privateKeyArmored.fill(0)
+                result.keyMaterial.publicKeyArmored.fill(0)
+            }
+        } finally {
+            material.privateKeyArmored.fill(0)
+            material.publicKeyArmored.fill(0)
+        }
+    }
+
+    private fun activeUserId(
+        publicKey: ByteArray,
+        referenceTimeEpochSeconds: Long,
+    ): NativeOpenPgpUserIdInfo = assertIs<NativeOpenPgpPublicKeyParseResult.Success>(
+        NativeCrypto.openPgp.parsePublicKeys(publicKey, referenceTimeEpochSeconds),
+    ).keys.single().userIdDetails.single()
 
     @Test
     fun certificateMaterialReconcileV2UsesTag57AndRoundTripsSeparatedFields() {

@@ -226,6 +226,13 @@ class CipherUrlCheckImplTest {
             match = DSecret.Uri.MatchType.Domain,
             equivalentDomains = emptyEquivalentDomains,
         )
+        // Domain matching would accept the subdomain.
+        assertDoesNotMatch(
+            savedUri = "iosapp://example.com",
+            targetUrl = "iosapp://login.example.com",
+            match = DSecret.Uri.MatchType.Domain,
+            equivalentDomains = emptyEquivalentDomains,
+        )
     }
 
     @Test
@@ -233,6 +240,13 @@ class CipherUrlCheckImplTest {
         assertDoesNotMatch(
             savedUri = "androidapp://com.example",
             targetUrl = "androidapp://com.example.debug",
+            match = DSecret.Uri.MatchType.Domain,
+            equivalentDomains = emptyEquivalentDomains,
+        )
+        // Domain matching would accept the subdomain.
+        assertDoesNotMatch(
+            savedUri = "androidapp://example.com",
+            targetUrl = "androidapp://login.example.com",
             match = DSecret.Uri.MatchType.Domain,
             equivalentDomains = emptyEquivalentDomains,
         )

@@ -2254,7 +2254,19 @@ mod tests {
             len: 17_825_792,
         };
         let raw = header.encode();
-        assert_eq!(&raw[..6], b"KGMB\x01\x01");
+        // Files on disk have this layout.
+        assert_eq!(
+            encode_hex(&raw),
+            concat!(
+                "4b474d42",
+                "01",
+                "01",
+                "30313233343536373839616263646566",
+                "000000006955b900",
+                "00000000695ef380",
+                "0000000001100000",
+            )
+        );
         assert_eq!(Header::decode(&raw), Some(header));
         let state = Header {
             kind: Kind::State,
@@ -2590,7 +2602,22 @@ mod tests {
             order: 7,
         };
         let raw = header.encode_queue(&place);
-        assert_eq!(&raw[..6], b"KGMB\x01\x02");
+        // Files on disk have this layout. The slot key is the SHA-256 of
+        // "keyguard-relay queue slot\0" and the slot's name.
+        assert_eq!(
+            encode_hex(&raw),
+            concat!(
+                "4b474d42",
+                "01",
+                "02",
+                "03030303030303030303030303030303",
+                "000000006955b900",
+                "00000000695ef380",
+                "0000000000040000",
+                "2b6de25233b97d6070c67ee979f8402498c47b567a8c6a43731d7bcd0cb67e9c",
+                "0000000000000007",
+            )
+        );
         assert_eq!(Header::decode_queue(&raw), Some((header, place)));
         // The first part alone is no state or blob header.
         let common = raw.first_chunk::<HEADER_LEN>().unwrap();
@@ -2605,9 +2632,12 @@ mod tests {
             .encode(),
         );
         assert_eq!(Header::decode_queue(&long), None);
-        // Neither the slot key nor the file shows the slot's name.
-        assert_ne!(place.slot, [9; 32]);
-        assert_ne!(queue_file(&place.slot, &header.tag), place.slot);
+        // The SHA-256 of the slot key and the entry. At a start, the relay deletes queue
+        // files with other names.
+        assert_eq!(
+            encode_hex(&queue_file(&place.slot, &header.tag)),
+            "25636cb45727752ded4951122bffc8082e75f38280fe9d732b258c3c532e4773"
+        );
     }
 
     #[test]

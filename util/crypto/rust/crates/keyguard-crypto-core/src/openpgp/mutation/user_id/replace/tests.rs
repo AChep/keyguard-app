@@ -6,19 +6,27 @@ use crate::openpgp::certificate::{
     armor_key_packets, canonicalize_public_certificate, parse_single_public, parse_single_secret,
     project_secret_certificate, rebuild_secret_certificate,
 };
-use crate::openpgp::crypto::verification::{is_certification, signature_config_is_non_exportable};
+use crate::openpgp::crypto::verification::{
+    cryptographic_signature_material_cmp, is_certification, signature_config_is_non_exportable,
+};
+use crate::openpgp::mutation::{
+    UserIdRevocationInput, UserIdUpdate, UserIdUpdateInput, revoke_user_id_request,
+    update_user_id_request,
+};
 use crate::openpgp::packet::{PUBLIC_SUBKEY_TAG, RawPacketStream};
 use crate::openpgp::policy::{
-    MutationAuthorizationError, OpenPgpPolicyBudget, OpenPgpPolicyError, PolicyContext,
-    PolicySelection, all_components, select_newest_policy_signature, signature_expired,
-    signature_is_revocable, validate_certificate,
+    OpenPgpPolicyBudget, OpenPgpPolicyError, PolicyContext, PolicySelection, all_components,
+    select_newest_policy_signature, signature_expired, signature_is_revocable,
+    validate_certificate,
 };
 use pgp::armor::BlockType;
-use pgp::composed::SignedPublicKey;
-use pgp::packet::KeyFlags;
-use pgp::packet::{Subpacket, SubpacketData};
+use pgp::composed::{SignedPublicKey, SignedSecretKey};
+use pgp::crypto::hash::HashAlgorithm;
+use pgp::packet::{KeyFlags, SignatureConfig, SignatureType, Subpacket, SubpacketData};
 use pgp::ser::Serialize;
-use pgp::types::{SignedUser, Tag, Timestamp};
+use pgp::types::{
+    KeyDetails, Password, RevocationKey, RevocationKeyClass, SignedUser, Tag, Timestamp,
+};
 
 /// Test-only mirror of the policy-effective certification lookup, for
 /// fixtures that build certificates by hand.
@@ -224,16 +232,105 @@ fn renaming_onto_a_bare_user_id_packet_reports_a_duplicate_identity() {
     assert_eq!(error, UserIdMutationFailure::DuplicateIdentity);
 }
 
+/// Signs a statement about the primary key of `certificate`.
+fn primary_key_statement(
+    signer: &SignedSecretKey,
+    certificate: &SignedPublicKey,
+    kind: SignatureType,
+    revoker: Option<&SignedSecretKey>,
+) -> CertificateAddition {
+    let mut config =
+        SignatureConfig::v4(kind, signer.primary_key.algorithm(), HashAlgorithm::Sha256);
+    let mut data = vec![
+        SubpacketData::SignatureCreationTime(Timestamp::from_secs((CREATED + 1) as u32)),
+        SubpacketData::IssuerFingerprint(signer.primary_key.fingerprint()),
+    ];
+    data.extend(revoker.map(|revoker| {
+        SubpacketData::RevocationKey(RevocationKey::new(
+            RevocationKeyClass::Default,
+            revoker.primary_key.algorithm(),
+            revoker.primary_key.fingerprint().as_bytes(),
+        ))
+    }));
+    config.hashed_subpackets = data
+        .into_iter()
+        .map(|data| Subpacket::regular(data).expect("primary key statement subpacket"))
+        .collect();
+    let signature = config
+        .sign_key(
+            &signer.primary_key,
+            &Password::empty(),
+            &certificate.primary_key,
+        )
+        .expect("sign primary key statement");
+    CertificateAddition::Signature {
+        owner: CertificateSignatureOwner::Direct,
+        body: serialize_packet_body(&signature).expect("serialize primary key statement"),
+    }
+}
+
 #[test]
 fn mutation_authorization_and_policy_failures_keep_stable_reasons() {
-    assert_eq!(
-        UserIdMutationFailure::from(MutationAuthorizationError::Revoked),
-        UserIdMutationFailure::CertificateRevoked,
-    );
-    assert_eq!(
-        UserIdMutationFailure::from(MutationAuthorizationError::IndeterminateRevocation),
-        UserIdMutationFailure::UnresolvedRevocationAuthority,
-    );
+    let material = generated_material();
+    let secret = parse_single_secret(&material.private_key_armored).expect("parse secret");
+    let public = parse_single_public(&material.public_key_armored).expect("parse public");
+    let missing_revoker = parse_single_secret(&generated_material().private_key_armored)
+        .expect("parse missing revoker");
+    let revoked = vec![primary_key_statement(
+        &secret,
+        &public,
+        SignatureType::KeyRevocation,
+        None,
+    )];
+    let unresolved = vec![
+        primary_key_statement(&secret, &public, SignatureType::Key, Some(&missing_revoker)),
+        primary_key_statement(
+            &missing_revoker,
+            &public,
+            SignatureType::KeyRevocation,
+            None,
+        ),
+    ];
+    for (statements, reason) in [
+        (revoked, UserIdMutationFailure::CertificateRevoked),
+        (
+            unresolved,
+            UserIdMutationFailure::UnresolvedRevocationAuthority,
+        ),
+    ] {
+        let certificate = apply_test_additions(&material.public_key_armored, &statements);
+        let documents = || MutationDocuments {
+            private_key: material.private_key_armored.clone(),
+            public_key: armor_key_packets(&certificate, BlockType::PublicKey)
+                .expect("armor certificate"),
+            expected_primary_fingerprint: material.fingerprint.clone(),
+            candidate_revocation_keys: Vec::new(),
+            reference_time_epoch_seconds: REFERENCE,
+        };
+        let old_identity_id = identity_id(USER_ID_TAG, OLD_USER_ID.as_bytes());
+
+        let replaced = replace_user_id_request(UserIdReplacementInput {
+            documents: documents(),
+            old_identity_id: old_identity_id.clone(),
+            new_user_id: NEW_USER_ID.to_owned(),
+        });
+        assert_eq!(replaced.err(), Some(reason), "replace");
+        let revoked = revoke_user_id_request(UserIdRevocationInput {
+            documents: documents(),
+            identity_id: old_identity_id.clone(),
+        });
+        assert_eq!(revoked.err(), Some(reason), "revoke");
+        for change in [
+            UserIdUpdate::Add(NEW_USER_ID.to_owned()),
+            UserIdUpdate::MakePrimary(old_identity_id.clone()),
+        ] {
+            let updated = update_user_id_request(UserIdUpdateInput {
+                documents: documents(),
+                change,
+            });
+            assert_eq!(updated.err(), Some(reason), "add or make primary");
+        }
+    }
     assert_eq!(
         UserIdMutationFailure::from(OpenPgpPolicyError::ResourceLimit),
         UserIdMutationFailure::ResourceLimit,
@@ -241,30 +338,81 @@ fn mutation_authorization_and_policy_failures_keep_stable_reasons() {
 }
 
 #[test]
-fn postconditions_report_a_primary_policy_conflict_before_other_guards() {
+fn every_postcondition_rejects_its_own_violation() {
     let material = generated_material();
-    let public = parse_single_public(&material.public_key_armored).expect("parse public");
-    let mut policy = validate_certificate(
+    // Both identities are active, revocable and explicitly primary. The second
+    // one is newer, so policy selects it.
+    let public = parse_single_public(&add_secondary_user_id(&material, false, false, true))
+        .expect("parse public");
+    let policy = validate_certificate(
         &public,
         &all_components(std::slice::from_ref(&public)),
         REFERENCE,
         &mut OpenPgpPolicyBudget::default(),
     )
     .expect("policy");
-    let missing = UserIdPostconditions {
-        active: vec![NEW_USER_ID.as_bytes()],
-        ..UserIdPostconditions::default()
+    let satisfied = || UserIdPostconditions {
+        inactive: Some(NEW_USER_ID.as_bytes()),
+        active: vec![OLD_USER_ID.as_bytes(), SECOND_USER_ID.as_bytes()],
+        expected_primary: Some(SECOND_USER_ID.as_bytes()),
+        exclusive_primary: false,
+        primary_snapshot: Some(PrimaryKeyPolicySnapshot::capture(&policy)),
+        fallback_primary: Some((SECOND_USER_ID.as_bytes(), true)),
     };
-    assert_eq!(UserIdPostconditions::default().check(&policy), Ok(()));
-    assert_eq!(
-        missing.check(&policy),
-        Err(UserIdMutationFailure::SignatureVerificationFailed)
-    );
-    policy.primary.policy_conflict = true;
-    assert_eq!(
-        missing.check(&policy),
-        Err(UserIdMutationFailure::PolicyConflict)
-    );
+    assert_eq!(satisfied().check(&policy), Ok(()));
+
+    let mut other_snapshot = PrimaryKeyPolicySnapshot::capture(&policy);
+    other_snapshot.key_expiration_seconds = Some(3_600);
+    for (guard, violated) in [
+        (
+            "inactive",
+            UserIdPostconditions {
+                inactive: Some(OLD_USER_ID.as_bytes()),
+                ..satisfied()
+            },
+        ),
+        (
+            "active",
+            UserIdPostconditions {
+                active: vec![OLD_USER_ID.as_bytes(), NEW_USER_ID.as_bytes()],
+                ..satisfied()
+            },
+        ),
+        (
+            "expected primary",
+            UserIdPostconditions {
+                expected_primary: Some(OLD_USER_ID.as_bytes()),
+                ..satisfied()
+            },
+        ),
+        (
+            "exclusive primary",
+            UserIdPostconditions {
+                exclusive_primary: true,
+                ..satisfied()
+            },
+        ),
+        (
+            "primary snapshot",
+            UserIdPostconditions {
+                primary_snapshot: Some(other_snapshot),
+                ..satisfied()
+            },
+        ),
+        (
+            "fallback primary",
+            UserIdPostconditions {
+                fallback_primary: Some((SECOND_USER_ID.as_bytes(), false)),
+                ..satisfied()
+            },
+        ),
+    ] {
+        assert_eq!(
+            violated.check(&policy),
+            Err(UserIdMutationFailure::SignatureVerificationFailed),
+            "{guard}",
+        );
+    }
 }
 
 #[test]
@@ -327,6 +475,11 @@ fn replacement_canonically_resolves_tied_conflicting_certifications() {
     let mut certifying = KeyFlags::default();
     certifying.set_certify(true);
     let tied = [tied_certification(signing), tied_certification(certifying)];
+    let canonical_flags = tied
+        .iter()
+        .min_by(|first, second| cryptographic_signature_material_cmp(first, second))
+        .expect("canonical tied certification")
+        .key_flags();
     for order in [[0, 1], [1, 0]] {
         let additions = order.map(|index| CertificateAddition::Signature {
             owner: CertificateSignatureOwner::Identity {
@@ -353,6 +506,15 @@ fn replacement_canonically_resolves_tied_conflicting_certifications() {
 
         assert!(success.changed);
         assert_eq!(success.primary_user_id, NEW_USER_ID);
+        let replaced = parse_single_public(&success.key_material.public_key_armored)
+            .expect("parse replaced certificate");
+        let replacement = replaced
+            .details
+            .users
+            .iter()
+            .find(|user| user.id.id() == NEW_USER_ID.as_bytes())
+            .expect("replacement identity");
+        assert_eq!(replacement.signatures[0].key_flags(), canonical_flags);
     }
 }
 
@@ -590,7 +752,7 @@ fn assert_local_user_id_replacement(version: i32) {
         .find(|user| user.id.as_str() == Some(SECOND_USER_ID))
         .expect("retain old local identity");
     assert!(old.signatures.iter().any(|signature| {
-        signature.typ() == Some(pgp::packet::SignatureType::CertRevocation)
+        signature.typ() == Some(SignatureType::CertRevocation)
             && signature_has_local_marker(signature)
     }));
     let new = retained
@@ -651,7 +813,7 @@ fn replacing_user_id_with_final_hashed_true_exports_replacement_and_revocation()
         .find(|user| user.id.as_str() == Some(SECOND_USER_ID))
         .expect("artifact contains old identity");
     assert!(old.signatures.iter().any(|signature| {
-        signature.typ() == Some(pgp::packet::SignatureType::CertRevocation)
+        signature.typ() == Some(SignatureType::CertRevocation)
             && !signature_has_local_marker(signature)
     }));
     let new = artifact

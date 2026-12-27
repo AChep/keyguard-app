@@ -340,6 +340,12 @@ class EnrollmentStateMachineTest {
         pairing.showAndScan()
         pairing.member.on(EnrollmentEvent.Approved(pairing.bundle()))
         pairing.handshake()
+        pairing.deliver()
+        // The pairing goes on as if the approval never came.
+        listOf(pairing.member, pairing.joiner).forEach { device ->
+            assertNotNull(device.find<EnrollmentEffect.ShowSas>())
+            assertNull(device.find<EnrollmentEffect.Failed>())
+        }
         assertTrue(FrameType.ENROLL_BUNDLE !in pairing.member.sentTypes())
     }
 

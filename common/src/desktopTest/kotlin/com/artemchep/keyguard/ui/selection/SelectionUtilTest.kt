@@ -127,18 +127,24 @@ class SelectionUtilTest {
     }
 
     @Test
-    fun `removing missing ids keeps the user's later changes`() {
-        // Cleanup found "a" missing while "a" and "b" were selected.
-        // Meanwhile the user de-selected "b" and selected "c".
+    fun `removing missing ids keeps the user's later changes`() = runTest {
         val handle = FakeSelectionHandle(setOf("a", "b"))
-        val missingIds = missingSelection(
-            selectedIds = handle.sink.value,
-            existingIds = setOf("b", "c"),
-        )
-        handle.deselect("b")
-        handle.toggleSelection("c")
-
-        handle.deselect(missingIds)
+        var changed = false
+        handle.removeMissingSelection(
+            scope = backgroundScope,
+            itemsFlow = flowOf(listOf(Item("b"), Item("c"))),
+        ) { item ->
+            // Cleanup is about to find "a" missing while "a" and "b" are selected.
+            // Meanwhile the user de-selects "b" and selects "c".
+            if (!changed) {
+                changed = true
+                handle.deselect("b")
+                handle.toggleSelection("c")
+            }
+            item.id
+        }
+        runCurrent()
+        assertTrue(changed)
         assertEquals(setOf("c"), handle.sink.value)
     }
 

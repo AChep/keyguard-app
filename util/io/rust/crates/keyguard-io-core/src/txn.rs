@@ -1557,7 +1557,7 @@ mod tests {
             .preexisting_directory("evil")
             .mutate_before(
                 SimOp::OpenDirAt,
-                1,
+                0,
                 NamespaceMutation::create_directory_link("/trusted", "nested", "/evil"),
             )
             .build();
@@ -1578,6 +1578,7 @@ mod tests {
         };
 
         assert_eq!(error.operation(), Operation::PrepareParent);
+        assert_eq!(error.failure().kind(), FailureKind::InvalidInput);
         assert!(
             fs.operations()
                 .iter()
@@ -1686,22 +1687,32 @@ mod tests {
     #[test]
     fn reserved_names_are_refused_in_nested_destinations() {
         let fs = SimFsBuilder::new().preexisting_directory("vault").build();
-        let directory = AtomicDirectory::open(&fs, Path::new(test_absolute_path!("/vault")))
+        let root = AtomicDirectory::open(&fs, Path::new(test_absolute_path!("/")))
             .expect("root must be pinned");
+        let options = options(
+            ExistingParentLinkPolicy::Reject,
+            SyncPolicy::Required(SyncLevel::ProcessAtomic),
+        );
 
-        let error = match AtomicWriteTxn::begin_at_directory(
+        let relative = AtomicWriteTxn::begin_at_directory(
+            fs.clone(),
+            &root,
+            RelativeDestination::parse("vault/.kg-tmp-n-nested").expect("relative path must parse"),
+            options,
+        );
+        let absolute = AtomicWriteTxn::begin(
             fs,
-            &directory,
-            RelativeDestination::parse(".kg-tmp-n-nested").expect("relative path must parse"),
-            options(
-                ExistingParentLinkPolicy::Reject,
-                SyncPolicy::Required(SyncLevel::ProcessAtomic),
-            ),
-        ) {
-            Ok(_) => panic!("a reserved basename must be refused at any depth"),
-            Err(error) => error,
-        };
-        assert_eq!(error.failure().kind(), FailureKind::InvalidInput);
+            Path::new(test_absolute_path!("/vault/.kg-tmp-n-nested")),
+            options,
+        );
+        for result in [relative, absolute] {
+            let error = match result {
+                Ok(_) => panic!("a reserved basename must be refused at any depth"),
+                Err(error) => error,
+            };
+            assert_eq!(error.operation(), Operation::Begin);
+            assert_eq!(error.failure().kind(), FailureKind::InvalidInput);
+        }
     }
 
     /// Ordinary destinations that merely resemble the reserved prefix must stay

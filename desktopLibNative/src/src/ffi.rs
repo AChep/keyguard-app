@@ -145,9 +145,11 @@ pub(crate) fn free_ptr(ptr: *mut c_void) {
 mod tests {
     use super::{
         bool_from_c_int, format_failure_log, free_ptr, malloc_cstring, optional_cstring,
-        optional_cstring_ptr, require_non_null, require_string, FailureLogDetail,
+        optional_cstring_ptr, require_non_null, require_string, with_redacted_ffi_boundary,
+        FailureLogDetail,
     };
     use std::ffi::{CStr, CString};
+    use std::process::Command;
 
     #[test]
     fn require_non_null_rejects_null() {
@@ -217,10 +219,37 @@ mod tests {
     }
 
     #[test]
-    fn format_failure_log_redacts_sensitive_messages() {
-        let formatted =
-            format_failure_log("autoType", "secret payload", FailureLogDetail::Redacted);
-        assert_eq!(formatted, "keyguard-lib::autoType failed");
-        assert!(!formatted.contains("secret payload"));
+    fn redacted_boundary_keeps_messages_out_of_the_log() {
+        // The log is the stderr of the process, so read it from a child.
+        const CHILD: &str = "KEYGUARD_TEST_REDACTED_BOUNDARY";
+        if std::env::var_os(CHILD).is_some() {
+            with_redacted_ffi_boundary("autoType", (), || Err("secret payload".to_owned()));
+            // SAFETY: The export rejects the missing callback before it reads a field.
+            unsafe { crate::autoTypeLogin(0, std::ptr::null(), std::ptr::null(), 1, None) };
+            return;
+        }
+        let child = Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "ffi::tests::redacted_boundary_keeps_messages_out_of_the_log",
+                "--nocapture",
+            ])
+            .env(CHILD, "1")
+            .output()
+            .unwrap();
+        let log = String::from_utf8_lossy(&child.stderr);
+        assert!(child.status.success(), "{log}");
+        let failures: Vec<_> = log
+            .lines()
+            .filter(|line| line.starts_with("keyguard-lib::"))
+            .collect();
+        assert_eq!(
+            failures,
+            [
+                "keyguard-lib::autoType failed",
+                "keyguard-lib::autoTypeLogin failed",
+            ]
+        );
+        assert!(!log.contains("secret payload"), "{log}");
     }
 }
